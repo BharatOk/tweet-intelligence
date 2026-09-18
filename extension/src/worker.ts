@@ -356,7 +356,7 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
 
     case 'RUN_NOW': {
       const source = message.payload?.source || 'all';
-      const runRes = await defaultApiClient.startRun(source);
+      const runRes = await defaultApiClient.startRun(source, 'manual');
       const runId = runRes.data?.run_id || `run_${Date.now()}`;
 
       // Dispatch collection command to X content script in active x.com / twitter.com tabs

@@ -232,10 +232,13 @@ export class ApiClient {
     return this.request<SystemStatusData>('/v1/status');
   }
 
-  async startRun(source: 'all' | 'x' | 'youtube' = 'all'): Promise<ApiResponse<{ run_id: string; status: string }>> {
+  async startRun(
+    source: 'all' | 'x' | 'youtube' = 'all',
+    trigger: 'manual' | 'scheduled' | 'resume' = 'manual'
+  ): Promise<ApiResponse<{ run_id: string; status: string }>> {
     return this.request<{ run_id: string; status: string }>('/v1/runs', {
       method: 'POST',
-      body: JSON.stringify({ source }),
+      body: JSON.stringify({ source, scope: source, trigger }),
     });
   }
 
