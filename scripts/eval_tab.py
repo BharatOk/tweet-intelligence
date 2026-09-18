@@ -11,7 +11,7 @@ def main():
         tab_id = sys.argv[2]
         send_command("tab", {"action": "switch", "target": tab_id}, session="default")
     
-    resp = send_command("eval", {"code": code}, session="default")
+    resp = send_command("eval", {"js": code}, session="default")
     print(json.dumps(resp, indent=2))
 
 if __name__ == "__main__":
