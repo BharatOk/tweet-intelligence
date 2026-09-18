@@ -174,7 +174,7 @@ export function verifyPostsHeading(root: Document | Element): boolean {
 /**
  * Finds the unique new post notification link leading to /i/timeline.
  */
-export function findNewPostNotificationLink(root: Document | Element): HTMLAnchorElement | null {
+export function findNewPostNotificationLink(root: Document | Element): HTMLElement | null {
   const notifications = root.querySelectorAll(SELECTORS.notification);
   for (const notif of Array.from(notifications)) {
     const link = notif.querySelector('a[href*="/i/timeline"]') as HTMLAnchorElement | null;
@@ -187,9 +187,20 @@ export function findNewPostNotificationLink(root: Document | Element): HTMLAncho
         a.textContent?.toLowerCase().includes('new post')
     );
     if (timelineAnchor) return timelineAnchor;
+
+    const cardText = notif.textContent?.toLowerCase() || '';
+    if (cardText.includes('new post') || cardText.includes('recent post')) {
+      return notif as HTMLElement;
+    }
   }
 
-  return root.querySelector('a[href*="/i/timeline"]') as HTMLAnchorElement | null;
+  const directTimeline = root.querySelector('a[href*="/i/timeline"]') as HTMLElement | null;
+  if (directTimeline) return directTimeline;
+
+  const firstNotif = root.querySelector(SELECTORS.notification) as HTMLElement | null;
+  if (firstNotif) return firstNotif;
+
+  return null;
 }
 
 /**
@@ -210,7 +221,7 @@ export function navigateToTimelineFromNotifications(
   // Safety Assertion: Prohibit clicking like, bookmark, reply, etc.
   assertSafeTarget(link);
 
-  const href = link.getAttribute('href') || '';
+  const href = link.getAttribute('href') || '/i/timeline';
   if (typeof link.click === 'function') {
     link.click();
   }
@@ -377,7 +388,22 @@ export class XContentCoordinator {
       return { ok: false, totalSaved: 0, hitOverlap: false, error: preflight.error };
     }
 
-    // 2. Heading verification
+    // 2. Traversal: If on notifications or Posts heading is not present, navigate via notification
+    const currentPath = (doc.defaultView?.location.pathname || (typeof window !== 'undefined' ? window.location.pathname : ''));
+    if (currentPath.includes('/notifications') || !verifyPostsHeading(doc)) {
+      const navRes = navigateToTimelineFromNotifications(doc);
+      if (navRes.ok) {
+        // Poll for timeline view and Posts heading up to 10 seconds
+        for (let i = 0; i < 20; i++) {
+          await new Promise((r) => setTimeout(r, 500));
+          if (verifyPostsHeading(doc)) {
+            break;
+          }
+        }
+      }
+    }
+
+    // 3. Heading verification
     if (!verifyPostsHeading(doc)) {
       return {
         ok: false,
