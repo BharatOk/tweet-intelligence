@@ -363,9 +363,16 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
       if (source === 'all' || source === 'x') {
         if (typeof chrome !== 'undefined' && chrome.tabs) {
           try {
-            const tabs = await chrome.tabs.query({
+            let tabs = await chrome.tabs.query({
               url: ['https://x.com/*', 'https://twitter.com/*'],
             });
+            if (!tabs || tabs.length === 0) {
+              const allTabs = await chrome.tabs.query({});
+              tabs = allTabs.filter(
+                (t: any) =>
+                  t.url && (t.url.includes('x.com') || t.url.includes('twitter.com'))
+              );
+            }
             if (tabs && tabs.length > 0) {
               for (const tab of tabs) {
                 if (tab.id) {
