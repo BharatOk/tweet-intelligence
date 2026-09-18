@@ -373,17 +373,46 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
                   t.url && (t.url.includes('x.com') || t.url.includes('twitter.com'))
               );
             }
+
+            const sendCollection = (tabId: number) => {
+              chrome.tabs.sendMessage(tabId, {
+                type: 'START_X_COLLECTION',
+                payload: { run_id: runId },
+              }).catch(() => {});
+            };
+
             if (tabs && tabs.length > 0) {
-              for (const tab of tabs) {
-                if (tab.id) {
-                  chrome.tabs.sendMessage(tab.id, {
-                    type: 'START_X_COLLECTION',
-                    payload: { run_id: runId },
-                  }).catch(() => {});
+              const notifTab = tabs.find(
+                (t: any) => t.url && (t.url.includes('/notifications') || t.url.includes('/i/timeline'))
+              );
+              const targetTab = notifTab || tabs[0];
+              if (targetTab.id) {
+                chrome.tabs.update(targetTab.id, { active: true });
+                if (targetTab.url && (targetTab.url.includes('/notifications') || targetTab.url.includes('/i/timeline'))) {
+                  setTimeout(() => sendCollection(targetTab.id!), 1000);
+                } else {
+                  const onUpdatedListener = (tabId: number, changeInfo: any) => {
+                    if (tabId === targetTab.id && changeInfo.status === 'complete') {
+                      chrome.tabs.onUpdated.removeListener(onUpdatedListener);
+                      setTimeout(() => sendCollection(tabId), 2500);
+                    }
+                  };
+                  chrome.tabs.onUpdated.addListener(onUpdatedListener);
+                  chrome.tabs.update(targetTab.id, { url: 'https://x.com/notifications' });
                 }
               }
             } else {
-              chrome.tabs.create({ url: 'https://x.com/notifications' });
+              chrome.tabs.create({ url: 'https://x.com/notifications', active: true }, (newTab) => {
+                if (newTab && newTab.id) {
+                  const onUpdatedListener = (tabId: number, changeInfo: any) => {
+                    if (tabId === newTab.id && changeInfo.status === 'complete') {
+                      chrome.tabs.onUpdated.removeListener(onUpdatedListener);
+                      setTimeout(() => sendCollection(tabId), 2500);
+                    }
+                  };
+                  chrome.tabs.onUpdated.addListener(onUpdatedListener);
+                }
+              });
             }
           } catch {
             // Ignore tab query failure in headless/test environments
