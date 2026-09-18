@@ -14,7 +14,7 @@ interface ChannelsTabProps {
   channels: ChannelItem[];
   isLoading: boolean;
   onResolveChannel: (input: string) => Promise<ChannelResolveResponse | null>;
-  onAddChannel: (channelId: string) => Promise<boolean>;
+  onAddChannel: (channelId: string, metadata?: { name?: string; handle?: string; rss_url?: string }) => Promise<boolean>;
   onToggleChannel: (channelId: string, enabled: boolean) => Promise<void>;
   onDeleteChannel: (channelId: string) => Promise<void>;
 }
@@ -65,7 +65,11 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
     if (!resolvedChannel) return;
     setIsAdding(true);
     try {
-      const ok = await onAddChannel(resolvedChannel.channel_id);
+      const ok = await onAddChannel(resolvedChannel.channel_id, {
+        name: resolvedChannel.title,
+        handle: resolvedChannel.handle || undefined,
+        rss_url: resolvedChannel.rss_url,
+      });
       if (ok) {
         setResolvedChannel(null);
         setInputValue('');
@@ -192,9 +196,9 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                   }}
-                  title={c.title}
+                  title={c.title || c.name || c.channel_id}
                 >
-                  {c.title}
+                  {c.title || c.name || c.channel_id}
                 </span>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '11px', color: 'var(--text-muted)' }}>
