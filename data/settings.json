@@ -3,7 +3,11 @@
     "x_time": "09:00",
     "youtube_time": "09:30",
     "timezone": "America/New_York",
-    "automatic_enabled": true
+    "automatic_enabled": true,
+    "enabled": true,
+    "local_hour": 9,
+    "local_minute": 0,
+    "time_zone": "America/New_York"
   },
   "x": {
     "expected_account": "@OverTimeBharat",
@@ -21,6 +25,19 @@
   },
   "storage": {
     "data_dir": "data",
-    "max_backups": 7
+    "max_backups": 7,
+    "backup_retention_days": 7
+  },
+  "accounts": {
+    "expected_x_handle": "@OverTimeBharat",
+    "background_policy": "visible_on_demand"
+  },
+  "channels": {
+    "auto_discovery_days": 7,
+    "preferred_languages": [
+      "en"
+    ],
+    "include_shorts": true,
+    "include_live": true
   }
 }
