@@ -77,14 +77,15 @@ export interface SystemStatusData {
 
 export interface ChannelItem {
   channel_id: string;
-  channel_url: string;
-  title: string;
+  channel_url?: string;
+  title?: string;
+  name?: string;
   handle: string | null;
   rss_url: string;
   enabled: boolean;
   preferred_languages: string[];
   last_checked_at: string | null;
-  status: 'active' | 'error' | 'paused';
+  status: 'active' | 'error' | 'paused' | 'idle';
 }
 
 export interface ChannelResolveResponse {
@@ -293,18 +294,48 @@ export class ApiClient {
     });
   }
 
-  async addChannel(channelId: string, preferredLanguages: string[] = ['en']): Promise<ApiResponse<ChannelItem>> {
+  async addChannel(
+    channelData: string | { channel_id: string; name?: string; handle?: string; rss_url?: string; preferred_languages?: string[] },
+    preferredLanguages: string[] = ['en']
+  ): Promise<ApiResponse<ChannelItem>> {
+    const payload = typeof channelData === 'string'
+      ? { channel_id: channelData, preferred_languages: preferredLanguages }
+      : {
+          channel_id: channelData.channel_id,
+          name: channelData.name,
+          handle: channelData.handle,
+          rss_url: channelData.rss_url,
+          preferred_languages: channelData.preferred_languages || preferredLanguages,
+        };
     return this.request<ChannelItem>('/v1/channels', {
       method: 'POST',
-      body: JSON.stringify({
-        channel_id: channelId,
-        preferred_languages: preferredLanguages,
-      }),
+      body: JSON.stringify(payload),
     });
   }
 
   async getChannels(limit: number = 50, offset: number = 0): Promise<ApiResponse<{ channels: ChannelItem[]; total: number }>> {
-    return this.request<{ channels: ChannelItem[]; total: number }>(`/v1/channels?limit=${limit}&offset=${offset}`);
+    const res = await this.request<any>(`/v1/channels?limit=${limit}&offset=${offset}`);
+    if (res.ok && res.data) {
+      let list: any[] = [];
+      let total = 0;
+      if (Array.isArray(res.data)) {
+        list = res.data;
+        total = list.length;
+      } else if (res.data.channels && Array.isArray(res.data.channels)) {
+        list = res.data.channels;
+        total = res.data.total ?? list.length;
+      }
+      const normalized = list.map((c: any) => ({
+        ...c,
+        title: c.title || c.name || c.handle || c.channel_id,
+        name: c.name || c.title || c.channel_id,
+      }));
+      return {
+        ok: true,
+        data: { channels: normalized, total },
+      };
+    }
+    return res as ApiResponse<{ channels: ChannelItem[]; total: number }>;
   }
 
   async updateChannel(
