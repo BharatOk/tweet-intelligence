@@ -173,10 +173,28 @@ export function verifyPostsHeading(root: Document | Element): boolean {
 
 /**
  * Finds the unique new post notification link leading to /i/timeline.
+ * Matches authentic notification card text: "New post notifications for (name) and X others".
  */
 export function findNewPostNotificationLink(root: Document | Element): HTMLElement | null {
   const notifications = root.querySelectorAll(SELECTORS.notification);
+  
+  // Priority 1: Match notification card text specifically for "new post notifications" / "and ... others"
   for (const notif of Array.from(notifications)) {
+    const cardText = notif.textContent?.toLowerCase() || '';
+    if (
+      cardText.includes('new post') &&
+      (cardText.includes('notification') || cardText.includes('others') || cardText.includes('for '))
+    ) {
+      return notif as HTMLElement;
+    }
+  }
+
+  for (const notif of Array.from(notifications)) {
+    const cardText = notif.textContent?.toLowerCase() || '';
+    if (cardText.includes('new post') || cardText.includes('recent post')) {
+      return notif as HTMLElement;
+    }
+
     const link = notif.querySelector('a[href*="/i/timeline"]') as HTMLAnchorElement | null;
     if (link) return link;
 
@@ -187,11 +205,6 @@ export function findNewPostNotificationLink(root: Document | Element): HTMLEleme
         a.textContent?.toLowerCase().includes('new post')
     );
     if (timelineAnchor) return timelineAnchor;
-
-    const cardText = notif.textContent?.toLowerCase() || '';
-    if (cardText.includes('new post') || cardText.includes('recent post')) {
-      return notif as HTMLElement;
-    }
   }
 
   const directTimeline = root.querySelector('a[href*="/i/timeline"]') as HTMLElement | null;
@@ -222,6 +235,14 @@ export function navigateToTimelineFromNotifications(
   assertSafeTarget(link);
 
   const href = link.getAttribute('href') || '/i/timeline';
+  try {
+    const clickEvt = new MouseEvent('click', { bubbles: true, cancelable: true, view: window });
+    link.dispatchEvent(clickEvt);
+  } catch {
+    if (typeof link.click === 'function') {
+      link.click();
+    }
+  }
   if (typeof link.click === 'function') {
     link.click();
   }
@@ -391,7 +412,15 @@ export class XContentCoordinator {
     // 2. Traversal: If on notifications or Posts heading is not present, navigate via notification
     const currentPath = (doc.defaultView?.location.pathname || (typeof window !== 'undefined' ? window.location.pathname : ''));
     if (currentPath.includes('/notifications') || !verifyPostsHeading(doc)) {
-      const navRes = navigateToTimelineFromNotifications(doc);
+      let navRes = navigateToTimelineFromNotifications(doc);
+      if (!navRes.ok) {
+        // Poll up to 10 seconds for notifications list to mount
+        for (let i = 0; i < 20; i++) {
+          await new Promise((r) => setTimeout(r, 500));
+          navRes = navigateToTimelineFromNotifications(doc);
+          if (navRes.ok) break;
+        }
+      }
       if (navRes.ok) {
         // Poll for timeline view and Posts heading up to 10 seconds
         for (let i = 0; i < 20; i++) {
