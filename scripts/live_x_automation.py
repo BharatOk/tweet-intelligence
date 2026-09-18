@@ -62,6 +62,13 @@ def main():
     time.sleep(1)
 
     tab_url = eval_js("document.location.href")
+    target_url = "https://x.com/indexsy/status/2100782266347835451"
+    if "status/2100782266347835451" not in tab_url:
+        print(f"Navigating Tab 20 to target test status: {target_url}...")
+        eval_js(f"window.location.href = '{target_url}'")
+        time.sleep(5)
+        tab_url = eval_js("document.location.href")
+
     tab_title = eval_js("document.title")
     print(f"Tab URL: {tab_url}")
     print(f"Tab Title: {tab_title}")
