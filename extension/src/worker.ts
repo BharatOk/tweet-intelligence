@@ -402,7 +402,7 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
                 }
               }
             } else {
-              chrome.tabs.create({ url: 'https://x.com/notifications', active: true }, (newTab) => {
+              chrome.tabs.create({ url: 'https://x.com/notifications', active: true }, (newTab: any) => {
                 if (newTab && newTab.id) {
                   const onUpdatedListener = (tabId: number, changeInfo: any) => {
                     if (tabId === newTab.id && changeInfo.status === 'complete') {
