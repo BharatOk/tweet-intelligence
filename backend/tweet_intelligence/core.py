@@ -1388,6 +1388,9 @@ def create_app(
     ):
         """List YouTube channels."""
         items = channels.list_channels(db, limit=limit, offset=offset, enabled_only=enabled_only)
+        for item in items:
+            if "name" in item and "title" not in item:
+                item["title"] = item["name"]
         return success_response(items)
 
     @app.get("/v1/channels/{channel_id}")
@@ -1400,6 +1403,8 @@ def create_app(
                 message=f"Channel '{channel_id}' not found.",
                 status_code=status.HTTP_404_NOT_FOUND,
             )
+        if "name" in channel and "title" not in channel:
+            channel["title"] = channel["name"]
         return success_response(channel)
 
     @app.patch("/v1/channels/{channel_id}")
