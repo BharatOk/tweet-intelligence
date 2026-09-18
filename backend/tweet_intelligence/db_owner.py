@@ -168,6 +168,14 @@ class DatabaseOwner:
 
     def init_schema(self, schema_path: Optional[Path | str] = None) -> None:
         """Execute schema.sql DDL and assert that exactly 8 tables exist."""
+        with self._lock:
+            if self._conn is None:
+                raise DatabaseError("Database connection is closed.")
+            tables = self.get_table_names()
+            expected = sorted(EXPECTED_TABLES)
+            if tables == expected:
+                return
+
         if schema_path is None:
             schema_file = Path(__file__).parent / "sql" / "schema.sql"
         else:

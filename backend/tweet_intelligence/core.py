@@ -183,12 +183,18 @@ async def lifespan(app: FastAPI):
 
     # If db is not already assigned to app.state, create default owner
     if not hasattr(app.state, "db") or app.state.db is None:
+        owner = None
         try:
             owner = DatabaseOwner("data/tweet_intelligence.duckdb")
             owner.init_schema()
             app.state.db = owner
             app.state.owns_db = True
         except Exception:
+            if owner is not None:
+                try:
+                    owner.close()
+                except Exception:
+                    pass
             app.state.db = None
             app.state.owns_db = False
 
