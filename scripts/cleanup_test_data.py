@@ -44,7 +44,7 @@ def cleanup():
         con.execute("""
             DELETE FROM articles 
             WHERE article_id = 'art_2100782266347835451'
-               OR source_url ILIKE '%indexsy%'
+               OR url ILIKE '%indexsy%'
         """)
         print(f"Deleted matching articles.")
 
