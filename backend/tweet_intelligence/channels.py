@@ -216,9 +216,11 @@ def resolve_channel_input(
     return {
         "channel_id": extracted_id,
         "name": canonical_name,
+        "title": canonical_name,
         "handle": canonical_handle,
         "canonical_url": canonical_url,
         "rss_url": rss_url,
+        "verified_at": datetime.now(timezone.utc).isoformat(),
     }
 
 

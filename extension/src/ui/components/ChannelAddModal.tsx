@@ -66,13 +66,13 @@ export const ChannelAddModal: React.FC<ChannelAddModalProps> = ({
                   color: 'var(--accent-light)',
                 }}
               >
-                {channel.title.charAt(0).toUpperCase()}
+                {((channel.title || (channel as any).name || channel.handle || channel.channel_id || '?').charAt(0)).toUpperCase()}
               </div>
             )}
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', overflow: 'hidden' }}>
               <span style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                {channel.title}
+                {channel.title || (channel as any).name || channel.handle || channel.channel_id}
               </span>
               <span style={{ fontSize: '12px', color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>
                 {channel.handle || `@${channel.channel_id}`}
