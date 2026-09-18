@@ -151,8 +151,14 @@ export const FullApp: React.FC = () => {
     return null;
   };
 
-  const handleAddChannel = async (channelId: string): Promise<boolean> => {
-    const res = await defaultApiClient.addChannel(channelId);
+  const handleAddChannel = async (
+    channelId: string,
+    metadata?: { name?: string; handle?: string; rss_url?: string }
+  ): Promise<boolean> => {
+    const res = await defaultApiClient.addChannel({
+      channel_id: channelId,
+      ...metadata,
+    });
     if (res.ok) {
       await fetchChannels();
       return true;
