@@ -77,15 +77,23 @@ def main():
     print("\n[Step 2] Executing Account Preflight Check...")
     preflight_script = """
     async () => {
-        const btn = document.querySelector('[data-testid="SideNav_AccountSwitcher_Button"]');
-        const text = btn ? btn.innerText : '';
-        const match = text.match(/@([A-Za-z0-9_]+)/);
-        const handle = match ? `@${match[1]}` : null;
-        return {
-            detected_handle: handle,
-            full_text: text,
-            is_match: handle?.toLowerCase() === '@overtimebharat'
-        };
+        for (let i = 0; i < 20; i++) {
+            const btn = document.querySelector('[data-testid="SideNav_AccountSwitcher_Button"]');
+            if (btn && btn.innerText) {
+                const text = btn.innerText;
+                const match = text.match(/@([A-Za-z0-9_]+)/);
+                const handle = match ? `@${match[1]}` : null;
+                if (handle) {
+                    return {
+                        detected_handle: handle,
+                        full_text: text,
+                        is_match: handle.toLowerCase() === '@overtimebharat'
+                    };
+                }
+            }
+            await new Promise(r => setTimeout(r, 500));
+        }
+        return { detected_handle: null, full_text: '', is_match: false };
     }
     """
     preflight = eval_js(preflight_script, wait_result=True)
