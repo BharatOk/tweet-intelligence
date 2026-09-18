@@ -178,40 +178,37 @@ export function verifyPostsHeading(root: Document | Element): boolean {
 export function findNewPostNotificationLink(root: Document | Element): HTMLElement | null {
   const notifications = root.querySelectorAll(SELECTORS.notification);
   
-  // Priority 1: Match notification card text specifically for "new post notifications" / "and ... others"
+  // Priority 1: Match notification card specifically for "new post notifications" / "and ... others"
   for (const notif of Array.from(notifications)) {
     const cardText = notif.textContent?.toLowerCase() || '';
     if (
       cardText.includes('new post') &&
       (cardText.includes('notification') || cardText.includes('others') || cardText.includes('for '))
     ) {
+      const timelineAnchor = notif.querySelector('a[href*="/i/timeline"], a[href*="timeline"]') as HTMLAnchorElement | null;
+      if (timelineAnchor) return timelineAnchor;
       return notif as HTMLElement;
     }
   }
 
   for (const notif of Array.from(notifications)) {
+    const timelineAnchor = notif.querySelector('a[href*="/i/timeline"], a[href*="timeline"]') as HTMLAnchorElement | null;
+    if (timelineAnchor) return timelineAnchor;
+
     const cardText = notif.textContent?.toLowerCase() || '';
     if (cardText.includes('new post') || cardText.includes('recent post')) {
       return notif as HTMLElement;
     }
-
-    const link = notif.querySelector('a[href*="/i/timeline"]') as HTMLAnchorElement | null;
-    if (link) return link;
-
-    const allLinks = Array.from(notif.querySelectorAll('a[href]')) as HTMLAnchorElement[];
-    const timelineAnchor = allLinks.find(
-      (a) =>
-        a.getAttribute('href')?.includes('/i/timeline') ||
-        a.textContent?.toLowerCase().includes('new post')
-    );
-    if (timelineAnchor) return timelineAnchor;
   }
 
   const directTimeline = root.querySelector('a[href*="/i/timeline"]') as HTMLElement | null;
   if (directTimeline) return directTimeline;
 
   const firstNotif = root.querySelector(SELECTORS.notification) as HTMLElement | null;
-  if (firstNotif) return firstNotif;
+  if (firstNotif) {
+    const timelineAnchor = firstNotif.querySelector('a[href*="/i/timeline"]') as HTMLAnchorElement | null;
+    return timelineAnchor || firstNotif;
+  }
 
   return null;
 }
@@ -414,17 +411,17 @@ export class XContentCoordinator {
     if (currentPath.includes('/notifications') || !verifyPostsHeading(doc)) {
       let navRes = navigateToTimelineFromNotifications(doc);
       if (!navRes.ok) {
-        // Poll up to 10 seconds for notifications list to mount
-        for (let i = 0; i < 20; i++) {
-          await new Promise((r) => setTimeout(r, 500));
+        // In a live browser, notifications may take up to ~800ms to mount
+        for (let i = 0; i < 4; i++) {
+          await new Promise((r) => setTimeout(r, 200));
           navRes = navigateToTimelineFromNotifications(doc);
           if (navRes.ok) break;
         }
       }
       if (navRes.ok) {
-        // Poll for timeline view and Posts heading up to 10 seconds
-        for (let i = 0; i < 20; i++) {
-          await new Promise((r) => setTimeout(r, 500));
+        // Poll for timeline view and Posts heading up to 2 seconds
+        for (let i = 0; i < 8; i++) {
+          await new Promise((r) => setTimeout(r, 250));
           if (verifyPostsHeading(doc)) {
             break;
           }
