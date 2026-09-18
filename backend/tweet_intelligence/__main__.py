@@ -326,7 +326,7 @@ def test_transcript(video_id: str) -> int:
     try:
         result = fetch_video_transcript(video_id, languages=["en"], timeout=120)
         status = result.get("status")
-        full_text = result.get("full_text", "")
+        full_text = result.get("text") or result.get("full_text", "")
         cues = result.get("cues", [])
         expected_hash = result.get("content_sha256", "")
 
