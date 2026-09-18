@@ -742,19 +742,19 @@ def create_app(
                     status_code=status.HTTP_400_BAD_REQUEST,
                 )
             k = rec.get("kind")
-            if (k == "tweet" or "tweet_id" in rec) and not rec.get("tweet_id"):
+            if k == "tweet" and not rec.get("tweet_id"):
                 return error_response(
                     code="INVALID_RECORD",
                     message="Tweet record missing required 'tweet_id'.",
                     status_code=status.HTTP_400_BAD_REQUEST,
                 )
-            if (k == "article" or "article_id" in rec) and not rec.get("article_id"):
+            if k == "article" and not rec.get("article_id"):
                 return error_response(
                     code="INVALID_RECORD",
                     message="Article record missing required 'article_id'.",
                     status_code=status.HTTP_400_BAD_REQUEST,
                 )
-            if (k == "thread" or "thread_id" in rec) and not rec.get("thread_id"):
+            if k == "thread" and not rec.get("thread_id"):
                 return error_response(
                     code="INVALID_RECORD",
                     message="Thread record missing required 'thread_id'.",
