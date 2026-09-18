@@ -768,6 +768,11 @@ def create_app(
             for rec in records:
                 # Auto-upsert author metadata if present
                 author_id = rec.get("author_id")
+                if not author_id and rec.get("author_handle"):
+                    clean_handle = rec.get("author_handle").lstrip("@").strip().lower()
+                    author_id = f"author_{clean_handle}"
+                    rec["author_id"] = author_id
+
                 if author_id and (rec.get("author_handle") or rec.get("author_name")):
                     repository.upsert_author(
                         db,
