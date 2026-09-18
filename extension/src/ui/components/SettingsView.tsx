@@ -12,6 +12,33 @@ interface SettingsViewProps {
   api: ApiClient;
 }
 
+function normalizeSettings(raw: any): SettingsDoc {
+  const xTime = raw?.schedule?.x_time || '09:00';
+  const [hourStr, minStr] = String(xTime).split(':');
+  return {
+    schedule: {
+      enabled: raw?.schedule?.automatic_enabled ?? raw?.schedule?.enabled ?? true,
+      local_hour: raw?.schedule?.local_hour ?? (parseInt(hourStr, 10) || 9),
+      local_minute: raw?.schedule?.local_minute ?? (parseInt(minStr, 10) || 0),
+      time_zone: raw?.schedule?.time_zone ?? raw?.schedule?.timezone ?? 'America/New_York',
+    },
+    accounts: {
+      expected_x_handle: raw?.accounts?.expected_x_handle ?? raw?.x?.expected_account ?? '@OverTimeBharat',
+      background_policy: raw?.accounts?.background_policy ?? raw?.x?.background_policy ?? 'strict_match',
+    },
+    channels: {
+      auto_discovery_days: raw?.channels?.auto_discovery_days ?? 7,
+      preferred_languages: raw?.channels?.preferred_languages ?? raw?.youtube?.default_languages ?? ['en'],
+      include_shorts: raw?.channels?.include_shorts ?? raw?.youtube?.include_shorts ?? true,
+      include_live: raw?.channels?.include_live ?? raw?.youtube?.include_live ?? true,
+    },
+    storage: {
+      data_dir: raw?.storage?.data_dir ?? 'data',
+      backup_retention_days: raw?.storage?.backup_retention_days ?? raw?.storage?.max_backups ?? 7,
+    },
+  };
+}
+
 export const SettingsView: React.FC<SettingsViewProps> = ({ api }) => {
   const [settings, setSettings] = useState<SettingsDoc | null>(null);
   const [originalSettings, setOriginalSettings] = useState<SettingsDoc | null>(null);
@@ -26,8 +53,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api }) => {
     api.getSettings().then((res: any) => {
       if (!mounted) return;
       if (res.ok && res.data) {
-        setSettings(res.data);
-        setOriginalSettings(JSON.parse(JSON.stringify(res.data)));
+        const norm = normalizeSettings(res.data);
+        setSettings(norm);
+        setOriginalSettings(JSON.parse(JSON.stringify(norm)));
       }
       setIsLoading(false);
     }).catch(() => {
@@ -49,8 +77,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api }) => {
     try {
       const res = await api.putSettings(settings);
       if (res.ok && res.data) {
-        setSettings(res.data);
-        setOriginalSettings(JSON.parse(JSON.stringify(res.data)));
+        const norm = normalizeSettings(res.data);
+        setSettings(norm);
+        setOriginalSettings(JSON.parse(JSON.stringify(norm)));
         setSaveStatus({ type: 'success', message: 'Settings saved successfully.' });
       } else {
         // Rollback on failure
