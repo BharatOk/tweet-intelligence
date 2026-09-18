@@ -303,11 +303,15 @@ def main():
         data=json.dumps({"run_id": run_id, "records": batch_records}).encode("utf-8"),
         headers={"Content-Type": "application/json"},
     )
-    with urllib.request.urlopen(ingest_req) as resp:
-        ingest_res = json.loads(resp.read().decode("utf-8"))
-    print(f"Ingest Response: {ingest_res}")
-    assert ingest_res.get("ok") is True, f"Ingest failed: {ingest_res}"
-    print(f"Batch Ingestion Committed: {ingest_res.get('data', {}).get('accepted')} items accepted.")
+    try:
+        with urllib.request.urlopen(ingest_req) as resp:
+            ingest_res = json.loads(resp.read().decode("utf-8"))
+        print(f"Ingest Response: {ingest_res}")
+        assert ingest_res.get("ok") is True, f"Ingest failed: {ingest_res}"
+        print(f"Batch Ingestion Committed: {ingest_res.get('data', {}).get('accepted')} items accepted.")
+    except urllib.error.HTTPError as exc:
+        print(f"Server 400 Error Body: {exc.read().decode('utf-8')}")
+        raise exc
 
     # 8. Multi-Chunk Staging to /v1/x/content-chunks
     print("\n[Step 8] Staging Multi-Chunk Payload with SHA-256 Verification...")
