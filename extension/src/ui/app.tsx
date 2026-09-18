@@ -77,7 +77,8 @@ export const FullApp: React.FC = () => {
     try {
       const res = await defaultApiClient.getChannels();
       if (res.ok && res.data) {
-        setChannels(res.data.channels || []);
+        const list = Array.isArray(res.data) ? res.data : (res.data.channels || []);
+        setChannels(list);
       }
     } catch {
       // Offline fallback
