@@ -1,0 +1,633 @@
+"""Scheduler, interruption recovery, pre-attempt date persistence, and run audit manager.
+
+Fulfills Packet 7 & Acceptance Gate 17:
+- Independent schedules for X (extension) and YouTube (core) in configured local time.
+- Handles sleep, restarts, DST transitions, and clock changes.
+- Persists source/date atomically into settings.json before every automatic attempt.
+- Startup interruption recovery: converts 'running' rows to 'interrupted' with stop_reason='system_restart'.
+- Manual run coalescing without consuming scheduled date eligibility.
+- Pause, resume, and cancel lifecycle with database checkpointing and data retention.
+- 15-minute retry limit (up to 5 checks) for generic unavailable conditions.
+"""
+
+from datetime import date, datetime, time, timedelta, timezone
+import json
+import logging
+import threading
+import time as time_module
+from typing import Any, Dict, List, Optional, Tuple, Union
+import uuid
+
+try:
+    import pytz
+except ImportError:
+    pytz = None
+
+try:
+    import zoneinfo
+except ImportError:
+    zoneinfo = None
+
+try:
+    from tweet_intelligence import config as ti_config
+    from tweet_intelligence import repository
+except ImportError:
+    from backend.tweet_intelligence import config as ti_config
+    from backend.tweet_intelligence import repository
+
+logger = logging.getLogger("tweet_intelligence.scheduler")
+
+
+# ----------------------------------------------------------------------
+# Exceptions
+# ----------------------------------------------------------------------
+
+
+class ScheduleDateAlreadyConsumedError(Exception):
+    """Raised when an automatic attempt is requested for a date already consumed."""
+    pass
+
+
+class RunNotFoundError(Exception):
+    """Raised when a requested run_id is not found in the repository."""
+    pass
+
+
+class InvalidRunStateError(Exception):
+    """Raised when an invalid state transition is attempted on a run."""
+    pass
+
+
+# ----------------------------------------------------------------------
+# Preflight & Retry Logic Definitions
+# ----------------------------------------------------------------------
+
+
+class PreflightCondition:
+    NETWORK_UNAVAILABLE = "network_unavailable"
+    CORE_UNAVAILABLE = "core_unavailable"
+    UNAVAILABLE = "unavailable"
+    WRONG_ACCOUNT = "wrong_account"
+    CHALLENGE_REQUIRED = "challenge_required"
+    RATE_LIMIT = "rate_limit"
+    OK = "ok"
+
+
+class PreflightDecision:
+    ELIGIBLE = "eligible"
+    RETRYING = "retrying"
+    MAX_RETRIES_EXCEEDED = "max_retries_exceeded"
+    HALT_WRONG_ACCOUNT = "halt_wrong_account"
+    HALT_CHALLENGE = "halt_challenge"
+    HALT_RATE_LIMIT = "halt_rate_limit"
+
+
+def evaluate_preflight_retry(
+    retry_count: int,
+    condition: str,
+    max_retries: int = 5,
+    retry_interval_minutes: int = 15,
+) -> Dict[str, Any]:
+    """Evaluate preflight condition and determine retry or immediate halt.
+
+    - Generic unavailable condition (network or core unavailable): retries every 15 minutes
+      for at most 5 checks within the same attempt.
+    - Wrong account / challenge / rate limit: halts immediately without retry,
+      requiring user intervention.
+    """
+    cond_lower = condition.lower()
+
+    if cond_lower in (
+        PreflightCondition.NETWORK_UNAVAILABLE,
+        PreflightCondition.CORE_UNAVAILABLE,
+        PreflightCondition.UNAVAILABLE,
+        "offline",
+    ):
+        if retry_count < max_retries:
+            next_count = retry_count + 1
+            return {
+                "allowed": True,
+                "status": PreflightDecision.RETRYING,
+                "check_number": next_count,
+                "max_checks": max_retries,
+                "next_retry_in_minutes": retry_interval_minutes,
+                "condition": condition,
+                "action": f"Preflight retry {next_count} of {max_retries} scheduled in {retry_interval_minutes} minutes.",
+            }
+        else:
+            return {
+                "allowed": False,
+                "status": PreflightDecision.MAX_RETRIES_EXCEEDED,
+                "check_number": retry_count,
+                "max_checks": max_retries,
+                "next_retry_in_minutes": None,
+                "condition": condition,
+                "action": f"Service or network unavailable after {max_retries} checks ({max_retries * retry_interval_minutes}m). Automatic attempt halted. Manual retry required.",
+            }
+
+    if cond_lower in (PreflightCondition.WRONG_ACCOUNT, "account_mismatch", "incorrect_account"):
+        return {
+            "allowed": False,
+            "status": PreflightDecision.HALT_WRONG_ACCOUNT,
+            "check_number": retry_count,
+            "max_checks": max_retries,
+            "next_retry_in_minutes": None,
+            "condition": condition,
+            "action": "Logged into wrong X account. Automatic run halted. Please switch to expected account in browser.",
+        }
+
+    if cond_lower in (PreflightCondition.CHALLENGE_REQUIRED, "challenge", "captcha"):
+        return {
+            "allowed": False,
+            "status": PreflightDecision.HALT_CHALLENGE,
+            "check_number": retry_count,
+            "max_checks": max_retries,
+            "next_retry_in_minutes": None,
+            "condition": condition,
+            "action": "X challenge/captcha detected. Automatic run halted. Please solve challenge in browser.",
+        }
+
+    if cond_lower in (PreflightCondition.RATE_LIMIT, "rate_limited"):
+        return {
+            "allowed": False,
+            "status": PreflightDecision.HALT_RATE_LIMIT,
+            "check_number": retry_count,
+            "max_checks": max_retries,
+            "next_retry_in_minutes": None,
+            "condition": condition,
+            "action": "X rate limit encountered. Automatic run halted. Awaiting cooldown period.",
+        }
+
+    # Default OK / eligible
+    return {
+        "allowed": True,
+        "status": PreflightDecision.ELIGIBLE,
+        "check_number": retry_count,
+        "max_checks": max_retries,
+        "next_retry_in_minutes": None,
+        "condition": condition,
+        "action": "Preflight passed. Eligible to run.",
+    }
+
+
+# ----------------------------------------------------------------------
+# Timezone and DST Helpers
+# ----------------------------------------------------------------------
+
+
+def get_tz(tz_name: str) -> Any:
+    """Retrieve timezone object supporting pytz and zoneinfo, falling back to UTC."""
+    if pytz is not None:
+        try:
+            return pytz.timezone(tz_name)
+        except Exception:
+            pass
+    if zoneinfo is not None:
+        try:
+            return zoneinfo.ZoneInfo(tz_name)
+        except Exception:
+            pass
+    return timezone.utc
+
+
+def get_current_time_in_tz(tz_name: str, now: Optional[datetime] = None) -> datetime:
+    """Return current datetime localized to specified timezone."""
+    if now is None:
+        now = datetime.now(timezone.utc)
+    elif now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+
+    tz = get_tz(tz_name)
+    if pytz is not None and isinstance(tz, getattr(pytz, "BaseTzInfo", type(None))):
+        return now.astimezone(tz)
+    return now.astimezone(tz)
+
+
+def get_today_date_in_tz(tz_name: str, now: Optional[datetime] = None) -> str:
+    """Return today's calendar date string (YYYY-MM-DD) in specified timezone."""
+    return get_current_time_in_tz(tz_name, now).strftime("%Y-%m-%d")
+
+
+def is_schedule_due(
+    time_str: str,
+    tz_name: str,
+    last_automatic_date: Optional[str] = None,
+    current_time: Optional[datetime] = None,
+) -> bool:
+    """Evaluate whether scheduled time has arrived in specified timezone, handling DST.
+
+    Returns True if:
+    - Current local time has reached or passed `time_str` ("HH:MM"), AND
+    - Today's calendar date has not already been consumed (`last_automatic_date != today`).
+    """
+    now_in_tz = get_current_time_in_tz(tz_name, current_time)
+    today_str = now_in_tz.strftime("%Y-%m-%d")
+
+    # If today was already consumed, it is not due
+    if last_automatic_date == today_str:
+        return False
+
+    try:
+        parts = time_str.strip().split(":")
+        target_hour = int(parts[0])
+        target_minute = int(parts[1])
+    except Exception:
+        target_hour = 9
+        target_minute = 0
+
+    tz = get_tz(tz_name)
+    naive_target = datetime.combine(now_in_tz.date(), time(target_hour, target_minute))
+
+    if pytz is not None and hasattr(tz, "localize"):
+        scheduled_dt = tz.localize(naive_target)
+    else:
+        scheduled_dt = naive_target.replace(tzinfo=tz)
+
+    return now_in_tz >= scheduled_dt
+
+
+def get_next_scheduled_time(
+    time_str: str,
+    tz_name: str,
+    last_automatic_date: Optional[str] = None,
+    current_time: Optional[datetime] = None,
+) -> datetime:
+    """Calculate the next scheduled local datetime, properly taking DST transitions into account."""
+    now_in_tz = get_current_time_in_tz(tz_name, current_time)
+    today_str = now_in_tz.strftime("%Y-%m-%d")
+
+    try:
+        parts = time_str.strip().split(":")
+        target_hour = int(parts[0])
+        target_minute = int(parts[1])
+    except Exception:
+        target_hour = 9
+        target_minute = 0
+
+    tz = get_tz(tz_name)
+    naive_today = datetime.combine(now_in_tz.date(), time(target_hour, target_minute))
+
+    if pytz is not None and hasattr(tz, "localize"):
+        today_scheduled = tz.localize(naive_today)
+    else:
+        today_scheduled = naive_today.replace(tzinfo=tz)
+
+    # If today already ran or scheduled time already passed today, next is tomorrow
+    if last_automatic_date == today_str or now_in_tz >= today_scheduled:
+        tomorrow_date = now_in_tz.date() + timedelta(days=1)
+        naive_tomorrow = datetime.combine(tomorrow_date, time(target_hour, target_minute))
+        if pytz is not None and hasattr(tz, "localize"):
+            return tz.localize(naive_tomorrow)
+        else:
+            return naive_tomorrow.replace(tzinfo=tz)
+
+    return today_scheduled
+
+
+# ----------------------------------------------------------------------
+# Core Scheduling & Interruption Recovery Functions
+# ----------------------------------------------------------------------
+
+
+def recover_interrupted_runs(db: Any) -> List[str]:
+    """Startup interruption recovery.
+
+    Checks the `runs` table for status='running'. Marks any found as:
+    - status = 'interrupted'
+    - finished_at = now (UTC)
+    - stop_reason = 'system_restart'
+    Returns list of recovered run_ids.
+    """
+    now_utc = datetime.now(timezone.utc)
+    res = db.execute("SELECT run_id FROM runs WHERE status = 'running'")
+    rows = res.fetchall()
+    recovered_ids = [r[0] for r in rows]
+
+    if recovered_ids:
+        logger.warning(
+            f"Startup recovery: found {len(recovered_ids)} interrupted runs: {recovered_ids}"
+        )
+        db.execute(
+            """
+            UPDATE runs
+            SET status = 'interrupted',
+                finished_at = ?,
+                stop_reason = 'system_restart'
+            WHERE status = 'running'
+            """,
+            [now_utc],
+        )
+        if hasattr(db, "checkpoint"):
+            try:
+                db.checkpoint()
+            except Exception:
+                pass
+
+    return recovered_ids
+
+
+def prepare_automatic_attempt(
+    db: Any,
+    config: Any,
+    source: str,
+    date_str: Optional[str] = None,
+) -> str:
+    """Prepare and record an automatic scheduled attempt.
+
+    1. Checks if today's calendar date in local timezone is already consumed in settings.
+       If already consumed, raises ScheduleDateAlreadyConsumedError.
+    2. Atomically writes last_automatic_date into settings via config.record_automatic_attempt(source, today).
+    3. Creates matching runs row with source=source, trigger='scheduled', relevant_date=today, status='running'.
+    4. Returns run_id.
+
+    Guarantee: Pre-attempt date is persisted to disk BEFORE run record creation and execution.
+    Any failure or crash thereafter keeps the date consumed.
+    """
+    if source not in ("x", "youtube", "all"):
+        raise ValueError(f"Invalid source '{source}': expected 'x', 'youtube', or 'all'")
+
+    settings = config.load_settings()
+    tz_name = settings.get("schedule", {}).get("timezone", "America/New_York")
+
+    if date_str is None:
+        today = get_today_date_in_tz(tz_name)
+    else:
+        today = date_str
+
+    # Eligibility check
+    if source == "x":
+        last_date = settings.get("x", {}).get("last_automatic_date")
+        if last_date == today:
+            raise ScheduleDateAlreadyConsumedError(
+                f"Automatic scheduled attempt for 'x' already consumed on {today}"
+            )
+    elif source == "youtube":
+        last_date = settings.get("youtube", {}).get("last_automatic_date")
+        if last_date == today:
+            raise ScheduleDateAlreadyConsumedError(
+                f"Automatic scheduled attempt for 'youtube' already consumed on {today}"
+            )
+    elif source == "all":
+        last_x = settings.get("x", {}).get("last_automatic_date")
+        last_yt = settings.get("youtube", {}).get("last_automatic_date")
+        if last_x == today and last_yt == today:
+            raise ScheduleDateAlreadyConsumedError(
+                f"Automatic scheduled attempt for all sources already consumed on {today}"
+            )
+
+    # 1. Atomically record pre-attempt date in settings.json BEFORE creating run row
+    if source in ("x", "youtube"):
+        config.record_automatic_attempt(source, today)
+    else:
+        config.record_automatic_attempt("x", today)
+        config.record_automatic_attempt("youtube", today)
+
+    # 2. Create matching runs row in DuckDB
+    run_id = f"run_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
+    repository.create_run(
+        db=db,
+        run_id=run_id,
+        source=source,
+        trigger="scheduled",
+        relevant_date=today,
+        status="running",
+    )
+
+    return run_id
+
+
+def execute_manual_run(db: Any, config: Any, source: str) -> Dict[str, Any]:
+    """Execute a manual run request.
+
+    - Checks for an active run (for source or 'all'). If active, coalesces and returns existing active run.
+    - If none, creates a new runs row with trigger='manual', status='running'.
+    - Crucial: Does NOT record last_automatic_date, preserving scheduled eligibility!
+    """
+    if source not in ("x", "youtube", "all"):
+        raise ValueError(f"Invalid source '{source}': expected 'x', 'youtube', or 'all'")
+
+    # Coalescing check
+    active = repository.get_active_run(db, source if source != "all" else None)
+    if active:
+        logger.info(f"Manual run request for '{source}' coalesced with active run {active['run_id']}")
+        return {"run": active, "coalesced": True, "run_id": active["run_id"]}
+
+    settings = config.load_settings()
+    tz_name = settings.get("schedule", {}).get("timezone", "America/New_York")
+    today = get_today_date_in_tz(tz_name)
+
+    run_id = f"run_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
+    run_record = repository.create_run(
+        db=db,
+        run_id=run_id,
+        source=source,
+        trigger="manual",
+        relevant_date=today,
+        status="running",
+    )
+    return {"run": run_record, "coalesced": False, "run_id": run_id}
+
+
+def pause_run(db: Any, run_id: str) -> Dict[str, Any]:
+    """Pause an active run and checkpoint the database."""
+    run = repository.get_run(db, run_id)
+    if not run:
+        raise RunNotFoundError(f"Run '{run_id}' not found.")
+
+    repository.update_run_status(db, run_id, status="paused")
+    if hasattr(db, "checkpoint"):
+        try:
+            db.checkpoint()
+        except Exception:
+            pass
+    return repository.get_run(db, run_id)  # type: ignore
+
+
+def resume_run(db: Any, run_id: str) -> Dict[str, Any]:
+    """Resume a paused run."""
+    run = repository.get_run(db, run_id)
+    if not run:
+        raise RunNotFoundError(f"Run '{run_id}' not found.")
+
+    repository.update_run_status(db, run_id, status="running")
+    return repository.get_run(db, run_id)  # type: ignore
+
+
+def cancel_run(db: Any, run_id: str) -> Dict[str, Any]:
+    """Cancel a run, retaining all already-saved data and marking status='interrupted'."""
+    run = repository.get_run(db, run_id)
+    if not run:
+        raise RunNotFoundError(f"Run '{run_id}' not found.")
+
+    now_utc = datetime.now(timezone.utc)
+    repository.update_run_status(
+        db,
+        run_id,
+        status="interrupted",
+        stop_reason="user_cancelled",
+        finished_at=now_utc,
+    )
+    if hasattr(db, "checkpoint"):
+        try:
+            db.checkpoint()
+        except Exception:
+            pass
+    return repository.get_run(db, run_id)  # type: ignore
+
+
+# ----------------------------------------------------------------------
+# SchedulerManager Class
+# ----------------------------------------------------------------------
+
+
+class SchedulerManager:
+    """Manages independent schedules, interruption recovery, and run auditing."""
+
+    def __init__(self, db_owner: Any = None, config: Optional[Any] = None):
+        self.db_owner = db_owner
+        self.config = config or ti_config.get_config_manager()
+        self._stop_event = threading.Event()
+        self._runner_thread: Optional[threading.Thread] = None
+        self._lock = threading.Lock()
+
+    def get_db(self) -> Any:
+        return self.db_owner
+
+    def recover_interrupted_runs(self, db: Optional[Any] = None) -> List[str]:
+        target_db = db or self.db_owner
+        if target_db is None:
+            return []
+        return recover_interrupted_runs(target_db)
+
+    def prepare_automatic_attempt(
+        self, source: str, date_str: Optional[str] = None, db: Optional[Any] = None
+    ) -> str:
+        target_db = db or self.db_owner
+        if target_db is None:
+            raise RuntimeError("No database available for scheduler.")
+        return prepare_automatic_attempt(target_db, self.config, source, date_str)
+
+    def execute_manual_run(self, source: str, db: Optional[Any] = None) -> Dict[str, Any]:
+        target_db = db or self.db_owner
+        if target_db is None:
+            raise RuntimeError("No database available for scheduler.")
+        return execute_manual_run(target_db, self.config, source)
+
+    def pause_run(self, run_id: str, db: Optional[Any] = None) -> Dict[str, Any]:
+        target_db = db or self.db_owner
+        if target_db is None:
+            raise RuntimeError("No database available for scheduler.")
+        return pause_run(target_db, run_id)
+
+    def resume_run(self, run_id: str, db: Optional[Any] = None) -> Dict[str, Any]:
+        target_db = db or self.db_owner
+        if target_db is None:
+            raise RuntimeError("No database available for scheduler.")
+        return resume_run(target_db, run_id)
+
+    def cancel_run(self, run_id: str, db: Optional[Any] = None) -> Dict[str, Any]:
+        target_db = db or self.db_owner
+        if target_db is None:
+            raise RuntimeError("No database available for scheduler.")
+        return cancel_run(target_db, run_id)
+
+    def is_source_due(
+        self, source: str, current_time: Optional[datetime] = None
+    ) -> bool:
+        """Check if automatic schedule for source ('x' or 'youtube') is currently due."""
+        settings = self.config.load_settings()
+        sched = settings.get("schedule", {})
+        if not sched.get("automatic_enabled", True):
+            return False
+
+        tz_name = sched.get("timezone", "America/New_York")
+        if source == "x":
+            time_str = sched.get("x_time", "09:00")
+            last_date = settings.get("x", {}).get("last_automatic_date")
+        elif source == "youtube":
+            time_str = sched.get("youtube_time", "09:30")
+            last_date = settings.get("youtube", {}).get("last_automatic_date")
+        else:
+            return False
+
+        return is_schedule_due(time_str, tz_name, last_date, current_time)
+
+    def trigger_scheduled_youtube_if_due(
+        self, youtube_pipeline_func: Any, db: Optional[Any] = None
+    ) -> Optional[str]:
+        """Check YouTube schedule and execute pipeline if due."""
+        if not self.is_source_due("youtube"):
+            return None
+
+        target_db = db or self.db_owner
+        if target_db is None:
+            return None
+
+        try:
+            run_id = self.prepare_automatic_attempt("youtube", db=target_db)
+        except ScheduleDateAlreadyConsumedError:
+            return None
+        except Exception as exc:
+            logger.error(f"Failed to prepare YouTube automatic attempt: {exc}")
+            return None
+
+        logger.info(f"Triggering scheduled YouTube attempt with run_id {run_id}")
+        try:
+            res = youtube_pipeline_func(target_db, run_id=run_id)
+            status = "success"
+            if res.get("errors") or res.get("gaps_detected"):
+                status = "partial" if res.get("transcripts_committed", 0) > 0 else "failed"
+
+            repository.update_run_status(
+                target_db,
+                run_id=run_id,
+                status=status,
+                finished_at=datetime.now(timezone.utc),
+                counts={
+                    "videos_discovered": res.get("videos_discovered", 0),
+                    "transcripts_committed": res.get("transcripts_committed", 0),
+                },
+            )
+            return run_id
+        except Exception as exc:
+            logger.error(f"YouTube scheduled pipeline execution error: {exc}")
+            repository.update_run_status(
+                target_db,
+                run_id=run_id,
+                status="failed",
+                stop_reason=str(exc),
+                finished_at=datetime.now(timezone.utc),
+            )
+            return run_id
+
+    def start_background_runner(
+        self, youtube_pipeline_func: Any, poll_interval_seconds: float = 30.0
+    ) -> None:
+        """Start background runner checking independent schedule and triggering YouTube pipeline."""
+        with self._lock:
+            if self._runner_thread is not None and self._runner_thread.is_alive():
+                return
+            self._stop_event.clear()
+
+            def _loop():
+                while not self._stop_event.is_set():
+                    try:
+                        self.trigger_scheduled_youtube_if_due(youtube_pipeline_func)
+                    except Exception as e:
+                        logger.error(f"Scheduler background runner error: {e}")
+                    self._stop_event.wait(poll_interval_seconds)
+
+            self._runner_thread = threading.Thread(
+                target=_loop, name="TweetIntelligence-Scheduler", daemon=True
+            )
+            self._runner_thread.start()
+            logger.info("Scheduler background runner started.")
+
+    def stop_background_runner(self) -> None:
+        """Stop background runner thread cleanly."""
+        with self._lock:
+            self._stop_event.set()
+            if self._runner_thread is not None:
+                self._runner_thread.join(timeout=5.0)
+                self._runner_thread = None
+                logger.info("Scheduler background runner stopped.")

@@ -1,0 +1,142 @@
+/**
+ * DOM selectors and safety constraints for Twitter / X content scripts.
+ */
+
+export const SELECTORS = {
+  notification: 'article[data-testid="notification"]',
+  tweet: 'article[data-testid="tweet"]',
+  tweetText: '[data-testid="tweetText"]',
+  showMore: '[data-testid="tweet-text-show-more-link"]',
+  threadLink: 'a[href*="/status/"][role="link"], a.thread-link',
+  articleCard: '[data-testid="card.wrapper"], [data-testid="card.layoutLarge.detail"], [data-testid="article-card"]',
+  articleRoot: 'article[data-testid="article"], [data-testid="article-container"], .x-article-root',
+  articleTitle: '[data-testid="article-title"], .article-title, h1',
+  articleBody: '[data-testid="article-body"], .article-content',
+  userName: '[data-testid="User-Name"]',
+  userAvatar: '[data-testid="Tweet-User-Avatar"], img[src*="profile_images"]',
+  accountSwitcher: '[data-testid="SideNav_AccountSwitcher_Button"]',
+  profileLink: '[data-testid="AppTabBar_Profile_Link"]',
+  postsHeading: '[data-testid="TopNavBar"] h2[role="heading"], h2[role="heading"], div[role="heading"]',
+  timestamp: 'time',
+  quoteTweet: '[data-testid="quoteTweet"]',
+  media: '[data-testid="tweetPhoto"] img, video',
+  metrics: {
+    like: '[data-testid="like"], [data-testid="unlike"]',
+    reply: '[data-testid="reply"]',
+    retweet: '[data-testid="retweet"], [data-testid="unretweet"]',
+    bookmark: '[data-testid="bookmark"], [data-testid="removeBookmark"]',
+  },
+  challenge: [
+    '[data-testid="challenge"]',
+    '[data-testid="challenge-container"]',
+    '#arkoseframe',
+    '#arkose-iframe-container',
+    'iframe[src*="arkose"]',
+    'iframe[title*="Challenge"]',
+  ],
+} as const;
+
+export const PROHIBITED_SELECTORS = [
+  '[data-testid="like"]',
+  '[data-testid="unlike"]',
+  '[data-testid="retweet"]',
+  '[data-testid="unretweet"]',
+  '[data-testid="reply"]',
+  '[data-testid="bookmark"]',
+  '[data-testid="removeBookmark"]',
+  '[data-testid*="follow"]',
+  '[data-testid*="Follow"]',
+  '[data-testid*="unfollow"]',
+  '[data-testid*="Unfollow"]',
+  '[data-testid="sendDM"]',
+  '[data-testid="tweetButton"]',
+  '[data-testid="tweetButtonInline"]',
+  '[aria-label*="Like" i]',
+  '[aria-label*="Liked" i]',
+  '[aria-label*="Repost" i]',
+  '[aria-label*="Retweet" i]',
+  '[aria-label*="Reply" i]',
+  '[aria-label*="Bookmark" i]',
+  '[aria-label*="Follow" i]',
+  '[aria-label*="Send" i]',
+  '[aria-label*="Share" i]',
+] as const;
+
+/**
+ * Checks if a DOM element or any of its ancestors match any prohibited selector.
+ */
+export function isProhibitedElement(el: Element | null): boolean {
+  if (!el) return false;
+
+  const testId = (el.getAttribute('data-testid') || '').toLowerCase();
+  const ariaLabel = (el.getAttribute('aria-label') || '').toLowerCase();
+
+  const isBlocked = (tid: string, aria: string) => {
+    return (
+      tid === 'like' ||
+      tid === 'unlike' ||
+      tid === 'retweet' ||
+      tid === 'unretweet' ||
+      tid === 'reply' ||
+      tid === 'bookmark' ||
+      tid === 'removebookmark' ||
+      tid.includes('follow') ||
+      tid === 'senddm' ||
+      tid === 'tweetbutton' ||
+      tid === 'tweetbuttoninline' ||
+      aria.includes('like') ||
+      aria.includes('repost') ||
+      aria.includes('retweet') ||
+      aria.includes('reply') ||
+      aria.includes('bookmark') ||
+      aria.includes('follow') ||
+      aria.includes('send') ||
+      aria.includes('share')
+    );
+  };
+
+  if (isBlocked(testId, ariaLabel)) {
+    return true;
+  }
+
+  for (const selector of PROHIBITED_SELECTORS) {
+    try {
+      if (el.matches(selector) || el.closest(selector)) {
+        return true;
+      }
+    } catch {
+      // Ignore syntax errors in unsupported selectors
+    }
+  }
+
+  let curr: Element | null = el.parentElement;
+  while (curr) {
+    const pTid = (curr.getAttribute('data-testid') || '').toLowerCase();
+    const pAria = (curr.getAttribute('aria-label') || '').toLowerCase();
+    if (isBlocked(pTid, pAria)) {
+      return true;
+    }
+    curr = curr.parentElement;
+  }
+
+  return false;
+}
+
+/**
+ * Asserts that a target DOM element is safe to click.
+ * Strictly guarantees that likes, bookmarks, reposts, follows, replies, and sends are never clicked.
+ */
+export function assertSafeTarget(el: Element | null): void {
+  if (!el) {
+    throw new Error('SAFETY VIOLATION: Cannot click null or undefined element');
+  }
+
+  if (isProhibitedElement(el)) {
+    const tagName = el.tagName;
+    const testId = el.getAttribute('data-testid') || '';
+    const ariaLabel = el.getAttribute('aria-label') || '';
+    throw new Error(
+      `SAFETY VIOLATION: Refusing to click prohibited social action element <${tagName} data-testid="${testId}" aria-label="${ariaLabel}">`
+    );
+  }
+}

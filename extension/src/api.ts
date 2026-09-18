@@ -1,0 +1,388 @@
+/**
+ * Typed client calling loopback http://127.0.0.1:3010.
+ * Conforms to success { ok: true, data: T } and failure { ok: false, error: ... } envelopes.
+ */
+
+export const LOOPBACK_BASE_URL = 'http://127.0.0.1:3010';
+
+export interface ApiErrorDetail {
+  code: string;
+  message: string;
+  retryable?: boolean;
+  action?: string;
+}
+
+export interface ApiResponse<T = unknown> {
+  ok: boolean;
+  data?: T;
+  error?: ApiErrorDetail;
+}
+
+export interface SystemStatusData {
+  service: string;
+  version: string;
+  timestamp: string;
+  db: {
+    status: 'connected' | 'error' | 'uninitialized';
+    path: string;
+  };
+  active_run: {
+    run_id: string;
+    source: string;
+    status: 'running' | 'paused' | 'completed' | 'failed' | 'interrupted';
+    created_at: string;
+    items_total: number;
+    items_saved: number;
+    items_updated: number;
+    items_failed: number;
+  } | null;
+  sources: {
+    x: {
+      status: 'idle' | 'running' | 'paused' | 'error' | 'partial' | 'needs_user';
+      last_attempted_at: string | null;
+      last_completed_at: string | null;
+      items_count: number;
+      coverage_until: string | null;
+      errors: Array<{ code: string; message: string; action?: string; retryable?: boolean }>;
+    };
+    youtube: {
+      status: 'idle' | 'running' | 'paused' | 'error' | 'partial' | 'needs_user';
+      last_attempted_at: string | null;
+      last_completed_at: string | null;
+      items_count: number;
+      coverage_until: string | null;
+      errors: Array<{ code: string; message: string; action?: string; retryable?: boolean }>;
+    };
+  };
+  accounts: {
+    expected_x_handle: string;
+    detected_x_handle: string | null;
+    is_matched: boolean;
+  };
+  counters: {
+    new_saved: number;
+    need_attention: number;
+    pending: number;
+  };
+  schedule: {
+    next_due_time: string | null;
+    time_zone: string;
+  };
+  storage: {
+    data_folder: string;
+    free_disk_bytes: number;
+    last_backup_at: string | null;
+  };
+}
+
+export interface ChannelItem {
+  channel_id: string;
+  channel_url: string;
+  title: string;
+  handle: string | null;
+  rss_url: string;
+  enabled: boolean;
+  preferred_languages: string[];
+  last_checked_at: string | null;
+  status: 'active' | 'error' | 'paused';
+}
+
+export interface ChannelResolveResponse {
+  channel_id: string;
+  canonical_url: string;
+  title: string;
+  handle: string | null;
+  rss_url: string;
+  verified_at: string;
+  avatar_url?: string | null;
+}
+
+export interface StoredItem {
+  id: string;
+  kind: 'tweet' | 'thread' | 'article' | 'video';
+  author_id?: string;
+  author_handle?: string;
+  author_name?: string;
+  title?: string;
+  content_text: string;
+  source_url: string;
+  published_at?: string;
+  collected_at: string;
+  content_state: 'complete' | 'partial' | 'preview' | 'unavailable' | 'failed';
+  has_unread_media?: boolean;
+  thread_nodes?: Array<{
+    id: string;
+    ordinal: number;
+    parent_id?: string;
+    author_handle: string;
+    text: string;
+  }>;
+  article_blocks?: Array<{
+    id: string;
+    block_type: string;
+    content: string;
+  }>;
+  cues?: Array<{
+    id: string;
+    start_seconds: number;
+    duration_seconds: number;
+    text: string;
+  }>;
+}
+
+export interface SearchParams {
+  query: string;
+  kind?: 'all' | 'tweet' | 'thread' | 'article' | 'video';
+  author?: string;
+  days?: number;
+  historical?: boolean;
+  limit?: number;
+  offset?: number;
+}
+
+export interface SettingsDoc {
+  schedule: {
+    enabled: boolean;
+    local_hour: number;
+    local_minute: number;
+    time_zone: string;
+  };
+  accounts: {
+    expected_x_handle: string;
+    background_policy: 'strict_match' | 'warn_only';
+  };
+  channels: {
+    auto_discovery_days: number;
+    preferred_languages: string[];
+    include_shorts: boolean;
+    include_live: boolean;
+  };
+  storage: {
+    data_dir: string;
+    backup_retention_days: number;
+  };
+}
+
+export class ApiClient {
+  private baseUrl: string;
+  private timeoutMs: number;
+
+  constructor(baseUrl: string = LOOPBACK_BASE_URL, timeoutMs: number = 8000) {
+    this.baseUrl = baseUrl.replace(/\/+$/, '');
+    this.timeoutMs = timeoutMs;
+  }
+
+  private async request<T>(
+    path: string,
+    options: RequestInit = {}
+  ): Promise<ApiResponse<T>> {
+    const url = `${this.baseUrl}${path}`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+
+    try {
+      const headers = {
+        'Content-Type': 'application/json',
+        ...(options.headers || {}),
+      };
+
+      const res = await fetch(url, {
+        ...options,
+        headers,
+        signal: controller.signal,
+      });
+
+      const json = await res.json().catch(() => null);
+
+      if (!json) {
+        return {
+          ok: false,
+          error: {
+            code: 'INVALID_JSON',
+            message: `Server returned non-JSON response with HTTP ${res.status}`,
+            retryable: true,
+          },
+        };
+      }
+
+      return json as ApiResponse<T>;
+    } catch (err: any) {
+      const isAbort = err?.name === 'AbortError';
+      return {
+        ok: false,
+        error: {
+          code: isAbort ? 'TIMEOUT' : 'OFFLINE',
+          message: isAbort
+            ? `Connection to ${this.baseUrl} timed out after ${this.timeoutMs}ms`
+            : `Cannot reach Tweet Intelligence core at ${this.baseUrl}. Please verify the daemon is running.`,
+          retryable: true,
+          action: 'Start or check the backend core service on 127.0.0.1:3010.',
+        },
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async getHealth(): Promise<ApiResponse<{ status: string; timestamp: string }>> {
+    return this.request<{ status: string; timestamp: string }>('/health');
+  }
+
+  async getStatus(): Promise<ApiResponse<SystemStatusData>> {
+    return this.request<SystemStatusData>('/v1/status');
+  }
+
+  async startRun(source: 'all' | 'x' | 'youtube' = 'all'): Promise<ApiResponse<{ run_id: string; status: string }>> {
+    return this.request<{ run_id: string; status: string }>('/v1/runs', {
+      method: 'POST',
+      body: JSON.stringify({ source }),
+    });
+  }
+
+  async pauseRun(runId: string): Promise<ApiResponse<{ run_id: string; status: string }>> {
+    return this.request<{ run_id: string; status: string }>(`/v1/runs/${runId}/pause`, {
+      method: 'POST',
+    });
+  }
+
+  async resumeRun(runId: string): Promise<ApiResponse<{ run_id: string; status: string }>> {
+    return this.request<{ run_id: string; status: string }>(`/v1/runs/${runId}/resume`, {
+      method: 'POST',
+    });
+  }
+
+  async cancelRun(runId: string): Promise<ApiResponse<{ run_id: string; status: string }>> {
+    return this.request<{ run_id: string; status: string }>(`/v1/runs/${runId}/cancel`, {
+      method: 'POST',
+    });
+  }
+
+  async postBatches(batch: { run_id: string; source?: string; items?: any[]; records?: any[] }): Promise<ApiResponse<any>> {
+    return this.request('/v1/x/batches', {
+      method: 'POST',
+      body: JSON.stringify({
+        run_id: batch.run_id,
+        records: batch.records || batch.items || [],
+      }),
+    });
+  }
+
+  async postChunk(chunk: {
+    run_id?: string;
+    item_key: string;
+    kind: string;
+    source_url?: string;
+    ordinal: number;
+    final: boolean;
+    bytes_b64: string;
+    final_sha256?: string;
+  }): Promise<ApiResponse<any>> {
+    return this.request('/v1/x/content-chunks', {
+      method: 'POST',
+      body: JSON.stringify(chunk),
+    });
+  }
+
+  async resolveChannel(input: string): Promise<ApiResponse<ChannelResolveResponse>> {
+    return this.request<ChannelResolveResponse>('/v1/channels/resolve', {
+      method: 'POST',
+      body: JSON.stringify({ input }),
+    });
+  }
+
+  async addChannel(channelId: string, preferredLanguages: string[] = ['en']): Promise<ApiResponse<ChannelItem>> {
+    return this.request<ChannelItem>('/v1/channels', {
+      method: 'POST',
+      body: JSON.stringify({
+        channel_id: channelId,
+        preferred_languages: preferredLanguages,
+      }),
+    });
+  }
+
+  async getChannels(limit: number = 50, offset: number = 0): Promise<ApiResponse<{ channels: ChannelItem[]; total: number }>> {
+    return this.request<{ channels: ChannelItem[]; total: number }>(`/v1/channels?limit=${limit}&offset=${offset}`);
+  }
+
+  async updateChannel(
+    channelId: string,
+    patch: { enabled?: boolean; preferred_languages?: string[] }
+  ): Promise<ApiResponse<ChannelItem>> {
+    return this.request<ChannelItem>(`/v1/channels/${channelId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    });
+  }
+
+  async deleteChannel(channelId: string): Promise<ApiResponse<{ success: boolean; channel_id: string }>> {
+    return this.request<{ success: boolean; channel_id: string }>(`/v1/channels/${channelId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async search(params: SearchParams): Promise<ApiResponse<{ results: StoredItem[]; total: number }>> {
+    return this.request<{ results: StoredItem[]; total: number }>('/v1/search', {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
+  }
+
+  async getTweet(tweetId: string): Promise<ApiResponse<StoredItem>> {
+    return this.request<StoredItem>(`/v1/tweets/${tweetId}`);
+  }
+
+  async getThread(threadId: string): Promise<ApiResponse<StoredItem>> {
+    return this.request<StoredItem>(`/v1/threads/${threadId}`);
+  }
+
+  async getArticle(articleId: string): Promise<ApiResponse<StoredItem>> {
+    return this.request<StoredItem>(`/v1/articles/${articleId}`);
+  }
+
+  async getVideo(videoId: string): Promise<ApiResponse<StoredItem>> {
+    return this.request<StoredItem>(`/v1/videos/${videoId}`);
+  }
+
+  async getTranscript(
+    videoId: string,
+    language?: string,
+    isGenerated?: boolean
+  ): Promise<ApiResponse<any>> {
+    let q = '';
+    const parts = [];
+    if (language) parts.push(`language=${encodeURIComponent(language)}`);
+    if (isGenerated !== undefined) parts.push(`is_generated=${isGenerated}`);
+    if (parts.length > 0) q = `?${parts.join('&')}`;
+    return this.request<any>(`/v1/transcripts/${videoId}${q}`);
+  }
+
+  async getErrors(limit: number = 20, offset: number = 0): Promise<ApiResponse<{ errors: any[]; total: number }>> {
+    return this.request<{ errors: any[]; total: number }>(`/v1/errors?limit=${limit}&offset=${offset}`);
+  }
+
+  async retryError(source: string, itemUrl?: string): Promise<ApiResponse<any>> {
+    return this.request('/v1/errors/retry', {
+      method: 'POST',
+      body: JSON.stringify({ source, item_url: itemUrl }),
+    });
+  }
+
+  async getSettings(): Promise<ApiResponse<SettingsDoc>> {
+    return this.request<SettingsDoc>('/v1/settings');
+  }
+
+  async putSettings(settings: SettingsDoc): Promise<ApiResponse<SettingsDoc>> {
+    return this.request<SettingsDoc>('/v1/settings', {
+      method: 'PUT',
+      body: JSON.stringify(settings),
+    });
+  }
+
+  async createBackup(): Promise<ApiResponse<{ status: string; path: string; timestamp: string }>> {
+    return this.request<{ status: string; path: string; timestamp: string }>('/v1/backups', {
+      method: 'POST',
+    });
+  }
+}
+
+export const defaultApiClient = new ApiClient();

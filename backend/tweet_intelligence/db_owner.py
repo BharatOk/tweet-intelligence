@@ -1,0 +1,331 @@
+"""Authoritative DuckDB database connection owner for Tweet Intelligence.
+
+Ensures single-process ownership, thread-safe query execution, exactly 8 persistent tables,
+atomic checkpoints, and verified backup copies with safe pruning rules.
+"""
+
+from contextlib import contextmanager
+from datetime import datetime, timezone
+import os
+from pathlib import Path
+import shutil
+import threading
+from typing import Any, List, Optional, Set, Tuple
+
+import duckdb
+
+EXPECTED_TABLES = (
+    "articles",
+    "authors",
+    "runs",
+    "threads",
+    "transcripts",
+    "tweets",
+    "videos",
+    "youtube_channels",
+)
+
+
+class DatabaseError(Exception):
+    """Base exception for database errors."""
+    pass
+
+
+class DatabaseLockError(DatabaseError):
+    """Exception raised when database is already locked by another owner or process."""
+    pass
+
+
+class DatabaseBackupError(DatabaseError):
+    """Exception raised during backup creation, verification, or pruning."""
+    pass
+
+
+class _LockedResult:
+    """Thread-safe wrapper around DuckDB cursor maintaining RLock across fetches."""
+
+    def __init__(self, conn: Any, lock: threading.RLock, query: str, parameters: Optional[Any] = None):
+        self._conn = conn
+        self._lock = lock
+        with self._lock:
+            self._cursor = self._conn.cursor()
+            if parameters is not None:
+                self._cursor.execute(query, parameters)
+            else:
+                self._cursor.execute(query)
+
+    def fetchall(self) -> List[Tuple]:
+        with self._lock:
+            return self._cursor.fetchall()
+
+    def fetchone(self) -> Optional[Tuple]:
+        with self._lock:
+            return self._cursor.fetchone()
+
+    @property
+    def description(self) -> Any:
+        with self._lock:
+            return getattr(self._cursor, "description", None)
+
+    def __iter__(self):
+        with self._lock:
+            return iter(self._cursor.fetchall())
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._cursor, name)
+
+
+class DatabaseOwner:
+    """Single authoritative DuckDB connection owner."""
+
+    _registry_lock = threading.Lock()
+    _active_db_paths: Set[str] = set()
+
+    def __init__(self, db_path: Path | str = "data/tweet_intelligence.duckdb"):
+        self._lock = threading.RLock()
+        self._conn: Optional[duckdb.DuckDBPyConnection] = None
+
+        if str(db_path) == ":memory:":
+            self.db_path = Path(":memory:")
+            self._canonical_path = ":memory:"
+        else:
+            self.db_path = Path(db_path)
+            self._canonical_path = str(self.db_path.resolve())
+
+        # Guard against multiple DatabaseOwner instances in the same process
+        if self._canonical_path != ":memory:":
+            with DatabaseOwner._registry_lock:
+                if self._canonical_path in DatabaseOwner._active_db_paths:
+                    raise DatabaseLockError(
+                        f"Database '{self._canonical_path}' is already open by an active DatabaseOwner in this process."
+                    )
+
+        # Ensure parent directory exists for file-backed database
+        if self._canonical_path != ":memory:":
+            self.db_path.parent.mkdir(parents=True, exist_ok=True)
+
+        try:
+            # DuckDB opens in read-write mode by default (read_only=False)
+            self._conn = duckdb.connect(database=self._canonical_path, read_only=False)
+        except (duckdb.IOException, duckdb.Error, Exception) as exc:
+            msg = str(exc).lower()
+            if "used by another process" in msg or "lock" in msg or "conflict" in msg or isinstance(exc, duckdb.IOException):
+                raise DatabaseLockError(
+                    f"Database '{self._canonical_path}' is locked by another process: {exc}"
+                ) from exc
+            raise DatabaseError(f"Failed to connect to database '{self._canonical_path}': {exc}") from exc
+
+        if self._canonical_path != ":memory:":
+            with DatabaseOwner._registry_lock:
+                DatabaseOwner._active_db_paths.add(self._canonical_path)
+
+    @property
+    def conn(self) -> duckdb.DuckDBPyConnection:
+        if self._conn is None:
+            raise DatabaseError("Database connection is closed.")
+        return self._conn
+
+    @property
+    def connection(self) -> duckdb.DuckDBPyConnection:
+        return self.conn
+
+    @property
+    def lock(self) -> threading.Lock:
+        return self._lock
+
+    def execute(self, query: str, parameters: Optional[Any] = None) -> Any:
+        """Thread-safe query execution returning _LockedResult maintaining lock during fetch."""
+        with self._lock:
+            if self._conn is None:
+                raise DatabaseError("Database connection is closed.")
+            return _LockedResult(self._conn, self._lock, query, parameters)
+
+    def fetchall(self, query: str, parameters: Optional[Any] = None) -> List[Tuple]:
+        """Thread-safe query fetchall."""
+        with self._lock:
+            if self._conn is None:
+                raise DatabaseError("Database connection is closed.")
+            if parameters is not None:
+                return self._conn.execute(query, parameters).fetchall()
+            return self._conn.execute(query).fetchall()
+
+    def fetchone(self, query: str, parameters: Optional[Any] = None) -> Optional[Tuple]:
+        """Thread-safe query fetchone."""
+        with self._lock:
+            if self._conn is None:
+                raise DatabaseError("Database connection is closed.")
+            if parameters is not None:
+                return self._conn.execute(query, parameters).fetchone()
+            return self._conn.execute(query).fetchone()
+
+    @contextmanager
+    def transaction(self):
+        """Thread-safe context manager for queries."""
+        with self._lock:
+            if self._conn is None:
+                raise DatabaseError("Database connection is closed.")
+            yield self._conn
+
+    def init_schema(self, schema_path: Optional[Path | str] = None) -> None:
+        """Execute schema.sql DDL and assert that exactly 8 tables exist."""
+        if schema_path is None:
+            schema_file = Path(__file__).parent / "sql" / "schema.sql"
+        else:
+            schema_file = Path(schema_path)
+
+        if not schema_file.exists():
+            raise DatabaseError(f"Schema file '{schema_file}' does not exist.")
+
+        with open(schema_file, "r", encoding="utf-8") as f:
+            ddl = f.read()
+
+        with self._lock:
+            if self._conn is None:
+                raise DatabaseError("Database connection is closed.")
+            self._conn.execute(ddl)
+
+        tables = self.get_table_names()
+        expected = sorted(EXPECTED_TABLES)
+        if tables != expected:
+            raise DatabaseError(
+                f"Schema initialization error: expected exactly 8 tables {expected}, "
+                f"but found {len(tables)}: {tables}"
+            )
+
+    def get_table_names(self) -> List[str]:
+        """Return list of user table names in the 'main' schema, ordered alphabetically."""
+        with self._lock:
+            if self._conn is None:
+                raise DatabaseError("Database connection is closed.")
+            rows = self._conn.execute(
+                "SELECT table_name FROM information_schema.tables WHERE table_schema = 'main' ORDER BY table_name"
+            ).fetchall()
+            return [r[0] for r in rows]
+
+    def checkpoint(self) -> None:
+        """Execute CHECKPOINT on active connection to flush WAL."""
+        with self._lock:
+            if self._conn is None:
+                raise DatabaseError("Database connection is closed.")
+            self._conn.execute("CHECKPOINT")
+
+    def backup(self, backup_dir: Path | str, max_backups: int = 7) -> Path:
+        """Create a safe copy of the database file in backup_dir, verify it, and prune older copies.
+
+        - Checkpoints active database to ensure WAL is flushed into the .duckdb file.
+        - Checks available disk space before copying.
+        - Creates copy in backup_dir.
+        - Opens backup copy in read-only mode to verify all 8 tables and SELECT count(*) FROM runs.
+        - Prunes older backups beyond max_backups, but NEVER prunes the sole verified backup.
+        """
+        if self._canonical_path == ":memory:":
+            raise DatabaseBackupError("Cannot file-backup an in-memory database.")
+
+        backup_path = Path(backup_dir).resolve()
+        backup_path.mkdir(parents=True, exist_ok=True)
+
+        source_file = Path(self._canonical_path)
+        if not source_file.exists():
+            raise DatabaseBackupError(f"Source database file '{source_file}' does not exist on disk.")
+
+        source_size = source_file.stat().st_size
+
+        # Check disk space in destination directory
+        try:
+            usage = shutil.disk_usage(backup_path)
+            required_space = source_size + (10 * 1024 * 1024)  # 10 MB safety margin
+            if usage.free < required_space:
+                raise DatabaseBackupError(
+                    f"Insufficient disk space for backup in '{backup_path}': "
+                    f"{usage.free} bytes free, {required_space} bytes required."
+                )
+        except OSError as exc:
+            raise DatabaseBackupError(f"Could not determine disk usage for '{backup_path}': {exc}") from exc
+
+        # Checkpoint under lock and copy database
+        timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_%f")
+        temp_backup_file = backup_path / f".tmp_backup_{timestamp}.duckdb"
+        final_backup_file = backup_path / f"backup_{timestamp}.duckdb"
+
+        with self._lock:
+            if self._conn is None:
+                raise DatabaseError("Database connection is closed.")
+            self._conn.execute("CHECKPOINT")
+            self._conn.close()
+            self._conn = None
+            try:
+                shutil.copy2(source_file, temp_backup_file)
+            finally:
+                self._conn = duckdb.connect(database=self._canonical_path, read_only=False)
+
+        # Verify backup copy in read-only mode
+        try:
+            chk_conn = duckdb.connect(str(temp_backup_file), read_only=True)
+            try:
+                rows = chk_conn.execute(
+                    "SELECT table_name FROM information_schema.tables WHERE table_schema = 'main' ORDER BY table_name"
+                ).fetchall()
+                chk_tables = [r[0] for r in rows]
+                expected = sorted(EXPECTED_TABLES)
+                if chk_tables != expected:
+                    raise DatabaseBackupError(
+                        f"Backup verification failed: expected tables {expected}, got {chk_tables}"
+                    )
+                chk_conn.execute("SELECT count(*) FROM runs").fetchone()
+            finally:
+                chk_conn.close()
+        except Exception as exc:
+            if temp_backup_file.exists():
+                try:
+                    temp_backup_file.unlink()
+                except OSError:
+                    pass
+            raise DatabaseBackupError(f"Backup verification failed: {exc}") from exc
+
+        # Move temporary backup to final filename
+        try:
+            os.replace(temp_backup_file, final_backup_file)
+        except OSError as exc:
+            if temp_backup_file.exists():
+                try:
+                    temp_backup_file.unlink()
+                except OSError:
+                    pass
+            raise DatabaseBackupError(f"Failed to finalize backup file: {exc}") from exc
+
+        # Prune older backups, ensuring we NEVER prune the sole verified backup
+        all_backups = sorted(
+            [p for p in backup_path.glob("*.duckdb") if not p.name.startswith(".tmp_")],
+            key=lambda p: p.stat().st_mtime,
+        )
+
+        keep_limit = max(1, max_backups)
+        if len(all_backups) > keep_limit:
+            to_prune = all_backups[: len(all_backups) - keep_limit]
+            for old_backup in to_prune:
+                try:
+                    old_backup.unlink(missing_ok=True)
+                except OSError:
+                    pass
+
+        return final_backup_file
+
+    def close(self) -> None:
+        """Close connection and release process lock."""
+        with self._lock:
+            if self._conn is not None:
+                try:
+                    self._conn.close()
+                except Exception:
+                    pass
+                self._conn = None
+
+        if self._canonical_path != ":memory:":
+            with DatabaseOwner._registry_lock:
+                DatabaseOwner._active_db_paths.discard(self._canonical_path)
+
+    def __enter__(self) -> "DatabaseOwner":
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb) -> None:
+        self.close()

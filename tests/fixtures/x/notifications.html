@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Notifications / X</title>
+</head>
+<body>
+  <nav aria-label="Primary" role="navigation">
+    <div data-testid="AppTabBar_Profile_Link">
+      <div data-testid="User-Name">
+        <span>Bharat</span>
+        <span>@OverTimeBharat</span>
+      </div>
+    </div>
+    <div data-testid="SideNav_AccountSwitcher_Button">
+      <span>@OverTimeBharat</span>
+    </div>
+  </nav>
+
+  <main role="main">
+    <div data-testid="TopNavBar">
+      <h2 role="heading">Notifications</h2>
+    </div>
+
+    <section aria-label="Timeline: Notifications">
+      <!-- Unique new post notification -->
+      <article data-testid="notification" role="article">
+        <div data-testid="tweet-notification">
+          <a href="/i/timeline" data-testid="timeline-link">
+            <span>New post from @OverTimeBharat</span>
+          </a>
+          <a href="/OverTimeBharat/status/1000000000000000001" role="link">
+            <span>View tweet</span>
+          </a>
+        </div>
+      </article>
+
+      <!-- Secondary notification -->
+      <article data-testid="notification" role="article">
+        <div data-testid="reply-notification">
+          <a href="/OverTimeBharat/status/1000000000000000002" role="link">
+            <span>Someone replied to your post</span>
+          </a>
+        </div>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

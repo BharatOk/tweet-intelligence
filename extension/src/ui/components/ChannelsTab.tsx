@@ -1,0 +1,303 @@
+/**
+ * Channels tab for managing YouTube channels.
+ * Features inline handle/URL input with validation, preview modal,
+ * channel rows with toggle, status, last-checked date, and soft removal confirmation.
+ */
+
+import React, { useState } from 'react';
+import { Plus, Trash2, AlertCircle, RefreshCw } from 'lucide-react';
+import { ChannelItem, ChannelResolveResponse } from '../../api';
+import { validateChannelInput, formatFriendlyDate } from '../state';
+import { ChannelAddModal } from './ChannelAddModal';
+
+interface ChannelsTabProps {
+  channels: ChannelItem[];
+  isLoading: boolean;
+  onResolveChannel: (input: string) => Promise<ChannelResolveResponse | null>;
+  onAddChannel: (channelId: string) => Promise<boolean>;
+  onToggleChannel: (channelId: string, enabled: boolean) => Promise<void>;
+  onDeleteChannel: (channelId: string) => Promise<void>;
+}
+
+export const ChannelsTab: React.FC<ChannelsTabProps> = ({
+  channels,
+  isLoading,
+  onResolveChannel,
+  onAddChannel,
+  onToggleChannel,
+  onDeleteChannel,
+}) => {
+  const [inputValue, setInputValue] = useState('');
+  const [inputError, setInputError] = useState<string | null>(null);
+  const [isResolving, setIsResolving] = useState(false);
+  const [resolvedChannel, setResolvedChannel] = useState<ChannelResolveResponse | null>(null);
+  const [isAdding, setIsAdding] = useState(false);
+
+  // Soft removal modal state
+  const [channelToRemove, setChannelToRemove] = useState<ChannelItem | null>(null);
+  const [isRemoving, setIsRemoving] = useState(false);
+
+  const handleAddClick = async () => {
+    setInputError(null);
+    const validation = validateChannelInput(inputValue, channels);
+
+    if (!validation.isValid) {
+      setInputError(validation.error || 'Invalid input');
+      return;
+    }
+
+    setIsResolving(true);
+    try {
+      const res = await onResolveChannel(validation.normalizedInput!);
+      if (res) {
+        setResolvedChannel(res);
+      } else {
+        setInputError('Could not resolve channel. Check the handle or connection.');
+      }
+    } catch (err: any) {
+      setInputError(err?.message || 'Failed to resolve channel');
+    } finally {
+      setIsResolving(false);
+    }
+  };
+
+  const handleConfirmAdd = async () => {
+    if (!resolvedChannel) return;
+    setIsAdding(true);
+    try {
+      const ok = await onAddChannel(resolvedChannel.channel_id);
+      if (ok) {
+        setResolvedChannel(null);
+        setInputValue('');
+      } else {
+        setInputError('Failed to save channel to database');
+      }
+    } finally {
+      setIsAdding(false);
+    }
+  };
+
+  const handleConfirmRemove = async () => {
+    if (!channelToRemove) return;
+    setIsRemoving(true);
+    try {
+      await onDeleteChannel(channelToRemove.channel_id);
+      setChannelToRemove(null);
+    } finally {
+      setIsRemoving(false);
+    }
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+      {/* Add Channel Input Section */}
+      <div className="ti-card" style={{ gap: '8px' }}>
+        <label
+          htmlFor="channel-input"
+          style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}
+        >
+          Add YouTube Channel
+        </label>
+
+        <div style={{ display: 'flex', gap: '8px' }}>
+          <input
+            id="channel-input"
+            type="text"
+            className="form-input"
+            placeholder="Channel @handle or HTTPS URL"
+            value={inputValue}
+            maxLength={2048}
+            onChange={(e) => {
+              setInputValue(e.target.value);
+              if (inputError) setInputError(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') handleAddClick();
+            }}
+            disabled={isResolving}
+            aria-describedby={inputError ? 'channel-input-error' : undefined}
+          />
+
+          <button
+            type="button"
+            className="btn btn-primary"
+            style={{ minWidth: '72px' }}
+            onClick={handleAddClick}
+            disabled={isResolving || !inputValue.trim()}
+          >
+            {isResolving ? (
+              <RefreshCw size={14} className="spin" />
+            ) : (
+              <>
+                <Plus size={14} />
+                <span>Add</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        {inputError && (
+          <div
+            id="channel-input-error"
+            role="alert"
+            style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#F87171' }}
+          >
+            <AlertCircle size={13} />
+            <span>{inputError}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Channels List */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px' }}>
+          <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>
+            TRACKED CHANNELS ({channels.length})
+          </span>
+        </div>
+
+        {channels.length === 0 ? (
+          <div
+            className="ti-card"
+            style={{
+              textAlign: 'center',
+              padding: '24px 16px',
+              color: 'var(--text-muted)',
+              fontSize: '13px',
+            }}
+          >
+            {isLoading ? 'Loading channels...' : 'Add the channels you learn from.'}
+          </div>
+        ) : (
+          channels.map((c) => (
+            <div
+              key={c.channel_id}
+              className="ti-card"
+              style={{
+                display: 'flex',
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '10px 12px',
+                gap: '10px',
+              }}
+            >
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', overflow: 'hidden', flex: 1 }}>
+                <span
+                  style={{
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    color: 'var(--text-primary)',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                  }}
+                  title={c.title}
+                >
+                  {c.title}
+                </span>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '11px', color: 'var(--text-muted)' }}>
+                  <span style={{ fontFamily: 'var(--font-mono)' }}>
+                    {c.handle || `@${c.channel_id.slice(0, 10)}`}
+                  </span>
+                  <span>•</span>
+                  <span>Checked: {formatFriendlyDate(c.last_checked_at)}</span>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                {/* Channel Status Chip */}
+                <span
+                  className={`status-badge ${c.status === 'error' ? 'error' : c.enabled ? 'idle' : 'paused'}`}
+                  style={{ fontSize: '10px', padding: '1px 6px', textTransform: 'capitalize' }}
+                >
+                  {c.status || (c.enabled ? 'Active' : 'Paused')}
+                </span>
+
+                {/* Enabled Toggle Switch */}
+                <label
+                  style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}
+                  title={c.enabled ? 'Enabled' : 'Paused'}
+                >
+                  <input
+                    type="checkbox"
+                    checked={c.enabled}
+                    onChange={() => onToggleChannel(c.channel_id, !c.enabled)}
+                    style={{ width: '16px', height: '16px', cursor: 'pointer', accentColor: 'var(--accent)' }}
+                    aria-label={`Toggle tracking for ${c.title}`}
+                  />
+                </label>
+
+                {/* Soft Remove Overflow Action */}
+                <button
+                  type="button"
+                  className="icon-btn"
+                  style={{ color: '#9CA3AF' }}
+                  onClick={() => setChannelToRemove(c)}
+                  aria-label={`Remove ${c.title}`}
+                  title="Stop tracking channel"
+                >
+                  <Trash2 size={15} />
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Resolved Channel Preview Modal */}
+      {resolvedChannel && (
+        <ChannelAddModal
+          channel={resolvedChannel}
+          isAdding={isAdding}
+          onConfirm={handleConfirmAdd}
+          onCancel={() => setResolvedChannel(null)}
+        />
+      )}
+
+      {/* Soft Removal Confirmation Modal */}
+      {channelToRemove && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="removal-modal-title"
+        >
+          <div className="modal-content" style={{ maxWidth: '380px' }}>
+            <div className="modal-header">
+              <h3 id="removal-modal-title" style={{ fontSize: '15px', fontWeight: 600 }}>
+                Stop Tracking Channel
+              </h3>
+            </div>
+
+            <div className="modal-body">
+              <p style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
+                Stop tracking <strong>{channelToRemove.title}</strong>? Saved videos and transcripts will remain searchable.
+              </p>
+            </div>
+
+            <div className="modal-footer">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setChannelToRemove(null)}
+                disabled={isRemoving}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={handleConfirmRemove}
+                disabled={isRemoving}
+              >
+                {isRemoving ? 'Removing...' : 'Stop Tracking'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

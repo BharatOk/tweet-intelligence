@@ -1,0 +1,391 @@
+/**
+ * SettingsView component.
+ * Allows configuration of schedule/timezone, X account binding, channel defaults,
+ * and storage info. Implements atomic save with rollback on failure.
+ */
+
+import React, { useState, useEffect } from 'react';
+import { Save, Database, Shield, Clock, Check, AlertCircle, Tv } from 'lucide-react';
+import { ApiClient, SettingsDoc } from '../../api';
+
+interface SettingsViewProps {
+  api: ApiClient;
+}
+
+export const SettingsView: React.FC<SettingsViewProps> = ({ api }) => {
+  const [settings, setSettings] = useState<SettingsDoc | null>(null);
+  const [originalSettings, setOriginalSettings] = useState<SettingsDoc | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [isBackingUp, setIsBackingUp] = useState(false);
+  const [backupMsg, setBackupMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    api.getSettings().then((res: any) => {
+      if (!mounted) return;
+      if (res.ok && res.data) {
+        setSettings(res.data);
+        setOriginalSettings(JSON.parse(JSON.stringify(res.data)));
+      }
+      setIsLoading(false);
+    }).catch(() => {
+      if (mounted) setIsLoading(false);
+    });
+
+    return () => {
+      mounted = false;
+    };
+  }, [api]);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!settings) return;
+
+    setIsSaving(true);
+    setSaveStatus(null);
+
+    try {
+      const res = await api.putSettings(settings);
+      if (res.ok && res.data) {
+        setSettings(res.data);
+        setOriginalSettings(JSON.parse(JSON.stringify(res.data)));
+        setSaveStatus({ type: 'success', message: 'Settings saved successfully.' });
+      } else {
+        // Rollback on failure
+        if (originalSettings) {
+          setSettings(JSON.parse(JSON.stringify(originalSettings)));
+        }
+        setSaveStatus({
+          type: 'error',
+          message: res.error?.message || 'Failed to save settings. Reverted to previous state.',
+        });
+      }
+    } catch (err: any) {
+      if (originalSettings) {
+        setSettings(JSON.parse(JSON.stringify(originalSettings)));
+      }
+      setSaveStatus({
+        type: 'error',
+        message: err?.message || 'Network exception. Reverted settings to previous state.',
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleBackupNow = async () => {
+    setIsBackingUp(true);
+    setBackupMsg(null);
+    try {
+      const res = await api.createBackup();
+      if (res.ok) {
+        setBackupMsg(`Backup created successfully at ${res.data?.path || 'data/backups'}`);
+      } else {
+        setBackupMsg(`Backup failed: ${res.error?.message}`);
+      }
+    } catch (err: any) {
+      setBackupMsg(`Backup failed: ${err?.message}`);
+    } finally {
+      setIsBackingUp(false);
+    }
+  };
+
+  if (isLoading || !settings) {
+    return (
+      <div className="ti-card" style={{ textAlign: 'center', padding: '32px 16px', color: 'var(--text-muted)' }}>
+        Loading configuration...
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <h2 style={{ fontSize: '18px', fontWeight: 600 }}>Settings & Configuration</h2>
+        <button
+          type="submit"
+          className="btn btn-primary"
+          disabled={isSaving}
+        >
+          <Save size={14} />
+          <span>{isSaving ? 'Saving...' : 'Save Settings'}</span>
+        </button>
+      </div>
+
+      {saveStatus && (
+        <div
+          role="alert"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            padding: '10px 14px',
+            borderRadius: '6px',
+            backgroundColor: saveStatus.type === 'success' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)',
+            border: `1px solid ${saveStatus.type === 'success' ? '#10B981' : '#EF4444'}`,
+            color: saveStatus.type === 'success' ? '#6EE7B7' : '#FCA5A5',
+            fontSize: '13px',
+          }}
+        >
+          {saveStatus.type === 'success' ? <Check size={16} /> : <AlertCircle size={16} />}
+          <span>{saveStatus.message}</span>
+        </div>
+      )}
+
+      {/* Schedule Section */}
+      <div className="ti-card">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+          <Clock size={16} style={{ color: 'var(--accent-light)' }} />
+          <h3 style={{ fontSize: '14px', fontWeight: 600 }}>Daily Ingestion Schedule</h3>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+          <div>
+            <label style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
+              Collection Time (Hour 0-23)
+            </label>
+            <input
+              type="number"
+              min={0}
+              max={23}
+              className="form-input"
+              value={settings.schedule.local_hour}
+              onChange={(e) =>
+                setSettings({
+                  ...settings,
+                  schedule: { ...settings.schedule, local_hour: parseInt(e.target.value, 10) || 0 },
+                })
+              }
+            />
+          </div>
+
+          <div>
+            <label style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
+              Minute (0-59)
+            </label>
+            <input
+              type="number"
+              min={0}
+              max={59}
+              className="form-input"
+              value={settings.schedule.local_minute}
+              onChange={(e) =>
+                setSettings({
+                  ...settings,
+                  schedule: { ...settings.schedule, local_minute: parseInt(e.target.value, 10) || 0 },
+                })
+              }
+            />
+          </div>
+
+          <div style={{ gridColumn: 'span 2' }}>
+            <label style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
+              Time Zone
+            </label>
+            <input
+              type="text"
+              className="form-input"
+              value={settings.schedule.time_zone}
+              onChange={(e) =>
+                setSettings({
+                  ...settings,
+                  schedule: { ...settings.schedule, time_zone: e.target.value },
+                })
+              }
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Accounts Policy Section */}
+      <div className="ti-card">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+          <Shield size={16} style={{ color: 'var(--accent-light)' }} />
+          <h3 style={{ fontSize: '14px', fontWeight: 600 }}>X Account Binding</h3>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <div>
+            <label style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
+              Expected X Handle
+            </label>
+            <input
+              type="text"
+              className="form-input"
+              value={settings.accounts.expected_x_handle}
+              onChange={(e) =>
+                setSettings({
+                  ...settings,
+                  accounts: { ...settings.accounts, expected_x_handle: e.target.value },
+                })
+              }
+            />
+          </div>
+
+          <div>
+            <label style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
+              Account Mismatch Policy
+            </label>
+            <select
+              className="form-input"
+              value={settings.accounts.background_policy}
+              onChange={(e) =>
+                setSettings({
+                  ...settings,
+                  accounts: {
+                    ...settings.accounts,
+                    background_policy: e.target.value as 'strict_match' | 'warn_only',
+                  },
+                })
+              }
+            >
+              <option value="strict_match">Strict Match (Block collection on mismatch)</option>
+              <option value="warn_only">Warn Only (Allow collection but alert)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {/* Channel Defaults Section */}
+      <div className="ti-card">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+          <Tv size={16} style={{ color: 'var(--accent-light)' }} />
+          <h3 style={{ fontSize: '14px', fontWeight: 600 }}>YouTube Channel Defaults</h3>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+          <div>
+            <label style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
+              Auto-Discovery Window (Days)
+            </label>
+            <input
+              type="number"
+              min={1}
+              max={90}
+              className="form-input"
+              value={settings.channels.auto_discovery_days}
+              onChange={(e) =>
+                setSettings({
+                  ...settings,
+                  channels: {
+                    ...settings.channels,
+                    auto_discovery_days: parseInt(e.target.value, 10) || 7,
+                  },
+                })
+              }
+            />
+          </div>
+
+          <div>
+            <label style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
+              Preferred Languages (comma-separated)
+            </label>
+            <input
+              type="text"
+              className="form-input"
+              value={settings.channels.preferred_languages.join(', ')}
+              onChange={(e) =>
+                setSettings({
+                  ...settings,
+                  channels: {
+                    ...settings.channels,
+                    preferred_languages: e.target.value.split(',').map((s) => s.trim()).filter(Boolean),
+                  },
+                })
+              }
+            />
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--text-primary)', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={settings.channels.include_shorts}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    channels: {
+                      ...settings.channels,
+                      include_shorts: e.target.checked,
+                    },
+                  })
+                }
+                style={{ width: '16px', height: '16px', accentColor: 'var(--accent)' }}
+              />
+              <span>Include YouTube Shorts</span>
+            </label>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--text-primary)', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={settings.channels.include_live}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    channels: {
+                      ...settings.channels,
+                      include_live: e.target.checked,
+                    },
+                  })
+                }
+                style={{ width: '16px', height: '16px', accentColor: 'var(--accent)' }}
+              />
+              <span>Include Archived Live Streams</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      {/* Storage & Maintenance */}
+      <div className="ti-card">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+          <Database size={16} style={{ color: 'var(--accent-light)' }} />
+          <h3 style={{ fontSize: '14px', fontWeight: 600 }}>Storage & Maintenance</h3>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <div>
+            <label style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
+              Data Directory (Read-only)
+            </label>
+            <input
+              type="text"
+              className="form-input"
+              value={settings.storage.data_dir}
+              readOnly
+              style={{ opacity: 0.7, cursor: 'not-allowed' }}
+            />
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '8px' }}>
+            <div>
+              <div style={{ fontSize: '13px', fontWeight: 500 }}>Database Backups</div>
+              <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                Safe snapshot verification before pruning old copies
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={handleBackupNow}
+              disabled={isBackingUp}
+            >
+              {isBackingUp ? 'Backing up...' : 'Create Backup Now'}
+            </button>
+          </div>
+
+          {backupMsg && (
+            <div style={{ fontSize: '12px', color: 'var(--accent-light)', marginTop: '4px' }}>
+              {backupMsg}
+            </div>
+          )}
+        </div>
+      </div>
+    </form>
+  );
+};

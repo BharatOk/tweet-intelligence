@@ -1,0 +1,26 @@
+{
+  "schedule": {
+    "x_time": "09:00",
+    "youtube_time": "09:30",
+    "timezone": "America/New_York",
+    "automatic_enabled": true
+  },
+  "x": {
+    "expected_account": "@OverTimeBharat",
+    "background_policy": "visible_on_demand",
+    "last_automatic_date": "2026-09-18"
+  },
+  "youtube": {
+    "last_automatic_date": "2026-09-18",
+    "default_languages": [
+      "en"
+    ],
+    "include_shorts": true,
+    "include_live": true,
+    "include_archived_live": true
+  },
+  "storage": {
+    "data_dir": "data",
+    "max_backups": 7
+  }
+}

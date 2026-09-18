@@ -1,0 +1,247 @@
+/**
+ * Tweet extraction and inline "Show more" expansion handling.
+ */
+
+import { SELECTORS, assertSafeTarget } from './selectors';
+
+export interface ExtractedTweet {
+  tweet_id: string;
+  url: string;
+  author_id?: string;
+  author_handle: string;
+  author_name: string;
+  raw_text: string;
+  clean_text: string;
+  timestamp: string;
+  metrics: {
+    likes: number;
+    replies: number;
+    reposts: number;
+  };
+  reply_to?: string;
+  quote_id?: string;
+  media: string[];
+  hashtags: string[];
+  links: string[];
+  article_links: string[];
+  content_state: 'complete' | 'partial' | 'preview';
+}
+
+/**
+ * Parses numeric metrics from text strings such as "42", "1.2K", "3M", or aria-labels.
+ */
+export function parseMetricNumber(rawText: string | null | undefined): number {
+  if (!rawText) return 0;
+  const match = rawText.match(/([\d,.]+)\s*([KkMmBb])?/);
+  if (!match) return 0;
+
+  let num = parseFloat(match[1].replace(/,/g, ''));
+  if (isNaN(num)) return 0;
+
+  const suffix = (match[2] || '').toUpperCase();
+  if (suffix === 'K') num *= 1_000;
+  else if (suffix === 'M') num *= 1_000_000;
+  else if (suffix === 'B') num *= 1_000_000_000;
+
+  return Math.round(num);
+}
+
+/**
+ * Normalizes author handle to always include leading @.
+ */
+export function normalizeHandle(handle: string): string {
+  const trimmed = handle.trim();
+  return trimmed.startsWith('@') ? trimmed : `@${trimmed}`;
+}
+
+/**
+ * Extracts author handle and display name from user container or tweet element.
+ */
+export function extractAuthor(el: Element): { handle: string; name: string } {
+  const userNameEl = el.querySelector(SELECTORS.userName) || el;
+  const fullText = userNameEl.textContent || '';
+
+  const handleMatch = fullText.match(/@([A-Za-z0-9_]+)/);
+  const handle = handleMatch ? `@${handleMatch[1]}` : '';
+
+  let name = '';
+  if (handleMatch && handleMatch.index !== undefined) {
+    name = fullText.substring(0, handleMatch.index).trim();
+  }
+  if (!name) {
+    const firstSpan = userNameEl.querySelector('span');
+    name = firstSpan?.textContent?.trim() || handle.replace(/^@/, '');
+  }
+
+  return { handle, name };
+}
+
+/**
+ * Extracts full tweet metadata from an article[data-testid="tweet"] element.
+ */
+export function extractTweet(tweetEl: Element): ExtractedTweet | null {
+  // Status URL and Tweet ID
+  const linkEl = tweetEl.querySelector('a[href*="/status/"]');
+  const href = linkEl?.getAttribute('href') || '';
+  const statusMatch = href.match(/\/status\/(\d+)/);
+  if (!statusMatch) {
+    return null;
+  }
+  const tweet_id = statusMatch[1];
+  const url = href.startsWith('http') ? href : `https://x.com${href}`;
+
+  // Author
+  const { handle: author_handle, name: author_name } = extractAuthor(tweetEl);
+
+  // Text content
+  const textEl = tweetEl.querySelector(SELECTORS.tweetText);
+  const raw_text = textEl?.textContent || '';
+  const clean_text = raw_text.replace(/\s+/g, ' ').trim();
+
+  // Timestamp
+  const timeEl = tweetEl.querySelector(SELECTORS.timestamp);
+  const timestamp = timeEl?.getAttribute('datetime') || new Date().toISOString();
+
+  // Metrics
+  const likeEl = tweetEl.querySelector(SELECTORS.metrics.like);
+  const replyEl = tweetEl.querySelector(SELECTORS.metrics.reply);
+  const retweetEl = tweetEl.querySelector(SELECTORS.metrics.retweet);
+
+  const likes = parseMetricNumber(likeEl?.getAttribute('aria-label') || likeEl?.textContent);
+  const replies = parseMetricNumber(replyEl?.getAttribute('aria-label') || replyEl?.textContent);
+  const reposts = parseMetricNumber(retweetEl?.getAttribute('aria-label') || retweetEl?.textContent);
+
+  // Reply target
+  let reply_to: string | undefined;
+  const replyContext = tweetEl.textContent?.match(/Replying to\s+(@[A-Za-z0-9_]+)/i);
+  if (replyContext) {
+    reply_to = replyContext[1];
+  }
+
+  // Quote tweet ID
+  let quote_id: string | undefined;
+  const quoteEl = tweetEl.querySelector(SELECTORS.quoteTweet);
+  if (quoteEl) {
+    const quoteLink = quoteEl.querySelector('a[href*="/status/"]');
+    const quoteMatch = quoteLink?.getAttribute('href')?.match(/\/status\/(\d+)/);
+    if (quoteMatch) {
+      quote_id = quoteMatch[1];
+    }
+  }
+
+  // Media URLs
+  const media: string[] = [];
+  const mediaEls = tweetEl.querySelectorAll(SELECTORS.media);
+  mediaEls.forEach((m) => {
+    const src = m.getAttribute('src');
+    if (src && !src.includes('profile_images') && !src.includes('emoji')) {
+      media.push(src);
+    }
+  });
+
+  // Hashtags
+  const hashtags: string[] = [];
+  const tagMatches = raw_text.match(/#[A-Za-z0-9_]+/g);
+  if (tagMatches) {
+    tagMatches.forEach((tag) => {
+      if (!hashtags.includes(tag)) hashtags.push(tag);
+    });
+  }
+
+  // Links
+  const links: string[] = [];
+  const article_links: string[] = [];
+  const anchorEls = tweetEl.querySelectorAll('a[href]');
+  anchorEls.forEach((a) => {
+    const h = a.getAttribute('href') || '';
+    if (h.includes('/article/') || h.includes('/i/article/')) {
+      const fullArtUrl = h.startsWith('http') ? h : `https://x.com${h}`;
+      if (!article_links.includes(fullArtUrl)) {
+        article_links.push(fullArtUrl);
+      }
+    } else if (
+      !h.includes('/status/') &&
+      !h.includes('/hashtag/') &&
+      !h.startsWith('/') &&
+      h.startsWith('http')
+    ) {
+      if (!links.includes(h)) links.push(h);
+    }
+  });
+
+  // Check if unexpanded show-more button is currently present or if text is truncated without button
+  const hasShowMore = !!tweetEl.querySelector(SELECTORS.showMore);
+  const isTruncatedNoButton = !hasShowMore && (
+    raw_text.endsWith('…') ||
+    raw_text.endsWith('...') ||
+    tweetEl.getAttribute('data-truncated') === 'true' ||
+    (raw_text.length >= 280 && (raw_text.includes('…') || raw_text.includes('...')))
+  );
+  const content_state: 'complete' | 'partial' = (hasShowMore || isTruncatedNoButton) ? 'partial' : 'complete';
+
+  return {
+    tweet_id,
+    url,
+    author_handle,
+    author_name,
+    raw_text,
+    clean_text,
+    timestamp,
+    metrics: { likes, replies, reposts },
+    reply_to,
+    quote_id,
+    media,
+    hashtags,
+    links,
+    article_links,
+    content_state,
+  };
+}
+
+/**
+ * Handles inline "Show more" expansion:
+ * 1. Checks for button presence.
+ * 2. Asserts target is safe (never a prohibited button).
+ * 3. Clicks button.
+ * 4. Awaits settlement.
+ * 5. Verifies text length increase.
+ * If text expands, returns 'complete'; if button disappears without text growing or mismatch occurs, returns 'partial'.
+ */
+export async function handleShowMore(
+  tweetEl: Element,
+  options?: { waitMs?: number }
+): Promise<{ expanded: boolean; content_state: 'complete' | 'partial' }> {
+  const button = tweetEl.querySelector(SELECTORS.showMore);
+  if (!button) {
+    return { expanded: false, content_state: 'complete' };
+  }
+
+  // Safety Assertion: Prohibit clicking like, repost, reply, etc.
+  assertSafeTarget(button);
+
+  const textEl = tweetEl.querySelector(SELECTORS.tweetText);
+  const initialLength = textEl?.textContent?.length || 0;
+
+  // Perform safe click
+  if (typeof (button as any).click === 'function') {
+    (button as HTMLElement).click();
+  } else {
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  }
+
+  // Allow DOM settlement
+  if (options?.waitMs) {
+    await new Promise((resolve) => setTimeout(resolve, options.waitMs));
+  }
+
+  const updatedText = textEl?.textContent || '';
+  const updatedLength = updatedText.length;
+
+  // Verify text growth
+  if (updatedLength > initialLength) {
+    return { expanded: true, content_state: 'complete' };
+  }
+
+  // Failed expansion or button gone without text growth: keep content_state='partial'
+  return { expanded: false, content_state: 'partial' };
+}

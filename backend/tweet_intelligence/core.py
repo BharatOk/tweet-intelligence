@@ -1,0 +1,1899 @@
+"""Loopback HTTP API service for Tweet Intelligence.
+
+Binds to 127.0.0.1:3010.
+Enforces 128 KiB request size boundary on ingestion endpoints,
+manages staged content assembly and SHA-256 validation,
+guarantees atomic commit before acknowledgement,
+and provides durable fallback error logging.
+"""
+
+import base64
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+from typing import Any, Dict, List, Optional
+import uuid
+
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+
+from backend.tweet_intelligence.config import ConfigManager, get_config_manager
+from backend.tweet_intelligence.db_owner import (
+    DatabaseBackupError,
+    DatabaseError,
+    DatabaseLockError,
+    DatabaseOwner,
+)
+from backend.tweet_intelligence import repository
+try:
+    from backend.tweet_intelligence import channels, rss, youtube_worker, transcripts, scheduler, search, diagnostics, maintenance
+except ImportError:
+    from tweet_intelligence import channels, rss, youtube_worker, transcripts, scheduler, search, diagnostics, maintenance
+
+
+MAX_REQUEST_BYTES = 131072  # 128 KiB
+
+
+# ----------------------------------------------------------------------
+# Envelopes and Exceptions
+# ----------------------------------------------------------------------
+
+
+from fastapi.encoders import jsonable_encoder
+
+
+def success_response(data: Any, status_code: int = status.HTTP_200_OK) -> JSONResponse:
+    """Return standard success response envelope."""
+    encoded = jsonable_encoder({"ok": True, "data": data})
+    return JSONResponse(status_code=status_code, content=encoded)
+
+
+def error_response(
+    code: str,
+    message: str,
+    retryable: bool = False,
+    action: str = "",
+    status_code: int = status.HTTP_400_BAD_REQUEST,
+    details: Optional[Any] = None,
+) -> JSONResponse:
+    """Return standard failure error envelope."""
+    payload = {
+        "ok": False,
+        "error": {
+            "code": code,
+            "message": message,
+            "retryable": retryable,
+            "action": action,
+        },
+    }
+    if details is not None:
+        payload["error"]["details"] = details
+    encoded = jsonable_encoder(payload)
+    return JSONResponse(status_code=status_code, content=encoded)
+
+
+class PayloadTooLargeError(Exception):
+    """Raised when incoming request body exceeds 128 KiB limit."""
+    pass
+
+
+# ----------------------------------------------------------------------
+# Fallback Error Logger
+# ----------------------------------------------------------------------
+
+
+def log_error(
+    db: Any,
+    run_id: Optional[str],
+    error_obj: Dict[str, Any],
+    errors_log_path: Path | str = "data/errors.log",
+) -> None:
+    """Durable fallback error logger.
+
+    Appends error object to runs.errors JSON. If database write fails or DB is locked,
+    falls back immediately to appending plain text entry to data/errors.log.
+    """
+    now_iso = datetime.now(timezone.utc).isoformat()
+    normalized = {
+        "source": error_obj.get("source", "core"),
+        "code": error_obj.get("code", "INTERNAL_ERROR"),
+        "message": error_obj.get("message", "An unexpected error occurred"),
+        "action": error_obj.get("action", "Check logs and retry"),
+        "technical_context": error_obj.get("technical_context", ""),
+        "retryable": bool(error_obj.get("retryable", False)),
+        "first_seen_at": error_obj.get("first_seen_at") or now_iso,
+        "last_seen_at": error_obj.get("last_seen_at") or now_iso,
+        "resolved": bool(error_obj.get("resolved", False)),
+    }
+    if "stage" in error_obj:
+        normalized["stage"] = error_obj["stage"]
+    if "item_url" in error_obj:
+        normalized["item_url"] = error_obj["item_url"]
+    if "item_id" in error_obj:
+        normalized["item_id"] = error_obj["item_id"]
+    if "item_key" in error_obj:
+        normalized["item_key"] = error_obj["item_key"]
+    if "retry_after" in error_obj:
+        normalized["retry_after"] = error_obj["retry_after"]
+
+    db_success = False
+    if db is not None and run_id:
+        try:
+            repository.append_run_error(db, run_id, normalized)
+            db_success = True
+        except Exception:
+            db_success = False
+
+    if not db_success:
+        log_path = Path(errors_log_path)
+        try:
+            log_path.parent.mkdir(parents=True, exist_ok=True)
+            log_line = (
+                f"[{now_iso}] [run_id: {run_id or 'none'}] [source: {normalized['source']}] "
+                f"[{normalized['code']}] {normalized['message']} | "
+                f"action: {normalized['action']} | context: {normalized['technical_context']}\n"
+            )
+            with open(log_path, "a", encoding="utf-8") as f:
+                f.write(log_line)
+        except Exception:
+            pass
+
+
+# ----------------------------------------------------------------------
+# Request Bounds Guard
+# ----------------------------------------------------------------------
+
+
+async def verify_bounded_body(request: Request) -> bytes:
+    """Validate that request body does not exceed 128 KiB (131072 bytes) before parsing."""
+    content_length = request.headers.get("content-length")
+    if content_length:
+        try:
+            if int(content_length) > MAX_REQUEST_BYTES:
+                raise PayloadTooLargeError(
+                    f"Request body exceeds 128 KiB limit ({MAX_REQUEST_BYTES} bytes)"
+                )
+        except ValueError:
+            pass
+
+    body = await request.body()
+    if len(body) > MAX_REQUEST_BYTES:
+        raise PayloadTooLargeError(
+            f"Request body exceeds 128 KiB limit ({MAX_REQUEST_BYTES} bytes)"
+        )
+    return body
+
+
+# ----------------------------------------------------------------------
+# Application Factory and Lifecycle
+# ----------------------------------------------------------------------
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Application lifespan: ensure staging directory exists and resources initialized."""
+    staging_dir = Path(getattr(app.state, "staging_dir", "data/staging"))
+    staging_dir.mkdir(parents=True, exist_ok=True)
+
+    # If db is not already assigned to app.state, create default owner
+    if not hasattr(app.state, "db") or app.state.db is None:
+        try:
+            owner = DatabaseOwner("data/tweet_intelligence.duckdb")
+            owner.init_schema()
+            app.state.db = owner
+            app.state.owns_db = True
+        except Exception:
+            app.state.db = None
+            app.state.owns_db = False
+
+    if app.state.db is not None:
+        try:
+            from backend.tweet_intelligence import mcp_server
+            mcp_server.set_active_db(app.state.db)
+        except Exception:
+            try:
+                from tweet_intelligence import mcp_server
+                mcp_server.set_active_db(app.state.db)
+            except Exception:
+                pass
+
+    if not hasattr(app.state, "config") or app.state.config is None:
+        app.state.config = get_config_manager("data/settings.json")
+
+    # Initialize SchedulerManager and recover interrupted runs on startup
+    if not hasattr(app.state, "scheduler") or app.state.scheduler is None:
+        app.state.scheduler = scheduler.SchedulerManager(
+            db_owner=app.state.db, config=app.state.config
+        )
+
+    if app.state.db is not None:
+        try:
+            app.state.scheduler.recover_interrupted_runs(app.state.db)
+        except Exception:
+            pass
+
+    yield
+
+    if hasattr(app.state, "scheduler") and app.state.scheduler is not None:
+        try:
+            app.state.scheduler.stop_background_runner()
+        except Exception:
+            pass
+
+    if getattr(app.state, "owns_db", False) and app.state.db is not None:
+        try:
+            app.state.db.close()
+        except Exception:
+            pass
+
+
+def run_youtube_pipeline(
+    db: Any,
+    run_id: Optional[str] = None,
+    channel_ids: Optional[List[str]] = None,
+    timeout_per_video: int = 120,
+) -> Dict[str, Any]:
+    """Execute YouTube pipeline: RSS discovery + isolated subprocess transcript fetching.
+
+    - Syncs Atom RSS feed for target channels.
+    - Discovers new videos and records them in DuckDB.
+    - Spawns isolated subprocess worker per pending video with strict timeout (Gate 15, 16).
+    - Commits staged transcripts to DuckDB via core DB owner without title overwrite.
+    """
+    if channel_ids:
+        target_channels = []
+        for cid in channel_ids:
+            c = repository.get_channel(db, cid)
+            if c:
+                target_channels.append(c)
+    else:
+        target_channels = channels.list_channels(db, enabled_only=True)
+
+    feed_results = []
+    for chan in target_channels:
+        cid = chan["channel_id"]
+        try:
+            feed_res = rss.sync_channel_feed(db, cid)
+            feed_results.append(feed_res)
+        except Exception as exc:
+            if run_id:
+                repository.append_run_error(
+                    db,
+                    run_id,
+                    {
+                        "source": "youtube",
+                        "code": "RSS_SYNC_FAILED",
+                        "message": f"Channel {cid} feed sync failed: {exc}",
+                        "item_id": cid,
+                        "resolved": False,
+                    },
+                )
+
+    # Track any window gaps detected
+    gaps_detected = [res["channel_id"] for res in feed_results if res.get("gap_detected")]
+    if gaps_detected and run_id:
+        for gid in gaps_detected:
+            repository.append_run_error(
+                db,
+                run_id,
+                {
+                    "source": "youtube",
+                    "code": "WINDOW_GAP_DETECTED",
+                    "message": f"Window gap detected for channel {gid}: feed drifted past last_checked_at with no overlapping video.",
+                    "item_id": gid,
+                    "resolved": False,
+                },
+            )
+
+    # Fetch pending transcripts strictly scoped to requested channels if provided
+    if channel_ids:
+        placeholders = ",".join(["?"] * len(channel_ids))
+        query = f"SELECT video_id, channel_id, title, url FROM videos WHERE transcript_status = 'pending' AND channel_id IN ({placeholders}) ORDER BY published_at DESC LIMIT 50"
+        res = repository._execute(db, query, channel_ids)
+    else:
+        res = repository._execute(
+            db,
+            "SELECT video_id, channel_id, title, url FROM videos WHERE transcript_status = 'pending' ORDER BY published_at DESC LIMIT 50",
+        )
+    pending_videos = res.fetchall()
+
+    transcripts_completed = 0
+    transcripts_failed = 0
+
+    for v_row in pending_videos:
+        vid_id = v_row[0]
+        c_id = v_row[1]
+        v_title = v_row[2] or f"Video {vid_id}"
+        v_url = v_row[3] or f"https://www.youtube.com/watch?v={vid_id}"
+
+        chan_data = repository.get_channel(db, c_id) or {}
+        langs = chan_data.get("preferred_languages") or ["en"]
+        if isinstance(langs, str):
+            try:
+                langs = json.loads(langs)
+            except Exception:
+                langs = ["en"]
+
+        # Mark fetching while preserving authentic RSS title
+        repository.upsert_video(
+            db,
+            {
+                "video_id": vid_id,
+                "channel_id": c_id,
+                "url": v_url,
+                "title": v_title,
+                "transcript_status": "fetching",
+                "last_attempt_at": datetime.now(timezone.utc),
+            },
+        )
+
+        # Run isolated subprocess worker with strict timeout
+        res_data = youtube_worker.fetch_video_transcript(vid_id, languages=langs, timeout=timeout_per_video)
+        st = res_data.get("status", "failed")
+
+        if st == "complete":
+            # Core DB owner commits staged transcript to DuckDB
+            t_payload = {
+                "video_id": vid_id,
+                "language": res_data.get("language", "en"),
+                "is_generated": res_data.get("is_generated", False),
+                "text": res_data.get("text", ""),
+                "cues": res_data.get("cues", []),
+                "raw_cues": res_data.get("raw_cues", []),
+                "content_sha256": res_data.get("content_sha256", ""),
+                "source_cue_count": res_data.get("source_cue_count", 0),
+                "last_cue_end_ms": res_data.get("last_cue_end_ms", 0),
+                "content_state": "complete",
+            }
+            repository.upsert_transcript(db, t_payload)
+            repository.upsert_video(
+                db,
+                {
+                    "video_id": vid_id,
+                    "channel_id": c_id,
+                    "url": v_url,
+                    "title": v_title,
+                    "transcript_status": "complete",
+                    "last_complete_at": datetime.now(timezone.utc),
+                },
+            )
+            if run_id:
+                repository.resolve_matching_errors(db, run_id=run_id, item_id=vid_id)
+            transcripts_completed += 1
+        else:
+            # Mark video status and record error while preserving authentic RSS title
+            repository.upsert_video(
+                db,
+                {
+                    "video_id": vid_id,
+                    "channel_id": c_id,
+                    "url": v_url,
+                    "title": v_title,
+                    "transcript_status": st,
+                    "transcript_error": res_data.get("error"),
+                    "last_attempt_at": datetime.now(timezone.utc),
+                },
+            )
+            if run_id:
+                repository.append_run_error(
+                    db,
+                    run_id,
+                    {
+                        "source": "youtube",
+                        "code": st.upper(),
+                        "message": res_data.get("error", f"Transcript status: {st}"),
+                        "item_id": vid_id,
+                        "resolved": False,
+                    },
+                )
+            transcripts_failed += 1
+
+    return {
+        "channels_synced": len(feed_results),
+        "gaps_detected": gaps_detected,
+        "transcripts_completed": transcripts_completed,
+        "transcripts_failed": transcripts_failed,
+    }
+
+
+def create_app(
+    db_owner: Optional[Any] = None,
+    config_manager: Optional[ConfigManager] = None,
+    staging_dir: Path | str = "data/staging",
+    errors_log_path: Path | str = "data/errors.log",
+    backup_dir: Path | str = "data/backups",
+) -> FastAPI:
+    """Create and configure FastAPI application for Tweet Intelligence core."""
+    app = FastAPI(
+        title="Tweet Intelligence Core",
+        version="0.1.0",
+        lifespan=lifespan,
+    )
+
+    app.state.db = db_owner
+    if db_owner is not None:
+        try:
+            from backend.tweet_intelligence import mcp_server
+            mcp_server.set_active_db(db_owner)
+        except Exception:
+            try:
+                from tweet_intelligence import mcp_server
+                mcp_server.set_active_db(db_owner)
+            except Exception:
+                pass
+    app.state.config = config_manager
+    app.state.staging_dir = Path(staging_dir)
+    app.state.errors_log_path = Path(errors_log_path)
+    app.state.backup_dir = Path(backup_dir)
+    app.state.data_dir = Path(staging_dir).parent
+    app.state.owns_db = False
+
+    # Exception Handlers
+    @app.exception_handler(PayloadTooLargeError)
+    async def payload_too_large_handler(request: Request, exc: PayloadTooLargeError):
+        return error_response(
+            code="PAYLOAD_TOO_LARGE",
+            message=str(exc),
+            retryable=False,
+            action="Reduce batch size or use content chunking.",
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_exception_handler(request: Request, exc: RequestValidationError):
+        return error_response(
+            code="INVALID_REQUEST",
+            message=f"Request validation failed: {exc}",
+            retryable=False,
+            action="Verify request schema and data types.",
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
+
+    @app.exception_handler(HTTPException)
+    async def http_exception_handler(request: Request, exc: HTTPException):
+        code = "HTTP_ERROR"
+        if exc.status_code == status.HTTP_404_NOT_FOUND:
+            code = "NOT_FOUND"
+        elif exc.status_code == status.HTTP_413_CONTENT_TOO_LARGE:
+            code = "PAYLOAD_TOO_LARGE"
+        return error_response(
+            code=code,
+            message=str(exc.detail),
+            retryable=False,
+            action="Check requested URL and parameters.",
+            status_code=exc.status_code,
+        )
+
+    @app.exception_handler(Exception)
+    async def generic_exception_handler(request: Request, exc: Exception):
+        return error_response(
+            code="INTERNAL_SERVER_ERROR",
+            message=str(exc),
+            retryable=True,
+            action="Check server logs and retry.",
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
+
+    # Dependency helpers
+    def get_db() -> Any:
+        db = app.state.db
+        if db is None:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Database is currently unavailable or uninitialized.",
+            )
+        return db
+
+    def get_config() -> ConfigManager:
+        cfg = app.state.config
+        if cfg is None:
+            cfg = get_config_manager("data/settings.json")
+            app.state.config = cfg
+        return cfg
+
+    def get_scheduler() -> scheduler.SchedulerManager:
+        sched = getattr(app.state, "scheduler", None)
+        if sched is None:
+            sched = scheduler.SchedulerManager(
+                db_owner=getattr(app.state, "db", None),
+                config=get_config(),
+            )
+            app.state.scheduler = sched
+        return sched
+
+    # ------------------------------------------------------------------
+    # Routes
+    # ------------------------------------------------------------------
+
+    @app.get("/health")
+    async def health_check():
+        """Health check endpoint."""
+        return success_response(
+            {
+                "product": "Tweet Intelligence",
+                "version": "0.1.0",
+                "ready": True,
+                "message": "OK",
+            }
+        )
+
+    @app.get("/v1/status")
+    async def get_status():
+        """Get system, storage, source, and run state."""
+        db = app.state.db
+        cfg = get_config()
+        settings = cfg.load_settings()
+
+        storage_ok = False
+        active_runs_list: List[Dict[str, Any]] = []
+        unresolved_errors = 0
+
+        if db is not None:
+            try:
+                tables = db.get_table_names()
+                storage_ok = len(tables) == 8
+                act = repository.get_active_run(db)
+                if act:
+                    active_runs_list.append(act)
+                all_errs = repository.list_errors(db)
+                unresolved_errors = sum(1 for e in all_errs if not e.get("resolved", False))
+            except Exception:
+                storage_ok = False
+
+        x_active = any(r.get("source") in ("x", "all") for r in active_runs_list)
+        yt_active = any(r.get("source") in ("youtube", "all") for r in active_runs_list)
+
+        return success_response(
+            {
+                "core_available": True,
+                "storage_state": "ok" if storage_ok else "degraded",
+                "x_state": "running" if x_active else "idle",
+                "youtube_state": "running" if yt_active else "idle",
+                "active_runs": active_runs_list,
+                "x_last_attempt_at": settings.get("x", {}).get("last_automatic_date"),
+                "x_last_complete_at": None,
+                "youtube_last_attempt_at": settings.get("youtube", {}).get("last_automatic_date"),
+                "youtube_last_complete_at": None,
+                "next_due_time": None,
+                "pending_outbox_count": None,
+                "unresolved_error_count": unresolved_errors,
+            }
+        )
+
+    # ------------------------------------------------------------------
+    # Runs Management
+    # ------------------------------------------------------------------
+
+    @app.post("/v1/runs")
+    async def start_run(request: Request, db: Any = Depends(get_db)):
+        """Start or coalesce a run."""
+        try:
+            body = await request.json()
+        except Exception as exc:
+            return error_response(
+                code="INVALID_JSON",
+                message=f"Malformed JSON body: {exc}",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        scope = body.get("scope", "all")
+        trigger = body.get("trigger", "scheduled")
+
+        if scope not in ("x", "youtube", "all"):
+            return error_response(
+                code="INVALID_SCOPE",
+                message=f"Invalid scope '{scope}'. Expected 'x', 'youtube', or 'all'.",
+                action="Provide a valid scope.",
+            )
+        if trigger not in ("manual", "scheduled", "resume"):
+            return error_response(
+                code="INVALID_TRIGGER",
+                message=f"Invalid trigger '{trigger}'. Expected 'manual', 'scheduled', or 'resume'.",
+                action="Provide a valid trigger.",
+            )
+
+        sched = get_scheduler()
+
+        # Manual requests coalesce with an active matching source without consuming scheduled eligibility
+        if trigger == "manual":
+            res = sched.execute_manual_run(source=scope, db=db)
+            return success_response(res["run"])
+
+        elif trigger == "scheduled":
+            date_str = body.get("date_str")
+            try:
+                run_id = sched.prepare_automatic_attempt(source=scope, date_str=date_str, db=db)
+                run_record = repository.get_run(db, run_id)
+                return success_response(run_record)
+            except scheduler.ScheduleDateAlreadyConsumedError as exc:
+                return error_response(
+                    code="SCHEDULE_DATE_ALREADY_CONSUMED",
+                    message=str(exc),
+                    retryable=False,
+                    action="Scheduled date already consumed. Wait for next scheduled time or trigger manual run.",
+                    status_code=status.HTTP_409_CONFLICT,
+                )
+
+        elif trigger == "resume":
+            existing = repository.get_active_run(db, scope if scope != "all" else None)
+            if existing:
+                return success_response(existing)
+            calendar_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+            run_id = f"run_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
+            run_record = repository.create_run(
+                db=db,
+                run_id=run_id,
+                source=scope,
+                trigger=trigger,
+                relevant_date=calendar_date,
+                status="running",
+            )
+            return success_response(run_record)
+
+    @app.get("/v1/runs/{run_id}")
+    async def get_run_by_id(run_id: str, db: Any = Depends(get_db)):
+        """Retrieve stored run record by ID."""
+        run = repository.get_run(db, run_id)
+        if not run:
+            return error_response(
+                code="RUN_NOT_FOUND",
+                message=f"Run '{run_id}' not found.",
+                status_code=status.HTTP_404_NOT_FOUND,
+            )
+        return success_response(run)
+
+    @app.post("/v1/runs/{run_id}/pause")
+    async def pause_run(run_id: str, db: Any = Depends(get_db)):
+        """Pause in-flight run and checkpoint database."""
+        sched = get_scheduler()
+        try:
+            updated = sched.pause_run(run_id, db=db)
+            return success_response(updated)
+        except scheduler.RunNotFoundError:
+            return error_response(
+                code="RUN_NOT_FOUND",
+                message=f"Run '{run_id}' not found.",
+                status_code=status.HTTP_404_NOT_FOUND,
+            )
+
+    @app.post("/v1/runs/{run_id}/resume")
+    async def resume_run(run_id: str, db: Any = Depends(get_db)):
+        """Resume paused run."""
+        sched = get_scheduler()
+        try:
+            updated = sched.resume_run(run_id, db=db)
+            return success_response(updated)
+        except scheduler.RunNotFoundError:
+            return error_response(
+                code="RUN_NOT_FOUND",
+                message=f"Run '{run_id}' not found.",
+                status_code=status.HTTP_404_NOT_FOUND,
+            )
+
+    @app.post("/v1/runs/{run_id}/cancel")
+    async def cancel_run(run_id: str, db: Any = Depends(get_db)):
+        """Cancel remaining work of a run."""
+        sched = get_scheduler()
+        try:
+            updated = sched.cancel_run(run_id, db=db)
+            return success_response(updated)
+        except scheduler.RunNotFoundError:
+            return error_response(
+                code="RUN_NOT_FOUND",
+                message=f"Run '{run_id}' not found.",
+                status_code=status.HTTP_404_NOT_FOUND,
+            )
+
+    # ------------------------------------------------------------------
+    # Batch Ingestion
+    # ------------------------------------------------------------------
+
+    @app.post("/v1/x/batches")
+    @app.post("/v1/x/ingest")
+    async def ingest_batch(
+        raw_body: bytes = Depends(verify_bounded_body),
+        db: Any = Depends(get_db),
+    ):
+        """Ingest batch of 1-25 viewport records with atomic commit acknowledgement."""
+        try:
+            payload = json.loads(raw_body.decode("utf-8"))
+        except Exception as exc:
+            return error_response(
+                code="INVALID_JSON",
+                message=f"Malformed UTF-8 JSON payload: {exc}",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        run_id = payload.get("run_id")
+        records = payload.get("records")
+
+        if not run_id or not isinstance(run_id, str):
+            return error_response(
+                code="INVALID_RUN_ID",
+                message="Missing or invalid run_id.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not isinstance(records, list) or len(records) < 1 or len(records) > 25:
+            return error_response(
+                code="INVALID_BATCH_SIZE",
+                message="records must be an array of 1 to 25 items.",
+                action="Send batches sized between 1 and 25 items.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # Pre-validate each record
+        for rec in records:
+            if not isinstance(rec, dict):
+                return error_response(
+                    code="INVALID_RECORD",
+                    message="Each record in batch must be a JSON object.",
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                )
+            k = rec.get("kind")
+            if (k == "tweet" or "tweet_id" in rec) and not rec.get("tweet_id"):
+                return error_response(
+                    code="INVALID_RECORD",
+                    message="Tweet record missing required 'tweet_id'.",
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                )
+            if (k == "article" or "article_id" in rec) and not rec.get("article_id"):
+                return error_response(
+                    code="INVALID_RECORD",
+                    message="Article record missing required 'article_id'.",
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                )
+            if (k == "thread" or "thread_id" in rec) and not rec.get("thread_id"):
+                return error_response(
+                    code="INVALID_RECORD",
+                    message="Thread record missing required 'thread_id'.",
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                )
+
+        saved = 0
+        updated = 0
+
+        try:
+            for rec in records:
+                # Auto-upsert author metadata if present
+                author_id = rec.get("author_id")
+                if author_id and (rec.get("author_handle") or rec.get("author_name")):
+                    repository.upsert_author(
+                        db,
+                        {
+                            "author_id": author_id,
+                            "platform": "x",
+                            "handle": rec.get("author_handle"),
+                            "name": rec.get("author_name"),
+                        },
+                    )
+
+                kind = rec.get("kind")
+                if kind == "tweet" or "tweet_id" in rec:
+                    tweet_id = rec["tweet_id"]
+                    existing = repository.get_tweet(db, tweet_id)
+                    if existing:
+                        updated += 1
+                    else:
+                        saved += 1
+                    repository.upsert_tweet(db, rec)
+
+                elif kind == "article" or "article_id" in rec:
+                    article_id = rec["article_id"]
+                    existing = repository.get_article(db, article_id)
+                    if existing:
+                        updated += 1
+                    else:
+                        saved += 1
+                    repository.upsert_article(db, rec)
+
+                elif kind == "thread" or "thread_id" in rec:
+                    thread_id = rec["thread_id"]
+                    existing = repository.get_thread(db, thread_id)
+                    if existing:
+                        updated += 1
+                    else:
+                        saved += 1
+                    repository.upsert_thread(db, rec)
+
+                elif kind == "author" or ("author_id" in rec and "author_handle" in rec):
+                    existing = repository.get_author(db, rec["author_id"])
+                    if existing:
+                        updated += 1
+                    else:
+                        saved += 1
+                    repository.upsert_author(db, rec)
+
+            # Resolve matching errors for successfully committed records
+            for rec in records:
+                rec_id = rec.get("tweet_id") or rec.get("article_id") or rec.get("thread_id") or rec.get("author_id")
+                rec_url = rec.get("url")
+                repository.resolve_matching_errors(db, run_id=run_id, item_id=rec_id, item_url=rec_url)
+
+            # Update run progress counts
+            run = repository.get_run(db, run_id)
+            if run:
+                counts = run.get("counts") or {}
+                counts["records_processed"] = counts.get("records_processed", 0) + len(records)
+                counts["saved"] = counts.get("saved", 0) + saved
+                counts["updated"] = counts.get("updated", 0) + updated
+                repository.update_run_status(db, run_id, status=run["status"], counts=counts)
+
+        except Exception as exc:
+            # Commit failure: record durable error and return failure envelope without acknowledging
+            err = {
+                "source": "x",
+                "code": "DB_COMMIT_FAILED",
+                "message": f"DuckDB batch commit failed: {exc}",
+                "action": "Retain batch in IndexedDB outbox and retry.",
+                "technical_context": str(exc),
+                "retryable": True,
+            }
+            log_error(db, run_id, err, errors_log_path=app.state.errors_log_path)
+            return error_response(
+                code="DB_COMMIT_FAILED",
+                message=f"Database commit failed: {exc}",
+                retryable=True,
+                action="Retain batch in outbox and retry.",
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+        # Acknowledgement returned ONLY after successful DB commit
+        return success_response(
+            {
+                "accepted": len(records),
+                "saved": saved,
+                "updated": updated,
+                "run_id": run_id,
+            }
+        )
+
+    # ------------------------------------------------------------------
+    # Content Chunk Staging
+    # ------------------------------------------------------------------
+
+    @app.post("/v1/x/content-chunks")
+    async def upload_content_chunk(
+        raw_body: bytes = Depends(verify_bounded_body),
+        db: Any = Depends(get_db),
+    ):
+        """Receive and stage content chunk in data/staging. On final, verify SHA-256 and commit item."""
+        try:
+            payload = json.loads(raw_body.decode("utf-8"))
+        except Exception as exc:
+            return error_response(
+                code="INVALID_JSON",
+                message=f"Malformed UTF-8 JSON chunk: {exc}",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        run_id = payload.get("run_id")
+        item_key = payload.get("item_key")
+        kind = payload.get("kind", "article")
+        source_url = payload.get("source_url", "")
+        ordinal = payload.get("ordinal")
+        is_final = bool(payload.get("final", False))
+        bytes_b64 = payload.get("bytes_b64", "")
+        final_sha256 = payload.get("final_sha256")
+
+        if not item_key or not isinstance(item_key, str):
+            return error_response(
+                code="INVALID_ITEM_KEY",
+                message="item_key is required.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if ordinal is None or not isinstance(ordinal, int) or ordinal < 0:
+            return error_response(
+                code="INVALID_ORDINAL",
+                message="ordinal must be a non-negative integer.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            chunk_raw = base64.b64decode(bytes_b64)
+        except Exception as exc:
+            return error_response(
+                code="INVALID_BASE64",
+                message=f"Could not decode base64 chunk: {exc}",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if len(chunk_raw) > MAX_REQUEST_BYTES:
+            return error_response(
+                code="CHUNK_TOO_LARGE",
+                message=f"Decoded chunk exceeds {MAX_REQUEST_BYTES} bytes.",
+                status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            )
+
+        # Write chunk into staging file
+        staging_dir = Path(app.state.staging_dir)
+        staging_dir.mkdir(parents=True, exist_ok=True)
+        safe_name = "".join(c if c.isalnum() or c in ("-", "_", ".") else "_" for c in item_key)
+        staging_file = staging_dir / f"{safe_name}.staged"
+
+        chunk_record = {
+            "ordinal": ordinal,
+            "final": is_final,
+            "bytes_b64": bytes_b64,
+            "final_sha256": final_sha256,
+            "metadata": {
+                k: v
+                for k, v in payload.items()
+                if k not in ("bytes_b64", "ordinal", "final", "final_sha256")
+            },
+        }
+
+        try:
+            with open(staging_file, "a", encoding="utf-8") as f:
+                f.write(json.dumps(chunk_record) + "\n")
+        except Exception as exc:
+            return error_response(
+                code="STAGING_WRITE_FAILED",
+                message=f"Failed to write staging chunk: {exc}",
+                retryable=True,
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+        if not is_final:
+            return success_response(
+                {
+                    "item_key": item_key,
+                    "ordinal": ordinal,
+                    "staged": True,
+                    "final": False,
+                }
+            )
+
+        # On final=True: enforce valid final_sha256
+        if not final_sha256 or not isinstance(final_sha256, str) or len(final_sha256.strip()) != 64:
+            err_obj = {
+                "source": "x",
+                "code": "MISSING_FINAL_SHA256",
+                "message": f"final_sha256 (64-character hex string) is required on final chunk for '{item_key}'.",
+                "action": "Provide valid final_sha256 hash on final chunk.",
+                "retryable": True,
+                "item_key": item_key,
+                "item_url": source_url,
+            }
+            log_error(db, run_id, err_obj, errors_log_path=app.state.errors_log_path)
+            if kind == "article":
+                repository.upsert_article(
+                    db,
+                    {
+                        "article_id": item_key,
+                        "url": source_url,
+                        "raw_text": "",
+                        "text": "",
+                        "content_state": "partial",
+                        "content_error": "Missing or invalid final_sha256 on final chunk.",
+                    },
+                )
+            elif kind == "tweet":
+                repository.upsert_tweet(
+                    db,
+                    {
+                        "tweet_id": item_key,
+                        "url": source_url,
+                        "raw_text": "",
+                        "clean_text": "",
+                        "content_state": "partial",
+                        "content_error": "Missing or invalid final_sha256 on final chunk.",
+                    },
+                )
+            return error_response(
+                code="MISSING_FINAL_SHA256",
+                message=err_obj["message"],
+                retryable=True,
+                action=err_obj["action"],
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # Read all chunks, verify contiguous ordinals 0..N-1 and SHA-256
+        chunks: List[Dict[str, Any]] = []
+        try:
+            with open(staging_file, "r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if line:
+                        chunks.append(json.loads(line))
+        except Exception as exc:
+            return error_response(
+                code="STAGING_READ_FAILED",
+                message=f"Failed to read staged chunks: {exc}",
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+        # Deduplicate and sort chunks by ordinal
+        by_ordinal = {}
+        for c in chunks:
+            by_ordinal[c["ordinal"]] = c
+        sorted_ordinals = sorted(by_ordinal.keys())
+
+        # Check contiguous ordinals 0..N-1
+        expected_ordinals = list(range(len(sorted_ordinals)))
+        if sorted_ordinals != expected_ordinals:
+            # Leave partial state and log actionable error in runs.errors
+            err_obj = {
+                "source": "x",
+                "code": "CHUNK_SEQUENCE_CORRUPT",
+                "message": f"Contiguous ordinal check failed for '{item_key}'. Expected 0 to {len(sorted_ordinals)-1}, got {sorted_ordinals}",
+                "action": "Re-upload missing chunks starting from ordinal 0.",
+                "retryable": True,
+                "item_key": item_key,
+                "item_url": source_url,
+                "technical_context": f"staged_file: {staging_file}",
+            }
+            log_error(db, run_id, err_obj, errors_log_path=app.state.errors_log_path)
+            # Upsert partial item to preserve knowledge of failure
+            if kind == "article":
+                repository.upsert_article(
+                    db,
+                    {
+                        "article_id": item_key,
+                        "url": source_url,
+                        "raw_text": "",
+                        "text": "",
+                        "content_state": "partial",
+                        "content_error": "Contiguous ordinal check failed during staged upload.",
+                    },
+                )
+            elif kind == "tweet":
+                repository.upsert_tweet(
+                    db,
+                    {
+                        "tweet_id": item_key,
+                        "url": source_url,
+                        "raw_text": "",
+                        "clean_text": "",
+                        "content_state": "partial",
+                        "content_error": "Contiguous ordinal check failed during staged upload.",
+                    },
+                )
+            return error_response(
+                code="CHUNK_SEQUENCE_CORRUPT",
+                message=f"Staged chunks for '{item_key}' are not contiguous: expected 0 to {len(sorted_ordinals)-1}, got {sorted_ordinals}",
+                retryable=True,
+                action="Re-upload all chunks from ordinal 0.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # Concatenate raw bytes
+        reassembled_bytes = b"".join(
+            base64.b64decode(by_ordinal[o]["bytes_b64"]) for o in sorted_ordinals
+        )
+        calculated_sha = hashlib.sha256(reassembled_bytes).hexdigest()
+
+        if calculated_sha.lower() != final_sha256.lower():
+            # Mismatched SHA-256
+            err_obj = {
+                "source": "x",
+                "code": "CHUNK_SHA256_MISMATCH",
+                "message": f"SHA-256 mismatch for '{item_key}': expected {final_sha256}, got {calculated_sha}",
+                "action": "Re-chunk original content and retry upload.",
+                "retryable": True,
+                "item_key": item_key,
+                "item_url": source_url,
+                "technical_context": f"staged_file: {staging_file}",
+            }
+            log_error(db, run_id, err_obj, errors_log_path=app.state.errors_log_path)
+            if kind == "article":
+                repository.upsert_article(
+                    db,
+                    {
+                        "article_id": item_key,
+                        "url": source_url,
+                        "raw_text": "",
+                        "text": "",
+                        "content_state": "partial",
+                        "content_error": f"SHA-256 verification mismatch: expected {final_sha256}, computed {calculated_sha}",
+                    },
+                )
+            elif kind == "tweet":
+                repository.upsert_tweet(
+                    db,
+                    {
+                        "tweet_id": item_key,
+                        "url": source_url,
+                        "raw_text": "",
+                        "clean_text": "",
+                        "content_state": "partial",
+                        "content_error": f"SHA-256 verification mismatch: expected {final_sha256}, computed {calculated_sha}",
+                    },
+                )
+            return error_response(
+                code="CHUNK_SHA256_MISMATCH",
+                message=f"Full content SHA-256 mismatch for '{item_key}': expected {final_sha256}, got {calculated_sha}",
+                retryable=True,
+                action="Re-chunk and re-upload item.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # Full content verified! Reassemble text and commit atomically
+        full_text = reassembled_bytes.decode("utf-8", errors="replace")
+        merged_meta = {}
+        for o in sorted_ordinals:
+            merged_meta.update(by_ordinal[o].get("metadata", {}))
+
+        try:
+            author_id = merged_meta.get("author_id")
+            if author_id and (merged_meta.get("author_handle") or merged_meta.get("author_name")):
+                repository.upsert_author(
+                    db,
+                    {
+                        "author_id": author_id,
+                        "platform": "x",
+                        "handle": merged_meta.get("author_handle"),
+                        "name": merged_meta.get("author_name"),
+                    },
+                )
+
+            if kind == "article":
+                repository.upsert_article(
+                    db,
+                    {
+                        "article_id": item_key,
+                        "url": source_url,
+                        "linked_tweet_id": merged_meta.get("linked_tweet_id"),
+                        "author_id": author_id,
+                        "title": merged_meta.get("title"),
+                        "author_handle": merged_meta.get("author_handle"),
+                        "author_name": merged_meta.get("author_name"),
+                        "raw_text": full_text,
+                        "text": full_text,
+                        "content_state": "complete",
+                        "published_at": merged_meta.get("published_at"),
+                        "collected_at": datetime.now(timezone.utc),
+                        "full_body_checked_at": datetime.now(timezone.utc),
+                    },
+                )
+            elif kind == "tweet":
+                repository.upsert_tweet(
+                    db,
+                    {
+                        "tweet_id": item_key,
+                        "url": source_url,
+                        "author_id": author_id,
+                        "author_handle": merged_meta.get("author_handle"),
+                        "author_name": merged_meta.get("author_name"),
+                        "raw_text": full_text,
+                        "clean_text": full_text,
+                        "content_state": "complete",
+                        "collected_at": datetime.now(timezone.utc),
+                    },
+                )
+
+            # Clean up staging file upon successful DB commit
+            staging_file.unlink(missing_ok=True)
+
+            # Resolve matching errors for this item upon commit
+            repository.resolve_matching_errors(db, run_id=run_id, item_id=item_key, item_url=source_url)
+
+            # Update run metrics
+            if run_id:
+                run = repository.get_run(db, run_id)
+                if run:
+                    counts = run.get("counts") or {}
+                    counts["records_processed"] = counts.get("records_processed", 0) + 1
+                    counts["saved"] = counts.get("saved", 0) + 1
+                    repository.update_run_status(db, run_id, status=run["status"], counts=counts)
+
+        except Exception as exc:
+            err_obj = {
+                "source": "x",
+                "code": "DB_COMMIT_FAILED",
+                "message": f"Failed to commit verified whole item '{item_key}': {exc}",
+                "action": "Retain staging file and retry final commit.",
+                "retryable": True,
+                "technical_context": str(exc),
+            }
+            log_error(db, run_id, err_obj, errors_log_path=app.state.errors_log_path)
+            return error_response(
+                code="DB_COMMIT_FAILED",
+                message=f"Database commit failed for whole item: {exc}",
+                retryable=True,
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+        return success_response(
+            {
+                "item_key": item_key,
+                "committed": True,
+                "sha256": calculated_sha,
+            }
+        )
+
+    # ------------------------------------------------------------------
+    # Item Retrieval
+    # ------------------------------------------------------------------
+
+    @app.get("/v1/tweets/{tweet_id}")
+    async def get_tweet(tweet_id: str, db: Any = Depends(get_db)):
+        """Retrieve complete stored tweet."""
+        tweet = repository.get_tweet(db, tweet_id)
+        if not tweet:
+            return error_response(
+                code="TWEET_NOT_FOUND",
+                message=f"Tweet '{tweet_id}' not found.",
+                status_code=status.HTTP_404_NOT_FOUND,
+            )
+        return success_response(tweet)
+
+    @app.get("/v1/threads/{thread_id}")
+    async def get_thread(thread_id: str, db: Any = Depends(get_db)):
+        """Retrieve complete stored thread."""
+        thread = repository.get_thread(db, thread_id)
+        if not thread:
+            return error_response(
+                code="THREAD_NOT_FOUND",
+                message=f"Thread '{thread_id}' not found.",
+                status_code=status.HTTP_404_NOT_FOUND,
+            )
+        return success_response(thread)
+
+    @app.get("/v1/articles/by-url")
+    async def get_article_by_url(url: str = Query(..., description="Canonical X article URL"), db: Any = Depends(get_db)):
+        """Retrieve complete stored article by canonical URL."""
+        article = repository.get_article_by_url(db, url)
+        if not article:
+            return error_response(
+                code="ARTICLE_NOT_FOUND",
+                message=f"Article with URL '{url}' not found.",
+                status_code=status.HTTP_404_NOT_FOUND,
+            )
+        return success_response(article)
+
+    @app.get("/v1/articles/{article_id}")
+    async def get_article(article_id: str, db: Any = Depends(get_db)):
+        """Retrieve complete stored article by ID."""
+        article = repository.get_article(db, article_id)
+        if not article:
+            return error_response(
+                code="ARTICLE_NOT_FOUND",
+                message=f"Article '{article_id}' not found.",
+                status_code=status.HTTP_404_NOT_FOUND,
+            )
+        return success_response(article)
+
+    # ------------------------------------------------------------------
+    # Channel Management & YouTube Pipeline (Packet 6 / Gate 13 & 14)
+    # ------------------------------------------------------------------
+
+    @app.api_route("/v1/channels/resolve", methods=["GET", "POST"])
+    async def resolve_channel_endpoint(request: Request):
+        """Resolve YouTube channel handle or canonical URL."""
+        input_str: Optional[str] = None
+        if request.method == "POST":
+            try:
+                body = await request.json()
+                if isinstance(body, dict):
+                    input_str = body.get("input") or body.get("input_str") or body.get("url")
+            except Exception:
+                pass
+        else:
+            input_str = request.query_params.get("input_str") or request.query_params.get("input") or request.query_params.get("url")
+
+        if not input_str:
+            return error_response(
+                code="INVALID_INPUT",
+                message="Channel input string is required.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            resolved = channels.resolve_channel_input(input_str)
+            return success_response(resolved)
+        except ValueError as exc:
+            err_msg = str(exc)
+            if "credentials" in err_msg.lower():
+                code = "CREDENTIALS_REJECTED"
+            elif "video link" in err_msg.lower():
+                code = "VIDEO_LINK_REJECTED"
+            elif "exceeds maximum length" in err_msg.lower():
+                code = "INPUT_TOO_LONG"
+            else:
+                code = "INVALID_CHANNEL_INPUT"
+            return error_response(
+                code=code,
+                message=err_msg,
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+    @app.post("/v1/channels", status_code=status.HTTP_201_CREATED)
+    async def add_channel_endpoint(request: Request, db: Any = Depends(get_db)):
+        """Add a YouTube channel with re-add deduplication (Gate 13)."""
+        try:
+            body = await request.json()
+        except Exception as exc:
+            return error_response(
+                code="INVALID_JSON",
+                message=f"Malformed JSON body: {exc}",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        if not isinstance(body, dict):
+            return error_response(
+                code="INVALID_BODY",
+                message="Request body must be a JSON object.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        channel_id = body.get("channel_id")
+        input_str = body.get("input") or body.get("url") or body.get("handle")
+        name = body.get("name")
+        handle = body.get("handle")
+        rss_url = body.get("rss_url")
+        preferred_languages = body.get("preferred_languages")
+
+        if not channel_id and input_str:
+            try:
+                resolved = channels.resolve_channel_input(input_str)
+                channel_id = resolved["channel_id"]
+                name = name or resolved.get("name")
+                handle = handle or resolved.get("handle")
+                rss_url = rss_url or resolved.get("rss_url")
+            except ValueError as exc:
+                return error_response(
+                    code="INVALID_CHANNEL_INPUT",
+                    message=str(exc),
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                )
+
+        if not channel_id:
+            return error_response(
+                code="MISSING_CHANNEL_ID",
+                message="Channel ID or resolvable input is required.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            record = channels.add_channel(
+                db,
+                channel_id=channel_id,
+                preferred_languages=preferred_languages,
+                name=name,
+                handle=handle,
+                rss_url=rss_url,
+                enabled=body.get("enabled", True),
+            )
+            return success_response(record, status_code=status.HTTP_201_CREATED)
+        except Exception as exc:
+            return error_response(
+                code="ADD_CHANNEL_FAILED",
+                message=str(exc),
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+    @app.get("/v1/channels")
+    async def list_channels_endpoint(
+        limit: int = Query(50, ge=1, le=200),
+        offset: int = Query(0, ge=0),
+        enabled_only: bool = Query(False),
+        db: Any = Depends(get_db),
+    ):
+        """List YouTube channels."""
+        items = channels.list_channels(db, limit=limit, offset=offset, enabled_only=enabled_only)
+        return success_response(items)
+
+    @app.get("/v1/channels/{channel_id}")
+    async def get_channel_endpoint(channel_id: str, db: Any = Depends(get_db)):
+        """Get YouTube channel by channel_id."""
+        channel = repository.get_channel(db, channel_id)
+        if not channel:
+            return error_response(
+                code="CHANNEL_NOT_FOUND",
+                message=f"Channel '{channel_id}' not found.",
+                status_code=status.HTTP_404_NOT_FOUND,
+            )
+        return success_response(channel)
+
+    @app.patch("/v1/channels/{channel_id}")
+    async def update_channel_endpoint(channel_id: str, request: Request, db: Any = Depends(get_db)):
+        """Update channel settings."""
+        try:
+            body = await request.json()
+        except Exception as exc:
+            return error_response(
+                code="INVALID_JSON",
+                message=f"Malformed JSON body: {exc}",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        if not isinstance(body, dict):
+            return error_response(
+                code="INVALID_BODY",
+                message="Request body must be a JSON object.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            updated = channels.update_channel(
+                db,
+                channel_id=channel_id,
+                enabled=body.get("enabled"),
+                preferred_languages=body.get("preferred_languages"),
+                status=body.get("status"),
+            )
+            return success_response(updated)
+        except ValueError as exc:
+            return error_response(
+                code="CHANNEL_NOT_FOUND",
+                message=str(exc),
+                status_code=status.HTTP_404_NOT_FOUND,
+            )
+
+    @app.delete("/v1/channels/{channel_id}")
+    async def soft_remove_channel_endpoint(channel_id: str, db: Any = Depends(get_db)):
+        """Soft remove channel (sets status='paused', disabled; does NOT delete videos/transcripts)."""
+        try:
+            removed = channels.soft_remove_channel(db, channel_id)
+            return success_response(removed)
+        except ValueError as exc:
+            return error_response(
+                code="CHANNEL_NOT_FOUND",
+                message=str(exc),
+                status_code=status.HTTP_404_NOT_FOUND,
+            )
+
+    @app.post("/v1/youtube/sync")
+    async def sync_youtube_endpoint(request: Request, db: Any = Depends(get_db)):
+        """Trigger YouTube pipeline coordinator (RSS discovery + isolated transcript workers)."""
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+
+        channel_ids = body.get("channel_ids") if isinstance(body, dict) else None
+        timeout = body.get("timeout_per_video", 120) if isinstance(body, dict) else 120
+        run_id = body.get("run_id") if isinstance(body, dict) else None
+
+        summary = run_youtube_pipeline(db, run_id=run_id, channel_ids=channel_ids, timeout_per_video=timeout)
+        return success_response(summary)
+
+    @app.get("/v1/videos/{video_id}")
+    async def get_video(video_id: str, db: Any = Depends(get_db)):
+        """Retrieve stored video."""
+        video = repository.get_video(db, video_id)
+        if not video:
+            return error_response(
+                code="VIDEO_NOT_FOUND",
+                message=f"Video '{video_id}' not found.",
+                status_code=status.HTTP_404_NOT_FOUND,
+            )
+        return success_response(video)
+
+    @app.get("/v1/transcripts/{video_id}")
+    async def get_transcript(
+        video_id: str,
+        language: Optional[str] = Query(None, description="Transcript language code"),
+        is_generated: Optional[bool] = Query(None, description="Whether transcript is auto-generated"),
+        db: Any = Depends(get_db),
+    ):
+        """Retrieve stored transcript(s). If language and is_generated provided, returns single track; else returns all retained tracks."""
+        if language is not None and is_generated is not None:
+            transcript = repository.get_transcript(
+                db, video_id, language=language, is_generated=is_generated
+            )
+            if not transcript:
+                return error_response(
+                    code="TRANSCRIPT_NOT_FOUND",
+                    message=f"Transcript for video '{video_id}' with language='{language}' and is_generated={is_generated} not found.",
+                    status_code=status.HTTP_404_NOT_FOUND,
+                )
+            return success_response(transcript)
+
+        if language is not None:
+            res = db.execute(
+                "SELECT * FROM transcripts WHERE video_id = ? AND language = ? ORDER BY is_generated ASC",
+                [video_id, language],
+            )
+        elif is_generated is not None:
+            res = db.execute(
+                "SELECT * FROM transcripts WHERE video_id = ? AND is_generated = ? ORDER BY language ASC",
+                [video_id, is_generated],
+            )
+        else:
+            res = db.execute(
+                "SELECT * FROM transcripts WHERE video_id = ? ORDER BY language ASC, is_generated ASC",
+                [video_id],
+            )
+        cols = [col[0] for col in res.description]
+        rows = res.fetchall()
+        if not rows:
+            return error_response(
+                code="TRANSCRIPT_NOT_FOUND",
+                message=f"No transcripts found for video '{video_id}'.",
+                status_code=status.HTTP_404_NOT_FOUND,
+            )
+        tracks = [repository._row_to_dict(cols, r) for r in rows]
+        return success_response(tracks)
+
+    # ------------------------------------------------------------------
+    # Errors and Retry
+    # ------------------------------------------------------------------
+
+    @app.get("/v1/errors")
+    async def get_errors(
+        limit: int = Query(50, ge=1, le=100),
+        offset: int = Query(0, ge=0),
+        run_id: Optional[str] = Query(None),
+        db: Any = Depends(get_db),
+    ):
+        """List errors with unresolved first, then older errors."""
+        all_errors = repository.list_errors(db, run_id=run_id)
+        # Sort: unresolved (resolved=False) first, then by last_seen_at desc safely
+        sorted_errors = sorted(
+            all_errors,
+            key=lambda e: (
+                1 if e.get("resolved", False) else 0,
+                str(e.get("last_seen_at") or ""),
+            ),
+        )
+        total = len(sorted_errors)
+        items = sorted_errors[offset : offset + limit]
+        has_more = (offset + limit) < total
+
+        return success_response(
+            {
+                "items": items,
+                "limit": limit,
+                "offset": offset,
+                "total": total,
+                "has_more": has_more,
+            }
+        )
+
+    @app.post("/v1/errors/retry")
+    async def retry_error(request: Request, db: Any = Depends(get_db)):
+        """Start or coalesce retry for an eligible failed source or URL."""
+        try:
+            body = await request.json()
+        except Exception as exc:
+            return error_response(
+                code="INVALID_JSON",
+                message=f"Malformed JSON body: {exc}",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        source = body.get("source", "x")
+        item_url = body.get("item_url")
+
+        if source not in ("x", "youtube"):
+            return error_response(
+                code="INVALID_SOURCE",
+                message=f"Invalid source '{source}'.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        active = repository.get_active_run(db, source)
+        if active:
+            if item_url:
+                repository.resolve_matching_errors(db, item_url=item_url, source=source)
+            return success_response(
+                {"retrying": True, "run_id": active["run_id"], "coalesced": True}
+            )
+
+        run_id = f"run_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
+        run_record = repository.create_run(
+            db,
+            run_id=run_id,
+            source=source,
+            trigger="manual",
+            status="running",
+        )
+        if item_url:
+            repository.resolve_matching_errors(db, item_url=item_url, source=source)
+        return success_response(
+            {"retrying": True, "run_id": run_record["run_id"], "item_url": item_url}
+        )
+
+    # ------------------------------------------------------------------
+    # Settings and Backups
+    # ------------------------------------------------------------------
+
+    @app.get("/v1/settings")
+    async def get_settings():
+        """Retrieve current configuration settings."""
+        cfg = get_config()
+        return success_response(cfg.load_settings())
+
+    @app.put("/v1/settings")
+    async def update_settings(request: Request):
+        """Atomically update settings."""
+        try:
+            updates = await request.json()
+        except Exception as exc:
+            return error_response(
+                code="INVALID_JSON",
+                message=f"Malformed settings JSON: {exc}",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        if not isinstance(updates, dict):
+            return error_response(
+                code="INVALID_SETTINGS",
+                message="Settings must be a JSON object.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        cfg = get_config()
+        new_settings = cfg.update_settings(updates)
+        return success_response(new_settings)
+
+    @app.post("/v1/backups")
+    async def trigger_backup(db: Any = Depends(get_db)):
+        """Trigger safe verified database backup copy."""
+        if not hasattr(db, "backup"):
+            return error_response(
+                code="BACKUP_NOT_SUPPORTED",
+                message="Active database owner does not support file backups.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            backup_dir = getattr(app.state, "backup_dir", Path("data/backups"))
+            backup_file = maintenance.run_daily_backup(db, backup_dir=backup_dir)
+            return success_response(
+                {
+                    "backup_file": str(backup_file),
+                    "created_at": datetime.now(timezone.utc).isoformat(),
+                }
+            )
+        except (maintenance.DiskSpaceError, maintenance.BackupVerificationError, DatabaseBackupError) as exc:
+            return error_response(
+                code="BACKUP_FAILED",
+                message=str(exc),
+                retryable=True,
+                action="Ensure disk space is available and retry.",
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+        except Exception as exc:
+            return error_response(
+                code="BACKUP_ERROR",
+                message=str(exc),
+                retryable=True,
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+    # ------------------------------------------------------------------
+    # Diagnostics (Packet 9 / Gate 19)
+    # ------------------------------------------------------------------
+
+    @app.get("/v1/diagnostics")
+    async def get_diagnostics(db: Any = Depends(get_db)):
+        """Retrieve full sanitized diagnostics report."""
+        try:
+            data_dir = getattr(app.state, "data_dir", Path("data"))
+            errors_log = getattr(app.state, "errors_log_path", Path("data/errors.log"))
+            staging_dir = getattr(app.state, "staging_dir", Path("data/staging"))
+            report = diagnostics.collect_diagnostic_report(
+                db_owner=db,
+                data_dir=data_dir,
+                errors_log_path=errors_log,
+                staging_dir=staging_dir,
+            )
+            return success_response(report)
+        except Exception as exc:
+            return error_response(
+                code="DIAGNOSTICS_ERROR",
+                message=f"Failed to collect diagnostics: {exc}",
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+    @app.post("/v1/diagnostics/export")
+    async def export_diagnostics_endpoint(db: Any = Depends(get_db)):
+        """Export sanitized diagnostics report to local disk."""
+        try:
+            data_dir = getattr(app.state, "data_dir", Path("data"))
+            errors_log = getattr(app.state, "errors_log_path", Path("data/errors.log"))
+            staging_dir = getattr(app.state, "staging_dir", Path("data/staging"))
+            report = diagnostics.collect_diagnostic_report(
+                db_owner=db,
+                data_dir=data_dir,
+                errors_log_path=errors_log,
+                staging_dir=staging_dir,
+            )
+            export_file = diagnostics.export_diagnostics(report, export_dir=data_dir)
+            return success_response({
+                "export_file": str(export_file),
+                "created_at": datetime.now(timezone.utc).isoformat(),
+            })
+        except Exception as exc:
+            return error_response(
+                code="DIAGNOSTICS_EXPORT_ERROR",
+                message=f"Failed to export diagnostics: {exc}",
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+    # ------------------------------------------------------------------
+    # Hybrid Search and Retrieval (Packet 8)
+    # ------------------------------------------------------------------
+
+    @app.post("/v1/search")
+    async def search_endpoint(request: Request, db: Any = Depends(get_db)):
+        """Hybrid semantic + keyword search across stored intelligence."""
+        try:
+            body = await request.json()
+        except Exception as exc:
+            return error_response(
+                code="INVALID_JSON",
+                message=f"Malformed JSON body: {exc}",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not isinstance(body, dict):
+            return error_response(
+                code="INVALID_REQUEST",
+                message="Request body must be a JSON object.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        query = body.get("query")
+        if not query or not isinstance(query, str) or len(query.strip()) == 0:
+            return error_response(
+                code="INVALID_QUERY",
+                message="Query parameter is required and cannot be empty.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        if len(query) > 1000:
+            return error_response(
+                code="QUERY_TOO_LONG",
+                message="Query exceeds maximum length of 1000 characters.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        days = body.get("days")
+        if days is not None:
+            try:
+                days = int(days)
+                if not (1 <= days <= 36500):
+                    raise ValueError()
+            except (ValueError, TypeError):
+                return error_response(
+                    code="INVALID_DAYS",
+                    message="Days parameter must be an integer between 1 and 36500.",
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                )
+
+        kind = body.get("kind")
+        author = body.get("author")
+        historical = bool(body.get("historical", False))
+        limit = int(body.get("limit", 50))
+        offset = int(body.get("offset", 0))
+
+        engine = getattr(app.state, "embedding_engine", None)
+
+        try:
+            result = search.search_content(
+                db,
+                query=query,
+                kind=kind,
+                author=author,
+                days=days,
+                historical=historical,
+                limit=limit,
+                offset=offset,
+                engine=engine,
+            )
+        except ValueError as exc:
+            return error_response(
+                code="SEARCH_VALIDATION_ERROR",
+                message=str(exc),
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        except Exception as exc:
+            return error_response(
+                code="SEARCH_ERROR",
+                message=f"Internal search error: {exc}",
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+        if result.get("ambiguous"):
+            return error_response(
+                code="AMBIGUOUS_AUTHOR",
+                message=f"Multiple authors matched filter '{author}'.",
+                details={"candidates": result.get("candidates", [])},
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        return success_response(result)
+
+    @app.get("/v1/search")
+    async def search_get_endpoint(
+        query: str = Query(...),
+        kind: Optional[str] = Query(None),
+        author: Optional[str] = Query(None),
+        days: Optional[int] = Query(None),
+        historical: bool = Query(False),
+        limit: int = Query(50),
+        offset: int = Query(0),
+        db: Any = Depends(get_db),
+    ):
+        """Hybrid semantic + keyword search via GET query parameters."""
+        if not query or len(query.strip()) == 0:
+            return error_response(
+                code="INVALID_QUERY",
+                message="Query parameter is required and cannot be empty.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        if len(query) > 1000:
+            return error_response(
+                code="QUERY_TOO_LONG",
+                message="Query exceeds maximum length of 1000 characters.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        if days is not None and not (1 <= days <= 36500):
+            return error_response(
+                code="INVALID_DAYS",
+                message="Days parameter must be an integer between 1 and 36500.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        engine = getattr(app.state, "embedding_engine", None)
+        try:
+            result = search.search_content(
+                db,
+                query=query,
+                kind=kind,
+                author=author,
+                days=days,
+                historical=historical,
+                limit=limit,
+                offset=offset,
+                engine=engine,
+            )
+        except ValueError as exc:
+            return error_response(
+                code="SEARCH_VALIDATION_ERROR",
+                message=str(exc),
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        except Exception as exc:
+            return error_response(
+                code="SEARCH_ERROR",
+                message=f"Internal search error: {exc}",
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+        if result.get("ambiguous"):
+            return error_response(
+                code="AMBIGUOUS_AUTHOR",
+                message=f"Multiple authors matched filter '{author}'.",
+                details={"candidates": result.get("candidates", [])},
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        return success_response(result)
+
+    # ------------------------------------------------------------------
+    # MCP Server SSE Mount
+    # ------------------------------------------------------------------
+    try:
+        from backend.tweet_intelligence.mcp_server import (
+            get_sse_app,
+            mcp as mcp_instance,
+        )
+    except (ImportError, ModuleNotFoundError):
+        from tweet_intelligence.mcp_server import (
+            get_sse_app,
+            mcp as mcp_instance,
+        )
+
+    mcp_sse_app = get_sse_app()
+    app.state.mcp_server = mcp_instance
+    app.state.mcp_sse_app = mcp_sse_app
+
+    # Mount starlette SSE app routes directly for seamless /sse and /messages/ endpoints
+    for route in mcp_sse_app.routes:
+        app.routes.append(route)
+
+    # Also mount explicitly at /sse for Starlette app mount inspection/access
+    app.mount("/sse", mcp_sse_app)
+
+    return app
+
+
+# Default singleton application instance
+app = create_app()
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="127.0.0.1", port=3010)

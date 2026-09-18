@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Article / X</title>
+</head>
+<body>
+  <nav aria-label="Primary" role="navigation">
+    <div data-testid="AppTabBar_Profile_Link">
+      <div data-testid="User-Name">
+        <span>Bharat</span>
+        <span>@OverTimeBharat</span>
+      </div>
+    </div>
+  </nav>
+
+  <main role="main">
+    <article data-testid="article" role="article" class="x-article-root">
+      <header>
+        <h1 data-testid="article-title">The Future of Local-First Intelligence</h1>
+        <div data-testid="User-Name" class="article-author">
+          <span class="name">Bharat</span>
+          <span class="handle">@OverTimeBharat</span>
+        </div>
+        <div class="article-meta">
+          <time datetime="2026-09-15T14:30:00.000Z">Sep 15, 2026</time>
+          <span>10 min read</span>
+        </div>
+      </header>
+
+      <div data-testid="article-body" class="article-content">
+        <p>In this comprehensive analysis, we explore the engineering principles behind local-first intelligence systems. Modern AI applications too often rely on brittle remote servers when local processing provides superior reliability and privacy.</p>
+        
+        <h2>Architectural Foundations</h2>
+        <p>The core storage layer is built upon DuckDB running in native mode, with an IndexedDB outbox queue in the browser extension to handle temporary disconnects cleanly.</p>
+        
+        <blockquote>
+          "Reliability means robustness against real failure modes. It does not mean building for scenarios you do not have."
+        </blockquote>
+        
+        <h2>Verification and Safety</h2>
+        <p>Every chunk ingested must pass SHA-256 cryptographic verification before atomic commit into the relational schema. Gaps in ordinals immediately halt ingestion.</p>
+
+        <h3>Operational Takeaways</h3>
+        <p>By keeping the user strictly in control of their data and executing DOM extractions via isolated worlds, we guarantee deterministic outcomes without external dependencies.</p>
+      </div>
+    </article>
+  </main>
+</body>
+</html>

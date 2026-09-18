@@ -1,0 +1,706 @@
+"""Unit tests for Tweet Intelligence loopback HTTP API (core.py).
+
+Tests:
+- FastAPI TestClient on /health, /v1/status, /v1/settings, /v1/runs
+- 128 KiB body size limit enforcement on /v1/x/batches and /v1/x/content-chunks
+- Batch ingestion: 1-25 records validation, natural key upserts, run progress counts
+- Outbox failure protocol: rejection on DB failure, no commit acknowledgement
+- Durable error structure and errors.log fallback when DB write fails
+"""
+
+import base64
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import shutil
+import tempfile
+import unittest
+
+from fastapi.testclient import TestClient
+
+from backend.tweet_intelligence.config import ConfigManager
+from backend.tweet_intelligence.core import (
+    MAX_REQUEST_BYTES,
+    create_app,
+    log_error,
+)
+from backend.tweet_intelligence.db_owner import DatabaseOwner
+from backend.tweet_intelligence import repository
+
+
+class TestApiCore(unittest.TestCase):
+    """Unit tests for core HTTP API."""
+
+    def setUp(self):
+        self.temp_dir = tempfile.mkdtemp(prefix="test_core_api_")
+        self.db_path = Path(self.temp_dir) / "test.duckdb"
+        self.config_path = Path(self.temp_dir) / "settings.json"
+        self.staging_dir = Path(self.temp_dir) / "staging"
+        self.errors_log = Path(self.temp_dir) / "errors.log"
+        self.backup_dir = Path(self.temp_dir) / "backups"
+
+        self.db = DatabaseOwner(self.db_path)
+        self.db.init_schema()
+        self.cfg = ConfigManager(self.config_path)
+
+        self.app = create_app(
+            db_owner=self.db,
+            config_manager=self.cfg,
+            staging_dir=self.staging_dir,
+            errors_log_path=self.errors_log,
+            backup_dir=self.backup_dir,
+        )
+        self.client = TestClient(self.app)
+
+    def tearDown(self):
+        self.client.close()
+        self.db.close()
+        shutil.rmtree(self.temp_dir, ignore_errors=True)
+
+    # ------------------------------------------------------------------
+    # Health and Status
+    # ------------------------------------------------------------------
+
+    def test_health_check(self):
+        """GET /health returns 200 and standard success envelope."""
+        resp = self.client.get("/health")
+        self.assertEqual(resp.status_code, 200)
+        body = resp.json()
+        self.assertTrue(body["ok"])
+        self.assertEqual(body["data"]["product"], "Tweet Intelligence")
+        self.assertEqual(body["data"]["version"], "0.1.0")
+        self.assertTrue(body["data"]["ready"])
+
+    def test_v1_status(self):
+        """GET /v1/status returns storage state, availability, and counts."""
+        resp = self.client.get("/v1/status")
+        self.assertEqual(resp.status_code, 200)
+        body = resp.json()
+        self.assertTrue(body["ok"])
+        data = body["data"]
+        self.assertTrue(data["core_available"])
+        self.assertEqual(data["storage_state"], "ok")
+        self.assertEqual(data["x_state"], "idle")
+        self.assertEqual(data["youtube_state"], "idle")
+        self.assertEqual(data["unresolved_error_count"], 0)
+
+    # ------------------------------------------------------------------
+    # Settings Management
+    # ------------------------------------------------------------------
+
+    def test_settings_get_and_put(self):
+        """GET and PUT /v1/settings work atomically."""
+        # Get default settings
+        resp = self.client.get("/v1/settings")
+        self.assertEqual(resp.status_code, 200)
+        body = resp.json()
+        self.assertTrue(body["ok"])
+        self.assertEqual(body["data"]["x"]["expected_account"], "@OverTimeBharat")
+
+        # Put updated settings
+        update_data = {
+            "schedule": {
+                "x_time": "10:15",
+            },
+            "x": {
+                "expected_account": "@NewAccount",
+            },
+        }
+        resp = self.client.put("/v1/settings", json=update_data)
+        self.assertEqual(resp.status_code, 200)
+        updated = resp.json()["data"]
+        self.assertEqual(updated["schedule"]["x_time"], "10:15")
+        self.assertEqual(updated["x"]["expected_account"], "@NewAccount")
+
+        # Verify persisted
+        reloaded = self.cfg.load_settings()
+        self.assertEqual(reloaded["schedule"]["x_time"], "10:15")
+        self.assertEqual(reloaded["x"]["expected_account"], "@NewAccount")
+
+    # ------------------------------------------------------------------
+    # Request Size Bound Enforcement (128 KiB)
+    # ------------------------------------------------------------------
+
+    def test_request_size_bound_batches_rejected(self):
+        """POST /v1/x/batches with body exceeding 128 KiB is rejected with 413 error envelope."""
+        oversized_text = "A" * (135 * 1024)  # 135 KiB
+        payload = {
+            "run_id": "run_test_oversized",
+            "records": [
+                {
+                    "kind": "tweet",
+                    "tweet_id": "tweet_1",
+                    "url": "https://x.com/user/status/1",
+                    "raw_text": oversized_text,
+                }
+            ],
+        }
+        body_bytes = json.dumps(payload).encode("utf-8")
+        self.assertGreater(len(body_bytes), MAX_REQUEST_BYTES)
+
+        resp = self.client.post(
+            "/v1/x/batches",
+            content=body_bytes,
+            headers={"Content-Type": "application/json"},
+        )
+        self.assertEqual(resp.status_code, 413)
+        res_json = resp.json()
+        self.assertFalse(res_json["ok"])
+        self.assertEqual(res_json["error"]["code"], "PAYLOAD_TOO_LARGE")
+        self.assertIn("128 KiB limit", res_json["error"]["message"])
+
+    def test_request_size_bound_chunks_rejected(self):
+        """POST /v1/x/content-chunks with body exceeding 128 KiB is rejected with 413."""
+        large_bytes = b"X" * (135 * 1024)  # 135 KiB raw
+        b64_str = base64.b64encode(large_bytes).decode("ascii")
+        payload = {
+            "run_id": "run_test_chunk_large",
+            "item_key": "art_1",
+            "kind": "article",
+            "ordinal": 0,
+            "final": False,
+            "bytes_b64": b64_str,
+        }
+        body_bytes = json.dumps(payload).encode("utf-8")
+        self.assertGreater(len(body_bytes), MAX_REQUEST_BYTES)
+
+        resp = self.client.post(
+            "/v1/x/content-chunks",
+            content=body_bytes,
+            headers={"Content-Type": "application/json"},
+        )
+        self.assertEqual(resp.status_code, 413)
+        res_json = resp.json()
+        self.assertFalse(res_json["ok"])
+        self.assertEqual(res_json["error"]["code"], "PAYLOAD_TOO_LARGE")
+
+    # ------------------------------------------------------------------
+    # Batch Ingestion: Validation, Upsert, Run Counts
+    # ------------------------------------------------------------------
+
+    def test_batch_ingestion_size_validation(self):
+        """POST /v1/x/batches rejects batches with 0 or >25 records."""
+        # 0 records
+        resp = self.client.post(
+            "/v1/x/batches",
+            json={"run_id": "run_1", "records": []},
+        )
+        self.assertEqual(resp.status_code, 400)
+        self.assertFalse(resp.json()["ok"])
+        self.assertEqual(resp.json()["error"]["code"], "INVALID_BATCH_SIZE")
+
+        # 26 records
+        records_26 = [{"tweet_id": f"tw_{i}", "url": f"https://x.com/post/{i}", "raw_text": f"text {i}"} for i in range(26)]
+        resp = self.client.post(
+            "/v1/x/batches",
+            json={"run_id": "run_1", "records": records_26},
+        )
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(resp.json()["error"]["code"], "INVALID_BATCH_SIZE")
+
+    def test_batch_ingestion_and_run_counts(self):
+        """POST /v1/x/batches ingests records, updates run counts, and handles idempotent replay."""
+        # Create an active run first
+        run = repository.create_run(
+            self.db,
+            run_id="run_batch_test",
+            source="x",
+            trigger="manual",
+            status="running",
+        )
+
+        records = [
+            {
+                "kind": "tweet",
+                "tweet_id": "111",
+                "url": "https://x.com/user/status/111",
+                "author_id": "auth_1",
+                "author_handle": "author1",
+                "raw_text": "First tweet text",
+                "likes": 5,
+            },
+            {
+                "kind": "tweet",
+                "tweet_id": "222",
+                "url": "https://x.com/user/status/222",
+                "author_id": "auth_1",
+                "author_handle": "author1",
+                "raw_text": "Second tweet text",
+                "likes": 12,
+            },
+            {
+                "kind": "article",
+                "article_id": "art_10",
+                "url": "https://x.com/i/article/10",
+                "title": "Article Title",
+                "raw_text": "Article body content",
+            },
+        ]
+
+        resp = self.client.post(
+            "/v1/x/batches",
+            json={"run_id": "run_batch_test", "records": records},
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()["data"]
+        self.assertEqual(data["accepted"], 3)
+        self.assertEqual(data["saved"], 3)
+        self.assertEqual(data["updated"], 0)
+        self.assertEqual(data["run_id"], "run_batch_test")
+
+        # Verify DB content
+        tw1 = repository.get_tweet(self.db, "111")
+        self.assertIsNotNone(tw1)
+        self.assertEqual(tw1["raw_text"], "First tweet text")
+        self.assertEqual(tw1["author_handle"], "author1")
+
+        art = repository.get_article(self.db, "art_10")
+        self.assertIsNotNone(art)
+        self.assertEqual(art["title"], "Article Title")
+
+        # Verify run progress counts
+        run_updated = repository.get_run(self.db, "run_batch_test")
+        counts = run_updated["counts"]
+        self.assertEqual(counts["records_processed"], 3)
+        self.assertEqual(counts["saved"], 3)
+
+        # Replay the same batch (idempotent outbox replay)
+        resp2 = self.client.post(
+            "/v1/x/batches",
+            json={"run_id": "run_batch_test", "records": records},
+        )
+        self.assertEqual(resp2.status_code, 200)
+        data2 = resp2.json()["data"]
+        self.assertEqual(data2["accepted"], 3)
+        self.assertEqual(data2["saved"], 0)
+        self.assertEqual(data2["updated"], 3)
+
+    # ------------------------------------------------------------------
+    # Outbox & DB Commit Failure Protocol (Gate 6)
+    # ------------------------------------------------------------------
+
+    def test_outbox_failure_does_not_acknowledge(self):
+        """When DB commit fails, batch returns failure envelope, outbox is NOT acknowledged."""
+        # Inject bad DB mock
+        class FailingDB:
+            def execute(self, *args, **kwargs):
+                raise RuntimeError("Disk I/O error on commit")
+
+        failing_app = create_app(
+            db_owner=FailingDB(),
+            config_manager=self.cfg,
+            staging_dir=self.staging_dir,
+            errors_log_path=self.errors_log,
+        )
+        failing_client = TestClient(failing_app)
+
+        records = [
+            {
+                "kind": "tweet",
+                "tweet_id": "999",
+                "url": "https://x.com/status/999",
+                "raw_text": "fail tweet",
+            }
+        ]
+
+        resp = failing_client.post(
+            "/v1/x/batches",
+            json={"run_id": "run_fail_test", "records": records},
+        )
+        self.assertEqual(resp.status_code, 500)
+        body = resp.json()
+        self.assertFalse(body["ok"])
+        self.assertEqual(body["error"]["code"], "DB_COMMIT_FAILED")
+        self.assertTrue(body["error"]["retryable"])
+        self.assertIn("outbox", body["error"]["action"].lower())
+
+        # Verify fallback error was written to errors.log
+        self.assertTrue(self.errors_log.exists())
+        log_content = self.errors_log.read_text(encoding="utf-8")
+        self.assertIn("DB_COMMIT_FAILED", log_content)
+        self.assertIn("run_fail_test", log_content)
+
+    # ------------------------------------------------------------------
+    # Durable Error Structure & Fallback Logging (Gate 7)
+    # ------------------------------------------------------------------
+
+    def test_log_error_durable_structure_in_db(self):
+        """log_error persists structured error in runs.errors JSON array."""
+        run = repository.create_run(
+            self.db,
+            run_id="run_err_test",
+            source="x",
+            trigger="manual",
+            status="running",
+        )
+
+        error_data = {
+            "source": "x",
+            "code": "RATE_LIMITED",
+            "message": "Encountered 429 rate limit from X.",
+            "action": "Wait 15 minutes before retrying.",
+            "technical_context": "HTTP 429 Too Many Requests",
+            "retryable": True,
+            "stage": "navigation",
+            "item_url": "https://x.com/notifications",
+        }
+
+        log_error(self.db, "run_err_test", error_data, errors_log_path=self.errors_log)
+
+        run_after = repository.get_run(self.db, "run_err_test")
+        errors = run_after.get("errors")
+        self.assertIsInstance(errors, list)
+        self.assertEqual(len(errors), 1)
+        err = errors[0]
+        self.assertEqual(err["code"], "RATE_LIMITED")
+        self.assertEqual(err["source"], "x")
+        self.assertTrue(err["retryable"])
+        self.assertEqual(err["stage"], "navigation")
+        self.assertIn("first_seen_at", err)
+        self.assertIn("last_seen_at", err)
+        self.assertFalse(err["resolved"])
+
+    def test_log_error_fallback_to_errors_log(self):
+        """When DB is closed or invalid, log_error writes plain text to data/errors.log."""
+        error_data = {
+            "source": "x",
+            "code": "FATAL_CRASH",
+            "message": "Database disconnected unexpectedly.",
+            "action": "Check process manager.",
+            "technical_context": "ConnectionResetError",
+            "retryable": False,
+        }
+
+        # Call with db=None
+        log_error(None, "run_fallback", error_data, errors_log_path=self.errors_log)
+
+        self.assertTrue(self.errors_log.exists())
+        log_text = self.errors_log.read_text(encoding="utf-8")
+        self.assertIn("[run_id: run_fallback]", log_text)
+        self.assertIn("[source: x]", log_text)
+        self.assertIn("[FATAL_CRASH]", log_text)
+        self.assertIn("Database disconnected unexpectedly.", log_text)
+        self.assertIn("action: Check process manager.", log_text)
+
+    # ------------------------------------------------------------------
+    # Runs Lifecycle Endpoints
+    # ------------------------------------------------------------------
+
+    def test_runs_lifecycle(self):
+        """Test POST /v1/runs, GET /v1/runs/{id}, pause, resume, cancel."""
+        # Start scheduled run
+        resp = self.client.post("/v1/runs", json={"scope": "x", "trigger": "scheduled"})
+        self.assertEqual(resp.status_code, 200)
+        run_data = resp.json()["data"]
+        run_id = run_data["run_id"]
+        self.assertEqual(run_data["source"], "x")
+        self.assertEqual(run_data["status"], "running")
+
+        # Check settings recorded automatic date
+        settings = self.cfg.load_settings()
+        self.assertIsNotNone(settings["x"]["last_automatic_date"])
+
+        # Manual request coalesces with active run
+        resp_coalesce = self.client.post("/v1/runs", json={"scope": "x", "trigger": "manual"})
+        self.assertEqual(resp_coalesce.status_code, 200)
+        self.assertEqual(resp_coalesce.json()["data"]["run_id"], run_id)
+
+        # GET /v1/runs/{run_id}
+        resp_get = self.client.get(f"/v1/runs/{run_id}")
+        self.assertEqual(resp_get.status_code, 200)
+        self.assertEqual(resp_get.json()["data"]["run_id"], run_id)
+
+        # Pause run
+        resp_pause = self.client.post(f"/v1/runs/{run_id}/pause")
+        self.assertEqual(resp_pause.status_code, 200)
+        self.assertEqual(resp_pause.json()["data"]["status"], "paused")
+
+        # Resume run
+        resp_resume = self.client.post(f"/v1/runs/{run_id}/resume")
+        self.assertEqual(resp_resume.status_code, 200)
+        self.assertEqual(resp_resume.json()["data"]["status"], "running")
+
+        # Cancel run
+        resp_cancel = self.client.post(f"/v1/runs/{run_id}/cancel")
+        self.assertEqual(resp_cancel.status_code, 200)
+        self.assertEqual(resp_cancel.json()["data"]["status"], "interrupted")
+        self.assertEqual(resp_cancel.json()["data"]["stop_reason"], "user_cancelled")
+
+    # ------------------------------------------------------------------
+    # Item Retrieval Endpoints
+    # ------------------------------------------------------------------
+
+    def test_item_retrieval_endpoints(self):
+        """Test GET /v1/tweets/{id}, /v1/articles/{id}, /v1/articles/by-url."""
+        # Insert test records
+        repository.upsert_tweet(
+            self.db,
+            {
+                "tweet_id": "tweet_retrieval_1",
+                "url": "https://x.com/i/status/1",
+                "raw_text": "Sample tweet text",
+            },
+        )
+        repository.upsert_article(
+            self.db,
+            {
+                "article_id": "article_retrieval_1",
+                "url": "https://x.com/i/article/sample",
+                "title": "Article Sample",
+                "raw_text": "Full article sample text",
+            },
+        )
+
+        # Get tweet
+        resp_tw = self.client.get("/v1/tweets/tweet_retrieval_1")
+        self.assertEqual(resp_tw.status_code, 200)
+        self.assertEqual(resp_tw.json()["data"]["tweet_id"], "tweet_retrieval_1")
+
+        # Get article by ID
+        resp_art = self.client.get("/v1/articles/article_retrieval_1")
+        self.assertEqual(resp_art.status_code, 200)
+        self.assertEqual(resp_art.json()["data"]["article_id"], "article_retrieval_1")
+
+        # Get article by URL
+        resp_art_url = self.client.get("/v1/articles/by-url?url=https://x.com/i/article/sample")
+        self.assertEqual(resp_art_url.status_code, 200)
+        self.assertEqual(resp_art_url.json()["data"]["article_id"], "article_retrieval_1")
+
+        # 404 for nonexistent tweet
+        resp_404 = self.client.get("/v1/tweets/nonexistent_tweet")
+        self.assertEqual(resp_404.status_code, 404)
+        self.assertFalse(resp_404.json()["ok"])
+        self.assertEqual(resp_404.json()["error"]["code"], "TWEET_NOT_FOUND")
+
+    # ------------------------------------------------------------------
+    # Errors & Retry Endpoints
+    # ------------------------------------------------------------------
+
+    def test_errors_and_retry_endpoints(self):
+        """Test GET /v1/errors pagination and POST /v1/errors/retry."""
+        run = repository.create_run(
+            self.db,
+            run_id="run_err_endpoint",
+            source="x",
+            trigger="manual",
+            status="running",
+        )
+
+        err_unresolved = {
+            "source": "x",
+            "code": "NAVIGATION_FAILED",
+            "message": "Selector not found",
+            "action": "Retry navigation",
+            "resolved": False,
+        }
+        err_resolved = {
+            "source": "x",
+            "code": "TEMP_TIMEOUT",
+            "message": "Temporary connection timeout",
+            "action": "Auto-resolved",
+            "resolved": True,
+        }
+        log_error(self.db, "run_err_endpoint", err_resolved, errors_log_path=self.errors_log)
+        log_error(self.db, "run_err_endpoint", err_unresolved, errors_log_path=self.errors_log)
+
+        # Query GET /v1/errors
+        resp = self.client.get("/v1/errors?limit=10&offset=0")
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()["data"]
+        self.assertEqual(data["total"], 2)
+        self.assertEqual(len(data["items"]), 2)
+        # Unresolved must be first
+        self.assertFalse(data["items"][0]["resolved"])
+        self.assertEqual(data["items"][0]["code"], "NAVIGATION_FAILED")
+
+        # Retry endpoint
+        resp_retry = self.client.post(
+            "/v1/errors/retry",
+            json={"source": "x", "item_url": "https://x.com/retry"},
+        )
+        self.assertEqual(resp_retry.status_code, 200)
+        retry_data = resp_retry.json()["data"]
+        self.assertTrue(retry_data["retrying"])
+        self.assertIsNotNone(retry_data["run_id"])
+
+    # ------------------------------------------------------------------
+    # Backups Endpoint
+    # ------------------------------------------------------------------
+
+    def test_backups_endpoint(self):
+        """Test POST /v1/backups creates a verified backup copy."""
+        resp = self.client.post("/v1/backups")
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()["data"]
+        self.assertIn("backup_file", data)
+        backup_file = Path(data["backup_file"])
+        self.assertTrue(backup_file.exists())
+        self.assertGreater(backup_file.stat().st_size, 0)
+
+    # ------------------------------------------------------------------
+    # Error Resolution on Matching Success (Gate 7)
+    # ------------------------------------------------------------------
+
+    def test_error_resolution_on_matching_success(self):
+        """When an item that previously failed commits successfully, its error is marked resolved."""
+        run = repository.create_run(
+            self.db,
+            run_id="run_resolve_test",
+            source="x",
+            trigger="manual",
+            status="running",
+        )
+
+        item_key = "tweet_failed_then_succeeds"
+        item_url = "https://x.com/user/status/777888"
+
+        # 1. Log an error for this tweet
+        err_obj = {
+            "source": "x",
+            "code": "DETAIL_CHECK_FAILED",
+            "message": "Failed to fetch tweet detail",
+            "action": "Retry detail check",
+            "item_id": item_key,
+            "item_url": item_url,
+            "resolved": False,
+        }
+        log_error(self.db, "run_resolve_test", err_obj, errors_log_path=self.errors_log)
+
+        # Verify error is unresolved initially
+        run_before = repository.get_run(self.db, "run_resolve_test")
+        errors = run_before["errors"]
+        self.assertEqual(len(errors), 1)
+        self.assertFalse(errors[0]["resolved"])
+
+        # 2. Ingest batch containing the resolved tweet
+        batch_payload = {
+            "run_id": "run_resolve_test",
+            "records": [
+                {
+                    "kind": "tweet",
+                    "tweet_id": item_key,
+                    "url": item_url,
+                    "raw_text": "Successfully captured text on retry",
+                }
+            ],
+        }
+        resp = self.client.post("/v1/x/batches", json=batch_payload)
+        self.assertEqual(resp.status_code, 200)
+
+        # 3. Verify matching error is now marked resolved in DB
+        run_after = repository.get_run(self.db, "run_resolve_test")
+        err_after = run_after["errors"][0]
+        self.assertTrue(err_after["resolved"])
+        self.assertIn("resolved_at", err_after)
+
+    # ------------------------------------------------------------------
+    # Manual Coalesce With 'all' Scope
+    # ------------------------------------------------------------------
+
+    def test_manual_coalesce_with_active_all_run(self):
+        """A manual request for scope='x' coalesces with an active run where source='all'."""
+        run_all = repository.create_run(
+            self.db,
+            run_id="run_all_active",
+            source="all",
+            trigger="scheduled",
+            status="running",
+        )
+
+        resp = self.client.post("/v1/runs", json={"scope": "x", "trigger": "manual"})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json()["data"]["run_id"], "run_all_active")
+
+    # ------------------------------------------------------------------
+    # Transcripts Retrieval: All Tracks vs Single Track
+    # ------------------------------------------------------------------
+
+    def test_transcripts_retrieval_all_and_single_track(self):
+        """GET /v1/transcripts/{id} returns all retained tracks by default, or single track with language/is_generated."""
+        # Insert channel and video first
+        repository.upsert_channel(
+            self.db,
+            {
+                "channel_id": "chan_trans",
+                "name": "Channel Transcript",
+                "rss_url": "https://youtube.com/rss",
+            },
+        )
+        repository.upsert_video(
+            self.db,
+            {
+                "video_id": "vid_trans_10",
+                "channel_id": "chan_trans",
+                "url": "https://youtube.com/watch?v=10",
+                "title": "Video 10",
+            },
+        )
+
+        # Insert 2 transcript tracks for same video
+        repository.upsert_transcript(
+            self.db,
+            {
+                "video_id": "vid_trans_10",
+                "language": "en",
+                "is_generated": False,
+                "content_sha256": "hash_en_manual",
+                "text": "English manual transcript text",
+            },
+        )
+        repository.upsert_transcript(
+            self.db,
+            {
+                "video_id": "vid_trans_10",
+                "language": "es",
+                "is_generated": True,
+                "content_sha256": "hash_es_auto",
+                "text": "Spanish auto transcript text",
+            },
+        )
+
+        # Retrieve all tracks (no query params)
+        resp_all = self.client.get("/v1/transcripts/vid_trans_10")
+        self.assertEqual(resp_all.status_code, 200)
+        tracks = resp_all.json()["data"]
+        self.assertIsInstance(tracks, list)
+        self.assertEqual(len(tracks), 2)
+        languages = [t["language"] for t in tracks]
+        self.assertIn("en", languages)
+        self.assertIn("es", languages)
+
+        # Retrieve specific single track
+        resp_single = self.client.get(
+            "/v1/transcripts/vid_trans_10?language=es&is_generated=true"
+        )
+        self.assertEqual(resp_single.status_code, 200)
+        track_es = resp_single.json()["data"]
+        self.assertIsInstance(track_es, dict)
+        self.assertEqual(track_es["language"], "es")
+        self.assertTrue(track_es["is_generated"])
+        self.assertEqual(track_es["text"], "Spanish auto transcript text")
+
+    # ------------------------------------------------------------------
+    # Malformed JSON Parsing Validation
+    # ------------------------------------------------------------------
+
+    def test_malformed_json_in_endpoints_returns_400(self):
+        """POST /v1/runs and POST /v1/errors/retry reject malformed JSON with 400 Bad Request."""
+        resp1 = self.client.post(
+            "/v1/runs",
+            content=b"not a valid json {",
+            headers={"Content-Type": "application/json"},
+        )
+        self.assertEqual(resp1.status_code, 400)
+        self.assertEqual(resp1.json()["error"]["code"], "INVALID_JSON")
+
+        resp2 = self.client.post(
+            "/v1/errors/retry",
+            content=b"not a valid json {",
+            headers={"Content-Type": "application/json"},
+        )
+        self.assertEqual(resp2.status_code, 400)
+        self.assertEqual(resp2.json()["error"]["code"], "INVALID_JSON")
+
+
+if __name__ == "__main__":
+    unittest.main()

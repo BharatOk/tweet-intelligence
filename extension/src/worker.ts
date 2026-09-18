@@ -1,0 +1,463 @@
+/**
+ * Background Service Worker for Tweet Intelligence extension.
+ * Handles alarms, emergency error caching in chrome.storage.local,
+ * message dispatch, outbox loopback forwarding, and 15-minute preflight retries.
+ */
+
+import {
+  setupAlarms,
+  schedulePreflightRetry,
+  clearPreflightRetry,
+  ALARM_OUTBOX_REPLAY,
+  ALARM_SCHEDULE_CHECK,
+  ALARM_STATUS_POLL,
+  ALARM_PREFLIGHT_RETRY,
+  PREFLIGHT_RETRY_INTERVAL_MINUTES,
+  MAX_PREFLIGHT_RETRIES,
+} from './alarms';
+import { defaultApiClient, ApiClient } from './api';
+import { defaultOutbox } from './outbox';
+import { ExtensionMessage, ExtensionResponse, EmergencyErrorPayload } from './messages';
+
+export const EMERGENCY_ERROR_STORAGE_KEY = 'emergency_error';
+
+export async function cacheEmergencyError(error: EmergencyErrorPayload): Promise<void> {
+  if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+    await chrome.storage.local.set({ [EMERGENCY_ERROR_STORAGE_KEY]: error });
+  }
+}
+
+export async function getCachedEmergencyError(): Promise<EmergencyErrorPayload | null> {
+  if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+    const res = await chrome.storage.local.get([EMERGENCY_ERROR_STORAGE_KEY]);
+    return (res[EMERGENCY_ERROR_STORAGE_KEY] as EmergencyErrorPayload) || null;
+  }
+  return null;
+}
+
+export async function clearCachedEmergencyError(): Promise<void> {
+  if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+    await chrome.storage.local.remove([EMERGENCY_ERROR_STORAGE_KEY]);
+  }
+}
+
+// ----------------------------------------------------------------------
+// Preflight & 15-Minute Retry Engine
+// ----------------------------------------------------------------------
+
+export interface PreflightResult {
+  allowed: boolean;
+  status:
+    | 'eligible'
+    | 'retrying'
+    | 'max_retries_exceeded'
+    | 'halt_wrong_account'
+    | 'halt_challenge'
+    | 'halt_rate_limit';
+  condition?: string;
+  checkNumber?: number;
+  maxChecks?: number;
+  nextRetryInMinutes?: number | null;
+  action?: string;
+}
+
+export async function runPreflightCheck(
+  apiClient: any = defaultApiClient,
+  storage: any = typeof chrome !== 'undefined' ? chrome.storage?.local : null
+): Promise<PreflightResult> {
+  // 1. Read stored states
+  let stored: any = {};
+  if (storage && typeof storage.get === 'function') {
+    try {
+      stored = await storage.get([
+        'x_challenge_state',
+        'x_account_state',
+        'last_system_status',
+        'preflight_retry_state',
+      ]);
+    } catch {
+      stored = {};
+    }
+  }
+
+  // 2. Check for challenge required (halt immediately, do not retry)
+  if (stored.x_challenge_state && (stored.x_challenge_state.active || stored.x_challenge_state.required)) {
+    if (storage && typeof storage.set === 'function') {
+      await storage.set({
+        preflight_retry_state: {
+          count: 0,
+          halted: true,
+          haltReason: 'halt_challenge',
+          lastCheckTime: Date.now(),
+        },
+      });
+    }
+    await clearPreflightRetry();
+    return {
+      allowed: false,
+      status: 'halt_challenge',
+      condition: 'challenge_required',
+      action: 'X challenge or captcha detected. Automatic attempt halted. Please solve challenge in browser.',
+    };
+  }
+
+  // 3. Check for wrong account (halt immediately, do not retry)
+  const isWrongAccount =
+    stored.x_account_state?.mismatched ||
+    (stored.last_system_status?.accounts && stored.last_system_status.accounts.is_matched === false);
+  if (isWrongAccount) {
+    if (storage && typeof storage.set === 'function') {
+      await storage.set({
+        preflight_retry_state: {
+          count: 0,
+          halted: true,
+          haltReason: 'halt_wrong_account',
+          lastCheckTime: Date.now(),
+        },
+      });
+    }
+    await clearPreflightRetry();
+    return {
+      allowed: false,
+      status: 'halt_wrong_account',
+      condition: 'wrong_account',
+      action: 'Logged into wrong X account. Automatic attempt halted. Please switch to expected account in browser.',
+    };
+  }
+
+  // 4. Check network & core availability
+  let isOnline = true;
+  if (typeof navigator !== 'undefined' && 'onLine' in navigator) {
+    isOnline = navigator.onLine;
+  }
+
+  let coreAvailable = false;
+  if (isOnline) {
+    try {
+      const health = await apiClient.getHealth();
+      coreAvailable = Boolean(health && health.ok);
+    } catch {
+      coreAvailable = false;
+    }
+  }
+
+  // 5. Handle unavailable condition (network or core): retries every 15 minutes for at most 5 checks
+  if (!isOnline || !coreAvailable) {
+    const condition = !isOnline ? 'network_unavailable' : 'core_unavailable';
+    const currentCount = Number(stored.preflight_retry_state?.count || 0);
+
+    if (currentCount < MAX_PREFLIGHT_RETRIES) {
+      const nextCount = currentCount + 1;
+      if (storage && typeof storage.set === 'function') {
+        await storage.set({
+          preflight_retry_state: {
+            count: nextCount,
+            lastCondition: condition,
+            lastCheckTime: Date.now(),
+            halted: false,
+          },
+        });
+      }
+      await schedulePreflightRetry(PREFLIGHT_RETRY_INTERVAL_MINUTES);
+      return {
+        allowed: false,
+        status: 'retrying',
+        checkNumber: nextCount,
+        maxChecks: MAX_PREFLIGHT_RETRIES,
+        nextRetryInMinutes: PREFLIGHT_RETRY_INTERVAL_MINUTES,
+        condition,
+        action: `Unavailable condition (${condition}). Retry ${nextCount} of ${MAX_PREFLIGHT_RETRIES} scheduled in ${PREFLIGHT_RETRY_INTERVAL_MINUTES}m.`,
+      };
+    } else {
+      // Exceeded 5 checks
+      if (storage && typeof storage.set === 'function') {
+        await storage.set({
+          preflight_retry_state: {
+            count: currentCount,
+            halted: true,
+            haltReason: 'max_retries_exceeded',
+            lastCheckTime: Date.now(),
+          },
+        });
+      }
+      await clearPreflightRetry();
+      const errorPayload: EmergencyErrorPayload = {
+        message: `Automatic X preflight failed: ${condition} persisted after ${MAX_PREFLIGHT_RETRIES} checks.`,
+        source: 'worker',
+        timestamp: new Date().toISOString(),
+      };
+      if (storage && typeof storage.set === 'function') {
+        await storage.set({ [EMERGENCY_ERROR_STORAGE_KEY]: errorPayload });
+      } else {
+        await cacheEmergencyError(errorPayload);
+      }
+      return {
+        allowed: false,
+        status: 'max_retries_exceeded',
+        checkNumber: currentCount,
+        maxChecks: MAX_PREFLIGHT_RETRIES,
+        nextRetryInMinutes: null,
+        condition,
+        action: `Automatic attempt halted after ${MAX_PREFLIGHT_RETRIES} checks spaced ${PREFLIGHT_RETRY_INTERVAL_MINUTES}m. Manual retry required.`,
+      };
+    }
+  }
+
+  // 6. Preflight passed: reset retry state and clear retry alarm
+  if (storage && typeof storage.set === 'function') {
+    await storage.set({
+      preflight_retry_state: {
+        count: 0,
+        halted: false,
+        lastCheckTime: Date.now(),
+      },
+    });
+  }
+  await clearPreflightRetry();
+  return {
+    allowed: true,
+    status: 'eligible',
+    action: 'Preflight passed. Eligible to run.',
+  };
+}
+
+// ----------------------------------------------------------------------
+// Global Error & Lifecycle Listeners
+// ----------------------------------------------------------------------
+
+if (typeof self !== 'undefined' && 'addEventListener' in self) {
+  self.addEventListener('unhandledrejection', (event: any) => {
+    const errorPayload: EmergencyErrorPayload = {
+      message: event.reason?.message || String(event.reason),
+      stack: event.reason?.stack,
+      source: 'worker',
+      timestamp: new Date().toISOString(),
+    };
+    cacheEmergencyError(errorPayload).catch(() => {});
+  });
+
+  self.addEventListener('error', (event: any) => {
+    const errorPayload: EmergencyErrorPayload = {
+      message: event.message || 'Unknown service worker error',
+      stack: event.error?.stack,
+      source: 'worker',
+      timestamp: new Date().toISOString(),
+    };
+    cacheEmergencyError(errorPayload).catch(() => {});
+  });
+}
+
+// Extension installation & lifecycle
+if (typeof chrome !== 'undefined' && chrome.runtime?.onInstalled) {
+  chrome.runtime.onInstalled.addListener(async () => {
+    try {
+      await setupAlarms();
+    } catch (err: any) {
+      await cacheEmergencyError({
+        message: `Failed to setup alarms: ${err?.message}`,
+        stack: err?.stack,
+        source: 'worker',
+        timestamp: new Date().toISOString(),
+      });
+    }
+  });
+}
+
+// Alarm dispatch
+if (typeof chrome !== 'undefined' && chrome.alarms?.onAlarm) {
+  chrome.alarms.onAlarm.addListener(async (alarm: any) => {
+    try {
+      if (alarm.name === ALARM_OUTBOX_REPLAY) {
+        const outboxCount = await defaultOutbox.count();
+        if (outboxCount > 0) {
+          const health = await defaultApiClient.getHealth();
+          if (health.ok) {
+            await defaultOutbox.replayAll(defaultApiClient);
+          }
+        }
+      } else if (alarm.name === ALARM_SCHEDULE_CHECK || alarm.name === ALARM_PREFLIGHT_RETRY) {
+        // Daily schedule check & preflight retry
+        const preflight = await runPreflightCheck(
+          defaultApiClient,
+          chrome.storage?.local
+        );
+        if (preflight.allowed) {
+          await defaultApiClient.startRun('x');
+        }
+      } else if (alarm.name === ALARM_STATUS_POLL) {
+        // Background cache update
+        const status = await defaultApiClient.getStatus();
+        if (status.ok && chrome.storage?.local) {
+          await chrome.storage.local.set({
+            last_system_status: status.data,
+            last_status_time: Date.now(),
+          });
+        }
+      }
+    } catch (err: any) {
+      await cacheEmergencyError({
+        message: `Alarm handler error (${alarm.name}): ${err?.message}`,
+        stack: err?.stack,
+        source: 'worker',
+        timestamp: new Date().toISOString(),
+      });
+    }
+  });
+}
+
+// Message listener
+if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
+  chrome.runtime.onMessage.addListener(
+    (message: ExtensionMessage<any>, _sender: any, sendResponse: (res: ExtensionResponse<any>) => void) => {
+      handleMessage(message)
+        .then((res) => sendResponse(res))
+        .catch((err) => {
+          sendResponse({
+            ok: false,
+            error: {
+              code: 'WORKER_ERROR',
+              message: err?.message || 'Error processing message in service worker',
+            },
+          });
+        });
+      return true; // Keep channel open for async reply
+    }
+  );
+}
+
+export async function handleMessage(message: ExtensionMessage<any>): Promise<ExtensionResponse<any>> {
+  switch (message.type) {
+    case 'PING':
+      return { ok: true, data: 'PONG' };
+
+    case 'GET_STATUS': {
+      const coreStatus = await defaultApiClient.getStatus();
+      const outboxCount = await defaultOutbox.count();
+      const emergencyError = await getCachedEmergencyError();
+
+      return {
+        ok: true,
+        data: {
+          core: coreStatus,
+          outbox_count: outboxCount,
+          emergency_error: emergencyError,
+          timestamp: Date.now(),
+        },
+      };
+    }
+
+    case 'PREFLIGHT_CHECK': {
+      const res = await runPreflightCheck(
+        defaultApiClient,
+        typeof chrome !== 'undefined' ? chrome.storage?.local : null
+      );
+      return { ok: true, data: res };
+    }
+
+    case 'RUN_NOW': {
+      const source = message.payload?.source || 'all';
+      const runRes = await defaultApiClient.startRun(source);
+      return runRes;
+    }
+
+    case 'PAUSE_RUN': {
+      const runId = message.payload?.run_id;
+      if (!runId) return { ok: false, error: { code: 'BAD_REQUEST', message: 'Missing run_id' } };
+      return defaultApiClient.pauseRun(runId);
+    }
+
+    case 'RESUME_RUN': {
+      const runId = message.payload?.run_id;
+      if (!runId) return { ok: false, error: { code: 'BAD_REQUEST', message: 'Missing run_id' } };
+      return defaultApiClient.resumeRun(runId);
+    }
+
+    case 'CANCEL_RUN': {
+      const runId = message.payload?.run_id;
+      if (!runId) return { ok: false, error: { code: 'BAD_REQUEST', message: 'Missing run_id' } };
+      return defaultApiClient.cancelRun(runId);
+    }
+
+    case 'REPLAY_OUTBOX': {
+      const replayRes = await defaultOutbox.replayAll(defaultApiClient);
+      return { ok: true, data: replayRes };
+    }
+
+    case 'CACHE_EMERGENCY_ERROR': {
+      if (message.payload) {
+        await cacheEmergencyError(message.payload);
+      }
+      return { ok: true };
+    }
+
+    case 'GET_EMERGENCY_ERROR': {
+      const err = await getCachedEmergencyError();
+      return { ok: true, data: err };
+    }
+
+    case 'CLEAR_EMERGENCY_ERROR': {
+      await clearCachedEmergencyError();
+      return { ok: true };
+    }
+
+    case 'X_BATCH': {
+      const { run_id, records } = message.payload || {};
+      if (!run_id || !Array.isArray(records) || records.length === 0) {
+        return {
+          ok: false,
+          error: { code: 'INVALID_BATCH', message: 'Missing run_id or records array' },
+        };
+      }
+      try {
+        const res = await defaultApiClient.postBatches({ run_id, records });
+        if (res.ok) {
+          return { ok: true, data: res.data };
+        } else {
+          if (res.error?.retryable || res.error?.code === 'OFFLINE' || res.error?.code === 'TIMEOUT') {
+            await defaultOutbox.add({
+              run_id,
+              source: 'x',
+              items: records,
+            });
+            return { ok: true, data: { queued: true, count: records.length } };
+          }
+          return { ok: false, error: res.error };
+        }
+      } catch (err: any) {
+        await defaultOutbox.add({
+          run_id,
+          source: 'x',
+          items: records,
+        });
+        return { ok: true, data: { queued: true, count: records.length } };
+      }
+    }
+
+    case 'X_CHALLENGE': {
+      const payload = message.payload;
+      if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+        await chrome.storage.local.set({
+          x_challenge_state: {
+            ...payload,
+            reported_at: Date.now(),
+          },
+        });
+      }
+      return { ok: true, data: payload };
+    }
+
+    case 'X_STATUS': {
+      if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+        const stored = await chrome.storage.local.get(['x_challenge_state', 'x_collection_state']);
+        return { ok: true, data: stored };
+      }
+      return { ok: true, data: {} };
+    }
+
+    default:
+      return {
+        ok: false,
+        error: { code: 'UNKNOWN_MESSAGE_TYPE', message: `Unknown message type: ${(message as any).type}` },
+      };
+  }
+}

@@ -1,0 +1,768 @@
+"""Search and retrieval engine for Tweet Intelligence.
+
+Implements hybrid semantic and keyword retrieval over DuckDB without persistent FTS tables:
+- EmbeddingEngine using SentenceTransformer("all-MiniLM-L6-v2", device="cpu") with 224-token
+  chunks, 32-token overlap, preserving character spans and cue timings.
+- resolve_author_filter matching authors by handle, name, and aliases (exact match first,
+  then difflib SequenceMatcher >= 0.85 for inputs >= 4 chars, returning ambiguous candidates).
+- search_content executing semantic branch (top 100) and keyword branch (top 100), combining
+  via 0.7/0.3 Reciprocal Rank Fusion normalized by 1/61, applying 90-day exponential recency
+  decay (unless days or historical=True is provided), and returning deduplicated, paginated items.
+"""
+
+from datetime import datetime, timezone, timedelta
+import difflib
+import json
+import logging
+import math
+import re
+import threading
+from typing import Any, Dict, List, Optional, Tuple, Union
+
+import numpy as np
+
+logger = logging.getLogger("tweet_intelligence.search")
+
+# Global singleton engine
+_GLOBAL_EMBEDDING_ENGINE: Optional["EmbeddingEngine"] = None
+
+
+class EmbeddingEngine:
+    """Embedding and chunking engine using all-MiniLM-L6-v2 on CPU."""
+
+    def __init__(
+        self,
+        model_name: str = "all-MiniLM-L6-v2",
+        device: str = "cpu",
+        lazy: bool = False,
+    ):
+        self.model_name = model_name
+        self.device = device
+        self.model: Optional[Any] = None
+        self.tokenizer: Optional[Any] = None
+        self.degraded: bool = False
+
+        if not lazy:
+            self._load_model()
+
+    def _load_model(self) -> None:
+        """Load SentenceTransformer model or enter degraded state on failure."""
+        try:
+            from sentence_transformers import SentenceTransformer
+
+            try:
+                self.model = SentenceTransformer(self.model_name, device=self.device, local_files_only=True)
+            except Exception:
+                self.model = SentenceTransformer(self.model_name, device=self.device)
+            self.tokenizer = self.model.tokenizer
+            self.degraded = False
+        except Exception as exc:
+            logger.warning(
+                "EmbeddingEngine failed to load model '%s': %s. Entering degraded mode.",
+                self.model_name,
+                exc,
+            )
+            self.model = None
+            self.tokenizer = None
+            self.degraded = True
+
+    def chunk_text(
+        self,
+        text: str,
+        cues: Optional[List[Dict[str, Any]]] = None,
+        max_tokens: int = 224,
+        overlap: int = 32,
+    ) -> List[Dict[str, Any]]:
+        """Split text at max_tokens word pieces with overlap, retaining character spans and cue timings."""
+        if not text:
+            return []
+
+        # If tokenizer is unavailable, use word-based chunking fallback
+        if self.tokenizer is None:
+            return self._fallback_chunk_text(text, cues, max_tokens, overlap)
+
+        try:
+            encoded = self.tokenizer(text, return_offsets_mapping=True, add_special_tokens=False)
+            input_ids = encoded["input_ids"]
+            offsets = encoded["offset_mapping"]
+        except Exception as exc:
+            logger.warning("Tokenizer failed on text (%s): falling back to word chunking.", exc)
+            return self._fallback_chunk_text(text, cues, max_tokens, overlap)
+
+        if not input_ids:
+            return []
+
+        step = max(1, max_tokens - overlap)
+        chunks: List[Dict[str, Any]] = []
+        start_idx = 0
+
+        while start_idx < len(input_ids):
+            end_idx = min(start_idx + max_tokens, len(input_ids))
+            span_start = offsets[start_idx][0]
+            span_end = offsets[end_idx - 1][1]
+            chunk_text = text[span_start:span_end]
+
+            chunk_info: Dict[str, Any] = {
+                "chunk_index": len(chunks),
+                "start_token": start_idx,
+                "end_token": end_idx,
+                "start_char": span_start,
+                "end_char": span_end,
+                "text": chunk_text,
+            }
+
+            # Map cue timings if transcript cues are available
+            if cues:
+                overlapping_cues = self._find_overlapping_cues(cues, span_start, span_end, text)
+                if overlapping_cues:
+                    chunk_info["start_ms"] = min(c.get("start_ms", int(c.get("start", 0) * 1000)) for c in overlapping_cues)
+                    chunk_info["end_ms"] = max(
+                        c.get("end_ms", int((c.get("start", 0) + c.get("duration", 0)) * 1000))
+                        for c in overlapping_cues
+                    )
+
+            chunks.append(chunk_info)
+            if end_idx == len(input_ids):
+                break
+            start_idx += step
+
+        return chunks
+
+    def _fallback_chunk_text(
+        self,
+        text: str,
+        cues: Optional[List[Dict[str, Any]]] = None,
+        max_words: int = 224,
+        overlap: int = 32,
+    ) -> List[Dict[str, Any]]:
+        """Fallback word-based chunker if HuggingFace tokenizer is unavailable."""
+        words = list(re.finditer(r"\S+", text))
+        if not words:
+            return []
+
+        step = max(1, max_words - overlap)
+        chunks: List[Dict[str, Any]] = []
+        start_idx = 0
+
+        while start_idx < len(words):
+            end_idx = min(start_idx + max_words, len(words))
+            span_start = words[start_idx].start()
+            span_end = words[end_idx - 1].end()
+            chunk_text = text[span_start:span_end]
+
+            chunk_info: Dict[str, Any] = {
+                "chunk_index": len(chunks),
+                "start_token": start_idx,
+                "end_token": end_idx,
+                "start_char": span_start,
+                "end_char": span_end,
+                "text": chunk_text,
+            }
+            if cues:
+                overlapping_cues = self._find_overlapping_cues(cues, span_start, span_end, text)
+                if overlapping_cues:
+                    chunk_info["start_ms"] = min(c.get("start_ms", int(c.get("start", 0) * 1000)) for c in overlapping_cues)
+                    chunk_info["end_ms"] = max(
+                        c.get("end_ms", int((c.get("start", 0) + c.get("duration", 0)) * 1000))
+                        for c in overlapping_cues
+                    )
+
+            chunks.append(chunk_info)
+            if end_idx == len(words):
+                break
+            start_idx += step
+
+        return chunks
+
+    def _find_overlapping_cues(
+        self,
+        cues: List[Dict[str, Any]],
+        span_start: int,
+        span_end: int,
+        full_text: str,
+    ) -> List[Dict[str, Any]]:
+        """Find cues whose text spans overlap with [span_start, span_end]."""
+        overlapping = []
+        # Estimate cue character positions if not already decorated
+        char_pos = 0
+        for cue in cues:
+            cue_text = cue.get("text", "")
+            idx = full_text.find(cue_text, char_pos)
+            if idx != -1:
+                c_start = idx
+                c_end = idx + len(cue_text)
+                char_pos = c_end
+            else:
+                c_start = char_pos
+                c_end = char_pos + len(cue_text)
+                char_pos = c_end + 1
+
+            if c_end > span_start and c_start < span_end:
+                overlapping.append(cue)
+
+        return overlapping
+
+    def embed_chunks(self, chunks: List[Dict[str, Any]]) -> List[List[float]]:
+        """Embed list of chunk dictionaries, returning list of normalized 384-dim float arrays."""
+        if self.degraded or self.model is None or not chunks:
+            return []
+        texts = [c["text"] for c in chunks]
+        embeddings = self.model.encode(texts, normalize_embeddings=True, show_progress_bar=False)
+        return [list(map(float, emb)) for emb in embeddings]
+
+    def embed_query(self, query: str) -> Optional[np.ndarray]:
+        """Embed query string, returning normalized 384-dim numpy float array or None if degraded."""
+        if self.degraded or self.model is None or not query:
+            return None
+        emb = self.model.encode([query], normalize_embeddings=True, show_progress_bar=False)[0]
+        return np.array(emb, dtype=np.float32)
+
+
+_ENGINE_LOCK = threading.Lock()
+
+
+def get_default_engine() -> EmbeddingEngine:
+    """Get or create singleton EmbeddingEngine."""
+    global _GLOBAL_EMBEDDING_ENGINE
+    if _GLOBAL_EMBEDDING_ENGINE is None:
+        with _ENGINE_LOCK:
+            if _GLOBAL_EMBEDDING_ENGINE is None:
+                _GLOBAL_EMBEDDING_ENGINE = EmbeddingEngine()
+    return _GLOBAL_EMBEDDING_ENGINE
+
+
+def set_default_engine(engine: Optional[EmbeddingEngine]) -> None:
+    """Set or override singleton EmbeddingEngine (useful for unit tests)."""
+    global _GLOBAL_EMBEDDING_ENGINE
+    _GLOBAL_EMBEDDING_ENGINE = engine
+
+
+def resolve_author_filter(db: Any, author_input: str) -> Dict[str, Any]:
+    """Resolve author input against authors table: handle, name, and aliases.
+
+    Matches after casefolding and stripping '@'.
+    1. Exact match first.
+    2. If none, uses difflib.SequenceMatcher with ratio >= 0.85 on inputs >= 4 chars.
+    3. If multiple matches found: returns {"ambiguous": True, "candidates": [handle1, handle2]}.
+    4. If exactly one match: returns {"ambiguous": False, "author_id": author_id}.
+    5. If none found: returns {"ambiguous": False, "author_id": None}.
+    """
+    if not author_input or not isinstance(author_input, str):
+        return {"ambiguous": False, "author_id": None}
+
+    clean_input = author_input.lstrip("@").strip().lower()
+    if not clean_input:
+        return {"ambiguous": False, "author_id": None}
+
+    # Query all authors
+    rows = db.execute("SELECT author_id, handle, name, aliases FROM authors").fetchall()
+    if not rows:
+        return {"ambiguous": False, "author_id": None}
+
+    authors = []
+    for r in rows:
+        author_id, handle, name, raw_aliases = r[0], r[1], r[2], r[3]
+        clean_handle = (handle or "").lstrip("@").strip().lower()
+        clean_name = (name or "").strip().lower()
+        aliases_list = []
+        if raw_aliases:
+            if isinstance(raw_aliases, str):
+                try:
+                    aliases_list = json.loads(raw_aliases)
+                except Exception:
+                    aliases_list = []
+            elif isinstance(raw_aliases, list):
+                aliases_list = list(raw_aliases)
+        clean_aliases = [str(a).lstrip("@").strip().lower() for a in aliases_list]
+
+        authors.append({
+            "author_id": author_id,
+            "handle": handle or "",
+            "clean_handle": clean_handle,
+            "name": name or "",
+            "clean_name": clean_name,
+            "aliases": clean_aliases,
+        })
+
+    # 1. Exact match check
+    exact_matches = []
+    for a in authors:
+        if (
+            clean_input == a["clean_handle"]
+            or clean_input == a["clean_name"]
+            or clean_input in a["aliases"]
+        ):
+            exact_matches.append(a)
+
+    if len(exact_matches) == 1:
+        return {"ambiguous": False, "author_id": exact_matches[0]["author_id"]}
+    elif len(exact_matches) > 1:
+        candidates = sorted(list({a["handle"] or a["name"] for a in exact_matches}))
+        return {"ambiguous": True, "candidates": candidates, "error": "AMBIGUOUS_AUTHOR"}
+
+    # 2. Fuzzy match with difflib SequenceMatcher >= 0.85 on inputs >= 4 chars
+    if len(clean_input) >= 4:
+        fuzzy_matches = []
+        for a in authors:
+            targets = [a["clean_handle"], a["clean_name"]] + a["aliases"]
+            best_ratio = 0.0
+            for t in targets:
+                if t:
+                    ratio = difflib.SequenceMatcher(None, clean_input, t).ratio()
+                    if ratio > best_ratio:
+                        best_ratio = ratio
+
+            if best_ratio >= 0.85:
+                fuzzy_matches.append(a)
+
+        if len(fuzzy_matches) == 1:
+            return {"ambiguous": False, "author_id": fuzzy_matches[0]["author_id"]}
+        elif len(fuzzy_matches) > 1:
+            candidates = sorted(list({a["handle"] or a["name"] for a in fuzzy_matches}))
+            return {"ambiguous": True, "candidates": candidates, "error": "AMBIGUOUS_AUTHOR"}
+
+    return {"ambiguous": False, "author_id": None}
+
+
+def search_content(
+    db: Any,
+    query: str,
+    kind: Optional[str] = None,
+    author: Optional[str] = None,
+    days: Optional[int] = None,
+    historical: bool = False,
+    limit: int = 50,
+    offset: int = 0,
+    engine: Optional[EmbeddingEngine] = None,
+) -> Dict[str, Any]:
+    """Execute hybrid semantic + keyword retrieval across DuckDB tables.
+
+    - Validates query length <= 1000 chars, days 1-36500.
+    - Resolves author if provided; handles ambiguity.
+    - Semantic branch: cosine similarity between query embedding and stored chunk embeddings (top 100).
+    - Keyword branch: parameterized whole-word / phrase scan across clean_text, text, raw_text (top 100).
+    - Rank fusion: fused_score = 0.7 / (60 + semantic_rank) + 0.3 / (60 + keyword_rank), normalized by 1/61.
+    - Recency weighting: 0.9 * normalized + 0.1 * exp(-ln(2)*age/90) only when neither days nor historical=True.
+    - Deduplicates, sorts ties by date desc then ID asc, applies LIMIT / OFFSET.
+    - Returns items with matched spans, source URL, date, capture status, rank components, warnings.
+    """
+    if query is None or not isinstance(query, str) or len(query.strip()) == 0:
+        raise ValueError("Query string cannot be empty.")
+    if len(query) > 1000:
+        raise ValueError("Query exceeds maximum length of 1000 characters.")
+    if days is not None and not (1 <= days <= 36500):
+        raise ValueError("Days must be between 1 and 36500.")
+
+    limit = max(1, min(limit, 100))
+    offset = max(0, offset)
+
+    engine = engine or get_default_engine()
+    now_utc = datetime.now(timezone.utc)
+
+    # 1. Author resolution
+    author_id: Optional[str] = None
+    if author:
+        resolved = resolve_author_filter(db, author)
+        if resolved.get("ambiguous"):
+            return {
+                "ambiguous": True,
+                "error": "AMBIGUOUS_AUTHOR",
+                "candidates": resolved.get("candidates", []),
+                "items": [],
+                "total": 0,
+                "limit": limit,
+                "offset": offset,
+                "degraded": engine.degraded,
+                "query": query,
+            }
+        author_id = resolved.get("author_id")
+        if author_id is None:
+            # Author filter specified but author not found -> empty result
+            return {
+                "ambiguous": False,
+                "items": [],
+                "total": 0,
+                "limit": limit,
+                "offset": offset,
+                "degraded": engine.degraded,
+                "query": query,
+            }
+
+    # 2. Date cutoff
+    cutoff_dt: Optional[datetime] = None
+    if days is not None:
+        cutoff_dt = now_utc - timedelta(days=days)
+
+    # 3. Determine sources to search
+    normalized_kind = (kind or "").strip().lower()
+    include_tweets = normalized_kind in ("", "all", "tweet", "tweets")
+    include_articles = normalized_kind in ("", "all", "article", "articles")
+    include_youtube = normalized_kind in ("", "all", "transcript", "transcripts", "youtube")
+
+    candidates: Dict[str, Dict[str, Any]] = {}
+
+    # Fetch tweets
+    if include_tweets:
+        sql = """
+        SELECT tweet_id, url, author_id, author_handle, author_name,
+               clean_text, raw_text, posted_at, media, content_state,
+               embeddings, chunk_spans
+        FROM tweets
+        """
+        rows = db.execute(sql).fetchall()
+        for r in rows:
+            t_id, url, a_id, handle, name, clean_txt, raw_txt, posted, media_raw, state, embs, spans = r
+            if author_id and a_id != author_id:
+                continue
+            if cutoff_dt and posted and posted < cutoff_dt:
+                continue
+
+            media_list = []
+            if media_raw:
+                if isinstance(media_raw, str):
+                    try:
+                        media_list = json.loads(media_raw)
+                    except Exception:
+                        pass
+                elif isinstance(media_list, list):
+                    media_list = media_raw
+
+            spans_list = []
+            if spans:
+                if isinstance(spans, str):
+                    try:
+                        spans_list = json.loads(spans)
+                    except Exception:
+                        pass
+                elif isinstance(spans, list):
+                    spans_list = spans
+
+            has_unread_media = bool(media_list)
+
+            candidates[f"tweet:{t_id}"] = {
+                "id": t_id,
+                "canonical_id": t_id,
+                "kind": "tweet",
+                "url": url,
+                "author": handle or name or "unknown",
+                "author_id": a_id,
+                "clean_text": clean_txt or "",
+                "raw_text": raw_txt or "",
+                "search_text": clean_txt or raw_txt or "",
+                "date": posted,
+                "capture_status": state or "complete",
+                "embeddings": embs,
+                "chunk_spans": spans_list,
+                "unread_media": has_unread_media,
+                "warnings": [f"Capture state: {state}"] if state != "complete" else [],
+            }
+
+    # Fetch articles
+    if include_articles:
+        sql = """
+        SELECT article_id, url, author_id, author_handle, author_name,
+               title, text, raw_text, published_at, blocks, content_state,
+               embeddings, chunk_spans
+        FROM articles
+        """
+        rows = db.execute(sql).fetchall()
+        for r in rows:
+            a_id_val, url, a_id, handle, name, title, txt, raw_txt, pub, blocks_raw, state, embs, spans = r
+            if author_id and a_id != author_id:
+                continue
+            if cutoff_dt and pub and pub < cutoff_dt:
+                continue
+
+            blocks_list = []
+            if blocks_raw:
+                if isinstance(blocks_raw, str):
+                    try:
+                        blocks_list = json.loads(blocks_raw)
+                    except Exception:
+                        pass
+                elif isinstance(blocks_raw, list):
+                    blocks_list = blocks_raw
+
+            spans_list = []
+            if spans:
+                if isinstance(spans, str):
+                    try:
+                        spans_list = json.loads(spans)
+                    except Exception:
+                        pass
+                elif isinstance(spans, list):
+                    spans_list = spans
+
+            has_unread_media = any(isinstance(b, dict) and b.get("type") in ("image", "media", "video") for b in blocks_list)
+
+            candidates[f"article:{a_id_val}"] = {
+                "id": a_id_val,
+                "canonical_id": a_id_val,
+                "kind": "article",
+                "url": url,
+                "author": handle or name or "unknown",
+                "author_id": a_id,
+                "title": title or "",
+                "clean_text": txt or "",
+                "raw_text": raw_txt or "",
+                "search_text": f"{title or ''} {txt or ''} {raw_txt or ''}",
+                "date": pub,
+                "capture_status": state or "complete",
+                "embeddings": embs,
+                "chunk_spans": spans_list,
+                "unread_media": has_unread_media,
+                "warnings": [f"Capture state: {state}"] if state != "complete" else [],
+            }
+
+    # Fetch YouTube transcripts
+    if include_youtube:
+        sql = """
+        SELECT t.video_id, v.url, y.author_id, y.handle, y.name,
+               v.title, t.text, v.published_at, t.content_state,
+               t.embeddings, t.chunk_spans, v.transcript_status
+        FROM transcripts t
+        JOIN videos v ON t.video_id = v.video_id
+        JOIN youtube_channels y ON v.channel_id = y.channel_id
+        """
+        rows = db.execute(sql).fetchall()
+        for r in rows:
+            v_id, url, a_id, handle, name, title, txt, pub, state, embs, spans, t_status = r
+            if author_id and a_id != author_id:
+                continue
+            if cutoff_dt and pub and pub < cutoff_dt:
+                continue
+
+            spans_list = []
+            if spans:
+                if isinstance(spans, str):
+                    try:
+                        spans_list = json.loads(spans)
+                    except Exception:
+                        pass
+                elif isinstance(spans, list):
+                    spans_list = spans
+
+            has_unread_media = (t_status != "complete" or state != "complete")
+
+            candidates[f"youtube:{v_id}"] = {
+                "id": v_id,
+                "canonical_id": v_id,
+                "kind": "youtube",
+                "url": url,
+                "author": handle or name or "YouTube",
+                "author_id": a_id,
+                "title": title or "",
+                "clean_text": txt or "",
+                "raw_text": txt or "",
+                "search_text": f"{title or ''} {txt or ''}",
+                "date": pub,
+                "capture_status": t_status or state or "complete",
+                "embeddings": embs,
+                "chunk_spans": spans_list,
+                "unread_media": has_unread_media,
+                "warnings": [f"Transcript status: {t_status}"] if t_status != "complete" else [],
+            }
+
+    # -----------------------------------------------------------------
+    # 4. Semantic Retrieval Branch
+    # -----------------------------------------------------------------
+    semantic_scores: Dict[str, Tuple[float, int]] = {}  # key -> (max_similarity, best_chunk_idx)
+    q_emb = engine.embed_query(query) if not engine.degraded else None
+
+    if q_emb is not None:
+        for c_key, item in candidates.items():
+            embs = item.get("embeddings")
+            if embs is not None and len(embs) > 0:
+                try:
+                    arr = np.array(embs, dtype=np.float32)
+                    if arr.ndim == 2 and arr.shape[1] == 384:
+                        # Normalize if needed
+                        norms = np.linalg.norm(arr, axis=1, keepdims=True)
+                        norms[norms == 0] = 1.0
+                        arr_norm = arr / norms
+                        sims = np.dot(arr_norm, q_emb)
+                        best_idx = int(np.argmax(sims))
+                        max_sim = float(sims[best_idx])
+                        if max_sim > 0.05:  # filter noise
+                            semantic_scores[c_key] = (max_sim, best_idx)
+                except Exception as exc:
+                    logger.debug("Error computing cosine similarity for item %s: %s", c_key, exc)
+
+    # Sort semantic branch top 100
+    sorted_semantic = sorted(semantic_scores.items(), key=lambda x: x[1][0], reverse=True)[:100]
+    semantic_ranks: Dict[str, int] = {k: rank + 1 for rank, (k, _) in enumerate(sorted_semantic)}
+
+    # -----------------------------------------------------------------
+    # 5. Keyword Retrieval Branch
+    # -----------------------------------------------------------------
+    exact_phrase = query.strip().lower()
+    query_words = [w.lower() for w in re.findall(r"\b\w+\b", query) if len(w) >= 2]
+    if not query_words and exact_phrase:
+        query_words = [exact_phrase]
+
+    word_regexes = [re.compile(r"\b" + re.escape(w) + r"\b", re.IGNORECASE) for w in query_words]
+
+    keyword_scored_items: List[Tuple[str, int, int, int, int, Optional[datetime]]] = []
+    # (key, tier, exact_count, word_hits, total_occurrences, date)
+    # Tier 1 = exact phrase match
+    # Tier 2 = whole-word match
+
+    for c_key, item in candidates.items():
+        search_txt = item.get("search_text", "")
+        if not search_txt:
+            continue
+
+        search_lower = search_txt.lower()
+        exact_count = search_lower.count(exact_phrase) if exact_phrase else 0
+
+        word_hits = 0
+        total_occurrences = 0
+        for rgx in word_regexes:
+            matches = rgx.findall(search_txt)
+            if matches:
+                word_hits += 1
+                total_occurrences += len(matches)
+
+        if exact_count > 0:
+            tier = 1
+            keyword_scored_items.append((c_key, tier, exact_count, word_hits, total_occurrences, item.get("date")))
+        elif word_hits > 0:
+            tier = 2
+            keyword_scored_items.append((c_key, tier, 0, word_hits, total_occurrences, item.get("date")))
+
+    # Sort keyword branch candidates: tier asc (1 before 2), exact_count desc, word_hits desc, total desc, date desc
+    def _kw_sort_key(entry):
+        c_key, tier, exact_cnt, w_hits, total_occ, dt = entry
+        dt_ts = dt.timestamp() if dt and isinstance(dt, datetime) else -1e12
+        return (tier, -exact_cnt, -w_hits, -total_occ, -dt_ts)
+
+    keyword_scored_items.sort(key=_kw_sort_key)
+    top_keyword = keyword_scored_items[:100]
+    keyword_ranks: Dict[str, int] = {entry[0]: rank + 1 for rank, entry in enumerate(top_keyword)}
+
+    # -----------------------------------------------------------------
+    # 6. Rank Fusion (0.7 / 0.3 Reciprocal Rank Fusion)
+    # -----------------------------------------------------------------
+    all_keys = set(semantic_ranks.keys()) | set(keyword_ranks.keys())
+
+    fused_results = []
+    for c_key in all_keys:
+        item = candidates[c_key]
+        sem_rank = semantic_ranks.get(c_key)
+        kw_rank = keyword_ranks.get(c_key)
+
+        sem_term = (0.7 / (60.0 + sem_rank)) if sem_rank is not None else 0.0
+        kw_term = (0.3 / (60.0 + kw_rank)) if kw_rank is not None else 0.0
+        fused_score = sem_term + kw_term
+        # Normalized by 1 / 61
+        normalized_fusion = fused_score / (1.0 / 61.0)
+
+        # -----------------------------------------------------------------
+        # 7. Recency Weighting
+        # -----------------------------------------------------------------
+        source_date = item.get("date")
+        apply_recency = (days is None) and (not historical) and (source_date is not None)
+
+        if apply_recency and isinstance(source_date, datetime):
+            # Ensure source_date is timezone-aware UTC
+            if source_date.tzinfo is None:
+                src_dt = source_date.replace(tzinfo=timezone.utc)
+            else:
+                src_dt = source_date.astimezone(timezone.utc)
+
+            age_days = max(0.0, (now_utc - src_dt).total_seconds() / 86400.0)
+            recency_decay = math.exp(-math.log(2.0) * age_days / 90.0)
+            final_score = 0.9 * normalized_fusion + 0.1 * recency_decay
+        else:
+            recency_decay = None
+            final_score = normalized_fusion
+
+        # Extract matched spans / snippet
+        matched_spans = []
+        spans_list = item.get("chunk_spans", [])
+        if c_key in semantic_scores and spans_list:
+            _, best_chunk_idx = semantic_scores[c_key]
+            if 0 <= best_chunk_idx < len(spans_list):
+                best_span = spans_list[best_chunk_idx]
+                snippet = best_span.get("text", "") if isinstance(best_span, dict) else str(best_span)
+                matched_spans.append(snippet[:280])
+
+        if not matched_spans:
+            # Generate snippet from keyword match
+            search_txt = item.get("clean_text") or item.get("raw_text") or ""
+            if search_txt:
+                match_pos = search_txt.lower().find(exact_phrase)
+                if match_pos != -1:
+                    start_s = max(0, match_pos - 40)
+                    end_s = min(len(search_txt), match_pos + len(exact_phrase) + 80)
+                    matched_spans.append(search_txt[start_s:end_s])
+                else:
+                    matched_spans.append(search_txt[:200])
+
+        date_str = (
+            source_date.isoformat()
+            if source_date and isinstance(source_date, datetime)
+            else "unknown"
+        )
+
+        fused_results.append({
+            "id": item["id"],
+            "canonical_id": item["canonical_id"],
+            "kind": item["kind"],
+            "url": item["url"],
+            "date": date_str,
+            "raw_date": source_date,
+            "author": item["author"],
+            "capture_status": item["capture_status"],
+            "clean_text": item.get("clean_text", ""),
+            "title": item.get("title", ""),
+            "matched_spans": matched_spans,
+            "unread_media": item["unread_media"],
+            "coverage_warnings": item["warnings"],
+            "rank_components": {
+                "semantic_rank": sem_rank,
+                "keyword_rank": kw_rank,
+                "fused_score": round(fused_score, 6),
+                "normalized_fusion": round(normalized_fusion, 6),
+                "recency_decay": round(recency_decay, 6) if recency_decay is not None else None,
+                "final_score": round(final_score, 6),
+            },
+            "final_score": final_score,
+        })
+
+    # -----------------------------------------------------------------
+    # 8. Deduplication, Sorting, and Pagination
+    # -----------------------------------------------------------------
+    # Deduplicate by canonical item ID
+    deduped: Dict[str, Dict[str, Any]] = {}
+    for r in fused_results:
+        cid = r["canonical_id"]
+        if cid not in deduped or r["final_score"] > deduped[cid]["final_score"]:
+            deduped[cid] = r
+
+    unique_results = list(deduped.values())
+
+    def _final_sort_key(item: Dict[str, Any]):
+        f_score = item["final_score"]
+        dt = item.get("raw_date")
+        dt_ts = dt.timestamp() if dt and isinstance(dt, datetime) else -1e12
+        cid = str(item["canonical_id"])
+        return (-f_score, -dt_ts, cid)
+
+    unique_results.sort(key=_final_sort_key)
+    total_matches = len(unique_results)
+
+    paged_items = unique_results[offset : offset + limit]
+
+    # Clean up internal raw_date
+    for it in paged_items:
+        it.pop("raw_date", None)
+
+    return {
+        "items": paged_items,
+        "total": total_matches,
+        "limit": limit,
+        "offset": offset,
+        "degraded": engine.degraded,
+        "query": query,
+    }

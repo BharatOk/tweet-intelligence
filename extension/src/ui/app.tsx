@@ -1,0 +1,283 @@
+/**
+ * Full-screen tab app entry point for Tweet Intelligence (app.html).
+ * Features responsive navigation (sidebar / icon rail / top nav),
+ * routes (#/overview, #/channels, #/library, #/settings, #/diagnostics),
+ * and is wrapped in ErrorBoundary.
+ */
+
+import React, { useState, useEffect, useCallback } from 'react';
+import { createRoot } from 'react-dom/client';
+import {
+  LayoutDashboard,
+  Tv,
+  BookOpen,
+  Settings as SettingsIcon,
+  Activity,
+  ExternalLink,
+} from 'lucide-react';
+import { defaultApiClient, SystemStatusData, ChannelItem, ChannelResolveResponse } from '../api';
+import { computeConnectionState, ConnectionState } from './state';
+import { ErrorBoundary } from './ErrorBoundary';
+import { OverviewTab } from './components/OverviewTab';
+import { ChannelsTab } from './components/ChannelsTab';
+import { LibraryView } from './components/LibraryView';
+import { SettingsView } from './components/SettingsView';
+import { DiagnosticsView } from './components/DiagnosticsView';
+import './styles.css';
+
+type AppRoute = 'overview' | 'channels' | 'library' | 'settings' | 'diagnostics';
+
+export const FullApp: React.FC = () => {
+  const [currentRoute, setCurrentRoute] = useState<AppRoute>('overview');
+  const [status, setStatus] = useState<SystemStatusData | null>(null);
+  const [isOffline, setIsOffline] = useState(false);
+  const [lastSnapshotTime, setLastSnapshotTime] = useState<number | null>(null);
+  const [now, setNow] = useState<number>(Date.now());
+  const [channels, setChannels] = useState<ChannelItem[]>([]);
+  const [isLoadingChannels, setIsLoadingChannels] = useState(false);
+
+  // Parse hash route
+  useEffect(() => {
+    const handleHashChange = () => {
+      const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
+      if (['overview', 'channels', 'library', 'settings', 'diagnostics'].includes(hash)) {
+        setCurrentRoute(hash as AppRoute);
+      } else {
+        setCurrentRoute('overview');
+      }
+    };
+
+    handleHashChange();
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  const navigateTo = (route: AppRoute) => {
+    window.location.hash = `#/${route}`;
+    setCurrentRoute(route);
+  };
+
+  const fetchStatus = useCallback(async () => {
+    try {
+      const res = await defaultApiClient.getStatus();
+      if (res.ok && res.data) {
+        setStatus(res.data);
+        setIsOffline(false);
+        setLastSnapshotTime(Date.now());
+      } else {
+        setIsOffline(true);
+      }
+    } catch {
+      setIsOffline(true);
+    }
+  }, []);
+
+  const fetchChannels = useCallback(async () => {
+    setIsLoadingChannels(true);
+    try {
+      const res = await defaultApiClient.getChannels();
+      if (res.ok && res.data) {
+        setChannels(res.data.channels || []);
+      }
+    } catch {
+      // Offline fallback
+    } finally {
+      setIsLoadingChannels(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchStatus();
+    fetchChannels();
+
+    const interval = setInterval(fetchStatus, 5000);
+    const clock = setInterval(() => setNow(Date.now()), 1000);
+
+    return () => {
+      clearInterval(interval);
+      clearInterval(clock);
+    };
+  }, [fetchStatus, fetchChannels]);
+
+  const connectionState: ConnectionState = computeConnectionState(
+    isOffline,
+    lastSnapshotTime,
+    now
+  );
+
+  // Overview Actions
+  const handleRunNow = async () => {
+    await defaultApiClient.startRun('all');
+    await fetchStatus();
+  };
+
+  const handlePauseRun = async () => {
+    if (status?.active_run?.run_id) {
+      await defaultApiClient.pauseRun(status.active_run.run_id);
+      await fetchStatus();
+    }
+  };
+
+  const handleResumeRun = async () => {
+    if (status?.active_run?.run_id) {
+      await defaultApiClient.resumeRun(status.active_run.run_id);
+      await fetchStatus();
+    }
+  };
+
+  const handleRetrySourceError = async (source: string, itemUrl?: string) => {
+    await defaultApiClient.retryError(source, itemUrl);
+    await fetchStatus();
+  };
+
+  // Channels Actions
+  const handleResolveChannel = async (input: string): Promise<ChannelResolveResponse | null> => {
+    const res = await defaultApiClient.resolveChannel(input);
+    if (res.ok && res.data) return res.data;
+    return null;
+  };
+
+  const handleAddChannel = async (channelId: string): Promise<boolean> => {
+    const res = await defaultApiClient.addChannel(channelId);
+    if (res.ok) {
+      await fetchChannels();
+      return true;
+    }
+    return false;
+  };
+
+  const handleToggleChannel = async (channelId: string, enabled: boolean) => {
+    await defaultApiClient.updateChannel(channelId, { enabled });
+    await fetchChannels();
+  };
+
+  const handleDeleteChannel = async (channelId: string) => {
+    await defaultApiClient.deleteChannel(channelId);
+    await fetchChannels();
+  };
+
+  return (
+    <div className="app-container">
+      {/* Sidebar Navigation */}
+      <aside className="app-sidebar" role="navigation" aria-label="Main Navigation">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '12px 10px', marginBottom: '8px' }}>
+          <div className="ti-badge">TI</div>
+          <span style={{ fontSize: '15px', fontWeight: 700, letterSpacing: '0.3px', color: 'var(--text-primary)' }}>
+            Tweet Intelligence
+          </span>
+        </div>
+
+        {/* Connection status indicator */}
+        <div style={{ padding: '0 10px 14px 10px' }}>
+          <div className="connection-pill" style={{ width: '100%', justifyContent: 'center' }}>
+            <span className={`connection-dot ${connectionState}`} />
+            <span>{connectionState === 'connected' ? 'Core Connected' : connectionState === 'stale' ? 'Core Stale' : 'Core Offline'}</span>
+          </div>
+        </div>
+
+        {/* Nav Items */}
+        <button
+          type="button"
+          className={`app-nav-item ${currentRoute === 'overview' ? 'active' : ''}`}
+          onClick={() => navigateTo('overview')}
+          style={{ background: 'transparent', border: 'none', width: '100%', cursor: 'pointer', textAlign: 'left' }}
+        >
+          <LayoutDashboard size={18} />
+          <span>Overview</span>
+        </button>
+
+        <button
+          type="button"
+          className={`app-nav-item ${currentRoute === 'channels' ? 'active' : ''}`}
+          onClick={() => navigateTo('channels')}
+          style={{ background: 'transparent', border: 'none', width: '100%', cursor: 'pointer', textAlign: 'left' }}
+        >
+          <Tv size={18} />
+          <span>Channels</span>
+        </button>
+
+        <button
+          type="button"
+          className={`app-nav-item ${currentRoute === 'library' ? 'active' : ''}`}
+          onClick={() => navigateTo('library')}
+          style={{ background: 'transparent', border: 'none', width: '100%', cursor: 'pointer', textAlign: 'left' }}
+        >
+          <BookOpen size={18} />
+          <span>Library</span>
+        </button>
+
+        <button
+          type="button"
+          className={`app-nav-item ${currentRoute === 'settings' ? 'active' : ''}`}
+          onClick={() => navigateTo('settings')}
+          style={{ background: 'transparent', border: 'none', width: '100%', cursor: 'pointer', textAlign: 'left' }}
+        >
+          <SettingsIcon size={18} />
+          <span>Settings</span>
+        </button>
+
+        <button
+          type="button"
+          className={`app-nav-item ${currentRoute === 'diagnostics' ? 'active' : ''}`}
+          onClick={() => navigateTo('diagnostics')}
+          style={{ background: 'transparent', border: 'none', width: '100%', cursor: 'pointer', textAlign: 'left' }}
+        >
+          <Activity size={18} />
+          <span>Diagnostics</span>
+        </button>
+      </aside>
+
+      {/* Main Content Area */}
+      <main className="app-main" role="main">
+        {currentRoute === 'overview' && (
+          <OverviewTab
+            status={status}
+            isOffline={isOffline}
+            onRunNow={handleRunNow}
+            onPauseRun={handlePauseRun}
+            onResumeRun={handleResumeRun}
+            onRetryConnection={fetchStatus}
+            onRetrySourceError={handleRetrySourceError}
+            onViewProgress={() => navigateTo('diagnostics')}
+          />
+        )}
+
+        {currentRoute === 'channels' && (
+          <ChannelsTab
+            channels={channels}
+            isLoading={isLoadingChannels}
+            onResolveChannel={handleResolveChannel}
+            onAddChannel={handleAddChannel}
+            onToggleChannel={handleToggleChannel}
+            onDeleteChannel={handleDeleteChannel}
+          />
+        )}
+
+        {currentRoute === 'library' && (
+          <LibraryView api={defaultApiClient} />
+        )}
+
+        {currentRoute === 'settings' && (
+          <SettingsView api={defaultApiClient} />
+        )}
+
+        {currentRoute === 'diagnostics' && (
+          <DiagnosticsView api={defaultApiClient} />
+        )}
+      </main>
+    </div>
+  );
+};
+
+// Mount root if in browser DOM
+const container = document.getElementById('root');
+if (container) {
+  const root = createRoot(container);
+  root.render(
+    <React.StrictMode>
+      <ErrorBoundary>
+        <FullApp />
+      </ErrorBoundary>
+    </React.StrictMode>
+  );
+}

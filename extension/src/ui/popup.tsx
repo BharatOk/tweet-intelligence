@@ -1,0 +1,220 @@
+/**
+ * Popup entry point for Tweet Intelligence (420px x 600px).
+ * Encapsulates Header, Tab Bar (Overview, Channels), Tab Content, StatusStrip,
+ * and is wrapped in ErrorBoundary.
+ */
+
+import React, { useState, useEffect, useCallback } from 'react';
+import { createRoot } from 'react-dom/client';
+import { defaultApiClient, SystemStatusData, ChannelItem, ChannelResolveResponse } from '../api';
+import { computeConnectionState, ConnectionState } from './state';
+import { ErrorBoundary } from './ErrorBoundary';
+import { Header } from './components/Header';
+import { StatusStrip } from './components/StatusStrip';
+import { OverviewTab } from './components/OverviewTab';
+import { ChannelsTab } from './components/ChannelsTab';
+import './styles.css';
+
+export const PopupApp: React.FC = () => {
+  const [activeTab, setActiveTab] = useState<'overview' | 'channels'>('overview');
+  const [status, setStatus] = useState<SystemStatusData | null>(null);
+  const [isOffline, setIsOffline] = useState(false);
+  const [lastSnapshotTime, setLastSnapshotTime] = useState<number | null>(null);
+  const [now, setNow] = useState<number>(Date.now());
+  const [channels, setChannels] = useState<ChannelItem[]>([]);
+  const [isLoadingChannels, setIsLoadingChannels] = useState(false);
+
+  // Poll status from core
+  const fetchStatus = useCallback(async () => {
+    try {
+      const res = await defaultApiClient.getStatus();
+      if (res.ok && res.data) {
+        setStatus(res.data);
+        setIsOffline(false);
+        setLastSnapshotTime(Date.now());
+      } else {
+        setIsOffline(true);
+      }
+    } catch {
+      setIsOffline(true);
+    }
+  }, []);
+
+  const fetchChannels = useCallback(async () => {
+    setIsLoadingChannels(true);
+    try {
+      const res = await defaultApiClient.getChannels();
+      if (res.ok && res.data) {
+        setChannels(res.data.channels || []);
+      }
+    } catch {
+      // Offline fallback
+    } finally {
+      setIsLoadingChannels(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchStatus();
+    fetchChannels();
+
+    // Poll status every 5 seconds
+    const statusInterval = setInterval(() => {
+      fetchStatus();
+    }, 5000);
+
+    // Heartbeat for staleness check every 1 second
+    const clockInterval = setInterval(() => {
+      setNow(Date.now());
+    }, 1000);
+
+    return () => {
+      clearInterval(statusInterval);
+      clearInterval(clockInterval);
+    };
+  }, [fetchStatus, fetchChannels]);
+
+  const connectionState: ConnectionState = computeConnectionState(
+    isOffline,
+    lastSnapshotTime,
+    now
+  );
+
+  const lastSnapshotAgeMs = lastSnapshotTime ? now - lastSnapshotTime : undefined;
+
+  // Actions
+  const handleRunNow = async () => {
+    await defaultApiClient.startRun('all');
+    await fetchStatus();
+  };
+
+  const handlePauseRun = async () => {
+    if (status?.active_run?.run_id) {
+      await defaultApiClient.pauseRun(status.active_run.run_id);
+      await fetchStatus();
+    }
+  };
+
+  const handleResumeRun = async () => {
+    if (status?.active_run?.run_id) {
+      await defaultApiClient.resumeRun(status.active_run.run_id);
+      await fetchStatus();
+    }
+  };
+
+  const handleRetrySourceError = async (source: string, itemUrl?: string) => {
+    await defaultApiClient.retryError(source, itemUrl);
+    await fetchStatus();
+  };
+
+  const handleViewProgress = () => {
+    if (typeof chrome !== 'undefined' && chrome.tabs?.create) {
+      chrome.tabs.create({ url: chrome.runtime.getURL('app.html#/diagnostics') });
+    } else if (typeof window !== 'undefined') {
+      window.location.hash = '#/diagnostics';
+    }
+  };
+
+  const handleResolveChannel = async (input: string): Promise<ChannelResolveResponse | null> => {
+    const res = await defaultApiClient.resolveChannel(input);
+    if (res.ok && res.data) {
+      return res.data;
+    }
+    return null;
+  };
+
+  const handleAddChannel = async (channelId: string): Promise<boolean> => {
+    const res = await defaultApiClient.addChannel(channelId);
+    if (res.ok) {
+      await fetchChannels();
+      return true;
+    }
+    return false;
+  };
+
+  const handleToggleChannel = async (channelId: string, enabled: boolean) => {
+    await defaultApiClient.updateChannel(channelId, { enabled });
+    await fetchChannels();
+  };
+
+  const handleDeleteChannel = async (channelId: string) => {
+    await defaultApiClient.deleteChannel(channelId);
+    await fetchChannels();
+  };
+
+  return (
+    <div className="popup-root">
+      <Header
+        connectionState={connectionState}
+        lastSnapshotAgeMs={lastSnapshotAgeMs}
+      />
+
+      {/* Tab Navigation */}
+      <nav className="ti-tabs" role="tablist" aria-label="Main Navigation">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'overview'}
+          className={`ti-tab-btn ${activeTab === 'overview' ? 'active' : ''}`}
+          onClick={() => setActiveTab('overview')}
+        >
+          Overview
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'channels'}
+          className={`ti-tab-btn ${activeTab === 'channels' ? 'active' : ''}`}
+          onClick={() => setActiveTab('channels')}
+        >
+          Channels {channels.length > 0 ? `(${channels.length})` : ''}
+        </button>
+      </nav>
+
+      {/* Main Content Area */}
+      <main className="popup-body" role="tabpanel">
+        {activeTab === 'overview' ? (
+          <OverviewTab
+            status={status}
+            isOffline={isOffline}
+            onRunNow={handleRunNow}
+            onPauseRun={handlePauseRun}
+            onResumeRun={handleResumeRun}
+            onRetryConnection={fetchStatus}
+            onRetrySourceError={handleRetrySourceError}
+            onViewProgress={handleViewProgress}
+          />
+        ) : (
+          <ChannelsTab
+            channels={channels}
+            isLoading={isLoadingChannels}
+            onResolveChannel={handleResolveChannel}
+            onAddChannel={handleAddChannel}
+            onToggleChannel={handleToggleChannel}
+            onDeleteChannel={handleDeleteChannel}
+          />
+        )}
+      </main>
+
+      {/* Bottom Status Strip */}
+      <StatusStrip
+        connectionState={connectionState}
+        lastRefreshedAt={lastSnapshotTime ? new Date(lastSnapshotTime).toISOString() : null}
+      />
+    </div>
+  );
+};
+
+// Mount root if in browser DOM
+const container = document.getElementById('root');
+if (container) {
+  const root = createRoot(container);
+  root.render(
+    <React.StrictMode>
+      <ErrorBoundary>
+        <PopupApp />
+      </ErrorBoundary>
+    </React.StrictMode>
+  );
+}

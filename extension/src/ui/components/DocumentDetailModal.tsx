@@ -1,0 +1,311 @@
+/**
+ * DocumentDetailModal component.
+ * Displays full text, thread hierarchy tree with ordinals/members,
+ * article blocks, transcript view with cues & timestamp links opening YouTube at that second,
+ * original source link, capture state banner, and unread media notice.
+ */
+
+import React, { useEffect } from 'react';
+import { X, ExternalLink, AlertCircle, FileText, Video, MessageSquare } from 'lucide-react';
+import { StoredItem } from '../../api';
+import {
+  buildTranscriptTimestampUrl,
+  formatFriendlyDate,
+  formatSeconds,
+} from '../state';
+
+interface DocumentDetailModalProps {
+  item: StoredItem;
+  onClose: () => void;
+}
+
+export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
+  item,
+  onClose,
+}) => {
+  // Close on Escape key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
+  const getCaptureStateBadgeClass = (state: string) => {
+    switch (state) {
+      case 'complete':
+        return 'status-badge idle';
+      case 'partial':
+        return 'status-badge partial';
+      case 'preview':
+        return 'status-badge running';
+      case 'unavailable':
+        return 'status-badge paused';
+      case 'failed':
+      default:
+        return 'status-badge error';
+    }
+  };
+
+  const getKindIcon = (kind: string) => {
+    switch (kind) {
+      case 'video':
+        return <Video size={16} />;
+      case 'article':
+        return <FileText size={16} />;
+      case 'thread':
+      case 'tweet':
+      default:
+        return <MessageSquare size={16} />;
+    }
+  };
+
+  return (
+    <div
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="doc-modal-title"
+    >
+      <div className="modal-content" style={{ maxWidth: '720px', maxHeight: '90vh' }}>
+        {/* Header */}
+        <div className="modal-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span style={{ color: 'var(--accent-light)' }}>
+              {getKindIcon(item.kind)}
+            </span>
+            <h2 id="doc-modal-title" style={{ fontSize: '15px', fontWeight: 600 }}>
+              {item.title || `${item.kind.toUpperCase()} - ${item.author_name || item.author_handle || item.id}`}
+            </h2>
+          </div>
+
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onClose}
+            aria-label="Close document modal"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="modal-body">
+          {/* Capture State Banner */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              backgroundColor: 'var(--bg-surface-elevated)',
+              padding: '8px 12px',
+              borderRadius: '6px',
+              fontSize: '12px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ color: 'var(--text-muted)' }}>Capture State:</span>
+              <span className={getCaptureStateBadgeClass(item.content_state)}>
+                {item.content_state}
+              </span>
+            </div>
+
+            <a
+              href={item.source_url}
+              target="_blank"
+              rel="noreferrer"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                color: 'var(--accent-light)',
+                textDecoration: 'none',
+                fontWeight: 500,
+              }}
+            >
+              <span>Original source</span>
+              <ExternalLink size={12} />
+            </a>
+          </div>
+
+          {/* Unread Media Warning */}
+          {item.has_unread_media && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                border: '1px solid rgba(245, 158, 11, 0.3)',
+                padding: '8px 12px',
+                borderRadius: '6px',
+                fontSize: '12px',
+                color: '#FCD34D',
+              }}
+            >
+              <AlertCircle size={15} />
+              <span>Unread media notice: Item contains attached media/video without searchable transcript text.</span>
+            </div>
+          )}
+
+          {/* Author and Date Meta */}
+          <div style={{ display: 'flex', gap: '16px', fontSize: '12px', color: 'var(--text-muted)' }}>
+            {item.author_name && (
+              <span>Author: <strong style={{ color: 'var(--text-primary)' }}>{item.author_name}</strong></span>
+            )}
+            {item.author_handle && (
+              <span style={{ fontFamily: 'var(--font-mono)' }}>@{item.author_handle.replace(/^@/, '')}</span>
+            )}
+            <span>Collected: {formatFriendlyDate(item.collected_at)}</span>
+          </div>
+
+          {/* Content Views */}
+          {/* Thread Hierarchy Tree */}
+          {item.kind === 'thread' && item.thread_nodes && item.thread_nodes.length > 0 ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '8px' }}>
+              <h3 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                THREAD SEQUENCE ({item.thread_nodes.length} TWEETS)
+              </h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', borderLeft: '2px solid var(--border-strong)', paddingLeft: '12px' }}>
+                {item.thread_nodes
+                  .sort((a: any, b: any) => a.ordinal - b.ordinal)
+                  .map((node: any) => (
+                    <div
+                      key={node.id}
+                      style={{
+                        backgroundColor: 'var(--bg-app)',
+                        border: '1px solid var(--border-subtle)',
+                        borderRadius: '6px',
+                        padding: '10px 12px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '6px',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'var(--text-muted)' }}>
+                        <span style={{ fontWeight: 600, color: 'var(--accent-light)' }}>
+                          Tweet #{node.ordinal + 1}
+                        </span>
+                        <span style={{ fontFamily: 'var(--font-mono)' }}>@{node.author_handle}</span>
+                      </div>
+                      <p style={{ fontSize: '13px', color: 'var(--text-primary)', whiteSpace: 'pre-wrap' }}>
+                        {node.text}
+                      </p>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          ) : item.kind === 'article' && item.article_blocks && item.article_blocks.length > 0 ? (
+            /* Article Blocks */
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '8px' }}>
+              <h3 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                ARTICLE CONTENT
+              </h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {item.article_blocks.map((block: any) => (
+                  <div
+                    key={block.id}
+                    style={{
+                      fontSize: block.block_type === 'header' ? '15px' : '13px',
+                      fontWeight: block.block_type === 'header' ? 700 : 400,
+                      color: block.block_type === 'header' ? 'var(--text-primary)' : '#D1D5DB',
+                      lineHeight: '1.6',
+                      borderLeft: block.block_type === 'quote' ? '3px solid var(--accent)' : 'none',
+                      paddingLeft: block.block_type === 'quote' ? '10px' : '0',
+                    }}
+                  >
+                    {block.content}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : item.kind === 'video' && item.cues && item.cues.length > 0 ? (
+            /* Transcript Cues with Timestamp Links */
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '8px' }}>
+              <h3 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                TRANSCRIPT CUES ({item.cues.length})
+              </h3>
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '6px',
+                  maxHeight: '350px',
+                  overflowY: 'auto',
+                  paddingRight: '4px',
+                }}
+              >
+                {item.cues.map((cue: any) => {
+                  const ytUrl = buildTranscriptTimestampUrl(item.id, cue.start_seconds);
+                  return (
+                    <div
+                      key={cue.id}
+                      style={{
+                        display: 'flex',
+                        gap: '12px',
+                        alignItems: 'baseline',
+                        padding: '6px 8px',
+                        backgroundColor: 'var(--bg-app)',
+                        borderRadius: '4px',
+                        fontSize: '13px',
+                      }}
+                    >
+                      <a
+                        href={ytUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{
+                          fontFamily: 'var(--font-mono)',
+                          fontSize: '12px',
+                          color: 'var(--accent-light)',
+                          textDecoration: 'none',
+                          fontWeight: 600,
+                          minWidth: '45px',
+                        }}
+                        title={`Open YouTube at ${formatSeconds(cue.start_seconds)}`}
+                      >
+                        {formatSeconds(cue.start_seconds)}
+                      </a>
+                      <span style={{ color: 'var(--text-primary)' }}>{cue.text}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            /* Plain Full Text View */
+            <div
+              style={{
+                backgroundColor: 'var(--bg-app)',
+                padding: '12px 14px',
+                borderRadius: '6px',
+                fontSize: '13px',
+                lineHeight: '1.6',
+                color: 'var(--text-primary)',
+                whiteSpace: 'pre-wrap',
+                maxHeight: '400px',
+                overflowY: 'auto',
+              }}
+            >
+              {item.content_text}
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="modal-footer">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={onClose}
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

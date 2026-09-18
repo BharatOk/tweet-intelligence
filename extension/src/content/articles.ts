@@ -1,0 +1,149 @@
+/**
+ * X Article extraction and structured block parsing.
+ */
+
+import { SELECTORS } from './selectors';
+import { extractAuthor } from './extract';
+
+export interface ArticleBlock {
+  id: string;
+  block_type: 'p' | 'h1' | 'h2' | 'h3' | 'blockquote' | 'unknown';
+  content: string;
+}
+
+export interface ExtractedArticle {
+  article_id: string;
+  url: string;
+  title: string;
+  author_handle: string;
+  author_name: string;
+  published_at?: string;
+  article_blocks: ArticleBlock[];
+  content_text: string;
+  content_state: 'complete' | 'preview' | 'partial';
+  total_characters: number;
+}
+
+/**
+ * Parses structured blocks (paragraphs, headings, blockquotes) from a container.
+ */
+export function parseArticleBlocks(bodyEl: Element): ArticleBlock[] {
+  const blocks: ArticleBlock[] = [];
+  const candidateNodes = bodyEl.querySelectorAll('p, h1, h2, h3, blockquote');
+
+  candidateNodes.forEach((node, idx) => {
+    const text = node.textContent?.trim() || '';
+    if (!text) return;
+
+    let block_type: ArticleBlock['block_type'] = 'unknown';
+    const tag = node.tagName.toLowerCase();
+    if (tag === 'p') block_type = 'p';
+    else if (tag === 'h1') block_type = 'h1';
+    else if (tag === 'h2') block_type = 'h2';
+    else if (tag === 'h3') block_type = 'h3';
+    else if (tag === 'blockquote') block_type = 'blockquote';
+
+    blocks.push({
+      id: `block_${idx}`,
+      block_type,
+      content: text,
+    });
+  });
+
+  return blocks;
+}
+
+/**
+ * Extracts article content from an article page or an article preview card.
+ * Full article requires body presence with structured blocks.
+ * If only card preview is available, marks content_state='preview'.
+ */
+export function extractArticle(
+  container: Element | Document,
+  fallbackUrl?: string
+): ExtractedArticle | null {
+  // Check if container is an article card (timeline preview)
+  const hasMatches = typeof (container as any).matches === 'function';
+  const isCard =
+    hasMatches &&
+    ((container as Element).matches(SELECTORS.articleCard) ||
+      (container as Element).closest(SELECTORS.articleCard) ||
+      !container.querySelector(SELECTORS.articleBody));
+
+  const isFullArticlePage =
+    !isCard && (!!container.querySelector(SELECTORS.articleBody) || !!container.querySelector(SELECTORS.articleRoot));
+
+  // Determine URL and Article ID
+  let url = fallbackUrl || '';
+  if (!url && typeof (container as any).querySelector === 'function') {
+    const link = container.querySelector('a[href*="/article/"]') || container.querySelector('a[href*="/i/article/"]');
+    if (link) {
+      url = link.getAttribute('href') || '';
+      if (!url.startsWith('http')) {
+        url = `https://x.com${url}`;
+      }
+    }
+  }
+
+  let article_id = '';
+  const match = url.match(/\/article\/(\d+)/) || url.match(/\/article\/([A-Za-z0-9_-]+)/);
+  if (match) {
+    article_id = match[1];
+  } else {
+    article_id = `art_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  }
+
+  // Author
+  const authorRoot = ('body' in container && (container as Document).body) ? (container as Document).body : (container as Element);
+  const { handle: author_handle, name: author_name } = extractAuthor(authorRoot);
+
+  // Published date
+  const timeEl = container.querySelector(SELECTORS.timestamp);
+  const published_at = timeEl?.getAttribute('datetime') || undefined;
+
+  // Title
+  const titleEl = container.querySelector(SELECTORS.articleTitle);
+  const title = titleEl?.textContent?.trim() || 'Untitled Article';
+
+  // Body and structured blocks
+  const bodyEl = container.querySelector(SELECTORS.articleBody);
+
+  if (isFullArticlePage && bodyEl) {
+    const article_blocks = parseArticleBlocks(bodyEl);
+    const content_text = article_blocks.map((b) => b.content).join('\n\n');
+    const total_characters = content_text.length;
+
+    const content_state: 'complete' | 'partial' =
+      article_blocks.length > 0 && total_characters > 50 ? 'complete' : 'partial';
+
+    return {
+      article_id,
+      url,
+      title,
+      author_handle,
+      author_name,
+      published_at,
+      article_blocks,
+      content_text,
+      content_state,
+      total_characters,
+    };
+  }
+
+  // Preview card only
+  const previewDescEl = container.querySelector('.article-preview-desc');
+  const previewText = previewDescEl?.textContent?.trim() || title;
+
+  return {
+    article_id,
+    url,
+    title,
+    author_handle,
+    author_name,
+    published_at,
+    article_blocks: [],
+    content_text: previewText,
+    content_state: 'preview',
+    total_characters: previewText.length,
+  };
+}

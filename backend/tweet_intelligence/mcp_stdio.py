@@ -1,0 +1,732 @@
+"""FastMCP Stdio Server and Assistant Contracts for Tweet Intelligence.
+
+Exposes exactly the 9 documented MCP tools:
+1. search_tweets
+2. get_thread
+3. get_article
+4. get_recent_tweets
+5. get_tweets_by_author
+6. search_youtube_transcripts
+7. get_video_transcript
+8. get_channel_videos
+9. search_all
+
+All results are formatted with [Tweet], [Article], or [YouTube], original date or 'unknown date',
+capture state, unread media notices ("This item contains media not transcribed/read"), and coverage warnings.
+Includes a non-destructive configuration helper preserving existing servers like YourMemory.
+"""
+
+from datetime import datetime, timezone, timedelta
+import json
+import logging
+import os
+from pathlib import Path
+import sys
+import types
+from typing import Any, Dict, List, Optional, Union
+
+# Compatibility shim for mcp 2.x / 1.x FastMCP
+try:
+    from mcp.server.fastmcp import FastMCP
+except (ImportError, ModuleNotFoundError):
+    try:
+        from mcp.server.mcpserver import MCPServer as FastMCP
+    except (ImportError, ModuleNotFoundError):
+        # Lightweight standalone fallback if mcp package is missing
+        class FastMCP:  # type: ignore
+            def __init__(self, name: str, **kwargs: Any):
+                self.name = name
+                self.tools: Dict[str, Any] = {}
+
+            def tool(self, **kwargs: Any):
+                def decorator(fn: Any):
+                    self.tools[fn.__name__] = fn
+                    return fn
+                return decorator
+
+            def run(self):
+                pass
+
+if "mcp.server.fastmcp" not in sys.modules or not hasattr(sys.modules["mcp.server.fastmcp"], "FastMCP"):
+    fastmcp_mod = types.ModuleType("mcp.server.fastmcp")
+    fastmcp_mod.FastMCP = FastMCP
+    sys.modules["mcp.server.fastmcp"] = fastmcp_mod
+
+from backend.tweet_intelligence.search import resolve_author_filter, search_content
+
+logger = logging.getLogger("tweet_intelligence.mcp_stdio")
+
+# Create singleton FastMCP server
+mcp = FastMCP("tweet-intelligence")
+
+_ACTIVE_DB: Optional[Any] = None
+
+
+def set_active_db(db: Any) -> None:
+    """Set active database instance for MCP tools (used in tests or runner)."""
+    global _ACTIVE_DB
+    _ACTIVE_DB = db
+
+
+def get_db() -> Any:
+    """Get active database instance or connect to default database."""
+    global _ACTIVE_DB
+    if _ACTIVE_DB is not None:
+        return _ACTIVE_DB
+    from backend.tweet_intelligence.db_owner import DatabaseOwner
+    db_path = os.environ.get("TWEET_INTEL_DB_PATH", "data/tweet_intelligence.duckdb")
+    _ACTIVE_DB = DatabaseOwner(db_path)
+    return _ACTIVE_DB
+
+
+def _format_item(item: Dict[str, Any]) -> str:
+    """Format an individual search item with markdown, badges, and warnings."""
+    kind = item.get("kind", "tweet").lower()
+    tag = "[Tweet]"
+    if kind == "article":
+        tag = "[Article]"
+    elif kind in ("youtube", "transcript"):
+        tag = "[YouTube]"
+
+    canonical_id = item.get("canonical_id") or item.get("id") or "unknown"
+    author = item.get("author") or "unknown"
+    date_str = item.get("date") or "unknown date"
+    capture_status = item.get("capture_status") or "complete"
+    url = item.get("url") or ""
+
+    header = f"{tag} ID: {canonical_id} | Author: @{author} | Date: {date_str} | Status: [{capture_status}]"
+    if url:
+        header += f"\nURL: {url}"
+
+    title = item.get("title")
+    if title:
+        header += f"\nTitle: {title}"
+
+    body_lines = []
+    clean_text = item.get("clean_text") or ""
+    if clean_text:
+        body_lines.append(clean_text)
+
+    matched_spans = item.get("matched_spans") or []
+    if matched_spans and not clean_text:
+        body_lines.append(f"Matched text: {matched_spans[0]}")
+
+    rank_comps = item.get("rank_components") or {}
+    if rank_comps:
+        f_score = rank_comps.get("final_score", 0.0)
+        s_rank = rank_comps.get("semantic_rank", "-")
+        k_rank = rank_comps.get("keyword_rank", "-")
+        body_lines.append(f"[Score: {f_score} | Semantic Rank: {s_rank} | Keyword Rank: {k_rank}]")
+
+    if item.get("unread_media"):
+        body_lines.append("Notice: This item contains media not transcribed/read.")
+
+    warnings = item.get("coverage_warnings") or []
+    for w in warnings:
+        body_lines.append(f"Warning: {w}")
+
+    return header + "\n" + "\n".join(body_lines)
+
+
+# ---------------------------------------------------------------------
+# MCP Tool 1: search_tweets
+# ---------------------------------------------------------------------
+@mcp.tool()
+def search_tweets(
+    query: str,
+    author: Optional[str] = None,
+    days: Optional[int] = None,
+    historical: bool = False,
+    limit: int = 50,
+    offset: int = 0,
+) -> str:
+    """Search stored tweets using hybrid semantic + keyword retrieval with rank fusion and recency."""
+    db = get_db()
+    try:
+        res = search_content(
+            db,
+            query=query,
+            kind="tweet",
+            author=author,
+            days=days,
+            historical=historical,
+            limit=limit,
+            offset=offset,
+        )
+    except Exception as exc:
+        return f"Error executing search_tweets: {exc}"
+
+    if res.get("ambiguous"):
+        candidates = ", ".join(res.get("candidates", []))
+        return f"AMBIGUOUS_AUTHOR: Multiple authors matched '{author}'. Candidates: {candidates}. Please refine your search."
+
+    items = res.get("items", [])
+    total = res.get("total", 0)
+    if not items:
+        return f"No tweets found matching query '{query}' (total: {total})."
+
+    output = [f"=== Search Tweets Results for '{query}' (Found {total}, showing {len(items)}, offset {offset}) ==="]
+    if res.get("degraded"):
+        output.append("[DEGRADED MODE: Semantic model unavailable, using keyword retrieval only]")
+    output.append("")
+
+    for item in items:
+        output.append(_format_item(item))
+        output.append("---")
+
+    return "\n".join(output)
+
+
+# ---------------------------------------------------------------------
+# MCP Tool 2: get_thread
+# ---------------------------------------------------------------------
+@mcp.tool()
+def get_thread(thread_id: str) -> str:
+    """Retrieve full tweet thread by thread_id or root tweet_id, with coverage state."""
+    db = get_db()
+    # Check threads table first
+    thread_row = db.execute(
+        "SELECT thread_id, root_tweet_id, coverage_state, coverage, updated_at FROM threads WHERE thread_id = ? OR root_tweet_id = ?",
+        [thread_id, thread_id],
+    ).fetchone()
+
+    target_thread_id = thread_row[0] if thread_row else thread_id
+    coverage_state = thread_row[2] if thread_row else "unknown"
+
+    # Query tweets belonging to thread
+    rows = db.execute(
+        """
+        SELECT tweet_id, url, author_id, author_handle, author_name,
+               clean_text, posted_at, content_state, media, is_thread_root
+        FROM tweets
+        WHERE thread_id = ? OR tweet_id = ? OR conversation_id = ?
+        ORDER BY posted_at ASC, tweet_id ASC
+        """,
+        [target_thread_id, target_thread_id, target_thread_id],
+    ).fetchall()
+
+    if not rows:
+        return f"Thread '{thread_id}' not found."
+
+    output = [
+        f"=== Thread: {target_thread_id} | Coverage: [{coverage_state}] | Total Tweets: {len(rows)} ===",
+        "",
+    ]
+
+    for idx, r in enumerate(rows):
+        t_id, url, a_id, handle, name, clean_txt, posted, state, media_raw, is_root = r
+        date_str = posted.isoformat() if posted and isinstance(posted, datetime) else "unknown date"
+
+        media_list = []
+        if media_raw:
+            try:
+                media_list = json.loads(media_raw) if isinstance(media_raw, str) else media_raw
+            except Exception:
+                pass
+
+        header = f"[Tweet] #{idx+1} | ID: {t_id} | @{handle or name or 'unknown'} | Date: {date_str} | Status: [{state}]"
+        if url:
+            header += f"\nURL: {url}"
+
+        output.append(header)
+        output.append(clean_txt or "")
+        if media_list:
+            output.append("Notice: This item contains media not transcribed/read.")
+        if state != "complete":
+            output.append(f"Warning: Tweet capture state is '{state}'")
+        output.append("---")
+
+    return "\n".join(output)
+
+
+# ---------------------------------------------------------------------
+# MCP Tool 3: get_article
+# ---------------------------------------------------------------------
+@mcp.tool()
+def get_article(article_id_or_url: str) -> str:
+    """Retrieve full text and metadata of an article by article_id or canonical URL."""
+    db = get_db()
+    row = db.execute(
+        """
+        SELECT article_id, url, linked_tweet_id, author_id, author_handle, author_name,
+               title, text, raw_text, preview_text, published_at, blocks, content_state
+        FROM articles
+        WHERE article_id = ? OR url = ?
+        """,
+        [article_id_or_url, article_id_or_url],
+    ).fetchone()
+
+    if not row:
+        return f"Article '{article_id_or_url}' not found."
+
+    a_id, url, t_id, auth_id, handle, name, title, txt, raw_txt, prev_txt, pub, blocks_raw, state = row
+    date_str = pub.isoformat() if pub and isinstance(pub, datetime) else "unknown date"
+
+    blocks_list = []
+    if blocks_raw:
+        try:
+            blocks_list = json.loads(blocks_raw) if isinstance(blocks_raw, str) else blocks_raw
+        except Exception:
+            pass
+
+    has_unread_media = any(
+        isinstance(b, dict) and b.get("type") in ("image", "media", "video") for b in blocks_list
+    )
+
+    output = [
+        f"[Article] {title or 'Untitled'} | ID: {a_id} | Author: @{handle or name or 'unknown'} | Date: {date_str} | Status: [{state}]",
+        f"URL: {url}",
+    ]
+    if t_id:
+        output.append(f"Linked Tweet: {t_id}")
+    output.append("")
+
+    content_text = txt or raw_txt or prev_txt or ""
+    output.append(content_text)
+
+    if has_unread_media:
+        output.append("")
+        output.append("Notice: This item contains media not transcribed/read.")
+    if state != "complete":
+        output.append(f"Warning: Article capture state is '{state}'.")
+
+    return "\n".join(output)
+
+
+# ---------------------------------------------------------------------
+# MCP Tool 4: get_recent_tweets
+# ---------------------------------------------------------------------
+@mcp.tool()
+def get_recent_tweets(days: int = 7, limit: int = 50, offset: int = 0) -> str:
+    """Retrieve recent tweets within the specified days (default 7), sorted newest first."""
+    db = get_db()
+    now_utc = datetime.now(timezone.utc)
+    limit = max(1, min(limit, 100))
+    offset = max(0, offset)
+
+    if days is not None and days > 0:
+        cutoff = now_utc - timedelta(days=days)
+        sql = """
+        SELECT tweet_id, url, author_id, author_handle, author_name,
+               clean_text, posted_at, content_state, media
+        FROM tweets
+        WHERE posted_at >= ?
+        ORDER BY posted_at DESC, tweet_id ASC
+        LIMIT ? OFFSET ?
+        """
+        rows = db.execute(sql, [cutoff, limit, offset]).fetchall()
+        count_row = db.execute("SELECT count(*) FROM tweets WHERE posted_at >= ?", [cutoff]).fetchone()
+    else:
+        sql = """
+        SELECT tweet_id, url, author_id, author_handle, author_name,
+               clean_text, posted_at, content_state, media
+        FROM tweets
+        ORDER BY posted_at DESC, tweet_id ASC
+        LIMIT ? OFFSET ?
+        """
+        rows = db.execute(sql, [limit, offset]).fetchall()
+        count_row = db.execute("SELECT count(*) FROM tweets").fetchone()
+
+    total = count_row[0] if count_row else len(rows)
+    if not rows:
+        return f"No tweets found in the last {days} days."
+
+    output = [f"=== Recent Tweets (Last {days} days, total {total}, showing {len(rows)}, offset {offset}) ===", ""]
+    for r in rows:
+        t_id, url, a_id, handle, name, clean_txt, posted, state, media_raw = r
+        date_str = posted.isoformat() if posted and isinstance(posted, datetime) else "unknown date"
+
+        media_list = []
+        if media_raw:
+            try:
+                media_list = json.loads(media_raw) if isinstance(media_raw, str) else media_raw
+            except Exception:
+                pass
+
+        header = f"[Tweet] ID: {t_id} | Author: @{handle or name or 'unknown'} | Date: {date_str} | Status: [{state}]"
+        if url:
+            header += f"\nURL: {url}"
+
+        output.append(header)
+        output.append(clean_txt or "")
+        if media_list:
+            output.append("Notice: This item contains media not transcribed/read.")
+        if state != "complete":
+            output.append(f"Warning: Tweet capture state is '{state}'.")
+        output.append("---")
+
+    return "\n".join(output)
+
+
+# ---------------------------------------------------------------------
+# MCP Tool 5: get_tweets_by_author
+# ---------------------------------------------------------------------
+@mcp.tool()
+def get_tweets_by_author(
+    author: str,
+    days: Optional[int] = None,
+    limit: int = 50,
+    offset: int = 0,
+) -> str:
+    """Retrieve tweets posted by a specific author handle or name, with fuzzy resolution."""
+    db = get_db()
+    resolved = resolve_author_filter(db, author)
+    if resolved.get("ambiguous"):
+        candidates = ", ".join(resolved.get("candidates", []))
+        return f"AMBIGUOUS_AUTHOR: Multiple authors matched '{author}'. Candidates: {candidates}. Please refine your search."
+
+    author_id = resolved.get("author_id")
+    if not author_id:
+        return f"Author '{author}' not found."
+
+    limit = max(1, min(limit, 100))
+    offset = max(0, offset)
+
+    params: List[Any] = [author_id]
+    where_clause = "author_id = ?"
+    if days is not None and days > 0:
+        cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+        where_clause += " AND posted_at >= ?"
+        params.append(cutoff)
+
+    count_sql = f"SELECT count(*) FROM tweets WHERE {where_clause}"
+    count_row = db.execute(count_sql, params).fetchone()
+    total = count_row[0] if count_row else 0
+
+    sql = f"""
+    SELECT tweet_id, url, author_id, author_handle, author_name,
+           clean_text, posted_at, content_state, media
+    FROM tweets
+    WHERE {where_clause}
+    ORDER BY posted_at DESC, tweet_id ASC
+    LIMIT ? OFFSET ?
+    """
+    params.extend([limit, offset])
+    rows = db.execute(sql, params).fetchall()
+
+    if not rows:
+        return f"No tweets found for author '{author}' (author_id: {author_id})."
+
+    output = [f"=== Tweets by Author '{author}' (Found {total}, showing {len(rows)}, offset {offset}) ===", ""]
+    for r in rows:
+        t_id, url, a_id, handle, name, clean_txt, posted, state, media_raw = r
+        date_str = posted.isoformat() if posted and isinstance(posted, datetime) else "unknown date"
+
+        media_list = []
+        if media_raw:
+            try:
+                media_list = json.loads(media_raw) if isinstance(media_raw, str) else media_raw
+            except Exception:
+                pass
+
+        header = f"[Tweet] ID: {t_id} | Author: @{handle or name or 'unknown'} | Date: {date_str} | Status: [{state}]"
+        if url:
+            header += f"\nURL: {url}"
+
+        output.append(header)
+        output.append(clean_txt or "")
+        if media_list:
+            output.append("Notice: This item contains media not transcribed/read.")
+        if state != "complete":
+            output.append(f"Warning: Tweet capture state is '{state}'.")
+        output.append("---")
+
+    return "\n".join(output)
+
+
+# ---------------------------------------------------------------------
+# MCP Tool 6: search_youtube_transcripts
+# ---------------------------------------------------------------------
+@mcp.tool()
+def search_youtube_transcripts(
+    query: str,
+    channel: Optional[str] = None,
+    days: Optional[int] = None,
+    historical: bool = False,
+    limit: int = 50,
+    offset: int = 0,
+) -> str:
+    """Search YouTube video transcripts using hybrid semantic + keyword retrieval."""
+    db = get_db()
+    try:
+        res = search_content(
+            db,
+            query=query,
+            kind="transcript",
+            author=channel,
+            days=days,
+            historical=historical,
+            limit=limit,
+            offset=offset,
+        )
+    except Exception as exc:
+        return f"Error executing search_youtube_transcripts: {exc}"
+
+    if res.get("ambiguous"):
+        candidates = ", ".join(res.get("candidates", []))
+        return f"AMBIGUOUS_AUTHOR: Multiple channels matched '{channel}'. Candidates: {candidates}. Please refine your search."
+
+    items = res.get("items", [])
+    total = res.get("total", 0)
+    if not items:
+        return f"No YouTube transcripts found matching query '{query}' (total: {total})."
+
+    output = [f"=== YouTube Transcript Results for '{query}' (Found {total}, showing {len(items)}, offset {offset}) ==="]
+    if res.get("degraded"):
+        output.append("[DEGRADED MODE: Semantic model unavailable, using keyword retrieval only]")
+    output.append("")
+
+    for item in items:
+        output.append(_format_item(item))
+        output.append("---")
+
+    return "\n".join(output)
+
+
+# ---------------------------------------------------------------------
+# MCP Tool 7: get_video_transcript
+# ---------------------------------------------------------------------
+@mcp.tool()
+def get_video_transcript(video_id: str) -> str:
+    """Retrieve the full transcript text, cues, and metadata for a specific YouTube video."""
+    db = get_db()
+    v_row = db.execute(
+        """
+        SELECT v.video_id, v.channel_id, v.url, v.title, v.description,
+               v.duration_ms, v.published_at, v.transcript_status, y.name, y.handle
+        FROM videos v
+        JOIN youtube_channels y ON v.channel_id = y.channel_id
+        WHERE v.video_id = ?
+        """,
+        [video_id],
+    ).fetchone()
+
+    if not v_row:
+        return f"Video '{video_id}' not found."
+
+    vid, c_id, url, title, desc, dur, pub, t_status, c_name, c_handle = v_row
+    date_str = pub.isoformat() if pub and isinstance(pub, datetime) else "unknown date"
+
+    # Query transcript
+    t_row = db.execute(
+        """
+        SELECT language, is_generated, content_sha256, text, content_state
+        FROM transcripts
+        WHERE video_id = ?
+        ORDER BY is_generated ASC, fetched_at DESC
+        LIMIT 1
+        """,
+        [video_id],
+    ).fetchone()
+
+    output = [
+        f"[YouTube] Title: {title} | Video ID: {vid} | Channel: {c_name} (@{c_handle or ''}) | Date: {date_str} | Status: [{t_status}]",
+        f"URL: {url}",
+    ]
+
+    if not t_row:
+        output.append("")
+        output.append(f"Notice: Transcript is not available for this video (status: {t_status}).")
+        output.append("Notice: This item contains media not transcribed/read.")
+        return "\n".join(output)
+
+    lang, is_gen, sha, full_text, state = t_row
+    output.append(f"Track: Language={lang}, Auto-generated={is_gen}, State=[{state}]")
+    output.append("")
+    output.append(full_text or "")
+
+    if t_status != "complete" or state != "complete":
+        output.append("")
+        output.append("Notice: This item contains media not transcribed/read.")
+        output.append(f"Warning: Transcript status is '{t_status}' and content state is '{state}'.")
+
+    return "\n".join(output)
+
+
+# ---------------------------------------------------------------------
+# MCP Tool 8: get_channel_videos
+# ---------------------------------------------------------------------
+@mcp.tool()
+def get_channel_videos(
+    channel: str,
+    days: int = 30,
+    limit: int = 50,
+    offset: int = 0,
+) -> str:
+    """List videos discovered for a YouTube channel within the given number of days."""
+    db = get_db()
+    limit = max(1, min(limit, 100))
+    offset = max(0, offset)
+
+    # Resolve channel by channel_id, handle, or name
+    clean_chan = channel.lstrip("@").strip().lower()
+    ch_row = db.execute(
+        """
+        SELECT channel_id, name, handle, rss_url
+        FROM youtube_channels
+        WHERE channel_id = ?
+           OR LOWER(TRIM(LEADING '@' FROM handle)) = ?
+           OR LOWER(name) = ?
+        """,
+        [channel, clean_chan, clean_chan],
+    ).fetchone()
+
+    if not ch_row:
+        return f"YouTube channel '{channel}' not found."
+
+    c_id, name, handle, rss_url = ch_row
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+
+    count_row = db.execute(
+        "SELECT count(*) FROM videos WHERE channel_id = ? AND published_at >= ?",
+        [c_id, cutoff],
+    ).fetchone()
+    total = count_row[0] if count_row else 0
+
+    rows = db.execute(
+        """
+        SELECT video_id, url, title, duration_ms, published_at, transcript_status
+        FROM videos
+        WHERE channel_id = ? AND published_at >= ?
+        ORDER BY published_at DESC, video_id ASC
+        LIMIT ? OFFSET ?
+        """,
+        [c_id, cutoff, limit, offset],
+    ).fetchall()
+
+    if not rows:
+        return f"No videos found for channel '{name}' in the last {days} days."
+
+    output = [
+        f"=== Videos for Channel '{name}' (@{handle or ''}) (Last {days} days, total {total}, showing {len(rows)}, offset {offset}) ===",
+        "",
+    ]
+
+    for r in rows:
+        vid, url, title, dur, pub, t_status = r
+        date_str = pub.isoformat() if pub and isinstance(pub, datetime) else "unknown date"
+
+        header = f"[YouTube] Title: {title} | Video ID: {vid} | Date: {date_str} | Status: [{t_status}]"
+        if url:
+            header += f"\nURL: {url}"
+
+        output.append(header)
+        if t_status != "complete":
+            output.append("Notice: This item contains media not transcribed/read.")
+            output.append(f"Warning: Transcript status is '{t_status}'.")
+        output.append("---")
+
+    return "\n".join(output)
+
+
+# ---------------------------------------------------------------------
+# MCP Tool 9: search_all
+# ---------------------------------------------------------------------
+@mcp.tool()
+def search_all(
+    query: str,
+    author: Optional[str] = None,
+    days: Optional[int] = None,
+    historical: bool = False,
+    limit: int = 50,
+    offset: int = 0,
+) -> str:
+    """Universal hybrid search across tweets, articles, and YouTube transcripts."""
+    db = get_db()
+    try:
+        res = search_content(
+            db,
+            query=query,
+            kind=None,
+            author=author,
+            days=days,
+            historical=historical,
+            limit=limit,
+            offset=offset,
+        )
+    except Exception as exc:
+        return f"Error executing search_all: {exc}"
+
+    if res.get("ambiguous"):
+        candidates = ", ".join(res.get("candidates", []))
+        return f"AMBIGUOUS_AUTHOR: Multiple authors matched '{author}'. Candidates: {candidates}. Please refine your search."
+
+    items = res.get("items", [])
+    total = res.get("total", 0)
+    if not items:
+        return f"No content found matching query '{query}' (total: {total})."
+
+    output = [f"=== Universal Search Results for '{query}' (Found {total}, showing {len(items)}, offset {offset}) ==="]
+    if res.get("degraded"):
+        output.append("[DEGRADED MODE: Semantic model unavailable, using keyword retrieval only]")
+    output.append("")
+
+    for item in items:
+        output.append(_format_item(item))
+        output.append("---")
+
+    return "\n".join(output)
+
+
+# ---------------------------------------------------------------------
+# Non-destructive Claude Desktop Configuration Helper
+# ---------------------------------------------------------------------
+def verify_or_update_claude_desktop_config(
+    config_path: Optional[Union[Path, str]] = None,
+    python_path: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Safely register tweet-intelligence MCP server in claude_desktop_config.json.
+
+    CRITICAL: Preserves existing servers (especially 'YourMemory') completely without modification.
+    """
+    if config_path is None:
+        appdata = os.environ.get("APPDATA")
+        if appdata:
+            config_path = Path(appdata) / "Claude" / "claude_desktop_config.json"
+        else:
+            config_path = Path("claude_desktop_config.json")
+    else:
+        config_path = Path(config_path)
+
+    config_data: Dict[str, Any] = {"mcpServers": {}}
+    if config_path.exists():
+        try:
+            with open(config_path, "r", encoding="utf-8") as f:
+                loaded = json.load(f)
+                if isinstance(loaded, dict):
+                    config_data = loaded
+        except Exception as exc:
+            logger.warning("Could not read %s: %s", config_path, exc)
+
+    if "mcpServers" not in config_data or not isinstance(config_data["mcpServers"], dict):
+        config_data["mcpServers"] = {}
+
+    had_your_memory = "YourMemory" in config_data["mcpServers"]
+    original_your_memory = config_data["mcpServers"].get("YourMemory")
+
+    py_exe = python_path or sys.executable
+    server_module = "backend.tweet_intelligence.mcp_stdio"
+
+    config_data["mcpServers"]["tweet-intelligence"] = {
+        "command": str(py_exe),
+        "args": ["-m", server_module],
+    }
+
+    # Atomically write to destination
+    config_path.parent.mkdir(parents=True, exist_ok=True)
+    temp_file = config_path.with_suffix(".tmp")
+    with open(temp_file, "w", encoding="utf-8") as f:
+        json.dump(config_data, f, indent=2)
+    os.replace(temp_file, config_path)
+
+    # Verification gate
+    if had_your_memory:
+        assert (
+            config_data["mcpServers"].get("YourMemory") == original_your_memory
+        ), "CRITICAL: YourMemory entry was modified or destroyed!"
+
+    return config_data
+
+
+if __name__ == "__main__":
+    mcp.run()

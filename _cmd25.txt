@@ -1,0 +1,69 @@
+$scratchpad_entry = @'
+
+## Milestone: Recursive Stress Test & Bug Hunting across 6 Vectors
+
+### Phase 1: Intent Decomposition
+
+#### Binding Entries (from project_intent.md, read from disk this session)
+ACTIVE IDs applying to this work: [G-014, D-090, D-091, D-092, D-093, D-094, D-095, D-096, D-097, Q-001, Q-002, X-015, D-018]
+Read at: 2026-09-18T08:48:00+05:30
+
+#### Explicit Requirements
+1. Vector 1: Core Daemon & Concurrency Stress Test (`tests/stress/test_stress_concurrency.py`) → Done when: 50+ concurrent requests executed against FastAPI app mixing batch ingest, content-chunks, search, status/diagnostics, channel mutations; simulated DB lock contention verified with 0 unhandled 500 crashes, 0 DB corruptions, and immediate fallback to errors.log | Scope: ALL [concurrency test scenarios] | Source: "Simulate 50+ concurrent HTTP requests... Inject simulated database checkpoint locks... 0 unhandled 500 crashes" | Governed by: D-091, Q-001
+2. Vector 2: YouTube Pipeline Stress & Edge Case Retesting (`tests/stress/test_stress_youtube.py`) → Done when: Diverse handle resolutions & video URL rejections tested; Atom XML parser stress tested with malformed XML, missing entry tags, 15-video gap, 7-day boundary; Subprocess transcript worker isolation tested across 10 video IDs for valid cues/SHA-256, no_captions, captions_disabled, blocked, 120s timeout; AST check confirms 0 DuckDB imports in youtube_worker.py and 0 zombie processes | Scope: ALL [10 transcript edge cases + XML tests] | Source: "Vector 2: YouTube Pipeline Stress & Edge Case Retesting" | Governed by: D-092, Q-001
+3. Vector 3: X/Twitter Ingestion Engine Stress & Edge Cases (`tests/stress/test_x_stress.test.ts`) → Done when: Inline "Show more" expansion (success growth, vanished without growth -> partial, timeout -> partial, large tweet without button -> partial); Deep thread trees (15+ tweets, monotonic ordinals 0..N, parent/child traversal, context_replies separation); Long-form articles (10,000+ words, p/h1/h2/blockquote blocks, chunk staging <=128 KiB, SHA-256 validation); Prohibited actions (assertSafeTarget strictly halts on like, retweet, reply, bookmark, follow, unfollow, send) | Scope: ALL [X content test cases] | Source: "Vector 3: X/Twitter Ingestion Engine Stress & Edge Cases" | Governed by: D-093, Q-001
+4. Vector 4: Extension UI & Error Handling Stress (`src/ui_stress.test.tsx`) → Done when: Popup & Full App tested across all 10 states (loading, empty, ready, running, paused, offline, stale >15s, partial, error, needs_user); Rapid monkey-testing in Vitest (rapid route switching, rapid button clicks, channel input validation); ErrorBoundary crash fallback simulates React throw and verifies "Interface error. Open diagnostics" and crash report export | Scope: ALL [10 UI states + monkey actions] | Source: "Vector 4: Extension UI & Error Handling Stress" | Governed by: D-094, Q-001
+5. Vector 5: FastMCP SSE & Search Retrieval Stress (`tests/stress/test_stress_mcp_sse.py`) → Done when: Rapid intent-cone queries across all 9 tools; Author fuzzy matching with ambiguous candidates (@Bharat vs @OverTimeBharat vs @BharatX) resolves cleanly; Recency scoring boost (90-day decay) and 0.7 semantic / 0.3 keyword fusion validated; Claude Desktop config merge preserving YourMemory on port 3000 verified | Scope: ALL [MCP stress scenarios] | Source: "Vector 5: FastMCP SSE & Search Retrieval Stress" | Governed by: D-095, Q-001
+6. Vector 6: Crash Recovery & Durability Soak (`tests/stress/test_stress_durability.py`) → Done when: Daemon mid-flight kill & startup recovery (running -> interrupted with system_restart); Replay IndexedDB outbox queue with duplicate batches yields 0 duplicate rows in DuckDB; Safe daily backup integrity check and sole backup retention verified | Scope: ALL [durability soak scenarios] | Source: "Vector 6: Crash Recovery & Durability Soak" | Governed by: D-096, Q-001
+7. Full Verification & Release Artifacts → Done when: All tests pass cleanly in `.venv\Scripts\python.exe -m unittest discover -s tests`, `npm test`, `npm run build`, and `.venv\Scripts\python.exe scripts/run_acceptance_gates.py` (with Gates 8 and 10 preserved as PASSED [FIXTURE] / NOTRUN [LIVE BRAVE PROFILE 5]); `RECURSIVE_TEST_REPORT.md` generated at repo root | Scope: single | Source: "Run: .venv\Scripts\python.exe scripts/run_acceptance_gates.py... Generate RECURSIVE_TEST_REPORT.md" | Governed by: D-090, D-097, X-015
+
+#### Implicit Requirements
+1. Isolated temporary test fixtures and databases must be cleaned up cleanly, with zero residual test files left in data/ or repo directories.
+2. Fast execution: concurrency tests should use ThreadPoolExecutor / AsyncClient with bounded wait times so test suite completes within reasonable duration.
+3. Ast and subprocess mocks in YouTube worker tests must strictly adhere to python 3.14 standards.
+4. Any discovered bug must be fixed surgically without breaking contracts or existing 139 Python tests / 70 Vitest tests.
+
+#### User's Actual Goal (the WHY, not the WHAT)
+Bharat needs ironclad assurance that the Tweet Intelligence system will not corrupt databases, leak zombie processes, deadlock under high concurrency, crash the browser extension UI, lose outbox records on retry, or violate X safety prohibitions under real-world pressure. Generating a rigorous RECURSIVE_TEST_REPORT.md proves this stability with concrete evidence.
+
+#### Pitfalls to Avoid
+1. Flaky concurrency tests due to race conditions in test fixtures → Prevention: Use thread synchronization barriers, isolated temp databases, and proper FastAPI TestClient / httpx AsyncClient pooling.
+2. Lingering subprocesses in worker tests → Prevention: Always use `try...finally` with `proc.kill()` and `proc.wait()`.
+3. Overwriting or breaking existing tests → Prevention: Implement stress tests in dedicated files `tests/stress/` and `src/ui_stress.test.tsx` / `tests/stress/test_x_stress.test.ts`.
+
+#### Completeness Self-Check
+1. From the project_intent.md loaded: All ACTIVE entries mapped (G-014, D-090 through D-097, Q-001, Q-002, X-015).
+2. Prompt re-read: no uncaptured requirements.
+3. Implicit requirements mapped.
+4. Outcome sentence: Bharat gains battle-hardened resilience and proof of zero unhandled crashes, zero DB corruptions, and 100% contract compliance across all 6 stress vectors.
+
+### Phase 2: Action Plan
+
+#### Simplest Viable Approach Gate
+Simplest approach that fully meets requirements:
+1. Create `tests/stress/__init__.py` and dedicated stress test files for Vectors 1, 2, 5, 6.
+2. Create Vitest stress test files for Vector 3 (`tests/stress/test_x_stress.test.ts`) and Vector 4 (`src/ui_stress.test.tsx`).
+3. Execute tests iteratively, hunting down edge cases, fixing bugs surgically.
+4. Run full test matrix: gates, unittests, npm test, npm build.
+5. Generate `RECURSIVE_TEST_REPORT.md`.
+Proposing anything beyond? No.
+
+#### Steps:
+- Step 1: Vector 1 Concurrency & Daemon Stress Test (`tests/stress/test_stress_concurrency.py`)
+- Step 2: Vector 2 YouTube Pipeline Stress Test (`tests/stress/test_stress_youtube.py`)
+- Step 3: Vector 3 X Ingestion Stress Test (`tests/stress/test_x_stress.test.ts`)
+- Step 4: Vector 4 Extension UI Stress Test (`src/ui_stress.test.tsx`)
+- Step 5: Vector 5 FastMCP SSE & Search Retrieval Stress Test (`tests/stress/test_stress_mcp_sse.py`)
+- Step 6: Vector 6 Crash Recovery & Durability Soak (`tests/stress/test_stress_durability.py`)
+- Step 7: Bug Hunting & Surgical Fixes (if any bugs discovered)
+- Step 8: Comprehensive Verification Run (run_acceptance_gates.py, unittest discover, npm test, npm run build)
+- Step 9: Author `RECURSIVE_TEST_REPORT.md` with complete evidence matrix.
+
+### Phase 3: Execution State
+Completed: [Packet 10 Release Audit ✅]
+Requirements remaining: [Explicit Requirements 1-7]
+Active: Step 1 - Authoring Vector 1 (`tests/stress/test_stress_concurrency.py`)
+Next: Run Vector 1 stress test
+Triggers: clear
+'@
+Add-Content -LiteralPath "cognitive_scratchpad.md" -Value $scratchpad_entry

@@ -1,0 +1,189 @@
+/**
+ * LibraryView component for browsing and searching captured content.
+ * Supports filters (all, tweet, thread, article, video), 150-char snippets,
+ * and opens DocumentDetailModal.
+ */
+
+import React, { useState, useEffect } from 'react';
+import { Search, Filter, MessageSquare, FileText, Video } from 'lucide-react';
+import { StoredItem, ApiClient } from '../../api';
+import { truncateSnippet, formatFriendlyDate } from '../state';
+import { DocumentDetailModal } from './DocumentDetailModal';
+
+interface LibraryViewProps {
+  api: ApiClient;
+}
+
+export const LibraryView: React.FC<LibraryViewProps> = ({ api }) => {
+  const [query, setQuery] = useState('');
+  const [selectedKind, setSelectedKind] = useState<'all' | 'tweet' | 'thread' | 'article' | 'video'>('all');
+  const [results, setResults] = useState<StoredItem[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
+  const [selectedItem, setSelectedItem] = useState<StoredItem | null>(null);
+
+  const fetchResults = async () => {
+    setIsLoading(true);
+    try {
+      const res = await api.search({
+        query: query.trim(),
+        kind: selectedKind,
+        limit: 50,
+      });
+
+      if (res.ok && res.data) {
+        setResults(res.data.results || []);
+        setTotalCount(res.data.total || 0);
+      } else {
+        setResults([]);
+        setTotalCount(0);
+      }
+    } catch {
+      setResults([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchResults();
+  }, [selectedKind]);
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    fetchResults();
+  };
+
+  const getKindIcon = (kind: string) => {
+    switch (kind) {
+      case 'video':
+        return <Video size={14} />;
+      case 'article':
+        return <FileText size={14} />;
+      case 'thread':
+      case 'tweet':
+      default:
+        return <MessageSquare size={14} />;
+    }
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      {/* Top Search & Filter Bar */}
+      <form onSubmit={handleSearchSubmit} style={{ display: 'flex', gap: '8px' }}>
+        <div style={{ position: 'relative', flex: 1 }}>
+          <input
+            type="text"
+            className="form-input"
+            placeholder="Search saved tweets, threads, articles, and transcripts..."
+            value={query}
+            maxLength={1000}
+            onChange={(e) => setQuery(e.target.value)}
+            style={{ paddingLeft: '34px' }}
+          />
+          <Search
+            size={16}
+            style={{
+              position: 'absolute',
+              left: '10px',
+              top: '50%',
+              transform: 'translateY(-50%)',
+              color: 'var(--text-muted)',
+            }}
+          />
+        </div>
+
+        <button type="submit" className="btn btn-primary">
+          Search
+        </button>
+      </form>
+
+      {/* Filter Chips */}
+      <div style={{ display: 'flex', gap: '8px', alignItems: 'center', overflowX: 'auto', paddingBottom: '4px' }}>
+        <Filter size={14} style={{ color: 'var(--text-muted)' }} />
+        {(['all', 'tweet', 'thread', 'article', 'video'] as const).map((kind) => (
+          <button
+            key={kind}
+            type="button"
+            className={`btn ${selectedKind === kind ? 'btn-primary' : 'btn-secondary'}`}
+            style={{ minHeight: '30px', padding: '4px 12px', fontSize: '12px', textTransform: 'capitalize' }}
+            onClick={() => setSelectedKind(kind)}
+          >
+            {kind}
+          </button>
+        ))}
+
+        <span style={{ marginLeft: 'auto', fontSize: '12px', color: 'var(--text-muted)' }}>
+          {totalCount} items
+        </span>
+      </div>
+
+      {/* Cards List */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        {isLoading ? (
+          <div className="ti-card" style={{ textAlign: 'center', padding: '32px 16px', color: 'var(--text-muted)' }}>
+            Loading library items...
+          </div>
+        ) : results.length === 0 ? (
+          <div className="ti-card" style={{ textAlign: 'center', padding: '32px 16px', color: 'var(--text-muted)' }}>
+            No matching documents found.
+          </div>
+        ) : (
+          results.map((item) => (
+            <div
+              key={item.id}
+              className="ti-card"
+              style={{ cursor: 'pointer', transition: 'background 120ms ease' }}
+              onClick={() => setSelectedItem(item)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  setSelectedItem(item);
+                }
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <span style={{ color: 'var(--accent-light)' }}>{getKindIcon(item.kind)}</span>
+                  <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                    {item.title || item.author_name || item.author_handle || item.id}
+                  </span>
+                </div>
+
+                <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                  {formatFriendlyDate(item.published_at || item.collected_at)}
+                </span>
+              </div>
+
+              {/* 150-char Snippet */}
+              <p style={{ fontSize: '13px', color: '#D1D5DB', lineHeight: '1.5' }}>
+                {truncateSnippet(item.content_text, 150)}
+              </p>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', color: 'var(--text-muted)' }}>
+                <span className={`status-badge ${item.content_state === 'complete' ? 'idle' : 'partial'}`}>
+                  {item.content_state}
+                </span>
+
+                {item.has_unread_media && (
+                  <span style={{ color: '#FCD34D' }}>Unread media</span>
+                )}
+
+                <span style={{ color: 'var(--accent-light)', fontWeight: 500 }}>View full →</span>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Detail Modal */}
+      {selectedItem && (
+        <DocumentDetailModal
+          item={selectedItem}
+          onClose={() => setSelectedItem(null)}
+        />
+      )}
+    </div>
+  );
+};
