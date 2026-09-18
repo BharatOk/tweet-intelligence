@@ -18,6 +18,7 @@ import { SourceCard } from './SourceCard';
 interface OverviewTabProps {
   status: SystemStatusData | null;
   isOffline: boolean;
+  isStartingRun?: boolean;
   onRunNow: () => void;
   onPauseRun: () => void;
   onResumeRun: () => void;
@@ -30,6 +31,7 @@ interface OverviewTabProps {
 export const OverviewTab: React.FC<OverviewTabProps> = ({
   status,
   isOffline,
+  isStartingRun = false,
   onRunNow,
   onPauseRun,
   onResumeRun,
@@ -224,11 +226,20 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
               type="button"
               className="btn btn-primary"
               style={{ width: '100%' }}
-              disabled={isAccountMismatch}
+              disabled={isAccountMismatch || isStartingRun}
               onClick={onRunNow}
             >
-              <Play size={14} />
-              <span>Run now</span>
+              {isStartingRun ? (
+                <>
+                  <RefreshCw size={14} className="spin" />
+                  <span>Starting run...</span>
+                </>
+              ) : (
+                <>
+                  <Play size={14} />
+                  <span>Run now</span>
+                </>
+              )}
             </button>
           )}
         </div>

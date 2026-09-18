@@ -82,11 +82,23 @@ export const PopupApp: React.FC = () => {
   );
 
   const lastSnapshotAgeMs = lastSnapshotTime ? now - lastSnapshotTime : undefined;
+  const [isStartingRun, setIsStartingRun] = useState(false);
 
   // Actions
   const handleRunNow = async () => {
-    await defaultApiClient.startRun('all');
-    await fetchStatus();
+    setIsStartingRun(true);
+    try {
+      if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+        await new Promise((resolve) => {
+          chrome.runtime.sendMessage({ type: 'RUN_NOW', payload: { source: 'all' } }, resolve);
+        });
+      } else {
+        await defaultApiClient.startRun('all');
+      }
+      await fetchStatus();
+    } finally {
+      setIsStartingRun(false);
+    }
   };
 
   const handlePauseRun = async () => {
@@ -179,6 +191,7 @@ export const PopupApp: React.FC = () => {
           <OverviewTab
             status={status}
             isOffline={isOffline}
+            isStartingRun={isStartingRun}
             onRunNow={handleRunNow}
             onPauseRun={handlePauseRun}
             onResumeRun={handleResumeRun}

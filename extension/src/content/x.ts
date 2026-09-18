@@ -427,6 +427,27 @@ export function initializeContentScript(): XContentCoordinator {
   if (typeof window !== 'undefined') {
     (window as any).__tweetIntelligenceX = coordinator;
   }
+
+  if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
+    chrome.runtime.onMessage.addListener((message: any, _sender: any, sendResponse: (res: any) => void) => {
+      if (message && message.type === 'START_X_COLLECTION') {
+        const runId = message.payload?.run_id || `run_${Date.now()}`;
+        coordinator
+          .executeTimelineScrape(document, { runId })
+          .then((res) => sendResponse(res))
+          .catch((err) =>
+            sendResponse({
+              ok: false,
+              totalSaved: 0,
+              hitOverlap: false,
+              error: err?.message || 'Scrape execution failed',
+            })
+          );
+        return true; // Keep message channel open for async response
+      }
+    });
+  }
+
   return coordinator;
 }
 

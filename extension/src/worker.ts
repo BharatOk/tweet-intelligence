@@ -357,6 +357,33 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
     case 'RUN_NOW': {
       const source = message.payload?.source || 'all';
       const runRes = await defaultApiClient.startRun(source);
+      const runId = runRes.data?.run_id || `run_${Date.now()}`;
+
+      // Dispatch collection command to X content script in active x.com / twitter.com tabs
+      if (source === 'all' || source === 'x') {
+        if (typeof chrome !== 'undefined' && chrome.tabs) {
+          try {
+            const tabs = await chrome.tabs.query({
+              url: ['https://x.com/*', 'https://twitter.com/*'],
+            });
+            if (tabs && tabs.length > 0) {
+              for (const tab of tabs) {
+                if (tab.id) {
+                  chrome.tabs.sendMessage(tab.id, {
+                    type: 'START_X_COLLECTION',
+                    payload: { run_id: runId },
+                  }).catch(() => {});
+                }
+              }
+            } else {
+              chrome.tabs.create({ url: 'https://x.com/notifications' });
+            }
+          } catch {
+            // Ignore tab query failure in headless/test environments
+          }
+        }
+      }
+
       return runRes;
     }
 
