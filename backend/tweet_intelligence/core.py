@@ -695,6 +695,15 @@ def create_app(
                 status_code=status.HTTP_404_NOT_FOUND,
             )
 
+    @app.get("/v1/x/checkpoints")
+    async def get_x_checkpoints_endpoint(
+        limit: int = Query(100, ge=1, le=500),
+        db: Any = Depends(get_db),
+    ):
+        """Retrieve recent tweet IDs for overlap checkpointing."""
+        ids = repository.get_recent_tweet_ids(db, limit=limit)
+        return success_response({"checkpoints": ids, "total": len(ids)})
+
     # ------------------------------------------------------------------
     # Batch Ingestion
     # ------------------------------------------------------------------
