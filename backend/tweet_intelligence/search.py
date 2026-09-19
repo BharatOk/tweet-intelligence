@@ -334,6 +334,7 @@ def search_content(
     limit: int = 50,
     offset: int = 0,
     engine: Optional[EmbeddingEngine] = None,
+    allow_empty: bool = False,
 ) -> Dict[str, Any]:
     """Execute hybrid semantic + keyword retrieval across DuckDB tables.
 
@@ -346,9 +347,9 @@ def search_content(
     - Deduplicates, sorts ties by date desc then ID asc, applies LIMIT / OFFSET.
     - Returns items with matched spans, source URL, date, capture status, rank components, warnings.
     """
-    if query is None or not isinstance(query, str) or len(query.strip()) == 0:
+    if not allow_empty and (query is None or not isinstance(query, str) or len(query.strip()) == 0):
         raise ValueError("Query string cannot be empty.")
-    if len(query) > 1000:
+    if query and len(query) > 1000:
         raise ValueError("Query exceeds maximum length of 1000 characters.")
     if days is not None and not (1 <= days <= 36500):
         raise ValueError("Days must be between 1 and 36500.")
@@ -562,6 +563,63 @@ def search_content(
                 "unread_media": has_unread_media,
                 "warnings": [f"Transcript status: {t_status}"] if t_status != "complete" else [],
             }
+
+    # If query is empty and allow_empty is True, return all matching candidates sorted by date desc
+    if not query or len(query.strip()) == 0:
+        empty_results = []
+        for c_key, item in candidates.items():
+            source_date = item.get("date")
+            date_str = (
+                source_date.isoformat()
+                if source_date and isinstance(source_date, datetime)
+                else "unknown"
+            )
+            clean_txt = item.get("clean_text") or item.get("raw_text") or ""
+            snippet = clean_txt[:200] if clean_txt else ""
+            empty_results.append({
+                "id": item["id"],
+                "canonical_id": item["canonical_id"],
+                "kind": item["kind"],
+                "url": item["url"],
+                "date": date_str,
+                "raw_date": source_date,
+                "author": item["author"],
+                "capture_status": item["capture_status"],
+                "clean_text": item.get("clean_text", ""),
+                "title": item.get("title", ""),
+                "matched_spans": [snippet] if snippet else [],
+                "unread_media": item["unread_media"],
+                "coverage_warnings": item["warnings"],
+                "rank_components": {
+                    "semantic_rank": None,
+                    "keyword_rank": None,
+                    "fused_score": 1.0,
+                    "normalized_fusion": 1.0,
+                    "recency_decay": None,
+                    "final_score": 1.0,
+                },
+                "final_score": 1.0,
+            })
+
+        def _empty_q_sort(it):
+            dt = it.get("raw_date")
+            dt_ts = dt.timestamp() if dt and isinstance(dt, datetime) else -1e12
+            return (-dt_ts, str(it["canonical_id"]))
+
+        empty_results.sort(key=_empty_q_sort)
+        total_matches = len(empty_results)
+        paged_items = empty_results[offset : offset + limit]
+        for it in paged_items:
+            it.pop("raw_date", None)
+
+        return {
+            "items": paged_items,
+            "total": total_matches,
+            "limit": limit,
+            "offset": offset,
+            "degraded": engine.degraded if engine else False,
+            "query": "",
+        }
 
     # -----------------------------------------------------------------
     # 4. Semantic Retrieval Branch
