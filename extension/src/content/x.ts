@@ -473,36 +473,172 @@ export class XContentCoordinator {
       await new Promise((r) => setTimeout(r, 250));
     }
 
-    // 4. Extraction & Overlap Stop
-    const collection = await collectTimelineTweets(doc, options.knownCheckpointIds || []);
-
-    // 4. Progressive Batching (1-25 records)
-    const batches = createBatches(collection.records, 25);
+    // 4. Continuous Scrolling, Thread/Article Extraction & Overlap Checkpoint Loop
+    const knownCheckpointSet = new Set(options.knownCheckpointIds || []);
+    const seenTweetIds = new Set<string>();
     let totalSaved = 0;
+    let hitOverlap = false;
+    let overlapId: string | undefined;
+    let consecutiveEmptyScrolls = 0;
+    const maxScrolls = 60; // Allows deep scrolling until reaching last stored tweet
 
-    for (const batch of batches) {
-      const res = await sendBatchToWorker(options.runId, batch);
-      if (res.ok) {
-        totalSaved += batch.length;
-        if (options.onBatchSaved) {
-          options.onBatchSaved(batch);
+    for (let scrollIdx = 0; scrollIdx < maxScrolls; scrollIdx++) {
+      const tweetEls = Array.from(doc.querySelectorAll(SELECTORS.tweet));
+      const newTweetEls = tweetEls.filter((el) => {
+        const link = el.querySelector('a[href*="/status/"]');
+        const match = link?.getAttribute('href')?.match(/\/status\/(\d+)/);
+        return match && !seenTweetIds.has(match[1]);
+      });
+
+      if (newTweetEls.length > 0) {
+        consecutiveEmptyScrolls = 0;
+        const newRecords: Array<{ kind: 'tweet' | 'thread' | 'article'; [key: string]: any }> = [];
+
+        for (const tweetEl of newTweetEls) {
+          const extracted = extractTweet(tweetEl);
+          if (!extracted) continue;
+
+          if (seenTweetIds.has(extracted.tweet_id)) continue;
+          seenTweetIds.add(extracted.tweet_id);
+
+          // Overlap check: Stop when reaching the tweet that was last stored in the database!
+          if (knownCheckpointSet.has(extracted.tweet_id)) {
+            hitOverlap = true;
+            overlapId = extracted.tweet_id;
+            break;
+          }
+
+          // A. Expand truncated tweets without fail
+          const showMoreBtn = tweetEl.querySelector(SELECTORS.showMore) as HTMLElement | null;
+          if (showMoreBtn) {
+            try {
+              assertSafeTarget(showMoreBtn);
+              const beforeLen = tweetEl.querySelector(SELECTORS.tweetText)?.textContent?.length || 0;
+              showMoreBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+              await new Promise((r) => setTimeout(r, 200));
+              const reExtracted = extractTweet(tweetEl);
+              if (reExtracted && reExtracted.clean_text.length > beforeLen) {
+                extracted.raw_text = reExtracted.raw_text;
+                extracted.clean_text = reExtracted.clean_text;
+                extracted.content_state = 'complete';
+              }
+            } catch {
+              // Safety fallback
+            }
+          }
+
+          // B. Check for "Show this thread" button: store entire thread as one complete block of text
+          const threadButtons = Array.from(tweetEl.querySelectorAll('a, button, [role="button"], span'));
+          const showThreadBtn = threadButtons.find((el) => {
+            const t = (el.textContent || '').trim().toLowerCase();
+            return t === 'show this thread' || t === 'show thread' || t.includes('show this thread');
+          }) as HTMLElement | null;
+
+          if (showThreadBtn && !isProhibitedElement(showThreadBtn)) {
+            try {
+              assertSafeTarget(showThreadBtn);
+              showThreadBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+              await new Promise((r) => setTimeout(r, 600));
+
+              const threadData = extractThread(doc, { rootTweetId: extracted.tweet_id });
+              if (threadData && threadData.nodes.length > 1) {
+                threadData.nodes.forEach((n) => seenTweetIds.add(n.tweet_id));
+                const completeThreadText = threadData.nodes.map((n) => n.text).join('\n\n');
+                newRecords.push({
+                  kind: 'thread',
+                  thread_id: threadData.thread_id,
+                  author_handle: threadData.author_handle,
+                  author_name: threadData.author_name,
+                  nodes: threadData.nodes,
+                  context_replies: threadData.context_replies,
+                  coverage_state: threadData.coverage_state,
+                  content_text: completeThreadText,
+                  raw_text: completeThreadText,
+                  clean_text: completeThreadText,
+                  total_nodes: threadData.nodes.length,
+                  timestamp: extracted.timestamp,
+                });
+                continue;
+              }
+            } catch {
+              // Fall through to single tweet
+            }
+          }
+
+          // C. Check for Article: store in full
+          const hasArticle =
+            tweetEl.querySelector(SELECTORS.articleCard) ||
+            tweetEl.querySelector('a[href*="/article/"]') ||
+            tweetEl.querySelector('a[href*="/i/article/"]');
+
+          if (hasArticle) {
+            const article = extractArticle(tweetEl);
+            if (article) {
+              newRecords.push({
+                kind: 'article',
+                article_id: article.article_id,
+                title: article.title,
+                author_handle: article.author_handle,
+                author_name: article.author_name,
+                url: article.url,
+                published_at: article.published_at,
+                content_text: article.content_text,
+                article_blocks: article.article_blocks,
+                content_state: article.content_state,
+                total_characters: article.total_characters,
+                timestamp: extracted.timestamp,
+              });
+              continue;
+            }
+          }
+
+          // Normal tweet record
+          newRecords.push({
+            kind: 'tweet',
+            ...extracted,
+          });
+        }
+
+        // Flush batch progressively
+        if (newRecords.length > 0) {
+          const batches = createBatches(newRecords, 25);
+          for (const batch of batches) {
+            const res = await sendBatchToWorker(options.runId, batch);
+            if (res.ok) {
+              totalSaved += batch.length;
+              if (options.onBatchSaved) {
+                options.onBatchSaved(batch);
+              }
+            }
+          }
+        }
+
+        if (hitOverlap) {
+          break;
         }
       } else {
-        return {
-          ok: false,
-          totalSaved,
-          hitOverlap: collection.hitOverlap,
-          overlapId: collection.overlapId,
-          error: res.error?.message || 'Failed to persist batch',
-        };
+        consecutiveEmptyScrolls++;
+        if (consecutiveEmptyScrolls >= 4) {
+          break;
+        }
+      }
+
+      // Continuous viewport scroll
+      const win = doc.defaultView || (typeof window !== 'undefined' ? window : null);
+      if (win && typeof win.scrollBy === 'function') {
+        win.scrollBy({ top: 800, behavior: 'smooth' });
+        await new Promise((r) => setTimeout(r, 1200));
+      } else {
+        // Headless or test DOM without scroll support: exit after initial extraction
+        break;
       }
     }
 
     return {
       ok: true,
       totalSaved,
-      hitOverlap: collection.hitOverlap,
-      overlapId: collection.overlapId,
+      hitOverlap,
+      overlapId,
     };
   }
 }
@@ -518,8 +654,9 @@ export function initializeContentScript(): XContentCoordinator {
     chrome.runtime.onMessage.addListener((message: any, _sender: any, sendResponse: (res: any) => void) => {
       if (message && message.type === 'START_X_COLLECTION') {
         const runId = message.payload?.run_id || `run_${Date.now()}`;
+        const knownCheckpointIds = message.payload?.knownCheckpointIds || [];
         coordinator
-          .executeTimelineScrape(document, { runId })
+          .executeTimelineScrape(document, { runId, knownCheckpointIds })
           .then((res) => sendResponse(res))
           .catch((err) =>
             sendResponse({
