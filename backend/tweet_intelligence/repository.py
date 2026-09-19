@@ -301,8 +301,8 @@ def upsert_article(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
     title = data.get("title")
     author_handle = data.get("author_handle")
     author_name = data.get("author_name")
-    raw_text = data["raw_text"]
-    text = data.get("text", raw_text)
+    raw_text = data.get("raw_text") or data.get("content_text") or data.get("text") or ""
+    text = data.get("text") or data.get("content_text") or raw_text
     blocks = _to_json_str(data.get("blocks"), "[]")
     preview_text = data.get("preview_text")
     published_at = data.get("published_at")
@@ -786,6 +786,34 @@ def get_active_run(db: Any, source: Optional[str] = None) -> Optional[Dict[str, 
         res = _execute(db, query)
     row = res.fetchone()
     return _row_to_dict(res, row)
+
+
+def get_last_completed_run(db: Any, source: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    """Retrieve last completed run, optionally filtered by source."""
+    if source in ("x", "youtube"):
+        query = "SELECT * FROM runs WHERE status = 'completed' AND source IN (?, 'all') ORDER BY finished_at DESC, started_at DESC LIMIT 1"
+        res = _execute(db, query, [source])
+    elif source is not None:
+        query = "SELECT * FROM runs WHERE status = 'completed' AND source = ? ORDER BY finished_at DESC, started_at DESC LIMIT 1"
+        res = _execute(db, query, [source])
+    else:
+        query = "SELECT * FROM runs WHERE status = 'completed' ORDER BY finished_at DESC, started_at DESC LIMIT 1"
+        res = _execute(db, query)
+    row = res.fetchone()
+    return _row_to_dict(res, row)
+
+
+def get_table_counts(db: Any) -> Dict[str, int]:
+    """Get row counts for main content tables."""
+    counts = {}
+    for tbl in ("tweets", "threads", "articles", "transcripts", "videos", "youtube_channels"):
+        try:
+            res = _execute(db, f"SELECT COUNT(*) FROM {tbl}")
+            r = res.fetchone()
+            counts[tbl] = r[0] if r else 0
+        except Exception:
+            counts[tbl] = 0
+    return counts
 
 
 def resolve_matching_errors(
