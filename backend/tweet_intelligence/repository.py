@@ -119,12 +119,12 @@ def upsert_tweet(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
     A complete content_state cannot be overwritten by preview, partial, unavailable, or failed.
     """
     tweet_id = data["tweet_id"]
-    url = data["url"]
+    url = data.get("url") or f"https://x.com/i/status/{tweet_id}"
     author_id = data.get("author_id")
     author_handle = data.get("author_handle")
     author_name = data.get("author_name")
-    raw_text = data["raw_text"]
-    clean_text = data.get("clean_text", raw_text)
+    raw_text = data.get("raw_text") or data.get("clean_text") or data.get("text") or data.get("content_text") or ""
+    clean_text = data.get("clean_text") or raw_text
     posted_at = data.get("posted_at")
     collected_at = data.get("collected_at") or datetime.now(timezone.utc)
     likes = data.get("likes", 0)
@@ -258,7 +258,7 @@ def get_recent_tweet_ids(db: Any, limit: int = 100) -> List[str]:
 def upsert_thread(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
     """Upsert thread with non-downgrade guarantee."""
     thread_id = data["thread_id"]
-    root_tweet_id = data["root_tweet_id"]
+    root_tweet_id = data.get("root_tweet_id") or data.get("thread_id") or thread_id
     tweet_ids = _to_json_str(data.get("tweet_ids"), "[]")
     members = _to_json_str(data.get("members"), "[]")
     coverage_state = data.get("coverage_state", "unknown")

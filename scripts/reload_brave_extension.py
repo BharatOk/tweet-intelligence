@@ -6,8 +6,8 @@ import time
 from browser_use.skill_cli.main import send_command
 
 def reload_extension():
-    print("Switching to Tab 22 (chrome://extensions/)...")
-    send_command("tab", {"tab_command": "switch", "tab": 22}, session="default")
+    print("Switching to Tab 25 (chrome://extensions/)...")
+    send_command("tab", {"tab_command": "switch", "tab": 25}, session="default")
     time.sleep(1)
 
     # In chrome://extensions, trigger reload on the extension
