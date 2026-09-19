@@ -21,7 +21,7 @@ $BackendDir = (Resolve-Path (Join-Path $PSScriptRoot "..\backend")).Path
 $env:PYTHONPATH = "$BackendDir;$env:PYTHONPATH"
 
 # Check if port is already listening
-$ExistingConn = Get-NetTCPConnection -LocalPort $Port -ErrorAction SilentlyContinue
+$ExistingConn = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.OwningProcess -gt 0 }
 if ($ExistingConn) {
     Write-Host "[INFO] Port $Port is already in use by process ID: $($ExistingConn.OwningProcess | Select-Object -Unique)" -ForegroundColor Yellow
     Write-Host "Server is already running or port $Port is occupied. To restart, run: scripts/stop.ps1" -ForegroundColor Yellow

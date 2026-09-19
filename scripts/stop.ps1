@@ -20,7 +20,7 @@ if (-not $Connections) {
     exit 0
 }
 
-$ProcessIds = $Connections | Select-Object -ExpandProperty OwningProcess -Unique
+$ProcessIds = $Connections | Where-Object { $_.OwningProcess -gt 0 } | Select-Object -ExpandProperty OwningProcess -Unique
 foreach ($PidToStop in $ProcessIds) {
     try {
         $Proc = Get-Process -Id $PidToStop -ErrorAction SilentlyContinue
@@ -36,7 +36,7 @@ foreach ($PidToStop in $ProcessIds) {
 
 # Verify port is released
 Start-Sleep -Milliseconds 500
-$Remaining = Get-NetTCPConnection -LocalPort $Port -ErrorAction SilentlyContinue
+$Remaining = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.OwningProcess -gt 0 }
 if (-not $Remaining) {
     Write-Host "[PASS] Port $Port is completely free." -ForegroundColor Green
     exit 0
