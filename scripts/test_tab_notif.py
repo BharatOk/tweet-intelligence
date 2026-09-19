@@ -4,16 +4,21 @@ from browser_use.skill_cli.main import send_command
 
 def main():
     send_command("tab", {"tab_command": "switch", "tab": 28}, session="default")
-    time.sleep(0.5)
-    send_command("eval", {"js": "window.location.href = 'https://x.com/notifications'"}, session="default")
-    time.sleep(5)
+    time.sleep(1)
 
     js = """
     (() => {
+        const notifs = Array.from(document.querySelectorAll('article[data-testid="notification"]'));
+        const tweets = Array.from(document.querySelectorAll('article[data-testid="tweet"]'));
+        const headings = Array.from(document.querySelectorAll('h2'));
         return {
             url: window.location.href,
+            readyState: document.readyState,
             title: document.title,
-            textPreview: document.body ? document.body.innerText.slice(0, 500).replace(/\\n/g, ' ') : ''
+            notifCount: notifs.length,
+            notifSnippets: notifs.slice(0, 3).map(n => n.innerText.slice(0, 80).replace(/\n/g, ' ')),
+            tweetCount: tweets.length,
+            headings: headings.map(h => h.innerText)
         };
     })()
     """
