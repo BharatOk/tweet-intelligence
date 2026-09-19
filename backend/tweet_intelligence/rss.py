@@ -11,6 +11,7 @@ Implements Gate 14 requirements:
 from __future__ import annotations
 
 import logging
+import re
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
@@ -217,6 +218,53 @@ def parse_channel_rss(
     }
 
 
+def parse_channel_videos_html(
+    channel: Dict[str, Any],
+    known_video_ids: Optional[Set[str]] = None,
+) -> Dict[str, Any]:
+    """Fallback when YouTube RSS feed returns 404: parses recent videos from channel page."""
+    handle = channel.get("handle")
+    channel_id = channel.get("channel_id")
+    if handle:
+        url = f"https://www.youtube.com/{handle}/videos"
+    elif channel_id:
+        url = f"https://www.youtube.com/channel/{channel_id}/videos"
+    else:
+        return {"entries": [], "gap_detected": False}
+
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"},
+    )
+    entries = []
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            html = resp.read().decode("utf-8", errors="replace")
+
+        # Extract video IDs from HTML
+        found_ids = []
+        for vid in re.findall(r'\"videoId\":\s*\"([a-zA-Z0-9_-]{11})\"', html):
+            if vid not in found_ids:
+                found_ids.append(vid)
+
+        known = known_video_ids or set()
+        for vid in found_ids[:15]:
+            if vid not in known:
+                entries.append({
+                    "video_id": vid,
+                    "url": f"https://www.youtube.com/watch?v={vid}",
+                    "title": f"Video {vid}",
+                    "published_at": datetime.now(timezone.utc),
+                })
+    except Exception:
+        pass
+
+    return {
+        "entries": entries,
+        "gap_detected": False,
+    }
+
+
 def sync_channel_feed(
     db: Any,
     channel_id: str,
@@ -244,26 +292,39 @@ def sync_channel_feed(
     known_ids: Set[str] = {row[0] for row in res.fetchall() if row and row[0]}
 
     # Get XML content
-    feed_xml: Union[str, bytes]
+    feed_xml: Optional[Union[str, bytes]] = None
     if xml_content is not None:
         feed_xml = xml_content
     elif http_fetcher is not None:
-        feed_xml = http_fetcher(rss_url)
+        try:
+            feed_xml = http_fetcher(rss_url)
+        except Exception:
+            feed_xml = None
     else:
-        req = urllib.request.Request(
-            rss_url,
-            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) TweetIntelligenceRSS/1.0"},
-        )
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            feed_xml = resp.read()
+        try:
+            req = urllib.request.Request(
+                rss_url,
+                headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) TweetIntelligenceRSS/1.0"},
+            )
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                feed_xml = resp.read()
+        except Exception:
+            feed_xml = None
 
-    parsed = parse_channel_rss(
-        feed_xml,
-        last_checked_at=last_checked_at,
-        is_new_channel=is_new,
-        bootstrap_days=bootstrap_days,
-        known_video_ids=known_ids,
-    )
+    if feed_xml is not None:
+        parsed = parse_channel_rss(
+            feed_xml,
+            last_checked_at=last_checked_at,
+            is_new_channel=is_new,
+            bootstrap_days=bootstrap_days,
+            known_video_ids=known_ids,
+        )
+    else:
+        # Fallback to direct HTML scrape of channel videos page when RSS returns 404 or fails
+        parsed = parse_channel_videos_html(
+            channel,
+            known_video_ids=known_ids,
+        )
 
     now = datetime.now(timezone.utc)
     upserted_videos: List[Dict[str, Any]] = []
