@@ -374,10 +374,20 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
               );
             }
 
+            let knownCheckpointIds: string[] = [];
+            try {
+              const cpRes = await defaultApiClient.getXCheckpoints(100);
+              if (cpRes.ok && cpRes.data?.checkpoints) {
+                knownCheckpointIds = cpRes.data.checkpoints;
+              }
+            } catch {
+              // Fallback
+            }
+
             const sendCollection = (tabId: number) => {
               chrome.tabs.sendMessage(tabId, {
                 type: 'START_X_COLLECTION',
-                payload: { run_id: runId },
+                payload: { run_id: runId, knownCheckpointIds },
               }).catch(() => {});
             };
 
