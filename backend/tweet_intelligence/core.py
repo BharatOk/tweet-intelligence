@@ -1840,11 +1840,13 @@ def create_app(
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
 
-        query = body.get("query")
-        if not query or not isinstance(query, str) or len(query.strip()) == 0:
+        query = body.get("query", "")
+        if query is None:
+            query = ""
+        if not isinstance(query, str):
             return error_response(
                 code="INVALID_QUERY",
-                message="Query parameter is required and cannot be empty.",
+                message="Query parameter must be a string.",
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
         if len(query) > 1000:
@@ -1886,6 +1888,7 @@ def create_app(
                 limit=limit,
                 offset=offset,
                 engine=engine,
+                allow_empty=True,
             )
         except ValueError as exc:
             return error_response(
@@ -1912,7 +1915,7 @@ def create_app(
 
     @app.get("/v1/search")
     async def search_get_endpoint(
-        query: str = Query(...),
+        query: str = Query(""),
         kind: Optional[str] = Query(None),
         author: Optional[str] = Query(None),
         days: Optional[int] = Query(None),
@@ -1922,12 +1925,8 @@ def create_app(
         db: Any = Depends(get_db),
     ):
         """Hybrid semantic + keyword search via GET query parameters."""
-        if not query or len(query.strip()) == 0:
-            return error_response(
-                code="INVALID_QUERY",
-                message="Query parameter is required and cannot be empty.",
-                status_code=status.HTTP_400_BAD_REQUEST,
-            )
+        if query is None:
+            query = ""
         if len(query) > 1000:
             return error_response(
                 code="QUERY_TOO_LONG",
@@ -1953,6 +1952,7 @@ def create_app(
                 limit=limit,
                 offset=offset,
                 engine=engine,
+                allow_empty=True,
             )
         except ValueError as exc:
             return error_response(
