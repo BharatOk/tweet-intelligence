@@ -1,0 +1,29 @@
+{
+  "TC-POPUP-01": null,
+  "TC-APP-01": null,
+  "TC-APP-03": {
+    "hash": "#/library",
+    "totalTextLength": 156,
+    "hasTabs": false,
+    "hasSearchInput": true,
+    "snippetsCount": 0,
+    "sampleSnippets": []
+  },
+  "TC-APP-02": {
+    "hash": "#/channels",
+    "hasChannelHeader": true,
+    "hasAddInput": true,
+    "channelListings": true
+  },
+  "TC-APP-04": {
+    "hash": "#/settings",
+    "hasSettingsHeader": true,
+    "inputsFound": []
+  },
+  "TC-APP-05": {
+    "hash": "#/diagnostics",
+    "hasDiagnosticsHeader": true,
+    "duckdbStatus": true,
+    "hasExportBtn": true
+  }
+}
