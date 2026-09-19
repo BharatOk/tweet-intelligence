@@ -119,7 +119,7 @@ def upsert_tweet(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
     A complete content_state cannot be overwritten by preview, partial, unavailable, or failed.
     """
     tweet_id = data["tweet_id"]
-    url = data.get("url") or f"https://x.com/i/status/{tweet_id}"
+    url = (data.get("url") or "").strip() or f"https://x.com/i/status/{tweet_id}"
     author_id = data.get("author_id")
     author_handle = data.get("author_handle")
     author_name = data.get("author_name")
@@ -295,7 +295,7 @@ def get_thread(db: Any, thread_id: str) -> Optional[Dict[str, Any]]:
 def upsert_article(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
     """Upsert article with non-downgrade guarantee."""
     article_id = data["article_id"]
-    url = data["url"]
+    url = (data.get("url") or "").strip() or f"https://x.com/i/article/{article_id}"
     linked_tweet_id = data.get("linked_tweet_id")
     author_id = data.get("author_id")
     title = data.get("title")
