@@ -287,6 +287,10 @@ export class ApiClient {
     });
   }
 
+  async getXCheckpoints(limit: number = 100): Promise<ApiResponse<{ checkpoints: string[]; total: number }>> {
+    return this.request<{ checkpoints: string[]; total: number }>(`/v1/x/checkpoints?limit=${limit}`);
+  }
+
   async resolveChannel(input: string): Promise<ApiResponse<ChannelResolveResponse>> {
     return this.request<ChannelResolveResponse>('/v1/channels/resolve', {
       method: 'POST',
