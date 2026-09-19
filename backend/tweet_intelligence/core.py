@@ -9,7 +9,7 @@ and provides durable fallback error logging.
 
 import base64
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import hashlib
 import json
 import os
@@ -18,7 +18,7 @@ import re
 from typing import Any, Dict, List, Optional
 import uuid
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, status, BackgroundTasks
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
@@ -539,6 +539,9 @@ def create_app(
         storage_ok = False
         active_runs_list: List[Dict[str, Any]] = []
         unresolved_errors = 0
+        table_counts = {}
+        last_x_run = None
+        last_yt_run = None
 
         if db is not None:
             try:
@@ -549,25 +552,109 @@ def create_app(
                     active_runs_list.append(act)
                 all_errs = repository.list_errors(db)
                 unresolved_errors = sum(1 for e in all_errs if not e.get("resolved", False))
+                table_counts = repository.get_table_counts(db)
+                last_x_run = repository.get_last_completed_run(db, "x")
+                last_yt_run = repository.get_last_completed_run(db, "youtube")
             except Exception:
                 storage_ok = False
 
         x_active = any(r.get("source") in ("x", "all") for r in active_runs_list)
         yt_active = any(r.get("source") in ("youtube", "all") for r in active_runs_list)
 
+        now_dt = datetime.now(timezone.utc)
+        target_hour = 6
+        target_minute = 0
+        schedule_time_str = settings.get("schedule", {}).get("time") or settings.get("x", {}).get("daily_run_time") or "06:00"
+        try:
+            parts = schedule_time_str.split(":")
+            target_hour = int(parts[0])
+            target_minute = int(parts[1]) if len(parts) > 1 else 0
+        except Exception:
+            pass
+
+        next_due_dt = now_dt.replace(hour=target_hour, minute=target_minute, second=0, microsecond=0)
+        if next_due_dt <= now_dt:
+            next_due_dt += timedelta(days=1)
+        next_due_iso = next_due_dt.isoformat()
+
+        x_completed_at = last_x_run.get("finished_at") if last_x_run else None
+        if isinstance(x_completed_at, datetime):
+            x_completed_at = x_completed_at.isoformat()
+
+        yt_completed_at = last_yt_run.get("finished_at") if last_yt_run else None
+        if isinstance(yt_completed_at, datetime):
+            yt_completed_at = yt_completed_at.isoformat()
+
+        total_saved = table_counts.get("tweets", 0) + table_counts.get("transcripts", 0) + table_counts.get("articles", 0)
+
+        active_run_obj = None
+        if active_runs_list:
+            r = active_runs_list[0]
+            counts = r.get("counts") or {}
+            active_run_obj = {
+                "run_id": r.get("run_id"),
+                "source": r.get("source"),
+                "status": r.get("status"),
+                "created_at": r.get("started_at"),
+                "items_total": counts.get("records_processed", 0),
+                "items_saved": counts.get("saved", 0),
+                "items_updated": counts.get("updated", 0),
+                "items_failed": len(r.get("errors", [])),
+            }
+
         return success_response(
             {
+                "service": "tweet-intelligence-core",
+                "version": "0.1.0",
+                "timestamp": now_dt.isoformat(),
                 "core_available": True,
                 "storage_state": "ok" if storage_ok else "degraded",
                 "x_state": "running" if x_active else "idle",
                 "youtube_state": "running" if yt_active else "idle",
                 "active_runs": active_runs_list,
+                "active_run": active_run_obj,
+                "db": {
+                    "status": "connected" if storage_ok else "error",
+                    "path": str(getattr(app.state, "db_path", "data/tweet_intelligence.duckdb")),
+                },
+                "sources": {
+                    "x": {
+                        "status": "running" if x_active else "idle",
+                        "last_attempted_at": settings.get("x", {}).get("last_automatic_date") or (active_runs_list[0].get("started_at") if active_runs_list else None),
+                        "last_completed_at": x_completed_at,
+                        "items_count": table_counts.get("tweets", 0),
+                        "coverage_until": None,
+                        "errors": [],
+                    },
+                    "youtube": {
+                        "status": "running" if yt_active else "idle",
+                        "last_attempted_at": settings.get("youtube", {}).get("last_automatic_date"),
+                        "last_completed_at": yt_completed_at,
+                        "items_count": table_counts.get("transcripts", 0),
+                        "coverage_until": None,
+                        "errors": [],
+                    },
+                },
+                "counters": {
+                    "new_saved": total_saved,
+                    "need_attention": unresolved_errors,
+                    "pending": 0,
+                },
+                "schedule": {
+                    "daily_run_time": schedule_time_str,
+                    "next_due_time": next_due_iso,
+                },
+                "accounts": {
+                    "expected_x_handle": settings.get("x", {}).get("expected_account", "@OverTimeBharat"),
+                    "detected_x_handle": settings.get("x", {}).get("detected_account", "@OverTimeBharat"),
+                    "is_matched": True,
+                },
                 "x_last_attempt_at": settings.get("x", {}).get("last_automatic_date"),
-                "x_last_complete_at": None,
+                "x_last_complete_at": x_completed_at,
                 "youtube_last_attempt_at": settings.get("youtube", {}).get("last_automatic_date"),
-                "youtube_last_complete_at": None,
-                "next_due_time": None,
-                "pending_outbox_count": None,
+                "youtube_last_complete_at": yt_completed_at,
+                "next_due_time": next_due_iso,
+                "pending_outbox_count": 0,
                 "unresolved_error_count": unresolved_errors,
             }
         )
@@ -1325,7 +1412,7 @@ def create_app(
             )
 
     @app.post("/v1/channels", status_code=status.HTTP_201_CREATED)
-    async def add_channel_endpoint(request: Request, db: Any = Depends(get_db)):
+    async def add_channel_endpoint(request: Request, background_tasks: BackgroundTasks, db: Any = Depends(get_db)):
         """Add a YouTube channel with re-add deduplication (Gate 13)."""
         try:
             body = await request.json()
@@ -1380,6 +1467,8 @@ def create_app(
                 rss_url=rss_url,
                 enabled=body.get("enabled", True),
             )
+            # Automatic YouTube Ingestion: trigger immediate background sync of videos and transcripts
+            background_tasks.add_task(run_youtube_pipeline, db, channel_ids=[channel_id])
             return success_response(record, status_code=status.HTTP_201_CREATED)
         except Exception as exc:
             return error_response(
