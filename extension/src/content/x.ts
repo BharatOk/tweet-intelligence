@@ -330,7 +330,33 @@ export async function collectTimelineTweets(
       }
     }
 
-    // 4. Format record
+    // 4. Handle article card
+    const articleLink =
+      tweetEl.querySelector(SELECTORS.articleCard) ||
+      tweetEl.querySelector('a[href*="/article/"]') ||
+      tweetEl.querySelector('a[href*="/i/article/"]');
+    if (articleLink) {
+      const article = extractArticle(tweetEl);
+      if (article) {
+        records.push({
+          kind: 'article',
+          article_id: article.article_id,
+          title: article.title,
+          author_handle: article.author_handle,
+          author_name: article.author_name,
+          url: article.url,
+          published_at: article.published_at,
+          content_text: article.content_text,
+          article_blocks: article.article_blocks,
+          content_state: article.content_state,
+          total_characters: article.total_characters,
+          timestamp: extracted.timestamp,
+        });
+        continue;
+      }
+    }
+
+    // 5. Format record
     records.push({
       kind: 'tweet',
       ...extracted,
@@ -439,7 +465,15 @@ export class XContentCoordinator {
       };
     }
 
-    // 3. Extraction & Overlap Stop
+    // Ensure at least one tweet is mounted or wait up to 3 seconds
+    for (let i = 0; i < 12; i++) {
+      if (doc.querySelectorAll(SELECTORS.tweet).length > 0) {
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 250));
+    }
+
+    // 4. Extraction & Overlap Stop
     const collection = await collectTimelineTweets(doc, options.knownCheckpointIds || []);
 
     // 4. Progressive Batching (1-25 records)
