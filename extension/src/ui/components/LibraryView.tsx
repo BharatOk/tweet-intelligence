@@ -32,8 +32,26 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api }) => {
       });
 
       if (res.ok && res.data) {
-        setResults(res.data.results || []);
-        setTotalCount(res.data.total || 0);
+        const rawItems = (res.data as any).results || (res.data as any).items || [];
+        const normalized: StoredItem[] = rawItems.map((item: any) => ({
+          id: item.id || item.canonical_id || item.tweet_id || item.video_id || item.article_id || `doc_${Math.random()}`,
+          canonical_id: item.canonical_id || item.id,
+          kind: item.kind || 'tweet',
+          author: item.author || item.author_handle || item.author_name || 'unknown',
+          author_handle: item.author_handle || item.author,
+          author_name: item.author_name || item.name || item.author,
+          title: item.title || '',
+          content_text: item.content_text || item.clean_text || item.raw_text || item.text || '',
+          clean_text: item.clean_text || item.content_text || item.text || '',
+          raw_text: item.raw_text || item.content_text || item.clean_text || '',
+          url: item.url || '',
+          published_at: item.published_at || item.date || item.collected_at,
+          collected_at: item.collected_at || item.published_at || item.date,
+          content_state: item.content_state || item.capture_status || 'complete',
+          has_unread_media: Boolean(item.has_unread_media || item.unread_media),
+        }));
+        setResults(normalized);
+        setTotalCount(res.data.total ?? normalized.length);
       } else {
         setResults([]);
         setTotalCount(0);
@@ -147,7 +165,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api }) => {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <span style={{ color: 'var(--accent-light)' }}>{getKindIcon(item.kind)}</span>
                   <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                    {item.title || item.author_name || item.author_handle || item.id}
+                    {item.title || item.author_name || item.author_handle || (item as any).author || item.id}
                   </span>
                 </div>
 
@@ -158,7 +176,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api }) => {
 
               {/* 150-char Snippet */}
               <p style={{ fontSize: '13px', color: '#D1D5DB', lineHeight: '1.5' }}>
-                {truncateSnippet(item.content_text, 150)}
+                {truncateSnippet(item.content_text || item.clean_text || (item as any).text, 150)}
               </p>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', color: 'var(--text-muted)' }}>
