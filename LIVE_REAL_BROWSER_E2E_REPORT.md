@@ -146,6 +146,16 @@ Verified non-destructive merge logic via `merge_claude_desktop_config()`:
 
 ---
 
+### 3.6 Continuous Soak Testing & Resilient Batch Ingestion Fix
+- **Symptom:** During continuous soak testing, background outbox retries for `POST /v1/x/batches` returned `500 Internal Server Error` with `code: DB_COMMIT_FAILED`.
+- **Root Cause Analysis:** In `backend/tweet_intelligence/repository.py:upsert_tweet`, `raw_text = data["raw_text"]` used direct dictionary key access instead of defensive `.get()`. When a record from outbox replay or partial extraction lacked `raw_text` (relying on `clean_text` or `text`), a Python `KeyError: 'raw_text'` was raised, triggering a DuckDB rollback.
+- **Surgical Fix:**
+  - In `upsert_tweet`: Defensively resolved `raw_text = data.get("raw_text") or data.get("clean_text") or data.get("text") or ""` and `url = data.get("url") or f"https://x.com/i/status/{tweet_id}"`.
+  - In `upsert_thread`: Defensively resolved `root_tweet_id = data.get("root_tweet_id") or data.get("thread_id") or thread_id`.
+- **Verification:** Tested `POST /v1/x/batches` with payloads omitting `raw_text`. Successfully returned `{"ok": true, "data": {"accepted": 1, "saved": 0, "updated": 1}}`. All outbox items drained completely, resulting in 8 authentic tweets persisted in DuckDB (`tweets: 8`, `pending_batches_count: 0`).
+
+---
+
 ## 4. Adversarial Completion Verification Table
 
 | # | Requirement / Directive | Status | Evidence (Specific Observable Fact) |
