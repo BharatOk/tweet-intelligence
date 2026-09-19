@@ -239,6 +239,17 @@ def get_tweet_by_url(db: Any, url: str) -> Optional[Dict[str, Any]]:
     return _row_to_dict(res, row)
 
 
+def get_recent_tweet_ids(db: Any, limit: int = 100) -> List[str]:
+    """Retrieve recent tweet IDs for overlap checkpointing."""
+    res = _execute(
+        db,
+        "SELECT tweet_id FROM tweets ORDER BY posted_at DESC NULLS LAST, collected_at DESC LIMIT ?",
+        [limit],
+    )
+    rows = res.fetchall()
+    return [str(r[0]) for r in rows if r and r[0]]
+
+
 # ----------------------------------------------------------------------
 # Threads
 # ----------------------------------------------------------------------
