@@ -248,6 +248,36 @@ export function navigateToTimelineFromNotifications(
 }
 
 /**
+ * Clicks Twitter's back button or invokes history.back() to return to the timeline (D-139).
+ * Guarantees that automation never gets stuck on a tweet permalink page.
+ */
+export function navigateBackToTimeline(doc: Document = document): boolean {
+  const backBtn = (
+    doc.querySelector('[data-testid="app-bar-back"]') ||
+    doc.querySelector('button[aria-label="Back"]') ||
+    doc.querySelector('button[data-testid="TopNavBar-back"]')
+  ) as HTMLElement | null;
+
+  if (backBtn) {
+    try {
+      assertSafeTarget(backBtn);
+      backBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+    } catch {
+      backBtn.click();
+    }
+    return true;
+  }
+
+  const win = doc.defaultView || (typeof window !== 'undefined' ? window : null);
+  if (win && win.history && typeof win.history.back === 'function') {
+    win.history.back();
+    return true;
+  }
+
+  return false;
+}
+
+/**
  * Groups records into progressive batches of 1 to 25 items.
  */
 export function createBatches<T>(items: T[], batchSize: number = 25): T[][] {
@@ -432,8 +462,18 @@ export class XContentCoordinator {
       return { ok: false, totalSaved: 0, hitOverlap: false, error: preflight.error };
     }
 
-    // 2. Traversal: If on notifications or Posts heading is not present, navigate via notification
-    const currentPath = (doc.defaultView?.location.pathname || (typeof window !== 'undefined' ? window.location.pathname : ''));
+    // 2. Traversal: If on a tweet permalink (/status/), navigate back to the timeline first (D-139)
+    const win = doc.defaultView || (typeof window !== 'undefined' ? window : null);
+    let currentPath = (win?.location.pathname || (typeof window !== 'undefined' ? window.location.pathname : ''));
+    if (currentPath.includes('/status/')) {
+      navigateBackToTimeline(doc);
+      for (let i = 0; i < 8; i++) {
+        await new Promise((r) => setTimeout(r, 250));
+        if (verifyPostsHeading(doc)) break;
+      }
+      currentPath = (win?.location.pathname || (typeof window !== 'undefined' ? window.location.pathname : ''));
+    }
+
     if (currentPath.includes('/notifications') || !verifyPostsHeading(doc)) {
       let navRes = navigateToTimelineFromNotifications(doc);
       if (!navRes.ok) {
@@ -485,6 +525,21 @@ export class XContentCoordinator {
     const maxScrolls = 60; // Allows deep scrolling until reaching last stored tweet
 
     for (let scrollIdx = 0; scrollIdx < maxScrolls; scrollIdx++) {
+      // Guard: If browser is on /status/ or /article/, navigate back to timeline immediately (D-139)
+      const currentWin = doc.defaultView || (typeof window !== 'undefined' ? window : null);
+      const isPermalinkPage = Boolean(
+        currentWin?.location.pathname.includes('/status/') ||
+        currentWin?.location.pathname.includes('/article/')
+      );
+      if (isPermalinkPage) {
+        navigateBackToTimeline(doc);
+        for (let i = 0; i < 15; i++) {
+          await new Promise((r) => setTimeout(r, 250));
+          if (!currentWin?.location.pathname.includes('/status/') && verifyPostsHeading(doc)) break;
+        }
+        await new Promise((r) => setTimeout(r, 400));
+      }
+
       const tweetEls = Array.from(doc.querySelectorAll(SELECTORS.tweet));
       const newTweetEls = tweetEls.filter((el) => {
         const link = el.querySelector('a[href*="/status/"]');
@@ -542,25 +597,73 @@ export class XContentCoordinator {
               showThreadBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
               await new Promise((r) => setTimeout(r, 600));
 
-              const threadData = extractThread(doc, { rootTweetId: extracted.tweet_id });
-              if (threadData && threadData.nodes.length > 1) {
-                threadData.nodes.forEach((n) => seenTweetIds.add(n.tweet_id));
-                const completeThreadText = threadData.nodes.map((n) => n.text).join('\n\n');
-                newRecords.push({
-                  kind: 'thread',
-                  thread_id: threadData.thread_id,
-                  author_handle: threadData.author_handle,
-                  author_name: threadData.author_name,
-                  nodes: threadData.nodes,
-                  context_replies: threadData.context_replies,
-                  coverage_state: threadData.coverage_state,
-                  content_text: completeThreadText,
-                  raw_text: completeThreadText,
-                  clean_text: completeThreadText,
-                  total_nodes: threadData.nodes.length,
-                  timestamp: extracted.timestamp,
-                });
+              const currentWin = doc.defaultView || (typeof window !== 'undefined' ? window : null);
+              const isStatusPage = Boolean(currentWin?.location.pathname.includes('/status/'));
+
+              if (isStatusPage) {
+                // If navigation opened the tweet permalink, scroll status page to load continuation nodes
+                if (currentWin && typeof currentWin.scrollBy === 'function') {
+                  currentWin.scrollBy({ top: 600, behavior: 'smooth' });
+                  await new Promise((r) => setTimeout(r, 800));
+                }
+
+                const threadData = extractThread(doc, { rootTweetId: extracted.tweet_id });
+                if (threadData && threadData.nodes.length > 1) {
+                  threadData.nodes.forEach((n) => seenTweetIds.add(n.tweet_id));
+                  const completeThreadText = threadData.nodes.map((n) => n.text).join('\n\n');
+                  newRecords.push({
+                    kind: 'thread',
+                    thread_id: threadData.thread_id,
+                    author_handle: threadData.author_handle,
+                    author_name: threadData.author_name,
+                    nodes: threadData.nodes,
+                    context_replies: threadData.context_replies,
+                    coverage_state: threadData.coverage_state,
+                    content_text: completeThreadText,
+                    raw_text: completeThreadText,
+                    clean_text: completeThreadText,
+                    total_nodes: threadData.nodes.length,
+                    timestamp: extracted.timestamp,
+                  });
+                } else {
+                  newRecords.push({
+                    kind: 'tweet',
+                    ...extracted,
+                  });
+                }
+
+                // CRITICAL (D-139): Navigate back to timeline via back button so automation never gets stuck
+                navigateBackToTimeline(doc);
+                for (let i = 0; i < 15; i++) {
+                  await new Promise((r) => setTimeout(r, 250));
+                  if (!currentWin?.location.pathname.includes('/status/') && verifyPostsHeading(doc)) {
+                    break;
+                  }
+                }
+                await new Promise((r) => setTimeout(r, 500));
                 continue;
+              } else {
+                // Inline thread expansion
+                const threadData = extractThread(doc, { rootTweetId: extracted.tweet_id });
+                if (threadData && threadData.nodes.length > 1) {
+                  threadData.nodes.forEach((n) => seenTweetIds.add(n.tweet_id));
+                  const completeThreadText = threadData.nodes.map((n) => n.text).join('\n\n');
+                  newRecords.push({
+                    kind: 'thread',
+                    thread_id: threadData.thread_id,
+                    author_handle: threadData.author_handle,
+                    author_name: threadData.author_name,
+                    nodes: threadData.nodes,
+                    context_replies: threadData.context_replies,
+                    coverage_state: threadData.coverage_state,
+                    content_text: completeThreadText,
+                    raw_text: completeThreadText,
+                    clean_text: completeThreadText,
+                    total_nodes: threadData.nodes.length,
+                    timestamp: extracted.timestamp,
+                  });
+                  continue;
+                }
               }
             } catch {
               // Fall through to single tweet
