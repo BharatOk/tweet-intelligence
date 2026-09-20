@@ -13,8 +13,8 @@ for l in lines:
 
 print(f"App tab is {app_tab}")
 send_command("tab", {"tab_command": "switch", "tab": app_tab}, session="default")
-send_command("eval", {"js": "window.location.hash = '#/library'"}, session="default")
-time.sleep(2)
+send_command("eval", {"js": "window.location.hash = '#/library'; window.location.reload();"}, session="default")
+time.sleep(3)
 
 js = """(() => {
     return JSON.stringify({
@@ -29,6 +29,6 @@ raw = res.get("data", {}).get("result")
 if raw:
     parsed = json.loads(raw)
     print("URL:", parsed.get("url"))
-    print("TEXT:\n", parsed.get("text"))
+    print("TEXT:\n", parsed.get("text", "").encode("ascii", errors="replace").decode("ascii"))
 else:
     print("Raw eval res:", res)

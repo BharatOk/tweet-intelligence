@@ -396,9 +396,9 @@ def search_content(
 
     # 3. Determine sources to search
     normalized_kind = (kind or "").strip().lower()
-    include_tweets = normalized_kind in ("", "all", "tweet", "tweets")
+    include_tweets = normalized_kind in ("", "all", "tweet", "tweets", "thread", "threads")
     include_articles = normalized_kind in ("", "all", "article", "articles")
-    include_youtube = normalized_kind in ("", "all", "transcript", "transcripts", "youtube")
+    include_youtube = normalized_kind in ("", "all", "transcript", "transcripts", "youtube", "video", "videos")
 
     candidates: Dict[str, Dict[str, Any]] = {}
 

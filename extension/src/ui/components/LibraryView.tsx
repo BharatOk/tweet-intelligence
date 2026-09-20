@@ -36,7 +36,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api }) => {
         const normalized: StoredItem[] = rawItems.map((item: any) => ({
           id: item.id || item.canonical_id || item.tweet_id || item.video_id || item.article_id || `doc_${Math.random()}`,
           canonical_id: item.canonical_id || item.id,
-          kind: item.kind || 'tweet',
+          kind: (item.kind === 'youtube' ? 'video' : (item.kind || 'tweet')) as any,
           author: item.author || item.author_handle || item.author_name || 'unknown',
           author_handle: item.author_handle || item.author,
           author_name: item.author_name || item.name || item.author,
