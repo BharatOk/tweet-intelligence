@@ -384,10 +384,25 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
               // Fallback
             }
 
+            let maxPostsPerRun = 200;
+            try {
+              const settingsRes = await defaultApiClient.getSettings();
+              if (settingsRes.ok && settingsRes.data) {
+                const s = settingsRes.data as any;
+                if (s.x?.max_posts_per_run != null) {
+                  maxPostsPerRun = Number(s.x.max_posts_per_run);
+                } else if (s.max_posts_per_run != null) {
+                  maxPostsPerRun = Number(s.max_posts_per_run);
+                }
+              }
+            } catch {
+              // Fallback
+            }
+
             const sendCollection = (tabId: number) => {
               chrome.tabs.sendMessage(tabId, {
                 type: 'START_X_COLLECTION',
-                payload: { run_id: runId, knownCheckpointIds },
+                payload: { run_id: runId, knownCheckpointIds, max_posts_per_run: maxPostsPerRun },
               }).catch(() => {});
             };
 
