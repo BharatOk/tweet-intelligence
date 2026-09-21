@@ -237,6 +237,40 @@ def set_default_engine(engine: Optional[EmbeddingEngine]) -> None:
     _GLOBAL_EMBEDDING_ENGINE = engine
 
 
+def generate_content_embeddings(
+    text: str,
+    cues: Optional[List[Dict[str, Any]]] = None,
+    engine: Optional[EmbeddingEngine] = None,
+) -> Tuple[List[List[float]], List[Dict[str, Any]], str]:
+    """Split text into 224-token chunks and compute 384-dimensional normalized vector embeddings.
+
+    Returns:
+        Tuple of (embeddings, chunk_spans, model_name).
+        embeddings: List[List[float]] with 384 dimensions per chunk.
+        chunk_spans: List[Dict[str, Any]] with chunk metadata and character/token spans.
+        model_name: Name of embedding model (e.g. 'all-MiniLM-L6-v2').
+    """
+    if engine is None:
+        engine = get_default_engine()
+
+    model_name = getattr(engine, "model_name", "all-MiniLM-L6-v2")
+    if not text or not text.strip():
+        return [], [], model_name
+
+    chunks = engine.chunk_text(text, cues=cues)
+    if not chunks:
+        return [], [], model_name
+
+    embs = engine.embed_chunks(chunks)
+    if embs:
+        for emb in embs:
+            if len(emb) != 384:
+                raise ValueError(f"Embedding dimension mismatch: expected 384, got {len(emb)}")
+
+    return embs, chunks, model_name
+
+
+
 def resolve_author_filter(db: Any, author_input: str) -> Dict[str, Any]:
     """Resolve author input against authors table: handle, name, and aliases.
 

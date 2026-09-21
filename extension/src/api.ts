@@ -151,17 +151,21 @@ export interface SettingsDoc {
   accounts: {
     expected_x_handle: string;
     background_policy: 'strict_match' | 'warn_only';
+    max_posts_per_run?: number;
   };
   channels: {
     auto_discovery_days: number;
     preferred_languages: string[];
     include_shorts: boolean;
     include_live: boolean;
+    max_videos_per_channel?: number;
   };
   storage: {
     data_dir: string;
     backup_retention_days: number;
   };
+  max_posts_per_run?: number;
+  max_videos_per_channel?: number;
 }
 
 export class ApiClient {

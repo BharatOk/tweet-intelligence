@@ -23,6 +23,7 @@ DEFAULT_SETTINGS: Dict[str, Any] = {
         "expected_account": "@OverTimeBharat",
         "background_policy": "visible_on_demand",
         "last_automatic_date": None,
+        "max_posts_per_run": 200,
     },
     "youtube": {
         "last_automatic_date": None,
@@ -30,11 +31,26 @@ DEFAULT_SETTINGS: Dict[str, Any] = {
         "include_shorts": True,
         "include_live": True,
         "include_archived_live": True,
+        "max_videos_per_channel": 50,
     },
     "storage": {
         "data_dir": "data",
         "max_backups": 7,
     },
+    "accounts": {
+        "expected_x_handle": "@OverTimeBharat",
+        "background_policy": "visible_on_demand",
+        "max_posts_per_run": 200,
+    },
+    "channels": {
+        "auto_discovery_days": 7,
+        "preferred_languages": ["en"],
+        "include_shorts": True,
+        "include_live": True,
+        "max_videos_per_channel": 50,
+    },
+    "max_posts_per_run": 200,
+    "max_videos_per_channel": 50,
 }
 
 

@@ -5,7 +5,7 @@
     "timezone": "America/New_York",
     "automatic_enabled": true,
     "enabled": true,
-    "local_hour": 6,
+    "local_hour": 7,
     "local_minute": 0,
     "time_zone": "America/New_York"
   },
@@ -39,5 +39,7 @@
     ],
     "include_shorts": true,
     "include_live": true
-  }
+  },
+  "max_posts_per_run": 250,
+  "max_videos_per_channel": 60
 }

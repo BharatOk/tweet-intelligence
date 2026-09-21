@@ -113,6 +113,32 @@ def get_author(db: Any, author_id: str) -> Optional[Dict[str, Any]]:
 # ----------------------------------------------------------------------
 
 
+def _auto_embed(
+    data: Dict[str, Any],
+    text: str,
+    cues: Optional[List[Dict[str, Any]]] = None,
+) -> None:
+    """Ensure data dictionary has normalized 384-dim embeddings and chunk spans if missing."""
+    embs = data.get("embeddings")
+    if embs is not None and isinstance(embs, (list, tuple)) and len(embs) > 0:
+        return
+    clean = (text or "").strip()
+    if not clean:
+        return
+    try:
+        try:
+            from backend.tweet_intelligence.search import generate_content_embeddings
+        except ImportError:
+            from tweet_intelligence.search import generate_content_embeddings
+        calc_embs, calc_spans, calc_model = generate_content_embeddings(clean, cues=cues)
+        if calc_embs:
+            data["embeddings"] = calc_embs
+            data["chunk_spans"] = calc_spans
+            data["model_name"] = calc_model
+    except Exception as exc:
+        logger.warning("Auto-embedding generation skipped due to error: %s", exc)
+
+
 def upsert_tweet(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
     """Upsert tweet with non-downgrade guarantee:
 
@@ -125,6 +151,7 @@ def upsert_tweet(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
     author_name = data.get("author_name")
     raw_text = data.get("raw_text") or data.get("clean_text") or data.get("text") or data.get("content_text") or ""
     clean_text = data.get("clean_text") or raw_text
+    _auto_embed(data, clean_text)
     posted_at = data.get("posted_at")
     collected_at = data.get("collected_at") or datetime.now(timezone.utc)
     likes = data.get("likes", 0)
@@ -184,7 +211,7 @@ def upsert_tweet(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
       content_state = CASE WHEN tweets.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN tweets.content_state ELSE EXCLUDED.content_state END,
       content_error = CASE WHEN tweets.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN tweets.content_error ELSE EXCLUDED.content_error END,
       embeddings = CASE WHEN tweets.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN tweets.embeddings ELSE COALESCE(EXCLUDED.embeddings, tweets.embeddings) END,
-      chunk_spans = CASE WHEN tweets.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN tweets.chunk_spans ELSE EXCLUDED.chunk_spans END,
+      chunk_spans = CASE WHEN tweets.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN tweets.chunk_spans WHEN EXCLUDED.chunk_spans = '[]'::JSON THEN tweets.chunk_spans ELSE EXCLUDED.chunk_spans END,
       model_name = CASE WHEN tweets.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN tweets.model_name ELSE COALESCE(EXCLUDED.model_name, tweets.model_name) END;
     """
     _execute(
@@ -303,6 +330,7 @@ def upsert_article(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
     author_name = data.get("author_name")
     raw_text = data.get("raw_text") or data.get("content_text") or data.get("text") or ""
     text = data.get("text") or data.get("content_text") or raw_text
+    _auto_embed(data, text)
     blocks = _to_json_str(data.get("blocks"), "[]")
     preview_text = data.get("preview_text")
     published_at = data.get("published_at")
@@ -338,7 +366,7 @@ def upsert_article(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
       content_state = CASE WHEN articles.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN articles.content_state ELSE EXCLUDED.content_state END,
       content_error = CASE WHEN articles.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN articles.content_error ELSE EXCLUDED.content_error END,
       embeddings = CASE WHEN articles.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN articles.embeddings ELSE COALESCE(EXCLUDED.embeddings, articles.embeddings) END,
-      chunk_spans = CASE WHEN articles.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN articles.chunk_spans ELSE EXCLUDED.chunk_spans END,
+      chunk_spans = CASE WHEN articles.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN articles.chunk_spans WHEN EXCLUDED.chunk_spans = '[]'::JSON THEN articles.chunk_spans ELSE EXCLUDED.chunk_spans END,
       model_name = CASE WHEN articles.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN articles.model_name ELSE COALESCE(EXCLUDED.model_name, articles.model_name) END;
     """
     _execute(
@@ -569,6 +597,14 @@ def upsert_transcript(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
     # Always compute or verify content_sha256 from text
     content_sha256 = hashlib.sha256(text.encode("utf-8")).hexdigest()
 
+    cues_val = data.get("cues")
+    if isinstance(cues_val, str):
+        try:
+            cues_val = json.loads(cues_val)
+        except Exception:
+            cues_val = None
+    _auto_embed(data, text, cues=cues_val)
+
     cues = _to_json_str(data.get("cues"), "[]")
     raw_cues = _to_json_str(data.get("raw_cues"), "[]")
     fetched_at = data.get("fetched_at") or datetime.now(timezone.utc)
@@ -597,7 +633,7 @@ def upsert_transcript(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
       content_state = CASE WHEN transcripts.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN transcripts.content_state ELSE EXCLUDED.content_state END,
       completion_error = CASE WHEN transcripts.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN transcripts.completion_error ELSE EXCLUDED.completion_error END,
       embeddings = CASE WHEN transcripts.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN transcripts.embeddings ELSE COALESCE(EXCLUDED.embeddings, transcripts.embeddings) END,
-      chunk_spans = CASE WHEN transcripts.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN transcripts.chunk_spans ELSE EXCLUDED.chunk_spans END,
+      chunk_spans = CASE WHEN transcripts.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN transcripts.chunk_spans WHEN EXCLUDED.chunk_spans = '[]'::JSON THEN transcripts.chunk_spans ELSE EXCLUDED.chunk_spans END,
       model_name = CASE WHEN transcripts.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN transcripts.model_name ELSE COALESCE(EXCLUDED.model_name, transcripts.model_name) END;
     """
     _execute(

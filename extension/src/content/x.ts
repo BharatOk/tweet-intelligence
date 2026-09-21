@@ -785,8 +785,9 @@ export function initializeContentScript(): XContentCoordinator {
       if (message && message.type === 'START_X_COLLECTION') {
         const runId = message.payload?.run_id || `run_${Date.now()}`;
         const knownCheckpointIds = message.payload?.knownCheckpointIds || [];
+        const maxPostsPerRun = message.payload?.max_posts_per_run ?? message.payload?.maxPostsPerRun ?? 200;
         coordinator
-          .executeTimelineScrape(document, { runId, knownCheckpointIds })
+          .executeTimelineScrape(document, { runId, knownCheckpointIds, maxPostsPerRun })
           .then((res) => sendResponse(res))
           .catch((err) =>
             sendResponse({
