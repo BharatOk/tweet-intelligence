@@ -15,6 +15,9 @@ interface SettingsViewProps {
 function normalizeSettings(raw: any): SettingsDoc {
   const xTime = raw?.schedule?.x_time || '09:00';
   const [hourStr, minStr] = String(xTime).split(':');
+  const maxPosts = raw?.max_posts_per_run ?? raw?.accounts?.max_posts_per_run ?? raw?.x?.max_posts_per_run ?? 200;
+  const maxVideos = raw?.max_videos_per_channel ?? raw?.channels?.max_videos_per_channel ?? raw?.youtube?.max_videos_per_channel ?? 50;
+
   return {
     schedule: {
       enabled: raw?.schedule?.automatic_enabled ?? raw?.schedule?.enabled ?? true,
@@ -25,17 +28,21 @@ function normalizeSettings(raw: any): SettingsDoc {
     accounts: {
       expected_x_handle: raw?.accounts?.expected_x_handle ?? raw?.x?.expected_account ?? '@OverTimeBharat',
       background_policy: raw?.accounts?.background_policy ?? raw?.x?.background_policy ?? 'strict_match',
+      max_posts_per_run: maxPosts,
     },
     channels: {
       auto_discovery_days: raw?.channels?.auto_discovery_days ?? 7,
       preferred_languages: raw?.channels?.preferred_languages ?? raw?.youtube?.default_languages ?? ['en'],
       include_shorts: raw?.channels?.include_shorts ?? raw?.youtube?.include_shorts ?? true,
       include_live: raw?.channels?.include_live ?? raw?.youtube?.include_live ?? true,
+      max_videos_per_channel: maxVideos,
     },
     storage: {
       data_dir: raw?.storage?.data_dir ?? 'data',
       backup_retention_days: raw?.storage?.backup_retention_days ?? raw?.storage?.max_backups ?? 7,
     },
+    max_posts_per_run: maxPosts,
+    max_videos_per_channel: maxVideos,
   };
 }
 
@@ -75,7 +82,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api }) => {
     setSaveStatus(null);
 
     try {
-      const res = await api.putSettings(settings);
+      const payload = {
+        ...settings,
+        max_posts_per_run: settings.max_posts_per_run ?? settings.accounts?.max_posts_per_run ?? 200,
+        max_videos_per_channel: settings.max_videos_per_channel ?? settings.channels?.max_videos_per_channel ?? 50,
+        x: {
+          max_posts_per_run: settings.max_posts_per_run ?? settings.accounts?.max_posts_per_run ?? 200,
+        },
+        youtube: {
+          max_videos_per_channel: settings.max_videos_per_channel ?? settings.channels?.max_videos_per_channel ?? 50,
+        },
+      };
+      const res = await api.putSettings(payload as any);
       if (res.ok && res.data) {
         const norm = normalizeSettings(res.data);
         setSettings(norm);
@@ -274,6 +292,30 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api }) => {
               <option value="warn_only">Warn Only (Allow collection but alert)</option>
             </select>
           </div>
+
+          <div>
+            <label style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
+              Max Posts Per Run
+            </label>
+            <input
+              type="number"
+              min={1}
+              max={5000}
+              className="form-input"
+              value={settings.max_posts_per_run ?? settings.accounts.max_posts_per_run ?? 200}
+              onChange={(e) => {
+                const val = parseInt(e.target.value, 10) || 200;
+                setSettings({
+                  ...settings,
+                  max_posts_per_run: val,
+                  accounts: {
+                    ...settings.accounts,
+                    max_posts_per_run: val,
+                  },
+                });
+              }}
+            />
+          </div>
         </div>
       </div>
 
@@ -324,6 +366,30 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api }) => {
                   },
                 })
               }
+            />
+          </div>
+
+          <div style={{ gridColumn: 'span 2' }}>
+            <label style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
+              Max Videos Per Channel Sync
+            </label>
+            <input
+              type="number"
+              min={1}
+              max={500}
+              className="form-input"
+              value={settings.max_videos_per_channel ?? settings.channels.max_videos_per_channel ?? 50}
+              onChange={(e) => {
+                const val = parseInt(e.target.value, 10) || 50;
+                setSettings({
+                  ...settings,
+                  max_videos_per_channel: val,
+                  channels: {
+                    ...settings.channels,
+                    max_videos_per_channel: val,
+                  },
+                });
+              }}
             />
           </div>
 
