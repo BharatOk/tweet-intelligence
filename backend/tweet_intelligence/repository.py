@@ -117,20 +117,20 @@ def _auto_embed(
     data: Dict[str, Any],
     text: str,
     cues: Optional[List[Dict[str, Any]]] = None,
+    fallback_text: Optional[str] = None,
 ) -> None:
     """Ensure data dictionary has normalized 384-dim embeddings and chunk spans if missing."""
     embs = data.get("embeddings")
     if embs is not None and isinstance(embs, (list, tuple)) and len(embs) > 0:
-        return
-    clean = (text or "").strip()
-    if not clean:
         return
     try:
         try:
             from backend.tweet_intelligence.search import generate_content_embeddings
         except ImportError:
             from tweet_intelligence.search import generate_content_embeddings
-        calc_embs, calc_spans, calc_model = generate_content_embeddings(clean, cues=cues)
+        calc_embs, calc_spans, calc_model = generate_content_embeddings(
+            str(text or ""), cues=cues, fallback_text=fallback_text
+        )
         if calc_embs:
             data["embeddings"] = calc_embs
             data["chunk_spans"] = calc_spans
@@ -151,7 +151,8 @@ def upsert_tweet(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
     author_name = data.get("author_name")
     raw_text = data.get("raw_text") or data.get("clean_text") or data.get("text") or data.get("content_text") or ""
     clean_text = data.get("clean_text") or raw_text
-    _auto_embed(data, clean_text)
+    fb_text = f"Tweet {tweet_id} by {author_name or author_handle or 'unknown'}: {url}"
+    _auto_embed(data, clean_text, fallback_text=fb_text)
     posted_at = data.get("posted_at")
     collected_at = data.get("collected_at") or datetime.now(timezone.utc)
     likes = data.get("likes", 0)
@@ -330,7 +331,8 @@ def upsert_article(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
     author_name = data.get("author_name")
     raw_text = data.get("raw_text") or data.get("content_text") or data.get("text") or ""
     text = data.get("text") or data.get("content_text") or raw_text
-    _auto_embed(data, text)
+    fb_text = title or f"Article {article_id}: {url}"
+    _auto_embed(data, text, fallback_text=fb_text)
     blocks = _to_json_str(data.get("blocks"), "[]")
     preview_text = data.get("preview_text")
     published_at = data.get("published_at")
@@ -603,7 +605,7 @@ def upsert_transcript(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
             cues_val = json.loads(cues_val)
         except Exception:
             cues_val = None
-    _auto_embed(data, text, cues=cues_val)
+    _auto_embed(data, text, cues=cues_val, fallback_text=f"Transcript for video {video_id} ({language})")
 
     cues = _to_json_str(data.get("cues"), "[]")
     raw_cues = _to_json_str(data.get("raw_cues"), "[]")

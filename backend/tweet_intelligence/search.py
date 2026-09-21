@@ -241,6 +241,7 @@ def generate_content_embeddings(
     text: str,
     cues: Optional[List[Dict[str, Any]]] = None,
     engine: Optional[EmbeddingEngine] = None,
+    fallback_text: Optional[str] = None,
 ) -> Tuple[List[List[float]], List[Dict[str, Any]], str]:
     """Split text into 224-token chunks and compute 384-dimensional normalized vector embeddings.
 
@@ -254,12 +255,20 @@ def generate_content_embeddings(
         engine = get_default_engine()
 
     model_name = getattr(engine, "model_name", "all-MiniLM-L6-v2")
-    if not text or not text.strip():
-        return [], [], model_name
+    embed_text = (text or "").strip()
+    if not embed_text:
+        embed_text = (fallback_text or "").strip() or "[empty content]"
 
-    chunks = engine.chunk_text(text, cues=cues)
+    chunks = engine.chunk_text(embed_text, cues=cues)
     if not chunks:
-        return [], [], model_name
+        chunks = [{
+            "chunk_index": 0,
+            "start_token": 0,
+            "end_token": 1,
+            "start_char": 0,
+            "end_char": len(embed_text),
+            "text": embed_text,
+        }]
 
     embs = engine.embed_chunks(chunks)
     if embs:

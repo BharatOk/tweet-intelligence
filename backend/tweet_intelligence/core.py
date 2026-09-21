@@ -12,6 +12,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone, timedelta
 import hashlib
 import json
+import logging
 import os
 from pathlib import Path
 import re
@@ -36,6 +37,7 @@ try:
 except ImportError:
     from tweet_intelligence import channels, rss, youtube_worker, transcripts, scheduler, search, diagnostics, maintenance
 
+logger = logging.getLogger("tweet_intelligence.core")
 
 MAX_REQUEST_BYTES = 131072  # 128 KiB
 
@@ -224,6 +226,17 @@ async def lifespan(app: FastAPI):
         except Exception:
             pass
 
+    # Initialize EmbeddingEngine on startup (fixes F1)
+    if not hasattr(app.state, "embedding_engine") or app.state.embedding_engine is None:
+        try:
+            try:
+                from backend.tweet_intelligence import search
+            except ImportError:
+                from tweet_intelligence import search
+            app.state.embedding_engine = search.get_default_engine()
+        except Exception as exc:
+            logger.warning("Failed to initialize EmbeddingEngine in lifespan: %s", exc)
+
     yield
 
     if hasattr(app.state, "scheduler") and app.state.scheduler is not None:
@@ -344,18 +357,34 @@ def run_youtube_pipeline(
         st = res_data.get("status", "failed")
 
         if st == "complete":
-            # Core DB owner commits staged transcript to DuckDB
+            # Core DB owner commits staged transcript to DuckDB with embeddings
+            full_text = res_data.get("text", "")
+            cues = res_data.get("cues", [])
+            embs, spans, m_name = [], [], "all-MiniLM-L6-v2"
+            try:
+                try:
+                    from backend.tweet_intelligence import search
+                except ImportError:
+                    from tweet_intelligence import search
+                engine = getattr(app.state, "embedding_engine", None)
+                embs, spans, m_name = search.generate_content_embeddings(full_text, cues=cues, engine=engine)
+            except Exception as exc:
+                logger.warning("Transcript embedding generation failed for %s: %s", vid_id, exc)
+
             t_payload = {
                 "video_id": vid_id,
                 "language": res_data.get("language", "en"),
                 "is_generated": res_data.get("is_generated", False),
-                "text": res_data.get("text", ""),
-                "cues": res_data.get("cues", []),
+                "text": full_text,
+                "cues": cues,
                 "raw_cues": res_data.get("raw_cues", []),
                 "content_sha256": res_data.get("content_sha256", ""),
                 "source_cue_count": res_data.get("source_cue_count", 0),
                 "last_cue_end_ms": res_data.get("last_cue_end_ms", 0),
                 "content_state": "complete",
+                "embeddings": embs,
+                "chunk_spans": spans,
+                "model_name": m_name,
             }
             repository.upsert_transcript(db, t_payload)
             repository.upsert_video(
@@ -439,6 +468,14 @@ def create_app(
     app.state.backup_dir = Path(backup_dir)
     app.state.data_dir = Path(staging_dir).parent
     app.state.owns_db = False
+    try:
+        try:
+            from backend.tweet_intelligence import search
+        except ImportError:
+            from tweet_intelligence import search
+        app.state.embedding_engine = search.get_default_engine()
+    except Exception:
+        app.state.embedding_engine = None
 
     # Exception Handlers
     @app.exception_handler(PayloadTooLargeError)
@@ -860,6 +897,17 @@ def create_app(
         saved = 0
         updated = 0
 
+        engine = getattr(app.state, "embedding_engine", None)
+        if engine is None:
+            try:
+                try:
+                    from backend.tweet_intelligence import search
+                except ImportError:
+                    from tweet_intelligence import search
+                engine = search.get_default_engine()
+            except Exception:
+                engine = None
+
         try:
             for rec in records:
                 # Auto-upsert author metadata if present
@@ -883,6 +931,16 @@ def create_app(
                 kind = rec.get("kind")
                 if kind == "tweet" or "tweet_id" in rec:
                     tweet_id = rec["tweet_id"]
+                    if rec.get("embeddings") is None and engine is not None:
+                        txt = rec.get("clean_text") or rec.get("raw_text") or rec.get("text") or rec.get("content_text") or ""
+                        if txt.strip():
+                            try:
+                                embs, spans, m_name = search.generate_content_embeddings(txt, engine=engine)
+                                rec["embeddings"] = embs
+                                rec["chunk_spans"] = spans
+                                rec["model_name"] = m_name
+                            except Exception as exc:
+                                logger.warning("Embedding calculation failed for tweet %s: %s", tweet_id, exc)
                     existing = repository.get_tweet(db, tweet_id)
                     if existing:
                         updated += 1
@@ -892,6 +950,16 @@ def create_app(
 
                 elif kind == "article" or "article_id" in rec:
                     article_id = rec["article_id"]
+                    if rec.get("embeddings") is None and engine is not None:
+                        txt = rec.get("text") or rec.get("raw_text") or rec.get("content_text") or ""
+                        if txt.strip():
+                            try:
+                                embs, spans, m_name = search.generate_content_embeddings(txt, engine=engine)
+                                rec["embeddings"] = embs
+                                rec["chunk_spans"] = spans
+                                rec["model_name"] = m_name
+                            except Exception as exc:
+                                logger.warning("Embedding calculation failed for article %s: %s", article_id, exc)
                     existing = repository.get_article(db, article_id)
                     if existing:
                         updated += 1
@@ -1227,6 +1295,24 @@ def create_app(
         for o in sorted_ordinals:
             merged_meta.update(by_ordinal[o].get("metadata", {}))
 
+        engine = getattr(app.state, "embedding_engine", None)
+        if engine is None:
+            try:
+                try:
+                    from backend.tweet_intelligence import search
+                except ImportError:
+                    from tweet_intelligence import search
+                engine = search.get_default_engine()
+            except Exception:
+                engine = None
+
+        embs, spans, m_name = [], [], "all-MiniLM-L6-v2"
+        if engine is not None and full_text.strip():
+            try:
+                embs, spans, m_name = search.generate_content_embeddings(full_text, engine=engine)
+            except Exception as exc:
+                logger.warning("Embedding calculation failed for staged item %s: %s", item_key, exc)
+
         try:
             author_id = merged_meta.get("author_id")
             if author_id and (merged_meta.get("author_handle") or merged_meta.get("author_name")):
@@ -1257,6 +1343,9 @@ def create_app(
                         "published_at": merged_meta.get("published_at"),
                         "collected_at": datetime.now(timezone.utc),
                         "full_body_checked_at": datetime.now(timezone.utc),
+                        "embeddings": embs,
+                        "chunk_spans": spans,
+                        "model_name": m_name,
                     },
                 )
             elif kind == "tweet":
@@ -1272,6 +1361,9 @@ def create_app(
                         "clean_text": full_text,
                         "content_state": "complete",
                         "collected_at": datetime.now(timezone.utc),
+                        "embeddings": embs,
+                        "chunk_spans": spans,
+                        "model_name": m_name,
                     },
                 )
 
@@ -1976,6 +2068,97 @@ def create_app(
             )
 
         return success_response(result)
+
+    @app.post("/v1/maintenance/backfill-embeddings")
+    async def backfill_embeddings_endpoint(
+        db: Any = Depends(get_db),
+    ):
+        """Compute and persist 384-dimensional vector embeddings for all DuckDB rows with embeddings IS NULL."""
+        engine = getattr(app.state, "embedding_engine", None)
+        if engine is None:
+            try:
+                try:
+                    from backend.tweet_intelligence import search
+                except ImportError:
+                    from tweet_intelligence import search
+                engine = search.get_default_engine()
+            except Exception:
+                engine = None
+
+        tweets_updated = 0
+        articles_updated = 0
+        transcripts_updated = 0
+        errors = []
+
+        try:
+            # 1. Tweets
+            t_rows = db.execute("SELECT tweet_id, clean_text, raw_text, author_name, author_handle, url FROM tweets WHERE embeddings IS NULL").fetchall()
+            for tid, c_txt, r_txt, a_name, a_handle, url in t_rows:
+                txt = c_txt or r_txt or ""
+                fb = f"Tweet {tid} by {a_name or a_handle or 'unknown'}: {url or ''}"
+                try:
+                    embs, spans, m_name = search.generate_content_embeddings(txt, engine=engine, fallback_text=fb)
+                    spans_json = json.dumps(spans, ensure_ascii=False)
+                    db.execute(
+                        "UPDATE tweets SET embeddings = ?, chunk_spans = ?::JSON, model_name = ? WHERE tweet_id = ?",
+                        [embs, spans_json, m_name, tid],
+                    )
+                    tweets_updated += 1
+                except Exception as exc:
+                    errors.append(f"Tweet {tid}: {exc}")
+
+            # 2. Articles
+            a_rows = db.execute("SELECT article_id, text, raw_text, title, url FROM articles WHERE embeddings IS NULL").fetchall()
+            for aid, txt_val, r_txt, title, url in a_rows:
+                txt = txt_val or r_txt or ""
+                fb = title or f"Article {aid}: {url or ''}"
+                try:
+                    embs, spans, m_name = search.generate_content_embeddings(txt, engine=engine, fallback_text=fb)
+                    spans_json = json.dumps(spans, ensure_ascii=False)
+                    db.execute(
+                        "UPDATE articles SET embeddings = ?, chunk_spans = ?::JSON, model_name = ? WHERE article_id = ?",
+                        [embs, spans_json, m_name, aid],
+                    )
+                    articles_updated += 1
+                except Exception as exc:
+                    errors.append(f"Article {aid}: {exc}")
+
+            # 3. Transcripts
+            tr_rows = db.execute("SELECT video_id, language, is_generated, text, cues FROM transcripts WHERE embeddings IS NULL").fetchall()
+            for vid, lang, is_gen, txt, raw_cues in tr_rows:
+                cues_list = None
+                if raw_cues:
+                    try:
+                        cues_list = json.loads(raw_cues) if isinstance(raw_cues, str) else raw_cues
+                    except Exception:
+                        cues_list = None
+                fb = f"Transcript for video {vid} ({lang})"
+                try:
+                    embs, spans, m_name = search.generate_content_embeddings(txt or "", cues=cues_list, engine=engine, fallback_text=fb)
+                    spans_json = json.dumps(spans, ensure_ascii=False)
+                    db.execute(
+                        "UPDATE transcripts SET embeddings = ?, chunk_spans = ?::JSON, model_name = ? WHERE video_id = ? AND language = ? AND is_generated = ?",
+                        [embs, spans_json, m_name, vid, lang, is_gen],
+                    )
+                    transcripts_updated += 1
+                except Exception as exc:
+                    errors.append(f"Transcript {vid}: {exc}")
+
+            db.execute("CHECKPOINT")
+        except Exception as exc:
+            return error_response(
+                code="BACKFILL_FAILED",
+                message=f"Backfill error: {exc}",
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+        return success_response({
+            "tweets_backfilled": tweets_updated,
+            "articles_backfilled": articles_updated,
+            "transcripts_backfilled": transcripts_updated,
+            "total_backfilled": tweets_updated + articles_updated + transcripts_updated,
+            "errors": errors,
+        })
 
     # ------------------------------------------------------------------
     # MCP Server SSE Mount
