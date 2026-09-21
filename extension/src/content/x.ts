@@ -176,7 +176,9 @@ export function verifyPostsHeading(root: Document | Element): boolean {
  * Matches authentic notification card text: "New post notifications for (name) and X others".
  */
 export function findNewPostNotificationLink(root: Document | Element): HTMLElement | null {
-  const notifications = root.querySelectorAll(SELECTORS.notification);
+  const notifications = root.querySelectorAll(
+    'article[data-testid="notification"], div[data-testid="cellInnerDiv"]'
+  );
   
   // Priority 1: Match notification card specifically for "new post notifications" / "and ... others"
   for (const notif of Array.from(notifications)) {
@@ -187,7 +189,8 @@ export function findNewPostNotificationLink(root: Document | Element): HTMLEleme
     ) {
       const timelineAnchor = notif.querySelector('a[href*="/i/timeline"], a[href*="timeline"]') as HTMLAnchorElement | null;
       if (timelineAnchor) return timelineAnchor;
-      return notif as HTMLElement;
+      const article = notif.querySelector('article') || notif;
+      return article as HTMLElement;
     }
   }
 
@@ -197,20 +200,65 @@ export function findNewPostNotificationLink(root: Document | Element): HTMLEleme
 
     const cardText = notif.textContent?.toLowerCase() || '';
     if (cardText.includes('new post') || cardText.includes('recent post')) {
-      return notif as HTMLElement;
+      const article = notif.querySelector('article') || notif;
+      return article as HTMLElement;
     }
   }
 
   const directTimeline = root.querySelector('a[href*="/i/timeline"]') as HTMLElement | null;
   if (directTimeline) return directTimeline;
 
-  const firstNotif = root.querySelector(SELECTORS.notification) as HTMLElement | null;
+  const firstNotif = root.querySelector('article[data-testid="notification"], div[data-testid="cellInnerDiv"]') as HTMLElement | null;
   if (firstNotif) {
     const timelineAnchor = firstNotif.querySelector('a[href*="/i/timeline"]') as HTMLAnchorElement | null;
-    return timelineAnchor || firstNotif;
+    return timelineAnchor || (firstNotif.querySelector('article') || firstNotif);
   }
 
   return null;
+}
+
+/**
+ * Dispatches a realistic human click sequence (pointerdown, mousedown, pointerup, mouseup, click)
+ * with coordinates at the element center. Required for React 18 / Twitter SPA event delegation.
+ */
+export function dispatchHumanClick(el: HTMLElement): void {
+  const rect = el.getBoundingClientRect();
+  const x = rect.left + Math.max(10, rect.width / 2);
+  const y = rect.top + Math.max(10, rect.height / 2);
+  const win = el.ownerDocument?.defaultView || window;
+  const opts = { bubbles: true, cancelable: true, view: win, clientX: x, clientY: y };
+
+  try {
+    if (typeof (win as any).PointerEvent === 'function') {
+      el.dispatchEvent(new PointerEvent('pointerdown', opts));
+    }
+  } catch {
+    // Fallback
+  }
+  try {
+    el.dispatchEvent(new MouseEvent('mousedown', opts));
+  } catch {
+    // Fallback
+  }
+  try {
+    if (typeof (win as any).PointerEvent === 'function') {
+      el.dispatchEvent(new PointerEvent('pointerup', opts));
+    }
+  } catch {
+    // Fallback
+  }
+  try {
+    el.dispatchEvent(new MouseEvent('mouseup', opts));
+  } catch {
+    // Fallback
+  }
+  try {
+    if (typeof el.click === 'function') {
+      el.click();
+    }
+  } catch {
+    // Fallback
+  }
 }
 
 /**
@@ -233,18 +281,11 @@ export function navigateToTimelineFromNotifications(
 
   const href = link.getAttribute('href') || '/i/timeline';
   try {
-    const clickEvt = new MouseEvent('click', { bubbles: true, cancelable: true, view: window });
-    link.dispatchEvent(clickEvt);
-  } catch {
-    if (typeof link.click === 'function') {
-      link.click();
-    }
+    dispatchHumanClick(link);
+    return { ok: true, targetUrl: href };
+  } catch (err: any) {
+    return { ok: false, error: `Failed clicking notification link: ${err?.message || String(err)}` };
   }
-  if (typeof link.click === 'function') {
-    link.click();
-  }
-
-  return { ok: true, targetUrl: href };
 }
 
 /**
@@ -261,11 +302,11 @@ export function navigateBackToTimeline(doc: Document = document): boolean {
   if (backBtn) {
     try {
       assertSafeTarget(backBtn);
-      backBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+      dispatchHumanClick(backBtn);
+      return true;
     } catch {
-      backBtn.click();
+      // Fallback
     }
-    return true;
   }
 
   const win = doc.defaultView || (typeof window !== 'undefined' ? window : null);
@@ -485,19 +526,23 @@ export class XContentCoordinator {
     if (currentPath.includes('/notifications') || !verifyPostsHeading(doc)) {
       let navRes = navigateToTimelineFromNotifications(doc);
       if (!navRes.ok) {
-        // In a live browser, notifications may take up to ~800ms to mount
-        for (let i = 0; i < 4; i++) {
+        // In a live browser, notifications may take up to ~2s to mount
+        for (let i = 0; i < 10; i++) {
           await new Promise((r) => setTimeout(r, 200));
           navRes = navigateToTimelineFromNotifications(doc);
           if (navRes.ok) break;
         }
       }
       if (navRes.ok) {
-        // Poll for timeline view and Posts heading up to 2 seconds
-        for (let i = 0; i < 8; i++) {
+        // Poll for timeline view and Posts heading up to 4 seconds
+        for (let i = 0; i < 16; i++) {
           await new Promise((r) => setTimeout(r, 250));
           if (verifyPostsHeading(doc)) {
             break;
+          }
+          // If after 1.5s heading hasn't appeared, retry clicking once more
+          if (i === 6 && !verifyPostsHeading(doc) && (win?.location.pathname.includes('/notifications'))) {
+            navigateToTimelineFromNotifications(doc);
           }
         }
       }
@@ -651,10 +696,41 @@ export class XContentCoordinator {
 
                 // CRITICAL (D-139): Navigate back to timeline via back button so automation never gets stuck
                 navigateBackToTimeline(doc);
+                let returnedToTimeline = false;
                 for (let i = 0; i < 15; i++) {
                   await new Promise((r) => setTimeout(r, 250));
                   if (!currentWin?.location.pathname.includes('/status/') && verifyPostsHeading(doc)) {
+                    returnedToTimeline = true;
                     break;
+                  }
+                }
+
+                // If still on status page after 3.75s, force history.back()
+                if (!returnedToTimeline && currentWin?.location.pathname.includes('/status/')) {
+                  if (currentWin.history && typeof currentWin.history.back === 'function') {
+                    currentWin.history.back();
+                  }
+                  for (let i = 0; i < 10; i++) {
+                    await new Promise((r) => setTimeout(r, 250));
+                    if (!currentWin?.location.pathname.includes('/status/') && verifyPostsHeading(doc)) {
+                      returnedToTimeline = true;
+                      break;
+                    }
+                  }
+                }
+
+                // If navigated back to /home or non-timeline route, recover via notifications route
+                if (!returnedToTimeline && !verifyPostsHeading(doc)) {
+                  if (currentWin && !currentWin.location.pathname.includes('/notifications')) {
+                    currentWin.location.href = 'https://x.com/notifications';
+                    await new Promise((r) => setTimeout(r, 1500));
+                  }
+                  if (currentWin?.location.pathname.includes('/notifications')) {
+                    navigateToTimelineFromNotifications(doc);
+                    for (let i = 0; i < 10; i++) {
+                      await new Promise((r) => setTimeout(r, 250));
+                      if (verifyPostsHeading(doc)) break;
+                    }
                   }
                 }
                 await new Promise((r) => setTimeout(r, 500));
