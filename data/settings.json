@@ -12,7 +12,8 @@
   "x": {
     "expected_account": "@OverTimeBharat",
     "background_policy": "visible_on_demand",
-    "last_automatic_date": "2026-09-18"
+    "last_automatic_date": "2026-09-18",
+    "max_posts_per_run": 220
   },
   "youtube": {
     "last_automatic_date": "2026-09-18",
@@ -21,7 +22,8 @@
     ],
     "include_shorts": true,
     "include_live": true,
-    "include_archived_live": true
+    "include_archived_live": true,
+    "max_videos_per_channel": 45
   },
   "storage": {
     "data_dir": "data",
@@ -30,7 +32,8 @@
   },
   "accounts": {
     "expected_x_handle": "@OverTimeBharat",
-    "background_policy": "visible_on_demand"
+    "background_policy": "visible_on_demand",
+    "max_posts_per_run": 220
   },
   "channels": {
     "auto_discovery_days": 7,
@@ -38,8 +41,9 @@
       "en"
     ],
     "include_shorts": true,
-    "include_live": true
+    "include_live": true,
+    "max_videos_per_channel": 45
   },
-  "max_posts_per_run": 250,
-  "max_videos_per_channel": 60
+  "max_posts_per_run": 220,
+  "max_videos_per_channel": 45
 }
