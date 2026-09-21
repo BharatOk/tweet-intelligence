@@ -319,7 +319,8 @@ export async function sendBatchToWorker(
  */
 export async function collectTimelineTweets(
   root: Document | Element,
-  knownCheckpointIds: string[] = []
+  knownCheckpointIds: string[] = [],
+  maxPostsPerRun: number = 200
 ): Promise<TimelineCollectionResult> {
   const tweetEls = Array.from(root.querySelectorAll(SELECTORS.tweet));
   const records: Array<{ kind: 'tweet' | 'thread' | 'article'; [key: string]: any }> = [];
@@ -341,6 +342,12 @@ export async function collectTimelineTweets(
       hitOverlap = true;
       overlapId = extracted.tweet_id;
       break; // Halts further collection
+    }
+
+    // Stop condition: max posts reached per run (G-08 / D-155)
+    if (records.length >= maxPostsPerRun) {
+      hitOverlap = true;
+      break;
     }
 
     // 3. Handle inline "Show more" expansion if button present
@@ -447,6 +454,7 @@ export class XContentCoordinator {
     options: {
       runId: string;
       knownCheckpointIds?: string[];
+      maxPostsPerRun?: number;
       onBatchSaved?: (batch: any[]) => void;
     }
   ): Promise<{
@@ -519,6 +527,8 @@ export class XContentCoordinator {
     const knownCheckpointSet = new Set(options.knownCheckpointIds || []);
     const seenTweetIds = new Set<string>();
     let totalSaved = 0;
+    let totalCollected = 0;
+    const maxPostsPerRun = options.maxPostsPerRun ?? 200;
     let hitOverlap = false;
     let overlapId: string | undefined;
     let consecutiveEmptyScrolls = 0;
@@ -557,11 +567,18 @@ export class XContentCoordinator {
 
           if (seenTweetIds.has(extracted.tweet_id)) continue;
           seenTweetIds.add(extracted.tweet_id);
+          totalCollected++;
 
           // Overlap check: Stop when reaching the tweet that was last stored in the database!
           if (knownCheckpointSet.has(extracted.tweet_id)) {
             hitOverlap = true;
             overlapId = extracted.tweet_id;
+            break;
+          }
+
+          // Stop condition: max posts reached per run (G-08 / D-155)
+          if (totalCollected >= maxPostsPerRun) {
+            hitOverlap = true;
             break;
           }
 
