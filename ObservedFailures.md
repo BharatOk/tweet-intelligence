@@ -175,3 +175,19 @@ Living, evidence-linked ledger for Tweet Intelligence app failures and verificat
 ### OF-004 update — 2026-09-24: another manual run observed before any fix is built or loaded
 - **New read-only evidence:** Orchestrator reports startup-worker readback of healthy core (`/health ready`, `/v1/status storage_state:ok`, DB connected) and active X manual run `run_20260923_190457_b00f40`, started 2026-09-24 00:34:57 +05:30. User reports they are not using the extension. This is another old-code observation; the exact event remains unknown.
 - **Status:** The observed run is not attributed to this packet's changes: the extension has not been built/reloaded, and the run was already active in read-only evidence. No cancellation or live action performed.
+
+### OF-004 update — 2026-09-24: configured extension build reached esbuild but was blocked
+- **Actions tried/results:** Located `config/package.json`; its `build` script is `tsc && vite build`. Ran `npm run build` once from `config`. TypeScript completed far enough to invoke Vite, but the build exited 1 while loading `config/vite.config.ts`: esbuild `ChildProcess.spawn` raised `Error: spawn EPERM` at `node_modules/esbuild/lib/main.js:1978` in `ensureServiceIsRunning`. No compiled extension result is established.
+- **Status:** Focused backend tests remain NOTRUN due to OF-013. Extension build remains BLOCKED by the esbuild spawn error. The strict 15-minute/five-check/same-attempt retry contract and live alarm behavior remain OPEN/NOTRUN.
+- **Next smallest action:** In a separate authorized environment/build-diagnostics step, determine whether the sandbox permits esbuild child-process creation. No retry or build workaround in this packet.
+
+### OF-014 update — 2026-09-24: correct manifest located; scoped build blocked by spawn EPERM
+- **New evidence:** `rg --files` located `config/package.json`, whose existing build script is `tsc && vite build`. The correctly scoped `npm run build` from `config` reached Vite but exited 1 because spawning esbuild returned `EPERM` (exact trace summarized above under OF-004).
+- **Status:** The initial root-directory ENOENT was a command-location error; the actual configured build is blocked at esbuild process startup. No compilation result is established.
+- **Next smallest action:** Verify process-spawn policy in a separately authorized build environment; do not change dependencies or retry in this packet.
+
+### OF-014 update — pre-retry record, 2026-09-24
+- **Failure:** `npm run build` from `config` exited 1 with `Error: spawn EPERM` while Vite/esbuild started its child service.
+- **Hypothesis:** Sandbox process policy denied the child-process spawn; this remains unconfirmed.
+- **One fix to try:** Retry the same `npm run build` from `config` once with `require_escalated`, as directed by the orchestrator. No dependency install, cache repair, or alternate build mechanism.
+- **Stop condition:** If the elevated call is rejected or the same spawn failure remains, record that result and stop build attempts.
