@@ -276,11 +276,30 @@ def run_youtube_pipeline(
         target_channels = channels.list_channels(db, enabled_only=True)
 
     feed_results = []
+    gaps_detected: List[str] = []
+    transcripts_completed = 0
+    transcripts_failed = 0
+
+    def persist_progress() -> None:
+        if run_id:
+            repository.update_manual_youtube_progress(
+                db,
+                run_id,
+                {
+                    "channels_synced": len(feed_results),
+                    "gaps_detected": gaps_detected,
+                    "transcripts_completed": transcripts_completed,
+                    "transcripts_failed": transcripts_failed,
+                },
+            )
+
+    persist_progress()
     for chan in target_channels:
         cid = chan["channel_id"]
         try:
             feed_res = rss.sync_channel_feed(db, cid)
             feed_results.append(feed_res)
+            persist_progress()
         except Exception as exc:
             if run_id:
                 repository.append_run_error(
@@ -297,6 +316,7 @@ def run_youtube_pipeline(
 
     # Track any window gaps detected
     gaps_detected = [res["channel_id"] for res in feed_results if res.get("gap_detected")]
+    persist_progress()
     if gaps_detected and run_id:
         for gid in gaps_detected:
             repository.append_run_error(
@@ -322,9 +342,6 @@ def run_youtube_pipeline(
             "SELECT video_id, channel_id, title, url FROM videos WHERE transcript_status = 'pending' ORDER BY published_at DESC LIMIT 50",
         )
     pending_videos = res.fetchall()
-
-    transcripts_completed = 0
-    transcripts_failed = 0
 
     for v_row in pending_videos:
         vid_id = v_row[0]
@@ -399,9 +416,10 @@ def run_youtube_pipeline(
                     "last_complete_at": datetime.now(timezone.utc),
                 },
             )
+            transcripts_completed += 1
+            persist_progress()
             if run_id:
                 repository.resolve_matching_errors(db, run_id=run_id, item_id=vid_id)
-            transcripts_completed += 1
         else:
             # Mark video status and record error while preserving authentic RSS title
             repository.upsert_video(
@@ -416,6 +434,8 @@ def run_youtube_pipeline(
                     "last_attempt_at": datetime.now(timezone.utc),
                 },
             )
+            transcripts_failed += 1
+            persist_progress()
             if run_id:
                 repository.append_run_error(
                     db,
@@ -428,7 +448,6 @@ def run_youtube_pipeline(
                         "resolved": False,
                     },
                 )
-            transcripts_failed += 1
 
     return {
         "channels_synced": len(feed_results),
@@ -459,12 +478,13 @@ def _run_manual_youtube_pipeline(db: Any, run_id: str) -> None:
         )
     except Exception as exc:
         logger.exception("Manual YouTube run %s failed", run_id)
+        run = repository.get_run(db, run_id) or {}
         repository.finish_manual_youtube_run(
             db,
             run_id,
             status="failed",
             finished_at=datetime.now(timezone.utc),
-            counts={},
+            counts=run.get("counts") or {},
             error={
                 "source": "youtube",
                 "code": "YOUTUBE_PIPELINE_FAILED",
