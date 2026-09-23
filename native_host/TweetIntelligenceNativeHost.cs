@@ -11,6 +11,7 @@ internal static class TweetIntelligenceNativeHost
     private const string AllowedOrigin = "chrome-extension://jfifbdkieikenoclifikagoibdekehpf/";
     private const string HealthUrl = "http://127.0.0.1:3010/health";
     private const int MaxMessageBytes = 1024 * 1024;
+    private const int MaxCapturedOutputChars = 4096;
 
     private static int Main(string[] args)
     {
@@ -55,6 +56,9 @@ internal static class TweetIntelligenceNativeHost
             start.RedirectStandardOutput = true;
             start.RedirectStandardError = true;
 
+            StringBuilder standardOutput = new StringBuilder();
+            StringBuilder standardError = new StringBuilder();
+            DateTime launchStartedUtc = DateTime.UtcNow;
             using (Process launcher = Process.Start(start))
             {
                 if (launcher == null)
@@ -62,20 +66,29 @@ internal static class TweetIntelligenceNativeHost
                     WriteResponse(false, "Windows could not start the bundled launcher.");
                     return 1;
                 }
-                launcher.OutputDataReceived += delegate { };
-                launcher.ErrorDataReceived += delegate { };
+                launcher.OutputDataReceived += delegate(object sender, DataReceivedEventArgs eventArgs)
+                {
+                    AppendBounded(standardOutput, eventArgs.Data);
+                };
+                launcher.ErrorDataReceived += delegate(object sender, DataReceivedEventArgs eventArgs)
+                {
+                    AppendBounded(standardError, eventArgs.Data);
+                };
                 launcher.BeginOutputReadLine();
                 launcher.BeginErrorReadLine();
                 if (!launcher.WaitForExit(20000))
                 {
                     if (!launcher.HasExited) launcher.Kill();
-                    WriteResponse(false, "The bundled launcher did not finish within 20 seconds. Check the Python environment and data folder, then retry.");
+                    launcher.WaitForExit();
+                    string logPath = WriteLauncherDiagnostic("timeout", -1, launchStartedUtc, standardOutput, standardError);
+                    WriteResponse(false, "The bundled launcher timed out after 20 seconds. Captured output was saved to the user-local startup log: " + (logPath ?? "unavailable"));
                     return 1;
                 }
                 launcher.WaitForExit();
                 if (launcher.ExitCode != 0)
                 {
-                    WriteResponse(false, "The bundled launcher failed. Check .venv\\Scripts\\python.exe, port 3010, and data\\errors.log.");
+                    string logPath = WriteLauncherDiagnostic("exit", launcher.ExitCode, launchStartedUtc, standardOutput, standardError);
+                    WriteResponse(false, "The bundled launcher exited with code " + launcher.ExitCode + ". Captured output was saved to the user-local startup log: " + (logPath ?? "unavailable"));
                     return 1;
                 }
             }
@@ -119,6 +132,44 @@ internal static class TweetIntelligenceNativeHost
             offset += read;
         }
         return result;
+    }
+
+    private static void AppendBounded(StringBuilder buffer, string line)
+    {
+        if (line == null) return;
+        lock (buffer)
+        {
+            if (buffer.Length >= MaxCapturedOutputChars) return;
+            if (buffer.Length > 0 && buffer.Length < MaxCapturedOutputChars) buffer.AppendLine();
+            int remaining = MaxCapturedOutputChars - buffer.Length;
+            if (line.Length > remaining) buffer.Append(line, 0, remaining);
+            else buffer.Append(line);
+        }
+    }
+
+    private static string WriteLauncherDiagnostic(string outcome, int exitCode, DateTime startedUtc, StringBuilder standardOutput, StringBuilder standardError)
+    {
+        try
+        {
+            string directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TweetIntelligence");
+            Directory.CreateDirectory(directory);
+            string logPath = Path.Combine(directory, "startup-launcher.log");
+            StringBuilder entry = new StringBuilder();
+            entry.AppendLine("Outcome: " + outcome);
+            entry.AppendLine("Started (UTC): " + startedUtc.ToString("o"));
+            entry.AppendLine("Captured (UTC): " + DateTime.UtcNow.ToString("o"));
+            entry.AppendLine("Elapsed milliseconds: " + (long)(DateTime.UtcNow - startedUtc).TotalMilliseconds);
+            entry.AppendLine("Exit code: " + exitCode);
+            lock (standardOutput) entry.AppendLine("--- stdout (bounded) ---\n" + standardOutput.ToString());
+            lock (standardError) entry.AppendLine("--- stderr (bounded) ---\n" + standardError.ToString());
+            entry.AppendLine();
+            File.AppendAllText(logPath, entry.ToString(), new UTF8Encoding(false));
+            return logPath;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private static void WriteResponse(bool ok, string message)
