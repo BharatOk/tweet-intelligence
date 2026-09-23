@@ -933,6 +933,20 @@ def finish_manual_youtube_run(
             raise
 
 
+def update_manual_youtube_progress(db: Any, run_id: str, counts: Dict[str, Any]) -> bool:
+    """Persist known manual YouTube progress only while its run remains active."""
+    with db.transaction() as conn:
+        updated = conn.execute(
+            """
+            UPDATE runs SET counts = ?
+            WHERE run_id = ? AND source = 'youtube' AND trigger = 'manual' AND status = 'running'
+            RETURNING run_id
+            """,
+            [_to_json_str(counts, "{}"), run_id],
+        ).fetchone()
+    return updated is not None
+
+
 def get_run(db: Any, run_id: str) -> Optional[Dict[str, Any]]:
     """Retrieve run record by run_id."""
     res = _execute(db, "SELECT * FROM runs WHERE run_id = ?", [run_id])
