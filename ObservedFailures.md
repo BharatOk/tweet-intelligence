@@ -212,3 +212,22 @@ Living, evidence-linked ledger for Tweet Intelligence app failures and verificat
 - **Hypothesis:** The command used an interpreter different from the core launcher's repository venv, which may have a compatible FastMCP installation. This is unconfirmed.
 - **One fix to try:** Rerun the same focused unittest selection once with `C:\Users\mohit\OneDrive\Documents\Gemini CLI\.venv\Scripts\python.exe`, the exact interpreter selected by `scripts/start.ps1`; change no packages or code.
 - **Stop condition:** If the venv run fails, record the exact result and stop test attempts for this packet.
+
+### OF-004 update — 2026-09-24: repository-venv tests imported successfully but temp DB access was denied
+- **Actions tried/results:** Ran the same three focused API tests once with `.venv/Scripts/python.exe`, the interpreter selected by `scripts/start.ps1`. The app imported, but all three tests errored in `setUp` before assertions: DuckDB could not open `C:\Users\mohit\AppData\Local\Temp\test_core_api_*\test.duckdb` and raised `DatabaseLockError: IO Error: Cannot open file ... Access is denied.` Exit 1; process ended.
+- **Status:** The focused scheduled-X assertions remain NOTRUN. This venv run distinguishes the earlier global-interpreter FastMCP TypeError from the shipped interpreter, but the temp DB sandbox blocker prevents test execution. Extension build passed under elevation. Strict retry contract and live alarms remain OPEN/NOTRUN.
+- **Next smallest action:** Make one same-command elevated test attempt to determine whether sandbox temp-file access caused the DuckDB denial; stop if it fails.
+
+## OF-015 — Focused API tests cannot create DuckDB files in sandbox temp directory
+- **Observed facts:** On 2026-09-24, the focused unittest command with repository `.venv/Scripts/python.exe` imported the app and discovered three selected tests, but every test failed in `TestApiCore.setUp` before assertions. DuckDB could not open `C:\Users\mohit\AppData\Local\Temp\test_core_api_xtypgpov\test.duckdb`, `...test_core_api_ovzdwatz...`, and `...test_core_api_jvnm7j7u...`; exact error: `DatabaseLockError: IO Error: Cannot open file "...\\test.duckdb": Access is denied.` Command exited 1 after `Ran 3 tests` / `FAILED (errors=3)`.
+- **Evidence source:** Focused command `.venv/Scripts/python.exe -m unittest tests.unit.test_api_core.TestApiCore.test_runs_lifecycle tests.unit.test_api_core.TestApiCore.test_manual_x_run_finish_failed_persists_error_and_scheduled_x_can_finish tests.unit.test_api_core.TestApiCore.test_scheduled_x_start_before_due_creates_no_run_or_consumed_date`; shell traceback on 2026-09-24.
+- **Current hypothesis:** Sandbox write policy may deny DuckDB's temp-file creation under the Windows Temp directory. This is unconfirmed; DuckDB-specific access/locking behavior is also possible.
+- **Actions tried/results:** One normal sandbox invocation. No production database was touched.
+- **Status:** OPEN verification blocker; no test assertion ran.
+- **Next smallest action:** Run this exact focused command once with `require_escalated`; if denied or still failing, stop and retain NOTRUN.
+
+### OF-015 update — pre-retry record, 2026-09-24
+- **Failure:** Three test setups failed to open temporary DuckDB files under `C:\Users\mohit\AppData\Local\Temp` with `Access is denied`.
+- **Hypothesis:** Sandbox temp-file restriction; unconfirmed.
+- **One fix to try:** Retry the same focused test selection once with `require_escalated`, changing no code or database path.
+- **Stop condition:** If elevated access is denied or the same failure occurs, record the exact output and stop.
