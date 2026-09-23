@@ -20,8 +20,10 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from backend.tweet_intelligence.config import ConfigManager
+from backend.tweet_intelligence import channels
 from backend.tweet_intelligence.core import (
     MAX_REQUEST_BYTES,
+    _run_manual_youtube_pipeline,
     create_app,
     log_error,
 )
@@ -491,6 +493,62 @@ class TestApiCore(unittest.TestCase):
         cancelled = repository.get_run(self.db, response.json()["data"]["run_id"])
         self.assertEqual(cancelled["status"], "interrupted")
         self.assertEqual(cancelled["stop_reason"], "user_cancelled")
+
+    def test_late_youtube_pipeline_failure_retains_committed_transcript_counts(self):
+        channel_id = "UC_late_failure_counts"
+        channels.add_channel(self.db, channel_id=channel_id, name="Late Failure")
+        for video_id, published_at in (
+            ("vid_committed_first", datetime(2026, 1, 2, tzinfo=timezone.utc)),
+            ("vid_fails_second", datetime(2026, 1, 1, tzinfo=timezone.utc)),
+        ):
+            repository.upsert_video(
+                self.db,
+                {
+                    "video_id": video_id,
+                    "channel_id": channel_id,
+                    "url": f"https://www.youtube.com/watch?v={video_id}",
+                    "title": video_id,
+                    "published_at": published_at,
+                    "transcript_status": "pending",
+                },
+            )
+        run_id = "run_manual_youtube_late_failure"
+        repository.create_run(self.db, run_id=run_id, source="youtube", trigger="manual", status="running")
+        completed_result = {
+            "status": "complete",
+            "language": "en",
+            "is_generated": False,
+            "text": "Committed transcript",
+            "cues": [],
+            "raw_cues": [],
+            "source_cue_count": 1,
+            "last_cue_end_ms": 1000,
+        }
+
+        with (
+            patch("backend.tweet_intelligence.rss.sync_channel_feed", return_value={"channel_id": channel_id, "gap_detected": False}),
+            patch(
+                "backend.tweet_intelligence.youtube_worker.fetch_video_transcript",
+                side_effect=[completed_result, RuntimeError("late worker failure")],
+            ),
+            patch(
+                "backend.tweet_intelligence.search.generate_content_embeddings",
+                return_value=([[0.0] * 384], [], "test-model"),
+            ),
+        ):
+            _run_manual_youtube_pipeline(self.db, run_id)
+
+        run = repository.get_run(self.db, run_id)
+        self.assertEqual(repository.get_transcript(self.db, "vid_committed_first", "en", False)["text"], "Committed transcript")
+        self.assertEqual(run["status"], "failed")
+        self.assertEqual(run["counts"], {
+            "channels_synced": 1,
+            "gaps_detected": [],
+            "transcripts_completed": 1,
+            "transcripts_failed": 0,
+        })
+        self.assertEqual(run["errors"][-1]["code"], "YOUTUBE_PIPELINE_FAILED")
+        self.assertIn("late worker failure", run["errors"][-1]["message"])
 
     def test_manual_x_run_finish_completed_persists_counts_and_is_idempotent(self):
         repository.create_run(
