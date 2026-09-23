@@ -262,3 +262,14 @@ This update supersedes the earlier hypothesis that tracing the unexplained run i
 - **Actions tried/results:** The one pre-recorded elevated retry ran all three selected tests successfully (`Ran 3 tests in 1.606s`, `OK`) using the repository venv Python. Temporary DuckDB files opened successfully under elevation.
 - **Status:** Initial sandbox temp-file access blocker resolved for this focused verification. No production database was accessed.
 - **Next smallest action:** No further test attempt in this packet.
+
+### OF-004 update — 2026-09-24: scheduled X defers while another X run is active
+- **New hypothesis from independent review:** A scheduled X request could pass the due check while a manual X run is active, then create a second run and dispatch a second collector before the manual run finished.
+- **Action:** In the existing scheduled-X route, after the due check and before `prepare_automatic_attempt`, check `repository.get_active_run(db, "x")`. If one exists, return `SCHEDULED_X_ACTIVE_RUN` without creating a row or recording the automatic date. The alarm worker treats only this explicit code as a quiet defer and does not call the collector.
+- **Verification result:** Focused repository-venv tests passed under the previously authorized elevated temp-DB environment: the existing pre-due/no-row/date-once test and the new active-manual-run test (`Ran 2 tests in 0.720s`, `OK`). The new test confirms no row/date consumption while manual X is active, successfully finishes the manual run, then confirms the still-due scheduled request creates a scheduled run and records the local date.
+- **Remaining status:** Live concurrent alarm/browser behavior remains NOTRUN. The strict 15-minute/five-check/same-attempt retry contract remains OPEN. Extension build is pending because worker alarm error handling changed.
+
+### OF-004 update — 2026-09-24: ledger write permission failure and recovery
+- **Failure:** Initial `Add-Content -LiteralPath "ObservedFailures.md"` was denied with `Access to the path 'C:\Users\mohit\OneDrive\Documents\Gemini CLI\ObservedFailures.md' is denied.`
+- **Hypothesis:** The current turn did not have write permission to the OneDrive repository; this is a sandbox access issue, not a file-content issue.
+- **Action/result:** Requested scoped write access to the repository and `.git` metadata, then successfully appended this entry. No file rewrite was used.
