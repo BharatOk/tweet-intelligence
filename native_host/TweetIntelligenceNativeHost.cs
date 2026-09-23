@@ -52,15 +52,27 @@ internal static class TweetIntelligenceNativeHost
             start.WorkingDirectory = projectRoot;
             start.UseShellExecute = false;
             start.CreateNoWindow = true;
+            start.RedirectStandardOutput = true;
+            start.RedirectStandardError = true;
 
             using (Process launcher = Process.Start(start))
             {
-                if (launcher == null || !launcher.WaitForExit(20000))
+                if (launcher == null)
                 {
-                    if (launcher != null && !launcher.HasExited) launcher.Kill();
+                    WriteResponse(false, "Windows could not start the bundled launcher.");
+                    return 1;
+                }
+                launcher.OutputDataReceived += delegate { };
+                launcher.ErrorDataReceived += delegate { };
+                launcher.BeginOutputReadLine();
+                launcher.BeginErrorReadLine();
+                if (!launcher.WaitForExit(20000))
+                {
+                    if (!launcher.HasExited) launcher.Kill();
                     WriteResponse(false, "The bundled launcher did not finish within 20 seconds. Check the Python environment and data folder, then retry.");
                     return 1;
                 }
+                launcher.WaitForExit();
                 if (launcher.ExitCode != 0)
                 {
                     WriteResponse(false, "The bundled launcher failed. Check .venv\\Scripts\\python.exe, port 3010, and data\\errors.log.");
@@ -138,8 +150,12 @@ internal static class TweetIntelligenceNativeHost
                 {
                     string body = reader.ReadToEnd();
                     Dictionary<string, object> envelope = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(body);
+                    Dictionary<string, object> health = envelope != null && envelope.ContainsKey("data")
+                        ? envelope["data"] as Dictionary<string, object>
+                        : null;
                     if ((int)response.StatusCode == 200 && envelope != null && envelope.ContainsKey("ok") &&
-                        Convert.ToBoolean(envelope["ok"]) && envelope.ContainsKey("data"))
+                        Convert.ToBoolean(envelope["ok"]) && health != null && health.ContainsKey("ready") &&
+                        Convert.ToBoolean(health["ready"]))
                         return true;
                     error = "A process answered on port 3010, but it did not return a healthy Tweet Intelligence /health response. Another application may own the port.";
                     return false;
