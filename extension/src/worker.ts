@@ -345,7 +345,8 @@ if (typeof chrome !== 'undefined' && chrome.alarms?.onAlarm) {
             }
           } else if (
             scheduledRun.error?.code !== 'SCHEDULE_NOT_DUE' &&
-            scheduledRun.error?.code !== 'SCHEDULE_DATE_ALREADY_CONSUMED'
+            scheduledRun.error?.code !== 'SCHEDULE_DATE_ALREADY_CONSUMED' &&
+            scheduledRun.error?.code !== 'SCHEDULED_X_ACTIVE_RUN'
           ) {
             await cacheEmergencyError({
               message: scheduledRun.error?.message || 'Could not start the scheduled X run.',
