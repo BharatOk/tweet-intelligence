@@ -345,7 +345,10 @@ export async function sendBatchToWorker(
           payload: { run_id: runId, records },
         },
         (response: ExtensionResponse<any>) => {
-          resolve(response || { ok: true });
+          resolve(response || {
+            ok: false,
+            error: { code: 'NO_WORKER_RESPONSE', message: 'The extension worker did not acknowledge the X batch.' },
+          });
         }
       );
     });
@@ -501,6 +504,7 @@ export class XContentCoordinator {
   ): Promise<{
     ok: boolean;
     totalSaved: number;
+    totalFailed: number;
     hitOverlap: boolean;
     overlapId?: string;
     error?: string;
@@ -508,7 +512,7 @@ export class XContentCoordinator {
     // 1. Preflight
     const preflight = await this.runPreflight(doc);
     if (!preflight.ok) {
-      return { ok: false, totalSaved: 0, hitOverlap: false, error: preflight.error };
+      return { ok: false, totalSaved: 0, totalFailed: 0, hitOverlap: false, error: preflight.error };
     }
 
     // 2. Traversal: If on a tweet permalink (/status/), navigate back to the timeline first (D-139)
@@ -553,6 +557,7 @@ export class XContentCoordinator {
       return {
         ok: false,
         totalSaved: 0,
+        totalFailed: 0,
         hitOverlap: false,
         error: 'Posts heading missing or timeline not reached. Refusing Home fallback.',
       };
@@ -572,6 +577,8 @@ export class XContentCoordinator {
     const knownCheckpointSet = new Set(options.knownCheckpointIds || []);
     const seenTweetIds = new Set<string>();
     let totalSaved = 0;
+    let totalFailed = 0;
+    let firstBatchError: string | undefined;
     let totalCollected = 0;
     const maxPostsPerRun = options.maxPostsPerRun ?? 200;
     let hitOverlap = false;
@@ -807,6 +814,9 @@ export class XContentCoordinator {
               if (options.onBatchSaved) {
                 options.onBatchSaved(batch);
               }
+            } else {
+              totalFailed += batch.length;
+              firstBatchError ||= res.error?.message || 'The extension worker rejected an X batch.';
             }
           }
         }
@@ -841,10 +851,12 @@ export class XContentCoordinator {
     }
 
     return {
-      ok: true,
+      ok: totalFailed === 0,
       totalSaved,
+      totalFailed,
       hitOverlap,
       overlapId,
+      ...(firstBatchError ? { error: firstBatchError } : {}),
     };
   }
 }
@@ -869,6 +881,7 @@ export function initializeContentScript(): XContentCoordinator {
             sendResponse({
               ok: false,
               totalSaved: 0,
+              totalFailed: 0,
               hitOverlap: false,
               error: err?.message || 'Scrape execution failed',
             })
