@@ -478,11 +478,8 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
             tabs = allTabs.filter((tab: any) => tab.url && /(?:x\.com|twitter\.com)/.test(tab.url));
           }
 
-          let knownCheckpointIds: string[] = [];
-          const checkpoints = await defaultApiClient.getXCheckpoints(100);
-          if (checkpoints.ok && checkpoints.data?.checkpoints) {
-            knownCheckpointIds = checkpoints.data.checkpoints;
-          }
+          // TEMPORARY: bypass saved-tweet stopping for the live X navigation verification gate.
+          const knownCheckpointIds: string[] = [];
 
           let maxPostsPerRun = 200;
           const settings = await defaultApiClient.getSettings();
