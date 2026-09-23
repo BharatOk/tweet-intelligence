@@ -711,6 +711,37 @@ class TestApiCore(unittest.TestCase):
         ).fetchone()[0]
         self.assertEqual(run_count, 1)
 
+    def test_scheduled_x_waits_for_active_manual_run_without_consuming_date(self):
+        self.cfg.update_settings({
+            "schedule": {"x_time": "09:00", "timezone": "UTC", "automatic_enabled": True},
+        })
+        after_due = datetime(2026, 9, 24, 9, 1, tzinfo=timezone.utc)
+        with patch("backend.tweet_intelligence.scheduler.get_current_time_in_tz", return_value=after_due):
+            manual = self.client.post("/v1/runs", json={"scope": "x", "trigger": "manual"})
+            manual_run_id = manual.json()["data"]["run_id"]
+            before_count = self.db.execute("SELECT COUNT(*) FROM runs WHERE source = 'x'").fetchone()[0]
+
+            deferred = self.client.post("/v1/runs", json={"scope": "x", "trigger": "scheduled"})
+            self.assertEqual(deferred.status_code, 409)
+            self.assertEqual(deferred.json()["error"]["code"], "SCHEDULED_X_ACTIVE_RUN")
+            self.assertIn(manual_run_id, deferred.json()["error"]["message"])
+            self.assertEqual(self.db.execute("SELECT COUNT(*) FROM runs WHERE source = 'x'").fetchone()[0], before_count)
+            self.assertIsNone(self.cfg.load_settings()["x"]["last_automatic_date"])
+
+            finished = self.client.post(
+                f"/v1/runs/{manual_run_id}/finish",
+                json={"status": "completed", "counts": {"saved": 0, "failed": 0}},
+            )
+            self.assertEqual(finished.status_code, 200)
+
+            scheduled = self.client.post("/v1/runs", json={"scope": "x", "trigger": "scheduled"})
+
+        self.assertEqual(scheduled.status_code, 200)
+        self.assertEqual(scheduled.json()["data"]["trigger"], "scheduled")
+        self.assertEqual(scheduled.json()["data"]["relevant_date"], "2026-09-24")
+        self.assertEqual(self.cfg.load_settings()["x"]["last_automatic_date"], "2026-09-24")
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM runs WHERE source = 'x'").fetchone()[0], before_count + 1)
+
     def test_manual_x_run_finish_rolls_back_when_error_append_fails_then_retry_saves_once(self):
         repository.create_run(
             self.db,
