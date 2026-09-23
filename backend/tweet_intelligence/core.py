@@ -192,6 +192,7 @@ async def lifespan(app: FastAPI):
             app.state.db = owner
             app.state.owns_db = True
         except Exception:
+            logger.exception("Failed to initialize DuckDB owner at data/tweet_intelligence.duckdb")
             if owner is not None:
                 try:
                     owner.close()
@@ -593,6 +594,7 @@ def create_app(
                 last_x_run = repository.get_last_completed_run(db, "x")
                 last_yt_run = repository.get_last_completed_run(db, "youtube")
             except Exception:
+                logger.exception("Failed to inspect database state for /v1/status")
                 storage_ok = False
 
         x_active = any(r.get("source") in ("x", "all") for r in active_runs_list)
