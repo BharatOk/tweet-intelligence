@@ -8,7 +8,8 @@
     "alarms",
     "scripting",
     "notifications",
-    "tabs"
+    "tabs",
+    "nativeMessaging"
   ],
   "host_permissions": [
     "http://127.0.0.1/*",
