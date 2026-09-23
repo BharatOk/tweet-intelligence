@@ -455,18 +455,10 @@ def resume_run(db: Any, run_id: str) -> Dict[str, Any]:
 
 def cancel_run(db: Any, run_id: str) -> Dict[str, Any]:
     """Cancel a run, retaining all already-saved data and marking status='interrupted'."""
-    run = repository.get_run(db, run_id)
+    run = repository.cancel_active_run(db, run_id, datetime.now(timezone.utc))
     if not run:
         raise RunNotFoundError(f"Run '{run_id}' not found.")
 
-    now_utc = datetime.now(timezone.utc)
-    repository.update_run_status(
-        db,
-        run_id,
-        status="interrupted",
-        stop_reason="user_cancelled",
-        finished_at=now_utc,
-    )
     if hasattr(db, "checkpoint"):
         try:
             db.checkpoint()
