@@ -14,6 +14,7 @@ export type ExtensionMessageType =
   | 'GET_EMERGENCY_ERROR'
   | 'CLEAR_EMERGENCY_ERROR'
   | 'PREFLIGHT_CHECK'
+  | 'START_BACKEND'
   | 'X_BATCH'
   | 'X_CHALLENGE'
   | 'X_STATUS';
