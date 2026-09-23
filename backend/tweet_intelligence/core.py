@@ -438,6 +438,42 @@ def run_youtube_pipeline(
     }
 
 
+def _run_manual_youtube_pipeline(db: Any, run_id: str) -> None:
+    """Run one already-created manual YouTube run and persist its terminal result."""
+    try:
+        summary = run_youtube_pipeline(db, run_id=run_id)
+        failed = int(summary.get("transcripts_failed", 0) or 0)
+        has_gaps = bool(summary.get("gaps_detected"))
+        run = repository.get_run(db, run_id) or {}
+        has_unresolved_errors = any(
+            isinstance(item, dict) and not item.get("resolved", False)
+            for item in (run.get("errors") or [])
+        )
+        terminal_status = "partial" if failed or has_gaps or has_unresolved_errors else "success"
+        repository.finish_manual_youtube_run(
+            db,
+            run_id,
+            status=terminal_status,
+            finished_at=datetime.now(timezone.utc),
+            counts=summary,
+        )
+    except Exception as exc:
+        logger.exception("Manual YouTube run %s failed", run_id)
+        repository.finish_manual_youtube_run(
+            db,
+            run_id,
+            status="failed",
+            finished_at=datetime.now(timezone.utc),
+            counts={},
+            error={
+                "source": "youtube",
+                "code": "YOUTUBE_PIPELINE_FAILED",
+                "message": str(exc),
+                "resolved": False,
+            },
+        )
+
+
 def create_app(
     db_owner: Optional[Any] = None,
     config_manager: Optional[ConfigManager] = None,
@@ -703,7 +739,7 @@ def create_app(
     # ------------------------------------------------------------------
 
     @app.post("/v1/runs")
-    async def start_run(request: Request, db: Any = Depends(get_db)):
+    async def start_run(request: Request, background_tasks: BackgroundTasks, db: Any = Depends(get_db)):
         """Start or coalesce a run."""
         try:
             body = await request.json()
@@ -734,6 +770,8 @@ def create_app(
         # Manual requests coalesce with an active matching source without consuming scheduled eligibility
         if trigger == "manual":
             res = sched.execute_manual_run(source=scope, db=db)
+            if scope == "youtube" and not res["coalesced"]:
+                background_tasks.add_task(_run_manual_youtube_pipeline, db, res["run_id"])
             return success_response(res["run"])
 
         elif trigger == "scheduled":
