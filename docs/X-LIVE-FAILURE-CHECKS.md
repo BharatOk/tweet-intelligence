@@ -7,6 +7,7 @@ Evidence record for the existing X collection run. The run and X tab were left u
 | Gate | Status | Evidence |
 |---|---|---|
 | Active run makes progress and reaches a terminal state | FAIL — no measurable progress during observation | Run `run_20260923_064531_6cd6b8` began at `2026-09-23T12:15:31.726033+05:30`. At `12:24:44.142890+05:30`, `/v1/status` still reported `status=running`, `items_total=0`, `items_saved=0`, `items_updated=0`, `items_failed=0`; X source `items_count=56`, `errors=[]`; counters `new_saved=84`, `need_attention=14`, `pending=0`; `unresolved_error_count=14`. Core remained available, storage `ok`, DB `connected`. This establishes a prolonged no-progress run, not its cause. |
+| App View progress exposes the active run and a run-specific stop action | FAIL — route opens Diagnostics but omits run details | At 2026-09-23 12:41 +05:30, browser-use clicked `View progress` on the installed extension Overview once. It navigated to `#/diagnostics`; DOM showed Core API Connected, DuckDB Storage Connected, zero outbox batches, and no recent run errors, but no run ID, run counters, or run-specific Stop/Cancel control. A read-only GET `/v1/runs/run_20260923_064531_6cd6b8` returned `status=running`, `counts={}`, `coverage={}`, `errors=[]`, `stop_reason=null`. Pre-click Overview screenshot is linked from `../LIVE-INTERACTION-CHECKS.md` evidence row; SHA-256 `C2135A363A1A93D7366DDB08CA5E6E73A7C933B1540180434F2E2DE5322DC253`. |
 
 Browser-use read-only screenshots from the existing X Home tab:
 
