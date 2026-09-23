@@ -233,6 +233,26 @@ class TestScheduler(unittest.TestCase):
         with self.assertRaises(RunNotFoundError):
             self.scheduler_manager.pause_run("non_existent_run_id")
 
+    def test_cancel_does_not_overwrite_a_run_finished_before_cancel(self):
+        """A stale cancel attempt must preserve a concurrently completed terminal state."""
+        run_id = "run_finish_cancel_race"
+        repository.create_run(self.owner, run_id=run_id, source="x", trigger="manual")
+        finished_at = datetime.now(timezone.utc)
+        outcome, _ = repository.finish_manual_run(
+            self.owner,
+            run_id,
+            status="success",
+            finished_at=finished_at,
+            counts={"saved": 1},
+        )
+        self.assertEqual(outcome, "finished")
+
+        cancelled = self.scheduler_manager.cancel_run(run_id)
+
+        self.assertEqual(cancelled["status"], "success")
+        self.assertEqual(cancelled["finished_at"], finished_at)
+        self.assertEqual(cancelled["counts"], {"saved": 1})
+
     # ------------------------------------------------------------------
     # 5. Timezone & DST Schedule Evaluator
     # ------------------------------------------------------------------
