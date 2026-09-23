@@ -273,3 +273,7 @@ This update supersedes the earlier hypothesis that tracing the unexplained run i
 - **Failure:** Initial `Add-Content -LiteralPath "ObservedFailures.md"` was denied with `Access to the path 'C:\Users\mohit\OneDrive\Documents\Gemini CLI\ObservedFailures.md' is denied.`
 - **Hypothesis:** The current turn did not have write permission to the OneDrive repository; this is a sandbox access issue, not a file-content issue.
 - **Action/result:** Requested scoped write access to the repository and `.git` metadata, then successfully appended this entry. No file rewrite was used.
+
+### OF-004 update — 2026-09-24: active-run guard focused checks and worker build passed
+- **Actions tried/results:** The focused venv API selection passed two tests (`test_scheduled_x_start_before_due_creates_no_run_or_consumed_date` and `test_scheduled_x_waits_for_active_manual_run_without_consuming_date`; `Ran 2 tests in 0.720s`, `OK`). The configured extension build from `config` exited 0 under the previously established elevated build environment; TypeScript completed, Vite transformed 1,612 modules, emitted `dist/worker.js` at 14.91 kB and `dist/content_x.js` at 20.84 kB, and reported `built in 3.38s`.
+- **Status:** Active-run deferral, no date consumption while manual is active, post-finish schedule eligibility, and worker compilation are verified by focused tests/build. Live manual/scheduled race behavior remains NOTRUN. Strict 15-minute/five-check/same-attempt retry behavior remains OPEN.
