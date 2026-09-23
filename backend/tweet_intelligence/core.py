@@ -821,6 +821,164 @@ def create_app(
                 status_code=status.HTTP_404_NOT_FOUND,
             )
 
+    @app.post("/v1/runs/{run_id}/finish")
+    async def finish_manual_x_run(run_id: str, request: Request, db: Any = Depends(get_db)):
+        """Persist the terminal outcome reported by the X extension for a manual run."""
+        try:
+            body = await request.json()
+        except Exception as exc:
+            return error_response(
+                code="INVALID_JSON",
+                message=f"Malformed JSON body: {exc}",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not isinstance(body, dict):
+            return error_response(
+                code="INVALID_REQUEST",
+                message="Request body must be a JSON object.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        final_status = body.get("status")
+        if final_status not in ("completed", "failed"):
+            return error_response(
+                code="INVALID_RUN_FINISH",
+                message="status must be 'completed' or 'failed'.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        persisted_status = "success" if final_status == "completed" else final_status
+
+        counts = body.get("counts")
+        if not isinstance(counts, dict) or not {"saved", "failed"}.issubset(counts):
+            return error_response(
+                code="INVALID_RUN_FINISH",
+                message="counts must include non-negative integer 'saved' and 'failed' values.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        if any(type(value) is not int or value < 0 for value in counts.values()):
+            return error_response(
+                code="INVALID_RUN_FINISH",
+                message="All counts values must be non-negative integers.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        stop_reason = body.get("stop_reason")
+        if stop_reason is not None and (not isinstance(stop_reason, str) or not stop_reason.strip()):
+            return error_response(
+                code="INVALID_RUN_FINISH",
+                message="stop_reason must be a non-empty string when provided.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        if stop_reason is not None:
+            stop_reason = stop_reason.strip()
+
+        error_payload = body.get("error")
+        error_record = None
+        if final_status == "failed":
+            if isinstance(error_payload, str) and error_payload.strip():
+                error_message = error_payload.strip()
+                error_code = "MANUAL_RUN_FAILED"
+                error_action = "Review the run error and retry if appropriate."
+                technical_context = ""
+                retryable = False
+            elif isinstance(error_payload, dict) and isinstance(error_payload.get("message"), str) and error_payload["message"].strip():
+                error_message = error_payload["message"].strip()
+                error_code = error_payload.get("code") if isinstance(error_payload.get("code"), str) and error_payload.get("code").strip() else "MANUAL_RUN_FAILED"
+                error_action = error_payload.get("action") if isinstance(error_payload.get("action"), str) else "Review the run error and retry if appropriate."
+                technical_context = error_payload.get("technical_context") if isinstance(error_payload.get("technical_context"), str) else ""
+                retryable = bool(error_payload.get("retryable", False))
+            elif stop_reason:
+                error_message = stop_reason
+                error_code = "MANUAL_RUN_FAILED"
+                error_action = "Review the run error and retry if appropriate."
+                technical_context = ""
+                retryable = False
+            elif error_payload is not None:
+                return error_response(
+                    code="INVALID_RUN_FINISH",
+                    message="error must be a non-empty string or an object with a non-empty message.",
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                )
+            else:
+                return error_response(
+                    code="INVALID_RUN_FINISH",
+                    message="A failed run requires a non-empty error or stop_reason.",
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                )
+
+            if stop_reason is None:
+                stop_reason = error_message
+            if stop_reason.lower() == "user_cancelled":
+                return error_response(
+                    code="INVALID_RUN_FINISH",
+                    message="A failed run cannot use stop_reason 'user_cancelled'.",
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                )
+            error_record = {
+                "source": "x",
+                "code": error_code,
+                "message": error_message,
+                "action": error_action,
+                "technical_context": technical_context,
+                "retryable": retryable,
+                "resolved": False,
+            }
+        elif error_payload is not None:
+            return error_response(
+                code="INVALID_RUN_FINISH",
+                message="error is only valid when status is 'failed'.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        run = repository.get_run(db, run_id)
+        if not run:
+            return error_response(
+                code="RUN_NOT_FOUND",
+                message=f"Run '{run_id}' not found.",
+                status_code=status.HTTP_404_NOT_FOUND,
+            )
+
+        if run.get("status") in ("success", "failed"):
+            if run.get("status") == persisted_status:
+                return success_response({**run, "idempotent": True})
+            return error_response(
+                code="RUN_ALREADY_FINISHED",
+                message=f"Run '{run_id}' already finished with status '{run.get('status')}'.",
+                status_code=status.HTTP_409_CONFLICT,
+            )
+
+        if run.get("source") != "x" or run.get("trigger") != "manual":
+            return error_response(
+                code="RUN_FINISH_NOT_ALLOWED",
+                message="Only manual X runs can be finished through this endpoint.",
+                status_code=status.HTTP_409_CONFLICT,
+            )
+        if run.get("status") != "running":
+            return error_response(
+                code="RUN_NOT_ACTIVE",
+                message=f"Run '{run_id}' is not active (status '{run.get('status')}').",
+                status_code=status.HTTP_409_CONFLICT,
+            )
+
+        if error_record is not None:
+            repository.append_run_error(db, run_id, error_record)
+        repository.update_run_status(
+            db,
+            run_id,
+            status=persisted_status,
+            finished_at=datetime.now(timezone.utc),
+            stop_reason=stop_reason,
+            counts=counts,
+        )
+        updated = repository.get_run(db, run_id)
+        if hasattr(db, "checkpoint"):
+            try:
+                db.checkpoint()
+            except Exception:
+                logger.exception("Failed to checkpoint finished run %s", run_id)
+        return success_response({**updated, "idempotent": False})
+
     @app.get("/v1/x/checkpoints")
     async def get_x_checkpoints_endpoint(
         limit: int = Query(100, ge=1, le=500),
