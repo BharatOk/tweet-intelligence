@@ -798,6 +798,75 @@ def append_run_error(db: Any, run_id: str, error_obj: Dict[str, Any]) -> None:
     _execute(db, "UPDATE runs SET errors = ? WHERE run_id = ?", [json.dumps(cur_errors), run_id])
 
 
+def finish_manual_run(
+    db: Any,
+    run_id: str,
+    status: str,
+    finished_at: datetime,
+    counts: Dict[str, Any],
+    stop_reason: Optional[str] = None,
+    error: Optional[Dict[str, Any]] = None,
+) -> tuple[str, Optional[Dict[str, Any]]]:
+    """Atomically finish a manual X run, including its optional error record."""
+    with db.transaction() as conn:
+        conn.execute("BEGIN TRANSACTION")
+        try:
+            run = get_run(db, run_id)
+            if not run:
+                outcome = ("not_found", None)
+            elif run.get("status") in ("success", "failed"):
+                outcome = ("idempotent", run) if run.get("status") == status else ("conflict", run)
+            elif run.get("source") != "x" or run.get("trigger") != "manual":
+                outcome = ("not_allowed", run)
+            elif run.get("status") != "running":
+                outcome = ("not_active", run)
+            else:
+                updated_row = conn.execute(
+                    """
+                    UPDATE runs
+                    SET status = ?, finished_at = ?, stop_reason = ?, counts = ?
+                    WHERE run_id = ? AND source = 'x' AND trigger = 'manual' AND status = 'running'
+                    RETURNING run_id
+                    """,
+                    [status, finished_at, stop_reason, _to_json_str(counts, "{}"), run_id],
+                ).fetchone()
+                if updated_row is None:
+                    current = get_run(db, run_id)
+                    outcome = ("conflict", current)
+                else:
+                    if error is not None:
+                        error_row = conn.execute(
+                            "SELECT errors FROM runs WHERE run_id = ?", [run_id]
+                        ).fetchone()
+                        raw_errors = error_row[0] if error_row else None
+                        if isinstance(raw_errors, str):
+                            try:
+                                current_errors = json.loads(raw_errors)
+                            except Exception:
+                                current_errors = []
+                        elif isinstance(raw_errors, list):
+                            current_errors = list(raw_errors)
+                        else:
+                            current_errors = []
+                        current_errors.append(error)
+                        conn.execute(
+                            "UPDATE runs SET errors = ? WHERE run_id = ?",
+                            [json.dumps(current_errors), run_id],
+                        )
+                    outcome = ("finished", None)
+
+            conn.execute("COMMIT" if outcome[0] == "finished" else "ROLLBACK")
+            if outcome[0] == "finished":
+                outcome = ("finished", get_run(db, run_id))
+            return outcome
+        except BaseException:
+            try:
+                conn.execute("ROLLBACK")
+            except Exception:
+                pass
+            raise
+
+
 def get_run(db: Any, run_id: str) -> Optional[Dict[str, Any]]:
     """Retrieve run record by run_id."""
     res = _execute(db, "SELECT * FROM runs WHERE run_id = ?", [run_id])
