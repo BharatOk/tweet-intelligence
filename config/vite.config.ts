@@ -4,36 +4,39 @@ import react from '@vitejs/plugin-react';
 import { resolve } from 'path';
 import fs from 'fs';
 
+const projectRoot = resolve(__dirname, '..');
+const distDir = resolve(projectRoot, 'dist');
+
 export default defineConfig({
   plugins: [
     react(),
     {
       name: 'copy-extension-manifest',
       closeBundle() {
-        if (!fs.existsSync('dist')) {
-          fs.mkdirSync('dist', { recursive: true });
+        if (!fs.existsSync(distDir)) {
+          fs.mkdirSync(distDir, { recursive: true });
         }
-        if (fs.existsSync('extension/manifest.json')) {
-          fs.copyFileSync('extension/manifest.json', 'dist/manifest.json');
+        if (fs.existsSync(resolve(projectRoot, 'extension/manifest.json'))) {
+          fs.copyFileSync(resolve(projectRoot, 'extension/manifest.json'), resolve(distDir, 'manifest.json'));
         }
-        if (fs.existsSync('dist/extension/popup.html')) {
-          fs.copyFileSync('dist/extension/popup.html', 'dist/popup.html');
+        if (fs.existsSync(resolve(distDir, 'extension/popup.html'))) {
+          fs.copyFileSync(resolve(distDir, 'extension/popup.html'), resolve(distDir, 'popup.html'));
         }
-        if (fs.existsSync('dist/extension/app.html')) {
-          fs.copyFileSync('dist/extension/app.html', 'dist/app.html');
+        if (fs.existsSync(resolve(distDir, 'extension/app.html'))) {
+          fs.copyFileSync(resolve(distDir, 'extension/app.html'), resolve(distDir, 'app.html'));
         }
       },
     },
   ],
   build: {
-    outDir: 'dist',
+    outDir: distDir,
     emptyOutDir: true,
     rollupOptions: {
       input: {
-        popup: resolve(__dirname, 'extension/popup.html'),
-        app: resolve(__dirname, 'extension/app.html'),
-        worker: resolve(__dirname, 'extension/src/worker.ts'),
-        content_x: resolve(__dirname, 'extension/src/content/x.ts'),
+        popup: resolve(projectRoot, 'extension/popup.html'),
+        app: resolve(projectRoot, 'extension/app.html'),
+        worker: resolve(projectRoot, 'extension/src/worker.ts'),
+        content_x: resolve(projectRoot, 'extension/src/content/x.ts'),
       },
       output: {
         entryFileNames: (chunkInfo) => {
@@ -49,7 +52,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'tests/stress/**/*.test.ts', 'tests/stress/**/*.test.tsx'],
-    exclude: ['temp_hud/**', 'node_modules/**', '.venv/**'],
+    include: ['../src/**/*.test.ts', '../src/**/*.test.tsx', '../extension/src/**/*.test.ts', '../extension/src/**/*.test.tsx', '../tests/stress/**/*.test.ts', '../tests/stress/**/*.test.tsx'],
+    exclude: ['../temp_hud/**', '../node_modules/**', '../.venv/**'],
   },
 });
