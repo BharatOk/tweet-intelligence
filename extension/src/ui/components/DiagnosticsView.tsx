@@ -19,9 +19,10 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api }) => {
   const [outboxCount, setOutboxCount] = useState<number>(0);
   const [recentErrors, setRecentErrors] = useState<any[]>([]);
   const [isChecking, setIsChecking] = useState<boolean>(false);
+  const [isStartingBackend, setIsStartingBackend] = useState<boolean>(false);
   const [isCoreOnline, setIsCoreOnline] = useState<boolean>(false);
   const [exportMessage, setExportMessage] = useState<string | null>(null);
-  const [showStartCmd, setShowStartCmd] = useState<boolean>(false);
+  const [backendStartMessage, setBackendStartMessage] = useState<string | null>(null);
 
   const runDiagnosticsCheck = async () => {
     setIsChecking(true);
@@ -54,6 +55,43 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api }) => {
   useEffect(() => {
     runDiagnosticsCheck();
   }, []);
+
+  const handleStartBackend = async () => {
+    setIsStartingBackend(true);
+    setBackendStartMessage(null);
+    try {
+      if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
+        throw new Error('Extension messaging is unavailable. Open Diagnostics from the installed Brave extension.');
+      }
+
+      const response: any = await new Promise((resolve, reject) => {
+        chrome.runtime.sendMessage({ type: 'START_BACKEND' }, (result: any) => {
+          const lastError = chrome.runtime.lastError;
+          if (lastError) {
+            reject(new Error(lastError.message || 'The extension service worker did not respond.'));
+          } else {
+            resolve(result);
+          }
+        });
+      });
+
+      if (!response?.ok) {
+        throw new Error(response?.error?.message || 'The backend launcher did not start successfully.');
+      }
+
+      const health = await api.getHealth();
+      if (!health.ok) {
+        throw new Error('The launcher returned, but the core health check failed. Check data\\errors.log and retry.');
+      }
+
+      setBackendStartMessage(response.data?.message || 'Tweet Intelligence core is ready.');
+      await runDiagnosticsCheck();
+    } catch (error: any) {
+      setBackendStartMessage(error?.message || 'Could not start Tweet Intelligence core. Check the installation and retry.');
+    } finally {
+      setIsStartingBackend(false);
+    }
+  };
 
   const handleExportDiagnostics = () => {
     const report = {
@@ -154,11 +192,17 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api }) => {
               type="button"
               className="btn btn-secondary"
               style={{ marginTop: '8px', minHeight: '30px', fontSize: '11px' }}
-              onClick={() => setShowStartCmd(!showStartCmd)}
+              onClick={handleStartBackend}
+              disabled={isStartingBackend}
             >
-              <Terminal size={13} />
-              <span>Start backend</span>
+              {isStartingBackend ? <RefreshCw size={13} className="spin" /> : <Terminal size={13} />}
+              <span>{isStartingBackend ? 'Starting…' : 'Start backend'}</span>
             </button>
+          )}
+          {backendStartMessage && (
+            <div role="status" style={{ fontSize: '11px', color: isCoreOnline ? 'var(--status-connected)' : 'var(--status-error)', marginTop: '6px' }}>
+              {backendStartMessage}
+            </div>
           )}
         </div>
 
@@ -203,34 +247,6 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api }) => {
           </div>
         </div>
       </div>
-
-      {/* Start Backend Command Helper */}
-      {showStartCmd && (
-        <div
-          className="ti-card"
-          style={{
-            backgroundColor: '#0B0F19',
-            border: '1px solid var(--accent)',
-            gap: '8px',
-          }}
-        >
-          <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--accent-light)' }}>
-            To start the backend daemon, run this command in terminal:
-          </span>
-          <code
-            style={{
-              padding: '8px 12px',
-              backgroundColor: 'var(--bg-surface)',
-              borderRadius: '4px',
-              fontFamily: 'var(--font-mono)',
-              fontSize: '12px',
-              color: 'var(--text-primary)',
-            }}
-          >
-            .venv\Scripts\python.exe -m uvicorn backend.tweet_intelligence.core:app --host 127.0.0.1 --port 3010
-          </code>
-        </div>
-      )}
 
       {/* Error Log Summary */}
       <div className="ti-card" style={{ gap: '10px' }}>
