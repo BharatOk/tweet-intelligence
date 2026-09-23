@@ -54,3 +54,27 @@ All X DOM enumeration, Show more expansion, thread traversal, Back recovery, sav
 | Clear only stale manual X run before a future Run now test | PASS — safely interrupted, zero progress retained | Pre-cancel GET at 2026-09-23T23:22:21.884439+05:30 still showed run_20260923_171031_bb2854 running with items_total/items_saved/items_updated/items_failed all 0, errors=[], stop_reason=null, and no other active run. Before cancellation, browser-use tab 25 was verified at https://x.com/home and browser-use `open https://x.com/home` refreshed that same X page. POST /v1/runs/run_20260923_171031_bb2854/cancel returned status=interrupted, stop_reason=user_cancelled, counts={}, errors=[], finished_at=2026-09-23T23:23:27.515087+05:30. Readback at 2026-09-23T23:24:14.445122+05:30 confirmed the same terminal run and /v1/status active_runs=[], active_run=null, x_state=idle, youtube_state=idle. |
 | Installed extension Overview exposes Run now after clearance | PASS — control visible; no click | Browser-use tab 29 eval returned URL chrome-extension://jfifbdkieikenoclifikagoibdekehpf/app.html#/overview, title `Tweet Intelligence - Management & Library`, readyState complete, visible buttons Overview, Channels, Library, Settings, Diagnostics, Run now. No Run now click occurred. |
 | X collection content, YouTube trigger, and saved-row pipeline | NOTRUN | No Run now dispatch occurred in this packet. Tweet enumeration, Show more/thread expansion, navigation recovery, saved-row readback, YouTube ingestion, and terminal collection results remain unverified. |
+
+
+## Unexpected active run / Overview progress mismatch — 2026-09-24 01:24 +05:30
+| Gate | Status | Evidence |
+|---|---|---|
+| Overview run counter matches the active run record | FAIL — displayed count is not corroborated | Browser-use eval on installed Overview showed X ``RUNNING`` and ``Items captured: 56``. Exact GET ``/v1/runs/run_20260923_190457_b00f40`` at 01:23:43 and 01:24:10 +05:30 returned ``trigger=manual``, ``status=running``, ``counts={}``, ``coverage={}``, ``errors=[]``, and ``stop_reason=null``. Do not count the Overview's 56 as saved items for this run. |
+| Overview exposes a safe explicit cancellation action | FAIL — no Stop/Cancel control visible | Overview showed only ``Pause`` and ``View progress`` as run-related controls. Source review: Pause maps to ``POST /v1/runs/{run_id}/pause``; backend changes status to ``paused`` and checkpoints. It does not terminalize the run as interrupted/user_cancelled. Pause was not clicked. No API cancellation was issued. |
+| Existing X tab shows observed collection activity | NOTRUN for active collector; limited snapshot only | One browser-use eval on ``https://x.com/home`` at 01:24 showed scrollY 0, five article elements, and zero dialogs. This does not establish whether the collector progressed outside this snapshot or between reads. |
+| View progress route outcome | NOTRUN | Browser-use clicked View progress once, but no post-click route/content readback was captured. |
+
+The active run remains ``run_20260923_190457_b00f40``; user confirmed they did not click Run now. Its exact origin is unproven. No Run now click, Pause click, extension reload, X feed interaction, or API mutation occurred. Leave the row for separately authorized cleanup; do not treat Pause as cancellation.
+
+
+- **View progress route readback (2026-09-24 01:27 +05:30):** The one browser-use click navigated to `chrome-extension://jfifbdkieikenoclifikagoibdekehpf/app.html#/diagnostics`. It showed Core API Connected, DuckDB Storage Connected, `0 batches` / `All batches committed to core`, and `No recent errors logged in runs.errors`; no run ID, run counters, run-specific error, or Stop/Cancel action was displayed. Visible actions were Check Status and Export diagnostics (plus navigation). A post-route GET still returned `run_20260923_190457_b00f40` as `running` with empty counts/coverage/errors and null stop reason. Thus View progress does not expose a safe cancellation path; no cancellation was attempted.
+
+## Scoped cleanup of unexpected run — 2026-09-24 01:27 +05:30
+| Gate | Status | Evidence |
+|---|---|---|
+| Confirm exact target before cancel | PASS — one unprogressed active row | Immediately pre-call GET for run_20260923_190457_b00f40: status=running, trigger=manual, empty counts/coverage/errors, null stop_reason. /v1/status timestamp 2026-09-24T01:27:03.063931+05:30: sole active_runs entry was this row; items_total/saved/updated/failed all 0; X running, YouTube idle, storage ok, DB connected. User had confirmed no Run now click. |
+| Exact-run cancellation | PASS — row terminalized | One separately authorized POST /v1/runs/run_20260923_190457_b00f40/cancel returned status=interrupted, stop_reason=user_cancelled, finished_at=2026-09-24T01:27:07.711916+05:30; counts/coverage/errors remained empty. |
+| No other or replacement run active immediately after | PASS — immediate status readback | GET exact run returned interrupted,user_cancelled; /v1/status returned active_runs=[], x_state=idle, youtube_state=idle, storage_state=ok. |
+| Why the run was created / whether collector process stopped | NOTRUN / UNKNOWN | Event provenance was not captured. API terminal row/status does not independently prove the content-script process stopped. No Run now was started in this cleanup packet. |
+
+This is a cleanup result for one exact run only. Do not attribute its origin to the user, an agent, or an alarm without event-level evidence.
