@@ -19,6 +19,7 @@ interface OverviewTabProps {
   status: SystemStatusData | null;
   isOffline: boolean;
   isStartingRun?: boolean;
+  runError?: string | null;
   onRunNow: () => void;
   onPauseRun: () => void;
   onResumeRun: () => void;
@@ -32,6 +33,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   status,
   isOffline,
   isStartingRun = false,
+  runError = null,
   onRunNow,
   onPauseRun,
   onResumeRun,
@@ -76,6 +78,23 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+      {runError && (
+        <div
+          role="alert"
+          aria-live="assertive"
+          style={{
+            backgroundColor: 'rgba(220, 38, 38, 0.15)',
+            border: '1px solid #DC2626',
+            borderRadius: '8px',
+            padding: '12px 14px',
+            color: '#F87171',
+            fontSize: '12px',
+          }}
+        >
+          {runError}
+        </div>
+      )}
+
       {/* Account mismatch banner */}
       {isAccountMismatch && (
         <div
