@@ -247,6 +247,16 @@ export class ApiClient {
     });
   }
 
+  async finishXRun(
+    runId: string,
+    result: { status: 'completed' | 'failed'; counts: { saved: number; failed: number }; error?: string }
+  ): Promise<ApiResponse<any>> {
+    return this.request(`/v1/runs/${encodeURIComponent(runId)}/finish`, {
+      method: 'POST',
+      body: JSON.stringify(result),
+    });
+  }
+
   async pauseRun(runId: string): Promise<ApiResponse<{ run_id: string; status: string }>> {
     return this.request<{ run_id: string; status: string }>(`/v1/runs/${runId}/pause`, {
       method: 'POST',
