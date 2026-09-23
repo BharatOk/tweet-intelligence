@@ -39,7 +39,17 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
-# 3. Initialize DuckDB Database
+# 3. Build the extension package and fixed native host
+$PowerShellExe = Join-Path $env:WINDIR "System32\WindowsPowerShell\v1.0\powershell.exe"
+$PackageScript = Join-Path $PSScriptRoot "package.ps1"
+Write-Host "`nBuilding the Brave extension and native messaging host..." -ForegroundColor Cyan
+& $PowerShellExe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $PackageScript
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "[FAIL] Extension/native host packaging failed. No startup registration was attempted." -ForegroundColor Red
+    exit 1
+}
+
+# 4. Initialize DuckDB Database
 Write-Host "`nInitializing database in '$DataDir'..." -ForegroundColor Cyan
 & $VenvPython -m tweet_intelligence init-db --data-dir $DataDir
 if ($LASTEXITCODE -ne 0) {
@@ -47,7 +57,7 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
-# 4. Merge Claude Desktop MCP Config (Non-Destructive)
+# 5. Merge Claude Desktop MCP Config (Non-Destructive)
 Write-Host "`nConfiguring Claude Desktop MCP..." -ForegroundColor Cyan
 $MergeScript = @"
 from backend.tweet_intelligence.mcp_server import merge_claude_desktop_config
@@ -66,10 +76,20 @@ if ($LASTEXITCODE -ne 0) {
     Write-Host "[WARN] Claude Desktop configuration merge encountered an issue." -ForegroundColor Yellow
 }
 
+# 6. Register the per-user sign-in task and fixed Brave native host.
+$StartupScript = Join-Path $PSScriptRoot "install-startup.ps1"
+Write-Host "`nRegistering Windows sign-in startup and the fixed native host..." -ForegroundColor Cyan
+& $PowerShellExe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $StartupScript
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "[FAIL] Startup registration did not complete. Review the messages above; unrelated task and registry entries were not overwritten." -ForegroundColor Red
+    exit 1
+}
+
 Write-Host "`n==========================================" -ForegroundColor Cyan
 Write-Host "Installation Complete! [PASS]" -ForegroundColor Green
 Write-Host "Next steps:" -ForegroundColor White
-Write-Host "1. Start the core backend: powershell -File scripts/start.ps1 -Background" -ForegroundColor White
-Write-Host "2. Load unpacked extension in Brave Profile 5 from: dist/" -ForegroundColor White
+Write-Host "1. Load the unpacked extension in Brave Profile 5 from: dist/" -ForegroundColor White
+Write-Host "2. Open Tweet Intelligence Diagnostics and click Start backend to verify the native host roundtrip." -ForegroundColor White
+Write-Host "The core is scheduled to start at the current user's next sign-in. The native messaging bridge remains PENDING until the button roundtrip succeeds." -ForegroundColor Yellow
 Write-Host "==========================================" -ForegroundColor Cyan
 exit 0
