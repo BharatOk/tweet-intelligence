@@ -1,0 +1,9 @@
+{
+  "name": "com.sharkoutbound.tweet_intelligence",
+  "description": "Fixed start bridge for Tweet Intelligence core",
+  "path": "TweetIntelligenceNativeHost.exe",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://jfifbdkieikenoclifikagoibdekehpf/"
+  ]
+}
