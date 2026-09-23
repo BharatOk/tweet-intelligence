@@ -931,47 +931,41 @@ def create_app(
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
 
-        run = repository.get_run(db, run_id)
-        if not run:
+        outcome, updated = repository.finish_manual_run(
+            db,
+            run_id,
+            status=persisted_status,
+            finished_at=datetime.now(timezone.utc),
+            counts=counts,
+            stop_reason=stop_reason,
+            error=error_record,
+        )
+        if outcome == "not_found":
             return error_response(
                 code="RUN_NOT_FOUND",
                 message=f"Run '{run_id}' not found.",
                 status_code=status.HTTP_404_NOT_FOUND,
             )
-
-        if run.get("status") in ("success", "failed"):
-            if run.get("status") == persisted_status:
-                return success_response({**run, "idempotent": True})
+        if outcome == "idempotent":
+            return success_response({**updated, "idempotent": True})
+        if outcome == "conflict":
             return error_response(
                 code="RUN_ALREADY_FINISHED",
-                message=f"Run '{run_id}' already finished with status '{run.get('status')}'.",
+                message=f"Run '{run_id}' already finished with status '{updated.get('status')}'.",
                 status_code=status.HTTP_409_CONFLICT,
             )
-
-        if run.get("source") != "x" or run.get("trigger") != "manual":
+        if outcome == "not_allowed":
             return error_response(
                 code="RUN_FINISH_NOT_ALLOWED",
                 message="Only manual X runs can be finished through this endpoint.",
                 status_code=status.HTTP_409_CONFLICT,
             )
-        if run.get("status") != "running":
+        if outcome == "not_active":
             return error_response(
                 code="RUN_NOT_ACTIVE",
-                message=f"Run '{run_id}' is not active (status '{run.get('status')}').",
+                message=f"Run '{run_id}' is not active (status '{updated.get('status')}').",
                 status_code=status.HTTP_409_CONFLICT,
             )
-
-        if error_record is not None:
-            repository.append_run_error(db, run_id, error_record)
-        repository.update_run_status(
-            db,
-            run_id,
-            status=persisted_status,
-            finished_at=datetime.now(timezone.utc),
-            stop_reason=stop_reason,
-            counts=counts,
-        )
-        updated = repository.get_run(db, run_id)
         if hasattr(db, "checkpoint"):
             try:
                 db.checkpoint()
