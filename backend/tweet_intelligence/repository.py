@@ -867,6 +867,25 @@ def finish_manual_run(
             raise
 
 
+def cancel_active_run(
+    db: Any, run_id: str, finished_at: datetime
+) -> Optional[Dict[str, Any]]:
+    """Mark an active run interrupted without overwriting a concurrent terminal state."""
+    with db.transaction() as conn:
+        updated = conn.execute(
+            """
+            UPDATE runs
+            SET status = 'interrupted', finished_at = ?, stop_reason = 'user_cancelled'
+            WHERE run_id = ? AND status IN ('running', 'paused')
+            RETURNING run_id
+            """,
+            [finished_at, run_id],
+        ).fetchone()
+        if updated is None:
+            return get_run(db, run_id)
+        return get_run(db, run_id)
+
+
 def get_run(db: Any, run_id: str) -> Optional[Dict[str, Any]]:
     """Retrieve run record by run_id."""
     res = _execute(db, "SELECT * FROM runs WHERE run_id = ?", [run_id])
