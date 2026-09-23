@@ -158,3 +158,20 @@ Living, evidence-linked ledger for Tweet Intelligence app failures and verificat
 - **Actions tried/results:** One unittest invocation; exit 1 before test discovery. No retry, dependency change, MCP change, or startup operation performed.
 - **Status:** OPEN verification blocker; scheduled-X assertions remain NOTRUN.
 - **Next smallest action/dependency:** In a separately scoped startup/import diagnosis, inspect the installed FastMCP version and `sse_app` signature against the repository's pinned dependency/docs, then decide whether this is environment drift or a code compatibility issue. No action in this scheduled-X packet.
+
+### OF-004 update — 2026-09-24: backend test import and build-command location block verification
+- **Actions tried/results:** The focused backend test command exited before test execution on the FastMCP `sse_path` TypeError recorded in OF-013. A single `npm run build` from `C:\Users\mohit\OneDrive\Documents\Gemini CLI` exited 1 because that directory has no `package.json`; npm could not write its diagnostic log under the user cache. No extension compilation result is established.
+- **Status:** Code changes are not build-verified. Focused scheduled-X backend assertions remain NOTRUN. The strict 15-minute/five-check/same-attempt retry contract and live alarm behavior remain OPEN/NOTRUN.
+- **Next smallest action:** Locate the existing repository extension build manifest/command; do not retry npm until its intended working directory is established.
+
+## OF-014 — Extension build command invoked from a directory without package.json
+- **Observed facts:** On 2026-09-24, `npm run build` from `C:\Users\mohit\OneDrive\Documents\Gemini CLI` exited 1 with `ENOENT` opening `C:\Users\mohit\OneDrive\Documents\Gemini CLI\package.json`. npm reported it could not write its log under `C:\Users\mohit\AppData\Local\npm-cache\_logs`.
+- **Evidence source:** Exact shell command and npm output on 2026-09-24.
+- **Current hypothesis:** The command was run from a directory without the extension build manifest. This is not evidence of a TypeScript compile failure.
+- **Actions tried/results:** One npm invocation only; no retry.
+- **Status:** OPEN verification blocker; no build result.
+- **Next smallest action/dependency:** Locate any existing `package.json` or project build script, confirm its intended scope, then run the supported build command once if it applies to the extension files.
+
+### OF-004 update — 2026-09-24: another manual run observed before any fix is built or loaded
+- **New read-only evidence:** Orchestrator reports startup-worker readback of healthy core (`/health ready`, `/v1/status storage_state:ok`, DB connected) and active X manual run `run_20260923_190457_b00f40`, started 2026-09-24 00:34:57 +05:30. User reports they are not using the extension. This is another old-code observation; the exact event remains unknown.
+- **Status:** The observed run is not attributed to this packet's changes: the extension has not been built/reloaded, and the run was already active in read-only evidence. No cancellation or live action performed.
