@@ -231,3 +231,14 @@ Living, evidence-linked ledger for Tweet Intelligence app failures and verificat
 - **Hypothesis:** Sandbox temp-file restriction; unconfirmed.
 - **One fix to try:** Retry the same focused test selection once with `require_escalated`, changing no code or database path.
 - **Stop condition:** If elevated access is denied or the same failure occurs, record the exact output and stop.
+
+### OF-004 update — 2026-09-24: focused scheduled-X API checks passed in launcher venv
+- **Actions tried/results:** After recording the temp-DB sandbox failure, ran the same focused selection once with `C:\Users\mohit\OneDrive\Documents\Gemini CLI\.venv\Scripts\python.exe` under `require_escalated`. Exit 0; `Ran 3 tests in 1.606s` / `OK`. Covered scheduled due/no-row/date-once, scheduled X completion/failure and scheduled YouTube rejection, plus existing manual X coalescing/lifecycle behavior.
+- **Interpretation:** The earlier FastMCP import error was from global Python, not the interpreter used by `scripts/start.ps1`; the focused venv run imported the app and passed. Elevated access resolved the temp DuckDB access denial. These are unit/API checks, not live browser evidence.
+- **Status:** Focused backend tests PASS; configured extension build PASS under elevation. The strict 15-minute/five-check/same-attempt retry contract remains OPEN; live alarm/content-script/core behavior remains NOTRUN.
+- **Next smallest action:** Commit only the scoped code and test changes, one file per commit, and leave live/retry gates open.
+
+### OF-015 update — 2026-09-24: elevated focused run passed
+- **Actions tried/results:** The one pre-recorded elevated retry ran all three selected tests successfully (`Ran 3 tests in 1.606s`, `OK`) using the repository venv Python. Temporary DuckDB files opened successfully under elevation.
+- **Status:** Initial sandbox temp-file access blocker resolved for this focused verification. No production database was accessed.
+- **Next smallest action:** No further test attempt in this packet.
