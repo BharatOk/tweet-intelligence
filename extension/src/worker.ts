@@ -410,6 +410,51 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
 
     case 'RUN_NOW': {
       const source = message.payload?.source || 'all';
+
+      if (source === 'all') {
+        let youtubeRun: any;
+        let youtubeStartError: string | null = null;
+        try {
+          youtubeRun = await defaultApiClient.startRun('youtube', 'manual');
+          if (!youtubeRun.ok || !youtubeRun.data?.run_id) {
+            youtubeStartError = youtubeRun.error?.message || 'The core did not return a run ID for YouTube collection.';
+          }
+        } catch (error: any) {
+          youtubeStartError = error?.message || 'Could not start the YouTube collection run.';
+        }
+
+        let xRun: ExtensionResponse<any>;
+        try {
+          xRun = await handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
+        } catch (error: any) {
+          xRun = {
+            ok: false,
+            error: { code: 'X_COLLECTION_FAILED', message: error?.message || 'Could not start X collection.' },
+          };
+        }
+
+        const failures: string[] = [];
+        if (youtubeStartError) failures.push(`YouTube: ${youtubeStartError}`);
+        if (!xRun.ok) failures.push(`X: ${xRun.error?.message || 'X collection failed without an error message.'}`);
+
+        const data = {
+          sources: {
+            youtube: youtubeRun?.ok && youtubeRun.data?.run_id
+              ? { run_id: youtubeRun.data.run_id, status: youtubeRun.data.status || 'running' }
+              : null,
+            x: xRun.data || null,
+          },
+        };
+        if (failures.length > 0) {
+          return {
+            ok: false,
+            data,
+            error: { code: 'SOURCE_RUN_FAILED', message: failures.join(' ') },
+          };
+        }
+        return { ok: true, data };
+      }
+
       const runRes = await defaultApiClient.startRun(source, 'manual');
       const runId = runRes.data?.run_id || `run_${Date.now()}`;
 
