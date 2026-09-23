@@ -8,6 +8,7 @@ const projectRoot = resolve(__dirname, '..');
 const distDir = resolve(projectRoot, 'dist');
 
 export default defineConfig({
+  root: projectRoot,
   plugins: [
     react(),
     {
@@ -52,7 +53,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ['../src/**/*.test.ts', '../src/**/*.test.tsx', '../extension/src/**/*.test.ts', '../extension/src/**/*.test.tsx', '../tests/stress/**/*.test.ts', '../tests/stress/**/*.test.tsx'],
-    exclude: ['../temp_hud/**', '../node_modules/**', '../.venv/**'],
+    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'extension/src/**/*.test.ts', 'extension/src/**/*.test.tsx', 'tests/stress/**/*.test.ts', 'tests/stress/**/*.test.tsx'],
+    exclude: ['temp_hud/**', 'node_modules/**', '.venv/**'],
   },
 });
