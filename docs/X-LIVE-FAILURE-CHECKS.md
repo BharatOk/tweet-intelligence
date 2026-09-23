@@ -39,3 +39,11 @@ Across the screenshots, the X Home feed showed `Show 56 posts` and the same visi
 | X DOM state is accessible through browser-use JSON mode | PASS — limited state only | One browser-use.exe --json state call on existing X tab 25 returned structured state (success=true, exit code 0, session_id absent, duration 2.345 s). Visible output included viewport 1414x826, scroll (0,0), @OverTimeBharat, Home timeline, and Show more. Output was truncated; no screenshot, full URL, item-by-item text completeness, Show this thread traversal, back recovery, saved checkpoint, outbox commit, or persistence evidence was captured. |
 
 All existing gates for tweet enumeration, full/truncated text, expanding relevant Show more items, thread traversal, Back recovery, saved-row/checkpoint, outbox delivery, persistence after restart, and terminal counts remain NOTRUN. No Run now click, X interaction, navigation, scroll, reload, cancellation, direct database access, or API mutation occurred.
+ 
+## Extension page access stop addendum — 2026-09-23
+| Gate | Status | Evidence |
+|---|---|---|
+| Inspect/reload installed unpacked extension through browser-use | BLOCKED — internal-page DOM unavailable | Existing extension Overview tab 28 JSON state returned the exact text “Empty DOM tree (you might have to wait for the page to load)” (exit_code 0, no session_id, 1.403 s). Existing chrome://extensions tab 4 produced the same result (exit_code 0, no session_id, 1.367 s). A single browser-use screenshot call on tab 4 at 2026-09-23T23:04:29.1581086+05:30 returned error code -32603, message Internal error; no screenshot could be inspected. No Reload control was observed or clicked. |
+| Refresh X, cancel stale run, and click Run now | NOTRUN | The preflight status response at 2026-09-23T22:59:53.483015+05:30 reported run run_20260923_171031_bb2854 still running, with all four item counts zero. The required extension reload could not be confirmed, so the authorized refresh/cancel/run sequence was not started. |
+
+All X DOM enumeration, Show more expansion, thread traversal, Back recovery, saved-row, outbox, YouTube ingestion, and terminal-count gates remain NOTRUN. No API mutation or browser content action occurred.
