@@ -15,6 +15,7 @@ from pathlib import Path
 import shutil
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
@@ -425,6 +426,71 @@ class TestApiCore(unittest.TestCase):
         self.assertEqual(resp_cancel.status_code, 200)
         self.assertEqual(resp_cancel.json()["data"]["status"], "interrupted")
         self.assertEqual(resp_cancel.json()["data"]["stop_reason"], "user_cancelled")
+
+    def test_manual_youtube_run_executes_pipeline_once_and_persists_summary(self):
+        summary = {
+            "channels_synced": 2,
+            "gaps_detected": [],
+            "transcripts_completed": 3,
+            "transcripts_failed": 0,
+        }
+        with patch("backend.tweet_intelligence.core.run_youtube_pipeline", return_value=summary) as pipeline:
+            response = self.client.post("/v1/runs", json={"scope": "youtube", "trigger": "manual"})
+
+        self.assertEqual(response.status_code, 200)
+        run_id = response.json()["data"]["run_id"]
+        pipeline.assert_called_once_with(self.db, run_id=run_id)
+        run = repository.get_run(self.db, run_id)
+        self.assertEqual(run["status"], "success")
+        self.assertIsNotNone(run["finished_at"])
+        self.assertEqual(run["counts"], summary)
+
+        partial_summary = {**summary, "transcripts_failed": 1}
+        with patch("backend.tweet_intelligence.core.run_youtube_pipeline", return_value=partial_summary):
+            partial_response = self.client.post("/v1/runs", json={"scope": "youtube", "trigger": "manual"})
+        partial_run = repository.get_run(self.db, partial_response.json()["data"]["run_id"])
+        self.assertEqual(partial_run["status"], "partial")
+        self.assertEqual(partial_run["counts"], partial_summary)
+
+    def test_coalesced_manual_youtube_request_does_not_schedule_pipeline_again(self):
+        existing = repository.create_run(
+            self.db,
+            run_id="run_manual_youtube_existing",
+            source="youtube",
+            trigger="manual",
+            status="running",
+        )
+        with patch("backend.tweet_intelligence.core.run_youtube_pipeline") as pipeline:
+            response = self.client.post("/v1/runs", json={"scope": "youtube", "trigger": "manual"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["data"]["run_id"], existing["run_id"])
+        pipeline.assert_not_called()
+        self.assertEqual(repository.get_run(self.db, existing["run_id"])["status"], "running")
+
+    def test_manual_youtube_run_failure_is_recorded_and_cancel_is_not_overwritten(self):
+        with patch("backend.tweet_intelligence.core.run_youtube_pipeline", side_effect=RuntimeError("worker crashed")):
+            response = self.client.post("/v1/runs", json={"scope": "youtube", "trigger": "manual"})
+        failed_run = repository.get_run(self.db, response.json()["data"]["run_id"])
+        self.assertEqual(failed_run["status"], "failed")
+        self.assertEqual(failed_run["errors"][-1]["code"], "YOUTUBE_PIPELINE_FAILED")
+        self.assertIn("worker crashed", failed_run["errors"][-1]["message"])
+        self.assertEqual(failed_run["counts"], {})
+
+        def cancel_while_running(db, run_id):
+            repository.cancel_active_run(db, run_id, datetime.now(timezone.utc))
+            return {
+                "channels_synced": 1,
+                "gaps_detected": [],
+                "transcripts_completed": 1,
+                "transcripts_failed": 0,
+            }
+
+        with patch("backend.tweet_intelligence.core.run_youtube_pipeline", side_effect=cancel_while_running):
+            response = self.client.post("/v1/runs", json={"scope": "youtube", "trigger": "manual"})
+        cancelled = repository.get_run(self.db, response.json()["data"]["run_id"])
+        self.assertEqual(cancelled["status"], "interrupted")
+        self.assertEqual(cancelled["stop_reason"], "user_cancelled")
 
     def test_manual_x_run_finish_completed_persists_counts_and_is_idempotent(self):
         repository.create_run(
