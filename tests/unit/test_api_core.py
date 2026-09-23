@@ -391,17 +391,23 @@ class TestApiCore(unittest.TestCase):
 
     def test_runs_lifecycle(self):
         """Test POST /v1/runs, GET /v1/runs/{id}, pause, resume, cancel."""
+        self.cfg.update_settings({"schedule": {"x_time": "00:00", "timezone": "UTC"}})
         # Start scheduled run
         resp = self.client.post("/v1/runs", json={"scope": "x", "trigger": "scheduled"})
         self.assertEqual(resp.status_code, 200)
         run_data = resp.json()["data"]
         run_id = run_data["run_id"]
         self.assertEqual(run_data["source"], "x")
+        self.assertEqual(run_data["trigger"], "scheduled")
         self.assertEqual(run_data["status"], "running")
 
         # Check settings recorded automatic date
         settings = self.cfg.load_settings()
         self.assertIsNotNone(settings["x"]["last_automatic_date"])
+
+        duplicate_schedule = self.client.post("/v1/runs", json={"scope": "x", "trigger": "scheduled"})
+        self.assertEqual(duplicate_schedule.status_code, 409)
+        self.assertEqual(duplicate_schedule.json()["error"]["code"], "SCHEDULE_NOT_DUE")
 
         # Manual request coalesces with active run
         resp_coalesce = self.client.post("/v1/runs", json={"scope": "x", "trigger": "manual"})
@@ -587,7 +593,7 @@ class TestApiCore(unittest.TestCase):
         self.assertEqual(conflicting.status_code, 409)
         self.assertEqual(conflicting.json()["error"]["code"], "RUN_ALREADY_FINISHED")
 
-    def test_manual_x_run_finish_failed_persists_error_and_rejects_unsupported_runs(self):
+    def test_manual_x_run_finish_failed_persists_error_and_scheduled_x_can_finish(self):
         repository.create_run(
             self.db,
             run_id="run_manual_finish_failed",
@@ -628,23 +634,82 @@ class TestApiCore(unittest.TestCase):
 
         repository.create_run(
             self.db,
-            run_id="run_scheduled_finish_rejected",
+            run_id="run_scheduled_finish_allowed",
             source="x",
             trigger="scheduled",
             status="running",
         )
         scheduled_finish = self.client.post(
-            "/v1/runs/run_scheduled_finish_rejected/finish",
+            "/v1/runs/run_scheduled_finish_allowed/finish",
             json={"status": "completed", "counts": {"saved": 0, "failed": 0}},
         )
-        self.assertEqual(scheduled_finish.status_code, 409)
-        self.assertEqual(scheduled_finish.json()["error"]["code"], "RUN_FINISH_NOT_ALLOWED")
+        self.assertEqual(scheduled_finish.status_code, 200)
+        self.assertEqual(scheduled_finish.json()["data"]["status"], "success")
+
+        repository.create_run(
+            self.db,
+            run_id="run_scheduled_finish_failed",
+            source="x",
+            trigger="scheduled",
+            status="running",
+        )
+        scheduled_failure = self.client.post(
+            "/v1/runs/run_scheduled_finish_failed/finish",
+            json={"status": "failed", "counts": {"saved": 0, "failed": 0}, "error": "Browser tab unavailable."},
+        )
+        self.assertEqual(scheduled_failure.status_code, 200)
+        self.assertEqual(scheduled_failure.json()["data"]["status"], "failed")
+        self.assertEqual(scheduled_failure.json()["data"]["errors"][0]["code"], "SCHEDULED_X_RUN_FAILED")
+
+        repository.create_run(
+            self.db,
+            run_id="run_scheduled_youtube_finish_rejected",
+            source="youtube",
+            trigger="scheduled",
+            status="running",
+        )
+        unsupported_finish = self.client.post(
+            "/v1/runs/run_scheduled_youtube_finish_rejected/finish",
+            json={"status": "completed", "counts": {"saved": 0, "failed": 0}},
+        )
+        self.assertEqual(unsupported_finish.status_code, 409)
+        self.assertEqual(unsupported_finish.json()["error"]["code"], "RUN_FINISH_NOT_ALLOWED")
 
         negative_count = self.client.post(
-            "/v1/runs/run_scheduled_finish_rejected/finish",
+            "/v1/runs/run_scheduled_finish_allowed/finish",
             json={"status": "completed", "counts": {"saved": -1, "failed": 0}},
         )
         self.assertEqual(negative_count.status_code, 400)
+
+    def test_scheduled_x_start_before_due_creates_no_run_or_consumed_date(self):
+        self.cfg.update_settings({
+            "schedule": {"x_time": "09:00", "timezone": "UTC", "automatic_enabled": True},
+        })
+        before_due = datetime(2026, 9, 24, 8, 59, tzinfo=timezone.utc)
+        with patch("backend.tweet_intelligence.scheduler.get_current_time_in_tz", return_value=before_due):
+            response = self.client.post("/v1/runs", json={"scope": "x", "trigger": "scheduled"})
+
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json()["error"]["code"], "SCHEDULE_NOT_DUE")
+        self.assertIsNone(self.cfg.load_settings()["x"]["last_automatic_date"])
+        run_count = self.db.execute(
+            "SELECT COUNT(*) FROM runs WHERE source = 'x' AND trigger = 'scheduled'"
+        ).fetchone()[0]
+        self.assertEqual(run_count, 0)
+
+        after_due = datetime(2026, 9, 24, 9, 1, tzinfo=timezone.utc)
+        with patch("backend.tweet_intelligence.scheduler.get_current_time_in_tz", return_value=after_due):
+            due = self.client.post("/v1/runs", json={"scope": "x", "trigger": "scheduled"})
+            duplicate = self.client.post("/v1/runs", json={"scope": "x", "trigger": "scheduled"})
+
+        self.assertEqual(due.status_code, 200)
+        self.assertEqual(due.json()["data"]["relevant_date"], "2026-09-24")
+        self.assertEqual(duplicate.status_code, 409)
+        self.assertEqual(duplicate.json()["error"]["code"], "SCHEDULE_NOT_DUE")
+        run_count = self.db.execute(
+            "SELECT COUNT(*) FROM runs WHERE source = 'x' AND trigger = 'scheduled'"
+        ).fetchone()[0]
+        self.assertEqual(run_count, 1)
 
     def test_manual_x_run_finish_rolls_back_when_error_append_fails_then_retry_saves_once(self):
         repository.create_run(
