@@ -64,7 +64,7 @@ if ($Background) {
 
     # Poll the real health endpoint so an unrelated listener cannot be reported as ready.
     $Ready = $false
-    for ($i = 0; $i -lt 30; $i++) {
+    for ($i = 0; $i -lt 120; $i++) {
         Start-Sleep -Milliseconds 500
         if (Test-CoreHealth) {
             $Ready = $true
@@ -76,7 +76,7 @@ if ($Background) {
         Write-Host "[PASS] Core server started in background (PID: $($Process.Id)) on http://127.0.0.1:$Port" -ForegroundColor Green
         exit 0
     } else {
-        Write-Host "[FAIL] Process launched (PID: $($Process.Id)), but Tweet Intelligence /health did not become ready within 15s. Check data\errors.log." -ForegroundColor Red
+        Write-Host "[FAIL] Process launched (PID: $($Process.Id)), but Tweet Intelligence /health did not become ready within 60s. Check data\errors.log." -ForegroundColor Red
         exit 1
     }
 } else {
