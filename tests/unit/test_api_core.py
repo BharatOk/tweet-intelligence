@@ -522,6 +522,42 @@ class TestApiCore(unittest.TestCase):
         )
         self.assertEqual(negative_count.status_code, 400)
 
+    def test_manual_x_run_finish_rolls_back_when_error_append_fails_then_retry_saves_once(self):
+        repository.create_run(
+            self.db,
+            run_id="run_manual_finish_atomic_failure",
+            source="x",
+            trigger="manual",
+            status="running",
+        )
+        payload = {
+            "status": "failed",
+            "counts": {"records_processed": 3, "saved": 1, "failed": 2},
+            "error": {"code": "X_CAPTURE_FAILED", "message": "Capture failed."},
+        }
+
+        with self.assertRaises(TypeError):
+            repository.finish_manual_run(
+                self.db,
+                "run_manual_finish_atomic_failure",
+                status="failed",
+                finished_at=datetime.now(timezone.utc),
+                counts=payload["counts"],
+                stop_reason=payload["error"]["message"],
+                error={**payload["error"], "unserializable": object()},
+            )
+
+        rolled_back = repository.get_run(self.db, "run_manual_finish_atomic_failure")
+        self.assertEqual(rolled_back["status"], "running")
+        self.assertEqual(rolled_back["counts"], {})
+        self.assertEqual(rolled_back["errors"], [])
+
+        retry = self.client.post("/v1/runs/run_manual_finish_atomic_failure/finish", json=payload)
+        self.assertEqual(retry.status_code, 200)
+        self.assertEqual(retry.json()["data"]["status"], "failed")
+        self.assertEqual(retry.json()["data"]["counts"], payload["counts"])
+        self.assertEqual(len(retry.json()["data"]["errors"]), 1)
+
     # ------------------------------------------------------------------
     # Item Retrieval Endpoints
     # ------------------------------------------------------------------
