@@ -78,3 +78,12 @@ The active run remains ``run_20260923_190457_b00f40``; user confirmed they did n
 | Why the run was created / whether collector process stopped | NOTRUN / UNKNOWN | Event provenance was not captured. API terminal row/status does not independently prove the content-script process stopped. No Run now was started in this cleanup packet. |
 
 This is a cleanup result for one exact run only. Do not attribute its origin to the user, an agent, or an alarm without event-level evidence.
+
+## New manual run appeared after cleanup — 2026-09-24 01:31:52 +05:30
+| Gate | Status | Evidence |
+|---|---|---|
+| Prior exact phantom run remains terminal | PASS | GET returned run_20260923_190457_b00f40 as interrupted with stop_reason=user_cancelled. |
+| No new active run appeared | FAIL — another row is active | Final GET /v1/status timestamp 2026-09-24T01:31:52.659185+05:30 showed sole active run run_20260923_195943_5ff3d3, source x, trigger manual, status running, started 2026-09-24T01:29:43.952223+05:30, empty counts/coverage/errors, null stop_reason; X running, YouTube idle, storage ok. |
+| Origin of new manual run | UNKNOWN / NOTRUN | This worker did not click Run now or reload the extension, but the event source was not captured. No evidence attributes it to user, another worker, alarm, or extension event. No operation was performed on this new row. |
+
+Do not infer that the previous cancel failed: its row remains terminal. The new row appeared after that terminalization and needs separate read-only provenance review before any cleanup or live Run now test.
