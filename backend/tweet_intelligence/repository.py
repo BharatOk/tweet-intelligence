@@ -886,6 +886,53 @@ def cancel_active_run(
         return get_run(db, run_id)
 
 
+def finish_manual_youtube_run(
+    db: Any,
+    run_id: str,
+    status: str,
+    finished_at: datetime,
+    counts: Dict[str, Any],
+    error: Optional[Dict[str, Any]] = None,
+) -> tuple[str, Optional[Dict[str, Any]]]:
+    """Finish a manual YouTube pipeline run without overwriting cancellation."""
+    if status not in ("success", "partial", "failed"):
+        raise ValueError(f"Unsupported YouTube run status: {status}")
+
+    with db.transaction() as conn:
+        conn.execute("BEGIN TRANSACTION")
+        try:
+            updated = conn.execute(
+                """
+                UPDATE runs
+                SET status = ?, finished_at = ?, counts = ?
+                WHERE run_id = ? AND source = 'youtube' AND trigger = 'manual' AND status = 'running'
+                RETURNING run_id
+                """,
+                [status, finished_at, _to_json_str(counts, "{}"), run_id],
+            ).fetchone()
+            if updated is None:
+                run = get_run(db, run_id)
+                outcome = ("not_active", run)
+            else:
+                if error is not None:
+                    row = conn.execute("SELECT errors FROM runs WHERE run_id = ?", [run_id]).fetchone()
+                    raw_errors = row[0] if row else None
+                    current_errors = json.loads(raw_errors) if isinstance(raw_errors, str) else list(raw_errors or [])
+                    current_errors.append(error)
+                    conn.execute("UPDATE runs SET errors = ? WHERE run_id = ?", [json.dumps(current_errors), run_id])
+                conn.execute("COMMIT")
+                outcome = ("finished", get_run(db, run_id))
+            if outcome[0] != "finished":
+                conn.execute("ROLLBACK")
+            return outcome
+        except BaseException:
+            try:
+                conn.execute("ROLLBACK")
+            except Exception:
+                pass
+            raise
+
+
 def get_run(db: Any, run_id: str) -> Optional[Dict[str, Any]]:
     """Retrieve run record by run_id."""
     res = _execute(db, "SELECT * FROM runs WHERE run_id = ?", [run_id])
