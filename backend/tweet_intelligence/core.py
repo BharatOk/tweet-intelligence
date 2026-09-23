@@ -796,6 +796,14 @@ def create_app(
 
         elif trigger == "scheduled":
             date_str = body.get("date_str")
+            if scope == "x" and not sched.is_source_due("x"):
+                return error_response(
+                    code="SCHEDULE_NOT_DUE",
+                    message="The X automatic schedule is not due for the current local date.",
+                    retryable=False,
+                    action="Wait until the configured X schedule is due.",
+                    status_code=status.HTTP_409_CONFLICT,
+                )
             try:
                 run_id = sched.prepare_automatic_attempt(source=scope, date_str=date_str, db=db)
                 run_record = repository.get_run(db, run_id)
@@ -881,7 +889,7 @@ def create_app(
 
     @app.post("/v1/runs/{run_id}/finish")
     async def finish_manual_x_run(run_id: str, request: Request, db: Any = Depends(get_db)):
-        """Persist the terminal outcome reported by the X extension for a manual run."""
+        """Persist the terminal outcome reported by the X extension for an X run."""
         try:
             body = await request.json()
         except Exception as exc:
@@ -934,21 +942,27 @@ def create_app(
         error_payload = body.get("error")
         error_record = None
         if final_status == "failed":
+            run_context = repository.get_run(db, run_id)
+            default_error_code = (
+                "SCHEDULED_X_RUN_FAILED"
+                if run_context and run_context.get("trigger") == "scheduled"
+                else "MANUAL_RUN_FAILED"
+            )
             if isinstance(error_payload, str) and error_payload.strip():
                 error_message = error_payload.strip()
-                error_code = "MANUAL_RUN_FAILED"
+                error_code = default_error_code
                 error_action = "Review the run error and retry if appropriate."
                 technical_context = ""
                 retryable = False
             elif isinstance(error_payload, dict) and isinstance(error_payload.get("message"), str) and error_payload["message"].strip():
                 error_message = error_payload["message"].strip()
-                error_code = error_payload.get("code") if isinstance(error_payload.get("code"), str) and error_payload.get("code").strip() else "MANUAL_RUN_FAILED"
+                error_code = error_payload.get("code") if isinstance(error_payload.get("code"), str) and error_payload.get("code").strip() else default_error_code
                 error_action = error_payload.get("action") if isinstance(error_payload.get("action"), str) else "Review the run error and retry if appropriate."
                 technical_context = error_payload.get("technical_context") if isinstance(error_payload.get("technical_context"), str) else ""
                 retryable = bool(error_payload.get("retryable", False))
             elif stop_reason:
                 error_message = stop_reason
-                error_code = "MANUAL_RUN_FAILED"
+                error_code = default_error_code
                 error_action = "Review the run error and retry if appropriate."
                 technical_context = ""
                 retryable = False
@@ -1015,7 +1029,7 @@ def create_app(
         if outcome == "not_allowed":
             return error_response(
                 code="RUN_FINISH_NOT_ALLOWED",
-                message="Only manual X runs can be finished through this endpoint.",
+                message="Only manual or scheduled X runs can be finished through this endpoint.",
                 status_code=status.HTTP_409_CONFLICT,
             )
         if outcome == "not_active":
