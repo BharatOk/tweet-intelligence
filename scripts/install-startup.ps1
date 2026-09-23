@@ -3,8 +3,7 @@
     Registers Tweet Intelligence startup for the current Windows user.
 .DESCRIPTION
     Installs one logon task and the fixed native messaging host registration.
-    The Brave registry location is treated as a candidate until a real extension
-    to host roundtrip succeeds in Brave Profile 5.
+    Registers the native messaging host under Chromium's Windows host registry path.
 #>
 
 [CmdletBinding()]
@@ -46,14 +45,14 @@ if ($NativeManifest.name -ne $HostName -or
     exit 1
 }
 
-# Brave's Windows registry root is a candidate, not proof of browser support.
-# Require it to exist already and refuse to replace an existing registration.
-$BraveHostRoot = "HKCU:\Software\BraveSoftware\Brave-Browser\NativeMessagingHosts"
-if (-not (Test-Path -LiteralPath $BraveHostRoot)) {
-    Write-Host "[FAIL] Brave's per-user NativeMessagingHosts registry root was not found. No native host key was written. Open Brave once, then rerun scripts/install-startup.ps1; if the root remains absent, the Brave registration path must be verified before setup." -ForegroundColor Red
+# Brave on Windows uses Chromium's default Google Chrome native-host registry path.
+# Require its parent root to exist and refuse to replace a different registration.
+$NativeHostRoot = "HKCU:\Software\Google\Chrome\NativeMessagingHosts"
+if (-not (Test-Path -LiteralPath $NativeHostRoot)) {
+    Write-Host "[FAIL] Chromium's per-user NativeMessagingHosts registry root was not found. No native host key was written. Open Brave once, then rerun scripts/install-startup.ps1." -ForegroundColor Red
     exit 2
 }
-$NativeHostKey = Join-Path $BraveHostRoot $HostName
+$NativeHostKey = Join-Path $NativeHostRoot $HostName
 $HostKeyCreated = $false
 if (Test-Path -LiteralPath $NativeHostKey) {
     $RegisteredManifest = (Get-Item -LiteralPath $NativeHostKey).GetValue("")
@@ -105,5 +104,4 @@ if (-not $RegisteredManifest -or -not [string]::Equals([IO.Path]::GetFullPath($R
 }
 
 Write-Host "[PASS] Registered native host manifest at $NativeHostKey." -ForegroundColor Green
-Write-Host "[PENDING] Brave lookup is not proven by registry presence. In Brave Profile 5 open Tweet Intelligence Diagnostics and click Start backend; only a successful button roundtrip verifies this host registration." -ForegroundColor Yellow
-Write-Host "[PENDING] If the click reports the host is missing, capture the exact error and remove only this host key before trying another verified Brave registry location." -ForegroundColor Yellow
+Write-Host "[PENDING] Verify the native host roundtrip from Tweet Intelligence Diagnostics in Brave Profile 5 by clicking Start backend." -ForegroundColor Yellow
