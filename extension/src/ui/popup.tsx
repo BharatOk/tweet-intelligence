@@ -23,6 +23,7 @@ export const PopupApp: React.FC = () => {
   const [now, setNow] = useState<number>(Date.now());
   const [channels, setChannels] = useState<ChannelItem[]>([]);
   const [isLoadingChannels, setIsLoadingChannels] = useState(false);
+  const [runError, setRunError] = useState<string | null>(null);
 
   // Poll status from core
   const fetchStatus = useCallback(async () => {
@@ -87,15 +88,26 @@ export const PopupApp: React.FC = () => {
   // Actions
   const handleRunNow = async () => {
     setIsStartingRun(true);
+    setRunError(null);
     try {
       if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
-        await new Promise((resolve) => {
-          chrome.runtime.sendMessage({ type: 'RUN_NOW', payload: { source: 'all' } }, resolve);
+        const response = await new Promise<any>((resolve) => {
+          chrome.runtime.sendMessage({ type: 'RUN_NOW', payload: { source: 'all' } }, (result: any) => {
+            const runtimeError = chrome.runtime.lastError;
+            resolve(runtimeError
+              ? { ok: false, error: { message: runtimeError.message || 'The extension worker did not respond.' } }
+              : result);
+          });
         });
+        if (!response?.ok) {
+          setRunError(response?.error?.message || 'The extension worker did not confirm that both source runs started.');
+        }
       } else {
-        await defaultApiClient.startRun('all');
+        setRunError('The extension worker is unavailable. Reload the extension in Brave and try again.');
       }
       await fetchStatus();
+    } catch (error: any) {
+      setRunError(error?.message || 'Could not start X and YouTube collection.');
     } finally {
       setIsStartingRun(false);
     }
@@ -198,6 +210,7 @@ export const PopupApp: React.FC = () => {
             status={status}
             isOffline={isOffline}
             isStartingRun={isStartingRun}
+            runError={runError}
             onRunNow={handleRunNow}
             onPauseRun={handlePauseRun}
             onResumeRun={handleResumeRun}
