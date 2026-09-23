@@ -191,3 +191,24 @@ Living, evidence-linked ledger for Tweet Intelligence app failures and verificat
 - **Hypothesis:** Sandbox process policy denied the child-process spawn; this remains unconfirmed.
 - **One fix to try:** Retry the same `npm run build` from `config` once with `require_escalated`, as directed by the orchestrator. No dependency install, cache repair, or alternate build mechanism.
 - **Stop condition:** If the elevated call is rejected or the same spawn failure remains, record that result and stop build attempts.
+
+### OF-004 update — 2026-09-24: elevated configured extension build passed
+- **Actions tried/results:** After recording the initial `spawn EPERM` and retry plan, reran the same documented `npm run build` from `config` once with `require_escalated`. Exit code 0. TypeScript completed; Vite transformed 1,612 modules and emitted `dist/worker.js` (14.84 kB), `dist/content_x.js` (20.84 kB), popup/app assets, and reported `built in 16.43s`.
+- **Interpretation:** Success under elevation supports, but does not prove, the hypothesis that the first esbuild child spawn was sandbox-restricted. It is build evidence only; it does not establish live alarm dispatch or database terminalization.
+- **Status:** Extension build PASS. Focused backend tests remain NOTRUN due to OF-013. Strict 15-minute/five-check/same-attempt retry behavior and live alarm behavior remain OPEN/NOTRUN.
+
+### OF-014 update — 2026-09-24: elevated build retry succeeded
+- **Actions tried/results:** The one pre-recorded `require_escalated` retry of `npm run build` from `config` exited 0; TypeScript and Vite completed. No dependency installation, cache repair, or alternate build path was used.
+- **Status:** Initial root-directory ENOENT and sandboxed `spawn EPERM` are resolved as verification-command/environment blockers for this packet; extension build is verified by the successful elevated build.
+- **Next smallest action:** No further build attempt in this packet.
+
+### OF-013 update — 2026-09-24: failed test used global Python, not launcher virtualenv
+- **Observed facts:** The failing unittest traceback came from `C:\Python314\Lib\runpy.py`, identifying the interpreter as global `C:\Python314\python.exe`. `scripts/start.ps1` resolves its runtime from `..\.venv\Scripts\python.exe`; that file exists at `C:\Users\mohit\OneDrive\Documents\Gemini CLI\.venv\Scripts\python.exe`.
+- **Interpretation:** The FastMCP TypeError is not evidence about the interpreter used by the actual core launcher. The focused test command likely used the wrong interpreter; venv import/startup compatibility remains unverified. No test rerun was made.
+- **Next smallest action:** If authorized, invoke the focused tests with the repository `.venv` Python once and record whether the import blocker reproduces.
+
+### OF-013 update — pre-retry record, 2026-09-24
+- **Failure:** The focused unittest run under global `C:\Python314\python.exe` exited 1 during import with `FastMCP.sse_app() got an unexpected keyword argument 'sse_path'` before any test ran.
+- **Hypothesis:** The command used an interpreter different from the core launcher's repository venv, which may have a compatible FastMCP installation. This is unconfirmed.
+- **One fix to try:** Rerun the same focused unittest selection once with `C:\Users\mohit\OneDrive\Documents\Gemini CLI\.venv\Scripts\python.exe`, the exact interpreter selected by `scripts/start.ps1`; change no packages or code.
+- **Stop condition:** If the venv run fails, record the exact result and stop test attempts for this packet.
