@@ -20,6 +20,16 @@ Living, evidence-linked ledger for Tweet Intelligence app failures and verificat
 - **Next smallest action/dependency:** Diagnose the queued state with read-only Task Scheduler queue/history and principal/action metadata; distinguish a queued request from an executed task (`LastTaskResult=0` did not correspond to a listener). The task action is currently foreground `start.ps1 -Port 3010`. Startup remains unverified; no second task start is part of this read-only step.
 - **History:** 2026-09-23 initial ledger entry. Earlier observations include distinct launch modes and contexts; none alone establishes root cause.
 
+### Latest update — 2026-09-24
+
+This update supersedes the earlier `Queued` / `LastTaskResult=0` snapshot as the latest task observation; it does not establish why the task result and listener diverge.
+
+- **Observed facts:** Read-only checks found `\Tweet Intelligence Core` in `Ready`, `LastRunTime=2026-09-23 23:54:05`, `LastTaskResult=2147943467` (1067). Task Scheduler Operational logging was disabled. At 23:54:08, a healthy port-3010 listener was PID 14332 running the repository `.venv` core command, with parent PID 3116; a subsequent parent PID 19276 exited. `/health` returned ready and `/v1/status` reported `storage_state=ok` and DB connected. The timestamps align, but task ownership of PID 14332 and the cause of result 1067 are unproven.
+- **Current best hypothesis:** The task's recorded 1067 and the healthy listener are conflicting signals. The listener may have been created by a separate launch path, but no process ancestry evidence establishes that. Do not infer that the scheduled task succeeded or caused the listener.
+- **Actions tried/results:** Read-only task, process, listener, health, and status observations only. No task/backend operation was performed. Task Scheduler Operational logging was found disabled; it was not enabled.
+- **Status:** OPEN; core is currently evidenced healthy, while scheduled-task startup ownership/result remains unresolved.
+- **Next smallest action/dependency:** Read-only compare the task action/principal and process ancestry for listener PID 14332 to determine whether it descended from the scheduled task; inspect only already available task/process evidence because Operational logging is disabled. No restart or task modification is included.
+
 ## OF-002 — X run remains active with zero measurable progress and no terminal failure
 
 - **Observed facts:** `docs/X-LIVE-FAILURE-CHECKS.md` records run `run_20260923_064531_6cd6b8` still `running` at 12:24:44 +05:30 with all four item counts zero despite source count 56 and 14 unresolved errors. A later manual run `run_20260923_171031_bb2854`, started 22:40:31 +05:30, remained running across status reads at 22:44:27 and 22:46:42 with `items_total/saved/updated/failed=0`, empty counts/coverage/errors and null stop reason; core storage and DB were healthy. It was later deliberately cancelled after another zero-progress precheck; readback showed `interrupted`, `user_cancelled`, and no active run. This proves the run monitor did not surface a terminal failure during the observed intervals, not which lower layer stalled.
@@ -49,6 +59,16 @@ Living, evidence-linked ledger for Tweet Intelligence app failures and verificat
 - **Status:** OPEN; unexpected-run origin unproven. Do not attribute it to the user, an agent, or an alarm without event-level evidence.
 - **Next smallest action/dependency:** Correct the scheduled collector path so the schedule alarm starts X only when due, uses the scheduled trigger, and records/finalizes its outcome; then verify those behaviors. The code-proven alarm path calls `startRun('x')` and the API defaults its trigger to `manual`. The exact alarm/event that created this run remains unproven; tracing alone does not resolve the scheduled-run defect.
 - **History:** 2026-09-23 initial entry; user confirmation incorporated and narrows the cause set, not the exact cause.
+
+### Latest update — 2026-09-24
+
+This update supersedes the earlier hypothesis that tracing the unexplained run is the only next step. It records a new run and an independent source-level finding; neither proves a duplicate scheduled collection occurred live.
+
+- **Observed facts:** Read-only run readback found `run_20260923_190457_b00f40` active with trigger `manual` at 2026-09-24 00:34:57 +05:30; the user did not click Run now. The updated alarm build had not been reloaded, so old browser code remained active; the exact event that created this run is still unproven. Alarm source fixes in commits `0ac80e4`, `712818c`, `751a384`, and `f3588cb` are built/tested, but live alarm behavior remains NOTRUN. Independent source review found the manual `core.py` path coalesces active X, while the newer scheduled path checks due/date and calls `prepare_automatic_attempt` without an active-X check; scheduler preparation checks date but not an active run. A due alarm during a long manual X run could therefore create a second scheduled X row/collector on the same tab and consume the scheduled date. This is a source-level risk, not a live reproduction.
+- **Current best hypothesis:** The previous alarm dispatch issue has source fixes, but live browser code had not yet been reloaded during this observation. Separately, the scheduled backend path may lack an active-X guard before date claim, allowing overlap with a long manual run. The exact origin of `run_20260923_190457_b00f40` remains unknown.
+- **Actions tried/results:** Read-only status observation and independent source review. No browser reload, API mutation, or live trigger occurred. Existing alarm fixes are committed and built/tested; the overlapping manual/scheduled case has not been tested.
+- **Status:** OPEN; live alarm dispatch is NOTRUN, and the scheduled/manual overlap risk is source-reviewed but unimplemented and not live-reproduced.
+- **Next smallest action/dependency:** Proposed minimal fix: backend checks for an active X run before claiming the scheduled date and returns a quiet no-op; the extension worker must honor that outcome and avoid dispatching a second collector. Add a focused test for a due scheduled attempt while a manual X run is active, verifying no second scheduled row/collector and no date consumption. Mark this fix unimplemented until a code commit; only then reload the build and perform separately authorized live verification.
 
 ## OF-005 — X capture completeness and navigation recovery are not reliably evidenced
 
