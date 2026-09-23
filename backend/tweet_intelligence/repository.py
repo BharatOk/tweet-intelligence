@@ -807,7 +807,7 @@ def finish_manual_run(
     stop_reason: Optional[str] = None,
     error: Optional[Dict[str, Any]] = None,
 ) -> tuple[str, Optional[Dict[str, Any]]]:
-    """Atomically finish a manual X run, including its optional error record."""
+    """Atomically finish a manual or scheduled X run, including optional error data."""
     with db.transaction() as conn:
         conn.execute("BEGIN TRANSACTION")
         try:
@@ -816,7 +816,7 @@ def finish_manual_run(
                 outcome = ("not_found", None)
             elif run.get("status") in ("success", "failed"):
                 outcome = ("idempotent", run) if run.get("status") == status else ("conflict", run)
-            elif run.get("source") != "x" or run.get("trigger") != "manual":
+            elif run.get("source") != "x" or run.get("trigger") not in ("manual", "scheduled"):
                 outcome = ("not_allowed", run)
             elif run.get("status") != "running":
                 outcome = ("not_active", run)
@@ -825,7 +825,7 @@ def finish_manual_run(
                     """
                     UPDATE runs
                     SET status = ?, finished_at = ?, stop_reason = ?, counts = ?
-                    WHERE run_id = ? AND source = 'x' AND trigger = 'manual' AND status = 'running'
+                    WHERE run_id = ? AND source = 'x' AND trigger IN ('manual', 'scheduled') AND status = 'running'
                     RETURNING run_id
                     """,
                     [status, finished_at, stop_reason, _to_json_str(counts, "{}"), run_id],
