@@ -804,6 +804,16 @@ def create_app(
                     action="Wait until the configured X schedule is due.",
                     status_code=status.HTTP_409_CONFLICT,
                 )
+            if scope == "x":
+                active_x_run = repository.get_active_run(db, "x")
+                if active_x_run:
+                    return error_response(
+                        code="SCHEDULED_X_ACTIVE_RUN",
+                        message=f"The X automatic attempt is waiting for active run '{active_x_run['run_id']}' to finish.",
+                        retryable=True,
+                        action="The next schedule check will retry after the active X run finishes.",
+                        status_code=status.HTTP_409_CONFLICT,
+                    )
             try:
                 run_id = sched.prepare_automatic_attempt(source=scope, date_str=date_str, db=db)
                 run_record = repository.get_run(db, run_id)
