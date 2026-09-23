@@ -426,6 +426,102 @@ class TestApiCore(unittest.TestCase):
         self.assertEqual(resp_cancel.json()["data"]["status"], "interrupted")
         self.assertEqual(resp_cancel.json()["data"]["stop_reason"], "user_cancelled")
 
+    def test_manual_x_run_finish_completed_persists_counts_and_is_idempotent(self):
+        repository.create_run(
+            self.db,
+            run_id="run_manual_finish_complete",
+            source="x",
+            trigger="manual",
+            status="running",
+        )
+        payload = {
+            "status": "completed",
+            "counts": {"records_processed": 12, "saved": 9, "failed": 3},
+        }
+
+        first = self.client.post("/v1/runs/run_manual_finish_complete/finish", json=payload)
+        self.assertEqual(first.status_code, 200)
+        first_data = first.json()["data"]
+        self.assertEqual(first_data["status"], "success")
+        self.assertIsNotNone(first_data["finished_at"])
+        self.assertEqual(first_data["counts"], payload["counts"])
+        self.assertIsNone(first_data["stop_reason"])
+        self.assertFalse(first_data["idempotent"])
+
+        replay = self.client.post("/v1/runs/run_manual_finish_complete/finish", json=payload)
+        self.assertEqual(replay.status_code, 200)
+        self.assertTrue(replay.json()["data"]["idempotent"])
+        self.assertEqual(
+            replay.json()["data"]["finished_at"],
+            first_data["finished_at"],
+        )
+
+        conflicting = self.client.post(
+            "/v1/runs/run_manual_finish_complete/finish",
+            json={"status": "failed", "counts": {"saved": 0, "failed": 1}, "error": "late failure"},
+        )
+        self.assertEqual(conflicting.status_code, 409)
+        self.assertEqual(conflicting.json()["error"]["code"], "RUN_ALREADY_FINISHED")
+
+    def test_manual_x_run_finish_failed_persists_error_and_rejects_unsupported_runs(self):
+        repository.create_run(
+            self.db,
+            run_id="run_manual_finish_failed",
+            source="x",
+            trigger="manual",
+            status="running",
+        )
+        failed_payload = {
+            "status": "failed",
+            "counts": {"records_processed": 4, "saved": 2, "failed": 2},
+            "error": {
+                "code": "X_CAPTURE_FAILED",
+                "message": "X capture stopped after navigation failed.",
+                "action": "Review the browser session and retry.",
+                "retryable": True,
+            },
+        }
+        first = self.client.post("/v1/runs/run_manual_finish_failed/finish", json=failed_payload)
+        self.assertEqual(first.status_code, 200)
+        first_data = first.json()["data"]
+        self.assertEqual(first_data["status"], "failed")
+        self.assertIsNotNone(first_data["finished_at"])
+        self.assertEqual(first_data["counts"], failed_payload["counts"])
+        self.assertEqual(first_data["stop_reason"], failed_payload["error"]["message"])
+        self.assertEqual(first_data["errors"][0]["code"], "X_CAPTURE_FAILED")
+        self.assertFalse(first_data["idempotent"])
+
+        replay = self.client.post("/v1/runs/run_manual_finish_failed/finish", json=failed_payload)
+        self.assertEqual(replay.status_code, 200)
+        self.assertTrue(replay.json()["data"]["idempotent"])
+        self.assertEqual(len(replay.json()["data"]["errors"]), 1)
+
+        invalid_cancel_reason = self.client.post(
+            "/v1/runs/run_manual_finish_failed/finish",
+            json={"status": "failed", "counts": {"saved": 0, "failed": 1}, "stop_reason": "user_cancelled"},
+        )
+        self.assertEqual(invalid_cancel_reason.status_code, 400)
+
+        repository.create_run(
+            self.db,
+            run_id="run_scheduled_finish_rejected",
+            source="x",
+            trigger="scheduled",
+            status="running",
+        )
+        scheduled_finish = self.client.post(
+            "/v1/runs/run_scheduled_finish_rejected/finish",
+            json={"status": "completed", "counts": {"saved": 0, "failed": 0}},
+        )
+        self.assertEqual(scheduled_finish.status_code, 409)
+        self.assertEqual(scheduled_finish.json()["error"]["code"], "RUN_FINISH_NOT_ALLOWED")
+
+        negative_count = self.client.post(
+            "/v1/runs/run_scheduled_finish_rejected/finish",
+            json={"status": "completed", "counts": {"saved": -1, "failed": 0}},
+        )
+        self.assertEqual(negative_count.status_code, 400)
+
     # ------------------------------------------------------------------
     # Item Retrieval Endpoints
     # ------------------------------------------------------------------
