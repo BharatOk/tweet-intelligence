@@ -20,6 +20,57 @@ import { defaultOutbox } from './outbox';
 import { ExtensionMessage, ExtensionResponse, EmergencyErrorPayload } from './messages';
 
 export const EMERGENCY_ERROR_STORAGE_KEY = 'emergency_error';
+export const BACKEND_NATIVE_HOST_NAME = 'com.sharkoutbound.tweet_intelligence';
+
+type NativeStartRuntime = {
+  sendNativeMessage: (hostName: string, message: { action: 'START' }, callback: (response: any) => void) => void;
+  lastError?: { message?: string };
+};
+
+export async function startBackendThroughNativeHost(
+  runtime: NativeStartRuntime | null = typeof chrome !== 'undefined' ? chrome.runtime : null
+): Promise<ExtensionResponse<{ message: string }>> {
+  if (!runtime || typeof runtime.sendNativeMessage !== 'function') {
+    return {
+      ok: false,
+      error: {
+        code: 'NATIVE_MESSAGING_UNAVAILABLE',
+        message: 'Native messaging is unavailable. Re-run scripts\\install-startup.ps1 after loading the extension in Brave Profile 5.',
+      },
+    };
+  }
+
+  return new Promise((resolve) => {
+    runtime.sendNativeMessage(BACKEND_NATIVE_HOST_NAME, { action: 'START' }, (response: any) => {
+      const lastError = runtime.lastError;
+      if (lastError) {
+        resolve({
+          ok: false,
+          error: {
+            code: 'NATIVE_HOST_CONNECTION_FAILED',
+            message: `Could not contact the Tweet Intelligence native host: ${lastError.message || 'unknown browser error'}. Run scripts\\install-startup.ps1 and reload the extension in Brave Profile 5.`,
+          },
+        });
+        return;
+      }
+
+      if (response?.ok === true && typeof response.message === 'string') {
+        resolve({ ok: true, data: { message: response.message } });
+        return;
+      }
+
+      resolve({
+        ok: false,
+        error: {
+          code: 'BACKEND_START_FAILED',
+          message: typeof response?.message === 'string'
+            ? response.message
+            : 'The native host returned an invalid response. Check the installation and retry.',
+        },
+      });
+    });
+  });
+}
 
 export async function cacheEmergencyError(error: EmergencyErrorPayload): Promise<void> {
   if (typeof chrome !== 'undefined' && chrome.storage?.local) {
@@ -353,6 +404,9 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
       );
       return { ok: true, data: res };
     }
+
+    case 'START_BACKEND':
+      return startBackendThroughNativeHost();
 
     case 'RUN_NOW': {
       const source = message.payload?.source || 'all';
