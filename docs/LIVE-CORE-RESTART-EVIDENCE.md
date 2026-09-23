@@ -1,0 +1,22 @@
+# Live core restart evidence
+
+## Diagnostic differential before the final startup check
+
+- Working reference reported by the orchestrator: the prior core session opened this database successfully and ran before the current code changes.
+- Attempt 1: `scripts/start.ps1 -Port 3010` in the sandboxed foreground. Python started as PID 7636; startup emitted `DuckDB ... Access is denied`, wrapped by application code as `DatabaseLockError`; the process nevertheless logged Uvicorn startup and answered `/health` and `/v1/status`, but a run-creation request returned HTTP 503. I interrupted only that known foreground session with Ctrl+C.
+- Attempt 2: `scripts/start.ps1 -Background -Port 3010` with elevated execution. The launcher reported PID 20224 but did not pass `/health` within 60 seconds; it exited 1. `data/errors.log` remained unchanged at 648 bytes, last written 2026-09-21 06:41:27, so it supplied no current child error.
+- Exact observed differences: execution permission context (sandboxed vs elevated), launch mode (foreground Python with stderr vs hidden `pythonw.exe` child), and current attempt timing/code versus the prior session. The endpoint outcome in attempt 1 was degraded (`storage_state` not yet established as `ok`; run creation returned 503); attempt 2 never exposed an endpoint.
+- Candidate hypothesis for the one diagnostic test: the hidden background child path obscures a startup exception, while an elevated foreground launch will expose whether the same database access failure persists under the elevated context. This is a test hypothesis, not a confirmed cause.
+- Pre-test listener check: no process was listening on port 3010.
+
+## Final startup observation
+
+Pending.
+## Final startup observation (supersedes the pending note above)
+
+- The single elevated foreground launch is still running in shell session 74122. The startup log identified Uvicorn PID 15024. An elevated listener query returned exactly one listener: 127.0.0.1:3010, PID 15024, `python.exe`, command line `"C:\Users\mohit\OneDrive\Documents\Gemini CLI\.venv\Scripts\python.exe" -m tweet_intelligence run-server --port 3010`.
+- `GET /health` returned `ok: true`, `ready: true`, product `Tweet Intelligence`, version `0.1.0`.
+- `GET /v1/status` returned `storage_state: ok`, `db.status: connected`, `core_available: true`, `active_runs: []`, `active_run: null`, and X/YouTube states `idle`.
+- The startup log reported recovery of `run_20260923_064531_6cd6b8` as interrupted. `GET /v1/runs/run_20260923_064531_6cd6b8` returned status `interrupted`, stop reason `system_restart`, and finished_at `2026-09-23T22:36:57.21616+05:30`.
+- Read-only `GET /openapi.json` lists `POST /v1/runs/{run_id}/finish` and `POST /v1/youtube/sync`. This confirms those routes are exposed by the running server; the reported API version `0.1.0` does not itself identify a source commit.
+- The foreground diagnostic disproved the candidate that elevated foreground startup would reproduce the access-denied failure: it opened DuckDB and completed startup. The evidence does not establish why the background child failed.
