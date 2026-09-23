@@ -333,7 +333,26 @@ if (typeof chrome !== 'undefined' && chrome.alarms?.onAlarm) {
           chrome.storage?.local
         );
         if (preflight.allowed) {
-          await defaultApiClient.startRun('x');
+          const scheduledRun = await defaultApiClient.startRun('x', 'scheduled');
+          if (scheduledRun.ok && scheduledRun.data?.run_id) {
+            const collection = await collectXRun(scheduledRun.data.run_id);
+            if (!collection.ok) {
+              await cacheEmergencyError({
+                message: collection.error?.message || 'The scheduled X run did not finish successfully.',
+                source: 'worker',
+                timestamp: new Date().toISOString(),
+              });
+            }
+          } else if (
+            scheduledRun.error?.code !== 'SCHEDULE_NOT_DUE' &&
+            scheduledRun.error?.code !== 'SCHEDULE_DATE_ALREADY_CONSUMED'
+          ) {
+            await cacheEmergencyError({
+              message: scheduledRun.error?.message || 'Could not start the scheduled X run.',
+              source: 'worker',
+              timestamp: new Date().toISOString(),
+            });
+          }
         }
       } else if (alarm.name === ALARM_STATUS_POLL) {
         // Background cache update
@@ -374,6 +393,132 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
       return true; // Keep channel open for async reply
     }
   );
+}
+
+async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
+  let saved = 0;
+  let failed = 0;
+  try {
+    if (typeof chrome === 'undefined' || !chrome.tabs) {
+      throw new Error('Browser tab access is unavailable; X collection was not dispatched.');
+    }
+
+    let tabs = await chrome.tabs.query({ url: ['https://x.com/*', 'https://twitter.com/*'] });
+    if (!tabs || tabs.length === 0) {
+      const allTabs = await chrome.tabs.query({});
+      tabs = allTabs.filter((tab: any) => tab.url && /(?:x\.com|twitter\.com)/.test(tab.url));
+    }
+
+    // TEMPORARY: bypass saved-tweet stopping for the live X navigation verification gate.
+    const knownCheckpointIds: string[] = [];
+
+    let maxPostsPerRun = 200;
+    const settings = await defaultApiClient.getSettings();
+    if (settings.ok && settings.data) {
+      const value = (settings.data as any).x?.max_posts_per_run ?? (settings.data as any).max_posts_per_run;
+      if (value != null && Number.isFinite(Number(value)) && Number(value) > 0) {
+        maxPostsPerRun = Number(value);
+      }
+    }
+
+    let targetTab = tabs.find((tab: any) => tab.url && /\/(?:notifications|i\/timeline)(?:[/?#]|$)/.test(tab.url));
+    if (!targetTab) targetTab = tabs[0];
+    if (!targetTab) {
+      targetTab = await chrome.tabs.create({ url: 'https://x.com/notifications', active: true });
+    } else if (targetTab.id != null) {
+      const alreadyAtEntry = targetTab.url && /\/(?:notifications|i\/timeline)(?:[/?#]|$)/.test(targetTab.url);
+      targetTab = await chrome.tabs.update(targetTab.id, alreadyAtEntry
+        ? { active: true }
+        : { active: true, url: 'https://x.com/notifications' });
+    }
+
+    if (targetTab?.id == null) throw new Error('Could not open or select an X tab.');
+    const tabId = targetTab.id;
+    const loadedTab = await chrome.tabs.get(tabId);
+    if (loadedTab.status !== 'complete') {
+      await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => {
+          chrome.tabs.onUpdated.removeListener(onUpdated);
+          chrome.tabs.onRemoved.removeListener(onRemoved);
+          reject(new Error('X notifications tab did not finish loading within 60 seconds.'));
+        }, 60_000);
+        const cleanup = () => {
+          clearTimeout(timer);
+          chrome.tabs.onUpdated.removeListener(onUpdated);
+          chrome.tabs.onRemoved.removeListener(onRemoved);
+        };
+        const onUpdated = (updatedId: number, changeInfo: any) => {
+          if (updatedId === tabId && changeInfo.status === 'complete') {
+            cleanup();
+            resolve();
+          }
+        };
+        const onRemoved = (removedId: number) => {
+          if (removedId === tabId) {
+            cleanup();
+            reject(new Error('X tab closed before collection started.'));
+          }
+        };
+        chrome.tabs.onUpdated.addListener(onUpdated);
+        chrome.tabs.onRemoved.addListener(onRemoved);
+        chrome.tabs.get(tabId).then((tab: any) => {
+          if (tab.status === 'complete') {
+            cleanup();
+            resolve();
+          }
+        }).catch((error: any) => {
+          cleanup();
+          reject(new Error(error?.message || 'Could not confirm that the X tab finished loading.'));
+        });
+      });
+    }
+
+    let collectionTimer: ReturnType<typeof setTimeout> | undefined;
+    let result: any;
+    try {
+      result = await Promise.race([
+        chrome.tabs.sendMessage(tabId, {
+          type: 'START_X_COLLECTION',
+          payload: { run_id: runId, knownCheckpointIds, max_posts_per_run: maxPostsPerRun },
+        }),
+        new Promise<never>((_resolve, reject) => {
+          collectionTimer = setTimeout(
+            () => reject(new Error('X content script did not return a result within 30 minutes.')),
+            30 * 60_000
+          );
+        }),
+      ]);
+    } finally {
+      if (collectionTimer) clearTimeout(collectionTimer);
+    }
+
+    saved = Number.isInteger(result?.totalSaved) && result.totalSaved >= 0 ? result.totalSaved : 0;
+    failed = Number.isInteger(result?.totalFailed) && result.totalFailed >= 0 ? result.totalFailed : 0;
+    if (!result || result.ok !== true) {
+      throw new Error(result?.error || 'X content script reported collection failure.');
+    }
+    if (failed > 0) throw new Error(result.error || `${failed} X items failed to save.`);
+
+    const finish = await defaultApiClient.finishXRun(runId, {
+      status: 'completed', counts: { saved, failed },
+    });
+    if (!finish.ok) {
+      return { ok: false, error: { code: 'RUN_FINISH_FAILED', message: finish.error?.message || 'X collection finished, but the core could not persist its terminal result.' } };
+    }
+    return { ok: true, data: { run_id: runId, status: 'completed', counts: { saved, failed } } };
+  } catch (error: any) {
+    const message = error?.message || 'X collection dispatch failed.';
+    const finish = await defaultApiClient.finishXRun(runId, {
+      status: 'failed', counts: { saved, failed }, error: message,
+    });
+    return {
+      ok: false,
+      error: {
+        code: finish.ok ? 'X_COLLECTION_FAILED' : 'RUN_FINISH_FAILED',
+        message: finish.ok ? message : `${message} The core also failed to persist the failed run: ${finish.error?.message || 'unknown error'}`,
+      },
+    };
+  }
 }
 
 export async function handleMessage(message: ExtensionMessage<any>): Promise<ExtensionResponse<any>> {
@@ -464,130 +609,7 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
             ? { ok: false, error: { code: 'RUN_CREATE_FAILED', message: 'The core did not return a run ID for X collection.' } }
             : runRes;
         }
-
-        let saved = 0;
-        let failed = 0;
-        try {
-          if (typeof chrome === 'undefined' || !chrome.tabs) {
-            throw new Error('Browser tab access is unavailable; X collection was not dispatched.');
-          }
-
-          let tabs = await chrome.tabs.query({ url: ['https://x.com/*', 'https://twitter.com/*'] });
-          if (!tabs || tabs.length === 0) {
-            const allTabs = await chrome.tabs.query({});
-            tabs = allTabs.filter((tab: any) => tab.url && /(?:x\.com|twitter\.com)/.test(tab.url));
-          }
-
-          // TEMPORARY: bypass saved-tweet stopping for the live X navigation verification gate.
-          const knownCheckpointIds: string[] = [];
-
-          let maxPostsPerRun = 200;
-          const settings = await defaultApiClient.getSettings();
-          if (settings.ok && settings.data) {
-            const value = (settings.data as any).x?.max_posts_per_run ?? (settings.data as any).max_posts_per_run;
-            if (value != null && Number.isFinite(Number(value)) && Number(value) > 0) {
-              maxPostsPerRun = Number(value);
-            }
-          }
-
-          let targetTab = tabs.find((tab: any) => tab.url && /\/(?:notifications|i\/timeline)(?:[/?#]|$)/.test(tab.url));
-          if (!targetTab) targetTab = tabs[0];
-          if (!targetTab) {
-            targetTab = await chrome.tabs.create({ url: 'https://x.com/notifications', active: true });
-          } else if (targetTab.id != null) {
-            const alreadyAtEntry = targetTab.url && /\/(?:notifications|i\/timeline)(?:[/?#]|$)/.test(targetTab.url);
-            targetTab = await chrome.tabs.update(targetTab.id, alreadyAtEntry
-              ? { active: true }
-              : { active: true, url: 'https://x.com/notifications' });
-          }
-
-          if (targetTab?.id == null) throw new Error('Could not open or select an X tab.');
-          const tabId = targetTab.id;
-          const loadedTab = await chrome.tabs.get(tabId);
-          if (loadedTab.status !== 'complete') {
-            await new Promise<void>((resolve, reject) => {
-              const timer = setTimeout(() => {
-                chrome.tabs.onUpdated.removeListener(onUpdated);
-                chrome.tabs.onRemoved.removeListener(onRemoved);
-                reject(new Error('X notifications tab did not finish loading within 60 seconds.'));
-              }, 60_000);
-              const cleanup = () => {
-                clearTimeout(timer);
-                chrome.tabs.onUpdated.removeListener(onUpdated);
-                chrome.tabs.onRemoved.removeListener(onRemoved);
-              };
-              const onUpdated = (updatedId: number, changeInfo: any) => {
-                if (updatedId === tabId && changeInfo.status === 'complete') {
-                  cleanup();
-                  resolve();
-                }
-              };
-              const onRemoved = (removedId: number) => {
-                if (removedId === tabId) {
-                  cleanup();
-                  reject(new Error('X tab closed before collection started.'));
-                }
-              };
-              chrome.tabs.onUpdated.addListener(onUpdated);
-              chrome.tabs.onRemoved.addListener(onRemoved);
-              chrome.tabs.get(tabId).then((tab: any) => {
-                if (tab.status === 'complete') {
-                  cleanup();
-                  resolve();
-                }
-              }).catch((error: any) => {
-                cleanup();
-                reject(new Error(error?.message || 'Could not confirm that the X tab finished loading.'));
-              });
-            });
-          }
-
-          let collectionTimer: ReturnType<typeof setTimeout> | undefined;
-          let result: any;
-          try {
-            result = await Promise.race([
-              chrome.tabs.sendMessage(tabId, {
-                type: 'START_X_COLLECTION',
-                payload: { run_id: runRes.data.run_id, knownCheckpointIds, max_posts_per_run: maxPostsPerRun },
-              }),
-              new Promise<never>((_resolve, reject) => {
-                collectionTimer = setTimeout(
-                  () => reject(new Error('X content script did not return a result within 30 minutes.')),
-                  30 * 60_000
-                );
-              }),
-            ]);
-          } finally {
-            if (collectionTimer) clearTimeout(collectionTimer);
-          }
-
-          saved = Number.isInteger(result?.totalSaved) && result.totalSaved >= 0 ? result.totalSaved : 0;
-          failed = Number.isInteger(result?.totalFailed) && result.totalFailed >= 0 ? result.totalFailed : 0;
-          if (!result || result.ok !== true) {
-            throw new Error(result?.error || 'X content script reported collection failure.');
-          }
-          if (failed > 0) throw new Error(result.error || `${failed} X items failed to save.`);
-
-          const finish = await defaultApiClient.finishXRun(runRes.data.run_id, {
-            status: 'completed', counts: { saved, failed },
-          });
-          if (!finish.ok) {
-            return { ok: false, error: { code: 'RUN_FINISH_FAILED', message: finish.error?.message || 'X collection finished, but the core could not persist its terminal result.' } };
-          }
-          return { ok: true, data: { run_id: runRes.data.run_id, status: 'completed', counts: { saved, failed } } };
-        } catch (error: any) {
-          const message = error?.message || 'X collection dispatch failed.';
-          const finish = await defaultApiClient.finishXRun(runRes.data.run_id, {
-            status: 'failed', counts: { saved, failed }, error: message,
-          });
-          return {
-            ok: false,
-            error: {
-              code: finish.ok ? 'X_COLLECTION_FAILED' : 'RUN_FINISH_FAILED',
-              message: finish.ok ? message : `${message} The core also failed to persist the failed run: ${finish.error?.message || 'unknown error'}`,
-            },
-          };
-        }
+        return collectXRun(runRes.data.run_id);
       }
 
       // Dispatch collection command to X content script in active x.com / twitter.com tabs
