@@ -15,17 +15,39 @@ param (
 $ErrorActionPreference = "Stop"
 
 $VenvDir = Join-Path $PSScriptRoot "..\.venv\Scripts"
-$PythonExe = (Resolve-Path (Join-Path $VenvDir "python.exe")).Path
+$PythonExePath = Join-Path $VenvDir "python.exe"
+if (-not (Test-Path -LiteralPath $PythonExePath)) {
+    Write-Host "[FAIL] Virtual environment Python not found at: $PythonExePath" -ForegroundColor Red
+    exit 1
+}
+$PythonExe = (Resolve-Path -LiteralPath $PythonExePath).Path
 $PythonwExe = Join-Path $VenvDir "pythonw.exe"
-$BackendDir = (Resolve-Path (Join-Path $PSScriptRoot "..\backend")).Path
+$BackendDirPath = Join-Path $PSScriptRoot "..\backend"
+if (-not (Test-Path -LiteralPath $BackendDirPath)) {
+    Write-Host "[FAIL] Backend package directory not found at: $BackendDirPath" -ForegroundColor Red
+    exit 1
+}
+$BackendDir = (Resolve-Path -LiteralPath $BackendDirPath).Path
 $env:PYTHONPATH = "$BackendDir;$env:PYTHONPATH"
+
+function Test-CoreHealth {
+    try {
+        $Health = Invoke-RestMethod -Uri "http://127.0.0.1:$Port/health" -Method Get -TimeoutSec 1
+        return ($Health.ok -eq $true -and $Health.data.ready -eq $true)
+    } catch {
+        return $false
+    }
+}
 
 # Check if port is already listening
 $ExistingConn = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.OwningProcess -gt 0 }
 if ($ExistingConn) {
-    Write-Host "[INFO] Port $Port is already in use by process ID: $($ExistingConn.OwningProcess | Select-Object -Unique)" -ForegroundColor Yellow
-    Write-Host "Server is already running or port $Port is occupied. To restart, run: scripts/stop.ps1" -ForegroundColor Yellow
-    exit 0
+    if (Test-CoreHealth) {
+        Write-Host "[PASS] Tweet Intelligence core is already healthy on http://127.0.0.1:$Port" -ForegroundColor Green
+        exit 0
+    }
+    Write-Host "[FAIL] Port $Port is in use, but the Tweet Intelligence /health check failed. Another process may own the port; no process was started." -ForegroundColor Red
+    exit 1
 }
 
 if ($Background) {
@@ -40,12 +62,11 @@ if ($Background) {
     Write-Host "Starting Tweet Intelligence core in background on port $Port..." -ForegroundColor Cyan
     $Process = Start-Process -FilePath $ExeToRun -ArgumentList "-m tweet_intelligence run-server --port $Port" -WorkingDirectory $ProjectRoot -WindowStyle Hidden -PassThru
 
-    # Poll port to verify readiness
+    # Poll the real health endpoint so an unrelated listener cannot be reported as ready.
     $Ready = $false
-    for ($i = 0; $i -lt 15; $i++) {
+    for ($i = 0; $i -lt 30; $i++) {
         Start-Sleep -Milliseconds 500
-        $Check = Get-NetTCPConnection -LocalPort $Port -ErrorAction SilentlyContinue
-        if ($Check) {
+        if (Test-CoreHealth) {
             $Ready = $true
             break
         }
@@ -55,7 +76,7 @@ if ($Background) {
         Write-Host "[PASS] Core server started in background (PID: $($Process.Id)) on http://127.0.0.1:$Port" -ForegroundColor Green
         exit 0
     } else {
-        Write-Host "[WARN] Process launched (PID: $($Process.Id)), but port $Port did not respond within 7.5s." -ForegroundColor Yellow
+        Write-Host "[FAIL] Process launched (PID: $($Process.Id)), but Tweet Intelligence /health did not become ready within 15s. Check data\errors.log." -ForegroundColor Red
         exit 1
     }
 } else {
