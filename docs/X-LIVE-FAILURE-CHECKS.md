@@ -29,3 +29,13 @@ Across the screenshots, the X Home feed showed `Show 56 posts` and the same visi
 | Verify outbox delivery and persistence through the core API | NOTRUN | Matching submitted batch and committed server result; status `pending=0` alone is insufficient. |
 | Verify saved rows remain available after core restart | NOTRUN | Same real item identity before and after restart through supported API; no restart was performed. |
 | Verify run reaches a terminal outcome with saved/failed counts and stop reason | NOTRUN | Final run status and counts; the observed run was still active. |
+ 
+## Active X run observation addendum — 2026-09-23
+
+| Gate | Status | Evidence |
+|---|---|---|
+| Current manual X run makes measurable progress | FAIL — no progress in observed interval | Run run_20260923_171031_bb2854 started at 2026-09-23T22:40:31.423977+05:30. GET /v1/status at 2026-09-23T22:44:27.485248+05:30 and 2026-09-23T22:46:42.152942+05:30 reported it still running, with items_total=0, items_saved=0, items_updated=0, items_failed=0; run GET returned counts={}, coverage={}, errors=[], stop_reason=null. X source items_count=56, source errors empty; storage ok, DB connected, YouTube idle. This establishes no measurable progress between these snapshots, not the cause or final outcome. |
+| Run now click dispatched this run | NOTRUN — no click made | The manual run was already active at preflight. No Run now click or duplicate run was started. The App Run now control behavior and worker dispatch remain unverified. |
+| X DOM state is accessible through browser-use JSON mode | PASS — limited state only | One browser-use.exe --json state call on existing X tab 25 returned structured state (success=true, exit code 0, session_id absent, duration 2.345 s). Visible output included viewport 1414x826, scroll (0,0), @OverTimeBharat, Home timeline, and Show more. Output was truncated; no screenshot, full URL, item-by-item text completeness, Show this thread traversal, back recovery, saved checkpoint, outbox commit, or persistence evidence was captured. |
+
+All existing gates for tweet enumeration, full/truncated text, expanding relevant Show more items, thread traversal, Back recovery, saved-row/checkpoint, outbox delivery, persistence after restart, and terminal counts remain NOTRUN. No Run now click, X interaction, navigation, scroll, reload, cancellation, direct database access, or API mutation occurred.
