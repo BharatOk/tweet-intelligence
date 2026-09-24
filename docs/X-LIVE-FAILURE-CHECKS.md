@@ -189,3 +189,16 @@ Full probe record: `docs/X-BFCACHE-PROBE-2026-09-24.json`. Previous OF-020 BFCac
 | YouTube co-run | Partial evidence only | Exact Diagnostics UI showed run run_20260924_043557_481de3 success, 3 channels synced, 0 transcript completions and 0 failures. Transcript fetching/storage remains NOTRUN. |
 
 Raw post-fix evidence is in docs/X-POSTFIX-LIVE-OBSERVATION-2026-09-24.jsonl; failure ledger entry OF-021. Prior pre-fix run run_20260924_042301_052a86 is old evidence and is not counted here.
+
+## Post-reload receiver-recovery attempt — 2026-09-24 10:18–10:20 +05:30
+| Gate | Status | Evidence |
+|---|---|---|
+| Installed runtime reload | PASS | One browser-use eval called chrome.runtime.reload() from a valid extension-origin Overview. That tab disappeared while brave_live stayed running; a fresh exact extension Overview reported runtime ID jfifbdkieikenoclifikagoibdekehpf and Core Connected. |
+| Signed-in X and click target | PASS | Existing X tab was https://x.com/notifications, with @OverTimeBharat visible. Hit test at (908,224) returned a SPAN inside the enabled Run now button. |
+| One Run now click | CLICK OBSERVED; RUN RECORD UNAVAILABLE | Browser-use returned clicked_coordinate at (908,224). No new exact X run ID/status/error was exposed: read-only /v1/status at 10:19:03.875 +05:30 reported active_runs=[], X/YT idle, X items 76, new_saved 116 and need_attention 28. Diagnostics continued to display only the historical run_20260924_043557_6384c1. |
+| Immediate 2–5 second sampling | FAIL | The click CLI call took 12.803s. The prepared 2.5-second async eval returned {} with zero samples. The only synchronous X DOM snapshot was at 10:18:54.879Z on https://x.com/OverTimeBharat/status/2102059173425086626, one article, signed-in account visible. Command-return-to-snapshot was 29.349s; browser-use did not expose click-event time, and no cadence intervals were captured. |
+| Receiver recovery / content progress | NOT ESTABLISHED | A single X status-page snapshot followed the click, but no queryable new run record or timely route samples connect it to this click. No item progress or persistence was demonstrated; source counters remained at the observed prior values. |
+| Show more, thread expansion, full capture, persistence, terminal result | NOTRUN | No further X interactions were made. |
+| YouTube co-run | NOT ESTABLISHED | /v1/status showed YouTube idle and no active run; no transcript proof. |
+
+Raw packet: docs/X-POSTFIX-LIVE-OBSERVATION-2026-09-24-RUN2.jsonl. This evidence is separate from historical run run_20260924_043557_6384c1; that older run's receiver error is not attributed to this click.
