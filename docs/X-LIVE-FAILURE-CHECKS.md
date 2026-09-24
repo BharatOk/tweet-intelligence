@@ -290,3 +290,15 @@ After opening the detail tab, the original `/home` document remained signed in w
 | Overall new-build live acceptance | BLOCKED; acceptance NOTRUN | Browser-use's documented attach returned `Unauthorized`. This is a browser/session authorization blocker recorded here as a verification state, not an app failure or evidence of extension failure or success. |
 
 **Next smallest action/dependency:** Restore the documented browser-use attachment to the existing signed-in Brave session, then verify the extension Overview and signed-in X tab before the single bounded click. No retries or substitute browser are part of this packet.
+
+## Modern browser-use temporary-detail-tab preflight — 2026-09-24 16:41–16:42 EDT
+| Gate | Status | Evidence |
+|---|---|---|
+| Modern browser-use executable and existing tabs | PASS | `C:\Python314\Scripts\browser-use.exe --version` returned `0.1.13`. Its documented stdin call `print(list_tabs())` succeeded and listed existing X Home target `D742F66C092D0DEAA3C62D8EEB8194A4` and Tweet Intelligence extension Library target `CA32CE166380C61FC1FE1BB6FB6508DF`. |
+| Read-only core/account preflight | PASS | `/v1/status` at `2026-09-24T16:41:03.791272-04:00`: core available, storage ok, DB connected, X/YT idle, no active runs, expected/detected `@OverTimeBharat`, matched=true. Listener PID 20196. |
+| X tab attachment / visible account DOM inspection | BLOCKED — Runtime.evaluate timeout | One documented stdin call invoked `switch_tab('D742F66C092D0DEAA3C62D8EEB8194A4')` then `page_info()` and a DOM account snapshot. The CLI waited over 10s; the same command completed exit 1 with `RuntimeError: Runtime.evaluate timed out`, caused by `_IPCResponseTimeout: Runtime.evaluate timed out after 5s waiting for the daemon`. Stack identifies `page_info()` Runtime.evaluate; no DOM/account snapshot was returned. No retry. |
+| Extension runtime refresh, real Run now click, exact run ID, temporary-tab lifecycle | NOTRUN | No Overview DOM preflight, refresh, or Run now click occurred. |
+| BFCache/stall, Show more/thread expansion, saved content, progress/error, terminal/back behavior | NOTRUN | No run began; no app behavior or item-level evidence exists from this packet. |
+| Overall new-build live acceptance | BLOCKED; acceptance NOTRUN | Browser-use tab listing and core preflight passed, but X page inspection timed out before a valid UI preflight. This is a tool/session verification blocker, not an app failure. |
+
+**Next dependency:** Resume in a separately authorized packet after the browser-use Runtime.evaluate timeout is addressed; verify the signed-in X DOM and exact extension Overview before one Run now click. This packet makes no app-failure finding.
