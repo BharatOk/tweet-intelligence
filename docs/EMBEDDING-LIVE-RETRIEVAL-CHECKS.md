@@ -74,3 +74,7 @@ Interpretation: This lower-overlap paraphrase retrieved the target first in fuse
 | Embedding failure logging, empty/degraded model behavior, and search error propagation | **NOTRUN** | Not exercised by the successful request. |
 
 No app defect was established in this packet, so no new `ObservedFailures.md` entry is warranted. A prior author-filtered probe used the channel UUID as `author` and returned zero items; source inspection shows author resolution compares input with stored handles, names, and aliases, so that probe is excluded from the retrieval verdict rather than recorded as an app failure.
+
+## Semantic-only isolation gate
+
+The follow-up source check found no supported semantic-only search mode or ranking-weight parameter. GET `/v1/search` declares only `query`, `kind`, `author`, `days`, `historical`, `limit`, and `offset` (`backend/tweet_intelligence/core.py:2389-2396`); its docstring describes hybrid retrieval. The called implementation always computes the semantic and keyword branches and fuses them with fixed `0.7` semantic and `0.3` keyword weights (`backend/tweet_intelligence/search.py:745-756`). Therefore no semantic-only query or negative-control request was sent, and no undocumented query parameter was tried. This isolation check remains **NOTRUN**. Core health for this follow-up was also not queried because the unsupported mode gate stopped the request sequence before any search call.
