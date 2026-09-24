@@ -75,4 +75,18 @@ browser-harness doctor
   [FAIL] Browser Use cloud auth — optional: browser-harness auth login
 ```
 
-The check disproves the narrow hypothesis that the browser-use daemon was simply down: doctor reports the daemon alive and one active browser connection. It does not explain why the prior `page_info()` Runtime.evaluate timed out, nor does it establish that the active connection is the user's intended signed-in X/extension profile. The optional cloud-auth failure is unrelated to local Chrome attachment. Root cause remains inconclusive. No attach, page inspection, tab listing, or app interaction was attempted after this diagnostic. Stop here pending orchestrator review.
+The check disproves the narrow hypothesis that the browser-use daemon was simply down: doctor reports the daemon alive and one active browser connection. It does not explain why the prior `page_info()` Runtime.evaluate timed out, nor does it establish that the active connection is the user's intended signed-in X/extension profile. The optional cloud-auth failure is unrelated to local Chrome attachment. Root cause remains inconclusive. At the point of this diagnostic, no attach, page inspection, tab listing, or app interaction had been attempted after it. A later orchestrator-authorized read-only tab inventory is recorded below; it did not include navigation or app interaction.
+
+## Authorized read-only tab inventory
+
+After the daemon diagnostic, the orchestrator authorized exactly one modern CLI stdin-Python call with payload `print(list_tabs())`. It completed successfully and returned 27 browser targets. No `page_info()`, `switch_tab()`, `new_tab()`, navigation, or app click was issued in this packet.
+
+Relevant rows from the inventory (unrelated page titles and URLs omitted):
+
+| Target ID | Title | URL |
+|---|---|---|
+| `D742F66C092D0DEAA3C62D8EEB8194A4` | `(2) Home / X` | `https://x.com/home` |
+| `CA32CE166380C61FC1FE1BB6FB6508DF` | `Tweet Intelligence - Management & Library` | `chrome-extension://jfifbdkieikenoclifikagoibdekehpf/app.html#/library` |
+| `D7EEBF6B920D29417DA8A9B76F88C120` | `Extensions` | `chrome://extensions/` |
+
+This establishes that the current default browser connection exposes an X Home tab and the Tweet Intelligence extension app in the same inventory; the extension tab is on `#/library`, not Overview. The X title is evidence of a Home view, but this inventory does not identify the account handle, so the signed-in account itself remains unverified. The inventory confirms that the unrelated Clearspot pages seen in the doctor output were not the only tabs in the attached profile. No unrelated browsing titles or URLs are retained here.
