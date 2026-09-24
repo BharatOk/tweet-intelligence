@@ -241,25 +241,32 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
               <span>Resume</span>
             </button>
           ) : (
-            <button
-              type="button"
-              className="btn btn-primary"
-              style={{ width: '100%' }}
-              disabled={isAccountMismatch || isStartingRun}
-              onClick={onRunNow}
-            >
-              {isStartingRun ? (
-                <>
-                  <RefreshCw size={14} className="spin" />
-                  <span>Starting run...</span>
-                </>
-              ) : (
-                <>
-                  <Play size={14} />
-                  <span>Run now</span>
-                </>
+            <>
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ width: '100%' }}
+                disabled={isAccountMismatch || isStartingRun}
+                onClick={onRunNow}
+              >
+                {isStartingRun ? (
+                  <>
+                    <RefreshCw size={14} className="spin" />
+                    <span>Starting run...</span>
+                  </>
+                ) : (
+                  <>
+                    <Play size={14} />
+                    <span>Run now</span>
+                  </>
+                )}
+              </button>
+              {isStartingRun && onViewProgress && (
+                <button type="button" className="btn btn-secondary" style={{ width: '100%', marginTop: '6px' }} onClick={onViewProgress}>
+                  View progress
+                </button>
               )}
-            </button>
+            </>
           )}
         </div>
       </div>
