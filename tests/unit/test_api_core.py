@@ -1058,6 +1058,106 @@ class TestApiCore(unittest.TestCase):
     # Transcripts Retrieval: All Tracks vs Single Track
     # ------------------------------------------------------------------
 
+    def test_channel_videos_endpoint_attributes_transcript_artifacts_and_paginates(self):
+        """Channel video listing is exact-channel, paginated, and omits heavy transcript payloads."""
+        repository.upsert_channel(
+            self.db,
+            {"channel_id": "chan_attribution", "name": "Attribution", "rss_url": "https://youtube.com/rss"},
+        )
+        repository.upsert_channel(
+            self.db,
+            {"channel_id": "chan_other", "name": "Other", "rss_url": "https://youtube.com/other-rss"},
+        )
+
+        for video_id, channel_id, published_at, title in (
+            ("vid_attr_new", "chan_attribution", datetime(2026, 9, 24, tzinfo=timezone.utc), "New"),
+            ("vid_attr_old", "chan_attribution", datetime(2026, 9, 23, tzinfo=timezone.utc), "Old"),
+            ("vid_other", "chan_other", datetime(2026, 9, 25, tzinfo=timezone.utc), "Other channel"),
+        ):
+            repository.upsert_video(
+                self.db,
+                {
+                    "video_id": video_id,
+                    "channel_id": channel_id,
+                    "url": f"https://youtube.com/watch?v={video_id}",
+                    "title": title,
+                    "published_at": published_at,
+                    "transcript_status": "complete" if video_id == "vid_attr_new" else "pending",
+                },
+            )
+
+        spans = [
+            {"chunk_index": 0, "start_char": 0, "end_char": 12, "text": "First chunk."},
+            {"chunk_index": 1, "start_char": 13, "end_char": 25, "text": "Second chunk."},
+        ]
+        cues = [
+            {"start_ms": 0, "end_ms": 1000, "text": "First cue."},
+            {"start_ms": 1000, "end_ms": 2000, "text": "Second cue."},
+        ]
+        repository.upsert_transcript(
+            self.db,
+            {
+                "video_id": "vid_attr_new",
+                "language": "en",
+                "is_generated": False,
+                "text": "Full parent transcript text with both chunks.",
+                "cues": cues,
+                "raw_cues": cues,
+                "source_cue_count": 2,
+                "last_cue_end_ms": 2000,
+                "content_state": "complete",
+                "embeddings": [[0.0] * 384, [0.1] * 384],
+                "chunk_spans": spans,
+                "model_name": "test-model",
+            },
+        )
+
+        first_page = self.client.get("/v1/channels/chan_attribution/videos?limit=1&offset=0")
+        self.assertEqual(first_page.status_code, 200)
+        page_data = first_page.json()["data"]
+        self.assertEqual(page_data["total"], 2)
+        self.assertEqual(page_data["channel_id"], "chan_attribution")
+        self.assertEqual(len(page_data["items"]), 1)
+        item = page_data["items"][0]
+        self.assertEqual(item["video_id"], "vid_attr_new")
+        self.assertEqual(item["transcript_status"], "complete")
+        self.assertEqual(len(item["transcripts"]), 1)
+        track = item["transcripts"][0]
+        self.assertEqual(track["language"], "en")
+        self.assertEqual(track["content_state"], "complete")
+        self.assertTrue(track["has_parent_text"])
+        self.assertTrue(track["has_cues"])
+        self.assertEqual(track["cue_count"], 2)
+        self.assertEqual(track["chunk_count"], 2)
+        self.assertEqual(track["embedding_count"], 2)
+        self.assertEqual(track["embedding_dimensions"], 384)
+        self.assertTrue(track["chunks_match_embeddings"])
+        self.assertNotIn("text", track)
+        self.assertNotIn("cues", track)
+        self.assertNotIn("raw_cues", track)
+        self.assertNotIn("chunk_spans", track)
+        self.assertNotIn("embeddings", track)
+
+        # Existing per-video detail endpoint still exposes the parent transcript and stored artifacts.
+        detail = self.client.get("/v1/transcripts/vid_attr_new")
+        self.assertEqual(detail.status_code, 200)
+        detail_track = detail.json()["data"][0]
+        self.assertEqual(detail_track["text"], "Full parent transcript text with both chunks.")
+        self.assertEqual(len(detail_track["cues"]), 2)
+        self.assertEqual(len(detail_track["chunk_spans"]), 2)
+        self.assertEqual(len(detail_track["embeddings"]), 2)
+
+        second_page = self.client.get("/v1/channels/chan_attribution/videos?limit=1&offset=1")
+        self.assertEqual(second_page.status_code, 200)
+        second_data = second_page.json()["data"]
+        self.assertEqual(second_data["total"], 2)
+        self.assertEqual(second_data["items"][0]["video_id"], "vid_attr_old")
+        self.assertEqual(second_data["items"][0]["transcripts"], [])
+
+        missing = self.client.get("/v1/channels/chan_missing/videos")
+        self.assertEqual(missing.status_code, 404)
+        self.assertEqual(missing.json()["error"]["code"], "CHANNEL_NOT_FOUND")
+
     def test_transcripts_retrieval_all_and_single_track(self):
         """GET /v1/transcripts/{id} returns all retained tracks by default, or single track with language/is_generated."""
         # Insert channel and video first

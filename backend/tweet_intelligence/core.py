@@ -1949,6 +1949,107 @@ def create_app(
             )
         return success_response(video)
 
+    @app.get("/v1/channels/{channel_id}/videos")
+    async def get_channel_videos(
+        channel_id: str,
+        limit: int = Query(50, ge=1, le=100),
+        offset: int = Query(0, ge=0),
+        db: Any = Depends(get_db),
+    ):
+        """List videos and lightweight transcript artifact summaries for one channel."""
+        channel = repository.get_channel(db, channel_id)
+        if not channel:
+            return error_response(
+                code="CHANNEL_NOT_FOUND",
+                message=f"Channel '{channel_id}' not found.",
+                status_code=status.HTTP_404_NOT_FOUND,
+            )
+
+        total_row = db.execute(
+            "SELECT COUNT(*) FROM videos WHERE channel_id = ?", [channel_id]
+        ).fetchone()
+        total = int(total_row[0]) if total_row else 0
+
+        video_rows = db.execute(
+            """
+            SELECT video_id, title, url, published_at, transcript_status, transcript_error
+            FROM videos
+            WHERE channel_id = ?
+            ORDER BY published_at DESC NULLS LAST, video_id ASC
+            LIMIT ? OFFSET ?
+            """,
+            [channel_id, limit, offset],
+        ).fetchall()
+        page_ids = [row[0] for row in video_rows]
+        tracks_by_video: Dict[str, List[Dict[str, Any]]] = {video_id: [] for video_id in page_ids}
+
+        if page_ids:
+            track_rows = db.execute(
+                """
+                WITH page AS (
+                    SELECT video_id
+                    FROM videos
+                    WHERE channel_id = ?
+                    ORDER BY published_at DESC NULLS LAST, video_id ASC
+                    LIMIT ? OFFSET ?
+                )
+                SELECT t.video_id, t.language, t.is_generated, t.content_sha256,
+                       t.fetched_at, t.source_cue_count, t.last_cue_end_ms,
+                       t.content_state, t.completion_error, t.model_name,
+                       COALESCE(length(t.text), 0) AS parent_text_chars,
+                       COALESCE(json_array_length(t.cues), 0) AS cue_count,
+                       COALESCE(json_array_length(t.chunk_spans), 0) AS chunk_count,
+                       COALESCE(array_length(t.embeddings), 0) AS embedding_count
+                FROM transcripts t
+                JOIN page p ON p.video_id = t.video_id
+                ORDER BY t.video_id, t.language, t.is_generated
+                """,
+                [channel_id, limit, offset],
+            ).fetchall()
+            for row in track_rows:
+                (
+                    video_id, language, is_generated, content_sha256, fetched_at,
+                    source_cue_count, last_cue_end_ms, content_state, completion_error,
+                    model_name, parent_text_chars, cue_count, chunk_count, embedding_count,
+                ) = row
+                embedding_count = int(embedding_count or 0)
+                chunk_count = int(chunk_count or 0)
+                track = {
+                    "language": language,
+                    "is_generated": is_generated,
+                    "content_sha256": content_sha256,
+                    "fetched_at": fetched_at,
+                    "source_cue_count": source_cue_count,
+                    "cue_count": int(cue_count or 0),
+                    "last_cue_end_ms": last_cue_end_ms,
+                    "content_state": content_state,
+                    "completion_error": completion_error,
+                    "has_parent_text": int(parent_text_chars or 0) > 0,
+                    "parent_text_chars": int(parent_text_chars or 0),
+                    "has_cues": int(cue_count or 0) > 0,
+                    "chunk_count": chunk_count,
+                    "has_embeddings": embedding_count > 0,
+                    "embedding_count": embedding_count,
+                    "embedding_dimensions": 384 if embedding_count else None,
+                    "chunks_match_embeddings": chunk_count > 0 and chunk_count == embedding_count,
+                    "model_name": model_name,
+                }
+                tracks_by_video[video_id].append(track)
+
+        items = [
+            {
+                "video_id": row[0],
+                "title": row[1],
+                "url": row[2],
+                "published_at": row[3],
+                "transcript_status": row[4],
+                "transcript_error": row[5],
+                "transcripts": tracks_by_video[row[0]],
+            }
+            for row in video_rows
+        ]
+        return success_response({"channel_id": channel_id, "items": items, "total": total, "limit": limit, "offset": offset})
+
     @app.get("/v1/transcripts/{video_id}")
     async def get_transcript(
         video_id: str,
