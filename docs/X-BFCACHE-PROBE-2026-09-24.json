@@ -1,0 +1,100 @@
+{
+  "packet": "2026-09-24 X BFCache/account-detector probe",
+  "browser_method": "browser-use --session brave_live only",
+  "extension_id": "jfifbdkieikenoclifikagoibdekehpf",
+  "core_preflight": {
+    "timestamp": "2026-09-24T09:52:50.785995+05:30",
+    "core_available": true,
+    "storage_state": "ok",
+    "x_state": "idle",
+    "youtube_state": "idle",
+    "active_runs": []
+  },
+  "x_page_before_run": {
+    "url": "https://x.com/home",
+    "ready_state": "complete",
+    "article_count": 6,
+    "visible_handle": "@OverTimeBharat",
+    "login_prompt": false
+  },
+  "run_now_hit_test": {
+    "button_text": "Run now",
+    "enabled": true,
+    "button_rect": {
+      "left": 387.1759338378906,
+      "top": 205.5902862548828,
+      "right": 1429.7107243537903,
+      "bottom": 241.5856590270996
+    },
+    "initial_missed_coordinate": {
+      "x": 1430,
+      "y": 224,
+      "element_tag": "DIV",
+      "inside_button": false,
+      "result": "no run observed"
+    },
+    "verified_interior_coordinate": {
+      "x": 908.4433288574219,
+      "y": 223.5879726409912,
+      "element_tag": "SPAN",
+      "element_text": "Run now",
+      "inside_button": true
+    },
+    "actual_browser_use_click": {
+      "x": 908,
+      "y": 224,
+      "cli_result": "clicked_coordinate"
+    }
+  },
+  "exact_run": {
+    "run_id": "run_20260924_042301_052a86",
+    "source": "x",
+    "trigger": "manual",
+    "started_at": "2026-09-24T09:53:01.852387+05:30",
+    "finished_at": "2026-09-24T09:53:03.580809+05:30",
+    "status": "failed",
+    "counts": {
+      "saved": 0,
+      "failed": 0
+    },
+    "error_code": "MANUAL_RUN_FAILED",
+    "error": "No active X account detected. Please log in."
+  },
+  "x_document_probe": {
+    "stored_in": "sessionStorage key ti_bfcache_probe",
+    "listeners": [
+      "capture-phase click",
+      "beforeunload",
+      "pagehide"
+    ],
+    "click_events": [],
+    "lifecycle_events": [
+      {
+        "type": "beforeunload",
+        "timestamp_utc": "2026-09-24T04:23:01.899Z",
+        "url": "https://x.com/home"
+      },
+      {
+        "type": "pagehide",
+        "timestamp_utc": "2026-09-24T04:23:01.936Z",
+        "url": "https://x.com/home",
+        "persisted": true
+      }
+    ],
+    "later_read": {
+      "url": "https://x.com/notifications",
+      "ready_state": "complete",
+      "article_count": 13
+    },
+    "post_navigation_account_check": "PASS: browser-use eval returned url=https://x.com/notifications, ready=complete, handleText=true, switcher=1, profileLinks=5"
+  },
+  "interpretation": "The run failed with no-active-account while the pre-run page showed a signed-in handle. A pagehide event with persisted=true was recorded from /home and the tab later showed /notifications. The exact account state after navigation and which actor/code caused navigation are unproven. The first coordinate miss was an operator/browser-use targeting error, not an application failure.",
+  "forbidden_actions_not_taken": [
+    "second Run now click",
+    "manual X notification/tweet click",
+    "Back",
+    "Stop",
+    "direct DuckDB open",
+    "backend/task mutation"
+  ]
+}
