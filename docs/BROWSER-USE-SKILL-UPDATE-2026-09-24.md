@@ -90,3 +90,32 @@ Relevant rows from the inventory (unrelated page titles and URLs omitted):
 | `D7EEBF6B920D29417DA8A9B76F88C120` | `Extensions` | `chrome://extensions/` |
 
 This establishes that the current default browser connection exposes an X Home tab and the Tweet Intelligence extension app in the same inventory; the extension tab is on `#/library`, not Overview. The X title is evidence of a Home view, but this inventory does not identify the account handle, so the signed-in account itself remains unverified. The inventory confirms that the unrelated Clearspot pages seen in the doctor output were not the only tabs in the attached profile. No unrelated browsing titles or URLs are retained here.
+
+## One authorized accessibility-tree diagnostic
+
+The orchestrator authorized one stdin-Python call against the existing modern default daemon and already selected X target. The payload called the documented `cdp("Accessibility.getFullAXTree")` helper once, then filtered node role/name pairs for Home, Profile, Account, or `@` labels. It did not call `page_info()` or `js`, navigate, reattach, or click the app.
+
+The PowerShell command used the modern executable `C:\Python314\Scripts\browser-use.exe`; its stdin payload began `nodes = cdp("Accessibility.getFullAXTree")["nodes"]` and ended by printing only `node_count` and up to 30 matching labels. No accessibility nodes were returned.
+
+Exact exception result:
+
+- `TimeoutError: timed out`
+- `browser_harness.helpers._IPCResponseTimeout: Accessibility.getFullAXTree timed out after 5s waiting for the daemon`
+
+This falsifies the narrower prediction that only `page_info()`/Runtime.evaluate is failing: a distinct documented accessibility CDP request also timed out. Earlier evidence still shows the daemon alive and `list_tabs()` successful, so this does not establish a completely dead daemon or a root cause; the problem is now observed across target-specific page_info and accessibility CDP requests. No retry was made. Stop browser work pending orchestrator diagnosis.
+
+Exact invocation details:
+
+- The wrapper opened a PowerShell literal here-string with `@'`, streamed the payload below to `C:\Python314\Scripts\browser-use.exe`, then closed it with `'@ | & 'C:\Python314\Scripts\browser-use.exe'`.
+- Exact stdin Python payload:
+
+```python
+nodes = cdp("Accessibility.getFullAXTree")["nodes"]
+hits = []
+for node in nodes:
+    role = (node.get("role") or {}).get("value", "")
+    name = (node.get("name") or {}).get("value", "")
+    if any(term in name.lower() for term in ("home", "profile", "account")) or name.startswith("@"):
+        hits.append({"role": role, "name": name[:100]})
+print({"node_count": len(nodes), "matching_nodes": hits[:30]})
+```
