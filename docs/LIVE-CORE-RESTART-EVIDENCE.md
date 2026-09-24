@@ -28,3 +28,10 @@ Pending.
 - Invoked the existing `\Tweet Intelligence Core` task once; its configured foreground action was `start.ps1 -Port 3010`. The bounded 60-second readiness poll ended at 2026-09-24 01:44:05 +05:30 with TaskState numeric `2`, LastRunTime `2026-09-24T01:42:27+05:30`, LastTaskResult `0`, zero listener rows, and `NO_READY_HEALTH_WITHIN_60_SECONDS`. No post-start `/v1/status` was available.
 - Result: this one restart did not produce an evidenced serving core; commits `0ac80e4` and `15ccbb7` were not verified loaded. Recovery of `run_20260923_195943_5ff3d3` remains unverified. No retry or alternate launch was performed.
 - The task action still differs from `scripts/install-startup.ps1`, which registers `start.ps1 -Background -Port 3010`; the installer was not changed.
+
+## AC startup observation — 2026-09-24 08:16 +05:30
+
+- On AC power (ACLineStatus=1), the existing \Tweet Intelligence Core task was Running. Its last run time was 2026-09-24 08:04:49, last task result was 267009, and its configured action was foreground scripts/start.ps1 -Port 3010. Both battery-related task flags were True. No task settings were changed.
+- Exactly one port-3010 listener was observed: PID 15244, command line "C:\Users\mohit\OneDrive\Documents\Gemini CLI\.venv\Scripts\python.exe" -m tweet_intelligence run-server --port 3010.
+- GET /health returned ready. The first /v1/status request timed out at 5 seconds; a second read at 2026-09-24 08:16:08 returned storage_state=ok, DB connected, pending_outbox_count=0, and unresolved_error_count=14.
+- The task result 267009 is recorded without assigning a meaning or cause. The listener and task timestamps align, but task ownership of PID 15244 is unproven. This AC observation does not establish on-battery startup or durable task behavior.
