@@ -70,3 +70,9 @@ Pending.
 
 - Get-ScheduledTask reports ExecutionTimeLimit=PT72H, task State=Ready; Get-ScheduledTaskInfo reports LastRunTime=2026-09-24 16:16:44 and LastTaskResult=2147943467 (recorded without assigning a cause). The current sole listener remained PID 20196 with Python parent PID 8956, both created at 16:16:55; the previously observed PowerShell wrapper PID 4104 was no longer present.
 - This does not establish whether the configured execution limit applies to the core process: the task is Ready while the server process remains present, and no 72-hour boundary observation exists. No task or core setting was changed for this question. Whether a long-lived core can be terminated at the limit remains NOTRUN; do not alter the limit without stronger evidence.
+## Stop script owner selection guard - 2026-09-24 17:29:15 -04:00
+
+- Source review found scripts/stop.ps1 previously enumerated every TCP connection for the port and force-stopped all positive OwningProcess values. Established client-side sockets could select unrelated client processes. This was not reproduced live.
+- scripts/stop.ps1 now considers State=Listen rows and stops only owners whose Win32_Process ExecutablePath matches this repository's .venv\Scripts\python.exe and whose CommandLine exactly matches -m tweet_intelligence run-server --port <requested port>. Other owners are left untouched; an uninspectable or non-matching listener is not stopped. No-listener behavior returns success.
+- Static verification: PowerShell parser reported zero errors; both TCP queries require State Listen; the only Stop-Process call uses the verified PID variable; no unfiltered local-port query remains; git diff --check reported no errors.
+- No live process/listener query or stop/restart was performed. Live selection behavior, client preservation, startup recovery, and core availability remain NOTRUN.
