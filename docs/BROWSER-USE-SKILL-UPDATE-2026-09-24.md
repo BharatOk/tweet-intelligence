@@ -119,3 +119,38 @@ for node in nodes:
         hits.append({"role": role, "name": name[:100]})
 print({"node_count": len(nodes), "matching_nodes": hits[:30]})
 ```
+
+## User-authorized daemon reset and post-reset page access (2026-09-24)
+
+### Exact additional observations
+
+- Modern CLI `--reload` returned `daemon stopped — will restart fresh on next call`. This stopped only the browser-use daemon; Chrome/Brave and its tabs were left open.
+- A follow-up `doctor --json --require-existing-daemon` attempt did not run a health check. It returned `usage: browser-use doctor [--fix-snap]`; the installed CLI parser does not accept the documented flags from the linked install guide.
+- One modern stdin-Python invocation after the reset reached the Allow prompt; the user clicked Allow and the orchestrator resumed that same waiting process. The process handle/session ID was not captured in the first orchestration wrapper, so its completion could not be polled directly.
+- One later `--doctor` run reported `[FAIL] chrome running — start chrome/edge`, `[ok] daemon alive`, and `[ok] active browser connections — 1`. The active page title/URL is omitted here for privacy. The diagnostic is ambiguous: it reports a live connection despite the browser-process check failing.
+- One `list_tabs()` call then succeeded, exposing the relevant X Home target `D742F66C092D0DEAA3C62D8EEB8194A4` (`https://x.com/home`) and extension Library target `CA32CE166380C61FC1FE1BB6FB6508DF` (`chrome-extension://jfifbdkieikenoclifikagoibdekehpf/app.html#/library`). It also returned unrelated tabs; those are not recorded.
+- A first page read after the reset, using the current CLI's documented stdin-Python form without `--session`, switched to the X target and called `page_info()` once. The command initially yielded with session_id `25925`, no output; polling the same process ended with exit code 1. Exact final error: `browser_harness.helpers._IPCResponseTimeout: Runtime.evaluate timed out after 5s waiting for the daemon`, wrapped by `RuntimeError: Runtime.evaluate timed out; expression: JSON.stringify({url:location.href,title:document.title,w:innerWidth,h:innerHeight,sx:scrollX,sy:scrollY,pw:document.documentElement.scrollWidth,ph:document.d...`.
+- No second page read was made; the extension page remains unread. No app action, navigation, or X run was started.
+
+### Self-audit of the failed invocation
+
+An initial page-read attempt included `--session default`. The CLI rejected it before executing the Python payload and stated that CLI 3.0 removed `--session`; it documented raw Python over stdin and one default local daemon. This was a parser failure, not a browser request. I then made one page-read attempt with the documented stdin form and no flags, capturing and polling session_id `25925` as above. No other attach or page-read retry occurred. Doctor's `0.1.13` identifies the installed harness package; the parser's “CLI changed in 3.0” identifies the CLI interface, so those labels alone do not prove a version conflict.
+
+### Official-source investigation (bounded; no fix executed)
+
+Sources checked at official `browser-use/browser-use` and `browser-use/browser-harness` GitHub pages on 2026-09-24:
+
+- CLI 3.0 parser guidance: https://github.com/browser-use/browser-use/blob/main/browser_use/cli.py — old `--session`/legacy subcommands are removed; local work uses raw Python over stdin and one default daemon; `--reload` stops the daemon so a later call starts it again.
+- Current Browser Use skill: https://github.com/browser-use/browser-use/blob/main/skills/browser-use/SKILL.md — normal local flow attaches to the running Chromium CDP endpoint; `switch_tab()` and page helpers use the persistent daemon; a command timeout alone is not grounds to create another daemon. The skill directs operators to the harness install guide for setup/connection problems.
+- Harness install/diagnostics: https://github.com/browser-use/browser-harness/blob/main/install.md — recommends `browser-harness --doctor`; if still broken, inspect `admin.py`, `daemon.py`, and `_ipc.py`; runtime state/logs live under `${XDG_CONFIG_HOME:-~/.config}/browser-harness` unless `BH_HOME` or `BROWSER_HARNESS_HOME` overrides it. Its example `doctor --json --require-existing-daemon` does not match the local parser output observed above.
+- IPC/evaluation implementation: https://github.com/browser-use/browser-harness/blob/main/src/browser_harness/helpers.py — ordinary IPC response timeout defaults to 5 seconds; `page_info()` evaluates a JavaScript expression via `Runtime.evaluate`, and that path wraps an IPC timeout into the observed Runtime.evaluate error. Thus the page-read failure is at the page-level CDP/IPC round trip; successful `list_tabs()` proves only that tab enumeration returned.
+- Daemon session implementation: https://github.com/browser-use/browser-harness/blob/main/src/browser_harness/daemon.py — `connection_status`/`current_tab` query target info separately from Runtime evaluation; domain-enabling after a tab switch uses bounded 4-second CDP requests, while default helper IPC allows 5 seconds. The source explains how the status can be healthy while page evaluation fails, but does not identify this machine's cause.
+- Related official issue, browser-harness #370 (opened 2026-05-17): https://github.com/browser-use/browser-harness/issues/370 — reports CDP WebSocket loss followed by page commands timing out. It is macOS, harness 0.1.0, and a different sequence, so it establishes only that daemon/CDP timeouts can occur; it is not evidence of the same root cause here.
+- Related official issue, browser-harness #554 (opened 2026-07-24): https://github.com/browser-use/browser-harness/issues/554 — shows a stalled Chrome handshake can be misclassified as an unclicked Allow prompt when Chrome has no window. It concerns older 0.1.7 on macOS and does not match this observed successful tab inventory followed by page evaluation timeout.
+- Official release notes: https://github.com/browser-use/browser-harness/releases — v0.1.8 describes auto-launch/permission behavior. The installed doctor reported harness 0.1.13; the public issue #786 (opened 2026-09-10) reports a 0.1.13 cold-start regression on macOS, but that issue's symptom (no browser running and daemon fails to come up) differs from this active-connection + successful-tab-list case.
+
+No official issue located in this bounded search exactly matches the observed Windows error sequence. Confirmed: the daemon was alive, tab inventory succeeded, and `Runtime.evaluate` timed out after reset. Not established: whether the cause is stale CDP websocket, wrong/stale target session, a Brave-vs-Chrome detector mismatch, concurrent browser-use process, or another local daemon condition.
+
+### Strongest next evidence-gathering step (recommendation only; not executed)
+
+Read the exact default-daemon log identified by the installed harness state directory, without starting another daemon or making another browser request. First resolve the effective state directory from `BH_HOME`, `BROWSER_HARNESS_HOME`, or `XDG_CONFIG_HOME`; then inspect only the default daemon log for CDP disconnect/target-session/recovery messages around the captured timeout. This follows the official troubleshooting direction to inspect the daemon and avoids another speculative attach/page-read cycle. If that log does not distinguish the cause, stop and report the missing evidence before proposing a fix. No code or skill change is justified: reset did not restore page reads, so there is no successful recovery pattern to add to SKILL.md.
