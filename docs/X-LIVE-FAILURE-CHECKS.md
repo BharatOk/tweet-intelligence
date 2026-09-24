@@ -94,3 +94,13 @@ Do not infer that the previous cancel failed: its row remains terminal. The new 
 | Diagnostics UI health agrees with live core API | FAIL — UI/API mismatch | Existing extension Diagnostics tab 22 browser-use eval showed Core API Offline and DuckDB Storage Unknown. GET /v1/status at 2026-09-24T08:24:16.612306+05:30 returned core_available=true, storage_state=ok, DB connected, and sole active run run_20260924_024444_cb63e9 (manual X, running, all counts 0). |
 | Existing X tab can be observed | BLOCKED — eval returned no result | Browser-use session default PID 10020 remained running, but two read-only eval calls against existing X tab 13 returned no stdout after ~10 seconds; no page-state result available. |
 | Reload new extension build / cancel old row / click Run now | NOTRUN at this point | No reload, cancellation, Run now, Start backend, Pause, X interaction, or run mutation had occurred before this evidence. Parent authorized one extension reload; cancellation and Run now remain blocked until the X tab can be observed and the fresh UI/API preflight is consistent. |
+
+## New-build reload and X observer timeout — 2026-09-24 08:30 +05:30
+| Gate | Status | Evidence |
+|---|---|---|
+| Load built extension worker/UI | PASS — reload and fresh page verified | browser-use eval chrome.runtime.reload() returned success=true/result null. browser-use tab new opened exact extension URL; eval reported extension ID jfifbdkieikenoclifikagoibdekehpf, readyState complete, UI Core Connected. Overview showed X RUNNING, Items captured 56, Coverage Never; YouTube READY, Items captured 25. |
+| Exact old-code row remains zero-progress before cleanup | PASS — unchanged; not canceled | GET /v1/runs/run_20260924_024444_cb63e9 after reload still returned status running, trigger manual, empty counts/coverage/errors and null stop_reason. |
+| Observe X collection tab | BLOCKED — browser-use request timed out | With X tab 13 selected, one browser-use --json state call returned no output after 30 seconds. Parent-authorized Ctrl+C targeted only exec session 17877; CLI exited 1 with TimeoutError: timed out at browser_use.skill_cli.main.py:590 while waiting on sock.recv(4096). Browser remained open. |
+| Cancel old row or click actual Run now | NOTRUN | No cancellation or Run now click was made because X state could not be observed. Do not proceed until safe observation is restored. |
+
+The Diagnostics Offline badge seen before reload was Core Connected in the freshly reloaded Overview. That UI discrepancy is refreshed, but its original cause is not established. The Overview 56 count still conflicts with empty run-specific counts. Tweet traversal, content script progress, batch persistence, and terminal outcome remain NOTRUN.
