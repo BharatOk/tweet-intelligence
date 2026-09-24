@@ -513,13 +513,7 @@ def _run_manual_youtube_pipeline(
 
 def _configured_max_videos_per_channel(config: ConfigManager) -> int:
     settings = config.load_settings()
-    value = settings.get(
-        "max_videos_per_channel",
-        settings.get("channels", {}).get(
-            "max_videos_per_channel",
-            settings.get("youtube", {}).get("max_videos_per_channel", 50),
-        ),
-    )
+    value = settings.get("max_videos_per_channel", 50)
     try:
         limit = int(value)
     except (TypeError, ValueError):
