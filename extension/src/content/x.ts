@@ -413,6 +413,97 @@ export async function sendBatchToWorker(
   return { ok: true, data: { accepted: records.length, run_id: runId } };
 }
 
+/** Extracts one item from a temporary status page after X has mounted its thread. */
+export async function extractXDetailRecord(
+  doc: Document,
+  options: { tweetId: string; expectThread: boolean; cancelled?: () => boolean }
+): Promise<{ record?: any; error?: string }> {
+  const cancelled = options.cancelled || (() => false);
+  const preflight = await new XContentCoordinator().runPreflight(doc, cancelled);
+  if (!preflight.ok) return { error: preflight.error || 'The temporary X detail tab is not signed in to the expected account.' };
+  let stablePasses = 0;
+  let previousCount = -1;
+  let mounted = false;
+  for (let pass = 0; pass < 36; pass++) {
+    if (cancelled()) return { error: 'X collection stopped during detail extraction.' };
+    const articles = Array.from(doc.querySelectorAll(SELECTORS.tweet));
+    const root = articles.find((article) =>
+      article.querySelector(`a[href*="/status/${options.tweetId}"]`)
+    );
+    if (root) mounted = true;
+    const count = articles.length;
+    stablePasses = count === previousCount ? stablePasses + 1 : 0;
+    previousCount = count;
+    const requiredStablePasses = options.expectThread ? 8 : 4;
+    if (stablePasses >= requiredStablePasses && mounted && (!options.expectThread || count > 1)) break;
+    const win = doc.defaultView;
+    if (options.expectThread && win && typeof win.scrollBy === 'function') {
+      win.scrollBy({ top: 700, behavior: 'smooth' });
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+
+  if (cancelled()) return { error: 'X collection stopped during detail extraction.' };
+  const articles = Array.from(doc.querySelectorAll(SELECTORS.tweet));
+  const root = articles.find((article) => article.querySelector(`a[href*="/status/${options.tweetId}"]`));
+  if (!root) return { error: `X detail page did not mount tweet ${options.tweetId}.` };
+
+  for (const article of (options.expectThread ? articles : [root])) {
+    const showMore = article.querySelector(SELECTORS.showMore);
+    if (showMore) {
+      const expansion = await handleShowMore(article);
+      if (!expansion.expanded) return { error: `Tweet ${options.tweetId} still has truncated text after opening its detail page.` };
+    }
+  }
+
+  if (options.expectThread) {
+    const thread = extractThread(doc, { rootTweetId: options.tweetId });
+    if (!thread || thread.nodes.length < 2) {
+      return { error: `X detail page did not load a complete thread for tweet ${options.tweetId}.` };
+    }
+    if (thread.nodes.some((node) => {
+      const article = articles.find((candidate) => candidate.querySelector(`a[href*="/status/${node.tweet_id}"]`));
+      return !article || extractTweet(article)?.content_state === 'partial';
+    })) {
+      return { error: `Thread ${options.tweetId} still contains truncated posts.` };
+    }
+    const content = thread.nodes.map((node) => node.text).join('\n\n');
+    return { record: {
+      kind: 'thread', thread_id: thread.thread_id, author_handle: thread.author_handle,
+      author_name: thread.author_name, nodes: thread.nodes, context_replies: thread.context_replies,
+      coverage_state: thread.coverage_state, content_text: content, raw_text: content,
+      clean_text: content, total_nodes: thread.nodes.length, timestamp: thread.nodes[0].timestamp,
+    } };
+  }
+
+  const extracted = extractTweet(root);
+  if (!extracted || extracted.content_state === 'partial') {
+    return { error: `Tweet ${options.tweetId} still has truncated text after detail extraction.` };
+  }
+  return { record: { kind: 'tweet', ...extracted } };
+}
+
+async function requestXDetailRecord(
+  runId: string,
+  tweet: ExtractedTweet,
+  expectThread: boolean
+): Promise<{ ok: boolean; record?: any; error?: string }> {
+  if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
+    return { ok: false, error: 'Extension worker is unavailable for temporary X detail extraction.' };
+  }
+  return new Promise((resolve) => {
+    chrome.runtime.sendMessage({
+      type: 'EXTRACT_X_DETAIL',
+      payload: { run_id: runId, tweet_id: tweet.tweet_id, status_url: tweet.url, expect_thread: expectThread },
+    }, (response: any) => {
+      const lastError = chrome.runtime.lastError;
+      if (lastError) return resolve({ ok: false, error: lastError.message || 'Temporary X detail extraction failed.' });
+      if (response?.ok && response.data?.record) return resolve({ ok: true, record: response.data.record });
+      resolve({ ok: false, error: response?.error?.message || 'Temporary X detail extraction returned no complete record.' });
+    });
+  });
+}
+
 /**
  * Collects visible timeline tweets, expands "Show more" inline, parses threads & article cards,
  * and halts immediately upon encountering a confirmed known-ID overlap checkpoint.
@@ -622,17 +713,9 @@ export class XContentCoordinator {
     const win = doc.defaultView || (typeof window !== 'undefined' ? window : null);
     let currentPath = (win?.location.pathname || (typeof window !== 'undefined' ? window.location.pathname : ''));
     if (currentPath.includes('/status/')) {
-      if (!isCancelled()) navigateBackToTimeline(doc);
-      for (let i = 0; i < 8; i++) {
-        await new Promise((r) => setTimeout(r, 250));
-        if (isCancelled()) break;
-        if (verifyPostsHeading(doc)) break;
-      }
-      if (isCancelled()) {
-        this.clearRun(options.runId);
-        return cancelledResult();
-      }
-      currentPath = (win?.location.pathname || (typeof window !== 'undefined' ? window.location.pathname : ''));
+      this.clearRun(options.runId);
+      return { ok: false, totalSaved: 0, totalFailed: 0, hitOverlap: false,
+        error: 'X collection requires the timeline to remain open; refusing same-tab status-page back navigation.' };
     }
 
     if (currentPath.includes('/notifications') || !verifyPostsHeading(doc)) {
@@ -716,14 +799,9 @@ export class XContentCoordinator {
         currentWin?.location.pathname.includes('/status/') ||
         currentWin?.location.pathname.includes('/article/')
       ) {
-        navigateBackToTimeline(doc);
-        for (let i = 0; i < 15; i++) {
-          await new Promise((r) => setTimeout(r, 250));
-          if (isCancelled()) break;
-          if (!currentWin?.location.pathname.includes('/status/') && verifyPostsHeading(doc)) break;
-        }
-        if (isCancelled()) break;
-        await new Promise((r) => setTimeout(r, 400));
+        firstBatchError = 'The timeline left its collection route; refusing same-tab detail/back navigation.';
+        totalFailed++;
+        break;
       }
 
       // If off timeline or missing Posts heading, recover through notifications route before scanning
@@ -769,150 +847,28 @@ export class XContentCoordinator {
             break;
           }
 
-          // A. Expand truncated tweets without fail
+          // A. Detect detail work without navigating the timeline away from its scrolling document.
           const showMoreBtn = tweetEl.querySelector(SELECTORS.showMore) as HTMLElement | null;
-          if (showMoreBtn && !isCancelled()) {
-            try {
-              assertSafeTarget(showMoreBtn);
-              const beforeLen = tweetEl.querySelector(SELECTORS.tweetText)?.textContent?.length || 0;
-              showMoreBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-              await new Promise((r) => setTimeout(r, 200));
-              if (isCancelled()) break;
-              const reExtracted = extractTweet(tweetEl);
-              if (reExtracted && reExtracted.clean_text.length > beforeLen) {
-                extracted.raw_text = reExtracted.raw_text;
-                extracted.clean_text = reExtracted.clean_text;
-                extracted.content_state = 'complete';
-              }
-            } catch {
-              // Safety fallback
-            }
-          }
-
-          // B. Check for "Show this thread" button: store entire thread as one complete block of text
+          // B. Identify thread intent without dispatching any tweet/status click in the timeline.
           const threadButtons = Array.from(tweetEl.querySelectorAll('a, button, [role="button"], span'));
           const showThreadBtn = threadButtons.find((el) => {
             const t = (el.textContent || '').trim().toLowerCase();
             return t === 'show this thread' || t === 'show thread' || t.includes('show this thread');
           }) as HTMLElement | null;
 
-          if (showThreadBtn && !isCancelled() && !isProhibitedElement(showThreadBtn)) {
-            try {
-              assertSafeTarget(showThreadBtn);
-              dispatchHumanClick(showThreadBtn);
-
-              const currentWin = doc.defaultView || (typeof window !== 'undefined' ? window : null);
-              let isStatusPage = false;
-              for (let p = 0; p < 12; p++) {
-                await new Promise((r) => setTimeout(r, 250));
-                if (isCancelled()) break;
-                if (currentWin?.location.pathname.includes('/status/')) {
-                  isStatusPage = true;
-                  break;
-                }
-              }
-
-              if (isStatusPage) {
-                try {
-                  // Wait up to 2 seconds for continuation tweets to appear in DOM
-                  for (let w = 0; w < 8; w++) {
-                    if (isCancelled()) break;
-                    if (doc.querySelectorAll(SELECTORS.tweet).length > 0) break;
-                    await new Promise((r) => setTimeout(r, 250));
-                  }
-
-                  // If navigation opened the tweet permalink, scroll status page to load continuation nodes
-                  if (!isCancelled() && currentWin && typeof currentWin.scrollBy === 'function') {
-                    currentWin.scrollBy({ top: 600, behavior: 'smooth' });
-                    await new Promise((r) => setTimeout(r, 800));
-                  }
-
-                  const threadData = isCancelled() ? null : extractThread(doc, { rootTweetId: extracted.tweet_id });
-                  if (threadData && threadData.nodes.length > 1) {
-                    threadData.nodes.forEach((n) => seenTweetIds.add(n.tweet_id));
-                    const completeThreadText = threadData.nodes.map((n) => n.text).join('\n\n');
-                    newRecords.push({
-                      kind: 'thread',
-                      thread_id: threadData.thread_id,
-                      author_handle: threadData.author_handle,
-                      author_name: threadData.author_name,
-                      nodes: threadData.nodes,
-                      context_replies: threadData.context_replies,
-                      coverage_state: threadData.coverage_state,
-                      content_text: completeThreadText,
-                      raw_text: completeThreadText,
-                      clean_text: completeThreadText,
-                      total_nodes: threadData.nodes.length,
-                      timestamp: extracted.timestamp,
-                    });
-                  } else {
-                    newRecords.push({
-                      kind: 'tweet',
-                      ...extracted,
-                    });
-                  }
-                } finally {
-                  // CRITICAL (D-139 / Rule 1): ALWAYS return to timeline, guaranteed via finally
-                  if (!isCancelled()) navigateBackToTimeline(doc);
-                  let returnedToTimeline = false;
-                  for (let i = 0; i < 15; i++) {
-                    await new Promise((r) => setTimeout(r, 250));
-                    if (isCancelled()) break;
-                    if (!currentWin?.location.pathname.includes('/status/') && verifyPostsHeading(doc)) {
-                      returnedToTimeline = true;
-                      break;
-                    }
-                  }
-
-                  // If still on status page after 3.75s, retry back button
-                  if (!isCancelled() && !returnedToTimeline && currentWin?.location.pathname.includes('/status/')) {
-                    const backBtn = doc.querySelector('[data-testid="app-bar-back"]') as HTMLElement | null;
-                    if (backBtn) {
-                      dispatchHumanClick(backBtn);
-                    }
-                    for (let i = 0; i < 10; i++) {
-                      await new Promise((r) => setTimeout(r, 250));
-                      if (isCancelled()) break;
-                      if (!currentWin?.location.pathname.includes('/status/') && verifyPostsHeading(doc)) {
-                        returnedToTimeline = true;
-                        break;
-                      }
-                    }
-                  }
-
-                  // If navigated back to /home or non-timeline route, recover via recoverToTimeline
-                  if (!isCancelled() && !returnedToTimeline && !verifyPostsHeading(doc)) {
-                    await recoverToTimeline(doc, isCancelled);
-                  }
-                }
-                if (!isCancelled()) await new Promise((r) => setTimeout(r, 500));
-                continue;
-              } else {
-                // Inline thread expansion
-                const threadData = extractThread(doc, { rootTweetId: extracted.tweet_id });
-                if (threadData && threadData.nodes.length > 1) {
-                  threadData.nodes.forEach((n) => seenTweetIds.add(n.tweet_id));
-                  const completeThreadText = threadData.nodes.map((n) => n.text).join('\n\n');
-                  newRecords.push({
-                    kind: 'thread',
-                    thread_id: threadData.thread_id,
-                    author_handle: threadData.author_handle,
-                    author_name: threadData.author_name,
-                    nodes: threadData.nodes,
-                    context_replies: threadData.context_replies,
-                    coverage_state: threadData.coverage_state,
-                    content_text: completeThreadText,
-                    raw_text: completeThreadText,
-                    clean_text: completeThreadText,
-                    total_nodes: threadData.nodes.length,
-                    timestamp: extracted.timestamp,
-                  });
-                  continue;
-                }
-              }
-            } catch {
-              // Fall through to single tweet
+          if ((showMoreBtn || showThreadBtn) && !isCancelled()) {
+            const detail = await requestXDetailRecord(options.runId, extracted, Boolean(showThreadBtn));
+            if (isCancelled()) break;
+            if (!detail.ok || !detail.record) {
+              totalFailed++;
+              firstBatchError ||= detail.error || `Tweet ${extracted.tweet_id} detail extraction failed.`;
+              continue;
             }
+            if (detail.record.kind === 'thread' && Array.isArray(detail.record.nodes)) {
+              detail.record.nodes.forEach((node: any) => seenTweetIds.add(node.tweet_id));
+            }
+            newRecords.push(detail.record);
+            continue;
           }
 
           if (isCancelled()) break;
@@ -1030,7 +986,20 @@ export function initializeContentScript(): XContentCoordinator {
   }
 
   if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
-    chrome.runtime.onMessage.addListener((message: any, _sender: any, sendResponse: (res: any) => void) => {
+    chrome.runtime.onMessage.addListener((message: any, sender: any, sendResponse: (res: any) => void) => {
+      if (message && message.type === 'EXTRACT_X_DETAIL') {
+        const runId = message.payload?.run_id;
+        const tweetId = message.payload?.tweet_id;
+        const senderUrl = sender?.tab?.url || '';
+        if (!runId || !tweetId || !senderUrl.includes(`/status/${tweetId}`) || !location.pathname.includes(`/status/${tweetId}`)) {
+          return false;
+        }
+        extractXDetailRecord(document, { tweetId, expectThread: Boolean(message.payload?.expect_thread) })
+          .then((result) => result.record
+            ? sendResponse({ ok: true, data: { record: result.record } })
+            : sendResponse({ ok: false, error: { code: 'DETAIL_EXTRACTION_FAILED', message: result.error || 'Could not verify complete detail content.' } }));
+        return true;
+      }
       if (message && message.type === 'START_X_COLLECTION') {
         const runId = message.payload?.run_id || `run_${Date.now()}`;
         const knownCheckpointIds = message.payload?.knownCheckpointIds || [];

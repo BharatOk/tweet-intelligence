@@ -23,8 +23,45 @@ export const EMERGENCY_ERROR_STORAGE_KEY = 'emergency_error';
 export const LATEST_MANUAL_RUNS_STORAGE_KEY = 'latest_manual_source_runs';
 export const BACKEND_NATIVE_HOST_NAME = 'com.sharkoutbound.tweet_intelligence';
 
-type ActiveXCollector = { tabId?: number; cancelRequested: boolean };
+type ActiveXCollector = { tabId?: number; detailTabId?: number; cancelRequested: boolean };
 const activeXCollectors = new Map<string, ActiveXCollector>();
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(message)), timeoutMs);
+    promise.then(
+      (value) => { clearTimeout(timer); resolve(value); },
+      (error) => { clearTimeout(timer); reject(error); }
+    );
+  });
+}
+
+async function waitForTabComplete(tabId: number, timeoutMs: number): Promise<void> {
+  const current = await chrome.tabs.get(tabId);
+  if (current.status === 'complete') return;
+  await new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(new Error('The temporary X detail tab did not finish loading within 30 seconds.'));
+    }, timeoutMs);
+    const cleanup = () => {
+      clearTimeout(timer);
+      chrome.tabs.onUpdated.removeListener(onUpdated);
+      chrome.tabs.onRemoved.removeListener(onRemoved);
+    };
+    const onUpdated = (updatedId: number, changeInfo: any) => {
+      if (updatedId === tabId && changeInfo.status === 'complete') { cleanup(); resolve(); }
+    };
+    const onRemoved = (removedId: number) => {
+      if (removedId === tabId) { cleanup(); reject(new Error('The temporary X detail tab closed before loading.')); }
+    };
+    chrome.tabs.onUpdated.addListener(onUpdated);
+    chrome.tabs.onRemoved.addListener(onRemoved);
+    chrome.tabs.get(tabId).then((tab: any) => {
+      if (tab.status === 'complete') { cleanup(); resolve(); }
+    }).catch((error: any) => { cleanup(); reject(error); });
+  });
+}
 
 type NativeStartRuntime = {
   sendNativeMessage: (hostName: string, message: { action: 'START' }, callback: (response: any) => void) => void;
@@ -830,6 +867,14 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
         }));
         stopAcknowledged = results.some(Boolean);
       }
+      if (collector?.detailTabId != null && typeof chrome !== 'undefined' && chrome.tabs) {
+        try {
+          await chrome.tabs.remove(collector.detailTabId);
+          stopAcknowledged = true;
+        } catch {
+          // The temporary detail tab may already have closed during extraction.
+        }
+      }
       const cancelled = await defaultApiClient.cancelRun(runId);
       if (!cancelled.ok) {
         return {
@@ -923,6 +968,57 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
           items: records,
         });
         return { ok: true, data: { queued: true, count: records.length } };
+      }
+    }
+
+    case 'EXTRACT_X_DETAIL': {
+      const { run_id, tweet_id, status_url, expect_thread } = message.payload || {};
+      const collector = typeof run_id === 'string' ? activeXCollectors.get(run_id) : undefined;
+      if (!collector || collector.cancelRequested) {
+        return { ok: false, error: { code: 'RUN_CANCELLED', message: 'X detail extraction was stopped before its tab opened.' } };
+      }
+      if (!/^https:\/\/(?:x\.com|twitter\.com)\/[^/]+\/status\/\d+/.test(status_url || '') || !tweet_id) {
+        return { ok: false, error: { code: 'INVALID_DETAIL_URL', message: 'Could not resolve a stable X status URL for detail extraction.' } };
+      }
+      if (typeof chrome === 'undefined' || !chrome.tabs) {
+        return { ok: false, error: { code: 'TABS_UNAVAILABLE', message: 'Could not open a temporary X detail tab.' } };
+      }
+      if (collector.detailTabId != null) {
+        return { ok: false, error: { code: 'DETAIL_TAB_BUSY', message: 'An X detail tab is already active for this run.' } };
+      }
+
+      let detailTabId: number | undefined;
+      try {
+        const tab = await chrome.tabs.create({ url: status_url, active: false });
+        detailTabId = tab?.id;
+        if (detailTabId == null) throw new Error('The browser did not return an ID for the temporary detail tab.');
+        collector.detailTabId = detailTabId;
+        if (collector.cancelRequested) throw new Error('X collection stopped before the temporary detail tab loaded.');
+        await waitForTabComplete(detailTabId, 30_000);
+        if (collector.cancelRequested) throw new Error('X collection stopped during detail tab navigation.');
+        const payload = { run_id, tweet_id, expect_thread: Boolean(expect_thread) };
+        let result: any;
+        try {
+          result = await withTimeout(chrome.tabs.sendMessage(detailTabId, { type: 'EXTRACT_X_DETAIL', payload }), 30_000,
+            'The temporary X detail tab did not finish extraction within 30 seconds.');
+        } catch (error: any) {
+          if (typeof error?.message !== 'string' || !error.message.includes('Receiving end does not exist')) throw error;
+          await chrome.scripting.executeScript({ target: { tabId: detailTabId }, files: ['content_x.js'] });
+          if (collector.cancelRequested) throw new Error('X collection stopped before detail extraction started.');
+          result = await withTimeout(chrome.tabs.sendMessage(detailTabId, { type: 'EXTRACT_X_DETAIL', payload }), 30_000,
+            'The temporary X detail tab did not finish extraction within 30 seconds.');
+        }
+        if (collector.cancelRequested) throw new Error('X collection stopped during detail extraction.');
+        return result?.ok === true && result?.data?.record
+          ? { ok: true, data: result.data }
+          : { ok: false, error: result?.error || { code: 'DETAIL_EXTRACTION_FAILED', message: 'The temporary X detail tab could not verify complete content.' } };
+      } catch (error: any) {
+        return { ok: false, error: { code: collector.cancelRequested ? 'RUN_CANCELLED' : 'DETAIL_EXTRACTION_FAILED', message: error?.message || 'X detail extraction failed.' } };
+      } finally {
+        if (detailTabId != null) {
+          if (collector.detailTabId === detailTabId) collector.detailTabId = undefined;
+          try { await chrome.tabs.remove(detailTabId); } catch { /* Already closed. */ }
+        }
       }
     }
 

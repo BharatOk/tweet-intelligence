@@ -16,6 +16,7 @@ export type ExtensionMessageType =
   | 'PREFLIGHT_CHECK'
   | 'START_BACKEND'
   | 'X_BATCH'
+  | 'EXTRACT_X_DETAIL'
   | 'STOP_X_COLLECTION'
   | 'X_CHALLENGE'
   | 'X_STATUS';
@@ -23,6 +24,13 @@ export type ExtensionMessageType =
 export interface XBatchPayload {
   run_id: string;
   records: any[];
+}
+
+export interface XDetailPayload {
+  run_id: string;
+  tweet_id: string;
+  status_url: string;
+  expect_thread: boolean;
 }
 
 export interface XChallengePayload {
