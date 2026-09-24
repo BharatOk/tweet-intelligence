@@ -202,3 +202,18 @@ Raw post-fix evidence is in docs/X-POSTFIX-LIVE-OBSERVATION-2026-09-24.jsonl; fa
 | YouTube co-run | NOT ESTABLISHED | /v1/status showed YouTube idle and no active run; no transcript proof. |
 
 Raw packet: docs/X-POSTFIX-LIVE-OBSERVATION-2026-09-24-RUN2.jsonl. This evidence is separate from historical run run_20260924_043557_6384c1; that older run's receiver error is not attributed to this click.
+
+## Post-recovery-build Run now and BFCache outcome — 2026-09-24 10:34–10:36 +05:30
+| Gate | Status | Evidence |
+|---|---|---|
+| Preflight and actual button target | PASS | Last pre-click `/v1/status` at 10:30:49.323864 showed core/storage/DB healthy and X/YT idle; Overview showed Core Connected, X READY, and enabled Run now. Browser-use confirmed the button center hit the actual button. X DOM showed signed-in `@OverTimeBharat`. |
+| One Run now click and exact ID | PASS — click attributable | One coordinate click `(908,224)` ran 10:34:01.234–10:34:08.203. Trusted pointerdown/click events occurred at 10:34:07.382/10:34:07.444; `Starting run...` appeared at 10:34:07.464. Storage changed to X `run_20260924_050407_6b8a0d` and YT `run_20260924_050407_defbab`. |
+| Exact X terminal result | FAIL — repeat BFCache message | Exact GET and Diagnostics UI show X failed 10:35:09.516261, `saved=0`, `failed=0`, `MANUAL_RUN_FAILED`: `The page keeping the extension port is moved into back/forward cache, so the message channel is closed.` |
+| Latest manual storage terminal status | OBSERVED — terminal field stale | Storage had the correct new X run ID but still `status=running` after exact GET and Diagnostics showed failed. Use exact run GET/Diagnostics as terminal truth. |
+| X route/lifecycle | PARTIAL — navigation seen, cause/time incomplete | The original pagehide event at 10:34:08.199 recorded `/OverTimeBharat/status/2102059173425086626`, but only persisted URL/time/count=8; original in-memory samples were lost. Later reads showed `/itsmarcosruiz/status/2102814245230416280` at 10:34:43 and `/NickAbraham12/status/2102823501597974845` at 10:35:47. Exact transition time/actor is unknown. |
+| 2–5 second X observation | FAIL for full run; partial late samples | First-page click-to-sample delta and its exact sample intervals are NOTRUN. After navigation, 11 samples on Nick's page from 10:35:49.464 to 10:36:09.468 were ~2 seconds apart, each with the same URL and 8 articles. This starts after the X failure and does not establish full-run cadence or item processing. |
+| Source counter/item persistence | UNKNOWN | `/v1/status` at 10:36:17.220518 showed X idle, items 79, new_saved 119, attention 30 versus pre-click 76/116/28. Exact run says saved=0. No item IDs were correlated; do not attribute counter deltas to this run. |
+| YouTube co-run | PARTIAL — transcript blocked | Exact GET for `run_20260924_050407_defbab`: 3 channels synced, 0 transcripts completed, 1 failed (`SHlrUAkkWI0`, `BLOCKED`). Transcript storage remains NOTRUN. |
+| Show more/thread completeness, saved item IDs, Stop | NOTRUN | No manual X controls, Back, Stop, or second Run now click. Observed detail-page URLs do not prove the content script's item-level actions or persistence. |
+
+Recovery commits `1549333` and `d29cd73` were installed and the runtime reloaded before this packet, per the run setup. This is one repeated BFCache failure, not a reliability claim. See OF-020 follow-up in `ObservedFailures.md`; the older OF-021 receiver-absent result is separate.
