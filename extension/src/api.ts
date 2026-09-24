@@ -247,6 +247,10 @@ export class ApiClient {
     });
   }
 
+  async getRun(runId: string): Promise<ApiResponse<any>> {
+    return this.request(`/v1/runs/${encodeURIComponent(runId)}`);
+  }
+
   async finishXRun(
     runId: string,
     result: { status: 'completed' | 'failed'; counts: { saved: number; failed: number }; error?: string }
