@@ -154,3 +154,36 @@ No official issue located in this bounded search exactly matches the observed Wi
 ### Strongest next evidence-gathering step (recommendation only; not executed)
 
 Read the exact default-daemon log identified by the installed harness state directory, without starting another daemon or making another browser request. First resolve the effective state directory from `BH_HOME`, `BROWSER_HARNESS_HOME`, or `XDG_CONFIG_HOME`; then inspect only the default daemon log for CDP disconnect/target-session/recovery messages around the captured timeout. This follows the official troubleshooting direction to inspect the daemon and avoids another speculative attach/page-read cycle. If that log does not distinguish the cause, stop and report the missing evidence before proposing a fix. No code or skill change is justified: reset did not restore page reads, so there is no successful recovery pattern to add to SKILL.md.
+
+## Bounded default-daemon log inspection (2026-09-24)
+
+### Path resolution
+
+The current Process, User, and Machine values for `BH_HOME`, `BROWSER_HARNESS_HOME`, and `XDG_CONFIG_HOME` were all unset. Following the official install guide's documented fallback `${XDG_CONFIG_HOME:-~/.config}/browser-harness`, the inspected log was `C:\Users\mohit\.config\browser-harness\tmp\bu-default.log`. No other logs were opened. The file was 760 bytes; its LastWriteTime was `2026-09-24T16:55:22.5288997-04:00`.
+
+### Captured log evidence
+
+Only the relevant default-daemon log was read. URLs are redacted; the log has no per-line timestamps.
+
+```text
+connecting to [CDP URL redacted]
+handshake-wait: if Chrome shows an 'Allow remote debugging?' popup, click Allow
+attached [target ID redacted] ([URL redacted] session=[session ID redacted]
+enable Page on [session ID redacted]:
+enable DOM on [session ID redacted]:
+enable Runtime on [session ID redacted]:
+enable Network on [session ID redacted]:
+listening on 127.0.0.1:15409 (name=default, remote=local)
+enable Page on [second session ID redacted]:
+enable DOM on [second session ID redacted]:
+enable Runtime on [second session ID redacted]:
+enable Network on [second session ID redacted]:
+```
+
+No `Runtime.evaluate`, IPC timeout, disconnect, or recovery error appears in this log. Since entries are not timestamped, the log does not prove whether its final session-enable lines correspond to the exact page-read call that timed out. It does show the daemon completed a browser attach and opened its local listener.
+
+At the bounded process check, `127.0.0.1:15409` was `LISTEN`, owned by PID `6864` (`python`). This process/socket observation is not a browser action. Together with the successful `list_tabs()` and failed `page_info()`, the evidence narrows the observed state to a responsive-enough daemon/tab-enumeration path with a failing page-level Runtime.evaluate round trip; it does not identify whether the unanswered step is in the daemon, CDP connection, or selected page session.
+
+### Next step recommendation
+
+No repair is justified by these log lines: they contain no fault entry and are not timestamped. Hand this evidence to the orchestrator and choose the next single diagnostic only after reviewing it. Do not start another daemon, reconnect, or retry page evaluation based on this log alone.
