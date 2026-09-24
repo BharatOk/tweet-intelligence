@@ -24,6 +24,29 @@ import {
 import { ErrorBoundary } from '../extension/src/ui/ErrorBoundary';
 import { SystemStatusData, ChannelItem, ApiClient } from '../extension/src/api';
 import { OutboxQueue } from '../extension/src/outbox';
+import { mergeDiagnosticRunRows } from '../extension/src/ui/components/DiagnosticsView';
+
+describe('Diagnostics active run identity', () => {
+  it('keeps the scheduled run actionable and stale manual run historical by exact ID', () => {
+    const rows = mergeDiagnosticRunRows([
+      {
+        run_id: 'scheduled-x-current',
+        source: 'x',
+        relevant_date: '2026-09-24',
+        status: 'running',
+        started_at: '2026-09-24T23:43:02+05:30',
+        finished_at: null,
+      },
+    ], {
+      x: { run_id: 'manual-x-old', status: 'paused' },
+    });
+
+    expect(rows).toEqual([
+      { run_id: 'scheduled-x-current', source: 'x', active: true },
+      { run_id: 'manual-x-old', source: 'x', active: false, trackedStatus: 'paused' },
+    ]);
+  });
+});
 
 // Mock status generator
 function createMockStatus(overrides?: Partial<SystemStatusData>): SystemStatusData {

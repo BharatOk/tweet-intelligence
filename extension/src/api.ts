@@ -75,6 +75,20 @@ export interface SystemStatusData {
   };
 }
 
+export interface DiagnosticActiveRun {
+  run_id: string;
+  source: 'x' | 'youtube' | 'all' | string;
+  relevant_date: string;
+  status: string;
+  started_at: string | null;
+  finished_at: string | null;
+}
+
+export interface DiagnosticsData {
+  active_runs: DiagnosticActiveRun[];
+  [key: string]: unknown;
+}
+
 export interface ChannelItem {
   channel_id: string;
   channel_url?: string;
@@ -235,6 +249,10 @@ export class ApiClient {
 
   async getStatus(): Promise<ApiResponse<SystemStatusData>> {
     return this.request<SystemStatusData>('/v1/status');
+  }
+
+  async getDiagnostics(): Promise<ApiResponse<DiagnosticsData>> {
+    return this.request<DiagnosticsData>('/v1/diagnostics');
   }
 
   async startRun(

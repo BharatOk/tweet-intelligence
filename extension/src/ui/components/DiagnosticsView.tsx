@@ -6,13 +6,36 @@
 
 import React, { useState, useEffect } from 'react';
 import { Activity, Download, Terminal, RefreshCw, CheckCircle, XCircle } from 'lucide-react';
-import { ApiClient, SystemStatusData } from '../../api';
+import { ApiClient, DiagnosticActiveRun, SystemStatusData } from '../../api';
 import { defaultOutbox } from '../../outbox';
 import { formatFriendlyDate } from '../state';
 
 interface DiagnosticsViewProps {
   api: ApiClient;
   runs: Record<string, { run_id: string; status?: string }>;
+}
+
+export interface DiagnosticRunRow {
+  run_id: string;
+  source: string;
+  active: boolean;
+  trackedStatus?: string;
+}
+
+export function mergeDiagnosticRunRows(
+  activeRuns: DiagnosticActiveRun[],
+  trackedRuns: Record<string, { run_id: string; status?: string }>
+): DiagnosticRunRow[] {
+  const rows = new Map<string, DiagnosticRunRow>();
+  for (const run of activeRuns) {
+    rows.set(run.run_id, { run_id: run.run_id, source: run.source, active: run.status === 'running' });
+  }
+  for (const [source, run] of Object.entries(trackedRuns)) {
+    if (!rows.has(run.run_id)) {
+      rows.set(run.run_id, { run_id: run.run_id, source, active: false, trackedStatus: run.status });
+    }
+  }
+  return Array.from(rows.values());
 }
 
 export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs }) => {
@@ -26,25 +49,29 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs }) =
   const [backendStartMessage, setBackendStartMessage] = useState<string | null>(null);
   const [runDetails, setRunDetails] = useState<Record<string, any>>({});
   const [runMessage, setRunMessage] = useState<string | null>(null);
+  const [activeRuns, setActiveRuns] = useState<DiagnosticActiveRun[]>([]);
 
   useEffect(() => {
     let active = true;
     let timer: number | undefined;
-    if (Object.keys(runs).length === 0) return () => { active = false; };
     const refreshRuns = async () => {
-      const entries = Object.entries(runs);
-      const results = await Promise.all(entries.map(async ([source, run]) => [source, await api.getRun(run.run_id)] as const));
+      const diagnostics = await api.getDiagnostics();
+      if (!active) return;
+      const currentActiveRuns = diagnostics.ok && diagnostics.data?.active_runs || [];
+      setActiveRuns(currentActiveRuns);
+      const rows = mergeDiagnosticRunRows(currentActiveRuns, runs);
+      const results = await Promise.all(rows.map(async (run) => [run.run_id, await api.getRun(run.run_id)] as const));
       if (!active) return;
       setRunDetails((previous) => {
         const next = { ...previous };
-        for (const [source, result] of results) {
-          if (result.ok && result.data) next[source] = result.data;
-          else next[source] = { run_id: runs[source]?.run_id, status: 'unavailable', errors: [result.error?.message || 'Could not read this run.'] };
+        for (const [runId, result] of results) {
+          if (result.ok && result.data) next[runId] = result.data;
+          else next[runId] = { run_id: runId, status: 'unavailable', errors: [result.error?.message || 'Could not read this run.'] };
         }
         return next;
       });
       const terminal = new Set(['success', 'partial', 'failed', 'completed', 'interrupted', 'cancelled']);
-      if (entries.length > 0 && results.every(([, result]) => result.ok && result.data && terminal.has(result.data.status))) {
+      if (rows.length > 0 && rows.every((run) => !run.active) && results.every(([, result]) => result.ok && result.data && terminal.has(result.data.status))) {
         if (timer !== undefined) window.clearInterval(timer);
       }
     };
@@ -221,22 +248,21 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs }) =
         </div>
       )}
 
-      {Object.keys(runs).length > 0 && (
+      {(activeRuns.length > 0 || Object.keys(runs).length > 0) && (
         <section className="ti-card" aria-label="Latest manual run progress">
-          <h3 style={{ fontSize: '14px', fontWeight: 600 }}>Latest manual run progress</h3>
+          <h3 style={{ fontSize: '14px', fontWeight: 600 }}>Run progress</h3>
           {runMessage && <div role="status">{runMessage}</div>}
-          {Object.entries(runs).map(([source, tracked]) => {
-            const run = runDetails[source] || {};
+          {mergeDiagnosticRunRows(activeRuns, runs).map((tracked) => {
+            const run = runDetails[tracked.run_id] || {};
             const counts = run.counts || {};
-            const statusValue = run.status || tracked.status || 'starting';
+            const statusValue = run.status || tracked.trackedStatus || 'starting';
             const errors = Array.isArray(run.errors) ? run.errors : [];
-            const active = statusValue === 'running' || statusValue === 'paused';
-            return <div key={source} style={{ borderTop: '1px solid var(--border-subtle)', padding: '10px 0', fontSize: '12px' }}>
-              <div><strong>{source === 'x' ? 'X' : 'YouTube'}</strong> · {tracked.run_id}</div>
+            return <div key={tracked.run_id} style={{ borderTop: '1px solid var(--border-subtle)', padding: '10px 0', fontSize: '12px' }}>
+              <div><strong>{tracked.source === 'x' ? 'X' : tracked.source === 'youtube' ? 'YouTube' : tracked.source}</strong> · {tracked.run_id}</div>
               <div>Status: {statusValue}</div>
               <div>Counts: {Object.keys(counts).length > 0 ? Object.entries(counts).map(([key, value]) => `${key}: ${value}`).join(' · ') : 'No item counts recorded yet.'}</div>
               {errors.map((error: any, index: number) => <div key={index} style={{ color: 'var(--status-error)' }}>{typeof error === 'string' ? error : error.message || JSON.stringify(error)}</div>)}
-              {active && <button type="button" className="btn btn-secondary" style={{ marginTop: '6px' }} onClick={() => void cancelTrackedRun(tracked.run_id)}>Stop this run</button>}
+              {tracked.active && <button type="button" className="btn btn-secondary" style={{ marginTop: '6px' }} onClick={() => void cancelTrackedRun(tracked.run_id)}>Stop this run</button>}
             </div>;
           })}
         </section>
