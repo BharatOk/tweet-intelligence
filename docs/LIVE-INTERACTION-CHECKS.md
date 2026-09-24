@@ -215,3 +215,10 @@ Code-derived inventory for later live checks. Each control is a separate row. Co
 - **Status:** Backend terminalization verified; collector acknowledgement failed explicitly; collector cessation remains NOTRUN. This live gate is partial, not a collector-stop pass.
 - **Current hypothesis:** The exact backend run was canceled, but the Diagnostics UI received no content-script acknowledgement. Sparse, delayed X samples do not establish whether collection continued.
 - **Next smallest action/dependency:** Diagnose the missing exact-run collector acknowledgement. Any later live verification must arm the passive X route/activity observer immediately after the single Stop click and complete a bounded cadence; do not infer collector cessation from backend status alone.
+
+## Temporary-detail-tab Run now packet — 2026-09-24 16:11–16:12 EDT
+- **Browser attachment result:** `browser-use --session default tab list` exposed only `0 about:blank`; `state` returned an empty DOM. Session inventory reported `default running PID 13852 CONFIG cdp`. One documented `browser-use --session default connect` attempt exited 1 with exact output `Error: Unauthorized`.
+- **Core preflight:** Read-only `/v1/status` at `2026-09-24T16:11:43.266566-04:00` showed available/healthy core, storage ok, DB connected, X/YT idle, no active runs, and expected/detected account `@OverTimeBharat`, matched=true.
+- **Outcome:** No extension runtime reload or Run now click occurred; there is no run ID and no app behavior result. Temporary-tab creation/closure, X pagehide/BFCache behavior, tweet/thread completeness, persistence, progress/error, and terminal/back behavior are all NOTRUN. The attach error is a browser/session tooling blocker (OF-024); its cause is unknown.
+- **Safety:** No managed browser, login, direct DevTools/CDP automation, run, server action, or DB access.
+- **Dependency:** Restore browser-use attachment to the existing signed-in Brave CDP session, then verify an extension Overview and signed-in X tab before resuming the one-run packet.
