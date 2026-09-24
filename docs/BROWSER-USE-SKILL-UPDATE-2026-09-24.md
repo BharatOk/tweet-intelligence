@@ -187,3 +187,60 @@ At the bounded process check, `127.0.0.1:15409` was `LISTEN`, owned by PID `6864
 ### Next step recommendation
 
 No repair is justified by these log lines: they contain no fault entry and are not timestamped. Hand this evidence to the orchestrator and choose the next single diagnostic only after reviewing it. Do not start another daemon, reconnect, or retry page evaluation based on this log alone.
+
+## Verification after user restarted signed-in Brave (2026-09-24)
+
+### Before the browser-use attach
+
+After the user exited and reopened signed-in Brave Profile 5 with remote debugging re-enabled, one modern `--doctor` check returned exit code 1 and reported:
+
+```text
+[FAIL] chrome running — start chrome/edge
+[FAIL] daemon alive — see install.md
+[FAIL] active browser connections — 0
+```
+
+This is the state before the following documented stdin-Python `list_tabs()` call. It differs from the previous post-reset state, where doctor had reported a live daemon/one active connection even though page evaluation timed out.
+
+### Attach and tab inventory
+
+One documented stdin-Python `list_tabs()` call to `C:\Python314\Scripts\browser-use.exe` yielded session_id `13357` and displayed the Allow remote-debugging prompt. The user clicked Allow; I resumed session `13357` itself, with no second attach. It exited 0 and returned the two relevant targets:
+
+| Target ID | Title | URL |
+|---|---|---|
+| `5CFDA38AB95DB336DB3BA976A36EDB77` | `x.com/home` | `https://x.com/home` |
+| `2DA93B69C9E793E6E0330D141A3D39A5` | `Tweet Intelligence - Management & Library` | `chrome-extension://jfifbdkieikenoclifikagoibdekehpf/app.html#/library` |
+
+The Python payload filtered the printed result to X and this extension ID, so unrelated browser tabs are not recorded. This confirms the newly authorized default browser connection can enumerate both target tabs. It does not establish the X account handle or page content.
+
+### One authorized X page read
+
+A single documented stdin-Python call switched to X target `5CFDA38AB95DB336DB3BA976A36EDB77` and called `page_info()` once. It yielded session_id `75514` with no output; polling the same process ended with exit code 1. Exact error:
+
+```text
+browser_harness.helpers._IPCResponseTimeout: Runtime.evaluate timed out after 5s waiting for the daemon
+RuntimeError: Runtime.evaluate timed out; expression: JSON.stringify({url:location.href,title:document.title,w:innerWidth,h:innerHeight,sx:scrollX,sy:scrollY,pw:document.documentElement.scrollWidth,ph:document.d...
+```
+
+This is the same failure signature seen before the user's full Brave exit/reopen. I stopped at the first page-read failure: the extension page was not read, no app button was clicked, and there was no X run.
+
+### Hypothesis update
+
+- Supported by evidence: after a fresh user-authorized attach, `list_tabs()` can enumerate X and extension targets.
+- Disfavored: the prior page-read timeout was only caused by the old Brave process/session remaining stuck. The user restarted Brave, doctor showed no old daemon connection, a new Allow handshake completed, and the same X `Runtime.evaluate` timeout recurred.
+- Still unknown: whether page-level CDP requests are not being answered by the new daemon, are reaching a stale/invalid tab session, or fail at another browser/daemon boundary. The log inspected in the preceding section is from before this Brave restart and has no timestamps; it cannot explain this new timeout.
+- No fix or skill addendum is supported by this result. Browser work stops pending orchestrator review; no retry or alternate browser method was used.
+
+## One authorized screenshot-path diagnostic after fresh Brave attach (2026-09-24)
+
+The orchestrator authorized exactly one documented `capture_screenshot()` call on the already attached X target `5CFDA38AB95DB336DB3BA976A36EDB77`, after switching to it in the same stdin-Python payload. The call used `C:\Python314\Scripts\browser-use.exe` with no flags. Initial execution yielded session_id `69801` with no output; polling that same process ended with exit code 1.
+
+Exact terminal exception:
+
+```text
+RuntimeError: {'code': -32603, 'message': 'Internal error'}
+```
+
+The stack shows the error occurred in `capture_screenshot()` while issuing `Page.captureScreenshot` via the documented browser-use helper. No screenshot was returned or saved by the helper, so there was no image to inspect and browser-use still cannot provide visual evidence of X Home. The distinct Page.captureScreenshot error extends the observed issue beyond the `Runtime.evaluate` helper path: page-target access fails on both `Runtime.evaluate` (timeout) and `Page.captureScreenshot` (CDP internal error), while `list_tabs()` succeeds. This does not identify the daemon/CDP root cause.
+
+No second screenshot, page read, extension read, app click, navigation, or X run was attempted. Live UI verification remains blocked pending orchestrator diagnosis.
