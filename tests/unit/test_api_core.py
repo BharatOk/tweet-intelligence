@@ -556,6 +556,52 @@ class TestApiCore(unittest.TestCase):
         self.assertEqual(run["errors"][-1]["code"], "YOUTUBE_PIPELINE_FAILED")
         self.assertIn("late worker failure", run["errors"][-1]["message"])
 
+    def test_youtube_sync_uses_configured_pending_video_limit_per_channel(self):
+        channel_ids = ["UC_video_limit_a", "UC_video_limit_b"]
+        expected_video_ids = set()
+        for channel_id in channel_ids:
+            channels.add_channel(self.db, channel_id=channel_id, name=channel_id)
+            for index in range(3):
+                video_id = f"{channel_id}_video_{index}"
+                repository.upsert_video(
+                    self.db,
+                    {
+                        "video_id": video_id,
+                        "channel_id": channel_id,
+                        "url": f"https://www.youtube.com/watch?v={video_id}",
+                        "title": video_id,
+                        "published_at": datetime(2026, 9, 20 + index, tzinfo=timezone.utc),
+                        "transcript_status": "pending",
+                    },
+                )
+                if index > 0:
+                    expected_video_ids.add(video_id)
+
+        self.cfg.update_settings({"max_videos_per_channel": 2})
+        with (
+            patch(
+                "backend.tweet_intelligence.core.rss.sync_channel_feed",
+                side_effect=lambda _db, channel_id: {
+                    "channel_id": channel_id,
+                    "gap_detected": False,
+                },
+            ),
+            patch(
+                "backend.tweet_intelligence.core.youtube_worker.fetch_video_transcript",
+                return_value={"status": "no_captions", "error": "No captions available."},
+            ) as fetch_transcript,
+        ):
+            response = self.client.post("/v1/youtube/sync", json={"channel_ids": channel_ids})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["data"]["transcripts_failed"], 4)
+        fetched_video_ids = {call.args[0] for call in fetch_transcript.call_args_list}
+        self.assertEqual(fetched_video_ids, expected_video_ids)
+        self.assertEqual(len(fetch_transcript.call_args_list), 4)
+        for channel_id in channel_ids:
+            oldest_video = repository.get_video(self.db, f"{channel_id}_video_0")
+            self.assertEqual(oldest_video["transcript_status"], "pending")
+
     def test_manual_x_run_finish_completed_persists_counts_and_is_idempotent(self):
         repository.create_run(
             self.db,
