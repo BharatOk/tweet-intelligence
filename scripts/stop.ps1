@@ -36,8 +36,13 @@ function Test-TweetIntelligenceCoreProcess {
     )
 }
 
-$ListenerConnections = @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue |
-    Where-Object { $_.OwningProcess -gt 0 })
+try {
+    $ListenerConnections = @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction Stop |
+        Where-Object { $_.OwningProcess -gt 0 })
+} catch {
+    Write-Host "[FAIL] Could not query listeners on port $Port; no process was stopped: $_" -ForegroundColor Red
+    exit 1
+}
 if ($ListenerConnections.Count -eq 0) {
     Write-Host "[INFO] No listener found on port $Port." -ForegroundColor Green
     exit 0
@@ -49,10 +54,15 @@ $OtherListenerPids = @()
 foreach ($PidToCheck in ($ListenerConnections | Select-Object -ExpandProperty OwningProcess -Unique)) {
     try {
         $ProcessInfo = Get-CimInstance -ClassName Win32_Process -Filter "ProcessId = $PidToCheck" -ErrorAction Stop
-        if (-not $ProcessInfo) {
+        if (-not $ProcessInfo -or -not $ProcessInfo.CreationDate) {
             $UnverifiedPids += $PidToCheck
         } elseif (Test-TweetIntelligenceCoreProcess -ProcessInfo $ProcessInfo) {
-            $VerifiedCorePids += $PidToCheck
+            $ProcessObject = Get-Process -Id $PidToCheck -ErrorAction Stop
+            $VerifiedCorePids += [pscustomobject]@{
+                Id = [int]$PidToCheck
+                CreationDate = [string]$ProcessInfo.CreationDate
+                StartTimeTicks = [long]$ProcessObject.StartTime.ToUniversalTime().Ticks
+            }
         } else {
             $OtherListenerPids += $PidToCheck
         }
@@ -70,10 +80,34 @@ if ($VerifiedCorePids.Count -eq 0) {
 }
 
 $StopFailed = $false
-foreach ($PidToStop in ($VerifiedCorePids | Select-Object -Unique)) {
+foreach ($VerifiedCoreProcess in $VerifiedCorePids) {
+    $PidToStop = $VerifiedCoreProcess.Id
     try {
+        $CurrentProcess = Get-Process -Id $PidToStop -ErrorAction Stop
+        if ([long]$CurrentProcess.StartTime.ToUniversalTime().Ticks -ne $VerifiedCoreProcess.StartTimeTicks) {
+            $StopFailed = $true
+            Write-Host "[WARN] PID $PidToStop has a different process start time; it was not stopped." -ForegroundColor Yellow
+            continue
+        }
+
+        $CurrentProcessInfo = Get-CimInstance -ClassName Win32_Process -Filter "ProcessId = $PidToStop" -ErrorAction Stop
+        if (-not $CurrentProcessInfo -or
+            -not [string]::Equals([string]$CurrentProcessInfo.CreationDate, $VerifiedCoreProcess.CreationDate, [StringComparison]::Ordinal) -or
+            -not (Test-TweetIntelligenceCoreProcess -ProcessInfo $CurrentProcessInfo)) {
+            $StopFailed = $true
+            Write-Host "[WARN] PID $PidToStop no longer matches the verified core identity; it was not stopped." -ForegroundColor Yellow
+            continue
+        }
+
+        $CurrentListeners = @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction Stop |
+            Where-Object { $_.OwningProcess -eq $PidToStop })
+        if ($CurrentListeners.Count -eq 0) {
+            Write-Host "[INFO] PID $PidToStop no longer listens on port $Port; it was not stopped." -ForegroundColor Yellow
+            continue
+        }
+
         Write-Host "Terminating verified Tweet Intelligence core listener (PID: $PidToStop)..." -ForegroundColor White
-        Stop-Process -Id $PidToStop -Force -ErrorAction Stop
+        Stop-Process -InputObject $CurrentProcess -Force -ErrorAction Stop
         Write-Host "[PASS] Stopped verified core PID: $PidToStop" -ForegroundColor Green
     } catch {
         $StopFailed = $true
@@ -82,8 +116,13 @@ foreach ($PidToStop in ($VerifiedCorePids | Select-Object -Unique)) {
 }
 
 Start-Sleep -Milliseconds 500
-$RemainingConnections = @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue |
-    Where-Object { $_.OwningProcess -gt 0 })
+try {
+    $RemainingConnections = @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction Stop |
+        Where-Object { $_.OwningProcess -gt 0 })
+} catch {
+    Write-Host "[FAIL] Could not verify listeners after the stop attempt: $_" -ForegroundColor Red
+    exit 1
+}
 $RemainingCorePids = @()
 $RemainingUnverifiedPids = @()
 $RemainingOtherPids = @()

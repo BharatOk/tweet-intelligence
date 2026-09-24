@@ -76,3 +76,10 @@ Pending.
 - scripts/stop.ps1 now considers State=Listen rows and stops only owners whose Win32_Process ExecutablePath matches this repository's .venv\Scripts\python.exe and whose CommandLine exactly matches -m tweet_intelligence run-server --port <requested port>. Other owners are left untouched; an uninspectable or non-matching listener is not stopped. No-listener behavior returns success.
 - Static verification: PowerShell parser reported zero errors; both TCP queries require State Listen; the only Stop-Process call uses the verified PID variable; no unfiltered local-port query remains; git diff --check reported no errors.
 - No live process/listener query or stop/restart was performed. Live selection behavior, client preservation, startup recovery, and core availability remain NOTRUN.
+## Stop script query failure and PID identity review - 2026-09-24 17:34:35 -04:00
+
+- Review found that suppressed Get-NetTCPConnection errors could be mistaken for an empty listener set, and that stopping by PID after an earlier check left a PID-reuse window.
+- scripts/stop.ps1 now treats initial, pre-stop, and final TCP query errors as failures. It captures Win32_Process CreationDate and Get-Process StartTime, then immediately before stop rechecks current listener ownership, executable path, command line, creation date, and start time. The revalidated Process object is passed to Stop-Process -InputObject. Microsoft documents this parameter at https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/stop-process?view=powershell-7.5.
+- The process object approach narrows PID-reuse risk; no live stop or PID-reuse test was run, and no atomic guarantee is claimed.
+- Static verification passed: parser reported zero errors; all three TCP queries use State Listen and ErrorAction Stop; creation identity is compared; the fresh Process object is passed to the stop call.
+- Live process/listener behavior, startup recovery, and core availability remain NOTRUN.
