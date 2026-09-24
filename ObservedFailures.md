@@ -359,3 +359,16 @@ This update supersedes the earlier hypothesis that tracing the unexplained run i
 - **Actions tried/results:** Read-only exact-run recovery and active-run observations. No Run now click, extension reload, or run mutation was performed in this observation.
 - **Status:** OPEN; prior run recovery is verified, a new unclicked manual run is active, and its origin is unresolved.
 - **Next smallest action/dependency:** Reload the updated extension build in a separately authorized browser step, then verify schedule-trigger behavior and run provenance. Until then, do not attribute this run to the user or a specific alarm event and do not treat the source fix as live-verified.
+
+### OF-011 update — 2026-09-24 08:26 +05:30: Diagnostics reports Offline while core API is healthy
+- **Observed facts:** On extension tab 22 at chrome-extension://jfifbdkieikenoclifikagoibdekehpf/app.html#/diagnostics, browser-use eval showed Core API (127.0.0.1:3010) Offline, DuckDB Storage Unknown, and Start backend visible. A direct read-only GET /v1/status at 2026-09-24T08:24:16.612306+05:30 returned core_available=true, storage_state=ok, DB status=connected. It listed exactly one active X manual run, run_20260924_024444_cb63e9, started 08:14:44.208956+05:30, status=running, all four counts 0. Extension/runtime ID in the page URL matched the installed ID.
+- **Current hypothesis:** The diagnostics view has stale connection/storage state or its health probe failed while the core API remains reachable. Cause is unlocalized. Do not press Start backend or treat the UI badge as current backend state.
+- **Actions/results:** One browser-use read-only DOM read and one direct API status read. No button click, backend operation, extension reload, or run mutation yet.
+- **Status:** OPEN; one controlled extension reload is authorized to check whether the new worker/UI refreshes this mismatch. If the badge remains Offline while direct API remains healthy, report and stop before any server action.
+
+
+### OF-010 update — 2026-09-24 08:26 +05:30: existing X tab eval returned no result
+- **Observed facts:** Browser-use default session PID 10020 remained phase=running. On X tab 13 at https://x.com/home, two browser-use eval calls requesting URL/scroll/article/dialog counts returned no stdout after approximately 10 seconds each. No structured browser-use error was captured because the shell call returned without printed output/session metadata. Session listing still showed the browser-use daemon running.
+- **Current hypothesis:** The X tab may be unresponsive or the eval exceeded the command wait boundary; process-level session health does not establish page responsiveness. Do not infer collector activity or no activity from the absent result.
+- **Actions/results:** Two read-only observations only; no X interaction. Parent authorized one extension reload and one subsequent X state/eval check; if still no result, stop.
+- **Status:** OPEN verification blocker, not yet a proven X product failure.
