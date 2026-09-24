@@ -492,10 +492,21 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
     let result: any;
     try {
       result = await Promise.race([
-        chrome.tabs.sendMessage(tabId, {
-          type: 'START_X_COLLECTION',
-          payload: { run_id: runId, knownCheckpointIds, max_posts_per_run: maxPostsPerRun },
-        }),
+        (async () => {
+          const message = {
+            type: 'START_X_COLLECTION',
+            payload: { run_id: runId, knownCheckpointIds, max_posts_per_run: maxPostsPerRun },
+          };
+          try {
+            return await chrome.tabs.sendMessage(tabId, message);
+          } catch (error: any) {
+            if (typeof error?.message !== 'string' || !error.message.includes('Receiving end does not exist')) {
+              throw error;
+            }
+            await chrome.scripting.executeScript({ target: { tabId }, files: ['content_x.js'] });
+            return chrome.tabs.sendMessage(tabId, message);
+          }
+        })(),
         new Promise<never>((_resolve, reject) => {
           collectionTimer = setTimeout(
             () => reject(new Error('X content script did not return a result within 30 minutes.')),

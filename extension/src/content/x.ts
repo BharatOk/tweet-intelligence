@@ -1021,6 +1021,9 @@ export class XContentCoordinator {
 
 // Top-level initialization in browser content script context
 export function initializeContentScript(): XContentCoordinator {
+  const existingCoordinator = typeof window !== 'undefined' && (window as any).__tweetIntelligenceX;
+  if (existingCoordinator) return existingCoordinator;
+
   const coordinator = new XContentCoordinator();
   if (typeof window !== 'undefined') {
     (window as any).__tweetIntelligenceX = coordinator;
