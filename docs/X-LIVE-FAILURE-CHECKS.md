@@ -125,3 +125,12 @@ This narrows OF-010: a minimal browser-use eval can answer on a new X tab, while
 | Tweet completeness, expansion, back recovery, saved-row identity, outbox, terminal X result | NOTRUN | No tweet/post was manually clicked. No item-specific saved-row evidence or X run record was available. X full text, Show more, thread expansion, stuck-navigation recovery, and persistence remain unverified. |
 
 Do not attribute counter changes or X page scroll to the manual Run now click. Continue only the bounded observation of the existing YouTube run and current X page; if no exact X run appears by the packet's five-minute limit, preserve attribution as UNKNOWN and stop. No second Run now click or manual X content interaction is authorized.
+
+## Bounded DOM observation end and API timeout — 2026-09-24 08:43 +05:30
+| Gate | Status | Evidence |
+|---|---|---|
+| X page visibly advances while backend X state is idle | FAIL — no visible advance in sampled interval | Three browser-use DOM snapshots at 08:43:07.815Z, 08:43:15.336Z, 08:43:22.417Z each returned `https://x.com/i/timeline`, readyState complete, scrollY=9647.333, 8 articles, 0 dialogs, 0 visible Show more / Show this thread controls. These stable snapshots do not establish why the page was static or whether a hidden collector was working. |
+| Final run/source status after the observation window | BLOCKED — status request timed out | One read-only `/v1/status` call after the observation interval exceeded its configured 10-second HttpClient timeout. Last successful status (08:42:46.781795 +05:30) showed X idle, only YouTube run `run_20260924_030816_c04a58` running with 11 transcripts completed / 0 failed, storage ok, DB connected, X items_count 74, new_saved 113. No retry or run mutation. |
+| X dispatch and item attribution | UNKNOWN | No X run ID/trigger was exposed in successful status snapshots. Counter increases and page scroll cannot be attributed to the click. |
+
+Five-minute observation closed. No Run now repeat or X content interaction occurred. Current YouTube terminal result and current core availability remain unknown after the timed-out status call; next packet must start with one read-only health/status read and exact YouTube run readback if available.
