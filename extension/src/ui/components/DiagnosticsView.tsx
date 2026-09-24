@@ -12,9 +12,10 @@ import { formatFriendlyDate } from '../state';
 
 interface DiagnosticsViewProps {
   api: ApiClient;
+  runs: Record<string, { run_id: string; status?: string }>;
 }
 
-export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api }) => {
+export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs }) => {
   const [status, setStatus] = useState<SystemStatusData | null>(null);
   const [outboxCount, setOutboxCount] = useState<number>(0);
   const [recentErrors, setRecentErrors] = useState<any[]>([]);
@@ -23,6 +24,40 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api }) => {
   const [isCoreOnline, setIsCoreOnline] = useState<boolean>(false);
   const [exportMessage, setExportMessage] = useState<string | null>(null);
   const [backendStartMessage, setBackendStartMessage] = useState<string | null>(null);
+  const [runDetails, setRunDetails] = useState<Record<string, any>>({});
+  const [runMessage, setRunMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    let timer: number | undefined;
+    if (Object.keys(runs).length === 0) return () => { active = false; };
+    const refreshRuns = async () => {
+      const entries = Object.entries(runs);
+      const results = await Promise.all(entries.map(async ([source, run]) => [source, await api.getRun(run.run_id)] as const));
+      if (!active) return;
+      setRunDetails((previous) => {
+        const next = { ...previous };
+        for (const [source, result] of results) {
+          if (result.ok && result.data) next[source] = result.data;
+          else next[source] = { run_id: runs[source]?.run_id, status: 'unavailable', errors: [result.error?.message || 'Could not read this run.'] };
+        }
+        return next;
+      });
+      const terminal = new Set(['success', 'partial', 'failed', 'completed', 'interrupted', 'cancelled']);
+      if (entries.length > 0 && results.every(([, result]) => result.ok && result.data && terminal.has(result.data.status))) {
+        if (timer !== undefined) window.clearInterval(timer);
+      }
+    };
+    timer = window.setInterval(() => void refreshRuns(), 2000);
+    void refreshRuns();
+    return () => { active = false; if (timer !== undefined) window.clearInterval(timer); };
+  }, [api, runs]);
+
+  const cancelTrackedRun = async (runId: string) => {
+    setRunMessage(null);
+    const response = await api.cancelRun(runId);
+    setRunMessage(response.ok ? `Cancellation requested for ${runId}.` : response.error?.message || `Could not cancel ${runId}.`);
+  };
 
   const runDiagnosticsCheck = async () => {
     setIsChecking(true);
@@ -163,6 +198,27 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api }) => {
         <div style={{ fontSize: '12px', color: '#6EE7B7', padding: '8px 12px', backgroundColor: 'rgba(16, 185, 129, 0.1)', borderRadius: '6px' }}>
           {exportMessage}
         </div>
+      )}
+
+      {Object.keys(runs).length > 0 && (
+        <section className="ti-card" aria-label="Latest manual run progress">
+          <h3 style={{ fontSize: '14px', fontWeight: 600 }}>Latest manual run progress</h3>
+          {runMessage && <div role="status">{runMessage}</div>}
+          {Object.entries(runs).map(([source, tracked]) => {
+            const run = runDetails[source] || {};
+            const counts = run.counts || {};
+            const statusValue = run.status || tracked.status || 'starting';
+            const errors = Array.isArray(run.errors) ? run.errors : [];
+            const active = statusValue === 'running' || statusValue === 'paused';
+            return <div key={source} style={{ borderTop: '1px solid var(--border-subtle)', padding: '10px 0', fontSize: '12px' }}>
+              <div><strong>{source === 'x' ? 'X' : 'YouTube'}</strong> · {tracked.run_id}</div>
+              <div>Status: {statusValue}</div>
+              <div>Counts: {Object.keys(counts).length > 0 ? Object.entries(counts).map(([key, value]) => `${key}: ${value}`).join(' · ') : 'No item counts recorded yet.'}</div>
+              {errors.map((error: any, index: number) => <div key={index} style={{ color: 'var(--status-error)' }}>{typeof error === 'string' ? error : error.message || JSON.stringify(error)}</div>)}
+              {active && <button type="button" className="btn btn-secondary" style={{ marginTop: '6px' }} onClick={() => void cancelTrackedRun(tracked.run_id)}>Stop this run</button>}
+            </div>;
+          })}
+        </section>
       )}
 
       {/* Grid of Diagnostics Metrics */}
