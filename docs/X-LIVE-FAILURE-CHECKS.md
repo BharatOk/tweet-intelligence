@@ -150,3 +150,18 @@ Five-minute observation closed. No Run now repeat or X content interaction occur
 | Stop this run on active X row | NOTRUN | X run completed in ~50 seconds before an active Stop control was observed. No Stop action or second Run now click. |
 
 Full-text completeness, tweet-click/back recovery, item IDs saved, batch/outbox mapping, and content-script Stop acknowledgement remain NOTRUN. Refer to OF-016–OF-019 in `ObservedFailures.md`; no broad success claim follows from the run-level success status.
+
+## Timed live X navigation failure — 2026-09-24 09:36–09:39 +05:30
+| Gate | Status | Evidence |
+|---|---|---|
+| Cadence dry-run readiness | PASS — 5 read-only samples at ~3.2s start intervals | Signed-in X timeline was complete, `@OverTimeBharat`, 8 article nodes, first status href `/MitchellKeller_/status/2102847299432993107`, no dialogs. Host timestamps for samples were 09:34:41.739, 09:34:44.986, 09:34:48.189, 09:34:51.418, 09:34:54.617. |
+| One live Run now dispatch | PASS — exact run identified, but run failed | Browser-use clicked the single all-source Overview Run now at 09:36:12.309Z. Diagnostics identified manual X run `run_20260924_040612_40e546`; exact GET reports start 09:36:12.885297, finish 09:36:15.295892, status failed, counts saved=0/failed=0, error `MANUAL_RUN_FAILED`: `The page keeping the extension port is moved into back/forward cache, so the message channel is closed.` |
+| Continuous X page state and recovery | FAIL / sampling gap | The timed loop began at 09:37:50.648, ~98 seconds after the click. All 28 samples through 09:39:20.057 (intervals ~3.2–3.4s, loop 91.5s) show the same tweet detail URL `https://x.com/MitchellKeller_/status/2102833386947793355`, scrollY≈10.67, 3 article nodes, and no active API runs. No return to `/i/timeline` or Back recovery occurred within sampled interval. Exact transition time is unobserved due the 98-second gap. Raw samples: `docs/X-LIVE-OBSERVATION-2026-09-24.jsonl` (28 valid records). |
+| Cause attribution | PARTIAL — backend error exact; trigger path unknown | The API run error explicitly attributes failure to the page entering back/forward cache and closing the message channel. The first DOM sample came well after the run failed; do not claim which content-script action navigated to the detail URL without source/runtime trace evidence. |
+| YT co-run | SUCCESS row, transcript gate NOTRUN | Exact YouTube run `run_20260924_040612_4b94c6` finished `success`, channels_synced=3, transcripts_completed=0, transcripts_failed=0. This proves no transcript completion count; it does not prove transcript fetching/storage. |
+| Stop | NOTRUN | No Stop click; X run failed in ~2.4 seconds. No second run or manual navigation was performed. |
+
+Primary current hypothesis: content-page message port lifetime is coupled to the page/document navigation lifecycle; exact content-script trigger is unproven. Next smallest step is source review of port listeners and navigation/recovery flow, followed by a new live run with the observer loop ready to start immediately. See OF-020 in `ObservedFailures.md`.
+
+### JSONL item-level aggregate — same observation packet
+The 28 valid records each show the same detail URL, scrollY≈10.67, exactly 3 article nodes, and zero active runs. Article 3 remains `/MitchellKeller_/status/2102853990257979535` with `showMore=1` in every sample and unchanged snippet `Just started using Treg because of benchmarks like these … Makes it easy to be ada…`. No expansion/full text was verified. Since the X run had already failed before the first sample, this documents a stable visible truncated item after failure; whether the collector attempted it earlier is UNKNOWN.
