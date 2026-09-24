@@ -165,3 +165,14 @@ Primary current hypothesis: content-page message port lifetime is coupled to the
 
 ### JSONL item-level aggregate — same observation packet
 The 28 valid records each show the same detail URL, scrollY≈10.67, exactly 3 article nodes, and zero active runs. Article 3 remains `/MitchellKeller_/status/2102853990257979535` with `showMore=1` in every sample and unchanged snippet `Just started using Treg because of benchmarks like these … Makes it easy to be ada…`. No expansion/full text was verified. Since the X run had already failed before the first sample, this documents a stable visible truncated item after failure; whether the collector attempted it earlier is UNKNOWN.
+
+## X BFCache and account-detector probe — 2026-09-24 09:52–09:54 +05:30
+| Gate | Status | Evidence |
+|---|---|---|
+| Actual Run now hit target verified | PASS for corrected click; first coordinate was a tool miss | Initial coordinate `(1430,224)` fell 0.29 px beyond button right edge 1429.7107; `elementFromPoint` was the surrounding DIV, `inside=false`, and no run appeared. Corrected button center `(908.4433,223.5880)` hit child SPAN `Run now`, `inside=true`; one click at `(908,224)` returned `clicked_coordinate`. This first miss is a test-operator error, not an app defect. |
+| Exact X run outcome | FAIL — exact run terminalized immediately | Run `run_20260924_042301_052a86`, trigger manual, started 09:53:01.852387 and failed 09:53:03.580809 +05:30; exact GET reports saved=0, failed=0, `MANUAL_RUN_FAILED`: `No active X account detected. Please log in.` |
+| Page lifecycle at failure | Observed navigation/BFCache event; actor unknown | Probe armed on signed-in `/home` recorded no click events, then `beforeunload` at 04:23:01.899Z and `pagehide` at 04:23:01.936Z with `persisted=true`, both from `/home`. Later URL was `/notifications`, readyState complete, 13 articles. This is temporal evidence, not proof which script or actor navigated. |
+| Account status after navigation | FAIL — error conflicts with account DOM indicators | One read-only browser-use eval returned `handleText=true`, one `SideNav_AccountSwitcher_Button`, and five profile links containing `/OverTimeBharat` on `/notifications`. The core's no-active-account error therefore conflicts with visible signed-in indicators before and after navigation; exact detector predicate remains unknown. |
+| Item capture / cadence / Stop | NOTRUN | Run failed in ~1.7 seconds before item processing. No second run, X click, Back, Stop, DB access, or server operation occurred. |
+
+Full probe record: `docs/X-BFCACHE-PROBE-2026-09-24.json`. Previous OF-020 BFCache failure evidence remains intact; this linked run uses a different exact error and adds account-detector discrepancy. Do not infer the navigation source until code review.
