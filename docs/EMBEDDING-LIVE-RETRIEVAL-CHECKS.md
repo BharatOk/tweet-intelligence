@@ -33,6 +33,25 @@ Observed response facts:
 
 Interpretation: The non-degraded live search returned a semantic rank for the target item, which demonstrates that the query-embedding/semantic scoring branch produced a candidate in this request. The item ranked first semantically and the returned span is in the relevant personalization discussion. However, the query shares terms such as `personalization`, `segment`, and `offer` with the transcript. Because the hybrid endpoint also returned a keyword rank, this is **not** an isolated semantic-quality test and cannot prove general retrieval quality.
 
+## Lower-overlap paraphrase follow-up
+
+Request:
+
+```text
+GET /v1/search?query=How%20can%20a%20sales%20team%20preserve%20its%20primary%20sender%20reputation%20as%20it%20increases%20outreach%20volume%3F&kind=videos&historical=true&limit=20
+```
+
+Exact query: `How can a sales team preserve its primary sender reputation as it increases outreach volume?`
+
+Observed response facts:
+
+- `ok=true`, `degraded=false`, `total=45`.
+- The first fused result was again `oYQQH4NtpCc`, `I Locked 3 GTM Experts In A Room Until They Agreed (5 Questions)`.
+- For that item, `semantic_rank=2` and `keyword_rank=5`; its matched span began: `care. What I will say from the go to market side, volume isn't the constraint. The list is the message.`
+- Another item, `KsZo0G0Vx_U` (`Brutally Ranking 27 Outbound Offers`), had semantic rank 1. That result is also about outbound offers, so it is a plausible related competitor rather than a valid negative control.
+
+Interpretation: This lower-overlap paraphrase retrieved the target first in fused order and second in semantic order. It is additional evidence that the live semantic branch can retrieve this relevant target beyond the earlier personalization wording. The exact word `volume` occurs in the matched target span, however, and hybrid keyword fusion was active; this still does not isolate semantic relevance or establish a general accuracy rate. The two observed search calls are one positive topic family, not independent broad coverage.
+
 ## Source-path corroboration
 
 - `backend/tweet_intelligence/core.py:2388` exposes GET `/v1/search`; the endpoint passes the app's `embedding_engine` to `search.search_content`.
@@ -46,8 +65,9 @@ Interpretation: The non-degraded live search returned a semantic rank for the ta
 | Check | Status | Evidence / reason |
 |---|---|---|
 | Live YouTube query embedding and semantic candidate generation | **PASS, narrow** | The search response was `degraded=false`; target video `oYQQH4NtpCc` had `semantic_rank=1`. |
-| Relevant YouTube retrieval on this one query | **PARTIAL** | Target ranked first semantically and its returned span is in the personalization discussion, but query/transcript lexical overlap and hybrid keyword fusion prevent isolating semantic quality. |
-| Paraphrase-only semantic query with negligible lexical overlap | **NOTRUN** | The bounded packet used one search query; the chosen query contains overlapping topic words. |
+| Relevant YouTube retrieval on the first query | **PARTIAL** | Target ranked first semantically and its returned span is in the personalization discussion, but query/transcript lexical overlap and hybrid keyword fusion prevent isolating semantic quality. |
+| Lower-overlap YouTube paraphrase retrieval | **PARTIAL** | Query returned target first fused, with semantic rank 2 and keyword rank 5; the matched span includes `volume`, so lexical overlap remains. |
+| Paraphrase-only semantic query with negligible lexical overlap | **NOTRUN** | Two hybrid queries were issued; both retained lexical overlap, and the API does not expose a semantic-only mode in the inspected route. |
 | Negative or dissimilar-query control | **NOTRUN** | No negative control was issued. |
 | Per-vector dimension/norm correctness across all stored items | **NOTRUN** | One result's rank cannot validate every stored vector or detect all malformed vectors. |
 | X item embedding/retrieval | **NOTRUN** | No X item was selected or queried in this bounded packet. |
