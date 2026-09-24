@@ -372,3 +372,16 @@ This update supersedes the earlier hypothesis that tracing the unexplained run i
 - **Current hypothesis:** The X tab may be unresponsive or the eval exceeded the command wait boundary; process-level session health does not establish page responsiveness. Do not infer collector activity or no activity from the absent result.
 - **Actions/results:** Two read-only observations only; no X interaction. Parent authorized one extension reload and one subsequent X state/eval check; if still no result, stop.
 - **Status:** OPEN verification blocker, not yet a proven X product failure.
+
+### OF-011 follow-up — 2026-09-24 08:30 +05:30: extension reload cleared Offline badge, but counters still conflict
+- **Observed facts:** One browser-use eval on the known extension-origin diagnostics tab called chrome.runtime.reload() and returned success=true/result null. A fresh browser-use tab new opened chrome-extension://jfifbdkieikenoclifikagoibdekehpf/app.html#/overview; readback verified exact extensionId jfifbdkieikenoclifikagoibdekehpf, readyState complete, and body text Core Connected. Overview displayed X RUNNING, Items captured: 56, Coverage: Never; YouTube Channels READY, Items captured: 25. Exact-run GET after reload for run_20260924_024444_cb63e9 still returned running, trigger=manual, empty counts/coverage/errors, null stop_reason.
+- **Interpretation:** The prior Diagnostics Offline / Storage Unknown display was refreshed to Core Connected after reload. This supports stale UI state for that badge but does not establish the exact cause. The Overview's X 56 counter remains uncorroborated by the exact run record.
+- **Actions/results:** One authorized extension runtime reload and one new exact URL tab; no Start backend, run mutation, X interaction, cancellation, or Run now click. Exact pre-existing row remained unchanged.
+- **Status/next smallest action:** Offline badge mismatch resolved in the reloaded UI snapshot; X counter/run-record discrepancy remains OPEN. Do not infer successful collection from 56. X page remains unobservable as separately recorded under OF-010, so collection testing stops here.
+
+
+### OF-010 update — 2026-09-24 08:30 +05:30: post-reload X state call timed out
+- **Observed facts:** After the single authorized extension runtime reload, browser-use --json state was run once with browser-use tab 13 (https://x.com/home) selected. It produced no output after 30 seconds. The parent-authorized termination targeted only the waiting shell/CLI session 17877; browser-use returned exit code 1 with Python traceback ending TimeoutError: timed out in browser_use.skill_cli.main.py:590 at sock.recv(4096). Browser-use sessions had previously shown the default session running; no later browser command was issued.
+- **Hypothesis:** Browser-use's CLI socket request for X tab state timed out; this is a tool/page-observation blocker. It does not prove X itself or the content script is hung.
+- **Actions/results:** One X state call only; canceled only that CLI command with Ctrl+C, leaving Brave open. Exact-run GET afterward still showed run_20260924_024444_cb63e9 running with empty counts/coverage/errors and null stop reason. No cancel or Run now click.
+- **Status:** BLOCKED for live collection verification in this packet. Stop; do not start a run or cancel the old row until X can be observed safely.
