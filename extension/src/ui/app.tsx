@@ -25,6 +25,8 @@ import { SettingsView } from './components/SettingsView';
 import { DiagnosticsView } from './components/DiagnosticsView';
 import './styles.css';
 
+const LATEST_MANUAL_RUNS_STORAGE_KEY = 'latest_manual_source_runs';
+
 type AppRoute = 'overview' | 'channels' | 'library' | 'settings' | 'diagnostics';
 
 export const FullApp: React.FC = () => {
@@ -35,6 +37,20 @@ export const FullApp: React.FC = () => {
   const [now, setNow] = useState<number>(Date.now());
   const [channels, setChannels] = useState<ChannelItem[]>([]);
   const [isLoadingChannels, setIsLoadingChannels] = useState(false);
+  const [latestRuns, setLatestRuns] = useState<Record<string, { run_id: string; status?: string }>>({});
+
+  useEffect(() => {
+    if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
+    const loadRuns = () => chrome.storage.local.get(LATEST_MANUAL_RUNS_STORAGE_KEY).then((stored: any) => {
+      setLatestRuns(stored?.[LATEST_MANUAL_RUNS_STORAGE_KEY] || {});
+    }).catch(() => {});
+    void loadRuns();
+    const listener = (changes: any, area: string) => {
+      if (area === 'local' && changes[LATEST_MANUAL_RUNS_STORAGE_KEY]) void loadRuns();
+    };
+    chrome.storage.onChanged.addListener(listener);
+    return () => chrome.storage.onChanged.removeListener(listener);
+  }, []);
 
   // Parse hash route
   useEffect(() => {
@@ -296,7 +312,7 @@ export const FullApp: React.FC = () => {
         )}
 
         {currentRoute === 'diagnostics' && (
-          <DiagnosticsView api={defaultApiClient} />
+          <DiagnosticsView api={defaultApiClient} runs={latestRuns} />
         )}
       </main>
     </div>
