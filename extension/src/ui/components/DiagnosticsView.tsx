@@ -53,26 +53,33 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs }) =
 
   useEffect(() => {
     let active = true;
+    let refreshing = false;
     let timer: number | undefined;
     const refreshRuns = async () => {
-      const diagnostics = await api.getDiagnostics();
-      if (!active) return;
-      const currentActiveRuns = diagnostics.ok && diagnostics.data?.active_runs || [];
-      setActiveRuns(currentActiveRuns);
-      const rows = mergeDiagnosticRunRows(currentActiveRuns, runs);
-      const results = await Promise.all(rows.map(async (run) => [run.run_id, await api.getRun(run.run_id)] as const));
-      if (!active) return;
-      setRunDetails((previous) => {
-        const next = { ...previous };
-        for (const [runId, result] of results) {
-          if (result.ok && result.data) next[runId] = result.data;
-          else next[runId] = { run_id: runId, status: 'unavailable', errors: [result.error?.message || 'Could not read this run.'] };
+      if (!active || refreshing) return;
+      refreshing = true;
+      try {
+        const diagnostics = await api.getDiagnostics();
+        if (!active) return;
+        const currentActiveRuns = diagnostics.ok && diagnostics.data?.active_runs || [];
+        setActiveRuns(currentActiveRuns);
+        const rows = mergeDiagnosticRunRows(currentActiveRuns, runs);
+        const results = await Promise.all(rows.map(async (run) => [run.run_id, await api.getRun(run.run_id)] as const));
+        if (!active) return;
+        setRunDetails((previous) => {
+          const next = { ...previous };
+          for (const [runId, result] of results) {
+            if (result.ok && result.data) next[runId] = result.data;
+            else next[runId] = { run_id: runId, status: 'unavailable', errors: [result.error?.message || 'Could not read this run.'] };
+          }
+          return next;
+        });
+        const terminal = new Set(['success', 'partial', 'failed', 'completed', 'interrupted', 'cancelled']);
+        if (rows.length > 0 && rows.every((run) => !run.active) && results.every(([, result]) => result.ok && result.data && terminal.has(result.data.status))) {
+          if (timer !== undefined) window.clearInterval(timer);
         }
-        return next;
-      });
-      const terminal = new Set(['success', 'partial', 'failed', 'completed', 'interrupted', 'cancelled']);
-      if (rows.length > 0 && rows.every((run) => !run.active) && results.every(([, result]) => result.ok && result.data && terminal.has(result.data.status))) {
-        if (timer !== undefined) window.clearInterval(timer);
+      } finally {
+        refreshing = false;
       }
     };
     timer = window.setInterval(() => void refreshRuns(), 2000);
