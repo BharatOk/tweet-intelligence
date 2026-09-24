@@ -18,6 +18,8 @@ import { ExtensionResponse, XBatchPayload, XChallengePayload } from '../messages
 
 export const EXPECTED_X_ACCOUNT = '@OverTimeBharat';
 export const RATE_LIMIT_GUARD_DURATION_MS = 60 * 60 * 1000; // 1 hour bounded guard
+export const ACCOUNT_MOUNT_TIMEOUT_MS = 8_000;
+const ACCOUNT_MOUNT_POLL_INTERVAL_MS = 500;
 
 export interface PreflightResult {
   ok: boolean;
@@ -538,26 +540,34 @@ export class XContentCoordinator {
     if (this.cancelledRunId === runId) this.cancelledRunId = null;
   }
 
-  async runPreflight(doc: Document = document): Promise<PreflightResult> {
-    if (this.isRateLimited()) {
-      return {
-        ok: false,
-        status: 'READY',
-        error: `Rate limit guard active. Paused for next ${Math.round(this.getBlockedRemainingMs() / 60000)} minutes.`,
-      };
-    }
+  async runPreflight(doc: Document = document, isCancelled: () => boolean = () => false): Promise<PreflightResult> {
+    const deadline = Date.now() + ACCOUNT_MOUNT_TIMEOUT_MS;
+    while (true) {
+      if (this.isRateLimited()) {
+        return {
+          ok: false,
+          status: 'READY',
+          error: `Rate limit guard active. Paused for next ${Math.round(this.getBlockedRemainingMs() / 60000)} minutes.`,
+        };
+      }
 
-    const challenge = detectChallengeOrRateLimit(doc);
-    if (challenge.detected) {
-      this.blockedUntil = challenge.blockedUntil || Date.now() + RATE_LIMIT_GUARD_DURATION_MS;
-      return {
-        ok: false,
-        status: 'READY',
-        error: `${challenge.type}: ${challenge.reason}`,
-      };
-    }
+      const challenge = detectChallengeOrRateLimit(doc);
+      if (challenge.detected) {
+        this.blockedUntil = challenge.blockedUntil || Date.now() + RATE_LIMIT_GUARD_DURATION_MS;
+        return {
+          ok: false,
+          status: 'READY',
+          error: `${challenge.type}: ${challenge.reason}`,
+        };
+      }
 
-    return verifyAccountPreflight(doc, this.expectedAccount);
+      const preflight = verifyAccountPreflight(doc, this.expectedAccount);
+      if (preflight.status !== 'NOT_LOGGED_IN' || isCancelled() || Date.now() >= deadline) {
+        return preflight;
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, Math.min(ACCOUNT_MOUNT_POLL_INTERVAL_MS, deadline - Date.now())));
+    }
   }
 
   async executeTimelineScrape(
@@ -593,7 +603,7 @@ export class XContentCoordinator {
     });
 
     // 1. Preflight
-    const preflight = await this.runPreflight(doc);
+    const preflight = await this.runPreflight(doc, isCancelled);
     if (isCancelled()) {
       this.clearRun(options.runId);
       return cancelledResult();
