@@ -176,3 +176,16 @@ The 28 valid records each show the same detail URL, scrollY≈10.67, exactly 3 a
 | Item capture / cadence / Stop | NOTRUN | Run failed in ~1.7 seconds before item processing. No second run, X click, Back, Stop, DB access, or server operation occurred. |
 
 Full probe record: `docs/X-BFCACHE-PROBE-2026-09-24.json`. Previous OF-020 BFCache failure evidence remains intact; this linked run uses a different exact error and adds account-detector discrepancy. Do not infer the navigation source until code review.
+## Post-fix one-click X dispatch — 2026-09-24 10:03–10:07 +05:30
+| Gate | Status | Evidence |
+|---|---|---|
+| Backend and account preflight | PASS | /health ready=true; /v1/status core available, storage ok, DB connected, X/YT idle, no active runs, account expected/detected @OverTimeBharat, matched=true. Browser-use X notifications DOM was complete, showed @OverTimeBharat and account switcher, login=false. |
+| Installed build reload | PASS | One browser-use eval called chrome.runtime.reload() from the extension origin at 10:04:37.341 +05:30. Existing Overview tab disappeared; new extension Overview reported the expected runtime ID, complete DOM, Core Connected and enabled Run now. |
+| One verified Run now click | PASS — exact X row created | Button center (908.4433,223.5880) hit its child SPAN inside the enabled button. One click at (908,224) created run_20260924_043557_6384c1, manual, started 10:05:57.622557 and failed 10:05:57.929697 +05:30. |
+| Account detection error recurrence | PASS for non-recurrence on this run | API preflight and visible notifications page both identified signed-in @OverTimeBharat. The prior error No active X account detected. Please log in. did not recur. This does not prove the account selector works for all page states. |
+| Content-script dispatch | FAIL | Diagnostics and exact GET show MANUAL_RUN_FAILED, saved=0/failed=0, Could not establish connection. Receiving end does not exist. Root cause is unknown. |
+| Live 2–5 second sampling | FAIL | First X DOM sample came 36.6 seconds after run start and after it terminalized; second sample followed 20.015 seconds later. Both showed the signed-in notifications page with 13 articles and no visible Show more / Show this thread controls in the sampled articles. |
+| Show more / thread expansion, detail/back navigation, content capture, item persistence, Stop | NOTRUN | Run ended before these paths were observed. No manual X control, Back, Stop, repeat click, backend operation, or direct DB access occurred. |
+| YouTube co-run | Partial evidence only | Exact Diagnostics UI showed run run_20260924_043557_481de3 success, 3 channels synced, 0 transcript completions and 0 failures. Transcript fetching/storage remains NOTRUN. |
+
+Raw post-fix evidence is in docs/X-POSTFIX-LIVE-OBSERVATION-2026-09-24.jsonl; failure ledger entry OF-021. Prior pre-fix run run_20260924_042301_052a86 is old evidence and is not counted here.
