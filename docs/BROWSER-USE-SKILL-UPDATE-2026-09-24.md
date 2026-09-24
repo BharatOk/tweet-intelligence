@@ -55,3 +55,24 @@ Official working reference: the pinned GitHub SKILL.md Usage section shows stdin
 Highest-confidence hypothesis: after the user approved Chrome, the current CLI's daemon/IPC became unresponsive before CDP evaluation returned. Falsifiable atomic test proposal (not run): invoke only the documented modern CLI doctor once and inspect whether it reports a live daemon and active browser connection; if it does, the hypothesis that daemon/IPC is unavailable is falsified and the next diagnosis should focus on the CDP page evaluation.
 
 Per diagnosing-repeated-errors Phase 0, after the old Unauthorized and current timeout: **“Stop all task execution immediately. Do not retry. Do not tweak. Do not theorize.”** Browser action remains paused pending orchestrator review of the diagnostic proposal.
+
+## One authorized doctor diagnostic after the timeout
+
+Command, run once on the current CLI: `& 'C:\Python314\Scripts\browser-use.exe' --doctor`.
+
+Exact diagnostic output:
+
+```text
+browser-harness doctor
+  platform          Windows 11
+  python            3.14.3
+  version           0.1.13 (pypi)
+  latest release    0.1.13
+  [ok  ] chrome running
+  [ok  ] daemon alive
+  [ok  ] active browser connections — 1
+        default — active page: https://clearspot.ai/ [page title and unrelated query omitted]
+  [FAIL] Browser Use cloud auth — optional: browser-harness auth login
+```
+
+The check disproves the narrow hypothesis that the browser-use daemon was simply down: doctor reports the daemon alive and one active browser connection. It does not explain why the prior `page_info()` Runtime.evaluate timed out, nor does it establish that the active connection is the user's intended signed-in X/extension profile. The optional cloud-auth failure is unrelated to local Chrome attachment. Root cause remains inconclusive. No attach, page inspection, tab listing, or app interaction was attempted after this diagnostic. Stop here pending orchestrator review.
