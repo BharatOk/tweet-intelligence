@@ -23,6 +23,9 @@ export const EMERGENCY_ERROR_STORAGE_KEY = 'emergency_error';
 export const LATEST_MANUAL_RUNS_STORAGE_KEY = 'latest_manual_source_runs';
 export const BACKEND_NATIVE_HOST_NAME = 'com.sharkoutbound.tweet_intelligence';
 
+type ActiveXCollector = { tabId?: number; cancelRequested: boolean };
+const activeXCollectors = new Map<string, ActiveXCollector>();
+
 type NativeStartRuntime = {
   sendNativeMessage: (hostName: string, message: { action: 'START' }, callback: (response: any) => void) => void;
   lastError?: { message?: string };
@@ -400,6 +403,8 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
 async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
   let saved = 0;
   let failed = 0;
+  const collector: ActiveXCollector = { cancelRequested: false };
+  activeXCollectors.set(runId, collector);
   try {
     if (typeof chrome === 'undefined' || !chrome.tabs) {
       throw new Error('Browser tab access is unavailable; X collection was not dispatched.');
@@ -436,6 +441,10 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
 
     if (targetTab?.id == null) throw new Error('Could not open or select an X tab.');
     const tabId = targetTab.id;
+    collector.tabId = tabId;
+    if (collector.cancelRequested) {
+      return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, collector_stop_acknowledged: true } };
+    }
     const loadedTab = await chrome.tabs.get(tabId);
     if (loadedTab.status !== 'complete') {
       await new Promise<void>((resolve, reject) => {
@@ -475,6 +484,10 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
       });
     }
 
+    if (collector.cancelRequested) {
+      return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, collector_stop_acknowledged: true } };
+    }
+
     let collectionTimer: ReturnType<typeof setTimeout> | undefined;
     let result: any;
     try {
@@ -494,6 +507,10 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
       if (collectionTimer) clearTimeout(collectionTimer);
     }
 
+    if (collector.cancelRequested || result?.cancelled === true) {
+      return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, collector_stop_acknowledged: true } };
+    }
+
     saved = Number.isInteger(result?.totalSaved) && result.totalSaved >= 0 ? result.totalSaved : 0;
     failed = Number.isInteger(result?.totalFailed) && result.totalFailed >= 0 ? result.totalFailed : 0;
     if (!result || result.ok !== true) {
@@ -510,6 +527,9 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
     return { ok: true, data: { run_id: runId, status: 'completed', counts: { saved, failed } } };
   } catch (error: any) {
     const message = error?.message || 'X collection dispatch failed.';
+    if (collector.cancelRequested) {
+      return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, collector_stop_acknowledged: collector.tabId == null } };
+    }
     const finish = await defaultApiClient.finishXRun(runId, {
       status: 'failed', counts: { saved, failed }, error: message,
     });
@@ -520,6 +540,8 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
         message: finish.ok ? message : `${message} The core also failed to persist the failed run: ${finish.error?.message || 'unknown error'}`,
       },
     };
+  } finally {
+    activeXCollectors.delete(runId);
   }
 }
 
@@ -733,7 +755,62 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
     case 'CANCEL_RUN': {
       const runId = message.payload?.run_id;
       if (!runId) return { ok: false, error: { code: 'BAD_REQUEST', message: 'Missing run_id' } };
-      return defaultApiClient.cancelRun(runId);
+      const collector = activeXCollectors.get(runId);
+      if (collector) collector.cancelRequested = true;
+      let stopAcknowledged = false;
+      if (collector?.tabId != null && typeof chrome !== 'undefined' && chrome.tabs) {
+        let tabs: any[] = [];
+        try {
+          tabs = [{ id: collector.tabId }];
+        } catch {
+          tabs = [];
+        }
+        const results = await Promise.all(tabs.filter((tab) => tab.id != null).map(async (tab) => {
+          try {
+            const response = await chrome.tabs.sendMessage(tab.id, { type: 'STOP_X_COLLECTION', payload: { run_id: runId } });
+            return response?.ok === true && response?.data?.stopped === true;
+          } catch {
+            return false;
+          }
+        }));
+        stopAcknowledged = results.some(Boolean);
+      }
+      const cancelled = await defaultApiClient.cancelRun(runId);
+      if (!cancelled.ok) {
+        return {
+          ...cancelled,
+          data: { backend_cancelled: false, collector_stop_acknowledged: stopAcknowledged },
+        } as any;
+      }
+      const row = cancelled.data as any;
+      const backendCancelled = row?.status === 'interrupted' && row?.stop_reason === 'user_cancelled';
+      if (backendCancelled && row?.source === 'x' && !collector && typeof chrome !== 'undefined' && chrome.tabs) {
+        try {
+          const tabs = await chrome.tabs.query({ url: ['https://x.com/*', 'https://twitter.com/*'] });
+          const results = await Promise.all(tabs.filter((tab: any) => tab.id != null).map(async (tab: any) => {
+            try {
+              const response = await chrome.tabs.sendMessage(tab.id, { type: 'STOP_X_COLLECTION', payload: { run_id: runId } });
+              return response?.ok === true && response?.data?.stopped === true;
+            } catch {
+              return false;
+            }
+          }));
+          stopAcknowledged = results.some(Boolean);
+        } catch {
+          stopAcknowledged = false;
+        }
+      }
+      return {
+        ...cancelled,
+        data: {
+          ...row,
+          backend_cancelled: backendCancelled,
+          collector_stop_acknowledged: stopAcknowledged,
+          collector_status: collector
+            ? (stopAcknowledged ? 'stop_acknowledged' : 'no_stop_acknowledgement')
+            : 'no_local_collector',
+        },
+      };
     }
 
     case 'REPLAY_OUTBOX': {
@@ -765,6 +842,9 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
           ok: false,
           error: { code: 'INVALID_BATCH', message: 'Missing run_id or records array' },
         };
+      }
+      if (activeXCollectors.get(run_id)?.cancelRequested) {
+        return { ok: false, error: { code: 'RUN_CANCELLED', message: 'X batch rejected because this run was stopped.' } };
       }
       try {
         const res = await defaultApiClient.postBatches({ run_id, records });

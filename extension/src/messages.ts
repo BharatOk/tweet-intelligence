@@ -16,6 +16,7 @@ export type ExtensionMessageType =
   | 'PREFLIGHT_CHECK'
   | 'START_BACKEND'
   | 'X_BATCH'
+  | 'STOP_X_COLLECTION'
   | 'X_CHALLENGE'
   | 'X_STATUS';
 

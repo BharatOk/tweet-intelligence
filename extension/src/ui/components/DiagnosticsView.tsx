@@ -55,8 +55,29 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs }) =
 
   const cancelTrackedRun = async (runId: string) => {
     setRunMessage(null);
-    const response = await api.cancelRun(runId);
-    setRunMessage(response.ok ? `Cancellation requested for ${runId}.` : response.error?.message || `Could not cancel ${runId}.`);
+    if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
+      setRunMessage(`Could not stop ${runId}: extension worker is unavailable.`);
+      return;
+    }
+    chrome.runtime.sendMessage({ type: 'CANCEL_RUN', payload: { run_id: runId } }, (response: any) => {
+      const runtimeError = chrome.runtime.lastError;
+      if (runtimeError) {
+        setRunMessage(`Could not stop ${runId}: ${runtimeError.message || 'extension worker did not respond.'}`);
+      } else if (!response?.ok) {
+        const collectorNote = response?.data?.collector_stop_acknowledged
+          ? ' The X collector acknowledged Stop, but the backend run was not marked interrupted.'
+          : '';
+        setRunMessage(`${response?.error?.message || `Could not cancel ${runId}.`}${collectorNote}`);
+      } else if (response.data?.backend_cancelled && response.data?.collector_stop_acknowledged) {
+        setRunMessage(`Run ${runId} interrupted and X collector acknowledged Stop.`);
+      } else if (response.data?.backend_cancelled) {
+        setRunMessage(response.data?.source === 'youtube'
+          ? `Run ${runId} interrupted.`
+          : `Run ${runId} marked interrupted, but no X collector acknowledged Stop.`);
+      } else {
+        setRunMessage(`Run ${runId} was already terminal; no collector Stop was sent.`);
+      }
+    });
   };
 
   const runDiagnosticsCheck = async () => {

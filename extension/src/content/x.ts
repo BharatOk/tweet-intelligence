@@ -296,7 +296,8 @@ export function navigateBackToTimeline(doc: Document = document): boolean {
   const backBtn = (
     doc.querySelector('[data-testid="app-bar-back"]') ||
     doc.querySelector('button[aria-label="Back"]') ||
-    doc.querySelector('button[data-testid="TopNavBar-back"]')
+    doc.querySelector('button[data-testid="TopNavBar-back"]') ||
+    doc.querySelector('div[data-testid="app-bar-back"]')
   ) as HTMLElement | null;
 
   if (backBtn) {
@@ -311,11 +312,64 @@ export function navigateBackToTimeline(doc: Document = document): boolean {
 
   const win = doc.defaultView || (typeof window !== 'undefined' ? window : null);
   if (win && win.history && typeof win.history.back === 'function') {
-    win.history.back();
-    return true;
+    try {
+      win.history.back();
+      return true;
+    } catch {}
   }
 
   return false;
+}
+
+/**
+ * Recovers back to /i/timeline via the notifications route if stuck or off timeline.
+ */
+export async function recoverToTimeline(
+  doc: Document = document,
+  shouldStop: () => boolean = () => false
+): Promise<boolean> {
+  if (shouldStop()) return false;
+  if (verifyPostsHeading(doc)) return true;
+
+  const currentWin = doc.defaultView || (typeof window !== 'undefined' ? window : null);
+
+  // If on /notifications, click the notification card directly
+  if (currentWin?.location.pathname.includes('/notifications')) {
+    if (shouldStop()) return false;
+    navigateToTimelineFromNotifications(doc);
+    for (let i = 0; i < 16; i++) {
+      await new Promise((r) => setTimeout(r, 250));
+      if (shouldStop()) return false;
+      if (verifyPostsHeading(doc)) return true;
+    }
+  }
+
+  if (shouldStop()) return false;
+  // Navigate to /notifications via sidebar link or location
+  const notifNavLink = doc.querySelector('a[data-testid="AppTabBar_Notifications_Link"], a[href="/notifications"]') as HTMLElement | null;
+  if (notifNavLink) {
+    dispatchHumanClick(notifNavLink);
+  } else if (currentWin) {
+    currentWin.location.href = 'https://x.com/notifications';
+  }
+
+  // Wait for notifications route
+  for (let i = 0; i < 20; i++) {
+    await new Promise((r) => setTimeout(r, 250));
+    if (shouldStop()) return false;
+    if (currentWin?.location.pathname.includes('/notifications')) break;
+  }
+
+  // Click notification card to mount timeline
+  if (shouldStop()) return false;
+  navigateToTimelineFromNotifications(doc);
+  for (let i = 0; i < 20; i++) {
+    await new Promise((r) => setTimeout(r, 250));
+    if (shouldStop()) return false;
+    if (verifyPostsHeading(doc)) return true;
+  }
+
+  return !shouldStop() && verifyPostsHeading(doc);
 }
 
 /**
@@ -458,6 +512,8 @@ export async function collectTimelineTweets(
 export class XContentCoordinator {
   private expectedAccount: string;
   private blockedUntil: number = 0;
+  private activeRunId: string | null = null;
+  private cancelledRunId: string | null = null;
 
   constructor(expectedAccount: string = EXPECTED_X_ACCOUNT) {
     this.expectedAccount = expectedAccount;
@@ -469,6 +525,17 @@ export class XContentCoordinator {
 
   getBlockedRemainingMs(): number {
     return Math.max(0, this.blockedUntil - Date.now());
+  }
+
+  stopRun(runId: string): boolean {
+    if (!runId || this.activeRunId !== runId) return false;
+    this.cancelledRunId = runId;
+    return true;
+  }
+
+  clearRun(runId: string): void {
+    if (this.activeRunId === runId) this.activeRunId = null;
+    if (this.cancelledRunId === runId) this.cancelledRunId = null;
   }
 
   async runPreflight(doc: Document = document): Promise<PreflightResult> {
@@ -506,33 +573,69 @@ export class XContentCoordinator {
     totalSaved: number;
     totalFailed: number;
     hitOverlap: boolean;
+    cancelled?: boolean;
     overlapId?: string;
     error?: string;
   }> {
+    this.activeRunId = options.runId;
+    this.cancelledRunId = null;
+    let totalSaved = 0;
+    let totalFailed = 0;
+    let hitOverlap = false;
+    const isCancelled = () => this.cancelledRunId === options.runId;
+    const cancelledResult = () => ({
+      ok: false,
+      totalSaved,
+      totalFailed,
+      hitOverlap,
+      cancelled: true,
+      error: 'X collection stopped by user.',
+    });
+
     // 1. Preflight
     const preflight = await this.runPreflight(doc);
+    if (isCancelled()) {
+      this.clearRun(options.runId);
+      return cancelledResult();
+    }
     if (!preflight.ok) {
+      this.clearRun(options.runId);
       return { ok: false, totalSaved: 0, totalFailed: 0, hitOverlap: false, error: preflight.error };
+    }
+
+    if (isCancelled()) {
+      this.clearRun(options.runId);
+      return cancelledResult();
     }
 
     // 2. Traversal: If on a tweet permalink (/status/), navigate back to the timeline first (D-139)
     const win = doc.defaultView || (typeof window !== 'undefined' ? window : null);
     let currentPath = (win?.location.pathname || (typeof window !== 'undefined' ? window.location.pathname : ''));
     if (currentPath.includes('/status/')) {
-      navigateBackToTimeline(doc);
+      if (!isCancelled()) navigateBackToTimeline(doc);
       for (let i = 0; i < 8; i++) {
         await new Promise((r) => setTimeout(r, 250));
+        if (isCancelled()) break;
         if (verifyPostsHeading(doc)) break;
+      }
+      if (isCancelled()) {
+        this.clearRun(options.runId);
+        return cancelledResult();
       }
       currentPath = (win?.location.pathname || (typeof window !== 'undefined' ? window.location.pathname : ''));
     }
 
     if (currentPath.includes('/notifications') || !verifyPostsHeading(doc)) {
+      if (isCancelled()) {
+        this.clearRun(options.runId);
+        return cancelledResult();
+      }
       let navRes = navigateToTimelineFromNotifications(doc);
       if (!navRes.ok) {
         // In a live browser, notifications may take up to ~2s to mount
         for (let i = 0; i < 10; i++) {
           await new Promise((r) => setTimeout(r, 200));
+          if (isCancelled()) break;
           navRes = navigateToTimelineFromNotifications(doc);
           if (navRes.ok) break;
         }
@@ -541,11 +644,12 @@ export class XContentCoordinator {
         // Poll for timeline view and Posts heading up to 4 seconds
         for (let i = 0; i < 16; i++) {
           await new Promise((r) => setTimeout(r, 250));
+          if (isCancelled()) break;
           if (verifyPostsHeading(doc)) {
             break;
           }
           // If after 1.5s heading hasn't appeared, retry clicking once more
-          if (i === 6 && !verifyPostsHeading(doc) && (win?.location.pathname.includes('/notifications'))) {
+          if (!isCancelled() && i === 6 && !verifyPostsHeading(doc) && (win?.location.pathname.includes('/notifications'))) {
             navigateToTimelineFromNotifications(doc);
           }
         }
@@ -553,7 +657,12 @@ export class XContentCoordinator {
     }
 
     // 3. Heading verification
+    if (isCancelled()) {
+      this.clearRun(options.runId);
+      return cancelledResult();
+    }
     if (!verifyPostsHeading(doc)) {
+      this.clearRun(options.runId);
       return {
         ok: false,
         totalSaved: 0,
@@ -566,6 +675,7 @@ export class XContentCoordinator {
     // In live browser, ensure at least one tweet is mounted or wait up to 3 seconds
     if (typeof process === 'undefined' || (process.env as any)?.NODE_ENV !== 'test') {
       for (let i = 0; i < 12; i++) {
+        if (isCancelled()) break;
         if (doc.querySelectorAll(SELECTORS.tweet).length > 0) {
           break;
         }
@@ -573,33 +683,47 @@ export class XContentCoordinator {
       }
     }
 
+    if (isCancelled()) {
+      this.clearRun(options.runId);
+      return cancelledResult();
+    }
+
     // 4. Continuous Scrolling, Thread/Article Extraction & Overlap Checkpoint Loop
     const knownCheckpointSet = new Set(options.knownCheckpointIds || []);
     const seenTweetIds = new Set<string>();
-    let totalSaved = 0;
-    let totalFailed = 0;
     let firstBatchError: string | undefined;
     let totalCollected = 0;
     const maxPostsPerRun = options.maxPostsPerRun ?? 200;
-    let hitOverlap = false;
     let overlapId: string | undefined;
     let consecutiveEmptyScrolls = 0;
     const maxScrolls = 60; // Allows deep scrolling until reaching last stored tweet
 
     for (let scrollIdx = 0; scrollIdx < maxScrolls; scrollIdx++) {
-      // Guard: If browser is on /status/ or /article/, navigate back to timeline immediately (D-139)
+      if (isCancelled()) break;
+      // Guard: Strictly ensure browser is on /i/timeline with 'Posts' heading (D-139)
       const currentWin = doc.defaultView || (typeof window !== 'undefined' ? window : null);
-      const isPermalinkPage = Boolean(
+      if (
         currentWin?.location.pathname.includes('/status/') ||
         currentWin?.location.pathname.includes('/article/')
-      );
-      if (isPermalinkPage) {
+      ) {
         navigateBackToTimeline(doc);
         for (let i = 0; i < 15; i++) {
           await new Promise((r) => setTimeout(r, 250));
+          if (isCancelled()) break;
           if (!currentWin?.location.pathname.includes('/status/') && verifyPostsHeading(doc)) break;
         }
+        if (isCancelled()) break;
         await new Promise((r) => setTimeout(r, 400));
+      }
+
+      // If off timeline or missing Posts heading, recover through notifications route before scanning
+      if (!verifyPostsHeading(doc)) {
+        await recoverToTimeline(doc, isCancelled);
+        if (isCancelled()) break;
+        if (!verifyPostsHeading(doc)) {
+          await new Promise((r) => setTimeout(r, 500));
+          continue;
+        }
       }
 
       const tweetEls = Array.from(doc.querySelectorAll(SELECTORS.tweet));
@@ -614,6 +738,7 @@ export class XContentCoordinator {
         const newRecords: Array<{ kind: 'tweet' | 'thread' | 'article'; [key: string]: any }> = [];
 
         for (const tweetEl of newTweetEls) {
+          if (isCancelled()) break;
           const extracted = extractTweet(tweetEl);
           if (!extracted) continue;
 
@@ -636,12 +761,13 @@ export class XContentCoordinator {
 
           // A. Expand truncated tweets without fail
           const showMoreBtn = tweetEl.querySelector(SELECTORS.showMore) as HTMLElement | null;
-          if (showMoreBtn) {
+          if (showMoreBtn && !isCancelled()) {
             try {
               assertSafeTarget(showMoreBtn);
               const beforeLen = tweetEl.querySelector(SELECTORS.tweetText)?.textContent?.length || 0;
               showMoreBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
               await new Promise((r) => setTimeout(r, 200));
+              if (isCancelled()) break;
               const reExtracted = extractTweet(tweetEl);
               if (reExtracted && reExtracted.clean_text.length > beforeLen) {
                 extracted.raw_text = reExtracted.raw_text;
@@ -660,87 +786,96 @@ export class XContentCoordinator {
             return t === 'show this thread' || t === 'show thread' || t.includes('show this thread');
           }) as HTMLElement | null;
 
-          if (showThreadBtn && !isProhibitedElement(showThreadBtn)) {
+          if (showThreadBtn && !isCancelled() && !isProhibitedElement(showThreadBtn)) {
             try {
               assertSafeTarget(showThreadBtn);
-              showThreadBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-              await new Promise((r) => setTimeout(r, 600));
+              dispatchHumanClick(showThreadBtn);
 
               const currentWin = doc.defaultView || (typeof window !== 'undefined' ? window : null);
-              const isStatusPage = Boolean(currentWin?.location.pathname.includes('/status/'));
+              let isStatusPage = false;
+              for (let p = 0; p < 12; p++) {
+                await new Promise((r) => setTimeout(r, 250));
+                if (isCancelled()) break;
+                if (currentWin?.location.pathname.includes('/status/')) {
+                  isStatusPage = true;
+                  break;
+                }
+              }
 
               if (isStatusPage) {
-                // If navigation opened the tweet permalink, scroll status page to load continuation nodes
-                if (currentWin && typeof currentWin.scrollBy === 'function') {
-                  currentWin.scrollBy({ top: 600, behavior: 'smooth' });
-                  await new Promise((r) => setTimeout(r, 800));
-                }
-
-                const threadData = extractThread(doc, { rootTweetId: extracted.tweet_id });
-                if (threadData && threadData.nodes.length > 1) {
-                  threadData.nodes.forEach((n) => seenTweetIds.add(n.tweet_id));
-                  const completeThreadText = threadData.nodes.map((n) => n.text).join('\n\n');
-                  newRecords.push({
-                    kind: 'thread',
-                    thread_id: threadData.thread_id,
-                    author_handle: threadData.author_handle,
-                    author_name: threadData.author_name,
-                    nodes: threadData.nodes,
-                    context_replies: threadData.context_replies,
-                    coverage_state: threadData.coverage_state,
-                    content_text: completeThreadText,
-                    raw_text: completeThreadText,
-                    clean_text: completeThreadText,
-                    total_nodes: threadData.nodes.length,
-                    timestamp: extracted.timestamp,
-                  });
-                } else {
-                  newRecords.push({
-                    kind: 'tweet',
-                    ...extracted,
-                  });
-                }
-
-                // CRITICAL (D-139): Navigate back to timeline via back button so automation never gets stuck
-                navigateBackToTimeline(doc);
-                let returnedToTimeline = false;
-                for (let i = 0; i < 15; i++) {
-                  await new Promise((r) => setTimeout(r, 250));
-                  if (!currentWin?.location.pathname.includes('/status/') && verifyPostsHeading(doc)) {
-                    returnedToTimeline = true;
-                    break;
-                  }
-                }
-
-                // If still on status page after 3.75s, force history.back()
-                if (!returnedToTimeline && currentWin?.location.pathname.includes('/status/')) {
-                  if (currentWin.history && typeof currentWin.history.back === 'function') {
-                    currentWin.history.back();
-                  }
-                  for (let i = 0; i < 10; i++) {
+                try {
+                  // Wait up to 2 seconds for continuation tweets to appear in DOM
+                  for (let w = 0; w < 8; w++) {
+                    if (isCancelled()) break;
+                    if (doc.querySelectorAll(SELECTORS.tweet).length > 0) break;
                     await new Promise((r) => setTimeout(r, 250));
+                  }
+
+                  // If navigation opened the tweet permalink, scroll status page to load continuation nodes
+                  if (!isCancelled() && currentWin && typeof currentWin.scrollBy === 'function') {
+                    currentWin.scrollBy({ top: 600, behavior: 'smooth' });
+                    await new Promise((r) => setTimeout(r, 800));
+                  }
+
+                  const threadData = isCancelled() ? null : extractThread(doc, { rootTweetId: extracted.tweet_id });
+                  if (threadData && threadData.nodes.length > 1) {
+                    threadData.nodes.forEach((n) => seenTweetIds.add(n.tweet_id));
+                    const completeThreadText = threadData.nodes.map((n) => n.text).join('\n\n');
+                    newRecords.push({
+                      kind: 'thread',
+                      thread_id: threadData.thread_id,
+                      author_handle: threadData.author_handle,
+                      author_name: threadData.author_name,
+                      nodes: threadData.nodes,
+                      context_replies: threadData.context_replies,
+                      coverage_state: threadData.coverage_state,
+                      content_text: completeThreadText,
+                      raw_text: completeThreadText,
+                      clean_text: completeThreadText,
+                      total_nodes: threadData.nodes.length,
+                      timestamp: extracted.timestamp,
+                    });
+                  } else {
+                    newRecords.push({
+                      kind: 'tweet',
+                      ...extracted,
+                    });
+                  }
+                } finally {
+                  // CRITICAL (D-139 / Rule 1): ALWAYS return to timeline, guaranteed via finally
+                  if (!isCancelled()) navigateBackToTimeline(doc);
+                  let returnedToTimeline = false;
+                  for (let i = 0; i < 15; i++) {
+                    await new Promise((r) => setTimeout(r, 250));
+                    if (isCancelled()) break;
                     if (!currentWin?.location.pathname.includes('/status/') && verifyPostsHeading(doc)) {
                       returnedToTimeline = true;
                       break;
                     }
                   }
-                }
 
-                // If navigated back to /home or non-timeline route, recover via notifications route
-                if (!returnedToTimeline && !verifyPostsHeading(doc)) {
-                  if (currentWin && !currentWin.location.pathname.includes('/notifications')) {
-                    currentWin.location.href = 'https://x.com/notifications';
-                    await new Promise((r) => setTimeout(r, 1500));
-                  }
-                  if (currentWin?.location.pathname.includes('/notifications')) {
-                    navigateToTimelineFromNotifications(doc);
+                  // If still on status page after 3.75s, retry back button
+                  if (!isCancelled() && !returnedToTimeline && currentWin?.location.pathname.includes('/status/')) {
+                    const backBtn = doc.querySelector('[data-testid="app-bar-back"]') as HTMLElement | null;
+                    if (backBtn) {
+                      dispatchHumanClick(backBtn);
+                    }
                     for (let i = 0; i < 10; i++) {
                       await new Promise((r) => setTimeout(r, 250));
-                      if (verifyPostsHeading(doc)) break;
+                      if (isCancelled()) break;
+                      if (!currentWin?.location.pathname.includes('/status/') && verifyPostsHeading(doc)) {
+                        returnedToTimeline = true;
+                        break;
+                      }
                     }
                   }
+
+                  // If navigated back to /home or non-timeline route, recover via recoverToTimeline
+                  if (!isCancelled() && !returnedToTimeline && !verifyPostsHeading(doc)) {
+                    await recoverToTimeline(doc, isCancelled);
+                  }
                 }
-                await new Promise((r) => setTimeout(r, 500));
+                if (!isCancelled()) await new Promise((r) => setTimeout(r, 500));
                 continue;
               } else {
                 // Inline thread expansion
@@ -769,6 +904,8 @@ export class XContentCoordinator {
               // Fall through to single tweet
             }
           }
+
+          if (isCancelled()) break;
 
           // C. Check for Article: store in full
           const hasArticle =
@@ -808,6 +945,7 @@ export class XContentCoordinator {
         if (newRecords.length > 0) {
           const batches = createBatches(newRecords, 25);
           for (const batch of batches) {
+            if (isCancelled()) break;
             const res = await sendBatchToWorker(options.runId, batch);
             if (res.ok) {
               totalSaved += batch.length;
@@ -821,8 +959,8 @@ export class XContentCoordinator {
           }
         }
 
-        if (hitOverlap) {
-          break;
+      if (hitOverlap) {
+        break;
         }
       } else {
         consecutiveEmptyScrolls++;
@@ -839,18 +977,26 @@ export class XContentCoordinator {
         break;
       }
 
+      if (isCancelled()) break;
+
       // Continuous viewport scroll in live browser
       const win = doc.defaultView || (typeof window !== 'undefined' ? window : null);
       if (win && typeof win.scrollBy === 'function') {
         win.scrollBy({ top: 800, behavior: 'smooth' });
         await new Promise((r) => setTimeout(r, 1200));
+        if (isCancelled()) break;
       } else {
         // Headless or test DOM without scroll support: exit after initial extraction
         break;
       }
     }
 
-    return {
+    if (isCancelled()) {
+      this.clearRun(options.runId);
+      return cancelledResult();
+    }
+
+    const result = {
       ok: totalFailed === 0,
       totalSaved,
       totalFailed,
@@ -858,6 +1004,8 @@ export class XContentCoordinator {
       overlapId,
       ...(firstBatchError ? { error: firstBatchError } : {}),
     };
+    this.clearRun(options.runId);
+    return result;
   }
 }
 
@@ -877,16 +1025,22 @@ export function initializeContentScript(): XContentCoordinator {
         coordinator
           .executeTimelineScrape(document, { runId, knownCheckpointIds, maxPostsPerRun })
           .then((res) => sendResponse(res))
-          .catch((err) =>
+          .catch((err) => {
+            coordinator.clearRun(runId);
             sendResponse({
               ok: false,
               totalSaved: 0,
               totalFailed: 0,
               hitOverlap: false,
               error: err?.message || 'Scrape execution failed',
-            })
-          );
+            });
+          });
         return true; // Keep message channel open for async response
+      }
+      if (message && message.type === 'STOP_X_COLLECTION') {
+        const runId = message.payload?.run_id;
+        const stopped = typeof runId === 'string' && coordinator.stopRun(runId);
+        sendResponse({ ok: true, data: { run_id: runId, stopped } });
       }
     });
   }
