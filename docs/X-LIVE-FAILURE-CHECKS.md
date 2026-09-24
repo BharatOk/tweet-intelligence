@@ -232,3 +232,9 @@ Recovery commits `1549333` and `d29cd73` were installed and the runtime reloaded
 | Visible terminal progress, saved IDs, Stop | NOTRUN | Local X storage and exact API agree the run failed, but no final UI terminal-state rendering was captured. No Stop click or item-level saved-ID verification occurred. |
 
 Full raw trace: docs/X-BFCACHE-CLICK-TRACE-2026-09-24.json. This is one live failure trace, not proof of full reliability. See OF-020 follow-up in ObservedFailures.md.
+
+## Separate status-tab settling observation — 2026-09-25 00:10 +05:30
+
+Read-only probe in signed-in CDP session `default` confirmed `@OverTimeBharat`. Opening `https://x.com/i/timeline` resolved the original tab to `https://x.com/home`; its baseline DOM had 7 articles and pagehide flag was null. A newly opened tab at `https://x.com/NickAbraham12/status/2102823504680812565` first showed 1 article, then its settled DOM showed 8 posts by `@NickAbraham12` numbered 1/ through 8/. In a follow-up bounded probe, after `article` appeared the status page showed 8 articles before scrolling; two 500px downward scrolls left the count at 8. Article text lengths were 194, 229, 290, 301, 308, 270, 302, and 306 characters. A `Show more` control remained visible and was not clicked, so expanded/full text remains NOTRUN.
+
+After opening the detail tab, the original `/home` document remained signed in with pagehide flag null; its visible article count changed from 7 to 6. This supports separate-tab rendering without pagehiding the original document. It also records a source-side loading risk: extracting on the first one-article snapshot could miss seven later-rendered posts. The probe did not run the extension collector or test extraction, outbox delivery, DB acknowledgment, or item persistence; no app defect or collection success is established.
