@@ -1,0 +1,57 @@
+# Browser Use Skill Update Evidence — 2026-09-24
+
+## Official source and file replacement
+
+- Repository: `browser-use/browser-use` (public GitHub repository).
+- Source commit: `d8110c5ff87ccba887aaa726cdb780f2f84bef8d` (official `main` HEAD checked during this update).
+- Raw source: https://raw.githubusercontent.com/browser-use/browser-use/d8110c5ff87ccba887aaa726cdb780f2f84bef8d/skills/browser-use/SKILL.md
+- GitHub source page: https://github.com/browser-use/browser-use/blob/d8110c5ff87ccba887aaa726cdb780f2f84bef8d/skills/browser-use/SKILL.md
+- Download size: 10,526 bytes.
+- Download SHA-256: `58D07219A900116242CE948253BF1D6EBD84D9A5B0743E3E1E5609F0F8296A51`.
+- Replaced path: `C:\Users\mohit\.agents\skills\browser-use\SKILL.md`.
+- Replaced file SHA-256: `58D07219A900116242CE948253BF1D6EBD84D9A5B0743E3E1E5609F0F8296A51` (exact source match).
+- Previous file SHA-256: `F7B318D37B23DB5CA2761096EA9B7CE0AD862250D60235631655B9480E8CE438`.
+- Backup: `C:\Users\mohit\AppData\Local\Temp\browser-use-skill-before-20260924.md`.
+
+## CLI discovery
+
+Get-Command browser-use -All resolved these paths in order:
+
+1. `C:\Python314\Scripts\browser-use.exe` — current CLI, browser-harness health-check version `0.1.13`; supports stdin Python and auto-attach.
+2. `C:\Users\mohit\.local\bin\browser-use.exe` — stale CLI, help lists legacy `connect`; `--doctor` and `skill show` are unsupported.
+
+The updated executable was already installed and shadowed the old executable through PATH order, so no package installation or upgrade was needed. The official skill documents a stdin Python invocation; local browser connection is initiated automatically by `ensure_daemon()`, with no separate `connect` subcommand.
+
+## Attach result
+
+Ran the documented stdin check exactly once using the modern executable. The Python payload was `print(page_info())`, piped from a PowerShell here-string to `C:\Python314\Scripts\browser-use.exe`.
+
+Before authorization, exact output was: `browser-harness: Chrome is asking "Allow remote debugging?" — click Allow to continue.`
+
+The user replied ready after clicking Allow. I resumed the same waiting process (exec session 52322); I did not launch a second attach. The process then exited with code 1 during `page_info()` because the underlying CDP `Runtime.evaluate` timed out after 5 seconds waiting for the daemon. Thus the Allow prompt was reached, but successful page inspection, profile identity, signed-in X, and extension accessibility remain unverified.
+
+No app action or X run was started. No browser retry was performed after the timeout.
+
+## Repeated-error protocol
+
+The diagnosing-repeated-errors skill was read in full. Its Phase 0 rule states: **“Stop all task execution immediately. Do not retry. Do not tweak. Do not theorize.”** The preceding legacy CLI attempt in this project returned `Error: Unauthorized`; the current attempt passed the Allow prompt but timed out in the subsequent `page_info()` evaluation. I stopped browser operations after this second similar attach-path failure and reported it to the orchestrator for diagnosis.
+
+## Failure comparison and self-audit
+
+| Variable | Earlier legacy attempt | Current documented attempt |
+|---|---|---|
+| Command | `browser-use --session default connect` | PowerShell stdin Python with payload `print(page_info())` piped to `C:\Python314\Scripts\browser-use.exe` |
+| CLI path | `C:\Users\mohit\.local\bin\browser-use.exe` (legacy interface) | `C:\Python314\Scripts\browser-use.exe` (stdin-Python interface) |
+| Permission sequence | Returned immediately | Displayed Chrome Allow prompt; user clicked Allow; same process resumed |
+| Exact failure | `Error: Unauthorized` | `browser_harness.helpers._IPCResponseTimeout: Runtime.evaluate timed out after 5s waiting for the daemon`; final exception: `RuntimeError: Runtime.evaluate timed out; expression: JSON.stringify({url:location.href,title:document.title,w:innerWidth,h:innerHeight,sx:scrollX,sy:scrollY,pw:document.documentElement.scrollWidth,ph:document.d...` |
+| Expected / actual | Expected attachment; no attachment was reported | Expected `page_info()` to return attached tab data; authorization prompt was reached but the follow-up CDP evaluation timed out |
+
+The current command follows the official skill's browser-use-with-stdin-Python workflow (`print(page_info())`). The shell syntax is PowerShell's here-string pipeline rather than the Bash heredoc printed in the skill, and the executable was explicitly named to ensure PATH selected the modern CLI. This is a shell-syntax/path-resolution adaptation; the Python payload and automatic-attach behavior match the documented method. The user authorized the prompt by clicking Allow. No subsequent browser interaction command was run.
+
+## Working reference and diagnostic proposal (not executed)
+
+Official working reference: the pinned GitHub SKILL.md Usage section shows stdin Python with `print(page_info())`; it says the daemon auto-starts and attaches, and that `run.py` calls `ensure_daemon()` before executing the payload. It also directs agents to run `browser-use --doctor` when the daemon cannot connect. In an earlier successful project browser-use session, the signed-in Brave browser was visible through the default CDP session with X and the Tweet Intelligence extension Overview tab. The exact successful command is not available in the current task record.
+
+Highest-confidence hypothesis: after the user approved Chrome, the current CLI's daemon/IPC became unresponsive before CDP evaluation returned. Falsifiable atomic test proposal (not run): invoke only the documented modern CLI doctor once and inspect whether it reports a live daemon and active browser connection; if it does, the hypothesis that daemon/IPC is unavailable is falsified and the next diagnosis should focus on the CDP page evaluation.
+
+Per diagnosing-repeated-errors Phase 0, after the old Unauthorized and current timeout: **“Stop all task execution immediately. Do not retry. Do not tweak. Do not theorize.”** Browser action remains paused pending orchestrator review of the diagnostic proposal.
