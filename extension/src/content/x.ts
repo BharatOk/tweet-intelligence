@@ -12,7 +12,6 @@
 
 import { SELECTORS, assertSafeTarget, isProhibitedElement } from './selectors';
 import { extractTweet, handleShowMore, normalizeHandle, ExtractedTweet } from './extract';
-import { extractThread, ExtractedThread } from './threads';
 import { extractArticle, ExtractedArticle } from './articles';
 import { ExtensionResponse, XBatchPayload, XChallengePayload } from '../messages';
 
@@ -424,6 +423,7 @@ export async function extractXDetailRecord(
   let stablePasses = 0;
   let previousCount = -1;
   let mounted = false;
+  let spinnerVisible = false;
   for (let pass = 0; pass < 36; pass++) {
     if (cancelled()) return { error: 'X collection stopped during detail extraction.' };
     const articles = Array.from(doc.querySelectorAll(SELECTORS.tweet));
@@ -432,13 +432,16 @@ export async function extractXDetailRecord(
     );
     if (root) mounted = true;
     const count = articles.length;
-    stablePasses = count === previousCount ? stablePasses + 1 : 0;
+    spinnerVisible = hasVisibleProgressbar(doc);
+    stablePasses = !spinnerVisible && count === previousCount ? stablePasses + 1 : 0;
     previousCount = count;
     const requiredStablePasses = options.expectThread ? 8 : 4;
     if (stablePasses >= requiredStablePasses && mounted && (!options.expectThread || count > 1)) break;
     const win = doc.defaultView;
-    if (options.expectThread && win && typeof win.scrollBy === 'function') {
-      win.scrollBy({ top: 700, behavior: 'smooth' });
+    if (options.expectThread && win) {
+      const bottom = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
+      if (typeof win.scrollTo === 'function') win.scrollTo({ top: bottom, behavior: 'smooth' });
+      else if (typeof win.scrollBy === 'function') win.scrollBy({ top: 700, behavior: 'smooth' });
     }
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
@@ -448,7 +451,14 @@ export async function extractXDetailRecord(
   const root = articles.find((article) => article.querySelector(`a[href*="/status/${options.tweetId}"]`));
   if (!root) return { error: `X detail page did not mount tweet ${options.tweetId}.` };
 
-  for (const article of (options.expectThread ? articles : [root])) {
+  if (options.expectThread) {
+    if (hasVisibleProgressbar(doc)) {
+      return { error: `Thread ${options.tweetId} is still loading after 18 seconds; its ${articles.length} visible posts were not saved.` };
+    }
+    return { error: `Thread ${options.tweetId} has ${articles.length} mounted posts, but no verified end-of-thread signal; marking it partial and not saving it.` };
+  }
+
+  for (const article of [root]) {
     const showMore = article.querySelector(SELECTORS.showMore);
     if (showMore) {
       const expansion = await handleShowMore(article);
@@ -456,31 +466,20 @@ export async function extractXDetailRecord(
     }
   }
 
-  if (options.expectThread) {
-    const thread = extractThread(doc, { rootTweetId: options.tweetId });
-    if (!thread || thread.nodes.length < 2) {
-      return { error: `X detail page did not load a complete thread for tweet ${options.tweetId}.` };
-    }
-    if (thread.nodes.some((node) => {
-      const article = articles.find((candidate) => candidate.querySelector(`a[href*="/status/${node.tweet_id}"]`));
-      return !article || extractTweet(article)?.content_state === 'partial';
-    })) {
-      return { error: `Thread ${options.tweetId} still contains truncated posts.` };
-    }
-    const content = thread.nodes.map((node) => node.text).join('\n\n');
-    return { record: {
-      kind: 'thread', thread_id: thread.thread_id, author_handle: thread.author_handle,
-      author_name: thread.author_name, nodes: thread.nodes, context_replies: thread.context_replies,
-      coverage_state: thread.coverage_state, content_text: content, raw_text: content,
-      clean_text: content, total_nodes: thread.nodes.length, timestamp: thread.nodes[0].timestamp,
-    } };
-  }
-
   const extracted = extractTweet(root);
   if (!extracted || extracted.content_state === 'partial') {
     return { error: `Tweet ${options.tweetId} still has truncated text after detail extraction.` };
   }
   return { record: { kind: 'tweet', ...extracted } };
+}
+
+function hasVisibleProgressbar(doc: Document): boolean {
+  const win = doc.defaultView;
+  return Array.from(doc.querySelectorAll('[role="progressbar"]')).some((el) => {
+    const style = win?.getComputedStyle(el);
+    return el.getClientRects().length > 0 && style?.display !== 'none' &&
+      style?.visibility !== 'hidden' && style?.opacity !== '0';
+  });
 }
 
 async function requestXDetailRecord(

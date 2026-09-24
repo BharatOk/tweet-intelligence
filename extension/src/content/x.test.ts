@@ -47,19 +47,41 @@ describe('X account preflight DOM mount wait', () => {
 describe('temporary X detail extraction', () => {
   afterEach(() => vi.useRealTimers());
 
-  it('returns a settled same-author thread with both mounted posts', async () => {
+  it('does not call a stable thread complete without a verified end marker', async () => {
     vi.useFakeTimers();
     const doc = document;
     doc.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button>
       <article data-testid="tweet"><div data-testid="User-Name">Bharat @OverTimeBharat</div><a href="/OverTimeBharat/status/101"></a><div data-testid="tweetText">First post</div><time datetime="2026-09-24T00:00:00Z"></time></article>
       <article data-testid="tweet"><div data-testid="User-Name">Bharat @OverTimeBharat</div><a href="/OverTimeBharat/status/102"></a><div data-testid="tweetText">Second post</div><time datetime="2026-09-24T00:01:00Z"></time></article>`;
-    Object.defineProperty(doc.defaultView, 'scrollBy', { value: vi.fn(), configurable: true });
+    Object.defineProperty(doc.defaultView, 'scrollTo', { value: vi.fn(), configurable: true });
 
     const resultPromise = extractXDetailRecord(doc, { tweetId: '101', expectThread: true });
     await vi.advanceTimersByTimeAsync(4_000);
     await expect(resultPromise).resolves.toMatchObject({
-      record: { kind: 'thread', total_nodes: 2, content_text: 'First post\n\nSecond post' },
+      error: 'Thread 101 has 2 mounted posts, but no verified end-of-thread signal; marking it partial and not saving it.',
     });
+  });
+
+  it('keeps scrolling while a visible progressbar remains and reports delayed content as incomplete', async () => {
+    vi.useFakeTimers();
+    const doc = document;
+    doc.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button>
+      <article data-testid="tweet"><div data-testid="User-Name">Bharat @OverTimeBharat</div><a href="/OverTimeBharat/status/101"></a><div data-testid="tweetText">First post</div></article>
+      <div id="loading" role="progressbar"></div>`;
+    const spinner = doc.getElementById('loading')!;
+    vi.spyOn(spinner, 'getClientRects').mockReturnValue([{ } as DOMRect] as unknown as DOMRectList);
+    const scrollTo = vi.fn();
+    Object.defineProperty(doc.defaultView, 'scrollTo', { value: scrollTo, configurable: true });
+    setTimeout(() => {
+      doc.body.insertAdjacentHTML('beforeend', '<article data-testid="tweet"><div data-testid="User-Name">Bharat @OverTimeBharat</div><a href="/OverTimeBharat/status/102"></a><div data-testid="tweetText">Delayed continuation</div></article>');
+    }, 2_000);
+
+    const resultPromise = extractXDetailRecord(doc, { tweetId: '101', expectThread: true });
+    await vi.advanceTimersByTimeAsync(18_000);
+    await expect(resultPromise).resolves.toMatchObject({
+      error: 'Thread 101 is still loading after 18 seconds; its 2 visible posts were not saved.',
+    });
+    expect(scrollTo).toHaveBeenCalled();
   });
 
   it('fails explicitly when the requested root tweet is not mounted', async () => {
