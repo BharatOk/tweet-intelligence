@@ -287,6 +287,6 @@ After opening the detail tab, the original `/home` document remained signed in w
 | Core and account preflight | PASS (read-only only) | `/v1/status` at `2026-09-24T16:11:43.266566-04:00`: core available, storage ok, DB connected, X/YT idle, no active runs, expected/detected `@OverTimeBharat`, matched=true. |
 | Runtime reload, real Overview Run now click, exact run capture, temp-tab/pagehide cadence | NOTRUN | No valid extension Overview or signed-in X tab was exposed. No runtime reload or app click occurred. |
 | Temporary detail-tab lifecycle, X item/thread completeness, persistence, progress/error and terminal/back behavior | NOTRUN | No run occurred; there are no run IDs, tab lifecycle records, extracted item IDs, or terminal outcomes from this packet. |
-| Overall new-build live acceptance | BLOCKED; acceptance NOTRUN | Browser-use's documented attach returned `Unauthorized`. This is a browser/session verification blocker, not evidence of extension failure or success. See OF-024. |
+| Overall new-build live acceptance | BLOCKED; acceptance NOTRUN | Browser-use's documented attach returned `Unauthorized`. This is a browser/session authorization blocker recorded here as a verification state, not an app failure or evidence of extension failure or success. |
 
 **Next smallest action/dependency:** Restore the documented browser-use attachment to the existing signed-in Brave session, then verify the extension Overview and signed-in X tab before the single bounded click. No retries or substitute browser are part of this packet.
