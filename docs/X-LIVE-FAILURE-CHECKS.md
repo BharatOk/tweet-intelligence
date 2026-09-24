@@ -104,3 +104,12 @@ Do not infer that the previous cancel failed: its row remains terminal. The new 
 | Cancel old row or click actual Run now | NOTRUN | No cancellation or Run now click was made because X state could not be observed. Do not proceed until safe observation is restored. |
 
 The Diagnostics Offline badge seen before reload was Core Connected in the freshly reloaded Overview. That UI discrepancy is refreshed, but its original cause is not established. The Overview 56 count still conflicts with empty run-specific counts. Tweet traversal, content script progress, batch persistence, and terminal outcome remain NOTRUN.
+
+## Differential browser-use X tab observation — 2026-09-24 08:32 +05:30
+| Gate | Status | Evidence |
+|---|---|---|
+| Fresh X tab is browser-use responsive in the same Brave session | PASS — minimal eval returned | browser-use tab new https://x.com/home succeeded; created tab ID 04D90A7B. One browser-use eval returned url=https://x.com/home, readyState=complete, articles=0 in 1.80s. |
+| X timeline/article DOM is ready for collection observation | BLOCKED / NOTRUN | The fresh document was complete but article count was 0. This does not establish a signed-in timeline, loaded feed, or collection tab readiness. Existing old X tab 13 had timed out on browser-use state, but was left open. |
+| Run now / cancel / content interaction | NOTRUN | No run button, cancellation, click, scroll, API call, or tweet interaction occurred. |
+
+This narrows OF-010: a minimal browser-use eval can answer on a new X tab, while the prior old tab state request timed out. It does not localize whether the old tab, state extraction, or X page loading caused the timeout. Further diagnosis is outside this bounded packet.
