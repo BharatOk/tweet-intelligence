@@ -251,3 +251,16 @@ After opening the detail tab, the original `/home` document remained signed in w
 **Current hypothesis:** The attached `default` browser-use session cannot load this extension origin in its current Brave state; the cause of `ERR_BLOCKED_BY_CLIENT` is unproven. This is a browser/session access blocker, not evidence of product Stop failure.
 
 **Next smallest action/dependency:** Restore browser-use access to the existing signed-in Brave extension route. Then re-read this exact run and the run-specific target before one Stop click; require exact terminal API/UI evidence and bounded X inactivity evidence. Do not use backend cancellation as a substitute for the required button path.
+
+## OF-022 follow-up — 2026-09-25 00:22–00:25 +05:30: extension is reachable but Stop rows do not match the active scheduled run
+| Gate | Status | Evidence |
+|---|---|---|
+| Existing extension Overview available in default session | PASS — user's tab selected | One fresh browser-use --session default tab list showed the exact extension Overview at index 30. Browser-use eval on that selected tab returned the exact chrome-extension://jfifbdkieikenoclifikagoibdekehpf/app.html#/overview URL, ready=complete, Core Connected, and X RUNNING; visible run controls were Pause and View progress. |
+| Diagnostics current run rows and Stop target | BLOCKED — IDs differ from target | One navigation to Diagnostics showed X run_20260924_181246_08595d, status=paused, counts processed=18/saved=7/updated=11, and YouTube run_20260924_181246_bdd092, status=paused. Two enabled Stop this run buttons appeared, each nested within one of those displayed rows. The target scheduled run run_20260924_181302_1f68fb was absent from Diagnostics' displayed rows; no Stop control for that target was established. |
+| Exact target scheduled-run readback | FAIL — remains active | Read-only GET at 2026-09-25 00:24:49 +05:30 returned run_20260924_181302_1f68fb, trigger=scheduled, status=running, processed=12, saved=0, updated=12, errors=[], stop_reason=null, finished_at=null. |
+| Stop action and post-click cessation | NOTRUN | No Stop button was clicked because both visible Stop rows belong to different run IDs. No API mutation, extension reload, X navigation, server operation, core restart, or DB access occurred. |
+| Overall target-specific Stop gate | BLOCKED; acceptance NOTRUN | Browser access is restored, but the installed Diagnostics UI does not display the exact running scheduled target. Do not click the Stop buttons for the two other paused runs. |
+
+**Updated hypothesis:** The Overview's generic X RUNNING label and Diagnostics' latest-manual paused rows do not identify the exact scheduled target. Whether Diagnostics intentionally shows only latest manual runs or its state is stale/inconsistent remains unproven.
+
+**Next smallest action/dependency:** Make the exact scheduled run ID visible in Diagnostics with its own Stop control. Then confirm its row and button hit target before one click, and require exact terminal readback plus bounded X inactivity evidence. Do not substitute a backend cancel call.
