@@ -443,6 +443,7 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
     const tabId = targetTab.id;
     collector.tabId = tabId;
     if (collector.cancelRequested) {
+      await updateManualRunStatus('x', runId, 'interrupted');
       return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, collector_stop_acknowledged: true } };
     }
     const loadedTab = await chrome.tabs.get(tabId);
@@ -485,6 +486,7 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
     }
 
     if (collector.cancelRequested) {
+      await updateManualRunStatus('x', runId, 'interrupted');
       return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, collector_stop_acknowledged: true } };
     }
 
@@ -520,6 +522,7 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
     }
 
     if (collector.cancelRequested || result?.cancelled === true) {
+      await updateManualRunStatus('x', runId, 'interrupted');
       return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, collector_stop_acknowledged: true } };
     }
 
@@ -534,17 +537,22 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
       status: 'completed', counts: { saved, failed },
     });
     if (!finish.ok) {
-      return { ok: false, error: { code: 'RUN_FINISH_FAILED', message: finish.error?.message || 'X collection finished, but the core could not persist its terminal result.' } };
+      const message = finish.error?.message || 'X collection finished, but the core could not persist its terminal result.';
+      await updateManualRunStatus('x', runId, 'failed', message);
+      return { ok: false, error: { code: 'RUN_FINISH_FAILED', message } };
     }
+    await updateManualRunStatus('x', runId, 'completed');
     return { ok: true, data: { run_id: runId, status: 'completed', counts: { saved, failed } } };
   } catch (error: any) {
     const message = error?.message || 'X collection dispatch failed.';
     if (collector.cancelRequested) {
+      await updateManualRunStatus('x', runId, 'interrupted', message);
       return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, collector_stop_acknowledged: collector.tabId == null } };
     }
     const finish = await defaultApiClient.finishXRun(runId, {
       status: 'failed', counts: { saved, failed }, error: message,
     });
+    await updateManualRunStatus('x', runId, 'failed', message);
     return {
       ok: false,
       error: {
@@ -557,16 +565,51 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
   }
 }
 
+let manualRunStorageQueue: Promise<void> = Promise.resolve();
+
+async function withManualRunStorageLock(operation: () => Promise<void>): Promise<void> {
+  const next = manualRunStorageQueue.then(operation, operation);
+  manualRunStorageQueue = next.catch(() => {});
+  await next;
+}
+
 async function recordManualRun(source: string, runId: string, status = 'running'): Promise<void> {
   if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
-  const stored = await chrome.storage.local.get(LATEST_MANUAL_RUNS_STORAGE_KEY);
-  const runs = stored?.[LATEST_MANUAL_RUNS_STORAGE_KEY] || {};
-  await chrome.storage.local.set({
-    [LATEST_MANUAL_RUNS_STORAGE_KEY]: {
-      ...runs,
-      [source]: { run_id: runId, status, updated_at: Date.now() },
-    },
+  await withManualRunStorageLock(async () => {
+    const stored = await chrome.storage.local.get(LATEST_MANUAL_RUNS_STORAGE_KEY);
+    const runs = stored?.[LATEST_MANUAL_RUNS_STORAGE_KEY] || {};
+    await chrome.storage.local.set({
+      [LATEST_MANUAL_RUNS_STORAGE_KEY]: {
+        ...runs,
+        [source]: { run_id: runId, status, updated_at: Date.now() },
+      },
+    });
   });
+}
+
+async function updateManualRunStatus(source: string, runId: string, status: string, error?: string): Promise<void> {
+  if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
+  try {
+    await withManualRunStorageLock(async () => {
+      const stored = await chrome.storage.local.get(LATEST_MANUAL_RUNS_STORAGE_KEY);
+      const runs = stored?.[LATEST_MANUAL_RUNS_STORAGE_KEY] || {};
+      const current = runs[source];
+      if (!current || current.run_id !== runId) return;
+      await chrome.storage.local.set({
+        [LATEST_MANUAL_RUNS_STORAGE_KEY]: {
+          ...runs,
+          [source]: {
+            ...current,
+            status,
+            updated_at: Date.now(),
+            error: error || null,
+          },
+        },
+      });
+    });
+  } catch {
+    // A local progress-write failure must not change the collection result.
+  }
 }
 
 export async function handleMessage(message: ExtensionMessage<any>): Promise<ExtensionResponse<any>> {
