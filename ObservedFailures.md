@@ -627,3 +627,26 @@ This update supersedes the earlier hypothesis that tracing the unexplained run i
 - **Action:** No code, task, registry, or process changes were made; no relaunch was performed. The current task-launched service is healthy with exactly one listener.
 - **Status:** Current availability verified; durable logon startup, battery startup, and recovery after a future unexpected process exit remain **NOTRUN**. No targeted correction is supported by this snapshot.
 - **Next smallest action/dependency:** Continue the already-authorized API/YouTube verification against this healthy core. Revisit startup only if a new live failure occurs or if the outstanding battery/durable-startup gate is explicitly scheduled; use the process ancestry and task timestamps here to avoid repeating the same initial diagnosis.
+
+### OF-001 update — 2026-09-24 16:50:33 -04:00: task battery policy read and correction planned
+
+- **Exact observed configuration:** Read-only Get-ScheduledTask -TaskName 'Tweet Intelligence Core' and exported task XML both report DisallowStartIfOnBatteries=True and StopIfGoingOnBatteries=True. Task action remains the registered foreground scripts/start.ps1 -Port 3010; task state was Ready at inspection. This establishes a policy that blocks task start on battery and permits stopping on transition to battery; it does not establish that this policy caused a prior outage.
+- **Current service evidence before any change:** exactly one listener owns 127.0.0.1:3010 (PID 20196). GET /health returned eady=true. GET /v1/status returned core_available=true, storage_state=ok, DB connected, ctive_runs=[], X/YT idle. No task start/stop or server restart has been requested.
+- **Current hypothesis:** the task's battery policy is an independent, directly evidenced gap against reliable automatic startup/availability on a laptop. No conclusion about prior offline incidents follows from this configuration alone.
+- **Proposed single correction:** set only DisallowStartIfOnBatteries=False and StopIfGoingOnBatteries=False on the existing task, preserving its other current settings; add -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries to the installer's existing settings constructor. No server stop/start is required or planned.
+- **Result / status:** correction not yet applied at time of this entry. On-battery logon and actual AC-to-battery transition remain NOTRUN; verify task flags plus current listener and health after the definition update.
+
+### OF-001 follow-up — 2026-09-24 16:51:44 -04:00: battery policy corrected; cause of prior outages remains unknown
+
+- **Change:** On the existing \Tweet Intelligence Core task, changed only DisallowStartIfOnBatteries=True → False and StopIfGoingOnBatteries=True → False. Existing settings readback remained StartWhenAvailable=True, MultipleInstances=IgnoreNew, ExecutionTimeLimit=PT72H, and WakeToRun=False; task action, principal, trigger, enabled state, and current core process were not restarted or changed.
+- **Installer parity:** scripts/install-startup.ps1 now passes -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries to its existing settings constructor, so reinstalling preserves this policy.
+- **Immediate verification:** Get-ScheduledTask and exported task XML report both battery flags false. Task Scheduler state remained Ready. Exactly one listener remained on 127.0.0.1:3010 (PID 20196). GET /health returned eady=true; GET /v1/status returned core_available=true, storage_state=ok, DB connected, X/YouTube idle, and ctive_runs=[].
+- **Causal limit:** This removes the directly observed battery-policy block, but does not prove it caused any earlier offline event. Actual logon while on battery and an AC-to-battery transition were not performed; these remain NOTRUN. General recovery after an unexpected process exit remains unverified.
+- **Status / next smallest check:** Battery task policy corrected and persistent in installer source. Retain battery transition/logon and unexpected-exit recovery as separate live gates; no further startup mechanism is justified by this evidence.
+
+### OF-001 reliability risk — 2026-09-24 16:54:22 -04:00: 72-hour task limit applicability is unverified
+
+- **Evidence:** Get-ScheduledTask reports ExecutionTimeLimit=PT72H and task State=Ready. The current core listener PID 20196 and its Python parent PID 8956 remain present on port 3010, but the observed original wrapper PID 4104 is no longer in the process table. The core command and process chain are recorded in docs/LIVE-CORE-RESTART-EVIDENCE.md.
+- **Interpretation:** The 72-hour configured limit could matter if Task Scheduler still considers the long-lived core part of an executing task; current Ready state and surviving process do not establish that it will terminate the core at 72 hours. No claim of an imminent stop or confirmed defect.
+- **Action/status:** No change to ExecutionTimeLimit; changing it lacks evidence of applicability and would exceed the targeted battery-policy fix. Mark actual behavior after 72 hours NOTRUN. Keep startup reliability OPEN for that question.
+- **Next smallest evidence:** At a naturally available 72-hour boundary, read the task state, task history if available, process ancestry/listener, and health without restarting; otherwise consult authoritative Task Scheduler behavior before proposing a config change.

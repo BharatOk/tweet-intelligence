@@ -58,3 +58,15 @@ Pending.
 - `GET /health`: `ok=true`, `ready=true`, message `OK`. `GET /v1/status`: `core_available=true`, `storage_state=ok`, DB connected, no active runs, X/YouTube idle.
 - The task/process/API evidence establishes a healthy task-launched service at this later read. It conflicts with the preceding no-child/no-listener snapshot; the discrepancy remains unexplained. No fix or relaunch was made. `267009` appeared alongside the Running task and healthy listener here and must not alone be interpreted as failure.
 - Battery startup and recovery after a future unexpected exit remain NOTRUN; no task settings were changed.
+
+## Battery task policy correction — 2026-09-24
+
+- **Before:** Existing \Tweet Intelligence Core task readback and exported XML both showed DisallowStartIfOnBatteries=True, StopIfGoingOnBatteries=True; the task was Ready. Before mutation, exactly one 127.0.0.1:3010 listener existed (PID 20196); /health returned eady=true; /v1/status returned core_available=true, storage_state=ok, DB connected, no active runs, X/YouTube idle.
+- **Action:** Updated only the existing task Settings object fields DisallowStartIfOnBatteries=False and StopIfGoingOnBatteries=False using Set-ScheduledTask -Settings. No task start/stop, core restart, action/principal/trigger change, or database access occurred. scripts/install-startup.ps1 now sets the corresponding switches -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries in its settings constructor.
+- **After:** Task readback and exported task XML report both battery flags false. Other checked settings remained StartWhenAvailable=True, MultipleInstances=IgnoreNew, ExecutionTimeLimit=PT72H, WakeToRun=False. Task remained Ready; the sole listener was still PID 20196. /health remained ready; /v1/status remained core available, storage ok, DB connected, no active runs, X/YouTube idle.
+- **Evidence boundary:** This verifies the configured policy and immediate service continuity only. Actual logon on battery and an AC-to-battery transition were not performed (NOTRUN); unexpected-exit recovery remains NOTRUN. The change does not establish the cause of earlier outages.
+
+## 72-hour task limit applicability — 2026-09-24
+
+- Get-ScheduledTask reports ExecutionTimeLimit=PT72H, task State=Ready; Get-ScheduledTaskInfo reports LastRunTime=2026-09-24 16:16:44 and LastTaskResult=2147943467 (recorded without assigning a cause). The current sole listener remained PID 20196 with Python parent PID 8956, both created at 16:16:55; the previously observed PowerShell wrapper PID 4104 was no longer present.
+- This does not establish whether the configured execution limit applies to the core process: the task is Ready while the server process remains present, and no 72-hour boundary observation exists. No task or core setting was changed for this question. Whether a long-lived core can be terminated at the limit remains NOTRUN; do not alter the limit without stronger evidence.
