@@ -35,3 +35,12 @@ Pending.
 - Exactly one port-3010 listener was observed: PID 15244, command line "C:\Users\mohit\OneDrive\Documents\Gemini CLI\.venv\Scripts\python.exe" -m tweet_intelligence run-server --port 3010.
 - GET /health returned ready. The first /v1/status request timed out at 5 seconds; a second read at 2026-09-24 08:16:08 returned storage_state=ok, DB connected, pending_outbox_count=0, and unresolved_error_count=14.
 - The task result 267009 is recorded without assigning a meaning or cause. The listener and task timestamps align, but task ownership of PID 15244 is unproven. This AC observation does not establish on-battery startup or durable task behavior.
+
+## Scheduled-task restart after the scheduled X run stopped — 2026-09-25 00:43–00:46 +05:30
+
+- Exact GET for X run `run_20260924_181302_1f68fb` returned `interrupted`, finished 00:41:32.073222, `stop_reason=user_cancelled`; `/v1/status` showed no active runs, X/YT idle, storage `ok`, DB connected.
+- Before restart there was exactly one listener, PID 10784, started 2026-09-24 23:39:13, running `.venv\Scripts\python.exe -m tweet_intelligence run-server --port 3010`. It predated commits `d2492c8` (00:03:52) and `2dec7a1` (00:07:55) on 2026-09-25.
+- Verified PID 10784's command line, stopped only that process, and observed port 3010 close. The existing `\Tweet Intelligence Core` task was Ready. Issued one `Start-ScheduledTask` request at 00:43:59; the task reported Running. Exactly one listener returned: PID 3780, start time 00:44:03, same core command. `/health` returned ready; `/v1/status` returned `core_available=true`, `storage_state=ok`, DB connected, and no active runs.
+- The task remains configured for foreground `scripts/start.ps1 -Port 3010`, Bharat / Interactive / Limited; LastTaskResult was `267009`. Power settings remain Stop On Battery Mode / No Start On Batteries. No settings were changed; on-battery startup and automatic recovery after future exits remain NOTRUN.
+- PID 3780 started after the two YT commits were present, but no live YouTube add/sync/transcript was run. Their running behavior remains NOTRUN.
+- This restart overlapped the browser worker's passive post-Stop observation. That observation cannot isolate collector cessation from the restart.
