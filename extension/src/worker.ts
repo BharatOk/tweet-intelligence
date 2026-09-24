@@ -20,6 +20,7 @@ import { defaultOutbox } from './outbox';
 import { ExtensionMessage, ExtensionResponse, EmergencyErrorPayload } from './messages';
 
 export const EMERGENCY_ERROR_STORAGE_KEY = 'emergency_error';
+export const LATEST_MANUAL_RUNS_STORAGE_KEY = 'latest_manual_source_runs';
 export const BACKEND_NATIVE_HOST_NAME = 'com.sharkoutbound.tweet_intelligence';
 
 type NativeStartRuntime = {
@@ -522,6 +523,18 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
   }
 }
 
+async function recordManualRun(source: string, runId: string, status = 'running'): Promise<void> {
+  if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
+  const stored = await chrome.storage.local.get(LATEST_MANUAL_RUNS_STORAGE_KEY);
+  const runs = stored?.[LATEST_MANUAL_RUNS_STORAGE_KEY] || {};
+  await chrome.storage.local.set({
+    [LATEST_MANUAL_RUNS_STORAGE_KEY]: {
+      ...runs,
+      [source]: { run_id: runId, status, updated_at: Date.now() },
+    },
+  });
+}
+
 export async function handleMessage(message: ExtensionMessage<any>): Promise<ExtensionResponse<any>> {
   switch (message.type) {
     case 'PING':
@@ -564,6 +577,8 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
           youtubeRun = await defaultApiClient.startRun('youtube', 'manual');
           if (!youtubeRun.ok || !youtubeRun.data?.run_id) {
             youtubeStartError = youtubeRun.error?.message || 'The core did not return a run ID for YouTube collection.';
+          } else {
+            await recordManualRun('youtube', youtubeRun.data.run_id, youtubeRun.data.status || 'running');
           }
         } catch (error: any) {
           youtubeStartError = error?.message || 'Could not start the YouTube collection run.';
@@ -610,6 +625,7 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
             ? { ok: false, error: { code: 'RUN_CREATE_FAILED', message: 'The core did not return a run ID for X collection.' } }
             : runRes;
         }
+        await recordManualRun('x', runRes.data.run_id, runRes.data.status || 'running');
         return collectXRun(runRes.data.run_id);
       }
 
