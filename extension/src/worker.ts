@@ -504,6 +504,7 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
               throw error;
             }
             await chrome.scripting.executeScript({ target: { tabId }, files: ['content_x.js'] });
+            if (collector.cancelRequested) return { cancelled: true };
             return chrome.tabs.sendMessage(tabId, message);
           }
         })(),
