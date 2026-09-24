@@ -116,6 +116,14 @@ export const FullApp: React.FC = () => {
     };
   }, [fetchStatus, fetchChannels]);
 
+  useEffect(() => {
+    if (currentRoute !== 'channels') return;
+
+    fetchChannels();
+    const interval = setInterval(fetchChannels, 5000);
+    return () => clearInterval(interval);
+  }, [currentRoute, fetchChannels]);
+
   const connectionState: ConnectionState = computeConnectionState(
     isOffline,
     lastSnapshotTime,
