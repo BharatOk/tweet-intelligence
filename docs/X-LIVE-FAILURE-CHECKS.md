@@ -466,3 +466,14 @@ After opening the detail tab, the original `/home` document remained signed in w
 | Click / end marker / run/storage | NOTRUN | No real Show this thread control, no click, no end marker, no Run now, no Core item readback. |
 
 **Boundary:** Bounded no-sample. The target tweet was not among the visible cards; this does not show that it is absent from all of Home. No further browsing was performed.
+
+## User-provided X thread sample — reply affordance leaves detail page unchanged — 2026-09-25 00:28 EDT
+| Gate | Status | Evidence |
+|---|---|---|
+| Exact page loaded | PASS | Existing signed-in X tab loaded `https://x.com/NickAbraham12/status/2102819305502982626?s=20`; page_info returned that URL. |
+| Mounted tweet / ID | OBSERVED | Exactly one `article[data-testid="tweet"][role="article"]`; status ID `2102819305502982626`; separate analytics link. Tweet begins `1/ COLD EMAIL OFFER SWIPE FILE`; visible tweetText ends `Here are the offers you'd never think of that print leads ` in the DOM sample. |
+| Show this thread / Show more / end marker | ABSENT | No relevant control or end marker in page DOM. The sole Show more match was unrelated global trending link `/explore/tabs/for-you`. |
+| One-level reply affordance | OBSERVED; no expansion | `button[data-testid=reply]`, aria-label `11 Replies. Reply`, role button, no href. It was clicked once at its visible center before parent correction arrived. Post-click URL and one article/status ID/text were unchanged; no navigation or inline thread expansion observed. No reply was typed/submitted; composer-open state not separately checked. |
+| Full thread/end state/storage | NOTRUN | No Show this thread control or end marker, no thread expansion, and no Core item readback. Prefix `1/` and reply count alone do not prove thread contents or completion. |
+
+**Boundary:** This is a single real status-page sample and one reply-button interaction, not evidence of full-thread capture. No app Run now or source/database action occurred.
