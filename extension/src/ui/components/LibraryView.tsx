@@ -4,7 +4,7 @@
  * and opens DocumentDetailModal.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Search, Filter, MessageSquare, FileText, Video } from 'lucide-react';
 import { StoredItem, ApiClient } from '../../api';
 import { truncateSnippet, formatFriendlyDate } from '../state';
@@ -22,8 +22,10 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<StoredItem | null>(null);
+  const latestRequestId = useRef(0);
 
   const fetchResults = async () => {
+    const requestId = ++latestRequestId.current;
     setIsLoading(true);
     setErrorCode(null);
     let stage: 'request' | 'mapping' = 'request';
@@ -33,6 +35,8 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api }) => {
         kind: selectedKind,
         limit: 50,
       });
+
+      if (requestId !== latestRequestId.current) return;
 
       if (res.ok && res.data) {
         stage = 'mapping';
@@ -63,11 +67,12 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api }) => {
         setErrorCode(code && /^[A-Z0-9_]{1,64}$/.test(code) ? code : 'SEARCH_FAILED');
       }
     } catch {
+      if (requestId !== latestRequestId.current) return;
       setResults([]);
       setTotalCount(0);
       setErrorCode(stage === 'request' ? 'LIBRARY_REQUEST_FAILED' : 'LIBRARY_RESPONSE_INVALID');
     } finally {
-      setIsLoading(false);
+      if (requestId === latestRequestId.current) setIsLoading(false);
     }
   };
 
