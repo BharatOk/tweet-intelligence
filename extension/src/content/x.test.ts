@@ -176,6 +176,53 @@ describe('temporary X detail message sender validation', () => {
       if (priorChrome !== undefined) vi.stubGlobal('chrome', priorChrome);
     }
   });
+
+  it('returns an explicit safe error when detail extraction rejects', async () => {
+    const page = window as any;
+    const priorCoordinator = page.__tweetIntelligenceX;
+    const priorListener = page.__tweetIntelligenceXMessageListener;
+    const priorChrome = (globalThis as any).chrome;
+    const priorUrl = window.location.href;
+    const listeners: Array<(message: any, sender: any, sendResponse: (response: any) => void) => boolean | void> = [];
+    const onMessage = { addListener: vi.fn((listener) => listeners.push(listener)), removeListener: vi.fn() };
+    Object.defineProperty(page, '__tweetIntelligenceX', { configurable: true, writable: true, value: undefined });
+    Object.defineProperty(page, '__tweetIntelligenceXMessageListener', { configurable: true, writable: true, value: undefined });
+    vi.stubGlobal('chrome', { runtime: { id: 'test-extension-id', onMessage } });
+    window.history.pushState({}, '', '/OverTimeBharat/status/101');
+    const querySelector = vi.spyOn(document, 'querySelector').mockImplementation(() => {
+      throw new TypeError('DOM selector failed at https://x.com/OverTimeBharat/status/101?token=private');
+    });
+
+    try {
+      initializeContentScript();
+      const response = vi.fn();
+      const keepChannelOpen = listeners[0]({
+        type: 'EXTRACT_X_DETAIL',
+        payload: { run_id: 'run-detail-rejected', tweet_id: '101', expect_thread: true },
+      }, { id: 'test-extension-id', url: 'chrome-extension://test-extension-id/worker.js' }, response);
+
+      expect(keepChannelOpen).toBe(true);
+      await vi.waitFor(() => expect(response).toHaveBeenCalledWith(expect.objectContaining({
+        ok: false,
+        error: expect.objectContaining({
+          code: 'DETAIL_EXTRACTION_EXCEPTION',
+          technical_context: expect.stringContaining('content_detail_extraction'),
+        }),
+      })));
+      const detailError = response.mock.calls[0][0].error;
+      expect(detailError.technical_context).toContain('DOM selector failed');
+      expect(detailError.technical_context).not.toContain('private');
+    } finally {
+      querySelector.mockRestore();
+      window.history.replaceState({}, '', priorUrl);
+      if (priorCoordinator === undefined) delete page.__tweetIntelligenceX;
+      else page.__tweetIntelligenceX = priorCoordinator;
+      if (priorListener === undefined) delete page.__tweetIntelligenceXMessageListener;
+      else page.__tweetIntelligenceXMessageListener = priorListener;
+      vi.unstubAllGlobals();
+      if (priorChrome !== undefined) vi.stubGlobal('chrome', priorChrome);
+    }
+  });
 });
 
 describe('X account preflight DOM mount wait', () => {

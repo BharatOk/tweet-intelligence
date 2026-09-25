@@ -1046,7 +1046,30 @@ export function initializeContentScript(): XContentCoordinator {
         extractXDetailRecord(document, { tweetId, expectThread: Boolean(message.payload?.expect_thread) })
           .then((result) => result.record
             ? sendResponse({ ok: true, data: { record: result.record } })
-            : sendResponse({ ok: false, error: { code: 'DETAIL_EXTRACTION_FAILED', message: result.error || 'Could not verify complete detail content.' } }));
+            : sendResponse({ ok: false, error: { code: 'DETAIL_EXTRACTION_FAILED', message: result.error || 'Could not verify complete detail content.' } }))
+          .catch((error: any) => {
+            const rawMessage = typeof error?.message === 'string' ? error.message : '';
+            const safeMessage = rawMessage.replace(/https?:\/\/[^\s"'<>]+/g, (value: string) => {
+              try {
+                const url = new URL(value);
+                return `${url.origin}${url.pathname}`;
+              } catch {
+                return '[URL redacted]';
+              }
+            }).slice(0, 500);
+            sendResponse({
+              ok: false,
+              error: {
+                code: 'DETAIL_EXTRACTION_EXCEPTION',
+                message: 'X detail extraction failed unexpectedly.',
+                technical_context: JSON.stringify({
+                  stage: 'content_detail_extraction',
+                  exception_name: typeof error?.name === 'string' ? error.name.slice(0, 80) : 'Error',
+                  exception_message: safeMessage,
+                }),
+              },
+            });
+          });
         return true;
       }
       if (message && message.type === 'START_X_COLLECTION') {

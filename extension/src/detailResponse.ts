@@ -30,13 +30,25 @@ function responseFacts(response: any): Record<string, unknown> {
   };
 }
 
-function diagnosticContext(context: DetailDispatchContext, response: any, stage = context.stage): string {
+function dispatchErrorFacts(error: unknown): Record<string, string> {
+  const candidate = error as { name?: unknown; message?: unknown } | null;
+  const errorName = typeof candidate?.name === 'string' ? candidate.name : 'Error';
+  const rawMessage = typeof candidate?.message === 'string' ? candidate.message : '';
+  const safeMessage = rawMessage.replace(/https?:\/\/[^\s"'<>]+/g, (value) => safeUrlPath(value) || '[URL redacted]');
+  return {
+    dispatch_error_name: errorName.slice(0, 80),
+    dispatch_error_message: safeMessage.slice(0, 500),
+  };
+}
+
+function diagnosticContext(context: DetailDispatchContext, response: any, stage = context.stage, dispatchError?: unknown): string {
   return JSON.stringify({
     stage,
     status_url: safeUrlPath(context.statusUrl),
     tab_url: safeUrlPath(context.tabUrl),
     expect_thread: context.expectThread,
     ...responseFacts(response),
+    ...(dispatchError === undefined ? {} : dispatchErrorFacts(dispatchError)),
   });
 }
 
@@ -74,7 +86,7 @@ export function normalizeDetailExtractionResponse(
 }
 
 export function detailDispatchFailure(
-  _error: unknown,
+  error: unknown,
   context: DetailDispatchContext
 ): ExtensionResponse<never> {
   return {
@@ -82,7 +94,7 @@ export function detailDispatchFailure(
     error: {
       code: 'DETAIL_MESSAGE_FAILED',
       message: `Temporary X detail dispatch failed during ${context.stage}.`,
-      technical_context: diagnosticContext(context, undefined, context.stage),
+      technical_context: diagnosticContext(context, undefined, context.stage, error),
     },
   };
 }

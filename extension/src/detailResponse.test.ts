@@ -72,6 +72,9 @@ describe('temporary X detail response diagnostics', () => {
     expect(runError).toContain('Temporary X detail dispatch failed during inject_content_script.');
     expect(runError).toContain('detail_code=DETAIL_MESSAGE_FAILED');
     expect(runError).toContain('inject_content_script');
+    expect(runError).toContain('dispatch_error_name');
+    expect(runError).toContain('dispatch_error_message');
+    expect(runError).toContain('Injection failed for https://x.com/user/status/123');
     expect(runError).not.toContain('?token=');
     expect(runError).not.toContain('secret-value');
   });
