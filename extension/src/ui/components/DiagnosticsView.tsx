@@ -38,6 +38,10 @@ export function mergeDiagnosticRunRows(
   return Array.from(rows.values());
 }
 
+export function formatErrorTimestamp(timestamp: string | null | undefined): string {
+  return timestamp ? formatFriendlyDate(timestamp) : 'Time unavailable';
+}
+
 export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs }) => {
   const [status, setStatus] = useState<SystemStatusData | null>(null);
   const [outboxCount, setOutboxCount] = useState<number>(0);
@@ -384,7 +388,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs }) =
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: '#F87171', fontWeight: 600 }}>
                   <span>{err.code || 'ERROR'}</span>
                   <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 400 }}>
-                    {formatFriendlyDate(err.timestamp)}
+                    {formatErrorTimestamp(err.timestamp)}
                   </span>
                 </div>
                 <div style={{ color: 'var(--text-primary)' }}>{err.message}</div>
