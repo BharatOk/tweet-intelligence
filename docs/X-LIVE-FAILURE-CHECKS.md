@@ -411,3 +411,15 @@ After opening the detail tab, the original `/home` document remained signed in w
 | Overall acceptance | FAIL/NOTRUN | Latest build no longer reports an undefined initial_send timeout: it surfaces a `content_response` extraction failure explaining 1 mounted post/no verified end signal. Expected target correctly remained unsaved, so complete thread capture acceptance is still not met. One run only. |
 
 **Next smallest diagnosis:** Compare the rendered detail DOM and the `verified end-of-thread` predicate for this item; the exact rejection is known, but why the signal was absent is not.
+
+## Manual X DOM diagnosis for rejected target 2103195524778356827 — 2026-09-25 00:17 EDT
+| Gate | Status | Evidence |
+|---|---|---|
+| Exact status page loaded | PASS | Existing signed-in X tab navigated to `https://x.com/MitchellKeller_/status/2103195524778356827`; browser-use `page_info()` returned that URL. DOM read at `2026-09-25T04:17:14.563Z` (00:17:14 EDT). |
+| Mounted posts / IDs | OBSERVED | Exactly one `article[data-testid="tweet"][role="article"]`, author @MitchellKeller_. Its status anchor is `/status/2103195524778356827`; analytics link is `/analytics`. No other tweet/status ID was present in the article. |
+| Show this thread / end marker | ABSENT IN THIS SNAPSHOT | No matching button/link/role=button control and no visible end-of-thread marker in page text. No click was performed; inline-vs-navigation behavior is NOTRUN. |
+| Show more | PRESENT, unrelated | Only matching control was global trending link `Show more`, role link, href `https://x.com/explore/tabs/for-you`; it is outside the tweet and was not clicked. |
+| Visible content state | PARTIAL SNAPSHOT | Single tweet plus quoted Article preview, whose excerpt ends `The extra contacts came from titles a normal search would never...`. This confirms visible truncation in the article preview, not the presence of a tweet Show more control. |
+| Run/storage | NOTRUN by design | No Run now or Core item readback was performed in this DOM-only diagnosis. |
+
+**Boundary:** This DOM is one page snapshot only. It does not prove no replies exist elsewhere or establish the app's correct end-of-thread strategy. No app failure entry was added from this manual X UI observation.
