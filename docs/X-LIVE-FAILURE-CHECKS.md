@@ -396,3 +396,18 @@ After opening the detail tab, the original `/home` document remained signed in w
 | Overall live acceptance | FAIL/NOTRUN | Explicit 30-second extraction timeout after 7 reported saves/1 failure, and expected target tweet is not found through Core API. No full detail/thread artifact established; one run only. |
 
 **Next smallest diagnosis:** Correlate the temporary tab's observed disappearance with the `initial_send` response callback and its 30-second timeout. Disappearance is observed; its cause is not established.
+
+## Bounded-timeout retest — explicit partial-thread response — 2026-09-25 00:12–00:14 EDT
+| Gate | Status | Evidence |
+|---|---|---|
+| Core/account/X/app preflight | PASS | `/v1/status` `00:12:17.389725-04:00`: storage ok, DB connected, X/YT idle, no active runs, account matched @OverTimeBharat; X=93. X Home showed account and 5 articles. Exact extension Reload once; fresh app loaded after `wait_for_load()` with Core Connected/X READY. Fresh status `00:13:10.568922` remained healthy/idle. |
+| One Run now / run ID | PASS — X only | One global click created `run_20260925_041325_dad4ae`, start `00:13:25.191320-04:00`; no YT run. |
+| Original X route/pagehide | PARTIAL | Prearmed 2.5s trace: `/home` 04:13:20.652Z and 04:13:23.632Z, 5 articles/one Show more; `pagehide:true` at 04:13:25.330Z (~139ms after start), 6 articles/one Show more. At 00:13:47.538 original X was `/i/timeline`. No claim that pagehide caused failure. |
+| Temporary detail tab / DOM | PARTIAL | At 00:13:47.538 target `7BAA5FE267ED7A63576B69AD73433FA8` existed at expected status URL `https://x.com/MitchellKeller_/status/2103195524778356827`. DOM at 00:14:00.817 showed one @MitchellKeller_ post and article excerpt ending `...`; no Show more/Show this thread control text/label. At 00:14:15.572 inventory showed it absent; close time/cause unknown. |
+| Run progress and explicit response | FAIL — partial correctly surfaced | Status at 00:13:29.917 and 00:13:47.112 remained running with zero counts; 00:14:15.572 still running with zero. Terminal GET at 00:14:27.507: failed at 00:14:25.650, saved=4/failed=1; structured `DETAIL_EXTRACTION_FAILED`, stage `content_response`, response object keys `ok,error`, `response_ok=false`, error code same. Message: `Thread 2103195524778356827 has 1 mounted posts, but no verified end-of-thread signal; marking it partial and not saving it.` |
+| Target persistence | FAIL for complete target | GET `/v1/tweets/2103195524778356827` returned HTTP 404 `TWEET_NOT_FOUND`, consistent with explicit partial/not-saved error. Final counters new_saved=166 unchanged, need_attention=56 (+1), pending=0; other saved IDs/content not mapped. |
+| 2–5 second cadence | NOTRUN | Exact status gaps ~17.2s, 28.5s, and 11.9s; terminal came ~60.46s after start. Prearmed X timer ended at pagehide; detail DOM sampled once. |
+| Show more/thread/full content/back/UI terminal | NOTRUN | One Show more indicator existed on original Home at baseline/pagehide but was not clicked. No thread expansion, end-of-thread verification success, complete text, return/back, saved-content mapping, or terminal UI display was captured. |
+| Overall acceptance | FAIL/NOTRUN | Latest build no longer reports an undefined initial_send timeout: it surfaces a `content_response` extraction failure explaining 1 mounted post/no verified end signal. Expected target correctly remained unsaved, so complete thread capture acceptance is still not met. One run only. |
+
+**Next smallest diagnosis:** Compare the rendered detail DOM and the `verified end-of-thread` predicate for this item; the exact rejection is known, but why the signal was absent is not.
