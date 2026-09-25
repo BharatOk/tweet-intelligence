@@ -120,6 +120,26 @@ class TestApiCore(unittest.TestCase):
         self.assertEqual(reloaded["schedule"]["x_time"], "10:15")
         self.assertEqual(reloaded["x"]["expected_account"], "@NewAccount")
 
+    def test_settings_ui_handle_update_syncs_x_account_consumer(self):
+        """The UI-facing handle field stays aligned with the X account field."""
+        update_data = {
+            "accounts": {"expected_x_handle": "@SettingsAccount"},
+            "x": {"max_posts_per_run": 200},
+        }
+
+        put_resp = self.client.put("/v1/settings", json=update_data)
+        self.assertEqual(put_resp.status_code, 200)
+        put_data = put_resp.json()["data"]
+        self.assertEqual(put_data["accounts"]["expected_x_handle"], "@SettingsAccount")
+        self.assertEqual(put_data["x"]["expected_account"], "@SettingsAccount")
+
+        get_data = self.client.get("/v1/settings").json()["data"]
+        self.assertEqual(get_data["accounts"]["expected_x_handle"], "@SettingsAccount")
+        self.assertEqual(get_data["x"]["expected_account"], "@SettingsAccount")
+
+        status_data = self.client.get("/v1/status").json()["data"]
+        self.assertEqual(status_data["accounts"]["expected_x_handle"], "@SettingsAccount")
+
     # ------------------------------------------------------------------
     # Request Size Bound Enforcement (128 KiB)
     # ------------------------------------------------------------------

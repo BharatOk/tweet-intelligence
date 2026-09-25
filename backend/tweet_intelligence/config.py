@@ -120,6 +120,15 @@ class ConfigManager:
                 current = deepcopy(DEFAULT_SETTINGS)
 
             _deep_merge(current, updates)
+            # The Settings UI edits accounts.expected_x_handle, while the X
+            # status path reads x.expected_account. Keep the legacy
+            # X field synchronized with whichever alias the caller updated.
+            accounts_update = updates.get("accounts")
+            x_update = updates.get("x")
+            if isinstance(accounts_update, dict) and "expected_x_handle" in accounts_update:
+                current.setdefault("x", {})["expected_account"] = accounts_update["expected_x_handle"]
+            elif isinstance(x_update, dict) and "expected_account" in x_update:
+                current.setdefault("accounts", {})["expected_x_handle"] = x_update["expected_account"]
             self._write_atomic(current)
             return current
 
