@@ -439,7 +439,8 @@ def search_content(
 
     # 3. Determine sources to search
     normalized_kind = (kind or "").strip().lower()
-    include_tweets = normalized_kind in ("", "all", "tweet", "tweets", "thread", "threads")
+    include_tweets = normalized_kind in ("", "all", "tweet", "tweets")
+    include_threads = normalized_kind in ("thread", "threads")
     include_articles = normalized_kind in ("", "all", "article", "articles")
     include_youtube = normalized_kind in ("", "all", "transcript", "transcripts", "youtube", "video", "videos")
 
@@ -499,6 +500,78 @@ def search_content(
                 "chunk_spans": spans_list,
                 "unread_media": has_unread_media,
                 "warnings": [f"Capture state: {state}"] if state != "complete" else [],
+            }
+
+    # Thread results come from stored thread records only. A thread row is the
+    # authoritative source for thread identity and traversal coverage; tweets
+    # are used only for root metadata when that root was also stored.
+    if include_threads:
+        rows = db.execute(
+            """
+            SELECT th.thread_id, th.root_tweet_id, th.members, th.coverage_state,
+                   th.coverage, th.updated_at, tw.url, tw.author_id,
+                   tw.author_handle, tw.author_name, tw.clean_text, tw.posted_at
+            FROM threads th
+            LEFT JOIN tweets tw ON tw.tweet_id = th.root_tweet_id
+            """
+        ).fetchall()
+        for row in rows:
+            (thread_id, root_tweet_id, members_raw, coverage_state, coverage_raw,
+             updated_at, url, a_id, handle, name, root_text, posted) = row
+            if author_id and a_id != author_id:
+                continue
+            thread_date = posted or updated_at
+            if cutoff_dt and thread_date and thread_date < cutoff_dt:
+                continue
+
+            def _json_value(value: Any, fallback: Any) -> Any:
+                if isinstance(value, str):
+                    try:
+                        return json.loads(value)
+                    except Exception:
+                        return fallback
+                return value if value is not None else fallback
+
+            members = _json_value(members_raw, [])
+            members = members if isinstance(members, list) else []
+            coverage = _json_value(coverage_raw, {})
+            coverage = coverage if isinstance(coverage, dict) else {}
+            thread_nodes = []
+            for index, member in enumerate(members):
+                if not isinstance(member, dict):
+                    continue
+                member_id = member.get("tweet_id") or member.get("id")
+                text = member.get("text") or member.get("clean_text") or ""
+                if not member_id and not text:
+                    continue
+                thread_nodes.append({
+                    "id": str(member_id or f"{thread_id}:{index}"),
+                    "ordinal": int(member.get("ordinal", index) or 0),
+                    "parent_id": member.get("parent_tweet_id") or member.get("parent_id"),
+                    "author_handle": (member.get("author_handle") or handle or "unknown").lstrip("@"),
+                    "text": text,
+                    "url": member.get("url") or "",
+                })
+            if not thread_nodes and root_text:
+                thread_nodes.append({
+                    "id": str(root_tweet_id), "ordinal": 0, "author_handle": (handle or "unknown").lstrip("@"),
+                    "text": root_text, "url": url or "",
+                })
+            thread_text = "\n".join(node["text"] for node in thread_nodes if node.get("text"))
+            state = str(coverage_state or "unknown")
+            capture_state = "complete" if state == "complete" else "partial"
+            warnings = [] if state == "complete" else [f"Thread coverage: {state}"]
+            if coverage:
+                warnings.append(f"Coverage details: {json.dumps(coverage, sort_keys=True)}")
+            candidates[f"thread:{thread_id}"] = {
+                "id": str(thread_id), "canonical_id": str(thread_id), "kind": "thread",
+                "url": url or (f"https://x.com/i/status/{root_tweet_id}" if root_tweet_id else ""),
+                "author": handle or name or "unknown", "author_id": a_id,
+                "clean_text": thread_text, "raw_text": thread_text, "search_text": thread_text,
+                "date": thread_date, "capture_status": capture_state,
+                "embeddings": None, "chunk_spans": [], "unread_media": False,
+                "warnings": warnings, "thread_nodes": thread_nodes,
+                "coverage_state": state,
             }
 
     # Fetch articles
@@ -628,6 +701,8 @@ def search_content(
                 "raw_date": source_date,
                 "author": item["author"],
                 "capture_status": item["capture_status"],
+                "thread_nodes": item.get("thread_nodes"),
+                "coverage_state": item.get("coverage_state"),
                 "clean_text": item.get("clean_text", ""),
                 "title": item.get("title", ""),
                 "matched_spans": [snippet] if snippet else [],
@@ -815,6 +890,8 @@ def search_content(
             "raw_date": source_date,
             "author": item["author"],
             "capture_status": item["capture_status"],
+            "thread_nodes": item.get("thread_nodes"),
+            "coverage_state": item.get("coverage_state"),
             "clean_text": item.get("clean_text", ""),
             "title": item.get("title", ""),
             "matched_spans": matched_spans,

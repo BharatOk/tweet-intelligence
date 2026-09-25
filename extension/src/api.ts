@@ -134,6 +134,7 @@ export interface StoredItem {
   collected_at: string;
   content_state: 'complete' | 'partial' | 'preview' | 'unavailable' | 'failed';
   has_unread_media?: boolean;
+  thread_coverage_state?: 'unknown' | 'partial' | 'complete';
   thread_nodes?: Array<{
     id: string;
     ordinal: number;
@@ -414,8 +415,8 @@ export class ApiClient {
     return this.request<StoredItem>(`/v1/tweets/${tweetId}`);
   }
 
-  async getThread(threadId: string): Promise<ApiResponse<StoredItem>> {
-    return this.request<StoredItem>(`/v1/threads/${threadId}`);
+  async getThread(threadId: string): Promise<ApiResponse<any>> {
+    return this.request<any>(`/v1/threads/${threadId}`);
   }
 
   async getArticle(articleId: string): Promise<ApiResponse<StoredItem>> {

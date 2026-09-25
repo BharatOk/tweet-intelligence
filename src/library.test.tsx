@@ -5,6 +5,46 @@ import { ApiClient } from '../extension/src/api';
 import { LibraryView } from '../extension/src/ui/components/LibraryView';
 
 describe('LibraryView search failures', () => {
+  it('loads thread detail by thread id and shows its partial coverage', async () => {
+    const originalWindow = global.window;
+    const originalDocument = global.document;
+    const originalActEnvironment = (globalThis as any).IS_REACT_ACT_ENVIRONMENT;
+    const dom = new (await import('jsdom')).JSDOM('<!DOCTYPE html><html><body><div id="root"></div></body></html>');
+    global.window = dom.window as any;
+    global.document = dom.window.document as any;
+    (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+    const api = {
+      search: vi.fn()
+        .mockResolvedValueOnce({ ok: true, data: { items: [], total: 0 } })
+        .mockResolvedValueOnce({ ok: true, data: { items: [{ id: 'thread-1', kind: 'thread', url: 'https://x.com/user/status/root-1', date: new Date().toISOString(), author: '@user', capture_status: 'partial', coverage_state: 'partial', clean_text: 'Thread first part', thread_nodes: [{ id: 'root-1', ordinal: 0, author_handle: 'user', text: 'Thread first part' }] }], total: 1 } }),
+      getThread: vi.fn().mockResolvedValue({ ok: true, data: { thread_id: 'thread-1', root_tweet_id: 'root-1', coverage_state: 'partial', members: JSON.stringify([{ tweet_id: 'root-1', ordinal: 0, author_handle: 'user', text: 'Thread first part' }]) } }),
+    } as unknown as ApiClient;
+    const rootElement = dom.window.document.getElementById('root')!;
+    const root = createRoot(rootElement);
+
+    try {
+      await act(async () => root.render(React.createElement(LibraryView, { api })));
+      await act(async () => {
+        Array.from(rootElement.querySelectorAll('button')).find((button) => button.textContent === 'thread')!.click();
+      });
+      expect(api.search).toHaveBeenLastCalledWith({ query: '', kind: 'thread', limit: 50 });
+      expect(rootElement.textContent).toContain('1 items');
+      await act(async () => {
+        rootElement.querySelector('[role="button"].ti-card')!.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+      });
+      expect(api.getThread).toHaveBeenCalledWith('thread-1');
+      expect(rootElement.textContent).toContain('Thread coverage: partial');
+      expect(rootElement.textContent).toContain('THREAD SEQUENCE (1 TWEETS)');
+      expect(rootElement.textContent).toContain('Thread first part');
+    } finally {
+      await act(async () => root.unmount());
+      global.window = originalWindow;
+      global.document = originalDocument;
+      (globalThis as any).IS_REACT_ACT_ENVIRONMENT = originalActEnvironment;
+      dom.window.close();
+    }
+  });
+
   it('shows a request error instead of the empty-results message when search rejects', async () => {
     const originalWindow = global.window;
     const originalDocument = global.document;

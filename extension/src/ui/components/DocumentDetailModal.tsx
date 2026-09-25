@@ -131,6 +131,12 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
             </a>
           </div>
 
+          {item.kind === 'thread' && (
+            <div style={{ marginTop: '8px', fontSize: '12px', color: 'var(--text-muted)' }}>
+              Thread coverage: <strong>{item.thread_coverage_state || 'unknown'}</strong>
+            </div>
+          )}
+
           {/* Unread Media Warning */}
           {item.has_unread_media && (
             <div

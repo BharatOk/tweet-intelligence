@@ -87,6 +87,38 @@ class TestApiCore(unittest.TestCase):
         self.assertEqual(data["youtube_state"], "idle")
         self.assertEqual(data["unresolved_error_count"], 0)
 
+    def test_library_thread_search_uses_stored_thread_ids_and_coverage(self):
+        now = datetime.now(timezone.utc)
+        self.db.execute(
+            "INSERT INTO tweets (tweet_id, url, raw_text, clean_text, collected_at, content_state) VALUES (?, ?, ?, ?, ?, ?)",
+            ["root-1", "https://x.com/user/status/root-1", "First thread part", "First thread part", now.isoformat(), "complete"],
+        )
+        self.db.execute(
+            "INSERT INTO tweets (tweet_id, url, raw_text, clean_text, collected_at, content_state) VALUES (?, ?, ?, ?, ?, ?)",
+            ["standalone-1", "https://x.com/user/status/standalone-1", "Standalone post", "Standalone post", now.isoformat(), "complete"],
+        )
+        members = [{"tweet_id": "root-1", "ordinal": 0, "author_handle": "user", "text": "First thread part"}]
+        self.db.execute(
+            "INSERT INTO threads (thread_id, root_tweet_id, members, coverage_state, updated_at) VALUES (?, ?, ?, ?, ?)",
+            ["root-1", "root-1", json.dumps(members), "partial", now.isoformat()],
+        )
+
+        thread_response = self.client.post("/v1/search", json={"query": "", "kind": "thread"}).json()["data"]
+        self.assertEqual(thread_response["total"], 1)
+        self.assertEqual([item["id"] for item in thread_response["items"]], ["root-1"])
+        self.assertEqual(thread_response["items"][0]["kind"], "thread")
+        self.assertEqual(thread_response["items"][0]["capture_status"], "partial")
+        self.assertEqual(thread_response["items"][0]["coverage_state"], "partial")
+        self.assertEqual(thread_response["items"][0]["thread_nodes"][0]["id"], "root-1")
+
+        tweet_response = self.client.post("/v1/search", json={"query": "", "kind": "tweet"}).json()["data"]
+        self.assertEqual({item["id"] for item in tweet_response["items"]}, {"root-1", "standalone-1"})
+        self.assertTrue(all(item["kind"] == "tweet" for item in tweet_response["items"]))
+
+        detail = self.client.get("/v1/threads/root-1")
+        self.assertEqual(detail.status_code, 200)
+        self.assertEqual(detail.json()["data"]["thread_id"], "root-1")
+
     # ------------------------------------------------------------------
     # Settings Management
     # ------------------------------------------------------------------

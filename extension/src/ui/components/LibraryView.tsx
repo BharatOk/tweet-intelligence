@@ -24,6 +24,39 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api }) => {
   const [selectedItem, setSelectedItem] = useState<StoredItem | null>(null);
   const latestRequestId = useRef(0);
 
+  const openItem = async (item: StoredItem) => {
+    if (item.kind !== 'thread') {
+      setSelectedItem(item);
+      return;
+    }
+    const response = await api.getThread(item.id);
+    if (!response.ok || !response.data) {
+      setErrorCode(response.error?.code || 'THREAD_DETAIL_FAILED');
+      return;
+    }
+    const detail = response.data as any;
+    let members = detail.members;
+    if (typeof members === 'string') {
+      try { members = JSON.parse(members); } catch { members = []; }
+    }
+    const nodes = Array.isArray(members) ? members.map((member: any, index: number) => ({
+      id: String(member.tweet_id || member.id || `${item.id}:${index}`),
+      ordinal: Number.isInteger(member.ordinal) ? member.ordinal : index,
+      parent_id: member.parent_tweet_id || member.parent_id,
+      author_handle: String(member.author_handle || item.author_handle || 'unknown').replace(/^@/, ''),
+      text: member.text || member.clean_text || '',
+    })).filter((node: any) => node.text) : item.thread_nodes || [];
+    const coverageState = detail.coverage_state || item.thread_coverage_state || 'unknown';
+    setSelectedItem({
+      ...item,
+      id: detail.thread_id || item.id,
+      kind: 'thread',
+      thread_nodes: nodes,
+      thread_coverage_state: coverageState,
+      content_state: coverageState === 'complete' ? 'complete' : 'partial',
+    });
+  };
+
   const fetchResults = async () => {
     const requestId = ++latestRequestId.current;
     setIsLoading(true);
@@ -53,9 +86,12 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api }) => {
           clean_text: item.clean_text || item.content_text || item.text || '',
           raw_text: item.raw_text || item.content_text || item.clean_text || '',
           url: item.url || '',
+          source_url: item.url || '',
           published_at: item.published_at || item.date || item.collected_at,
           collected_at: item.collected_at || item.published_at || item.date,
           content_state: item.content_state || item.capture_status || 'complete',
+          thread_nodes: item.thread_nodes,
+          thread_coverage_state: item.coverage_state || 'unknown',
           has_unread_media: Boolean(item.has_unread_media || item.unread_media),
         }));
         setResults(normalized);
@@ -169,12 +205,12 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api }) => {
               key={item.id}
               className="ti-card"
               style={{ cursor: 'pointer', transition: 'background 120ms ease' }}
-              onClick={() => setSelectedItem(item)}
+              onClick={() => { void openItem(item); }}
               role="button"
               tabIndex={0}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
-                  setSelectedItem(item);
+                  void openItem(item);
                 }
               }}
             >
