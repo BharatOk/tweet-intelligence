@@ -775,3 +775,17 @@ This update supersedes the earlier hypothesis that tracing the unexplained run i
 - **Production build:** The one authorized rerun of `npm --prefix config run build` exited 0. TypeScript passed; both Vite production builds passed; dedicated `dist/content_x.js` build completed at 26.25 kB; `scripts/assert-content-scripts.mjs` reported `Verified 1 manifest content script(s) are standalone classic scripts.`
 - **Source-level conclusion:** The content listener now sends a bounded explicit `DETAIL_EXTRACTION_EXCEPTION` response if the extraction promise rejects, and worker dispatch errors retain bounded, query/hash-redacted diagnostics. Focused fixtures cover both. This improves failure reporting and covers rejected extraction; it does not prove the live run failed through that specific path or resolve a hang/lifecycle timeout.
 - **Live status:** No browser interaction or rerun performed in this source packet. Original `DETAIL_MESSAGE_FAILED` cause, live detail/thread extraction, saved-target identity/readback, and content completeness remain NOTRUN/unconfirmed.
+
+### OF-025 privacy correction checkpoint — 2026-09-25 00:04 EDT
+
+- **Reviewer finding:** The newly added content-side exception path copied up to 500 characters from arbitrary `error.message` into `technical_context`, removing URL query strings but not tweet text, bearer-like tokens, or other non-URL secrets.
+- **Evidence:** `extension/src/content/x.ts` passed `rawMessage` through URL-only redaction and then serialized the remaining string. The existing rejection fixture exercised a URL token, but did not establish safety for arbitrary sensitive text.
+- **Smallest correction:** Remove exception-message serialization entirely. Keep the fixed error code/message and bounded stage/exception name; change the fixture to throw a secret-like non-URL message and assert that neither its tweet text nor token reaches the response.
+- **Status:** Focused test/build and scoped commit pending. Live behavior remains NOTRUN; this is a privacy correction and does not resolve the original live cause.
+
+### OF-025 exception-detail privacy correction verification — 2026-09-25 00:05 EDT
+
+- **Source correction:** Removed arbitrary `error.message` from content-side `technical_context`; the explicit failure response retains only fixed stage and a bounded exception name. The rejection fixture now throws non-URL tweet text plus an access-token-like value and asserts neither reaches diagnostics.
+- **Focused tests:** `node node_modules/vitest/vitest.mjs run --config config/vite.config.ts extension/src/content/x.test.ts extension/src/detailResponse.test.ts` exited 0; both files passed, 17/17 tests.
+- **Production build:** `npm --prefix config run build` exited 0; TypeScript, app Vite build, content-script Vite build, and standalone classic-script assertion passed. `dist/content_x.js` is 26.02 kB.
+- **Limits:** This source correction prevents raw exception-message text from being returned through this content error path. No live browser rerun was performed; the original `DETAIL_MESSAGE_FAILED` cause and live detail/thread/persistence behavior remain NOTRUN/unconfirmed.

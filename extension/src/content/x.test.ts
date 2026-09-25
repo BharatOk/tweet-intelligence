@@ -190,7 +190,7 @@ describe('temporary X detail message sender validation', () => {
     vi.stubGlobal('chrome', { runtime: { id: 'test-extension-id', onMessage } });
     window.history.pushState({}, '', '/OverTimeBharat/status/101');
     const querySelector = vi.spyOn(document, 'querySelector').mockImplementation(() => {
-      throw new TypeError('DOM selector failed at https://x.com/OverTimeBharat/status/101?token=private');
+      throw new TypeError('Tweet text: confidential-post body; access_token=private-secret-value');
     });
 
     try {
@@ -210,8 +210,9 @@ describe('temporary X detail message sender validation', () => {
         }),
       })));
       const detailError = response.mock.calls[0][0].error;
-      expect(detailError.technical_context).toContain('DOM selector failed');
-      expect(detailError.technical_context).not.toContain('private');
+      expect(detailError.technical_context).toContain('TypeError');
+      expect(detailError.technical_context).not.toContain('confidential-post');
+      expect(detailError.technical_context).not.toContain('private-secret-value');
     } finally {
       querySelector.mockRestore();
       window.history.replaceState({}, '', priorUrl);
