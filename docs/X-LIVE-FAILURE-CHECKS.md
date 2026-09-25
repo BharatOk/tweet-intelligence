@@ -433,3 +433,15 @@ After opening the detail tab, the original `/home` document remained signed in w
 | Run/storage | NOTRUN by design | No Run now, Core readback, or database operation occurred. |
 
 **Boundary:** One Home snapshot with five mounted article elements does not establish that the target tweet is absent from the entire timeline or identify which card caused the source's thread predicate. Stop here; no extrapolation from other cards.
+
+## Bounded X thread-control sample — no page movement/control sample — 2026-09-25 00:19–00:21 EDT
+| Gate | Status | Evidence |
+|---|---|---|
+| X Home / signed-in page | PASS | Existing Home tab remained at `https://x.com/home`; initial browser-use DOM read found no visible Show this thread control. |
+| First viewport scroll | BLOCKED, no state returned | `scroll(1000,700)` timed out: `Input.dispatchMouseEvent timed out after 5s waiting for the daemon`. |
+| Documented scroll recovery | PASS but no movement | Activated the same current tab and retried once; page_info returned `sy=0`, and targeted DOM still found no Show this thread. |
+| One additional viewport attempt | NO MOVEMENT | `scroll(720,700)` returned, but page_info still returned `sy=0`; targeted DOM found no visible Show this thread control. |
+| Target card/control attribution | NOTRUN / no sample | No control was found and the page never left the initial viewport; no owning tweet/status ID could be recorded, and no click occurred. Three scroll calls total (first timeout, documented retry, one additional attempt), then stopped. |
+| Run/storage | NOTRUN by design | No Run now or Core item readback. |
+
+**Boundary:** This does not establish that no Show this thread control exists lower in Home. No further scrolling or alternate interaction was attempted.
