@@ -49,6 +49,10 @@ function normalizeSettings(raw: any): SettingsDoc {
   };
 }
 
+function isValidScheduleTime(value: string): boolean {
+  return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+}
+
 export const SettingsView: React.FC<SettingsViewProps> = ({ api }) => {
   const [settings, setSettings] = useState<SettingsDoc | null>(null);
   const [originalSettings, setOriginalSettings] = useState<SettingsDoc | null>(null);
@@ -57,6 +61,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api }) => {
   const [saveStatus, setSaveStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [isBackingUp, setIsBackingUp] = useState(false);
   const [backupMsg, setBackupMsg] = useState<string | null>(null);
+  const scheduleTimesValid = settings !== null &&
+    isValidScheduleTime(settings.schedule.x_time) &&
+    isValidScheduleTime(settings.schedule.youtube_time);
 
   useEffect(() => {
     let mounted = true;
@@ -80,6 +87,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api }) => {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!settings) return;
+    if (!isValidScheduleTime(settings.schedule.x_time) || !isValidScheduleTime(settings.schedule.youtube_time)) {
+      setSaveStatus({
+        type: 'error',
+        message: 'Enter valid X and YouTube times in HH:MM format (00:00–23:59) before saving.',
+      });
+      return;
+    }
 
     setIsSaving(true);
     setSaveStatus(null);
@@ -157,7 +171,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api }) => {
         <button
           type="submit"
           className="btn btn-primary"
-          disabled={isSaving}
+          disabled={isSaving || !scheduleTimesValid}
         >
           <Save size={14} />
           <span>{isSaving ? 'Saving...' : 'Save Settings'}</span>
@@ -181,6 +195,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api }) => {
         >
           {saveStatus.type === 'success' ? <Check size={16} /> : <AlertCircle size={16} />}
           <span>{saveStatus.message}</span>
+        </div>
+      )}
+
+      {!scheduleTimesValid && (
+        <div role="alert" style={{ color: '#FCA5A5', fontSize: '13px' }}>
+          Enter valid X and YouTube times in HH:MM format (00:00–23:59) before saving.
         </div>
       )}
 

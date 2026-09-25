@@ -220,6 +220,24 @@ class TestApiCore(unittest.TestCase):
         self.assertEqual(youtube_only_update["schedule"]["x_time"], "08:10")
         self.assertEqual(youtube_only_update["schedule"]["youtube_time"], "12:25")
 
+    def test_settings_put_rejects_invalid_schedule_times_without_persisting(self):
+        """Blank, malformed, or out-of-range schedule values are rejected atomically."""
+        original_schedule = self.client.get("/v1/settings").json()["data"]["schedule"]
+        for invalid_schedule in (
+            {"x_time": ""},
+            {"youtube_time": "24:00"},
+            {"x_time": "9:05"},
+            {"local_minute": 60},
+        ):
+            with self.subTest(invalid_schedule=invalid_schedule):
+                response = self.client.put("/v1/settings", json={"schedule": invalid_schedule})
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.json()["error"]["code"], "INVALID_SCHEDULE")
+                persisted_schedule = self.client.get("/v1/settings").json()["data"]["schedule"]
+                self.assertEqual(persisted_schedule["x_time"], original_schedule["x_time"])
+                self.assertEqual(persisted_schedule["youtube_time"], original_schedule["youtube_time"])
+                self.assertEqual(persisted_schedule["timezone"], original_schedule["timezone"])
+
     def test_settings_ui_handle_update_syncs_x_account_consumer(self):
         """The UI-facing handle field stays aligned with the X account field."""
         update_data = {

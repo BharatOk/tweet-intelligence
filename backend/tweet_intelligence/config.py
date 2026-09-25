@@ -8,6 +8,7 @@ from copy import deepcopy
 import json
 import os
 from pathlib import Path
+import re
 import tempfile
 import threading
 from typing import Any, Dict, Optional
@@ -90,6 +91,33 @@ def _format_schedule_time(hour: Any, minute: Any, fallback: str) -> str:
     if not 0 <= hour_value <= 23 or not 0 <= minute_value <= 59:
         return f"{fallback_hour:02d}:{fallback_minute:02d}"
     return f"{hour_value:02d}:{minute_value:02d}"
+
+
+def _validate_schedule_updates(source: Any) -> None:
+    """Reject invalid explicit schedule inputs before ConfigManager persists them."""
+    if not isinstance(source, dict):
+        return
+    for key in ("x_time", "youtube_time"):
+        if key not in source:
+            continue
+        value = source[key]
+        if not isinstance(value, str) or re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", value) is None:
+            raise ValueError(f"schedule.{key} must be a valid HH:MM time from 00:00 to 23:59.")
+
+    for key, maximum in (("local_hour", 23), ("local_minute", 59)):
+        if key not in source:
+            continue
+        value = source[key]
+        if isinstance(value, bool):
+            raise ValueError(f"schedule.{key} must be an integer from 0 to {maximum}.")
+        if isinstance(value, int):
+            number = value
+        elif isinstance(value, str) and value.isdigit():
+            number = int(value)
+        else:
+            raise ValueError(f"schedule.{key} must be an integer from 0 to {maximum}.")
+        if not 0 <= number <= maximum:
+            raise ValueError(f"schedule.{key} must be an integer from 0 to {maximum}.")
 
 
 def _normalize_schedule(settings: Dict[str, Any], source: Dict[str, Any], *, updating: bool) -> None:
@@ -202,6 +230,7 @@ class ConfigManager:
 
     def update_settings(self, updates: Dict[str, Any]) -> Dict[str, Any]:
         """Atomically update and return current settings."""
+        _validate_schedule_updates(updates.get("schedule"))
         with self._lock:
             if self.config_path.exists():
                 try:

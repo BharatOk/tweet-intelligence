@@ -101,4 +101,43 @@ describe('SettingsView background policy', () => {
       time_zone: 'America/New_York',
     });
   });
+
+  it('blocks saving when either schedule time is blank or invalid', async () => {
+    const settings = {
+      schedule: { automatic_enabled: true, x_time: '07:15', youtube_time: '09:30', timezone: 'America/New_York' },
+      x: { expected_account: '@OverTimeBharat', background_policy: 'visible_on_demand', max_posts_per_run: 200 },
+      accounts: { expected_x_handle: '@OverTimeBharat', background_policy: 'visible_on_demand', max_posts_per_run: 200 },
+      youtube: { default_languages: ['en'], include_shorts: true, include_live: true, max_videos_per_channel: 50 },
+      channels: { auto_discovery_days: 7, preferred_languages: ['en'], include_shorts: true, include_live: true, max_videos_per_channel: 50 },
+      storage: { data_dir: 'data', max_backups: 7 },
+      max_posts_per_run: 200,
+      max_videos_per_channel: 50,
+    };
+    const putSettings = vi.fn(async () => ({ ok: true, data: settings }));
+    const api = {
+      getSettings: vi.fn(async () => ({ ok: true, data: settings })),
+      putSettings,
+    } as any;
+
+    container = document.createElement('div');
+    document.body.append(container);
+    root = createRoot(container);
+    (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+    await act(async () => root?.render(<SettingsView api={api} />));
+
+    const xTimeInput = container.querySelector<HTMLInputElement>('input[type="time"]');
+    expect(xTimeInput?.value).toBe('07:15');
+    await act(async () => {
+      const valueSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      valueSetter?.call(xTimeInput, '');
+      xTimeInput?.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+
+    const saveButton = container.querySelector<HTMLButtonElement>('button[type="submit"]');
+    expect(xTimeInput?.value).toBe('');
+    expect(saveButton?.disabled).toBe(true);
+    expect(container.textContent).toContain('Enter valid X and YouTube times in HH:MM format');
+    await act(async () => saveButton?.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(putSettings).not.toHaveBeenCalled();
+  });
 });
