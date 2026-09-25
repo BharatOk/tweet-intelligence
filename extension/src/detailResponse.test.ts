@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDetailFailureForRun, normalizeDetailExtractionResponse } from './detailResponse';
+import { detailDispatchFailure, formatDetailFailureForRun, normalizeDetailExtractionResponse } from './detailResponse';
 
 const context = {
   statusUrl: 'https://x.com/MitchellKeller_/status/2103195524778356827?ref=private',
@@ -60,5 +60,19 @@ describe('temporary X detail response diagnostics', () => {
       response_type: 'object',
       response_keys: ['data'],
     });
+  });
+
+  it('does not persist query strings from dispatch exceptions', () => {
+    const result = detailDispatchFailure(
+      new Error('Injection failed for https://x.com/user/status/123?token=secret-value'),
+      { ...context, stage: 'inject_content_script' }
+    );
+    const runError = formatDetailFailureForRun(result.error);
+
+    expect(runError).toContain('Temporary X detail dispatch failed during inject_content_script.');
+    expect(runError).toContain('detail_code=DETAIL_MESSAGE_FAILED');
+    expect(runError).toContain('inject_content_script');
+    expect(runError).not.toContain('?token=');
+    expect(runError).not.toContain('secret-value');
   });
 });

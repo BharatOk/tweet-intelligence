@@ -74,15 +74,14 @@ export function normalizeDetailExtractionResponse(
 }
 
 export function detailDispatchFailure(
-  error: unknown,
+  _error: unknown,
   context: DetailDispatchContext
 ): ExtensionResponse<never> {
-  const message = error instanceof Error ? error.message : String(error || 'Unknown browser messaging error.');
   return {
     ok: false,
     error: {
       code: 'DETAIL_MESSAGE_FAILED',
-      message: message.slice(0, 1200),
+      message: `Temporary X detail dispatch failed during ${context.stage}.`,
       technical_context: diagnosticContext(context, undefined, context.stage),
     },
   };
