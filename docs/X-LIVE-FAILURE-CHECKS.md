@@ -456,3 +456,13 @@ After opening the detail tab, the original `/home` document remained signed in w
 | Run/storage | NOTRUN by design | No Run now, Core API, or DB action. |
 
 **Boundary:** This one PageDown did not surface the target card/control. No further movement or exploration was performed.
+
+## Ten PageDown X thread-control sample — page remained stationary — 2026-09-25 00:24–00:25 EDT
+| Gate | Status | Evidence |
+|---|---|---|
+| Initial Home viewport | PASS | Existing X Home tab was at `scrollY≈722.67`; four visible tweet article cards, IDs `2103323398981980287`, `2102760149102506361`, `2103018594623947228`, `2103279770360267154`, plus nested quote ID `2103309211824193943`. Target ID `2103195524778356827` absent. |
+| Thread-control count | NONE VISIBLE | Initial compact DOM snapshot and ten after-key snapshots all returned `threadControls=[]`. |
+| PageDown movement | NO MOVEMENT AFTER STEP 1 | Ten `press_key('PageDown')` calls were sent. `scrollY` remained approximately 722.67 and the same visible status IDs remained for steps 1–10. Do not claim ten distinct viewports. |
+| Click / end marker / run/storage | NOTRUN | No real Show this thread control, no click, no end marker, no Run now, no Core item readback. |
+
+**Boundary:** Bounded no-sample. The target tweet was not among the visible cards; this does not show that it is absent from all of Home. No further browsing was performed.
