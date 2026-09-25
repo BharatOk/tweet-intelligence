@@ -254,3 +254,14 @@ No second screenshot, page read, extension read, app click, navigation, or X run
 - Exact output: `browser-harness: permission-blocked: the pending Chrome connection ended before approval; browser-harness did not retry or create another connection.`
 - X page read: NOTRUN. Harmless X interaction: NOTRUN. This attempt did not return tab inventory or page state. The output does not establish whether an Allow prompt appeared or whether it was clicked.
 - No retry, alternate browser method, navigation, or app action was performed.
+
+## Retry after user clarified the Allow prompt had not appeared (2026-09-24)
+
+- Used the documented installed browser-use stdin-Python workflow once: `@' print(list_tabs()) '@ | browser-use`.
+- The command yielded session ID `94676` and printed: `browser-harness: Chrome is asking "Allow remote debugging?" — click Allow to continue.` I resumed that same process; it exited 0 and returned the tab inventory. No second attach was launched.
+- X target: `CFD23987C215C67EB9C17715C16D13ED`, `https://x.com/home`, title `(2) Home / X`.
+- One page read succeeded before interaction: `{'url': 'https://x.com/home', 'title': '🐴 (2) Home / X', 'w': 1430, 'h': 826, 'sx': 0, 'sy': 0, 'pw': 1415, 'ph': 9872}`.
+- Issued one documented `scroll(715, 700, dy=600)` and reread `page_info()`. The helper returned without error; afterward `sy` remained `0` and document height was `9929` (previously `9872`). That height change does not by itself prove that the feed moved.
+- One read-only DOM check for body descendants with `overflowY` auto/scroll and `scrollHeight > clientHeight` returned `[]`; it did not confirm a nested scroller or changed feed position.
+- X page access/read: PASS. One wheel-scroll call: returned without error, but visible/DOM movement: INCONCLUSIVE. No further scroll or interaction was attempted.
+- The returned inventory contained no `chrome-extension://` target. Extension page read: NOTRUN. Account identity was not checked. No app feature was clicked and no X run was started.
