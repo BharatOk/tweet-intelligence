@@ -740,3 +740,10 @@ This update supersedes the earlier hypothesis that tracing the unexplained run i
 - **Focused test:** `node node_modules/vitest/vitest.mjs run --config config/vite.config.ts extension/src/content/x.test.ts` exited 0; all 12 tests passed.
 - **Production build:** `npm --prefix config run build` exited 0; TypeScript and Vite builds passed, and the classic-script assertion reported `Verified 1 manifest content script(s) are standalone classic scripts.` The built `dist/content_x.js` is 25.75 kB.
 - **Status / remaining evidence:** This source-level collision is covered by the fixture. Real live detail/thread extraction and persisted-item identity remain NOTRUN; the enabled extension must be reloaded and a live run must verify the requested ID through storage readback.
+
+### OF-001 recurrence — 2026-09-24 23:41 EDT: scheduled task restores port 3010
+
+- **Observed pre-start failure:** Before the live check, Core refused port 3010; no listener was available. The reason for the recurrence remains unknown.
+- **Recovery action and evidence:** One start of the installed `\Tweet Intelligence Core` scheduled task at `2026-09-24 23:41:11 EDT` restored a sole listener, PID 17844. At +47 seconds and +94 seconds, `/health` reported ready and `/v1/status` reported `core_available=true`, `storage_state=ok`, and DB connected; there were no active runs. Task Scheduler reported `Running`.
+- **Current hypothesis:** The failure is intermittent. These observations establish recovery after this task start, but not why Core stopped or whether the task will recover future exits. Keep the cause unknown pending observation of the next failure and its process/task state.
+- **Status / next dependency:** OPEN. Core was healthy at the +94-second sample. Observe whether the sole listener remains available and capture task/process evidence if it exits; do not infer a root cause from this successful recovery alone.
