@@ -20,10 +20,13 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api }) => {
   const [results, setResults] = useState<StoredItem[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<StoredItem | null>(null);
 
   const fetchResults = async () => {
     setIsLoading(true);
+    setErrorCode(null);
+    let stage: 'request' | 'mapping' = 'request';
     try {
       const res = await api.search({
         query: query.trim(),
@@ -32,6 +35,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api }) => {
       });
 
       if (res.ok && res.data) {
+        stage = 'mapping';
         const rawItems = (res.data as any).results || (res.data as any).items || [];
         const normalized: StoredItem[] = rawItems.map((item: any) => ({
           id: item.id || item.canonical_id || item.tweet_id || item.video_id || item.article_id || `doc_${Math.random()}`,
@@ -55,9 +59,13 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api }) => {
       } else {
         setResults([]);
         setTotalCount(0);
+        const code = res.error?.code;
+        setErrorCode(code && /^[A-Z0-9_]{1,64}$/.test(code) ? code : 'SEARCH_FAILED');
       }
     } catch {
       setResults([]);
+      setTotalCount(0);
+      setErrorCode(stage === 'request' ? 'LIBRARY_REQUEST_FAILED' : 'LIBRARY_RESPONSE_INVALID');
     } finally {
       setIsLoading(false);
     }
@@ -141,6 +149,10 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api }) => {
         {isLoading ? (
           <div className="ti-card" style={{ textAlign: 'center', padding: '32px 16px', color: 'var(--text-muted)' }}>
             Loading library items...
+          </div>
+        ) : errorCode ? (
+          <div className="ti-card" role="alert" style={{ textAlign: 'center', padding: '32px 16px', color: 'var(--text-muted)' }}>
+            Could not load library items ({errorCode}). Try Search again.
           </div>
         ) : results.length === 0 ? (
           <div className="ti-card" style={{ textAlign: 'center', padding: '32px 16px', color: 'var(--text-muted)' }}>
