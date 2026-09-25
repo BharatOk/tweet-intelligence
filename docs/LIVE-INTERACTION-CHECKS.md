@@ -354,3 +354,8 @@ Code-derived inventory for later live checks. Each control is a separate row. Co
 - Existing X tab remained at `https://x.com/NickAbraham12/status/2102819305502982626?s=20`. Before the key, `document.activeElement` was an anchor, not an editable/reply composer. Sent exactly one `press_key('PageDown')` and called `wait_for_load()` once.
 - Afterward URL was unchanged and `scrollY=0.667`; exactly one mounted article remained, with only status ID `2102819305502982626`. No Show this thread, continuation, or end marker appeared. The only Show more control remained unrelated global trending link `/explore/tabs/for-you`.
 - No click or further movement occurred. No additional post or continuation was exposed by this bounded key action. Full thread behavior and end state remain NOTRUN.
+
+## X `/i/timeline` Show-this-thread check — 2026-09-25 01:12–01:13 EDT — no sample
+- Browser-use v3 navigated the existing signed-in X tab once to `https://x.com/i/timeline`, then called `wait_for_load()` and `wait_for_element('article')`. The resulting `page_info()` URL was `https://x.com/home` (X normalized/redirected the route to Home).
+- DOM had 5 mounted article elements; 3 intersected the viewport. Their visible-card status IDs were `2103332020722311605` (with embedded quote ID `2102069815225586149`), `2103230315171029171`, and `2103339737343783378`. No visible `Show this thread` control was found, and body text contained zero matches.
+- No click or scroll occurred. This is a Home snapshot after route normalization, not evidence about an unmapped/other timeline route. No Run now, extension interaction, or Core/database operation occurred.

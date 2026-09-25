@@ -487,3 +487,13 @@ After opening the detail tab, the original `/home` document remained signed in w
 | Further action | NOTRUN | No click, reply, Run now, Core readback, or second key. |
 
 **Boundary:** This bounded load check did not reveal lower conversation content. No completeness claim or additional exploration.
+
+## X timeline thread-control check — requested `/i/timeline` normalized to Home — 2026-09-25 01:12–01:13 EDT
+| Gate | Status | Evidence |
+|---|---|---|
+| Requested timeline route | PARTIAL | One browser-use navigation to `https://x.com/i/timeline`; after load, page_info returned `https://x.com/home`. |
+| Mounted cards / visible IDs | OBSERVED | 5 article elements mounted, 3 visible. Visible IDs: `2103332020722311605` (embedded quote `2102069815225586149`), `2103230315171029171`, `2103339737343783378`. |
+| Show this thread | ABSENT IN SNAPSHOT | No matching visible interactive control; `document.body.innerText` contained zero matching labels. No click/scroll. |
+| Full-thread behavior / Run | NOTRUN | No relevant control found; no click, no Run now, no content/storage readback. |
+
+**Boundary:** This snapshot was Home after X normalized `/i/timeline`; it does not establish that no thread control exists on another X timeline route or below the mounted content.
