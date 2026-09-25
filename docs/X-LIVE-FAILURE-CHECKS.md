@@ -381,3 +381,18 @@ After opening the detail tab, the original `/home` document remained signed in w
 | Overall live extraction acceptance | FAIL/NOTRUN | Exact initial-send failure after 4 saves and 1 failed item; no complete tweet/thread artifact established. No retry or second click. |
 
 **Next smallest diagnosis:** Capture the browser message callback/response path for the exact `initial_send` stage and expected detail URL. The undefined response is observed; pagehide and timeline route change are not proven causes.
+
+## Latest-build X Run now — detail extraction times out at initial_send — 2026-09-25 00:04–00:06 EDT
+| Gate | Status | Evidence |
+|---|---|---|
+| Core/app/X preflight | PASS | `/v1/status` at `00:04:43.552714-04:00`: storage ok, DB connected, X/YT idle, no active runs, expected/detected `@OverTimeBharat` matched. After exact extension Reload, fresh Overview showed Core Connected/X READY; X Home showed handle and 5 articles. |
+| One Run now / exact ID | PASS — X only | One global click started `run_20260925_040459_cc9fc2` at `00:04:59.747755-04:00`; no YT run appeared. |
+| Original X route/pagehide | PARTIAL | Pre-armed 2.5s trace: `/home` sample `04:04:55.069Z`, `04:04:57.629Z`, then `pagehide:true` `04:04:59.909Z` (~162ms after start), 9 articles and one Show more. Later `/i/timeline` sample `00:05:17.370 EDT`; at `00:06:20.305`, signed-in handle and 9 articles remained. Route actor/cause unknown. |
+| Temporary detail tab / DOM | PARTIAL | At `00:05:17.370`, target `2FC18CFDEA5A0D23B86DFE6F0187D5A7` at exact URL `https://x.com/MitchellKeller_/status/2103195524778356827`. DOM at `00:05:23.424` showed @MitchellKeller_ and article excerpt ending `...`; no Show more/thread control text/label. Switch to that target around `00:05:45` failed `No target with given id found`; inventory at `00:06:20.305` showed it absent. Close time/cause unknown. |
+| Progress / exact terminal stage | FAIL | `00:05:16.794` exact GET running with empty counts. `00:05:45.427` running at 4 processed / 0 saved / 4 updated / 0 failed. Terminal exact GET `00:06:12.866667` returned failed, finish `00:05:56.642660`, saved=7 / failed=1, `DETAIL_MESSAGE_FAILED`, stage `initial_send`, `response_type=undefined`, `response_keys=[]`, `dispatch_error_message=The temporary X detail tab did not finish extraction within 30 seconds.` |
+| Expected tweet persistence | FAIL | `GET /v1/tweets/2103195524778356827` returned HTTP 404 `TWEET_NOT_FOUND`. Final counters: new_saved 166 (+3), need_attention 55 (+3), pending 0; other saved identities/content not mapped. |
+| 2–5 second sampling through terminal | NOTRUN | Exact status gaps: 00:05:04.024→00:05:16.794 (~12.8s), 00:05:16.794→00:05:45.427 (~28.6s), then terminal read at 00:06:12.867. Timeline timer ended at pagehide; detail DOM sampled once. |
+| Show more/thread/full text/back/terminal UI | NOTRUN | No expansion or thread action was observed; complete article/tweet content, return/back behavior, persisted text for any run item, and UI terminal error display were not verified. |
+| Overall live acceptance | FAIL/NOTRUN | Explicit 30-second extraction timeout after 7 reported saves/1 failure, and expected target tweet is not found through Core API. No full detail/thread artifact established; one run only. |
+
+**Next smallest diagnosis:** Correlate the temporary tab's observed disappearance with the `initial_send` response callback and its 30-second timeout. Disappearance is observed; its cause is not established.
