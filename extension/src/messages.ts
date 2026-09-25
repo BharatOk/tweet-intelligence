@@ -57,6 +57,7 @@ export interface ExtensionResponse<T = unknown> {
   error?: {
     code: string;
     message: string;
+    technical_context?: string;
     retryable?: boolean;
     action?: string;
   };

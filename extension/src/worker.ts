@@ -18,6 +18,7 @@ import {
 import { defaultApiClient, ApiClient } from './api';
 import { defaultOutbox } from './outbox';
 import { ExtensionMessage, ExtensionResponse, EmergencyErrorPayload } from './messages';
+import { detailDispatchFailure, normalizeDetailExtractionResponse } from './detailResponse';
 
 export const EMERGENCY_ERROR_STORAGE_KEY = 'emergency_error';
 export const LATEST_MANUAL_RUNS_STORAGE_KEY = 'latest_manual_source_runs';
@@ -988,32 +989,53 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
       }
 
       let detailTabId: number | undefined;
+      let detailTabUrl: string | undefined;
+      let dispatchStage = 'create_tab';
       try {
         const tab = await chrome.tabs.create({ url: status_url, active: false });
         detailTabId = tab?.id;
         if (detailTabId == null) throw new Error('The browser did not return an ID for the temporary detail tab.');
         collector.detailTabId = detailTabId;
         if (collector.cancelRequested) throw new Error('X collection stopped before the temporary detail tab loaded.');
+        dispatchStage = 'wait_for_load';
         await waitForTabComplete(detailTabId, 30_000);
         if (collector.cancelRequested) throw new Error('X collection stopped during detail tab navigation.');
+        dispatchStage = 'read_loaded_tab';
+        const loadedTab = await chrome.tabs.get(detailTabId);
+        detailTabUrl = loadedTab?.url;
         const payload = { run_id, tweet_id, expect_thread: Boolean(expect_thread) };
         let result: any;
         try {
+          dispatchStage = 'initial_send';
           result = await withTimeout(chrome.tabs.sendMessage(detailTabId, { type: 'EXTRACT_X_DETAIL', payload }), 30_000,
             'The temporary X detail tab did not finish extraction within 30 seconds.');
         } catch (error: any) {
           if (typeof error?.message !== 'string' || !error.message.includes('Receiving end does not exist')) throw error;
+          dispatchStage = 'inject_content_script';
           await chrome.scripting.executeScript({ target: { tabId: detailTabId }, files: ['content_x.js'] });
           if (collector.cancelRequested) throw new Error('X collection stopped before detail extraction started.');
+          dispatchStage = 'retry_send';
           result = await withTimeout(chrome.tabs.sendMessage(detailTabId, { type: 'EXTRACT_X_DETAIL', payload }), 30_000,
             'The temporary X detail tab did not finish extraction within 30 seconds.');
         }
         if (collector.cancelRequested) throw new Error('X collection stopped during detail extraction.');
-        return result?.ok === true && result?.data?.record
-          ? { ok: true, data: result.data }
-          : { ok: false, error: result?.error || { code: 'DETAIL_EXTRACTION_FAILED', message: 'The temporary X detail tab could not verify complete content.' } };
+        dispatchStage = 'response_validation';
+        return normalizeDetailExtractionResponse(result, {
+          statusUrl: status_url,
+          tabUrl: detailTabUrl,
+          expectThread: Boolean(expect_thread),
+          stage: dispatchStage,
+        });
       } catch (error: any) {
-        return { ok: false, error: { code: collector.cancelRequested ? 'RUN_CANCELLED' : 'DETAIL_EXTRACTION_FAILED', message: error?.message || 'X detail extraction failed.' } };
+        if (collector.cancelRequested) {
+          return { ok: false, error: { code: 'RUN_CANCELLED', message: error?.message || 'X detail extraction was cancelled.' } };
+        }
+        return detailDispatchFailure(error, {
+          statusUrl: status_url,
+          tabUrl: detailTabUrl,
+          expectThread: Boolean(expect_thread),
+          stage: dispatchStage,
+        });
       } finally {
         if (detailTabId != null) {
           if (collector.detailTabId === detailTabId) collector.detailTabId = undefined;

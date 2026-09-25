@@ -14,6 +14,7 @@ import { SELECTORS, assertSafeTarget, isProhibitedElement } from './selectors';
 import { extractTweet, handleShowMore, normalizeHandle, ExtractedTweet } from './extract';
 import { extractArticle, ExtractedArticle } from './articles';
 import { ExtensionResponse, XBatchPayload, XChallengePayload } from '../messages';
+import { formatDetailFailureForRun } from '../detailResponse';
 
 export const EXPECTED_X_ACCOUNT = '@OverTimeBharat';
 export const RATE_LIMIT_GUARD_DURATION_MS = 60 * 60 * 1000; // 1 hour bounded guard
@@ -498,7 +499,7 @@ async function requestXDetailRecord(
       const lastError = chrome.runtime.lastError;
       if (lastError) return resolve({ ok: false, error: lastError.message || 'Temporary X detail extraction failed.' });
       if (response?.ok && response.data?.record) return resolve({ ok: true, record: response.data.record });
-      resolve({ ok: false, error: response?.error?.message || 'Temporary X detail extraction returned no complete record.' });
+      resolve({ ok: false, error: formatDetailFailureForRun(response?.error) });
     });
   });
 }
@@ -991,6 +992,29 @@ export function initializeContentScript(): XContentCoordinator {
         const tweetId = message.payload?.tweet_id;
         const senderUrl = sender?.tab?.url || '';
         if (!runId || !tweetId || !senderUrl.includes(`/status/${tweetId}`) || !location.pathname.includes(`/status/${tweetId}`)) {
+          const pageUrl = `${location.origin}${location.pathname}`.slice(0, 300);
+          const safeSenderUrl = (() => {
+            try {
+              const url = new URL(senderUrl);
+              return `${url.origin}${url.pathname}`.slice(0, 300);
+            } catch {
+              return String(senderUrl).split(/[?#]/, 1)[0].slice(0, 300);
+            }
+          })();
+          sendResponse({
+            ok: false,
+            error: {
+              code: 'DETAIL_SENDER_URL_MISMATCH',
+              message: 'The detail extraction handler rejected the request because its sender or page URL did not match the requested tweet.',
+              technical_context: JSON.stringify({
+                stage: 'content_sender_url_guard',
+                expected_tweet_id: String(tweetId).slice(0, 40),
+                sender_url: safeSenderUrl,
+                page_url: pageUrl,
+                expect_thread: Boolean(message.payload?.expect_thread),
+              }),
+            },
+          });
           return false;
         }
         extractXDetailRecord(document, { tweetId, expectThread: Boolean(message.payload?.expect_thread) })
