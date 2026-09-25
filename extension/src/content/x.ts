@@ -984,7 +984,13 @@ export function initializeContentScript(): XContentCoordinator {
 
   if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
     const previousListener = pageWindow?.__tweetIntelligenceXMessageListener;
-    if (previousListener) chrome.runtime.onMessage.removeListener(previousListener);
+    if (previousListener) {
+      try {
+        chrome.runtime.onMessage.removeListener(previousListener);
+      } catch {
+        // A listener from the previous extension runtime may no longer be removable.
+      }
+    }
     const messageListener = (message: any, sender: any, sendResponse: (res: any) => void) => {
       if (message && message.type === 'EXTRACT_X_DETAIL') {
         const runId = message.payload?.run_id;

@@ -30,11 +30,48 @@ describe('X content-script receiver recovery after extension reload', () => {
       expect(initializeContentScript()).toBe(staleCoordinator);
       expect(onMessage.removeListener).toHaveBeenCalledWith(priorListener === undefined ? expect.anything() : priorListener);
       expect(activeListeners).toHaveLength(1);
+      initializeContentScript();
+      expect(activeListeners).toHaveLength(1); // Reinjection in the same runtime replaces, rather than duplicates, the listener.
 
       const response = vi.fn();
       activeListeners[0]({ type: 'START_X_COLLECTION', payload: { run_id: 'run_after_reload' } }, {}, response);
       await vi.waitFor(() => expect(response).toHaveBeenCalledWith({ ok: true, totalSaved: 1, totalFailed: 0 }));
       expect(staleCoordinator.executeTimelineScrape).toHaveBeenCalledWith(document, expect.objectContaining({ runId: 'run_after_reload' }));
+    } finally {
+      if (priorCoordinator === undefined) delete page.__tweetIntelligenceX;
+      else page.__tweetIntelligenceX = priorCoordinator;
+      if (priorListener === undefined) delete page.__tweetIntelligenceXMessageListener;
+      else page.__tweetIntelligenceXMessageListener = priorListener;
+      vi.unstubAllGlobals();
+      if (priorChrome !== undefined) vi.stubGlobal('chrome', priorChrome);
+    }
+  });
+
+  it('registers a receiver even when stale-listener removal throws after reload', async () => {
+    const page = window as any;
+    const priorCoordinator = page.__tweetIntelligenceX;
+    const priorListener = page.__tweetIntelligenceXMessageListener;
+    const priorChrome = (globalThis as any).chrome;
+    const staleCoordinator = {
+      executeTimelineScrape: vi.fn().mockResolvedValue({ ok: true, totalSaved: 0, totalFailed: 0 }),
+      clearRun: vi.fn(),
+      stopRun: vi.fn(),
+    };
+    const activeListeners: Array<(message: any, sender: any, sendResponse: (response: any) => void) => void> = [];
+    const onMessage = {
+      addListener: vi.fn((listener) => activeListeners.push(listener)),
+      removeListener: vi.fn(() => { throw new Error('Stale runtime listener cannot be removed.'); }),
+    };
+    Object.defineProperty(page, '__tweetIntelligenceX', { configurable: true, writable: true, value: staleCoordinator });
+    Object.defineProperty(page, '__tweetIntelligenceXMessageListener', { configurable: true, writable: true, value: vi.fn() });
+    vi.stubGlobal('chrome', { runtime: { onMessage } });
+
+    try {
+      expect(initializeContentScript()).toBe(staleCoordinator);
+      expect(activeListeners).toHaveLength(1);
+      const response = vi.fn();
+      activeListeners[0]({ type: 'START_X_COLLECTION', payload: { run_id: 'run_stale_listener' } }, {}, response);
+      await vi.waitFor(() => expect(response).toHaveBeenCalledWith({ ok: true, totalSaved: 0, totalFailed: 0 }));
     } finally {
       if (priorCoordinator === undefined) delete page.__tweetIntelligenceX;
       else page.__tweetIntelligenceX = priorCoordinator;

@@ -79,20 +79,20 @@ export async function sendXCollectionMessageWithRecovery(
     return await api.tabs.sendMessage(tabId, message);
   } catch (error: any) {
     if (typeof error?.message !== 'string' || !error.message.includes('Receiving end does not exist')) {
-      throw new Error(`X collection dispatch failed at initial_send: ${error?.message || 'unknown browser error'}`);
+      throw new Error('X collection dispatch failed at initial_send (X_DISPATCH_INITIAL_SEND_FAILED).');
     }
   }
 
   try {
     await api.scripting.executeScript({ target: { tabId }, files: ['content_x.js'] });
   } catch (error: any) {
-    throw new Error(`X collection dispatch failed at inject_content_script: ${error?.message || 'unknown browser error'}`);
+    throw new Error('X collection dispatch failed at inject_content_script (X_DISPATCH_INJECTION_FAILED).');
   }
   if (isCancelled()) return { cancelled: true };
   try {
     return await api.tabs.sendMessage(tabId, message);
   } catch (error: any) {
-    throw new Error(`X collection dispatch failed at retry_send: ${error?.message || 'unknown browser error'}`);
+    throw new Error('X collection dispatch failed at retry_send (X_DISPATCH_RETRY_SEND_FAILED).');
   }
 }
 
