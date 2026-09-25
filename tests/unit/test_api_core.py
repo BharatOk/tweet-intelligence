@@ -23,6 +23,7 @@ from backend.tweet_intelligence.config import ConfigManager
 from backend.tweet_intelligence import channels
 from backend.tweet_intelligence.core import (
     MAX_REQUEST_BYTES,
+    _configured_max_videos_per_channel,
     _run_manual_youtube_pipeline,
     create_app,
     log_error,
@@ -171,6 +172,56 @@ class TestApiCore(unittest.TestCase):
 
         status_data = self.client.get("/v1/status").json()["data"]
         self.assertEqual(status_data["accounts"]["expected_x_handle"], "@SettingsAccount")
+
+    def test_settings_ui_update_syncs_account_and_channel_aliases(self):
+        """A Settings-shaped update keeps legacy aliases aligned with UI values."""
+        update_data = {
+            "accounts": {
+                "background_policy": "warn_only",
+                "max_posts_per_run": 223,
+            },
+            "x": {
+                "background_policy": "visible_on_demand",
+                "max_posts_per_run": 200,
+            },
+            "max_posts_per_run": 200,
+            "channels": {
+                "preferred_languages": ["es", "en"],
+                "include_shorts": False,
+                "include_live": False,
+                "max_videos_per_channel": 47,
+            },
+            "youtube": {
+                "default_languages": ["en"],
+                "include_shorts": True,
+                "include_live": True,
+                "max_videos_per_channel": 50,
+            },
+            "max_videos_per_channel": 50,
+        }
+
+        put_resp = self.client.put("/v1/settings", json=update_data)
+        self.assertEqual(put_resp.status_code, 200)
+        put_data = put_resp.json()["data"]
+        get_data = self.client.get("/v1/settings").json()["data"]
+
+        for settings in (put_data, get_data):
+            self.assertEqual(settings["accounts"]["background_policy"], "warn_only")
+            self.assertEqual(settings["x"]["background_policy"], "warn_only")
+            self.assertEqual(settings["accounts"]["max_posts_per_run"], 223)
+            self.assertEqual(settings["x"]["max_posts_per_run"], 223)
+            self.assertEqual(settings["max_posts_per_run"], 223)
+            self.assertEqual(settings["channels"]["preferred_languages"], ["es", "en"])
+            self.assertEqual(settings["youtube"]["default_languages"], ["es", "en"])
+            self.assertFalse(settings["channels"]["include_shorts"])
+            self.assertFalse(settings["youtube"]["include_shorts"])
+            self.assertFalse(settings["channels"]["include_live"])
+            self.assertFalse(settings["youtube"]["include_live"])
+            self.assertEqual(settings["channels"]["max_videos_per_channel"], 47)
+            self.assertEqual(settings["youtube"]["max_videos_per_channel"], 47)
+            self.assertEqual(settings["max_videos_per_channel"], 47)
+
+        self.assertEqual(_configured_max_videos_per_channel(self.cfg), 47)
 
     # ------------------------------------------------------------------
     # Request Size Bound Enforcement (128 KiB)

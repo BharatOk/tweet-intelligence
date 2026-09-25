@@ -120,15 +120,50 @@ class ConfigManager:
                 current = deepcopy(DEFAULT_SETTINGS)
 
             _deep_merge(current, updates)
-            # The Settings UI edits accounts.expected_x_handle, while the X
-            # status path reads x.expected_account. Keep the legacy
-            # X field synchronized with whichever alias the caller updated.
+            # SettingsView edits the accounts/channels names, while older
+            # consumers and stored configurations still use x/youtube names.
+            # Resolve aliases from the explicitly updated side so stale copies
+            # from a previous save cannot win after the deep merge above.
             accounts_update = updates.get("accounts")
             x_update = updates.get("x")
-            if isinstance(accounts_update, dict) and "expected_x_handle" in accounts_update:
-                current.setdefault("x", {})["expected_account"] = accounts_update["expected_x_handle"]
-            elif isinstance(x_update, dict) and "expected_account" in x_update:
-                current.setdefault("accounts", {})["expected_x_handle"] = x_update["expected_account"]
+            for ui_key, legacy_key in (
+                ("expected_x_handle", "expected_account"),
+                ("background_policy", "background_policy"),
+                ("max_posts_per_run", "max_posts_per_run"),
+            ):
+                if isinstance(accounts_update, dict) and ui_key in accounts_update:
+                    value = accounts_update[ui_key]
+                elif isinstance(x_update, dict) and legacy_key in x_update:
+                    value = x_update[legacy_key]
+                elif ui_key == "max_posts_per_run" and "max_posts_per_run" in updates:
+                    value = updates["max_posts_per_run"]
+                else:
+                    continue
+                current.setdefault("accounts", {})[ui_key] = value
+                current.setdefault("x", {})[legacy_key] = value
+                if ui_key == "max_posts_per_run":
+                    current["max_posts_per_run"] = value
+
+            channels_update = updates.get("channels")
+            youtube_update = updates.get("youtube")
+            for ui_key, legacy_key in (
+                ("preferred_languages", "default_languages"),
+                ("include_shorts", "include_shorts"),
+                ("include_live", "include_live"),
+                ("max_videos_per_channel", "max_videos_per_channel"),
+            ):
+                if isinstance(channels_update, dict) and ui_key in channels_update:
+                    value = channels_update[ui_key]
+                elif isinstance(youtube_update, dict) and legacy_key in youtube_update:
+                    value = youtube_update[legacy_key]
+                elif ui_key == "max_videos_per_channel" and "max_videos_per_channel" in updates:
+                    value = updates["max_videos_per_channel"]
+                else:
+                    continue
+                current.setdefault("channels", {})[ui_key] = value
+                current.setdefault("youtube", {})[legacy_key] = value
+                if ui_key == "max_videos_per_channel":
+                    current["max_videos_per_channel"] = value
             self._write_atomic(current)
             return current
 
