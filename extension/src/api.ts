@@ -89,6 +89,15 @@ export interface DiagnosticsData {
   [key: string]: unknown;
 }
 
+export interface ErrorLog {
+  code?: string;
+  message?: string;
+  source?: string;
+  item_url?: string;
+  resolved?: boolean;
+  [key: string]: unknown;
+}
+
 export interface ChannelItem {
   channel_id: string;
   channel_url?: string;
@@ -430,8 +439,8 @@ export class ApiClient {
     return this.request<any>(`/v1/transcripts/${videoId}${q}`);
   }
 
-  async getErrors(limit: number = 20, offset: number = 0): Promise<ApiResponse<{ errors: any[]; total: number }>> {
-    return this.request<{ errors: any[]; total: number }>(`/v1/errors?limit=${limit}&offset=${offset}`);
+  async getErrors(limit: number = 20, offset: number = 0): Promise<ApiResponse<{ items: ErrorLog[]; total: number; has_more?: boolean }>> {
+    return this.request<{ items: ErrorLog[]; total: number; has_more?: boolean }>(`/v1/errors?limit=${limit}&offset=${offset}`);
   }
 
   async retryError(source: string, itemUrl?: string): Promise<ApiResponse<any>> {

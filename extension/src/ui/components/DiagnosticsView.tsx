@@ -133,7 +133,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs }) =
       setOutboxCount(count);
 
       if (errRes.ok && errRes.data) {
-        setRecentErrors(errRes.data.errors || []);
+        setRecentErrors(errRes.data.items || []);
       }
     } catch {
       setIsCoreOnline(false);
