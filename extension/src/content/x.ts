@@ -977,16 +977,15 @@ export class XContentCoordinator {
 
 // Top-level initialization in browser content script context
 export function initializeContentScript(): XContentCoordinator {
-  const existingCoordinator = typeof window !== 'undefined' && (window as any).__tweetIntelligenceX;
-  if (existingCoordinator) return existingCoordinator;
-
-  const coordinator = new XContentCoordinator();
-  if (typeof window !== 'undefined') {
-    (window as any).__tweetIntelligenceX = coordinator;
-  }
+  const pageWindow = typeof window !== 'undefined' ? window as any : undefined;
+  const existingCoordinator = pageWindow?.__tweetIntelligenceX;
+  const coordinator: XContentCoordinator = existingCoordinator || new XContentCoordinator();
+  if (pageWindow) pageWindow.__tweetIntelligenceX = coordinator;
 
   if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
-    chrome.runtime.onMessage.addListener((message: any, sender: any, sendResponse: (res: any) => void) => {
+    const previousListener = pageWindow?.__tweetIntelligenceXMessageListener;
+    if (previousListener) chrome.runtime.onMessage.removeListener(previousListener);
+    const messageListener = (message: any, sender: any, sendResponse: (res: any) => void) => {
       if (message && message.type === 'EXTRACT_X_DETAIL') {
         const runId = message.payload?.run_id;
         const tweetId = message.payload?.tweet_id;
@@ -1047,7 +1046,9 @@ export function initializeContentScript(): XContentCoordinator {
         const stopped = typeof runId === 'string' && coordinator.stopRun(runId);
         sendResponse({ ok: true, data: { run_id: runId, stopped } });
       }
-    });
+    };
+    chrome.runtime.onMessage.addListener(messageListener);
+    if (pageWindow) pageWindow.__tweetIntelligenceXMessageListener = messageListener;
   }
 
   return coordinator;

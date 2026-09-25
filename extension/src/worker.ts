@@ -64,6 +64,38 @@ async function waitForTabComplete(tabId: number, timeoutMs: number): Promise<voi
   });
 }
 
+type XCollectionDispatchApi = {
+  tabs: { sendMessage: (tabId: number, message: any) => Promise<any> };
+  scripting: { executeScript: (details: any) => Promise<any> };
+};
+
+export async function sendXCollectionMessageWithRecovery(
+  api: XCollectionDispatchApi,
+  tabId: number,
+  message: any,
+  isCancelled: () => boolean = () => false
+): Promise<any> {
+  try {
+    return await api.tabs.sendMessage(tabId, message);
+  } catch (error: any) {
+    if (typeof error?.message !== 'string' || !error.message.includes('Receiving end does not exist')) {
+      throw new Error(`X collection dispatch failed at initial_send: ${error?.message || 'unknown browser error'}`);
+    }
+  }
+
+  try {
+    await api.scripting.executeScript({ target: { tabId }, files: ['content_x.js'] });
+  } catch (error: any) {
+    throw new Error(`X collection dispatch failed at inject_content_script: ${error?.message || 'unknown browser error'}`);
+  }
+  if (isCancelled()) return { cancelled: true };
+  try {
+    return await api.tabs.sendMessage(tabId, message);
+  } catch (error: any) {
+    throw new Error(`X collection dispatch failed at retry_send: ${error?.message || 'unknown browser error'}`);
+  }
+}
+
 type NativeStartRuntime = {
   sendNativeMessage: (hostName: string, message: { action: 'START' }, callback: (response: any) => void) => void;
   lastError?: { message?: string };
@@ -537,16 +569,7 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
             type: 'START_X_COLLECTION',
             payload: { run_id: runId, knownCheckpointIds, max_posts_per_run: maxPostsPerRun },
           };
-          try {
-            return await chrome.tabs.sendMessage(tabId, message);
-          } catch (error: any) {
-            if (typeof error?.message !== 'string' || !error.message.includes('Receiving end does not exist')) {
-              throw error;
-            }
-            await chrome.scripting.executeScript({ target: { tabId }, files: ['content_x.js'] });
-            if (collector.cancelRequested) return { cancelled: true };
-            return chrome.tabs.sendMessage(tabId, message);
-          }
+          return sendXCollectionMessageWithRecovery(chrome, tabId, message, () => collector.cancelRequested);
         })(),
         new Promise<never>((_resolve, reject) => {
           collectionTimer = setTimeout(
