@@ -220,10 +220,11 @@ class TestApiCore(unittest.TestCase):
         self.assertEqual(youtube_only_update["schedule"]["x_time"], "08:10")
         self.assertEqual(youtube_only_update["schedule"]["youtube_time"], "12:25")
 
-    def test_settings_put_rejects_invalid_schedule_times_without_persisting(self):
-        """Blank, malformed, or out-of-range schedule values are rejected atomically."""
+    def test_settings_put_rejects_invalid_schedule_updates_without_persisting(self):
+        """Invalid schedule shapes/values are rejected atomically."""
         original_schedule = self.client.get("/v1/settings").json()["data"]["schedule"]
         for invalid_schedule in (
+            None,
             {"x_time": ""},
             {"youtube_time": "24:00"},
             {"x_time": "9:05"},

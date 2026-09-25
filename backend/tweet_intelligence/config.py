@@ -93,10 +93,13 @@ def _format_schedule_time(hour: Any, minute: Any, fallback: str) -> str:
     return f"{hour_value:02d}:{minute_value:02d}"
 
 
-def _validate_schedule_updates(source: Any) -> None:
+def _validate_schedule_updates(updates: Dict[str, Any]) -> None:
     """Reject invalid explicit schedule inputs before ConfigManager persists them."""
-    if not isinstance(source, dict):
+    if "schedule" not in updates:
         return
+    source = updates["schedule"]
+    if not isinstance(source, dict):
+        raise ValueError("schedule must be a JSON object.")
     for key in ("x_time", "youtube_time"):
         if key not in source:
             continue
@@ -230,7 +233,7 @@ class ConfigManager:
 
     def update_settings(self, updates: Dict[str, Any]) -> Dict[str, Any]:
         """Atomically update and return current settings."""
-        _validate_schedule_updates(updates.get("schedule"))
+        _validate_schedule_updates(updates)
         with self._lock:
             if self.config_path.exists():
                 try:
