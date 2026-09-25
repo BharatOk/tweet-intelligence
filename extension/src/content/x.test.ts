@@ -223,6 +223,21 @@ describe('X account preflight DOM mount wait', () => {
 describe('temporary X detail extraction', () => {
   afterEach(() => vi.useRealTimers());
 
+  it('selects the exact requested tweet when an earlier status ID shares its numeric prefix', async () => {
+    vi.useFakeTimers();
+    const doc = document;
+    doc.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button>
+      <article data-testid="tweet"><div data-testid="User-Name">Bharat @OverTimeBharat</div><a href="/OverTimeBharat/status/1010"></a><div data-testid="tweetText">Wrong prefix-collision tweet</div></article>
+      <article data-testid="tweet"><div data-testid="User-Name">Bharat @OverTimeBharat</div><a href="/OverTimeBharat/status/101"></a><div data-testid="tweetText">Requested tweet 101</div></article>`;
+
+    const resultPromise = extractXDetailRecord(doc, { tweetId: '101', expectThread: false });
+    await vi.advanceTimersByTimeAsync(5_000);
+
+    await expect(resultPromise).resolves.toMatchObject({
+      record: { tweet_id: '101', raw_text: 'Requested tweet 101' },
+    });
+  });
+
   it('does not call a stable thread complete without a verified end marker', async () => {
     vi.useFakeTimers();
     const doc = document;

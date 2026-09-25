@@ -422,6 +422,13 @@ export async function sendBatchToWorker(
 }
 
 /** Extracts one item from a temporary status page after X has mounted its thread. */
+function articleContainsExactStatusId(article: Element, tweetId: string): boolean {
+  return Array.from(article.querySelectorAll('a[href*="/status/"]')).some((anchor) => {
+    const href = anchor.getAttribute('href') || '';
+    return href.match(/\/status\/(\d+)(?:\/|$)/)?.[1] === tweetId;
+  });
+}
+
 export async function extractXDetailRecord(
   doc: Document,
   options: { tweetId: string; expectThread: boolean; cancelled?: () => boolean }
@@ -436,9 +443,7 @@ export async function extractXDetailRecord(
   for (let pass = 0; pass < 36; pass++) {
     if (cancelled()) return { error: 'X collection stopped during detail extraction.' };
     const articles = Array.from(doc.querySelectorAll(SELECTORS.tweet));
-    const root = articles.find((article) =>
-      article.querySelector(`a[href*="/status/${options.tweetId}"]`)
-    );
+    const root = articles.find((article) => articleContainsExactStatusId(article, options.tweetId));
     if (root) mounted = true;
     const count = articles.length;
     spinnerVisible = hasVisibleProgressbar(doc);
@@ -457,7 +462,7 @@ export async function extractXDetailRecord(
 
   if (cancelled()) return { error: 'X collection stopped during detail extraction.' };
   const articles = Array.from(doc.querySelectorAll(SELECTORS.tweet));
-  const root = articles.find((article) => article.querySelector(`a[href*="/status/${options.tweetId}"]`));
+  const root = articles.find((article) => articleContainsExactStatusId(article, options.tweetId));
   if (!root) return { error: `X detail page did not mount tweet ${options.tweetId}.` };
 
   if (options.expectThread) {
@@ -476,6 +481,9 @@ export async function extractXDetailRecord(
   }
 
   const extracted = extractTweet(root);
+  if (extracted && extracted.tweet_id !== options.tweetId) {
+    return { error: `X detail extraction selected tweet ${extracted.tweet_id} instead of requested tweet ${options.tweetId}.` };
+  }
   if (!extracted || extracted.content_state === 'partial') {
     return { error: `Tweet ${options.tweetId} still has truncated text after detail extraction.` };
   }
