@@ -423,3 +423,13 @@ After opening the detail tab, the original `/home` document remained signed in w
 | Run/storage | NOTRUN by design | No Run now or Core item readback was performed in this DOM-only diagnosis. |
 
 **Boundary:** This DOM is one page snapshot only. It does not prove no replies exist elsewhere or establish the app's correct end-of-thread strategy. No app failure entry was added from this manual X UI observation.
+
+## X Home target-card attribution check — 2026-09-25 00:19 EDT
+| Gate | Status | Evidence |
+|---|---|---|
+| Home loaded | PASS | Existing X tab navigated once to `https://x.com/home`; `wait_for_load()` and `wait_for_element('article')` completed; page_info returned the Home URL and 5 article elements. |
+| Exact target card mounted | NOTRUN / absent | Targeted DOM match for normalized href `https://x.com/MitchellKeller_/status/2103195524778356827` returned `targetMounted=false`, `targetLinks=[]`; no matching card was available to inspect. |
+| Show this thread / Show more ownership | NOTRUN | Since the exact card was absent, no thread/expansion controls were attributed to it. No click or scroll was performed. |
+| Run/storage | NOTRUN by design | No Run now, Core readback, or database operation occurred. |
+
+**Boundary:** One Home snapshot with five mounted article elements does not establish that the target tweet is absent from the entire timeline or identify which card caused the source's thread predicate. Stop here; no extrapolation from other cards.
