@@ -17,7 +17,7 @@ describe('LibraryView search failures', () => {
       search: vi.fn()
         .mockResolvedValueOnce({ ok: true, data: { items: [], total: 0 } })
         .mockResolvedValueOnce({ ok: true, data: { items: [{ id: 'thread-1', kind: 'thread', url: 'https://x.com/user/status/root-1', date: new Date().toISOString(), author: '@user', capture_status: 'partial', coverage_state: 'partial', clean_text: 'Thread first part', thread_nodes: [{ id: 'root-1', ordinal: 0, author_handle: 'user', text: 'Thread first part' }] }], total: 1 } }),
-      getThread: vi.fn().mockResolvedValue({ ok: true, data: { thread_id: 'thread-1', root_tweet_id: 'root-1', coverage_state: 'partial', members: JSON.stringify([{ tweet_id: 'root-1', ordinal: 0, author_handle: 'user', text: 'Thread first part' }]) } }),
+      getThread: vi.fn().mockResolvedValue({ ok: true, data: { thread_id: 'thread-1', root_tweet_id: 'root-1', coverage_state: 'partial', members: '[]' } }),
     } as unknown as ApiClient;
     const rootElement = dom.window.document.getElementById('root')!;
     const root = createRoot(rootElement);

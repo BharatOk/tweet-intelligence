@@ -39,13 +39,14 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api }) => {
     if (typeof members === 'string') {
       try { members = JSON.parse(members); } catch { members = []; }
     }
-    const nodes = Array.isArray(members) ? members.map((member: any, index: number) => ({
+    const detailNodes = Array.isArray(members) ? members.map((member: any, index: number) => ({
       id: String(member.tweet_id || member.id || `${item.id}:${index}`),
       ordinal: Number.isInteger(member.ordinal) ? member.ordinal : index,
       parent_id: member.parent_tweet_id || member.parent_id,
       author_handle: String(member.author_handle || item.author_handle || 'unknown').replace(/^@/, ''),
       text: member.text || member.clean_text || '',
-    })).filter((node: any) => node.text) : item.thread_nodes || [];
+    })).filter((node: any) => node.text) : [];
+    const nodes = detailNodes.length > 0 ? detailNodes : item.thread_nodes || [];
     const coverageState = detail.coverage_state || item.thread_coverage_state || 'unknown';
     setSelectedItem({
       ...item,
