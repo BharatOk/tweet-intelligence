@@ -7,13 +7,27 @@ const distDirectory = resolve(configDirectory, '..', 'dist');
 const manifest = JSON.parse(await readFile(resolve(distDirectory, 'manifest.json'), 'utf8'));
 const scriptPaths = [...new Set((manifest.content_scripts || []).flatMap((entry) => entry.js || []))];
 if (scriptPaths.length === 0) throw new Error('No manifest content scripts were found in dist/manifest.json.');
+const hasModuleSyntax = (source) =>
+  /(?:^|[;\n])\s*(?:import(?:\s|\{|\*|'|")|export(?:\s|\{|\*))/m.test(source) ||
+  /\bimport\s*\(/.test(source);
+
+for (const [syntax, source] of [
+  ['static import', 'import "./module.js";'],
+  ['dynamic import', 'const modulePromise = import("./module.js");'],
+  ['export', 'export { value };'],
+]) {
+  if (!hasModuleSyntax(source)) throw new Error(`Content-script module syntax assertion missed its ${syntax} fixture.`);
+}
+if (hasModuleSyntax('(() => { const value = 1; })();')) {
+  throw new Error('Content-script module syntax assertion rejected a classic-script fixture.');
+}
 
 for (const scriptPath of scriptPaths) {
   const filePath = resolve(distDirectory, scriptPath);
   const source = await readFile(filePath, 'utf8');
   if (!source.trim()) throw new Error(`Manifest content script is empty: ${scriptPath}`);
-  if (/(?:^|[;\n])\s*(?:import(?:\s|\{|\*|'|")|export(?:\s|\{|\*))/m.test(source)) {
-    throw new Error(`Manifest content script must be a standalone classic script with no top-level imports/exports: ${scriptPath}`);
+  if (hasModuleSyntax(source)) {
+    throw new Error(`Manifest content script must be standalone classic JavaScript with no imports/exports: ${scriptPath}`);
   }
 }
 
