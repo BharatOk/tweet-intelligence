@@ -902,3 +902,15 @@ This update supersedes the earlier hypothesis that tracing the unexplained run i
 - **Focused verification:** `node node_modules/vitest/vitest.mjs run --config config/vite.config.ts -t "keeps results and loading state owned by the latest overlapping search"` passed (1 test; 120 unrelated tests skipped). The deferred test covers B resolving before A and A rejecting afterward without replacing B, and C resolving while newer D is pending without replacing results or clearing loading; D then renders when it resolves.
 - **Build:** `npm --prefix config run build` passed TypeScript, production app/popup and content builds, and standalone manifest content-script assertion.
 - **Status:** Race correction verified in focused test only. Original live `0 items` vs Core `166/50` cause remains UNCONFIRMED; live browser retest NOTRUN.
+
+### OF-028 live follow-up — 2026-09-25 01:48–01:49 EDT: latest-build initial Library results render
+
+- After one visible Reload of the exact Tweet Intelligence extension and reopening the app, the initial Library showed 50 cards / 166 items. The same query sent read-only to Core returned 50 rows / total 166 and matching first IDs. The 2026-09-25 01:32 UI/API empty-state mismatch did not reproduce on this latest-build retest.
+- Search input retention, one Search click, Enter submission, All filter and Tweet filter were exercised for query `Arthur Brooks`; UI counts and first displayed record matched corresponding Core search results. Their limited single-query evidence is recorded under UI-047–UI-050.
+- This resolves the previously observed initial empty-state mismatch for this retest only; it does not establish behavior for other query inputs or all Library controls. The pass stopped at the next app failure, recorded as OF-029.
+
+### OF-029 — 2026-09-25 01:50 EDT: Library Thread filter returns the same tweet results as Tweet
+
+- **Observed facts:** With the visible Library query `Arthur Brooks`, clicking Thread selected that chip but left the UI at 56 items and the first card remained `@MitchellKeller_` with text beginning `I went to a TECH to event last year in Toronto...`. The matching read-only Core POST for `{query:"Arthur Brooks",kind:"thread",limit:50}` returned total 56 and the exact same 50-ID sequence as `{query:"Arthur Brooks",kind:"tweet",limit:50}`. The first returned record was ID `2102847704296509842`, `kind="tweet"`. Read-only `GET /v1/threads/2102847704296509842` returned HTTP 404.
+- **Status:** OPEN. The visible Thread filter does not distinguish thread records in this tested query. This records the observed API result and 404; the cause (filter alias, missing thread rows, or another backend behavior) is not established.
+- **Next dependency:** Inspect the Core search filter contract and actual thread-record representation, then retest UI/API with a verified thread ID after a supported correction. No further Library controls were clicked after this result; Article/Video/detail/source/timestamp/close controls remain NOTRUN. No direct DB or destructive archive operation occurred.
