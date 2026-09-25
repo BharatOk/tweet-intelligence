@@ -1003,8 +1003,13 @@ export function initializeContentScript(): XContentCoordinator {
       if (message && message.type === 'EXTRACT_X_DETAIL') {
         const runId = message.payload?.run_id;
         const tweetId = message.payload?.tweet_id;
-        const senderUrl = sender?.tab?.url || '';
-        if (!runId || !tweetId || !senderUrl.includes(`/status/${tweetId}`) || !location.pathname.includes(`/status/${tweetId}`)) {
+        // This message is sent by the extension service worker to a content script.
+        // Chrome's MessageSender.tab is absent for extension-originated messages;
+        // authenticate the extension sender and validate the receiving page's status ID.
+        const senderUrl = sender?.url || '';
+        const senderId = sender?.id || '';
+        const pageTweetId = location.pathname.match(/\/status\/(\d+)(?:\/|$)/)?.[1];
+        if (!runId || !tweetId || senderId !== chrome.runtime.id || pageTweetId !== String(tweetId)) {
           const pageUrl = `${location.origin}${location.pathname}`.slice(0, 300);
           const safeSenderUrl = (() => {
             try {

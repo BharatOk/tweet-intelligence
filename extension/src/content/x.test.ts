@@ -93,6 +93,91 @@ describe('X content-script receiver recovery after extension reload', () => {
   });
 });
 
+describe('temporary X detail message sender validation', () => {
+  it('accepts an authenticated service-worker message with no sender tab when the receiving status ID matches', async () => {
+    const page = window as any;
+    const priorCoordinator = page.__tweetIntelligenceX;
+    const priorListener = page.__tweetIntelligenceXMessageListener;
+    const priorChrome = (globalThis as any).chrome;
+    const priorUrl = window.location.href;
+    const listeners: Array<(message: any, sender: any, sendResponse: (response: any) => void) => boolean | void> = [];
+    const onMessage = {
+      addListener: vi.fn((listener) => listeners.push(listener)),
+      removeListener: vi.fn(),
+    };
+    Object.defineProperty(page, '__tweetIntelligenceX', { configurable: true, writable: true, value: undefined });
+    Object.defineProperty(page, '__tweetIntelligenceXMessageListener', { configurable: true, writable: true, value: undefined });
+    vi.stubGlobal('chrome', { runtime: { id: 'test-extension-id', onMessage } });
+    window.history.pushState({}, '', '/OverTimeBharat/status/101');
+    document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button>
+      <article data-testid="tweet"><div data-testid="User-Name">Bharat @OverTimeBharat</div><a href="/OverTimeBharat/status/101"></a><div data-testid="tweetText">Complete detail text</div><time datetime="2026-09-24T00:00:00Z"></time></article>`;
+
+    try {
+      initializeContentScript();
+      const response = vi.fn();
+      const keepChannelOpen = listeners[0]({
+        type: 'EXTRACT_X_DETAIL',
+        payload: { run_id: 'run-detail', tweet_id: '101', expect_thread: false },
+      }, {
+        id: 'test-extension-id',
+        url: 'chrome-extension://test-extension-id/worker.js',
+        // `tab` is intentionally absent: the sender is the extension service worker.
+      }, response);
+
+      expect(keepChannelOpen).toBe(true);
+      await vi.waitFor(() => expect(response).toHaveBeenCalledWith({
+        ok: true,
+        data: { record: expect.objectContaining({ tweet_id: '101', raw_text: 'Complete detail text' }) },
+      }), { timeout: 5_000 });
+    } finally {
+      window.history.replaceState({}, '', priorUrl);
+      if (priorCoordinator === undefined) delete page.__tweetIntelligenceX;
+      else page.__tweetIntelligenceX = priorCoordinator;
+      if (priorListener === undefined) delete page.__tweetIntelligenceXMessageListener;
+      else page.__tweetIntelligenceXMessageListener = priorListener;
+      vi.unstubAllGlobals();
+      if (priorChrome !== undefined) vi.stubGlobal('chrome', priorChrome);
+    }
+  });
+
+  it('rejects a foreign extension sender even when the status URL matches', () => {
+    const priorChrome = (globalThis as any).chrome;
+    const page = window as any;
+    const priorCoordinator = page.__tweetIntelligenceX;
+    const priorListener = page.__tweetIntelligenceXMessageListener;
+    const priorUrl = window.location.href;
+    const listeners: Array<(message: any, sender: any, sendResponse: (response: any) => void) => boolean | void> = [];
+    const onMessage = { addListener: vi.fn((listener) => listeners.push(listener)), removeListener: vi.fn() };
+    Object.defineProperty(page, '__tweetIntelligenceX', { configurable: true, writable: true, value: undefined });
+    Object.defineProperty(page, '__tweetIntelligenceXMessageListener', { configurable: true, writable: true, value: undefined });
+    vi.stubGlobal('chrome', { runtime: { id: 'test-extension-id', onMessage } });
+    window.history.pushState({}, '', '/OverTimeBharat/status/101');
+
+    try {
+      initializeContentScript();
+      const response = vi.fn();
+      const keepChannelOpen = listeners[0]({
+        type: 'EXTRACT_X_DETAIL',
+        payload: { run_id: 'run-detail', tweet_id: '101', expect_thread: false },
+      }, { id: 'foreign-extension-id', url: 'chrome-extension://foreign-extension-id/worker.js' }, response);
+
+      expect(keepChannelOpen).toBe(false);
+      expect(response).toHaveBeenCalledWith(expect.objectContaining({
+        ok: false,
+        error: expect.objectContaining({ code: 'DETAIL_SENDER_URL_MISMATCH' }),
+      }));
+    } finally {
+      window.history.replaceState({}, '', priorUrl);
+      if (priorCoordinator === undefined) delete page.__tweetIntelligenceX;
+      else page.__tweetIntelligenceX = priorCoordinator;
+      if (priorListener === undefined) delete page.__tweetIntelligenceXMessageListener;
+      else page.__tweetIntelligenceXMessageListener = priorListener;
+      vi.unstubAllGlobals();
+      if (priorChrome !== undefined) vi.stubGlobal('chrome', priorChrome);
+    }
+  });
+});
+
 describe('X account preflight DOM mount wait', () => {
   afterEach(() => vi.useRealTimers());
 
