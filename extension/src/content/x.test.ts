@@ -1,6 +1,16 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ACCOUNT_MOUNT_TIMEOUT_MS, extractXDetailRecord, initializeContentScript, XContentCoordinator } from './x';
+import { ACCOUNT_MOUNT_TIMEOUT_MS, extractXDetailRecord, formatDetailFailureForRun, initializeContentScript, XContentCoordinator } from './x';
+
+describe('content-script detail failure formatting', () => {
+  it('preserves the bounded detail code and diagnostic context', () => {
+    expect(formatDetailFailureForRun({
+      message: 'Temporary X detail dispatch failed during retry_send.',
+      code: 'DETAIL_MESSAGE_FAILED',
+      technical_context: '{"stage":"retry_send"}',
+    })).toBe('Temporary X detail dispatch failed during retry_send. [detail_code=DETAIL_MESSAGE_FAILED; detail_context={"stage":"retry_send"}]');
+  });
+});
 
 describe('X content-script receiver recovery after extension reload', () => {
   it('reuses the page coordinator and attaches a fresh START_X_COLLECTION listener', async () => {

@@ -14,7 +14,15 @@ import { SELECTORS, assertSafeTarget, isProhibitedElement } from './selectors';
 import { extractTweet, handleShowMore, normalizeHandle, ExtractedTweet } from './extract';
 import { extractArticle, ExtractedArticle } from './articles';
 import { ExtensionResponse, XBatchPayload, XChallengePayload } from '../messages';
-import { formatDetailFailureForRun } from '../detailResponse';
+
+export function formatDetailFailureForRun(error: any): string {
+  const message = typeof error?.message === 'string' && error.message
+    ? error.message
+    : 'Temporary X detail extraction failed.';
+  const code = typeof error?.code === 'string' ? error.code : 'DETAIL_EXTRACTION_FAILED';
+  const context = typeof error?.technical_context === 'string' ? error.technical_context : undefined;
+  return `${message.slice(0, 1200)} [detail_code=${code.slice(0, 80)}${context ? `; detail_context=${context.slice(0, 1800)}` : ''}]`;
+}
 
 export const EXPECTED_X_ACCOUNT = '@OverTimeBharat';
 export const RATE_LIMIT_GUARD_DURATION_MS = 60 * 60 * 1000; // 1 hour bounded guard

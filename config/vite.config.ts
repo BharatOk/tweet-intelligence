@@ -37,15 +37,11 @@ export default defineConfig({
         popup: resolve(projectRoot, 'extension/popup.html'),
         app: resolve(projectRoot, 'extension/app.html'),
         worker: resolve(projectRoot, 'extension/src/worker.ts'),
-        content_x: resolve(projectRoot, 'extension/src/content/x.ts'),
       },
       output: {
         entryFileNames: (chunkInfo) => {
           if (chunkInfo.name === 'worker') {
             return 'worker.js';
-          }
-          if (chunkInfo.name === 'content_x') {
-            return 'content_x.js';
           }
           return 'assets/[name]-[hash].js';
         },
