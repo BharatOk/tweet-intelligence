@@ -23,6 +23,8 @@ import { detailDispatchFailure, normalizeDetailExtractionResponse } from './deta
 export const EMERGENCY_ERROR_STORAGE_KEY = 'emergency_error';
 export const LATEST_MANUAL_RUNS_STORAGE_KEY = 'latest_manual_source_runs';
 export const BACKEND_NATIVE_HOST_NAME = 'com.sharkoutbound.tweet_intelligence';
+// Detail extraction can spend 8s in account preflight plus 18s mounting a thread; keep 14s for live DOM scheduling.
+const X_DETAIL_RESPONSE_TIMEOUT_MS = 40_000;
 
 type ActiveXCollector = { tabId?: number; detailTabId?: number; cancelRequested: boolean };
 const activeXCollectors = new Map<string, ActiveXCollector>();
@@ -1030,16 +1032,16 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
         let result: any;
         try {
           dispatchStage = 'initial_send';
-          result = await withTimeout(chrome.tabs.sendMessage(detailTabId, { type: 'EXTRACT_X_DETAIL', payload }), 30_000,
-            'The temporary X detail tab did not finish extraction within 30 seconds.');
+          result = await withTimeout(chrome.tabs.sendMessage(detailTabId, { type: 'EXTRACT_X_DETAIL', payload }), X_DETAIL_RESPONSE_TIMEOUT_MS,
+            'The temporary X detail tab did not finish extraction within 40 seconds.');
         } catch (error: any) {
           if (typeof error?.message !== 'string' || !error.message.includes('Receiving end does not exist')) throw error;
           dispatchStage = 'inject_content_script';
           await chrome.scripting.executeScript({ target: { tabId: detailTabId }, files: ['content_x.js'] });
           if (collector.cancelRequested) throw new Error('X collection stopped before detail extraction started.');
           dispatchStage = 'retry_send';
-          result = await withTimeout(chrome.tabs.sendMessage(detailTabId, { type: 'EXTRACT_X_DETAIL', payload }), 30_000,
-            'The temporary X detail tab did not finish extraction within 30 seconds.');
+          result = await withTimeout(chrome.tabs.sendMessage(detailTabId, { type: 'EXTRACT_X_DETAIL', payload }), X_DETAIL_RESPONSE_TIMEOUT_MS,
+            'The temporary X detail tab did not finish extraction within 40 seconds.');
         }
         if (collector.cancelRequested) throw new Error('X collection stopped during detail extraction.');
         dispatchStage = 'response_validation';
