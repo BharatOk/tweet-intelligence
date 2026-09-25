@@ -366,3 +366,18 @@ After opening the detail tab, the original `/home` document remained signed in w
 | Overall full extraction acceptance | FAIL/NOTRUN | Run reached a tagged thread/detail sender-guard failure after four saves. Full traversal, thread completeness, saved content, return recovery, and sustained cadence remain NOTRUN. No retry/second run. |
 
 **Next smallest diagnosis:** Trace the sender URL passed to `content_sender_url_guard` for the expected tweet and compare it with the detail page URL; do not attribute the blank sender URL to pagehide/BFCache without evidence.
+
+## X live run — initial detail dispatch response undefined — 2026-09-24 23:49–23:50 EDT
+| Gate | Status | Evidence |
+|---|---|---|
+| Core/account/app preflight | PASS | `/v1/status` `2026-09-24T23:49:25.491725-04:00`: storage ok, DB connected, X/YT idle, no active runs, expected/detected `@OverTimeBharat` matched. App showed Core Connected. X Home showed `@OverTimeBharat`, 7 articles. |
+| One global Run now / run identity | PASS — X only | One click around 23:49:45 EDT created `run_20260925_034946_54732e`, started `23:49:46.421356-04:00`; no YouTube run appeared. |
+| Original X route/pagehide | PARTIAL — observed | Pre-armed 2.5-second trace sampled `/home` at 03:49:38.630Z, 03:49:40.640Z, 03:49:43.633Z, 03:49:45.641Z, then `pagehide:true` at 03:49:46.625Z (~204ms after start). At 03:50:04.190Z original tab was `/i/timeline`, 5 articles. This transition is observed; its actor/cause is unknown. |
+| Temporary detail tab / DOM | PARTIAL | At 03:50:04.190Z tab `0E2E334438BCBE1CB66CB4E46236A09C` was at exact expected URL `https://x.com/MitchellKeller_/status/2103195524778356827`. Visible DOM had one article by `@MitchellKeller_`, post body and article excerpt ending `...`. No Show more or Show this thread button text appeared in this sample. Later inventory around 23:50:54 no longer listed this tab; close time unknown. |
+| Exact run terminal / failure stage | FAIL | GET at 23:50:47.3052513 EDT: failed at `23:50:40.647018-04:00`, `MANUAL_RUN_FAILED`, saved=4/failed=1, retryable=false. Nested `DETAIL_MESSAGE_FAILED`, stage `initial_send`; expected status_url and tab_url match; `expect_thread=true`, `response_type=undefined`, `response_keys=[]`; technical_context empty. |
+| Target identity persistence | FAIL | `GET /v1/tweets/2103195524778356827` returned HTTP 404 `TWEET_NOT_FOUND`. The 4 other reported saves have no captured item IDs/content; do not infer their completeness. Post-terminal status: no active run, X/YT idle, new_saved unchanged 163, need_attention 52 (+1), pending 0. |
+| 2–5 second cadence through terminal | NOTRUN | Initial exact run status at 23:50:04.190Z was running; next terminal GET at 23:50:47.3052513 was 43 seconds later. Terminal came 54.23 seconds after run start. Prearmed X timer ended at pagehide; next browser-use post-navigation observation was ~17.6s after pagehide. |
+| Show more/thread/full content/back/persistence | NOTRUN / FAIL | Detail DOM sampled once, but no expansion/thread click occurred, complete content was not verified, back/return behavior was not checked, and expected tweet GET returned not found. |
+| Overall live extraction acceptance | FAIL/NOTRUN | Exact initial-send failure after 4 saves and 1 failed item; no complete tweet/thread artifact established. No retry or second click. |
+
+**Next smallest diagnosis:** Capture the browser message callback/response path for the exact `initial_send` stage and expected detail URL. The undefined response is observed; pagehide and timeline route change are not proven causes.
