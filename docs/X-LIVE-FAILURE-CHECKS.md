@@ -445,3 +445,14 @@ After opening the detail tab, the original `/home` document remained signed in w
 | Run/storage | NOTRUN by design | No Run now or Core item readback. |
 
 **Boundary:** This does not establish that no Show this thread control exists lower in Home. No further scrolling or alternate interaction was attempted.
+
+## Single PageDown X thread-control sample — no target/control — 2026-09-25 00:23 EDT
+| Gate | Status | Evidence |
+|---|---|---|
+| Keyboard operation | PASS | Installed browser-use skill identifies documented helper `press_key(key)`; one `press_key('PageDown')` was sent on the existing signed-in X Home tab. |
+| Home position/article sample | PASS | Before: `/home`, `scrollY=0`, 8 mounted tweet articles; target status ID `2103195524778356827` absent from those article links; no Show this thread controls. |
+| After PageDown | PASS — movement observed | `page_info()` reported `scrollY=197.33`; subsequent DOM read reported `scrollY=328.67` after layout movement. Eight articles remained mounted; no Show this thread control or target ID. |
+| Click/end marker | NOTRUN | No relevant control was present, so no click was performed and no end marker could be observed. |
+| Run/storage | NOTRUN by design | No Run now, Core API, or DB action. |
+
+**Boundary:** This one PageDown did not surface the target card/control. No further movement or exploration was performed.
