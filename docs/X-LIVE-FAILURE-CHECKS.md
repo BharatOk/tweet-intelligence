@@ -477,3 +477,13 @@ After opening the detail tab, the original `/home` document remained signed in w
 | Full thread/end state/storage | NOTRUN | No Show this thread control or end marker, no thread expansion, and no Core item readback. Prefix `1/` and reply count alone do not prove thread contents or completion. |
 
 **Boundary:** This is a single real status-page sample and one reply-button interaction, not evidence of full-thread capture. No app Run now or source/database action occurred.
+
+## One PageDown on user-provided X status — no movement or continuation — 2026-09-25 00:31 EDT
+| Gate | Status | Evidence |
+|---|---|---|
+| Status URL / safe focus | PASS | Exact URL remained `https://x.com/NickAbraham12/status/2102819305502982626?s=20`; pre-key active element was `A`, not an editable/reply composer. |
+| One PageDown | NO MOVEMENT OBSERVED | One `press_key('PageDown')` and one `wait_for_load()`; post URL unchanged, `scrollY=0.667`. |
+| Mounted posts / continuation controls | NO CONTINUATION | One article, status ID `2102819305502982626`; no Show this thread/continuation/end marker. Only visible Show more was trending link `/explore/tabs/for-you`. |
+| Further action | NOTRUN | No click, reply, Run now, Core readback, or second key. |
+
+**Boundary:** This bounded load check did not reveal lower conversation content. No completeness claim or additional exploration.
