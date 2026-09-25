@@ -244,3 +244,13 @@ RuntimeError: {'code': -32603, 'message': 'Internal error'}
 The stack shows the error occurred in `capture_screenshot()` while issuing `Page.captureScreenshot` via the documented browser-use helper. No screenshot was returned or saved by the helper, so there was no image to inspect and browser-use still cannot provide visual evidence of X Home. The distinct Page.captureScreenshot error extends the observed issue beyond the `Runtime.evaluate` helper path: page-target access fails on both `Runtime.evaluate` (timeout) and `Page.captureScreenshot` (CDP internal error), while `list_tabs()` succeeds. This does not identify the daemon/CDP root cause.
 
 No second screenshot, page read, extension read, app click, navigation, or X run was attempted. Live UI verification remains blocked pending orchestrator diagnosis.
+
+## One new browser-use attach attempt (2026-09-24)
+
+- Installed skill read in full from `C:\Users\mohit\.agents\skills\browser-use\SKILL.md`.
+- `Get-Command browser-use` resolved `browser-use.exe` to `C:\Python314\Scripts\browser-use.exe`.
+- Issued exactly one documented stdin-Python invocation: `@' print(list_tabs()) '@ | browser-use`.
+- Exit code: 1.
+- Exact output: `browser-harness: permission-blocked: the pending Chrome connection ended before approval; browser-harness did not retry or create another connection.`
+- X page read: NOTRUN. Harmless X interaction: NOTRUN. This attempt did not return tab inventory or page state. The output does not establish whether an Allow prompt appeared or whether it was clicked.
+- No retry, alternate browser method, navigation, or app action was performed.
