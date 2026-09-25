@@ -30,6 +30,7 @@ from backend.tweet_intelligence.core import (
 )
 from backend.tweet_intelligence.db_owner import DatabaseOwner
 from backend.tweet_intelligence import repository
+from backend.tweet_intelligence.scheduler import SchedulerManager, get_next_scheduled_time
 
 
 class TestApiCore(unittest.TestCase):
@@ -152,6 +153,72 @@ class TestApiCore(unittest.TestCase):
         reloaded = self.cfg.load_settings()
         self.assertEqual(reloaded["schedule"]["x_time"], "10:15")
         self.assertEqual(reloaded["x"]["expected_account"], "@NewAccount")
+
+    def test_settings_schedule_times_reach_independent_due_gates(self):
+        """The Settings-shaped schedule fields persist and control both source due checks."""
+        update_data = {
+            "schedule": {
+                "enabled": True,
+                "x_time": "11:15",
+                "youtube_time": "14:40",
+                "time_zone": "UTC",
+            }
+        }
+        response = self.client.put("/v1/settings", json=update_data)
+        self.assertEqual(response.status_code, 200)
+        for settings in (response.json()["data"], self.client.get("/v1/settings").json()["data"]):
+            self.assertEqual(settings["schedule"]["x_time"], "11:15")
+            self.assertEqual(settings["schedule"]["youtube_time"], "14:40")
+            self.assertEqual(settings["schedule"]["timezone"], "UTC")
+            self.assertEqual(settings["schedule"]["time_zone"], "UTC")
+            self.assertTrue(settings["schedule"]["automatic_enabled"])
+
+        scheduler_manager = SchedulerManager(db_owner=self.db, config=self.cfg)
+        before_x = datetime(2026, 9, 25, 11, 14, tzinfo=timezone.utc)
+        at_x = datetime(2026, 9, 25, 11, 15, tzinfo=timezone.utc)
+        before_youtube = datetime(2026, 9, 25, 14, 39, tzinfo=timezone.utc)
+        at_youtube = datetime(2026, 9, 25, 14, 40, tzinfo=timezone.utc)
+        self.assertFalse(scheduler_manager.is_source_due("x", before_x))
+        self.assertTrue(scheduler_manager.is_source_due("x", at_x))
+        self.assertFalse(scheduler_manager.is_source_due("youtube", before_youtube))
+        self.assertTrue(scheduler_manager.is_source_due("youtube", at_youtube))
+
+        # The extension's periodic alarm submits this scheduled-X request; Core
+        # rejects it before X's configured time and accepts it at that time.
+        with patch("backend.tweet_intelligence.scheduler.get_current_time_in_tz", return_value=before_x):
+            not_due = self.client.post("/v1/runs", json={"scope": "x", "trigger": "scheduled"})
+        self.assertEqual(not_due.status_code, 409)
+        self.assertEqual(not_due.json()["error"]["code"], "SCHEDULE_NOT_DUE")
+        with patch("backend.tweet_intelligence.scheduler.get_current_time_in_tz", return_value=at_x):
+            due = self.client.post("/v1/runs", json={"scope": "x", "trigger": "scheduled"})
+        self.assertEqual(due.status_code, 200)
+        self.assertEqual(due.json()["data"]["trigger"], "scheduled")
+
+        # The core's existing next-time helper uses the independently saved YT time.
+        next_youtube = get_next_scheduled_time(
+            self.cfg.load_settings()["schedule"]["youtube_time"], "UTC", None, before_youtube
+        )
+        self.assertEqual(next_youtube, datetime(2026, 9, 25, 14, 40, tzinfo=timezone.utc))
+
+    def test_legacy_schedule_fields_map_to_x_and_preserve_youtube_time(self):
+        """Old shared-time inputs remain accepted without overwriting YouTube's schedule."""
+        legacy_config_path = Path(self.temp_dir) / "legacy-settings.json"
+        legacy_config_path.write_text(
+            json.dumps({"schedule": {"local_hour": 7, "local_minute": 5, "time_zone": "UTC"}}),
+            encoding="utf-8",
+        )
+        legacy_cfg = ConfigManager(legacy_config_path)
+        loaded = legacy_cfg.load_settings()
+        self.assertEqual(loaded["schedule"]["x_time"], "07:05")
+        self.assertEqual(loaded["schedule"]["youtube_time"], "09:30")
+        self.assertEqual(loaded["schedule"]["timezone"], "UTC")
+
+        updated = legacy_cfg.update_settings({"schedule": {"local_hour": 8, "local_minute": 10}})
+        self.assertEqual(updated["schedule"]["x_time"], "08:10")
+        self.assertEqual(updated["schedule"]["youtube_time"], "09:30")
+        youtube_only_update = legacy_cfg.update_settings({"schedule": {"youtube_time": "12:25"}})
+        self.assertEqual(youtube_only_update["schedule"]["x_time"], "08:10")
+        self.assertEqual(youtube_only_update["schedule"]["youtube_time"], "12:25")
 
     def test_settings_ui_handle_update_syncs_x_account_consumer(self):
         """The UI-facing handle field stays aligned with the X account field."""

@@ -15,14 +15,17 @@ interface SettingsViewProps {
 function normalizeSettings(raw: any): SettingsDoc {
   const xTime = raw?.schedule?.x_time || '09:00';
   const [hourStr, minStr] = String(xTime).split(':');
+  const legacyHour = raw?.schedule?.local_hour ?? (parseInt(hourStr, 10) || 9);
+  const legacyMinute = raw?.schedule?.local_minute ?? (parseInt(minStr, 10) || 0);
+  const legacyXTime = `${String(legacyHour).padStart(2, '0')}:${String(legacyMinute).padStart(2, '0')}`;
   const maxPosts = raw?.max_posts_per_run ?? raw?.accounts?.max_posts_per_run ?? raw?.x?.max_posts_per_run ?? 200;
   const maxVideos = raw?.max_videos_per_channel ?? raw?.channels?.max_videos_per_channel ?? raw?.youtube?.max_videos_per_channel ?? 50;
 
   return {
     schedule: {
       enabled: raw?.schedule?.automatic_enabled ?? raw?.schedule?.enabled ?? true,
-      local_hour: raw?.schedule?.local_hour ?? (parseInt(hourStr, 10) || 9),
-      local_minute: raw?.schedule?.local_minute ?? (parseInt(minStr, 10) || 0),
+      x_time: raw?.schedule?.x_time ?? legacyXTime,
+      youtube_time: raw?.schedule?.youtube_time ?? '09:30',
       time_zone: raw?.schedule?.time_zone ?? raw?.schedule?.timezone ?? 'America/New_York',
     },
     accounts: {
@@ -191,18 +194,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api }) => {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
           <div>
             <label style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
-              Collection Time (Hour 0-23)
+              X Collection Time
             </label>
             <input
-              type="number"
-              min={0}
-              max={23}
+              type="time"
               className="form-input"
-              value={settings.schedule.local_hour}
+              value={settings.schedule.x_time}
               onChange={(e) =>
                 setSettings({
                   ...settings,
-                  schedule: { ...settings.schedule, local_hour: parseInt(e.target.value, 10) || 0 },
+                  schedule: { ...settings.schedule, x_time: e.target.value },
                 })
               }
             />
@@ -210,18 +211,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api }) => {
 
           <div>
             <label style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
-              Minute (0-59)
+              YouTube Collection Time
             </label>
             <input
-              type="number"
-              min={0}
-              max={59}
+              type="time"
               className="form-input"
-              value={settings.schedule.local_minute}
+              value={settings.schedule.youtube_time}
               onChange={(e) =>
                 setSettings({
                   ...settings,
-                  schedule: { ...settings.schedule, local_minute: parseInt(e.target.value, 10) || 0 },
+                  schedule: { ...settings.schedule, youtube_time: e.target.value },
                 })
               }
             />

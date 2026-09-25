@@ -64,6 +64,98 @@ def _deep_merge(target: Dict[str, Any], source: Dict[str, Any]) -> Dict[str, Any
     return target
 
 
+def _schedule_time_parts(value: Any, fallback: str) -> tuple[int, int]:
+    """Parse an HH:MM schedule value, returning fallback parts when invalid."""
+    try:
+        hour_str, minute_str = str(value).split(":", 1)
+        hour, minute = int(hour_str), int(minute_str)
+        if 0 <= hour <= 23 and 0 <= minute <= 59:
+            return hour, minute
+    except (TypeError, ValueError):
+        pass
+    fallback_hour, fallback_minute = fallback.split(":", 1)
+    return int(fallback_hour), int(fallback_minute)
+
+
+def _format_schedule_time(hour: Any, minute: Any, fallback: str) -> str:
+    fallback_hour, fallback_minute = _schedule_time_parts(fallback, "09:00")
+    try:
+        hour_value = int(hour)
+    except (TypeError, ValueError):
+        hour_value = fallback_hour
+    try:
+        minute_value = int(minute)
+    except (TypeError, ValueError):
+        minute_value = fallback_minute
+    if not 0 <= hour_value <= 23 or not 0 <= minute_value <= 59:
+        return f"{fallback_hour:02d}:{fallback_minute:02d}"
+    return f"{hour_value:02d}:{minute_value:02d}"
+
+
+def _normalize_schedule(settings: Dict[str, Any], source: Dict[str, Any], *, updating: bool) -> None:
+    """Synchronize Settings UI aliases with the scheduler's canonical fields.
+
+    New callers use x_time/youtube_time/time_zone. Older Settings clients send
+    local_hour/local_minute/time_zone for one shared time; keep that input
+    mapping to X only so YouTube's independent schedule is preserved.
+    """
+    schedule = settings.setdefault("schedule", {})
+    if not isinstance(schedule, dict):
+        schedule = settings["schedule"] = deepcopy(DEFAULT_SETTINGS["schedule"])
+    incoming = source if isinstance(source, dict) else {}
+
+    # The old Settings UI exposed only local_hour/local_minute. On load, those
+    # persisted aliases represent its X time even when an old x_time default
+    # is also present. On update, an explicit canonical x_time wins.
+    if updating and "x_time" in incoming:
+        x_time = incoming["x_time"]
+    elif "local_hour" in incoming or "local_minute" in incoming:
+        current_hour, current_minute = _schedule_time_parts(
+            schedule.get("x_time", DEFAULT_SETTINGS["schedule"]["x_time"]),
+            DEFAULT_SETTINGS["schedule"]["x_time"],
+        )
+        x_time = _format_schedule_time(
+            incoming.get("local_hour", current_hour),
+            incoming.get("local_minute", current_minute),
+            schedule.get("x_time", DEFAULT_SETTINGS["schedule"]["x_time"]),
+        )
+    elif "x_time" in incoming:
+        x_time = incoming["x_time"]
+    else:
+        x_time = schedule.get("x_time", DEFAULT_SETTINGS["schedule"]["x_time"])
+
+    youtube_time = incoming.get(
+        "youtube_time", schedule.get("youtube_time", DEFAULT_SETTINGS["schedule"]["youtube_time"])
+    )
+    if "time_zone" in incoming:
+        timezone_name = incoming["time_zone"]
+    elif "timezone" in incoming:
+        timezone_name = incoming["timezone"]
+    else:
+        timezone_name = schedule.get(
+            "timezone", schedule.get("time_zone", DEFAULT_SETTINGS["schedule"]["timezone"])
+        )
+
+    if "automatic_enabled" in incoming:
+        automatic_enabled = incoming["automatic_enabled"]
+    elif "enabled" in incoming:
+        automatic_enabled = incoming["enabled"]
+    else:
+        automatic_enabled = schedule.get(
+            "automatic_enabled", schedule.get("enabled", DEFAULT_SETTINGS["schedule"]["automatic_enabled"])
+        )
+
+    # Canonical fields are what runtime readers consume. Keep aliases coherent
+    # for old extension builds and old settings documents.
+    schedule["x_time"] = x_time
+    schedule["youtube_time"] = youtube_time
+    schedule["timezone"] = timezone_name
+    schedule["automatic_enabled"] = automatic_enabled
+    schedule["local_hour"], schedule["local_minute"] = _schedule_time_parts(x_time, "09:00")
+    schedule["time_zone"] = timezone_name
+    schedule["enabled"] = automatic_enabled
+
+
 class ConfigManager:
     """Thread-safe, atomic configuration manager for Tweet Intelligence."""
 
@@ -100,6 +192,7 @@ class ConfigManager:
 
             merged = deepcopy(DEFAULT_SETTINGS)
             _deep_merge(merged, data)
+            _normalize_schedule(merged, data.get("schedule", {}), updating=False)
             return merged
 
     def save_settings(self, settings: Dict[str, Any]) -> None:
@@ -119,7 +212,12 @@ class ConfigManager:
             else:
                 current = deepcopy(DEFAULT_SETTINGS)
 
+            # Upgrade persisted UI aliases before merging a partial update. This
+            # keeps old local_* settings effective without replacing YT's time.
+            _normalize_schedule(current, current.get("schedule", {}), updating=False)
+
             _deep_merge(current, updates)
+            _normalize_schedule(current, updates.get("schedule", {}), updating=True)
             # SettingsView edits the accounts/channels names, while older
             # consumers and stored configurations still use x/youtube names.
             # Resolve aliases from the explicitly updated side so stale copies

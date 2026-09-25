@@ -18,7 +18,7 @@ describe('SettingsView background policy', () => {
 
   it('loads and saves visible_on_demand without changing the persisted policy', async () => {
     const settings = {
-      schedule: { automatic_enabled: true, local_hour: 7, local_minute: 0, timezone: 'America/New_York' },
+      schedule: { automatic_enabled: true, x_time: '07:00', youtube_time: '09:30', timezone: 'America/New_York' },
       x: { expected_account: '@OverTimeBharat', background_policy: 'visible_on_demand', max_posts_per_run: 200 },
       accounts: { expected_x_handle: '@OverTimeBharat', background_policy: 'visible_on_demand', max_posts_per_run: 200 },
       youtube: { default_languages: ['en'], include_shorts: true, include_live: true, max_videos_per_channel: 50 },
@@ -51,5 +51,54 @@ describe('SettingsView background policy', () => {
 
     expect(putSettings).toHaveBeenCalledOnce();
     expect(putSettings.mock.calls[0][0].accounts.background_policy).toBe('visible_on_demand');
+  });
+
+  it('shows and saves independent X and YouTube times with the shared timezone', async () => {
+    const settings = {
+      schedule: { automatic_enabled: true, x_time: '07:15', youtube_time: '09:30', timezone: 'America/New_York' },
+      x: { expected_account: '@OverTimeBharat', background_policy: 'visible_on_demand', max_posts_per_run: 200 },
+      accounts: { expected_x_handle: '@OverTimeBharat', background_policy: 'visible_on_demand', max_posts_per_run: 200 },
+      youtube: { default_languages: ['en'], include_shorts: true, include_live: true, max_videos_per_channel: 50 },
+      channels: { auto_discovery_days: 7, preferred_languages: ['en'], include_shorts: true, include_live: true, max_videos_per_channel: 50 },
+      storage: { data_dir: 'data', max_backups: 7 },
+      max_posts_per_run: 200,
+      max_videos_per_channel: 50,
+    };
+    const putSettings = vi.fn(async (payload: any) => ({ ok: true, data: { ...settings, ...payload } }));
+    const api = {
+      getSettings: vi.fn(async () => ({ ok: true, data: settings })),
+      putSettings,
+    } as any;
+
+    container = document.createElement('div');
+    document.body.append(container);
+    root = createRoot(container);
+    (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+    await act(async () => root?.render(<SettingsView api={api} />));
+
+    const timeInputs = Array.from(container.querySelectorAll<HTMLInputElement>('input[type="time"]'));
+    expect(timeInputs.map((input) => input.value)).toEqual(['07:15', '09:30']);
+    expect(container.textContent).toContain('X Collection Time');
+    expect(container.textContent).toContain('YouTube Collection Time');
+
+    await act(async () => {
+      const valueSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      valueSetter?.call(timeInputs[0], '08:20');
+      timeInputs[0].dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(timeInputs[0].value).toBe('08:20');
+
+    await act(async () => {
+      container?.querySelector<HTMLButtonElement>('button[type="submit"]')?.dispatchEvent(
+        new MouseEvent('click', { bubbles: true }),
+      );
+    });
+
+    const savedSchedule = putSettings.mock.calls[0][0].schedule;
+    expect(savedSchedule).toMatchObject({
+      x_time: '08:20',
+      youtube_time: '09:30',
+      time_zone: 'America/New_York',
+    });
   });
 });

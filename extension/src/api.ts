@@ -168,8 +168,8 @@ export interface SearchParams {
 export interface SettingsDoc {
   schedule: {
     enabled: boolean;
-    local_hour: number;
-    local_minute: number;
+    x_time: string;
+    youtube_time: string;
     time_zone: string;
   };
   accounts: {
