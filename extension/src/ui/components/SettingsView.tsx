@@ -283,13 +283,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api }) => {
                   ...settings,
                   accounts: {
                     ...settings.accounts,
-                    background_policy: e.target.value as 'strict_match' | 'warn_only',
+                    background_policy: e.target.value as SettingsDoc['accounts']['background_policy'],
                   },
                 })
               }
             >
               <option value="strict_match">Strict Match (Block collection on mismatch)</option>
               <option value="warn_only">Warn Only (Allow collection but alert)</option>
+              <option value="visible_on_demand">Visible on demand</option>
             </select>
           </div>
 

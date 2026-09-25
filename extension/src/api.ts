@@ -173,7 +173,7 @@ export interface SettingsDoc {
   };
   accounts: {
     expected_x_handle: string;
-    background_policy: 'strict_match' | 'warn_only';
+    background_policy: 'strict_match' | 'warn_only' | 'visible_on_demand';
     max_posts_per_run?: number;
   };
   channels: {
