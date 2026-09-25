@@ -265,3 +265,10 @@ No second screenshot, page read, extension read, app click, navigation, or X run
 - One read-only DOM check for body descendants with `overflowY` auto/scroll and `scrollHeight > clientHeight` returned `[]`; it did not confirm a nested scroller or changed feed position.
 - X page access/read: PASS. One wheel-scroll call: returned without error, but visible/DOM movement: INCONCLUSIVE. No further scroll or interaction was attempted.
 - The returned inventory contained no `chrome-extension://` target. Extension page read: NOTRUN. Account identity was not checked. No app feature was clicked and no X run was started.
+
+## Observable X navigation check (2026-09-24)
+
+- In the current X Home DOM, a visible anchor labeled `Explore` had `href=https://x.com/explore`, bounds `x=212..471`, `y=108..158`, and center `(212,133)`.
+- A documented browser-use `click_at_xy(212, 133)` followed by `wait_for_load()` changed `page_info()` URL to `https://x.com/explore`; title remained `🐴 (2) Home / X`. This verifies that X link clicking and page-state reading work.
+- Attempted one browser back through documented keyboard input `press_key("ArrowLeft", modifiers=1)`, followed by `wait_for_load()` and `page_info()`. The command returned exit 0, but URL remained `https://x.com/explore` (title `🐴 (2) Home / X`, page height 3257). Return-to-Home verification: FAIL; no second navigation attempt was made.
+- No likes, posts, follows, extension actions, or project app run were performed. Extension target was absent from the prior returned tab inventory, so extension page accessibility remains NOTRUN.
