@@ -379,3 +379,8 @@ Current live retest b3521c4 — run_20261007_050523_a2fb44, JSONL background-pro
 
 
 V7 observation update: run_20261007_050523_a2fb44 passed the old premature-ending region (timeline y28800 then32000;74 committedrecords). Nativefocus held with no detach. Brave changed fromminimized/unfocused tomaximized/focused; user directlyconfirmed manuallyrestoring it to observe script. Do notdiagnose thisasextensionfocus theft orattribute theentireruntominimization. Earlierminimizedsegment remainsvalid; laterstate recordedpersample. OF-045 source/livecontinuation scopedPASS,200gatepending. OF-033 intermittent2secstatus timeouts recovered; noCore restart/duplicate.
+
+
+### OF-046 — Thread traversal budget ends during bottom settlement
+
+V7 thread2106847718639632443 retainedpartial coverage despite bothobserved authoredmembers beingcanonicallyverified (2106847718639632443,2107154102635401664). ExactHTTPcoverage source_end_observed=false,bottom_checks=1,unresolved_continuation=false,consistent_order/parsed_every_card=true,revision2. Thus fullthreadPASS isabsent, notsilentlyfabricated. Source fixed26passes endsbefore the3bottomchecks required oncebottom reachedlate. Currenthypothesis: allow onlyboundedremainingbottomsettlement after normaltraversalbudget; firstinspect finalDOM heights/loading/signature toconfirm. Do notsimplymarkpartialcomplete orignorecontinuationcontrols. Otherlongerexample2106399902863597821 complete3members withbottomchecks3 andmemberverificationtrue. RawHTTP/everyfewsecDOM savedJSONL v7. Currentrunstillactive; no reload/codechange untilterminal, volumegatepending.
