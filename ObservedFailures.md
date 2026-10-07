@@ -1050,3 +1050,8 @@ Three focused regressions reproduce missing success lookup, hidden simultaneous 
 - Smallest fix: pass connected state and refetch current query/filter once on recovery, preserving latest-request ownership; test offline-to-online recovery and repeated connected renders. Full startup lifecycle remains open.
 
 - OF-039 source connection-transition retry added; four Library tests PASS, including reconnect preserving Thread filter/no repeated connected polling and stale request ownership. Build PASS; live recovery NOTRUN until reload.
+
+### OF-040 — X queued records reported as successful saved archive
+- Live isolated cap2 X run run_20261007_032015_cd0074 terminal success with saved7, but targetsecondthread HTTP unchanged from22:43partial. Browser IndexedDB read proves exact7records queued in batch_1791343298605_1pic8n4, attempts0. Both new thread payloads have correct3/2members, source_end true/revision2; second canonical texts directlychecked. Saved7 is therefore not committed evidence.
+- Proven source: X_BATCH returns ok:true queued:true after retryablefailure/timeout; coordinator increments totalSaved bybatchlength regardless; finish allows noDBcounts to be replaced with acknowledgments. Hypothesis for network timeouts stillOF-033; do not blame threadDOM now.
+- Simplest correction needed: separate queued/committed counts and report partial/pending while outbox remains; progressive item flushing avoids all-or-nothing visible count latency. Preserve queued full content and retry via existing path. Live storage/replay verification mandatory.
