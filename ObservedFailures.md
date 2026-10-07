@@ -288,7 +288,7 @@ Status: FIXED (test-verified)
 Hypothesis / established cause: Quote/media anchors used as parent; fabricated dates; missing posted_at.
 Evidence: 2107471444917809292 quote March27 preceded parent October6; suffix/query URLs persisted..
 Tried: Author-owned canonical parent anchors; unknown date retained; posted_at/flat metrics/quote contract; two regressions/build PASS.
-Unverified: Live date/metadata NOTRUN.
+Unverified: General metadata coverage NOTRUN; scoped cap1 run_20261007_024811_c6796e verified parent2107471444917809292 instant2026-10-06T14:02:02Z and3canonicalURLs (archived PROJECT_NOTES.md d807055).
 Next: Compare quoted parent date/URL.
 Dependencies: Canonical DOM snapshot
 
@@ -306,7 +306,7 @@ Status: OPEN
 Hypothesis / established cause: Thread vectors omitted; rank-only fusion still admits weak negatives.
 Evidence: Actual paraphrase rank1 keyword_rank=null degraded=false; Antarctic glacial sediment stratigraphy returned same2threads/identical RRF scores..
 Tried: Same-model member vectors/matched offsets/incompatible-model guards; isolated positive/orthogonal negative PASS.
-Unverified: Actual semantic negative reliability FAIL; All-filter thread expansion unfinished.
+Unverified: Actual semantic negative reliability FAIL; positivecosine0.271923/negative0.114098 measured; threshold unchanged; semantic_similarity API field reload NOTRUN; All-filter expansion unfinished (notes d807055).
 Next: Expose actual semantic_similarity.
 Dependencies: X-first order; no guessed threshold
 
@@ -330,11 +330,12 @@ Dependencies: Related OF-003,OF-033
 
 ## OF-041 - X article preview/blank canonical root falsely complete
 Status: OPEN
-Hypothesis / established cause: Canonical article branch bypass source-confirmed; rendered schema uninspected.
+Hypothesis / established cause: Canonical branch bypass plus absent rich-text extraction established: tweetText is absent; live twitterArticleReadView/twitterArticleRichTextView/longformRichTextComponent contains the body.
 Evidence: v9 root2106847718639632443 raw_text=""/clean_text=""/complete at2026-10-07T05:19:18.288880-04:00; five article-media links, full member2107154102635401664; errors[].; refs: 2106847552993689600,23:46,RUN_FINISH_FAILED,run_20261007_034623_3d2743.
-Tried: Actual article-href classification/preview explicit failure attempted; docs/X-ARTICLE-EMPTY-COMPLETE-V9.json proves new blank-root failure.
-Unverified: Canonical article body/staging UNBUILT; source end≠body.
-Next: Fix canonical blank article validation.
+Tried: Canonical DOM probe has10925bodychars/10794rootchars, no tweetText; docs/X-ARTICLE-DOM-V9.json retains Draft data-block markup. Existing article-href preview classification misses this canonical path.
+Unverified: Rich-body repair source/test verified; installed extraction/storage NOTRUN; source end≠body.
+Fix: Canonical rich-body/Draft blocks, linked parent+article records;43focused tests/build PASS.
+Next: Verify exact installed article extraction/storage.
 Dependencies: V9 terminal; diagnose before rerun; Related OF-003,OF-046
 
 ## OF-042 - Background/minimized X rendering / debugger cancellation
@@ -392,7 +393,7 @@ Next: Verify fresh owned-window entry.
 Dependencies: Owned window unminimized; Related OF-042
 
 ## Environment blockers
-- Former OF-010: tool/sandbox-only blocker; historical source anchors: 05:30,08:26,08:30,08:32,09:18,2026-09-24,892565946602,backend/run,docs/LIVE-INTERACTION-CHECKS.md,docs/X-LIVE-FAILURE-CHECKS.md,extension//...,fa662fb1,run_20260924_024444_cb63e9.
-- Former OF-013: global Python FastMCP sse_path TypeError resolved with repo venv; status timeout belongs OF-033; historical source anchors: 05:30,08:42:46.781795,08:43,08:43:07.815Z,08:43:15.336Z,08:43:22.417Z,08:47,08:47:06.323591,2026-09-24,backend/API,backend/tweet_intelligence/mcp_server.py:get_sse_app,run_20260924_030816_c04a58,scripts/start.ps1.
-- Former OF-014: tool/sandbox-only blocker; historical source anchors: 2026-09-24,ENOENT,EPERM,config/package.json.
-- Former OF-015: tool/sandbox-only blocker; historical source anchors: 2026-09-24,.
+- Former OF-010: tool/sandbox-only blocker
+- Former OF-013: global Python FastMCP sse_path TypeError resolved with repo venv; status timeout belongs OF-033
+- Former OF-014: tool/sandbox-only blocker
+- Former OF-015: tool/sandbox-only blocker

@@ -75,15 +75,15 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 ## Current state
 
 - v9 run run_20261007_090849_714612 stopped2026-10-07T05:26:27.369551-04:00; no active collector. 123updates/123receipts; unique timeline-item counter absent.
-- Production collector590ec5a/Coreb53a40b;47TS/4temp-DB Python checks/build pass are scoped evidence only.
+- Article repair built/reloaded; Coreb53a40b remains running. Evidence and live scope: OF041.
 - Current failure state/actions: ObservedFailures.md OF003/025/033/040–047; diagnose blank detail before another run; article extraction unfinished.
 - Evidence: docs/X-BACKGROUND-V9-RESULT.json, docs/X-BLANK-DETAIL-DIAGNOSIS-V9.json, docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl and docs/LIVE-INTERACTION-CHECKS.md.
 - Other parts parked; handoffs separate unfinished features from outstanding tests. Concerns/checkmarks/rationale: considerations.md.
 
 ## Current next steps
 
-1. Bounded blank-detail page/network reproduction, then evidence-based surgical repair; never blindly extend8s preflight.
-2. Finish canonical article body/staging and reject empty/preview completeness; verify rendered schema/storage.
+1. Verify canonical article extraction/storage on installed build; stop immediately on any failure.
+2. Diagnose blank detail with bounded network evidence; never blindly extend8s preflight.
 3. Matching-build X-only ≥200-item run: observe every few seconds through capture/delivery/storage/vectors/terminal errors; cover Show more, timeline Show this thread, articles/blockers.
 4. Verify Stop acknowledgement/cleanup/stall/queue receipts; restore/live-verify checkpoint stopping before release.
 5. Finish other parts individually, then integrated gates; use handoff feature/test sections and interaction matrix.

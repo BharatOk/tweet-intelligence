@@ -7,7 +7,8 @@ import { extractAuthor } from './extract';
 
 export interface ArticleBlock {
   id: string;
-  block_type: 'p' | 'h1' | 'h2' | 'h3' | 'blockquote' | 'unknown';
+  block_type: 'p' | 'h1' | 'h2' | 'h3' | 'blockquote' | 'li' | 'unknown';
+  ordered?: boolean;
   content: string;
 }
 
@@ -29,24 +30,31 @@ export interface ExtractedArticle {
  */
 export function parseArticleBlocks(bodyEl: Element): ArticleBlock[] {
   const blocks: ArticleBlock[] = [];
-  const candidateNodes = bodyEl.querySelectorAll('p, h1, h2, h3, blockquote');
+  const draftBlocks = bodyEl.querySelectorAll('[data-block="true"]');
+  const candidateNodes = draftBlocks.length ? draftBlocks : bodyEl.querySelectorAll('p, h1, h2, h3, blockquote');
 
   candidateNodes.forEach((node, idx) => {
     const text = node.textContent?.trim() || '';
     if (!text) return;
 
-    let block_type: ArticleBlock['block_type'] = 'unknown';
+    let block_type: ArticleBlock['block_type'] = 'p';
     const tag = node.tagName.toLowerCase();
     if (tag === 'p') block_type = 'p';
     else if (tag === 'h1') block_type = 'h1';
     else if (tag === 'h2') block_type = 'h2';
     else if (tag === 'h3') block_type = 'h3';
     else if (tag === 'blockquote') block_type = 'blockquote';
+    if (node.classList.contains('longform-header-one')) block_type = 'h1';
+    else if (node.classList.contains('longform-header-two')) block_type = 'h2';
+    else if (node.classList.contains('longform-header-three')) block_type = 'h3';
+    else if (node.classList.contains('longform-blockquote')) block_type = 'blockquote';
+    else if (/longform-(un)?ordered-list-item/.test(node.className)) block_type = 'li';
 
     blocks.push({
       id: `block_${idx}`,
       block_type,
       content: text,
+      ...(block_type === 'li' ? { ordered: node.classList.contains('longform-ordered-list-item') } : {}),
     });
   });
 

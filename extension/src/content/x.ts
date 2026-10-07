@@ -502,6 +502,7 @@ export async function extractXDetailRecord(
   }
   let stablePasses = 0;
   let previousCount = -1;
+  let previousBody = '';
   let mounted = false;
   let spinnerVisible = false;
   for (let pass = 0; pass < 36; pass++) {
@@ -512,8 +513,10 @@ export async function extractXDetailRecord(
     if (root) mounted = true;
     const count = articles.length;
     spinnerVisible = hasVisibleProgressbar(doc);
-    stablePasses = !spinnerVisible && count === previousCount ? stablePasses + 1 : 0;
+    const body = root?.querySelector(SELECTORS.articleBody)?.textContent || '';
+    stablePasses = !spinnerVisible && count === previousCount && body === previousBody ? stablePasses + 1 : 0;
     previousCount = count;
+    previousBody = body;
     const requiredStablePasses = options.expectThread ? 8 : 4;
     if (stablePasses >= requiredStablePasses && mounted && (!options.expectThread || count > 1)) break;
     const win = doc.defaultView;
@@ -546,7 +549,18 @@ export async function extractXDetailRecord(
   if (!extracted || root.querySelector(SELECTORS.showMore) || root.getAttribute('data-truncated') === 'true') {
     return { error: `Tweet ${options.tweetId} still has truncated text after detail extraction.` };
   }
-  return { record: { kind: 'tweet', ...extracted, content_state: 'complete', detail_checked_at: new Date().toISOString() } };
+  const checkedAt = new Date().toISOString();
+  if (root.querySelector(SELECTORS.articleRoot) || extracted.article_links.length) {
+    const article = extractArticle(root, `https://x.com/i/article/${extracted.tweet_id}`);
+    if (!article || article.content_state !== 'complete') {
+      return { error: `Article ${extracted.tweet_id} has no verified full canonical body.` };
+    }
+    const rawText = `${article.title}\n\n${article.content_text}`;
+    return { record: { kind: 'tweet', ...extracted, raw_text: rawText, clean_text: rawText.replace(/\s+/g, ' ').trim(),
+      content_state: 'complete', detail_checked_at: checkedAt,
+      article: { ...article, blocks: article.article_blocks, linked_tweet_id: extracted.tweet_id, full_body_checked_at: checkedAt } } };
+  }
+  return { record: { kind: 'tweet', ...extracted, content_state: 'complete', detail_checked_at: checkedAt } };
 }
 
 function hasVisibleProgressbar(doc: Document): boolean {
@@ -992,7 +1006,7 @@ export class XContentCoordinator {
             return anchor?.getAttribute('href')?.match(/\/status\/(\d+)/)?.[1] === extracted.tweet_id;
           }) as HTMLElement | null;
 
-          if (!isCancelled() && extracted.article_links.length === 0) {
+          if (!isCancelled()) {
             const detail = await requestXDetailRecord(options.runId, extracted, Boolean(showThreadBtn));
             if (isCancelled()) break;
             if (!detail.ok || !detail.record) {
@@ -1005,6 +1019,7 @@ export class XContentCoordinator {
                 seenTweetIds.add(node.tweet_id);
                 if (node.detail_checked_at) newRecords.push({ kind: 'tweet', ...node, thread_id: detail.record.thread_id,
                   is_thread_root: node.tweet_id === detail.record.root_tweet_id });
+                if (node.detail_checked_at && node.article) newRecords.push({ kind: 'article', ...node.article });
               });
               if (detail.record.coverage_state !== 'complete') {
                 totalFailed++;
@@ -1012,48 +1027,13 @@ export class XContentCoordinator {
               }
             }
             newRecords.push(detail.record);
+            if (detail.record.article) newRecords.push({ kind: 'article', ...detail.record.article });
             await flushRecords();
             if (totalQueued > 0) break;
             continue;
           }
 
-          if (isCancelled()) break;
 
-          // C. Check for Article: store in full
-          const hasArticle = extracted.article_links.length > 0;
-
-          if (hasArticle) {
-            const article = extractArticle(tweetEl, extracted.article_links[0]);
-            if (article) {
-              newRecords.push({
-                kind: 'article',
-                article_id: article.article_id,
-                title: article.title,
-                author_handle: article.author_handle,
-                author_name: article.author_name,
-                url: article.url,
-                published_at: article.published_at,
-                content_text: article.content_text,
-                article_blocks: article.article_blocks,
-                content_state: article.content_state,
-                total_characters: article.total_characters,
-                timestamp: extracted.timestamp,
-              });
-              totalFailed++;
-              await reportFailure(`Article ${article.article_id} remains a preview; its full canonical body has not been verified.`, article.article_id);
-              await flushRecords();
-              if (totalQueued > 0) break;
-              continue;
-            }
-          }
-
-          // Normal tweet record
-          newRecords.push({
-            kind: 'tweet',
-            ...extracted,
-          });
-          await flushRecords();
-          if (totalQueued > 0) break;
         }
 
       if (hitOverlap || totalCollected >= maxPostsPerRun || totalQueued > 0) {
