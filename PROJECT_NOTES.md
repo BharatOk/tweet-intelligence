@@ -283,3 +283,6 @@ The user's actual goal
 - OF-039: live header recovered toConnected but Library remainedOFFLINE after Core restart. Pass connection boolean to Library effect so it retries current query/filter only on connection transitions; existing latest-request guard protects against stale results. Regression/build/live verification next; no full startup PASS.
 
 - OF-039 four focused Library regressions PASS6.28sec; TypeScript/Vite/classic-script build PASS app-BfiW2n5g. Live reload/recovery remainsnext.
+
+## Current focus — latest direct user steering
+Finish X content script fully before moving to another subsystem. Capture/full thread, failure visibility, progress, Stop and restoration behavior need live observation and evidence. Other subsystem changes only when an evidenced dependency prevents this X verification. After parts are individually complete, run integrated tests. Library reconnect source committed fd7d65a; live reload NOTRUN. Semantic controls actualcosine positive0.271923/negative0.114098, threshold unchanged; search follow-up parked. Do not oscillate between unfinished subsystems.
