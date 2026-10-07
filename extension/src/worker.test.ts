@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handleMessage, sendXCollectionMessageWithRecovery } from './worker';
 import { defaultApiClient } from './api';
 import { defaultOutbox } from './outbox';
@@ -54,6 +54,67 @@ describe('X content-script dispatch recovery', () => {
     }
     expect(errorMessage).toBe('X collection dispatch failed at initial_send (X_DISPATCH_INITIAL_SEND_FAILED).');
     expect(errorMessage).not.toContain('secret');
+  });
+});
+
+describe('X run background focus integration', () => {
+  let api: any;
+  let detachListener: (source: any) => void;
+  let finish: any;
+  beforeEach(() => {
+    api = {
+      tabs: {
+        query: vi.fn().mockResolvedValue([{ id: 42, url: 'https://x.com/i/timeline', active: false }]),
+        get: vi.fn().mockResolvedValue({ id: 42, status: 'complete', url: 'https://x.com/i/timeline', active: false }),
+        update: vi.fn(), remove: vi.fn().mockResolvedValue(undefined),
+        sendMessage: vi.fn(async (_id, message) => message.type === 'START_X_COLLECTION'
+          ? { ok: true, totalSaved: 1, totalTimelineItems: 1 }
+          : { ok: true, data: { stopped: true } }),
+        onUpdated: { addListener: vi.fn(), removeListener: vi.fn() },
+      },
+      debugger: {
+        attach: vi.fn().mockResolvedValue(undefined), sendCommand: vi.fn().mockResolvedValue(undefined),
+        detach: vi.fn().mockResolvedValue(undefined),
+        onDetach: { addListener: vi.fn(fn => { detachListener = fn; }), removeListener: vi.fn() },
+      },
+      storage: { local: { get: vi.fn().mockResolvedValue({}), set: vi.fn().mockResolvedValue(undefined) } },
+    };
+    vi.stubGlobal('chrome', api);
+    vi.spyOn(defaultApiClient, 'startRun').mockResolvedValue({ ok: true, data: { run_id: 'focus-run', status: 'running' } } as any);
+    vi.spyOn(defaultApiClient, 'getSettings').mockResolvedValue({ ok: true, data: { x: { expected_account: '@OverTimeBharat', max_posts_per_run: 220 } } } as any);
+    finish = vi.spyOn(defaultApiClient, 'finishXRun').mockResolvedValue({ ok: true } as any);
+  });
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+  it('finishes an inactive timeline run without activating it and detaches afterward', async () => {
+    const result = await handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
+    expect(result).toMatchObject({ ok: true, data: { counts: { timeline_items_examined: 1 } } });
+    expect(api.tabs.update).not.toHaveBeenCalled();
+    expect(api.debugger.attach).toHaveBeenCalledWith({ tabId: 42 }, '1.3');
+    expect(api.debugger.detach).toHaveBeenCalledWith({ tabId: 42 });
+  });
+  it('persists a failed run promptly when background rendering detaches mid-collection', async () => {
+    api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) => {
+      if (message.type !== 'START_X_COLLECTION') return { ok: true, data: { stopped: true } };
+      detachListener({ tabId: 42 });
+      return new Promise(() => {});
+    });
+    const result = await handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
+    expect(result).toMatchObject({ ok: false, error: { code: 'X_COLLECTION_FAILED', message: expect.stringContaining('disconnected') } });
+    expect(finish).toHaveBeenCalledWith('focus-run', expect.objectContaining({ status: 'failed' }));
+    expect(api.tabs.sendMessage).toHaveBeenCalledWith(42, { type: 'STOP_X_COLLECTION', payload: { run_id: 'focus-run' } });
+  });
+
+  it('releases rendering on Stop even if the original collection response never returns', async () => {
+    api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) => message.type === 'START_X_COLLECTION'
+      ? new Promise(() => {}) : { ok: true, data: { stopped: true } });
+    vi.spyOn(defaultApiClient, 'cancelRun').mockResolvedValue({ ok: true, data: { source: 'x', status: 'interrupted', stop_reason: 'user_cancelled' } } as any);
+    const run = handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
+    await vi.waitFor(() => expect(api.tabs.sendMessage).toHaveBeenCalledWith(42, expect.objectContaining({ type: 'START_X_COLLECTION' })));
+    await handleMessage({ type: 'CANCEL_RUN', payload: { run_id: 'focus-run' } });
+    await expect(run).resolves.toMatchObject({ ok: true, data: { cancelled: true } });
+    expect(api.debugger.detach).toHaveBeenCalledWith({ tabId: 42 });
+    expect(finish).not.toHaveBeenCalled();
   });
 });
 

@@ -19,6 +19,7 @@ import { defaultApiClient, ApiClient } from './api';
 import { defaultOutbox } from './outbox';
 import { ExtensionMessage, ExtensionResponse, EmergencyErrorPayload } from './messages';
 import { detailDispatchFailure, normalizeDetailExtractionResponse } from './detailResponse';
+import { XBackgroundFocus } from './xBackgroundFocus';
 
 export const EMERGENCY_ERROR_STORAGE_KEY = 'emergency_error';
 export const LATEST_MANUAL_RUNS_STORAGE_KEY = 'latest_manual_source_runs';
@@ -26,7 +27,7 @@ export const BACKEND_NATIVE_HOST_NAME = 'com.sharkoutbound.tweet_intelligence';
 // Detail extraction can spend 8s in account preflight plus 18s mounting a thread; keep 14s for live DOM scheduling.
 const X_DETAIL_RESPONSE_TIMEOUT_MS = 40_000;
 
-type ActiveXCollector = { tabId?: number; detailTabId?: number; expectedAccount?: string; cancelRequested: boolean };
+type ActiveXCollector = { tabId?: number; detailTabId?: number; expectedAccount?: string; cancelRequested: boolean; focus?: XBackgroundFocus };
 const activeXCollectors = new Map<string, ActiveXCollector>();
 
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
@@ -484,6 +485,11 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
       throw new Error('Browser tab access is unavailable; X collection was not dispatched.');
     }
 
+    collector.focus = new XBackgroundFocus(chrome, () => {
+      if (collector.tabId != null) void chrome.tabs.sendMessage(collector.tabId, { type: 'STOP_X_COLLECTION', payload: { run_id: runId } }).catch(() => {});
+      if (collector.detailTabId != null) void chrome.tabs.remove(collector.detailTabId).catch(() => {});
+    });
+
     let tabs = await chrome.tabs.query({ url: ['https://x.com/*', 'https://twitter.com/*'] });
     if (!tabs || tabs.length === 0) {
       const allTabs = await chrome.tabs.query({});
@@ -512,21 +518,17 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
 
     let targetTab = tabs.find((tab: any) => tab.url && /\/(?:notifications|i\/timeline)(?:[/?#]|$)/.test(tab.url));
     if (!targetTab) targetTab = tabs[0];
-    if (!targetTab) {
-      targetTab = await chrome.tabs.create({ url: 'https://x.com/notifications', active: true });
-    } else if (targetTab.id != null) {
-      const alreadyAtEntry = targetTab.url && /\/(?:notifications|i\/timeline)(?:[/?#]|$)/.test(targetTab.url);
-      targetTab = await chrome.tabs.update(targetTab.id, alreadyAtEntry
-        ? { active: true }
-        : { active: true, url: 'https://x.com/notifications' });
-    }
-
+    if (!targetTab) targetTab = await chrome.tabs.create({ url: 'https://x.com/notifications', active: false });
     if (targetTab?.id == null) throw new Error('Could not open or select an X tab.');
     const tabId = targetTab.id;
     collector.tabId = tabId;
     if (collector.cancelRequested) {
       await updateManualRunStatus('x', runId, 'interrupted');
       return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, collector_stop_acknowledged: true } };
+    }
+    await collector.focus.enable(tabId);
+    if (!targetTab.url || !/\/(?:notifications|i\/timeline)(?:[/?#]|$)/.test(targetTab.url)) {
+      await chrome.tabs.update(tabId, { url: 'https://x.com/notifications' });
     }
     const loadedTab = await chrome.tabs.get(tabId);
     if (loadedTab.status !== 'complete') {
@@ -576,6 +578,7 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
     let result: any;
     try {
       result = await Promise.race([
+        collector.focus.failure,
         (async () => {
           const message = {
             type: 'START_X_COLLECTION',
@@ -647,6 +650,14 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
       },
     };
   } finally {
+    if (collector.tabId != null) {
+      try { await withTimeout(chrome.tabs.sendMessage(collector.tabId, { type: 'STOP_X_COLLECTION', payload: { run_id: runId } }), 2000, 'X cleanup acknowledgment timed out.'); }
+      catch { /* Closed/inactive content script cannot acknowledge. */ }
+    }
+    await collector.focus?.dispose();
+    if (collector.detailTabId != null) {
+      try { await chrome.tabs.remove(collector.detailTabId); } catch { /* Already closed. */ }
+    }
     activeXCollectors.delete(runId);
   }
 }
@@ -924,6 +935,7 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
           // The temporary detail tab may already have closed during extraction.
         }
       }
+      await collector?.focus?.dispose();
       const cancelled = await defaultApiClient.cancelRun(runId);
       if (!cancelled.ok) {
         return {
@@ -992,7 +1004,7 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
           error: { code: 'INVALID_BATCH', message: 'Missing run_id or records array' },
         };
       }
-      if (activeXCollectors.get(run_id)?.cancelRequested) {
+      if (activeXCollectors.get(run_id)?.cancelRequested || activeXCollectors.get(run_id)?.focus?.error) {
         return { ok: false, error: { code: 'RUN_CANCELLED', message: 'X batch rejected because this run was stopped.' } };
       }
       const batchId = await defaultOutbox.add({ run_id, source: 'x', items: records });
@@ -1032,19 +1044,17 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
       let detailTabUrl: string | undefined;
       let dispatchStage = 'create_tab';
       let response: ExtensionResponse<any>;
-      let previousActiveTabId: number | undefined;
-      let restoreActive = false;
       try {
-        previousActiveTabId = (await chrome.tabs.query({ active: true, currentWindow: true }))[0]?.id;
-        // Live X detail rendering stalled in hidden tabs; use only the owned
-        // temporary tab and restore prior focus if the user has not moved it.
-        const tab = await chrome.tabs.create({ url: status_url, active: true });
+        const tab = await chrome.tabs.create({ url: status_url, active: false });
         detailTabId = tab?.id;
         if (detailTabId == null) throw new Error('The browser did not return an ID for the temporary detail tab.');
         collector.detailTabId = detailTabId;
         if (collector.cancelRequested) throw new Error('X collection stopped before the temporary detail tab loaded.');
+        dispatchStage = 'enable_background_rendering';
+        if (!collector.focus) throw new Error('X background rendering session is unavailable.');
+        await collector.focus.enable(detailTabId);
         dispatchStage = 'wait_for_load';
-        await waitForTabComplete(detailTabId, 30_000);
+        await Promise.race([waitForTabComplete(detailTabId, 30_000), collector.focus.failure]);
         if (collector.cancelRequested) throw new Error('X collection stopped during detail tab navigation.');
         dispatchStage = 'read_loaded_tab';
         const loadedTab = await chrome.tabs.get(detailTabId);
@@ -1085,11 +1095,8 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
       } finally {
         if (detailTabId != null) {
           if (collector.detailTabId === detailTabId) collector.detailTabId = undefined;
-          try { restoreActive = (await chrome.tabs.get(detailTabId)).active === true; } catch { /* Already closed. */ }
+          await collector.focus?.release(detailTabId);
           try { await chrome.tabs.remove(detailTabId); } catch { /* Already closed. */ }
-          if (restoreActive && previousActiveTabId != null) {
-            try { await chrome.tabs.update(previousActiveTabId, { active: true }); } catch { /* User closed it. */ }
-          }
         }
       }
       if (response!.ok && response!.data?.record?.kind === 'thread') {
