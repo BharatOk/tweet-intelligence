@@ -451,3 +451,37 @@ describe('Canonical text versus quoted video playback', () => {
   });
 
 });
+
+
+describe('Timeline traversal beyond repeated virtualized cards', () => {
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+  const setup = () => {
+    vi.useFakeTimers();
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Chrome');
+    document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2><article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">A very tall card</div></article>`;
+    vi.stubGlobal('chrome', { runtime: { sendMessage: (m:any, cb:any) => cb(m.type === 'EXTRACT_X_DETAIL' ? {ok:true,data:{record:{kind:'tweet',tweet_id:m.payload.tweet_id,content_state:'complete'}}} : {ok:true,data:{saved:m.payload.records.length}}) } });
+  };
+  it('reaches a new post after more than four seen-card viewports above the bottom', async () => {
+    setup();
+    let y=0, scrolls=0;
+    vi.spyOn(window,'scrollY','get').mockImplementation(()=>y);
+    vi.spyOn(document.documentElement,'scrollHeight','get').mockReturnValue(50000);
+    vi.spyOn(window,'scrollBy').mockImplementation(()=>{
+      y+=800;
+      if (++scrolls===6) document.body.insertAdjacentHTML('beforeend',`<article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Next post below tall card</div></article>`);
+    });
+    const result=new XContentCoordinator().executeTimelineScrape(document,{runId:'tall-card',maxPostsPerRun:2});
+    await vi.advanceTimersByTimeAsync(20000);
+    await expect(result).resolves.toMatchObject({ok:true,totalTimelineItems:2,totalSaved:2});
+  });
+  it('reports a stuck scroll above bottom as failure rather than completed exhaustion', async () => {
+    setup();
+    vi.spyOn(window,'scrollY','get').mockReturnValue(1000);
+    vi.spyOn(document.documentElement,'scrollHeight','get').mockReturnValue(50000);
+    vi.spyOn(window,'scrollBy').mockImplementation(()=>{});
+    const result=new XContentCoordinator().executeTimelineScrape(document,{runId:'stalled-scroll',maxPostsPerRun:2});
+    await vi.advanceTimersByTimeAsync(100000);
+    await expect(result).resolves.toMatchObject({ok:false,error:expect.stringContaining('source end')});
+  });
+});

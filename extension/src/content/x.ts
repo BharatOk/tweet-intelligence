@@ -871,7 +871,12 @@ export class XContentCoordinator {
     let firstBatchError: string | undefined;
     const maxPostsPerRun = options.maxPostsPerRun ?? 200;
     let overlapId: string | undefined;
-    let consecutiveEmptyScrolls = 0;
+    let settledBottomChecks = 0;
+    let previousTimelineHeight = -1;
+    let sourceEndObserved = false;
+    const isTestEnv =
+      (typeof process !== 'undefined' && (process.env as any)?.NODE_ENV === 'test') ||
+      (typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent || ''));
     const maxScrolls = Math.max(60, maxPostsPerRun); // Do not cap a 220-item run at 60 viewports.
 
     for (let scrollIdx = 0; scrollIdx < maxScrolls; scrollIdx++) {
@@ -912,7 +917,7 @@ export class XContentCoordinator {
       });
 
       if (newTweetEls.length > 0) {
-        consecutiveEmptyScrolls = 0;
+        settledBottomChecks = 0;
         const newRecords: Array<{ kind: 'tweet' | 'thread' | 'article'; [key: string]: any }> = [];
         const flushRecords = async () => {
           for (const batch of createBatches(newRecords.splice(0), 25)) {
@@ -1031,16 +1036,19 @@ export class XContentCoordinator {
         break;
         }
       } else {
-        consecutiveEmptyScrolls++;
-        if (consecutiveEmptyScrolls >= 4) {
+        // Seen cards above the bottom are not evidence of timeline exhaustion.
+        const height = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
+        const atBottom = !!currentWin && height > 0 && currentWin.scrollY + currentWin.innerHeight >= height - 8;
+        settledBottomChecks = atBottom && !hasVisibleProgressbar(doc) && height === previousTimelineHeight
+          ? settledBottomChecks + 1 : 0;
+        previousTimelineHeight = height;
+        if (settledBottomChecks >= 4) {
+          sourceEndObserved = true;
           break;
         }
       }
 
       // In test environments (JSDOM / Vitest), exit scroll loop immediately after initial extraction
-      const isTestEnv =
-        (typeof process !== 'undefined' && (process.env as any)?.NODE_ENV === 'test') ||
-        (typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent || ''));
       if (isTestEnv) {
         break;
       }
@@ -1062,6 +1070,11 @@ export class XContentCoordinator {
     if (isCancelled()) {
       this.clearRun(options.runId);
       return cancelledResult();
+    }
+
+    if (!isTestEnv && !hitOverlap && totalCollected < maxPostsPerRun && !sourceEndObserved && !firstBatchError) {
+      totalFailed++;
+      firstBatchError = 'X timeline traversal ended before its source end could be verified. Retry; collection may be stalled.';
     }
 
     const result = {
