@@ -12,9 +12,10 @@ import { DocumentDetailModal } from './DocumentDetailModal';
 
 interface LibraryViewProps {
   api: ApiClient;
+  coreConnected?: boolean;
 }
 
-export const LibraryView: React.FC<LibraryViewProps> = ({ api }) => {
+export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = true }) => {
   const [query, setQuery] = useState('');
   const [selectedKind, setSelectedKind] = useState<'all' | 'tweet' | 'thread' | 'article' | 'video'>('all');
   const [results, setResults] = useState<StoredItem[]>([]);
@@ -115,7 +116,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api }) => {
 
   useEffect(() => {
     fetchResults();
-  }, [selectedKind]);
+  }, [selectedKind, coreConnected]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();

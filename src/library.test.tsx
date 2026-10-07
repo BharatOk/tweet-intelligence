@@ -45,6 +45,40 @@ describe('LibraryView search failures', () => {
     }
   });
 
+  it('recovers the current filter after Core reconnects without retrying each connected render', async () => {
+    const originalWindow = global.window;
+    const originalDocument = global.document;
+    const originalActEnvironment = (globalThis as any).IS_REACT_ACT_ENVIRONMENT;
+    const dom = new (await import('jsdom')).JSDOM('<!DOCTYPE html><html><body><div id="root"></div></body></html>');
+    global.window = dom.window as any;
+    global.document = dom.window.document as any;
+    (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+    const api = { search: vi.fn()
+      .mockResolvedValueOnce({ ok: false, error: { code: 'OFFLINE' } })
+      .mockResolvedValueOnce({ ok: false, error: { code: 'OFFLINE' } })
+      .mockResolvedValue({ ok: true, data: { items: [{ id: 'recovered', kind: 'thread', content_text: 'Recovered thread' }], total: 1 } })
+    } as unknown as ApiClient;
+    const rootElement = dom.window.document.getElementById('root')!;
+    const root = createRoot(rootElement);
+    try {
+      await act(async () => root.render(React.createElement(LibraryView, { api, coreConnected: false })));
+      await act(async () => Array.from(rootElement.querySelectorAll('button')).find(button => button.textContent === 'thread')!.click());
+      expect(rootElement.textContent).toContain('OFFLINE');
+      await act(async () => root.render(React.createElement(LibraryView, { api, coreConnected: true })));
+      expect(api.search).toHaveBeenLastCalledWith({ query: '', kind: 'thread', limit: 50 });
+      expect(rootElement.textContent).toContain('Recovered thread');
+      expect(rootElement.textContent).not.toContain('OFFLINE');
+      await act(async () => root.render(React.createElement(LibraryView, { api, coreConnected: true })));
+      expect(api.search).toHaveBeenCalledTimes(3);
+    } finally {
+      await act(async () => root.unmount());
+      global.window = originalWindow;
+      global.document = originalDocument;
+      (globalThis as any).IS_REACT_ACT_ENVIRONMENT = originalActEnvironment;
+      dom.window.close();
+    }
+  });
+
   it('shows a request error instead of the empty-results message when search rejects', async () => {
     const originalWindow = global.window;
     const originalDocument = global.document;
