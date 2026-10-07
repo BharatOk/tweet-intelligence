@@ -663,19 +663,21 @@ def create_app(
         table_counts = {}
         last_x_run = None
         last_yt_run = None
+        latest_x_attempt = None
+        latest_yt_attempt = None
 
         if db is not None:
             try:
                 tables = db.get_table_names()
                 storage_ok = len(tables) == 8
-                act = repository.get_active_run(db)
-                if act:
-                    active_runs_list.append(act)
+                active_runs_list = repository.get_active_runs(db)
                 all_errs = repository.list_errors(db)
                 unresolved_errors = sum(1 for e in all_errs if not e.get("resolved", False))
                 table_counts = repository.get_table_counts(db)
                 last_x_run = repository.get_last_completed_run(db, "x")
                 last_yt_run = repository.get_last_completed_run(db, "youtube")
+                latest_x_attempt = repository.get_latest_run(db, 'x')
+                latest_yt_attempt = repository.get_latest_run(db, 'youtube')
             except Exception:
                 logger.exception("Failed to inspect database state for /v1/status")
                 storage_ok = False
@@ -684,20 +686,19 @@ def create_app(
         yt_active = any(r.get("source") in ("youtube", "all") for r in active_runs_list)
 
         now_dt = datetime.now(timezone.utc)
-        target_hour = 6
-        target_minute = 0
-        schedule_time_str = settings.get("schedule", {}).get("time") or settings.get("x", {}).get("daily_run_time") or "06:00"
-        try:
-            parts = schedule_time_str.split(":")
-            target_hour = int(parts[0])
-            target_minute = int(parts[1]) if len(parts) > 1 else 0
-        except Exception:
-            pass
-
-        next_due_dt = now_dt.replace(hour=target_hour, minute=target_minute, second=0, microsecond=0)
-        if next_due_dt <= now_dt:
-            next_due_dt += timedelta(days=1)
-        next_due_iso = next_due_dt.isoformat()
+        schedule_settings = settings.get('schedule') or {}
+        schedule_time_str = schedule_settings.get('x_time', '09:00')
+        schedule_timezone = schedule_settings.get('timezone', 'America/New_York')
+        next_due_times = {}
+        if schedule_settings.get('automatic_enabled', True):
+            for source, default_time in (('x', '09:00'), ('youtube', '09:30')):
+                configured_time = schedule_settings.get(f'{source}_time', default_time)
+                last_date = settings.get(source, {}).get('last_automatic_date')
+                due = now_dt if scheduler.is_schedule_due(configured_time, schedule_timezone, last_date, now_dt) else scheduler.get_next_scheduled_time(configured_time, schedule_timezone, last_date, now_dt)
+                next_due_times[source] = due
+        next_due_iso = min(next_due_times.values()).isoformat() if next_due_times else None
+        x_attempted_at = latest_x_attempt.get('started_at') if latest_x_attempt else None
+        yt_attempted_at = latest_yt_attempt.get('started_at') if latest_yt_attempt else None
 
         x_completed_at = last_x_run.get("finished_at") if last_x_run else None
         if isinstance(x_completed_at, datetime):
@@ -742,7 +743,7 @@ def create_app(
                 "sources": {
                     "x": {
                         "status": "running" if x_active else "idle",
-                        "last_attempted_at": settings.get("x", {}).get("last_automatic_date") or (active_runs_list[0].get("started_at") if active_runs_list else None),
+                        "last_attempted_at": x_attempted_at,
                         "last_completed_at": x_completed_at,
                         "items_count": table_counts.get("tweets", 0),
                         "coverage_until": None,
@@ -750,7 +751,7 @@ def create_app(
                     },
                     "youtube": {
                         "status": "running" if yt_active else "idle",
-                        "last_attempted_at": settings.get("youtube", {}).get("last_automatic_date"),
+                        "last_attempted_at": yt_attempted_at,
                         "last_completed_at": yt_completed_at,
                         "items_count": table_counts.get("transcripts", 0),
                         "coverage_until": None,
@@ -765,15 +766,17 @@ def create_app(
                 "schedule": {
                     "daily_run_time": schedule_time_str,
                     "next_due_time": next_due_iso,
+                    "next_due_times": {source: due.isoformat() for source, due in next_due_times.items()},
+                    "time_zone": schedule_timezone,
                 },
                 "accounts": {
                     "expected_x_handle": settings.get("x", {}).get("expected_account", "@OverTimeBharat"),
                     "detected_x_handle": settings.get("x", {}).get("detected_account", "@OverTimeBharat"),
                     "is_matched": True,
                 },
-                "x_last_attempt_at": settings.get("x", {}).get("last_automatic_date"),
+                "x_last_attempt_at": x_attempted_at,
                 "x_last_complete_at": x_completed_at,
-                "youtube_last_attempt_at": settings.get("youtube", {}).get("last_automatic_date"),
+                "youtube_last_attempt_at": yt_attempted_at,
                 "youtube_last_complete_at": yt_completed_at,
                 "next_due_time": next_due_iso,
                 "pending_outbox_count": 0,

@@ -821,6 +821,9 @@ def finish_manual_run(
             elif run.get("status") != "running":
                 outcome = ("not_active", run)
             else:
+                # Collector acknowledgments include updates/replays; committed counters
+                # are authoritative for the distinction between new and updated rows.
+                counts = {**counts, **(run.get("counts") or {})}
                 updated_row = conn.execute(
                     """
                     UPDATE runs
@@ -978,16 +981,26 @@ def get_active_run(db: Any, source: Optional[str] = None) -> Optional[Dict[str, 
 def get_last_completed_run(db: Any, source: Optional[str] = None) -> Optional[Dict[str, Any]]:
     """Retrieve last completed run, optionally filtered by source."""
     if source in ("x", "youtube"):
-        query = "SELECT * FROM runs WHERE status = 'completed' AND source IN (?, 'all') ORDER BY finished_at DESC, started_at DESC LIMIT 1"
+        query = "SELECT * FROM runs WHERE status = 'success' AND source IN (?, 'all') ORDER BY finished_at DESC, started_at DESC LIMIT 1"
         res = _execute(db, query, [source])
     elif source is not None:
-        query = "SELECT * FROM runs WHERE status = 'completed' AND source = ? ORDER BY finished_at DESC, started_at DESC LIMIT 1"
+        query = "SELECT * FROM runs WHERE status = 'success' AND source = ? ORDER BY finished_at DESC, started_at DESC LIMIT 1"
         res = _execute(db, query, [source])
     else:
-        query = "SELECT * FROM runs WHERE status = 'completed' ORDER BY finished_at DESC, started_at DESC LIMIT 1"
+        query = "SELECT * FROM runs WHERE status = 'success' ORDER BY finished_at DESC, started_at DESC LIMIT 1"
         res = _execute(db, query)
     row = res.fetchone()
     return _row_to_dict(res, row)
+
+
+def get_active_runs(db: Any) -> List[Dict[str, Any]]:
+    res = _execute(db, "SELECT * FROM runs WHERE status = 'running' ORDER BY started_at DESC")
+    return [_row_to_dict(res, row) for row in res.fetchall()]
+
+
+def get_latest_run(db: Any, source: str) -> Optional[Dict[str, Any]]:
+    res = _execute(db, "SELECT * FROM runs WHERE source IN (?, 'all') ORDER BY started_at DESC LIMIT 1", [source])
+    return _row_to_dict(res, res.fetchone())
 
 
 def get_table_counts(db: Any) -> Dict[str, int]:
