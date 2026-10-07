@@ -916,6 +916,7 @@ def search_content(
             "unread_media": item["unread_media"],
             "coverage_warnings": item["warnings"],
             "rank_components": {
+                "semantic_similarity": round(semantic_scores[c_key][0], 6) if c_key in semantic_scores else None,
                 "semantic_rank": sem_rank,
                 "keyword_rank": kw_rank,
                 "fused_score": round(fused_score, 6),
