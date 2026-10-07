@@ -113,7 +113,6 @@ Next: Diagnose v9 blank detail before rerun.
 Dependencies: Related OF-020,OF-025,OF-040–OF-047
 
 ## OF-006 - See OF-040
-Merged into OF-040; unique evidence retained there.
 
 ## OF-007 - Run now inert report / dispatch acceptance
 Status: OPEN
@@ -154,19 +153,14 @@ Next: Observe natural connection recovery.
 Dependencies: X must be idle
 
 ## OF-012 - See OF-005
-Merged into OF-005; unique evidence retained there.
 
 ## OF-016 - See OF-035
-Merged into OF-035; unique evidence retained there.
 
 ## OF-017 - See OF-008
-Merged into OF-008; unique evidence retained there.
 
 ## OF-018 - See OF-005
-Merged into OF-005; unique evidence retained there.
 
 ## OF-019 - See OF-005
-Merged into OF-005; unique evidence retained there.
 
 ## OF-020 - Same-page navigation closes X message port via BFCache
 Status: OPEN
@@ -187,7 +181,6 @@ Next: Verify reload dispatch after idle.
 Dependencies: X idle
 
 ## OF-022 - See OF-003
-Merged into OF-003; unique evidence retained there.
 
 ## OF-023 - Channel Checked Never after successful Add
 Status: OPEN
@@ -217,7 +210,6 @@ Next: Verify alternate-policy consumer.
 Dependencies: X-first order
 
 ## OF-027 - See OF-030
-Merged into OF-030; unique evidence retained there.
 
 ## OF-028 - Library search falsely empty / overlapping responses
 Status: FIXED (live-verified)
