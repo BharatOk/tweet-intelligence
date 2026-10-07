@@ -373,6 +373,20 @@ describe('X own-profile identity fallback', () => {
 
 describe('X progressive delivery and pending records', () => {
   afterEach(() => vi.unstubAllGlobals());
+  it.each(['Unexpanded Show more', 'Unexpanded Show this thread', 'Article body missing', 'Detail page did not mount'])('halts after %s without opening the next card', async (failure) => {
+    document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>
+      <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">First card</div></article>
+      <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Next card</div></article>`;
+    const send = vi.fn((message, callback) => message.type === 'EXTRACT_X_DETAIL'
+      ? callback({ ok: false, error: { code: 'DETAIL_EXTRACTION_FAILED', message: failure } })
+      : callback({ ok: true }));
+    vi.stubGlobal('chrome', { runtime: { sendMessage: send } });
+    const result = await new XContentCoordinator().executeTimelineScrape(document, { runId: 'first-failure', maxPostsPerRun: 220 });
+    expect(result).toMatchObject({ ok: false, totalFailed: 1, totalTimelineItems: 1, totalSaved: 0, error: expect.stringContaining(failure) });
+    expect(send.mock.calls.filter(([m]) => m.type === 'EXTRACT_X_DETAIL').map(([m]) => m.payload.tweet_id)).toEqual(['101']);
+    expect(send.mock.calls.filter(([m]) => m.type === 'X_CAPTURE_ERROR')).toHaveLength(1);
+    expect(send.mock.calls.filter(([m]) => m.type === 'X_BATCH')).toHaveLength(0);
+  });
   it('reports a partial thread immediately and retains the later queue cause', async () => {
     document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2><article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Root</div></article>`;
     const reports: any[] = [];

@@ -918,7 +918,7 @@ export class XContentCoordinator {
 
     for (let scrollIdx = 0; scrollIdx < maxScrolls; scrollIdx++) {
       if (isCancelled()) break;
-      if (errorReportingFailed) break;
+      if (firstBatchError) break;
       if (!canObserveXPage(doc)) { totalFailed++; await reportFailure(X_PAGE_HIDDEN_ERROR); break; }
       // Guard: Strictly ensure browser is on /i/timeline with 'Posts' heading (D-139)
       const currentWin = doc.defaultView || (typeof window !== 'undefined' ? window : null);
@@ -977,7 +977,7 @@ export class XContentCoordinator {
 
 
         for (const tweetEl of newTweetEls) {
-          if (isCancelled() || errorReportingFailed) break;
+          if (isCancelled() || firstBatchError) break;
           const extracted = extractTweet(tweetEl);
           if (!extracted) {
             totalFailed++;
@@ -1040,7 +1040,7 @@ export class XContentCoordinator {
 
         }
 
-      if (hitOverlap || totalCollected >= maxPostsPerRun || totalQueued > 0) {
+      if (firstBatchError || hitOverlap || totalCollected >= maxPostsPerRun || totalQueued > 0) {
         break;
         }
       } else {
