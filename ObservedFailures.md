@@ -48,6 +48,7 @@ This update supersedes the earlier `Queued` / `LastTaskResult=0` snapshot as the
 - **History:** 2026-09-23 initial entry links two zero-progress runs; cancellation is a mitigation/cleanup result, not a fix.
 
 ## OF-003 — View progress does not display active-run progress or run-specific stop control
+<!-- Latest OF-002 recurrence is documented in the October resumption section at the end. -->
 
 - **Observed facts:** At 2026-09-23 12:41 +05:30, clicking View progress from Overview navigated to Diagnostics. UI showed connection/storage, outbox, and recent errors but no active run ID, counters, or run-specific Stop/Cancel action. Read-only GET for `run_20260923_064531_6cd6b8` still returned `running` with empty counts/coverage/errors and null stop reason.
 - **Evidence source:** `docs/X-LIVE-FAILURE-CHECKS.md`, observed run failure table and linked screenshot hash `C2135A...DC253`.
@@ -972,3 +973,13 @@ This update supersedes the earlier hypothesis that tracing the unexplained run i
 - **Hypothesis:** The task stop request ended the scheduled task while leaving its Python child/listener alive. The observed state supports this description but does not establish the Windows task/process ownership cause. The stop script refusal matches its verified-image-path guard and the observed ExecutablePath; why the venv command resolves to C:\Python314\python.exe remains unknown.
 - **Status:** OPEN. No duplicate Core was started. Stop here; do not issue another stop/start or kill the remaining PID under this bounded attempt.
 - **Next smallest action:** Inspect venv interpreter resolution and task/process ownership read-only, then decide a safe owner-specific stop mechanism before another restart.
+
+## October resumption — 2026-10-06
+
+### OF-002 recurrence: healthy storage with an orphaned-looking scheduled X run
+
+At 21:51 EDT, `/health` returned ready and `/v1/status` reported connected storage. Scheduled run `run_20261007_004246_540453`, started at 20:42:46 EDT, was still running with zero total/saved/updated/failed, empty counts/coverage/errors and no terminal reason. The live signed-in X Home had five tweet cards and account `@OverTimeBharat`. The extension Overview was accessible and displayed X RUNNING, while its overall label was ERROR from earlier failures. No new Run now was clicked. This reproduces the zero-progress/absent terminalization symptom, without identifying its originating layer. Next action: inspect View progress and Stop this exact stale run with collector/backend readback, then fix the identified lifecycle defect and retest.
+
+### OF-032 recurrence: interpreter redirector image differs from exact venv command
+
+The sole Core listener is PID 6352, created at 19:38:56 EDT. CIM reports executable `C:\Python314\python.exe`, but its exact command invokes this repository's `.venv\Scripts\python.exe -m tweet_intelligence run-server --port 3010`. The installed task is Running. `.venv\pyvenv.cfg` names `C:\Python314` as home and the same base executable. `stop.ps1` requires the venv executable image and therefore rejects this observed redirector image; it also does not accept the pythonw launcher used by start.ps1 -Background. Proposed surgical fix: retain exact repository command/port and PID creation/start-time rechecks, accept only corresponding venv or configured base interpreter images, and prove rejection of unrelated processes. No process was killed or duplicate started. Source regression checks and live stop/reload remain pending.
