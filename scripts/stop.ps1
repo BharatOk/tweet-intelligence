@@ -21,24 +21,40 @@ function Test-TweetIntelligenceCoreProcess {
         $ProcessInfo
     )
 
-    $ExpectedPythonPath = Join-Path $PSScriptRoot "..\.venv\Scripts\python.exe"
-    if (-not (Test-Path -LiteralPath $ExpectedPythonPath -PathType Leaf)) {
-        return $false
+    if (-not $ProcessInfo.ExecutablePath -or -not $ProcessInfo.CommandLine) { return $false }
+
+    $VenvConfigPath = Join-Path $PSScriptRoot '..\.venv\pyvenv.cfg'
+    $BaseHome = $null
+    if (Test-Path -LiteralPath $VenvConfigPath -PathType Leaf) {
+        $VenvConfig = Get-Content -LiteralPath $VenvConfigPath -Raw
+        $BaseHome = [regex]::Match($VenvConfig, '(?m)^home\s*=\s*(.+)$').Groups[1].Value.Trim()
     }
 
-    $ExpectedPythonPath = (Resolve-Path -LiteralPath $ExpectedPythonPath).Path
-    $ExpectedCommandLine = '^\s*"?' + [regex]::Escape($ExpectedPythonPath) + '"?\s+-m\s+tweet_intelligence\s+run-server\s+--port\s+' + [regex]::Escape([string]$Port) + '\s*$'
-    return (
-        $ProcessInfo.ExecutablePath -and
-        [string]::Equals($ProcessInfo.ExecutablePath, $ExpectedPythonPath, [StringComparison]::OrdinalIgnoreCase) -and
-        $ProcessInfo.CommandLine -and
-        $ProcessInfo.CommandLine -match $ExpectedCommandLine
-    )
+    foreach ($Interpreter in @('python.exe', 'pythonw.exe')) {
+        $ExpectedPythonPath = Join-Path $PSScriptRoot "..\.venv\Scripts\$Interpreter"
+        if (-not (Test-Path -LiteralPath $ExpectedPythonPath -PathType Leaf)) { continue }
+        $ExpectedPythonPath = (Resolve-Path -LiteralPath $ExpectedPythonPath).Path
+        $ExpectedCommandLine = '^\s*"?' + [regex]::Escape($ExpectedPythonPath) + '"?\s+-m\s+tweet_intelligence\s+run-server\s+--port\s+' + [regex]::Escape([string]$Port) + '\s*$'
+        if ($ProcessInfo.CommandLine -notmatch $ExpectedCommandLine) { continue }
+
+        # Windows venv launchers may expose the configured base interpreter image.
+        $AllowedImages = @($ExpectedPythonPath)
+        if ($BaseHome -and [IO.Path]::IsPathRooted($BaseHome)) {
+            $BaseInterpreter = Join-Path $BaseHome $Interpreter
+            if (Test-Path -LiteralPath $BaseInterpreter -PathType Leaf) {
+                $AllowedImages += (Resolve-Path -LiteralPath $BaseInterpreter).Path
+            }
+        }
+        return [bool]($AllowedImages | Where-Object {
+            [string]::Equals($ProcessInfo.ExecutablePath, $_, [StringComparison]::OrdinalIgnoreCase)
+        })
+    }
+    return $false
 }
 
 try {
-    $ListenerConnections = @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction Stop |
-        Where-Object { $_.OwningProcess -gt 0 })
+    $ListenerConnections = @(Get-NetTCPConnection -ErrorAction Stop |
+        Where-Object { $_.LocalPort -eq $Port -and $_.State -eq 'Listen' -and $_.OwningProcess -gt 0 })
 } catch {
     Write-Host "[FAIL] Could not query listeners on port $Port; no process was stopped: $_" -ForegroundColor Red
     exit 1
@@ -99,8 +115,8 @@ foreach ($VerifiedCoreProcess in $VerifiedCorePids) {
             continue
         }
 
-        $CurrentListeners = @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction Stop |
-            Where-Object { $_.OwningProcess -eq $PidToStop })
+        $CurrentListeners = @(Get-NetTCPConnection -ErrorAction Stop |
+            Where-Object { $_.LocalPort -eq $Port -and $_.State -eq 'Listen' -and $_.OwningProcess -eq $PidToStop })
         if ($CurrentListeners.Count -eq 0) {
             Write-Host "[INFO] PID $PidToStop no longer listens on port $Port; it was not stopped." -ForegroundColor Yellow
             continue
@@ -117,8 +133,8 @@ foreach ($VerifiedCoreProcess in $VerifiedCorePids) {
 
 Start-Sleep -Milliseconds 500
 try {
-    $RemainingConnections = @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction Stop |
-        Where-Object { $_.OwningProcess -gt 0 })
+    $RemainingConnections = @(Get-NetTCPConnection -ErrorAction Stop |
+        Where-Object { $_.LocalPort -eq $Port -and $_.State -eq 'Listen' -and $_.OwningProcess -gt 0 })
 } catch {
     Write-Host "[FAIL] Could not verify listeners after the stop attempt: $_" -ForegroundColor Red
     exit 1

@@ -48,7 +48,6 @@ This update supersedes the earlier `Queued` / `LastTaskResult=0` snapshot as the
 - **History:** 2026-09-23 initial entry links two zero-progress runs; cancellation is a mitigation/cleanup result, not a fix.
 
 ## OF-003 — View progress does not display active-run progress or run-specific stop control
-<!-- Latest OF-002 recurrence is documented in the October resumption section at the end. -->
 
 - **Observed facts:** At 2026-09-23 12:41 +05:30, clicking View progress from Overview navigated to Diagnostics. UI showed connection/storage, outbox, and recent errors but no active run ID, counters, or run-specific Stop/Cancel action. Read-only GET for `run_20260923_064531_6cd6b8` still returned `running` with empty counts/coverage/errors and null stop reason.
 - **Evidence source:** `docs/X-LIVE-FAILURE-CHECKS.md`, observed run failure table and linked screenshot hash `C2135A...DC253`.
@@ -983,3 +982,7 @@ At 21:51 EDT, `/health` returned ready and `/v1/status` reported connected stora
 ### OF-032 recurrence: interpreter redirector image differs from exact venv command
 
 The sole Core listener is PID 6352, created at 19:38:56 EDT. CIM reports executable `C:\Python314\python.exe`, but its exact command invokes this repository's `.venv\Scripts\python.exe -m tweet_intelligence run-server --port 3010`. The installed task is Running. `.venv\pyvenv.cfg` names `C:\Python314` as home and the same base executable. `stop.ps1` requires the venv executable image and therefore rejects this observed redirector image; it also does not accept the pythonw launcher used by start.ps1 -Background. Proposed surgical fix: retain exact repository command/port and PID creation/start-time rechecks, accept only corresponding venv or configured base interpreter images, and prove rejection of unrelated processes. No process was killed or duplicate started. Source regression checks and live stop/reload remain pending.
+
+21:54 EDT: clicked the live Diagnostics **Stop this run**. Core readback for the exact stale run is interrupted/user_cancelled with finished_at 21:54:51. UI explicitly warns that no X collector acknowledged Stop; collector handshake is PARTIAL, not PASS. The run vanished from running rows. This mitigation does not repair stale-run recovery.
+
+OF-032 proposed fix implemented: interpreter matching now accepts the exact repo venv launcher with its corresponding venv or pyvenv.cfg base image, including pythonw, while retaining all PID/creation/start-time/port rechecks. Eight focused identity cases initially reproduced the two redirector failures and now pass; unrelated image/module/port/base-only launcher/extra arguments remain rejected. Initial test extraction lacked script-root scope; corrected the test harness before reproducing the actual product failure. Also changed listener enumeration to filter after the query, avoiding the cmdlet's no-matching-object error when the target port becomes empty. Live verified stop/reload is next; no ownership gate was removed.
