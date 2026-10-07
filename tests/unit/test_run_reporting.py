@@ -54,3 +54,13 @@ class TestRunReporting(unittest.TestCase):
         self.assertEqual(datetime.fromisoformat(data['sources']['x']['last_attempted_at']), x_started)
         self.assertEqual(datetime.fromisoformat(data['schedule']['next_due_time']), datetime.fromisoformat('2026-10-07T07:00:00-04:00'))
         self.assertEqual(data['schedule']['time_zone'], 'America/New_York')
+
+    def test_pending_only_finish_cannot_fabricate_committed_archive_counts(self):
+        repository.create_run(self.owner, run_id='pending', source='x', trigger='manual')
+        outcome, run = repository.finish_manual_run(self.owner, 'pending', status='partial', finished_at=datetime.now(timezone.utc), counts={'saved':7,'failed':0,'queued_at_finish':7})
+        self.assertEqual(outcome,'finished')
+        self.assertEqual(run['status'],'partial')
+        self.assertEqual(run['counts']['saved'],0)
+        self.assertEqual(run['counts']['updated'],0)
+        self.assertEqual(run['counts']['records_processed'],0)
+        self.assertEqual(run['counts']['queued_at_finish'],7)

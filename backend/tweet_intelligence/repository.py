@@ -846,7 +846,7 @@ def finish_manual_run(
             run = get_run(db, run_id)
             if not run:
                 outcome = ("not_found", None)
-            elif run.get("status") in ("success", "failed"):
+            elif run.get("status") in ("success", "partial", "failed"):
                 outcome = ("idempotent", run) if run.get("status") == status else ("conflict", run)
             elif run.get("source") != "x" or run.get("trigger") not in ("manual", "scheduled"):
                 outcome = ("not_allowed", run)
@@ -856,6 +856,8 @@ def finish_manual_run(
                 # Collector acknowledgments include updates/replays; committed counters
                 # are authoritative for the distinction between new and updated rows.
                 counts = {**counts, **(run.get("counts") or {})}
+                for key in ("saved", "updated", "records_processed"):
+                    counts[key] = (run.get("counts") or {}).get(key, 0)
                 updated_row = conn.execute(
                     """
                     UPDATE runs

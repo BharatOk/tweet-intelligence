@@ -955,10 +955,10 @@ def create_app(
             )
 
         final_status = body.get("status")
-        if final_status not in ("completed", "failed"):
+        if final_status not in ("completed", "partial", "failed"):
             return error_response(
                 code="INVALID_RUN_FINISH",
-                message="status must be 'completed' or 'failed'.",
+                message="status must be 'completed', 'partial', or 'failed'.",
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
         persisted_status = "success" if final_status == "completed" else final_status
@@ -989,7 +989,7 @@ def create_app(
 
         error_payload = body.get("error")
         error_record = None
-        if final_status == "failed":
+        if final_status in ("failed", "partial"):
             run_context = repository.get_run(db, run_id)
             default_error_code = (
                 "SCHEDULED_X_RUN_FAILED"

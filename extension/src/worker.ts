@@ -475,6 +475,7 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
 async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
   let saved = 0;
   let failed = 0;
+  let queued = 0;
   const collector: ActiveXCollector = { cancelRequested: false };
   activeXCollectors.set(runId, collector);
   try {
@@ -599,6 +600,16 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
 
     saved = Number.isInteger(result?.totalSaved) && result.totalSaved >= 0 ? result.totalSaved : 0;
     failed = Number.isInteger(result?.totalFailed) && result.totalFailed >= 0 ? result.totalFailed : 0;
+    queued = Number.isInteger(result?.totalQueued) && result.totalQueued >= 0 ? result.totalQueued : 0;
+    if (queued > 0 && failed === 0) {
+      const message = result.error || 'X records are retained in the outbox and not yet acknowledged by Core.';
+      const finish = await defaultApiClient.finishXRun(runId, { status: 'partial', counts: { saved, failed, queued_at_finish: queued }, error: message });
+      await updateManualRunStatus('x', runId, 'partial', message);
+      return { ok: false, data: { run_id: runId, status: 'partial', queued }, error: {
+        code: finish.ok ? 'X_BATCH_QUEUED' : 'RUN_FINISH_FAILED', message: finish.ok ? message : `${message} Core also failed to persist the run result.`,
+      } };
+    }
+
     if (!result || result.ok !== true) {
       throw new Error(result?.error || 'X content script reported collection failure.');
     }
@@ -621,7 +632,7 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
       return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, collector_stop_acknowledged: collector.tabId == null } };
     }
     const finish = await defaultApiClient.finishXRun(runId, {
-      status: 'failed', counts: { saved, failed }, error: message,
+      status: 'failed', counts: { saved, failed, queued_at_finish: queued }, error: message,
     });
     await updateManualRunStatus('x', runId, 'failed', message);
     return {
@@ -980,28 +991,20 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
       if (activeXCollectors.get(run_id)?.cancelRequested) {
         return { ok: false, error: { code: 'RUN_CANCELLED', message: 'X batch rejected because this run was stopped.' } };
       }
+      const batchId = await defaultOutbox.add({ run_id, source: 'x', items: records });
       try {
         const res = await defaultApiClient.postBatches({ run_id, records });
         if (res.ok) {
+          await defaultOutbox.remove(batchId);
           return { ok: true, data: res.data };
-        } else {
-          if (res.error?.retryable || res.error?.code === 'OFFLINE' || res.error?.code === 'TIMEOUT') {
-            await defaultOutbox.add({
-              run_id,
-              source: 'x',
-              items: records,
-            });
-            return { ok: true, data: { queued: true, count: records.length } };
-          }
-          return { ok: false, error: res.error };
         }
-      } catch (err: any) {
-        await defaultOutbox.add({
-          run_id,
-          source: 'x',
-          items: records,
-        });
-        return { ok: true, data: { queued: true, count: records.length } };
+        return { ok: false, data: { queued: true, count: records.length }, error: {
+          code: 'X_BATCH_QUEUED', message: `X records retained for retry; Core did not acknowledge storage: ${res.error?.message || 'batch rejected'}`, retryable: true,
+        } };
+      } catch {
+        return { ok: false, data: { queued: true, count: records.length }, error: {
+          code: 'X_BATCH_QUEUED', message: 'X records retained for retry; Core storage is not acknowledged.', retryable: true,
+        } };
       }
     }
 

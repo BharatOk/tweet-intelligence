@@ -1,5 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
-import { sendXCollectionMessageWithRecovery } from './worker';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { handleMessage, sendXCollectionMessageWithRecovery } from './worker';
+import { defaultApiClient } from './api';
+import { defaultOutbox } from './outbox';
 
 describe('X content-script dispatch recovery', () => {
   it('reports when the receiver is still missing after content-script injection', async () => {
@@ -52,5 +54,30 @@ describe('X content-script dispatch recovery', () => {
     }
     expect(errorMessage).toBe('X collection dispatch failed at initial_send (X_DISPATCH_INITIAL_SEND_FAILED).');
     expect(errorMessage).not.toContain('secret');
+  });
+});
+
+describe('X durable delivery acknowledgment', () => {
+  afterEach(() => vi.restoreAllMocks());
+  it('persists before sending and deletes only a Core-acknowledged batch', async () => {
+    const add = vi.spyOn(defaultOutbox, 'add').mockResolvedValue('durable');
+    const remove = vi.spyOn(defaultOutbox, 'remove').mockResolvedValue();
+    const post = vi.spyOn(defaultApiClient, 'postBatches').mockImplementation(async () => {
+      expect(add).toHaveBeenCalled();
+      expect(remove).not.toHaveBeenCalled();
+      return { ok: true, data: { accepted: 1, saved: 0, updated: 1 } };
+    });
+    const result = await handleMessage({ type: 'X_BATCH', payload: { run_id: 'run', records: [{ kind: 'tweet', tweet_id: '101' }] } });
+    expect(result).toMatchObject({ ok: true, data: { saved: 0, updated: 1 } });
+    expect(post).toHaveBeenCalledOnce();
+    expect(remove).toHaveBeenCalledWith('durable');
+  });
+  it('retains an unacknowledged batch and never calls it saved', async () => {
+    vi.spyOn(defaultOutbox, 'add').mockResolvedValue('pending');
+    const remove = vi.spyOn(defaultOutbox, 'remove').mockResolvedValue();
+    vi.spyOn(defaultApiClient, 'postBatches').mockResolvedValue({ ok: false, error: { code: 'TIMEOUT', message: 'Timed out', retryable: true } });
+    const result = await handleMessage({ type: 'X_BATCH', payload: { run_id: 'run', records: [{ kind: 'tweet', tweet_id: '101' }] } });
+    expect(result).toMatchObject({ ok: false, data: { queued: true, count: 1 }, error: { code: 'X_BATCH_QUEUED' } });
+    expect(remove).not.toHaveBeenCalled();
   });
 });

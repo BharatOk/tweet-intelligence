@@ -425,7 +425,7 @@ export async function sendBatchToWorker(
     });
   }
   // Standalone/test fallback
-  return { ok: true, data: { accepted: records.length, run_id: runId } };
+  return { ok: true, data: { accepted: records.length, saved: records.length, run_id: runId } };
 }
 
 /** Extracts one item from a temporary status page after X has mounted its thread. */
@@ -732,6 +732,7 @@ export class XContentCoordinator {
     ok: boolean;
     totalSaved: number;
     totalFailed: number;
+    totalQueued: number;
     hitOverlap: boolean;
     cancelled?: boolean;
     overlapId?: string;
@@ -742,12 +743,14 @@ export class XContentCoordinator {
     this.cancelledRunId = null;
     let totalSaved = 0;
     let totalFailed = 0;
+    let totalQueued = 0;
     let hitOverlap = false;
     const isCancelled = () => this.cancelledRunId === options.runId;
     const cancelledResult = () => ({
       ok: false,
       totalSaved,
       totalFailed,
+      totalQueued,
       hitOverlap,
       cancelled: true,
       error: 'X collection stopped by user.',
@@ -761,7 +764,7 @@ export class XContentCoordinator {
     }
     if (!preflight.ok) {
       this.clearRun(options.runId);
-      return { ok: false, totalSaved: 0, totalFailed: 0, hitOverlap: false, error: preflight.error };
+      return { ok: false, totalSaved: 0, totalFailed: 0, totalQueued: 0, hitOverlap: false, error: preflight.error };
     }
 
     if (isCancelled()) {
@@ -774,7 +777,7 @@ export class XContentCoordinator {
     let currentPath = (win?.location.pathname || (typeof window !== 'undefined' ? window.location.pathname : ''));
     if (currentPath.includes('/status/')) {
       this.clearRun(options.runId);
-      return { ok: false, totalSaved: 0, totalFailed: 0, hitOverlap: false,
+      return { ok: false, totalSaved: 0, totalFailed: 0, totalQueued: 0, hitOverlap: false,
         error: 'X collection requires the timeline to remain open; refusing same-tab status-page back navigation.' };
     }
 
@@ -820,6 +823,7 @@ export class XContentCoordinator {
         ok: false,
         totalSaved: 0,
         totalFailed: 0,
+        totalQueued: 0,
         hitOverlap: false,
         error: 'Posts heading missing or timeline not reached. Refusing Home fallback.',
       };
@@ -884,6 +888,23 @@ export class XContentCoordinator {
       if (newTweetEls.length > 0) {
         consecutiveEmptyScrolls = 0;
         const newRecords: Array<{ kind: 'tweet' | 'thread' | 'article'; [key: string]: any }> = [];
+        const flushRecords = async () => {
+          for (const batch of createBatches(newRecords.splice(0), 25)) {
+            if (isCancelled()) break;
+            const res = await sendBatchToWorker(options.runId, batch);
+            if (res.data?.queued) {
+              totalQueued += batch.length;
+              firstBatchError ||= res.error?.message || 'X records are queued; Core has not acknowledged their storage.';
+            } else if (res.ok) {
+              totalSaved += Number(res.data?.saved) || 0;
+              options.onBatchSaved?.(batch);
+            } else {
+              totalFailed += batch.length;
+              firstBatchError ||= res.error?.message || 'The extension worker rejected an X batch.';
+            }
+          }
+        };
+
 
         for (const tweetEl of newTweetEls) {
           if (isCancelled()) break;
@@ -931,6 +952,8 @@ export class XContentCoordinator {
               }
             }
             newRecords.push(detail.record);
+            await flushRecords();
+            if (totalQueued > 0) break;
             continue;
           }
 
@@ -959,6 +982,8 @@ export class XContentCoordinator {
                 total_characters: article.total_characters,
                 timestamp: extracted.timestamp,
               });
+              await flushRecords();
+              if (totalQueued > 0) break;
               continue;
             }
           }
@@ -968,27 +993,11 @@ export class XContentCoordinator {
             kind: 'tweet',
             ...extracted,
           });
+          await flushRecords();
+          if (totalQueued > 0) break;
         }
 
-        // Flush batch progressively
-        if (newRecords.length > 0) {
-          const batches = createBatches(newRecords, 25);
-          for (const batch of batches) {
-            if (isCancelled()) break;
-            const res = await sendBatchToWorker(options.runId, batch);
-            if (res.ok) {
-              totalSaved += batch.length;
-              if (options.onBatchSaved) {
-                options.onBatchSaved(batch);
-              }
-            } else {
-              totalFailed += batch.length;
-              firstBatchError ||= res.error?.message || 'The extension worker rejected an X batch.';
-            }
-          }
-        }
-
-      if (hitOverlap || totalCollected >= maxPostsPerRun) {
+      if (hitOverlap || totalCollected >= maxPostsPerRun || totalQueued > 0) {
         break;
         }
       } else {
@@ -1026,9 +1035,10 @@ export class XContentCoordinator {
     }
 
     const result = {
-      ok: totalFailed === 0,
+      ok: totalFailed === 0 && totalQueued === 0,
       totalSaved,
       totalFailed,
+      totalQueued,
       hitOverlap,
       overlapId,
       ...(firstBatchError ? { error: firstBatchError } : {}),

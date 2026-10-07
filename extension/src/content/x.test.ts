@@ -363,3 +363,19 @@ describe('X own-profile identity fallback', () => {
     await expect(new XContentCoordinator().runPreflight(doc)).resolves.toMatchObject({ok:false,status:'WRONG_ACCOUNT'});
   });
 });
+
+describe('X progressive delivery and pending records', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('flushes one captured item at a time and halts on durable uncommitted content', async () => {
+    const doc = document.implementation.createHTMLDocument('Timeline');
+    doc.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>
+      <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">First full post</div></article>
+      <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Second full post</div></article>`;
+    const send = vi.fn((_message, callback) => callback({ ok: false, data: { queued: true }, error: { message: 'Stored locally pending Core' } }));
+    vi.stubGlobal('chrome', { runtime: { sendMessage: send } });
+    const result = await new XContentCoordinator().executeTimelineScrape(doc, { runId: 'pending', maxPostsPerRun: 2 });
+    expect(result).toMatchObject({ ok: false, totalSaved: 0, totalFailed: 0, totalQueued: 1 });
+    expect(send).toHaveBeenCalledOnce();
+    expect(send.mock.calls[0][0].payload.records.map((x: any) => x.tweet_id)).toEqual(['101']);
+  });
+});

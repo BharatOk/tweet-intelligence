@@ -281,7 +281,7 @@ export class ApiClient {
 
   async finishXRun(
     runId: string,
-    result: { status: 'completed' | 'failed'; counts: { saved: number; failed: number }; error?: string }
+    result: { status: 'completed' | 'partial' | 'failed'; counts: { saved: number; failed: number; queued_at_finish?: number }; error?: string }
   ): Promise<ApiResponse<any>> {
     return this.request(`/v1/runs/${encodeURIComponent(runId)}/finish`, {
       method: 'POST',

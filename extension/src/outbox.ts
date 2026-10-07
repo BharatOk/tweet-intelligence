@@ -84,7 +84,8 @@ export class OutboxQueue {
       const store = tx.objectStore(STORE_NAME);
       const req = store.add(batch);
 
-      req.onsuccess = () => resolve(id);
+      tx.oncomplete = () => resolve(id);
+      tx.onabort = () => reject(tx.error || new Error('Outbox write aborted'));
       req.onerror = () => reject(req.error);
     });
   }
@@ -117,7 +118,8 @@ export class OutboxQueue {
       const store = tx.objectStore(STORE_NAME);
       const req = store.delete(batchId);
 
-      req.onsuccess = () => resolve();
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error || new Error('Outbox removal aborted'));
       req.onerror = () => reject(req.error);
     });
   }
@@ -184,7 +186,8 @@ export class OutboxQueue {
             const tx = db.transaction(STORE_NAME, 'readwrite');
             const store = tx.objectStore(STORE_NAME);
             const req = store.put(batch!);
-            req.onsuccess = () => resolve();
+            tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error || new Error('Outbox removal aborted'));
             req.onerror = () => reject(req.error);
           });
         }
