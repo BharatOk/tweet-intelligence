@@ -1,0 +1,388 @@
+{
+  "run_id": "run_20261007_101510_4cd786",
+  "first_failure_stop": {
+    "phase": "background-production-v11",
+    "case": "first_failure_stop",
+    "at": 1791368345.5545657,
+    "run_id": "run_20261007_101510_4cd786",
+    "errors": [
+      {
+        "source": "x",
+        "code": "X_CAPTURE_FAILED",
+        "message": "X detail page did not mount tweet 2107478707522941133. [detail_code=DETAIL_EXTRACTION_FAILED; detail_context={\"stage\":\"content_response\",\"status_url\":\"https://x.com/cbwritescopy/status/2107478707522941133\",\"tab_url\":\"https://x.com/cbwritescopy/status/2107478707522941133\",\"expect_thread\":false,\"response_type\":\"object\",\"response_keys\":[\"ok\",\"error\"],\"response_ok\":false,\"response_error_code\":\"DETAIL_EXTRACTION_FAILED\"}]",
+        "stage": "capture",
+        "timestamp": "2026-10-07T10:19:05.354465+00:00",
+        "resolved": false,
+        "retryable": true,
+        "action": "Review this capture failure and retry the X run.",
+        "item_id": "2107478707522941133"
+      }
+    ]
+  },
+  "terminal_callback": {
+    "pending": false,
+    "result": {
+      "ok": true,
+      "data": {
+        "run_id": "run_20261007_101510_4cd786",
+        "status": "interrupted",
+        "cancelled": true,
+        "collector_stop_acknowledged": false
+      }
+    }
+  },
+  "stop_response": {
+    "pending": false,
+    "result": {
+      "ok": true,
+      "data": {
+        "run_id": "run_20261007_101510_4cd786",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-07",
+        "status": "interrupted",
+        "started_at": "2026-10-07T06:15:10.223418-04:00",
+        "finished_at": "2026-10-07T06:19:05.577347-04:00",
+        "coverage": {
+          "x_batch_receipts": {
+            "33c5185951f148b2f3d79a1937c322198e2a11a164aaa0f50a18df8b33cf8e9d": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261007_101510_4cd786",
+              "timing_ms": {
+                "embedding": 532.834600075148,
+                "database_lock_wait": 0.28629996813833714,
+                "record_writes": 642.2756999963894
+              }
+            },
+            "7ca698f8446a21b58b8f92697aa61ab56cd4bf738a9c7b1f525fe0c4823782cd": {
+              "accepted": 4,
+              "saved": 0,
+              "updated": 4,
+              "run_id": "run_20261007_101510_4cd786",
+              "timing_ms": {
+                "embedding": 572.0209999708459,
+                "database_lock_wait": 0.04469999112188816,
+                "record_writes": 1618.971300078556
+              }
+            },
+            "457c6769e915d3a7fa0cdcab80ba4496c66056f54a89bf52f4bed0a16353b547": {
+              "accepted": 3,
+              "saved": 0,
+              "updated": 3,
+              "run_id": "run_20261007_101510_4cd786",
+              "timing_ms": {
+                "embedding": 293.7128000194207,
+                "database_lock_wait": 0.024699955247342587,
+                "record_writes": 1746.3476000120863
+              }
+            },
+            "706b21d817cfa226b41c88df33ab58d9584b4f67c380c1c67f67543d8476afaa": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261007_101510_4cd786",
+              "timing_ms": {
+                "embedding": 41.556599899195135,
+                "database_lock_wait": 0.020600040443241596,
+                "record_writes": 518.2954999618232
+              }
+            },
+            "7623cdf1601cb41895b88ca8ea27c4dd94200669e93142cb02519abbc2f2b177": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261007_101510_4cd786",
+              "timing_ms": {
+                "embedding": 49.54799998085946,
+                "database_lock_wait": 0.01379998866468668,
+                "record_writes": 547.6948999566957
+              }
+            },
+            "9cd2fabedf7a96f030093161d7665b26be0149b351a104ddb297355cdc59d0ad": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261007_101510_4cd786",
+              "timing_ms": {
+                "embedding": 47.53999994136393,
+                "database_lock_wait": 0.014499993994832039,
+                "record_writes": 588.9816000126302
+              }
+            },
+            "09ff7f7049df2963d83ca3c45adcbd0858fa062e474b1fa14cc8d25ae82e323c": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261007_101510_4cd786",
+              "timing_ms": {
+                "embedding": 167.98649996053427,
+                "database_lock_wait": 0.01910002902150154,
+                "record_writes": 487.13479994330555
+              }
+            },
+            "d3e336a417c9305ea947a6c3da589ea9626be42f86460d0dcd7188972cd71d9f": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261007_101510_4cd786",
+              "timing_ms": {
+                "embedding": 83.34700006525964,
+                "database_lock_wait": 0.023399945348501205,
+                "record_writes": 625.7460999768227
+              }
+            },
+            "b2b8dabb7c4f65421d0b2edd3692bc22e8afaab75275233fc7dd30d43db028c8": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261007_101510_4cd786",
+              "timing_ms": {
+                "embedding": 32.69470005761832,
+                "database_lock_wait": 0.017900019884109497,
+                "record_writes": 580.4235000396147
+              }
+            },
+            "bbe3e7625838c45769fef8ed61e953cfad0a5072bffb2d9562e4a027924cd836": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261007_101510_4cd786",
+              "timing_ms": {
+                "embedding": 43.819200014695525,
+                "database_lock_wait": 0.014999997802078724,
+                "record_writes": 596.750000026077
+              }
+            },
+            "1a24f5d33afb738c9b8d56c0ad035769d40d5f2e43a53b3b11e8ba0790f42320": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261007_101510_4cd786",
+              "timing_ms": {
+                "embedding": 100.27870000340044,
+                "database_lock_wait": 0.020300038158893585,
+                "record_writes": 572.8090000338852
+              }
+            },
+            "9b082b5a88a720ef24a938a448ed5c6656df1e0e360b4d374943dff4e5ff2aaf": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261007_101510_4cd786",
+              "timing_ms": {
+                "embedding": 52.22220008727163,
+                "database_lock_wait": 0.01889991108328104,
+                "record_writes": 542.861400055699
+              }
+            },
+            "02c8342db3fe6df734b1ea2e7298632b8a57263c83fdf32ed84678a1cce402ca": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261007_101510_4cd786",
+              "timing_ms": {
+                "embedding": 68.56339995283633,
+                "database_lock_wait": 0.021399930119514465,
+                "record_writes": 632.3748000431806
+              }
+            },
+            "7438b045725de94cdaa26417ae9e9cde4221256de776a9d49a86b2fa1e6db1c3": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261007_101510_4cd786",
+              "timing_ms": {
+                "embedding": 46.763500082306564,
+                "database_lock_wait": 0.014599994756281376,
+                "record_writes": 660.8181999763474
+              }
+            },
+            "4ec7cd4d2168e5934c9500fdbdcc145d8f94cd171138e5bc043c65df43623ca4": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261007_101510_4cd786",
+              "timing_ms": {
+                "embedding": 42.1846000244841,
+                "database_lock_wait": 0.035800039768218994,
+                "record_writes": 877.8909000102431
+              }
+            },
+            "1ca3bdc715f65b747ca72e4b61043460e963fef01fd5b53117c9ed87625de21a": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261007_101510_4cd786",
+              "timing_ms": {
+                "embedding": 79.43010004237294,
+                "database_lock_wait": 3.028000006452203,
+                "record_writes": 456.3757999567315
+              }
+            },
+            "42965b017eddfeabcdff7ed8138f5c2f8c50208a70f85c0d76bed277c42bd4bc": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261007_101510_4cd786",
+              "timing_ms": {
+                "embedding": 86.50640002451837,
+                "database_lock_wait": 0.015500001609325409,
+                "record_writes": 466.55919996555895
+              }
+            },
+            "e712364ff273632ac3050bbceebcb6a014e1263e12854fac652f6483020485f1": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261007_101510_4cd786",
+              "timing_ms": {
+                "embedding": 45.45659990981221,
+                "database_lock_wait": 0.01810002140700817,
+                "record_writes": 505.08380006067455
+              }
+            },
+            "f848d456befd31b40a13b75c0bc0d32615f5ad884b2e981d7c044f72449a41d2": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261007_101510_4cd786",
+              "timing_ms": {
+                "embedding": 104.72479998134077,
+                "database_lock_wait": 0.0339999096468091,
+                "record_writes": 522.7158000925556
+              }
+            },
+            "7fe2db23ef2530589cc18f6abe4efb796f04e076f6e86163b753d45f5ad6b4dd": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261007_101510_4cd786",
+              "timing_ms": {
+                "embedding": 33.72920001856983,
+                "database_lock_wait": 0.022499938495457172,
+                "record_writes": 621.397600043565
+              }
+            },
+            "bcc869ee32985923e6ae4c05f58b8e798a4ddbec7e8f3761606316503f1ffbe0": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261007_101510_4cd786",
+              "timing_ms": {
+                "embedding": 37.45669999625534,
+                "database_lock_wait": 0.25539996568113565,
+                "record_writes": 443.27859999611974
+              }
+            },
+            "fddfa2256363bf1f893c3144be70148b6be2f70f57ddb12d25a8450aca02943f": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261007_101510_4cd786",
+              "timing_ms": {
+                "embedding": 45.180800021626055,
+                "database_lock_wait": 0.017700018361210823,
+                "record_writes": 618.3943999931216
+              }
+            },
+            "4e0b9bffab19cbebd8f6850f1608c94a4accca0a2992c631ed3cef6b0ba214df": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261007_101510_4cd786",
+              "timing_ms": {
+                "embedding": 123.87600005604327,
+                "database_lock_wait": 0.014899997040629387,
+                "record_writes": 512.5993000110611
+              }
+            },
+            "12ce6f63c7f195481dc372ece250ea6c47503b0ee92467b1cea73197d0e35d3e": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261007_101510_4cd786",
+              "timing_ms": {
+                "embedding": 179.54819998703897,
+                "database_lock_wait": 0.019000028260052204,
+                "record_writes": 614.4393999129534
+              }
+            },
+            "9fe1193b02b98f5d72d7cca962969817a1b8de1268a9fd797fe82a78df73b1d0": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261007_101510_4cd786",
+              "timing_ms": {
+                "embedding": 29.116799938492477,
+                "database_lock_wait": 0.015300000086426735,
+                "record_writes": 479.22310000285506
+              }
+            },
+            "d0ec7685643a5a4504bd22bbb88ac779d24d9e8b01b2cfa702537c36ba12eec8": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261007_101510_4cd786",
+              "timing_ms": {
+                "embedding": 75.01159992534667,
+                "database_lock_wait": 0.017400016076862812,
+                "record_writes": 469.0542999887839
+              }
+            },
+            "d9ac3691fdfe4172fd71382a06bfa2a8ff6387915795c8fbd84b66aa4091dd6f": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261007_101510_4cd786",
+              "timing_ms": {
+                "embedding": 59.4171000411734,
+                "database_lock_wait": 0.014399993233382702,
+                "record_writes": 433.56509995646775
+              }
+            }
+          }
+        },
+        "errors": [
+          {
+            "source": "x",
+            "code": "X_CAPTURE_FAILED",
+            "message": "X detail page did not mount tweet 2107478707522941133. [detail_code=DETAIL_EXTRACTION_FAILED; detail_context={\"stage\":\"content_response\",\"status_url\":\"https://x.com/cbwritescopy/status/2107478707522941133\",\"tab_url\":\"https://x.com/cbwritescopy/status/2107478707522941133\",\"expect_thread\":false,\"response_type\":\"object\",\"response_keys\":[\"ok\",\"error\"],\"response_ok\":false,\"response_error_code\":\"DETAIL_EXTRACTION_FAILED\"}]",
+            "stage": "capture",
+            "timestamp": "2026-10-07T10:19:05.354465+00:00",
+            "resolved": false,
+            "retryable": true,
+            "action": "Review this capture failure and retry the X run.",
+            "item_id": "2107478707522941133"
+          }
+        ],
+        "counts": {
+          "records_processed": 32,
+          "saved": 0,
+          "updated": 32
+        },
+        "stop_reason": "user_cancelled",
+        "retry_after": null,
+        "backend_cancelled": true,
+        "collector_stop_acknowledged": true,
+        "collector_status": "stop_acknowledged"
+      }
+    }
+  },
+  "windows_after": [
+    {
+      "alwaysOnTop": false,
+      "focused": false,
+      "height": 928,
+      "id": 1705396376,
+      "incognito": false,
+      "left": -7,
+      "state": "maximized",
+      "top": -7,
+      "type": "normal",
+      "width": 1456
+    }
+  ],
+  "gate": "NOTPASSED"
+}

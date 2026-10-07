@@ -74,7 +74,7 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 
 ## Current state
 
-- v11 run_20261007_101510_4cd786 observed; corrected normal owned-window placement installed/verified; first-failure Stop enabled.
+- v11 terminal; corrected detail placement installed/verified; current capture investigation recorded in OF025.
 - Collector66f3515/API4b82588 built/reloaded; Coreb53a40b unchanged; article handler/storage scoped checks recorded in OF041.
 - Current failure state/actions: ObservedFailures.md OF003/025/033/040–047; diagnose blank detail before another run; article extraction unfinished.
 - Evidence: docs/X-BACKGROUND-V9-RESULT.json, docs/X-BLANK-DETAIL-DIAGNOSIS-V9.json, docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl and docs/LIVE-INTERACTION-CHECKS.md.
@@ -82,7 +82,7 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 
 ## Current next steps
 
-1. Verify corrected detail placement on installed worker, then observed v11 with first-failure Stop.
+1. Diagnose current canonical blank page, fix and narrowly verify before another broad run.
 2. Keep original working window untouched; verify detail viewport and owned-window cleanup.
 3. Matching-build X-only ≥200-item run: observe every few seconds through capture/delivery/storage/vectors/terminal errors; cover Show more, timeline Show this thread, articles/blockers.
 4. Verify Stop acknowledgement/cleanup/stall/queue receipts; restore/live-verify checkpoint stopping before release.
