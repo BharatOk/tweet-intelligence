@@ -472,6 +472,35 @@ def cancel_run(db: Any, run_id: str) -> Dict[str, Any]:
 # ----------------------------------------------------------------------
 
 
+def expire_overdue_x_runs(db: Any, now: Optional[datetime] = None) -> List[str]:
+    """Recover a lost collector after its 30-minute limit plus startup allowance."""
+    now = now or datetime.now(timezone.utc)
+    cutoff = now - timedelta(minutes=35)
+    expired = []
+    # Keep the deadline check and terminal transition under the single-owner lock.
+    with db.transaction():
+        rows = db.execute(
+            "SELECT run_id FROM runs WHERE source = 'x' AND status = 'running' AND started_at <= ?",
+            [cutoff],
+        ).fetchall()
+        for (run_id,) in rows:
+            run = repository.get_run(db, run_id)
+            error = {
+                'source': 'x', 'code': 'X_COLLECTOR_LOST',
+                'message': 'X collection exceeded its 35-minute deadline; the browser collector may have stopped responding.',
+                'action': 'Check the signed-in X tab and retry Run now.',
+                'first_seen_at': now.isoformat(), 'last_seen_at': now.isoformat(),
+                'resolved': False, 'retryable': True,
+            }
+            outcome, _ = repository.finish_manual_run(
+                db, run_id, status='failed', finished_at=now,
+                counts=run.get('counts') or {}, stop_reason='collector_deadline_exceeded', error=error,
+            )
+            if outcome == 'finished':
+                expired.append(run_id)
+    return expired
+
+
 class SchedulerManager:
     """Manages independent schedules, interruption recovery, and run auditing."""
 
@@ -480,6 +509,7 @@ class SchedulerManager:
         self.config = config or ti_config.get_config_manager()
         self._stop_event = threading.Event()
         self._runner_thread: Optional[threading.Thread] = None
+        self._watchdog_thread: Optional[threading.Thread] = None
         self._lock = threading.Lock()
 
     def get_db(self) -> Any:
@@ -601,6 +631,18 @@ class SchedulerManager:
                 return
             self._stop_event.clear()
 
+            def _watchdog_loop():
+                while not self._stop_event.is_set():
+                    try:
+                        expire_overdue_x_runs(self.db_owner)
+                    except Exception:
+                        logger.exception('X collector deadline check failed')
+                    self._stop_event.wait(poll_interval_seconds)
+
+            # YouTube work can block the scheduling loop; recovery must remain independent.
+            self._watchdog_thread = threading.Thread(target=_watchdog_loop, name='TweetIntelligence-XWatchdog', daemon=True)
+            self._watchdog_thread.start()
+
             def _loop():
                 while not self._stop_event.is_set():
                     try:
@@ -623,3 +665,6 @@ class SchedulerManager:
                 self._runner_thread.join(timeout=5.0)
                 self._runner_thread = None
                 logger.info("Scheduler background runner stopped.")
+            if self._watchdog_thread is not None:
+                self._watchdog_thread.join(timeout=5.0)
+                self._watchdog_thread = None

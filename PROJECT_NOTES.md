@@ -241,3 +241,11 @@ The user's actual goal
 - Designing every status label so green always means something he could bet outreach work on.
 - Deciding what the app tells him the moment it knows something failed, versus what it logs quietly, so silence is never ambiguity.
 - Working out the first ten minutes after he opens the app cold: does it answer "is everything working and current?" faster than he can ask it.
+
+## Current implementation/evidence — October 6 resumption
+
+- Live Core was ready, sole PID 6352; X Home account matched @OverTimeBharat. Scheduled X run run_20261007_004246_540453 had remained active for over an hour with zero progress. View progress showed its ID and Stop control; the live Stop click changed the exact Core record to interrupted/user_cancelled, but the UI explicitly reported no collector acknowledgment. Stop handshake remains PARTIAL.
+- Safe Core reload blocker: Windows exposes the configured base Python image for the venv launcher. stop.ps1 now checks the exact repo venv command/port against corresponding venv or pyvenv.cfg base images, including pythonw, preserving PID/start/creation checks. Eight identity tests pass, including unrelated-process rejection. Live stop/reload is next. Commit 283ee4e.
+- Run-stall concern approach: retain the existing 30-minute collector budget and independently fail overdue X runs after 35 minutes in Core, even while YouTube is busy. Reason: an extension-worker timer cannot recover its own lost worker, whereas Core can enforce the already-existing budget without a speculative heartbeat protocol. Two focused temporary-database tests pass; live verification and earlier no-progress detection remain open, so the concern has no green tick yet.
+- Added consideration: Windows venv redirectors can resolve to a different executable image than their command line; process ownership checks must handle that without broadening to arbitrary Python processes.
+- Test efficiency finding: importing test_scheduler eagerly imports Core and loads the embedding model, delaying a non-embedding test. Isolated the new deadline tests in test_run_deadline.py so they finish in under a second without a model load or live DB access.
