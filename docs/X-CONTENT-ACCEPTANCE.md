@@ -15,7 +15,7 @@ Scope: finish X independently before other subsystems, then integrated acceptanc
 |---|---|---|
 | Notifications → exact followed Posts timeline; no Home fallback | Earlier live routing; fixtures | PARTIAL |
 | Saved account binding; wrong account/session expires mid-run | Source guards/fixtures, signed-in positive | PARTIAL |
-| Every new post gets canonical detail check including ordinary text | Source changed; live pending | NOTRUN |
+| Every new post gets canonical detail check including ordinary text | Wide-v2:38 observed canonical targets stored complete with384-dimensional vectors; full breadth pending | PARTIAL |
 | Show more grows exact same post, survives replaced DOM node; canonical full text | Two real expanded thread roots; broader cases pending | PARTIAL |
 | Ellipsis: decorative link label vs natural prose vs truncation | Live link decoration; fixture natural canonical ellipsis | PARTIAL |
 | All parent-owned Show this thread links, excluding nested quote controls | Source exact status-link binding; live two threads | PARTIAL |
@@ -36,11 +36,18 @@ Scope: finish X independently before other subsystems, then integrated acceptanc
 | Navigation cleanup: only owned detail tabs close; original timeline/scroll survives; user focus respected | Two thread scopes survive; intervention cases pending | PARTIAL |
 | Save each capture durably before next work; queued ≠ committed | Source fixed with unit evidence, matched live build pending | PARTIAL |
 | Atomic authors/content/counts; rollback on poisoned record | Injected second-record failure rollback PASS | PARTIAL |
-| Retry receipt prevents timeout/replay recount; new vs updated truthful | Unit PASS; old live run falsely49processed for7records | FAIL |
+| Retry receipt prevents timeout/replay recount; new vs updated truthful | Unit PASS; wide-v2 receipts reconcile41 processed=31new+10updated; live timeout/replay still pending | PARTIAL |
 | Core/DB/offline/outbox errors visible; no lost full text, capacity pause, eventual replay | Prior payload retained/replayed; corrected live semantics pending | PARTIAL |
-| Health/progress remain responsive while saving | Unit PASS; earlier live timeouts | PARTIAL |
+| Health/progress remain responsive while saving | Unit PASS including finish-storage wait; wide-v2 had2 one-second HTTP timeouts among147 samples | PARTIAL |
 | Challenge/rate/sensitive/login/deleted/unavailable/changed-markup paths | Source/fixture guards; real exception coverage pending | PARTIAL |
 | Prohibited Like/Repost/Reply/Follow/Bookmark/Send never touched | Safety fixtures; sustained live observation pending | PARTIAL |
 | Restore and live-test last-saved overlap behavior before release | Testing bypass intentionally still enabled | NOTRUN |
 
 Raw source and readback packets: `docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl`. Failures/hypotheses: `ObservedFailures.md`. Scope success on two easy threads does not close these gates.
+
+## Latest attempts — October 6/7
+
+- Wide-v2:147 DOM/API samples, about2 seconds apart;41 committed records including thread members,38 canonical tweet readbacks complete with384-dimensional unit vectors. Two unverified member IDs correctly return404; their thread is partial. The run failed visibly/durably when Brave was minimized. This is below200 and does not pass volume.
+- Wide-v3: matched collector/worker build, exact timeline_items_examined counter now persisted. Maximized but hidden X failed immediately with0 items/0 records. Observation started before the delayed dispatch and ended before the run; this gap is not continuous live proof.
+- Rendering, Show more DOM replacement/recycling, and media/source-loader defects are detailed separately in OF-042/043/044. Source/build passes do not close their live gates.
+- Cap remains220, saved-checkpoint bypass remains enabled. Wait for side-by-side X visibility readiness before retry. Full canonical article extraction remains unbuilt.

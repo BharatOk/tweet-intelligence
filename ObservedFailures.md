@@ -1088,3 +1088,35 @@ Three focused regressions reproduce missing success lookup, hidden simultaneous 
 - Quotedvideo/source-settlement/counter changes27focusedTS PASS; matchedproductionbuild pendingfinalreadback. Next reloadextension (Corefinishfixalreadyloaded), verifytimeline_items_examined existsinlivecoordinator beforewide-v3. Oldglobalcoordinator reusecanretainoldmethods afterreinjection; willverifyratherthanfreshhypothesisfix. UserwillkeepBraverestoredinbackground; no automaticfocus commandeering planned.
 
 - Livebuild check afterextensionreload: oldisolatedcoordinator undefinedbeforeinjection; injecting currentcontent_x.js producedactiveRunIdnull/totalTimelineItems=true. Thus hot-reloadreuse didnotblock thismatchedload; no speculativecoordinatorrewrite made. Brave nowmaximized/focusedfalse whileuservideoinotherbrowser. Wide-v3 startcommand pendingunifiedsession55295; observer91431 phasewide-x-220-v3-volume initiallynoactive run. Neverdispatchsecondstartwhilefirstpending; observermayendbeforependingstartcompletes, soinitialgapsmustberecordedandrestartobservationwithoutrestartingrun.
+
+### OF-042 — X rendering stops when the live browser is minimized or hidden
+
+**Observed facts:** wide-v1 run_20261007_034623_3d2743 committed two records, then its worker failed while Core still showed running. Brave window1705395492 was minimized. Restoring it allowed wide-v2 run_20261007_035858_49d8af to traverse multiple viewports and commit41 records, but minimization recurred. The user confirmed minimizing Brave, then agreed to keep it restored. Wide-v3 run_20261007_041646_c35867 failed immediately (0 timeline items/0 records) even with the window maximized and X active; X reported hidden while another browser covered it.
+
+**Current conclusion:** rendering visibility is a real capture dependency in this environment. The precise covered-window behavior still needs the side-by-side comparison; do not describe it as a proven tool defect or reconnect the browser. The earlier recommendation that other apps could cover Brave was too broad and was corrected.
+
+**Changes/results:** hidden and zero-height detail pages cannot prove source exhaustion or canonical completeness. Commit253f145 has21 focused content checks and2 Core responsiveness checks. The user was asked to keep part of X visible for the next test. No third blind retry. Full background/minimized capture remains unsupported/unverified, not PASS.
+
+**Dependencies/next action:** wait for visible-window readiness; verify actual X visibility before starting another≥200-item run. Cap220 and last-saved bypass remain enabled. Failures, gaps and the current counter must be retained. Evidence: JSONL wide-x-220-v1/v2-visible, wide-v3-terminal; chrome.windows and isolated collector readbacks in this main transcript.
+
+### OF-043 — Show more reads stale text or accepts a recycled post
+
+**Reproduction:** a click replacing tweetText returned expanded=false; a recycled card changing status101→102 with longer text returned expanded=true. Both regression fixtures failed before the change.
+
+**Smallest fix:** reread the current text node after settlement and compare the canonical post ID before/after. Commit9508e78. Both fixtures and the focused27-test set pass; build passes. The build was deferred until the active wide-v2 run ended to preserve version consistency.
+
+**State/next action:** source/fixture PASS, live replacement/recycling cases NOTRUN. Use the next real Show more case to verify full text and storage; do not count the fixture as live acceptance.
+
+### OF-044 — Video buffering and a missed settlement deadline corrupt capture decisions
+
+**Live evidence:** status2107137264488722717 had664 characters of full parent text and no Show more. A visible60x60 progressbar at the viewport bottom belonged to data-testid=videoComponent inside the quoted post. JSONL quoted-video-spinner-diagnostic preserves its ancestors; the task-created E76 diagnostic tab was closed.
+
+**Reproduction:** the text verification waited18 seconds for media buffering. A stronger3-second settlement fixture failed. A second fixture showed that a genuine source loader still present at18 seconds nevertheless resulted in content_state=complete. The initial test waiting18 seconds masked this defect; it was strengthened.
+
+**Smallest fix:** ignore progressbars only under videoComponent/videoPlayer, retain source-loading guards, and reject canonical capture if four stable checks were never reached. Commit5d04dc4;27 focused tests and production build pass. The matching live collector exposes totalTimelineItems after current content injection.
+
+**State/next action:** source/fixture PASS; exact quoted-video recapture and sustained live proof pending because wide-v3 stopped at rendering preflight. No generic spinner suppression or social clicks added.
+
+### OF-040 / OF-033 terminal persistence follow-up
+
+The remaining async X finish handler could block the event loop while waiting for repository storage/checkpoint work. test_health_responds_while_x_finish_waits_for_storage failed before the surgical threadpool dispatch and passed afterward; the prior sync-ingestion health test remained passing. Wide-v2 persisted failed status with31 new/10 updated/41 processed and an explicit rendering error, instead of leaving a stale running row. All41 records reconcile to atomic batch receipts. Historical false counts are preserved as known bad evidence. Offline terminal delivery/recovery and live replay idempotence remain open.
