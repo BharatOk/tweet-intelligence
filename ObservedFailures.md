@@ -1177,3 +1177,7 @@ Verified v7 capture errors stayed local until finish and later queue cause was m
 
 
 October 7 active-error repair: reproduced missing pre-batch error with new content fixture; 47 focused TS checks pass (46 full focused set plus worker reporting regression). Four temp-DB Python tests pass. Root commit previously resolved partial-thread error; mixed member+partial-parent fixture failed before guard, now both capture and later queue messages stay unresolved/visible while status running. New capture-errors route validates active X run, bounded body/message/item ID and deduplicates. Failed report caches emergency error and collector stops explicitly. Batch-phase status and durable embedding/lock-wait/record-write timings added; runtime commit/total timing includes actual COMMIT. Timeout remains 8000ms. Production build PASS worker30.31k/content32.17k. Live matching reload/visibility/timing evidence next; 200-item gate and article capture still OPEN.
+
+
+## OF-047 — Notifications entry fails before wide-run observation
+October 7 v8 installed b53a40b returned X_COLLECTION_FAILED: Posts heading missing or timeline not reached. Refusing Home fallback. Observer saw zero active rows at first sample; source remained notifications hidden after cleanup. No records or 200-item pass. Need inspect actual page/card and exact run ID/terminal record; do not guess renderer/navigation cause or retry unchanged. Raw phase background-production-v8 in docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl. Status OPEN.
