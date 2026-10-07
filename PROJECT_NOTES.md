@@ -74,8 +74,8 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 
 ## Current state
 
-- v10 stopped at first error; normal collection-window correction built, awaiting installed verification.
-- Collectorcb392c0/API4b82588 built/reloaded; Coreb53a40b unchanged; article handler/storage scoped checks recorded in OF041.
+- v11 run_20261007_101510_4cd786 observed; corrected normal owned-window placement installed/verified; first-failure Stop enabled.
+- Collector66f3515/API4b82588 built/reloaded; Coreb53a40b unchanged; article handler/storage scoped checks recorded in OF041.
 - Current failure state/actions: ObservedFailures.md OF003/025/033/040–047; diagnose blank detail before another run; article extraction unfinished.
 - Evidence: docs/X-BACKGROUND-V9-RESULT.json, docs/X-BLANK-DETAIL-DIAGNOSIS-V9.json, docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl and docs/LIVE-INTERACTION-CHECKS.md.
 - Other parts parked; handoffs separate unfinished features from outstanding tests. Concerns/checkmarks/rationale: considerations.md.

@@ -29,5 +29,10 @@
   "fix": "normal unfocused owned window; reject/remove misplaced detail before focus/dispatch",
   "focused_tests_passed": 44,
   "build": "PASS",
-  "full_200_gate": "NOTPASSED"
+  "full_200_gate": "NOTPASSED",
+  "installed_worker_sha256": "42944b3fcd844bac18c0fe120cdb62af79f0df9b71f72d32028a40a3d9bbb943",
+  "installed_guard_and_normal_type": true,
+  "actual_corrected_run": "run_20261007_101510_4cd786",
+  "actual_collection_window": 1705397088,
+  "actual_detail_viewport": 650
 }
