@@ -21,8 +21,25 @@ The user removed mandatory delegation and the restriction that the main model co
 - Later direct user decisions supersede older planning documents. Pasted critiques and retrospective claims are reference material to evaluate against evidence, not automatic truth.
 - Maintain Git commit discipline for each project-repository file change, including documentation. Inspect status and stage only intended changes.
 - Browser interaction uses the current installed browser-use skill and the user's signed-in Brave profile. Read its current documentation before using commands; obsolete CLI or raw-CDP workarounds should not substitute for the supported method.
-- Record each app-related failure in `ObservedFailures.md`, with facts/evidence, current hypothesis, attempted fix/result, status, dependencies, and the smallest next action. Revise hypotheses when new facts arrive rather than keeping a disproven cause.
+- Follow the exact ObservedFailures.md protocol below.
 - Do not call the project complete until the user's live acceptance criteria have written evidence. PASS, FAIL, PARTIAL, and NOTRUN describe actual verification scope.
+
+## ObservedFailures.md protocol
+
+Purpose, kept in the file header: this ledger exists so failure observations survive context compaction. No app-related failure, however small, should ever need to be re-diagnosed from scratch.
+
+- Capture trigger: the moment you observe any app-related failure, however small, record it in this file before moving to anything else. This is mandatory.
+- The file is EDIT-IN-PLACE. A new observation about an existing failure updates that failure's fields directly. Never append dated update subsections. Never create a second entry for a known failure.
+- New failure = new entry with the next stable sequential ID (OF-0NN) and an Index row. Nothing else ever appends to the bottom of the file.
+- Entry contract. Every entry always shows, each in its named field: (1) Status; (2) Hypothesis / established cause; (3) Evidence; (4) what has been tried, with results; (5) what has not yet been tried, if anything; (6) Dependencies; (7) the single smallest Next action. When a new observation changes none of these, it does not belong in this file.
+- Hypothesis discipline: always state the current best hypothesis the evidence supports, never stronger. Revise it in place the moment new evidence arrives. Never promote a hypothesis to a confirmed cause without evidence. When a hypothesis is superseded, replace it with the new one and mention the superseded one in a single line (the full prior text is in git history).
+- Preserve NOTRUN and BLOCKED wherever live evidence is absent. A passing code or fixture test never establishes live behavior.
+- Every observation is classified exactly once: product failure, user-reported, or tool/sandbox-only verification blocker. State it in the right field; do not re-disclaim it elsewhere.
+- Link related observations rather than multiplying root causes. One underlying failure keeps one entry; use the Related field and stable IDs to connect them.
+- Include enough source paths, run IDs, and identifiers for a future session to resume without reconstructing prior diagnosis.
+- Record results, not intentions. No "pre-retry" or "about to try" entries; update the entry after the result exists.
+- Git history is the audit trail. Never preserve narration inside this file to prove what was done; commit messages do that.
+- Keep the existing git commit discipline: update and commit the relevant entry as part of the same change as the code it describes.
 
 ## Project goal and acceptance requirements
 
@@ -57,6 +74,16 @@ Core is the sole production DuckDB owner. Inspect live storage through Core HTTP
 The later session used FastMCP SSE at `/sse`; the original plan had stdio. Verify actual current transport and contracts before changing them. Historical live extension ID: `jfifbdkieikenoclifikagoibdekehpf`, Brave Profile 5, signed-in X `@OverTimeBharat`. Recheck these before interaction.
 
 Build invocation used successfully: `npm --prefix config run build` from the repository. Confirm Core and loaded `dist` versions before live retesting; source fixes can exist while the running system remains old.
+
+## Current X resume point — v9 stopped; diagnose before rerun
+
+- Actual run `run_20261007_090849_714612` interrupted by the real Diagnostics Stop click at `2026-10-07T05:26:27.369551-04:00`. 123 committed records = 0 new + 123 updates; 123 atomic receipts reconcile. 525 observer samples, 11 bounded HTTP timeouts. No terminal `timeline_items_examined` after interruption: **200-item gate NOTPASSED**. Saved records/thread members are not unique timeline parents.
+- OF-003 active-error propagation is **live verified for the account-mount error class** through Core HTTP and Diagnostics (27 UI samples498–524). Stop callback `collector_stop_acknowledged:false`: backend terminalization and owned-window cleanup are verified, content-script Stop acknowledgement is not.
+- OF-041 **FAIL/UNBUILT**: canonical article-backed root `2106847718639632443` stored empty raw/clean text as complete; source-end/member traversal complete does not establish article body. Source-confirmed early classification/forced-complete branch bypass; rendered article schema not yet inspected.
+- Four `X_CAPTURE_FAILED` / `DETAIL_EXTRACTION_FAILED` account errors occurred for `2106107972846063850`, `2106103174117347630`, `2106039963846578340`, `2106061667935334753` despite original notifications retaining `Bharat/@OverTimeBharat`. During run detail was ready-complete/cards0. Same failed URL later loaded four cards and signed-in account in original window and a matching native-focus popup: permanent URL failure/logout is not supported at probe time. Exact transient mount/network/resource cause remains UNKNOWN. Preflight8s maps missing account UI to NOT_LOGGED_IN; do not blindly extend it.
+- **Next X-only action:** capture page/network lifecycle in one bounded reproduction of blank detail before another ≥200 actual collector run. No new full run or unrelated subsystem work until diagnosis supports a surgical repair.
+- Collection-window cleanup PASS: only original window `1705396376` remains. Original window was minimized during a later diagnostic probe; user/extension attribution unknown. Keep collection window unminimized; user working tabs remain untouched by the approved design.
+- Evidence: `docs/X-BACKGROUND-V9-RESULT.json`, `docs/X-ARTICLE-EMPTY-COMPLETE-V9.json`, `docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl`; failure ledger is current-state/edit-in-place, Git carries prior history. Existing cap220 and checkpoint bypass remain temporary live-test settings; restore/verify saved checkpoint behavior before release.
 
 ## Last established project state — historical, not refreshed on 2026-10-06
 

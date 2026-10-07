@@ -1,0 +1,32 @@
+{
+  "at": 1791365456.955682,
+  "run_id": "run_20261007_090849_714612",
+  "working_reference": {
+    "url": "https://x.com/NickAbraham12/status/2106107972846063850",
+    "ready": "complete",
+    "visibility": "visible",
+    "focus": true,
+    "v": 707,
+    "account": "",
+    "profile": "/OverTimeBharat",
+    "cards": 4
+  },
+  "failed_reference": "docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl v9step480\u00e2\u20ac\u201c524; canonicaldetailtextempty/cards0, account errors after8s",
+  "self_audit": "No manual repeatedRUN_NOW. Actualworker tabcreate/waitcomplete/nativefocus/sendEXTRACT_X_DETAIL; browser-use useddocumentedrawCDPreadonlyinspection. No directDuckDB, noCore restart.",
+  "confirmed_mechanism": "x.tsrunPreflight returnsNOT_LOGGED_IN after8s when accountUI missing even ifdocumentblank. Exact cause ofblankloadUNRESOLVED.",
+  "comparison": {
+    "URL": "same failedURL nowloads",
+    "auth": "originalsignedin duringfailure; currentpopupownprofile/OverTimeBharat",
+    "window": "matchingunfocusednormalpopup1000x800+nativetabfocus nowloads",
+    "sequence": "v9 after117 canonicalURLs observed vsfreshoneoffprobe",
+    "native_detach": "none recordedv9"
+  },
+  "candidates": {
+    "page_mount_or_network": "CANDIDATE: failedreadycomplete/blank; networknotretained",
+    "tab_churn_or_resource": "CANDIDATE: failure began after117 URLs; no proof of resource limit",
+    "wrong_account": "RULEDOUT atprobe: ownprofile/OverTimeBharat",
+    "native_focus_detach": "RULEDOUT for observedv9: detach[]; deeperrenderingcauseunknown",
+    "tool_version_permissions_os": "CANDIDATE unmeasured; no new toolfailure"
+  },
+  "next": "Bounded passive network/lifecycle observation in samefreshprobecontext before anynewfullrun; no blindtimeoutincrease."
+}
