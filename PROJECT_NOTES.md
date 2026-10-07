@@ -398,3 +398,6 @@ OF-040/OF-042 terminalfollow-up: browser-use IDB readbackoutboxempty; all9member
 
 
 Latebottom exactlive sourceprobe PASS on04b8907: freshinactive/minimized tab for2106847718639632443, actualinstalledcontenthandler nowreturns orderedIDs2106847718639632443,2107154102635401664,source_endtrue,bottomchecks3,consistentorder/parsedalltrue. Member_detail_verifiedfalse intentional: isolatedhandlerprobe didnotexerciseworker ingestion. Two originalmembers werecanonicallyverified inv7; newfullworker result stillNOTRUN. MatchedbuildPASS(content31.48k), exactReload447 verified. Taskcreatedprobeclosed/nativeemulationreleased; raw2secDOM evidenceJSONL late-thread-bottom-retake. NextXonly: persistper-itemerrors whileactive andmeasurebatchphase timings beforeguessingtimeoutcause, then≥200live run. Noother subsystem resumed.
+
+
+X continuation: implement immediate capture-error persistence through the existing runs.errors array; preserve all failures instead of first-error-only. Add lightweight embedding/transaction timings to live status and batch receipts, without changing timeout or collector budget. Full worker/200-item acceptance remains OPEN.

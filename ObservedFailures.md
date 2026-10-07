@@ -1170,3 +1170,7 @@ OF-040/OF-042 terminalfollow-up: browser-use IDB readbackoutboxempty; all9member
 
 
 Latebottom exactlive sourceprobe PASS on04b8907: freshinactive/minimized tab for2106847718639632443, actualinstalledcontenthandler nowreturns orderedIDs2106847718639632443,2107154102635401664,source_endtrue,bottomchecks3,consistentorder/parsedalltrue. Member_detail_verifiedfalse intentional: isolatedhandlerprobe didnotexerciseworker ingestion. Two originalmembers werecanonicallyverified inv7; newfullworker result stillNOTRUN. MatchedbuildPASS(content31.48k), exactReload447 verified. Taskcreatedprobeclosed/nativeemulationreleased; raw2secDOM evidenceJSONL late-thread-bottom-retake. NextXonly: persistper-itemerrors whileactive andmeasurebatchphase timings beforeguessingtimeoutcause, then≥200live run. Noother subsystem resumed.
+
+
+### OF-003 / OF-040 — October 7 active-error repair plan
+Verified v7 capture errors stayed local until finish and later queue cause was masked by the earlier partial-thread message. Implement one bounded capture-error route and content→worker report at each failure, keeping the run active. Preserve later queue messages in runs.errors even after outbox replay. Do not count a partial thread as repaired merely because its partial row commits. Measure batch embedding and transaction phases through status and durable receipts before changing timeouts. Next: deterministic regression, matched Core/extension reload, live UI evidence. Status OPEN.
