@@ -63,6 +63,7 @@ describe('X run background focus integration', () => {
   let finish: any;
   beforeEach(() => {
     api = {
+      windows: { create: vi.fn().mockResolvedValue({ id: 900, tabs: [{ id: 42, url: 'https://x.com/notifications' }] }), remove: vi.fn().mockResolvedValue(undefined) },
       tabs: {
         query: vi.fn().mockResolvedValue([{ id: 42, url: 'https://x.com/i/timeline', active: false }]),
         get: vi.fn().mockResolvedValue({ id: 42, status: 'complete', url: 'https://x.com/i/timeline', active: false }),
@@ -86,10 +87,13 @@ describe('X run background focus integration', () => {
   });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-  it('finishes an inactive timeline run without activating it and detaches afterward', async () => {
+  it('owns an unfocused collection window, leaves working tabs alone and closes it afterward', async () => {
     const result = await handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
     expect(result).toMatchObject({ ok: true, data: { counts: { timeline_items_examined: 1 } } });
     expect(api.tabs.update).not.toHaveBeenCalled();
+    expect(api.tabs.query).not.toHaveBeenCalled();
+    expect(api.windows.create).toHaveBeenCalledWith({ url: 'https://x.com/notifications', type: 'popup', focused: false, width: 1000, height: 800 });
+    expect(api.windows.remove).toHaveBeenCalledWith(900);
     expect(api.debugger.attach).toHaveBeenCalledWith({ tabId: 42 }, '1.3');
     expect(api.debugger.detach).toHaveBeenCalledWith({ tabId: 42 });
   });
@@ -103,6 +107,7 @@ describe('X run background focus integration', () => {
     expect(result).toMatchObject({ ok: false, error: { code: 'X_COLLECTION_FAILED', message: expect.stringContaining('disconnected') } });
     expect(finish).toHaveBeenCalledWith('focus-run', expect.objectContaining({ status: 'failed' }));
     expect(api.tabs.sendMessage).toHaveBeenCalledWith(42, { type: 'STOP_X_COLLECTION', payload: { run_id: 'focus-run' } });
+    expect(api.windows.remove).toHaveBeenCalledWith(900);
   });
 
   it('releases rendering on Stop even if the original collection response never returns', async () => {
@@ -115,6 +120,7 @@ describe('X run background focus integration', () => {
     await expect(run).resolves.toMatchObject({ ok: true, data: { cancelled: true } });
     expect(api.debugger.detach).toHaveBeenCalledWith({ tabId: 42 });
     expect(finish).not.toHaveBeenCalled();
+    expect(api.windows.remove).toHaveBeenCalledWith(900);
   });
   it('persists capture errors during collection and caches an unacknowledged report', async () => {
     let complete: (value: any) => void = () => {};

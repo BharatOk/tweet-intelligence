@@ -27,7 +27,7 @@ export const BACKEND_NATIVE_HOST_NAME = 'com.sharkoutbound.tweet_intelligence';
 // Detail extraction can spend 8s in account preflight plus 18s mounting a thread; keep 14s for live DOM scheduling.
 const X_DETAIL_RESPONSE_TIMEOUT_MS = 40_000;
 
-type ActiveXCollector = { tabId?: number; detailTabId?: number; expectedAccount?: string; cancelRequested: boolean; focus?: XBackgroundFocus };
+type ActiveXCollector = { windowId?: number; tabId?: number; detailTabId?: number; expectedAccount?: string; cancelRequested: boolean; focus?: XBackgroundFocus };
 const activeXCollectors = new Map<string, ActiveXCollector>();
 
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
@@ -490,12 +490,6 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
       if (collector.detailTabId != null) void chrome.tabs.remove(collector.detailTabId).catch(() => {});
     });
 
-    let tabs = await chrome.tabs.query({ url: ['https://x.com/*', 'https://twitter.com/*'] });
-    if (!tabs || tabs.length === 0) {
-      const allTabs = await chrome.tabs.query({});
-      tabs = allTabs.filter((tab: any) => tab.url && /(?:x\.com|twitter\.com)/.test(tab.url));
-    }
-
     // TEMPORARY: bypass saved-tweet stopping for the live X navigation verification gate.
     const knownCheckpointIds: string[] = [];
 
@@ -516,10 +510,13 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
       }
     }
 
-    let targetTab = tabs.find((tab: any) => tab.url && /\/(?:notifications|i\/timeline)(?:[/?#]|$)/.test(tab.url));
-    if (!targetTab) targetTab = tabs[0];
-    if (!targetTab) targetTab = await chrome.tabs.create({ url: 'https://x.com/notifications', active: false });
-    if (targetTab?.id == null) throw new Error('Could not open or select an X tab.');
+    // Keep collection rendering independent of the user's minimized window and working tabs.
+    const collectionWindow = await chrome.windows.create({
+      url: 'https://x.com/notifications', type: 'popup', focused: false, width: 1000, height: 800,
+    });
+    collector.windowId = collectionWindow.id;
+    const targetTab = collectionWindow.tabs?.[0];
+    if (targetTab?.id == null || collector.windowId == null) throw new Error('Could not open the X collection window.');
     const tabId = targetTab.id;
     collector.tabId = tabId;
     if (collector.cancelRequested) {
@@ -657,6 +654,9 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
     await collector.focus?.dispose();
     if (collector.detailTabId != null) {
       try { await chrome.tabs.remove(collector.detailTabId); } catch { /* Already closed. */ }
+    }
+    if (collector.windowId != null) {
+      try { await chrome.windows.remove(collector.windowId); } catch { /* Already closed. */ }
     }
     activeXCollectors.delete(runId);
   }
@@ -1057,7 +1057,7 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
       let dispatchStage = 'create_tab';
       let response: ExtensionResponse<any>;
       try {
-        const tab = await chrome.tabs.create({ url: status_url, active: false });
+        const tab = await chrome.tabs.create({ url: status_url, active: true, windowId: collector.windowId });
         detailTabId = tab?.id;
         if (detailTabId == null) throw new Error('The browser did not return an ID for the temporary detail tab.');
         collector.detailTabId = detailTabId;
