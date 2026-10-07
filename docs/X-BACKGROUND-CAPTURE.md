@@ -105,3 +105,11 @@ Current browser-use skill reread; supported cdp/session_id calls via installed C
 | Data specificity | Correct notifications/source profile confirmed; existence of new-post card still CANDIDATE |
 
 Highest-confidence test: if initial minimized compositor state blocks virtualization, restoring the same window with focused:false (keeping same page/nativefocus), then returning to minimized, should mount cards; before/after animation-frame count and viewport distinguish this from timeout guessing. Network/auth remain alternatives if restoration fails. This is one reversible diagnostic test, not a production change. Do not implement a further override or new window architecture without confirming the cause.
+
+
+### Minimal diagnostic results and production proposal
+- Viewport override: dimensions changed0→620 but no cards; rejected as a sufficient fix. Official set/clear command definitions checked in ChromeDevTools/devtools-protocol browser_protocol.json.
+- Restoring window focusedfalse while X remainedinactive: RAF0/cards0, window returnedminimized. Original minimized-lifecycle-only hypothesis is insufficient.
+- Selecting X in minimizedwindow: RAF0→22→28, cardsstill0; prioractive tab restored. Active-tab-only hypothesis is insufficient.
+- Fresh task-owned unfocused normal popup: readycomplete, nativefocusvisible, viewport820x627, authentic notificationcard and15cells bythird2sec sample; originalwindow remainedminimized. Task-created window1705396769/tab1705396770 closed in finally/nativefocusdetached.
+This establishes a working reference for a dedicated renderingwindow, not exact Chromiuminternals. Proposed collectionwindow staysnormal/unfocused and owns its timeline/detailtabs; closewholewindowoncompletion/Stop/failure. It would be visible behind the user's foreground app and must not be minimized. Await userapprovalbeforeproductionimplementation, as requested by diagnosing-repeated-errors Phase6. Full200-item gate remainsOPEN.
