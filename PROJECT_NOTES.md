@@ -286,3 +286,5 @@ The user's actual goal
 
 ## Current focus — latest direct user steering
 Finish X content script fully before moving to another subsystem. Capture/full thread, failure visibility, progress, Stop and restoration behavior need live observation and evidence. Other subsystem changes only when an evidenced dependency prevents this X verification. After parts are individually complete, run integrated tests. Library reconnect source committed fd7d65a; live reload NOTRUN. Semantic controls actualcosine positive0.271923/negative0.114098, threshold unchanged; search follow-up parked. Do not oscillate between unfinished subsystems.
+
+- X-only retest preparation: extension Reload applied app-BfiW2n5g; Max Posts220→2 through visible Save, browserinput2 confirmed. Restore220 after terminal outcome. Use real worker RUN_NOW(source=x) via browser-use extension messaging to isolate X; do not claim globalbutton/integratedPASS. Secondroot canonical page2107458932851524089 shows2authoredposts, thenthird-party replies includingauthoranswer; DOM6cards. Spinner atfirstreadlaterhidden/removed; blockerhypothesis notyetproven.
