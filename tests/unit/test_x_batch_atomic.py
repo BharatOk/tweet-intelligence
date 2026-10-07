@@ -1,0 +1,41 @@
+"""X batches must commit atomically and timed-out retries must not recount."""
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import Mock, patch
+from fastapi.testclient import TestClient
+from backend.tweet_intelligence import repository, search
+from backend.tweet_intelligence.config import ConfigManager
+from backend.tweet_intelligence.db_owner import DatabaseOwner
+
+class TestXBatchAtomic(unittest.TestCase):
+    def test_retry_receipt_and_failed_batch_rollback(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            owner = DatabaseOwner(root / 'test.duckdb'); owner.init_schema()
+            try:
+                with patch.object(search, 'get_default_engine', return_value=Mock(degraded=False)):
+                    from backend.tweet_intelligence.core import create_app
+                    app = create_app(db_owner=owner, config_manager=ConfigManager(root / 'settings.json'), staging_dir=root / 'staging', errors_log_path=root / 'errors.log', backup_dir=root / 'backups')
+                    with TestClient(app) as client:
+                        repository.create_run(owner, run_id='batch', source='x', trigger='manual')
+                        records = [{'kind':'tweet','tweet_id':str(i),'author_handle':'@author','raw_text':f'Full post {i}','embeddings':[[1.0]+[0.0]*383]} for i in range(2)]
+                        original = repository.upsert_tweet
+                        def poisoned(db, record):
+                            if record['tweet_id'] == '1': raise RuntimeError('injected commit failure')
+                            return original(db, record)
+                        with patch.object(repository, 'upsert_tweet', side_effect=poisoned):
+                            self.assertEqual(client.post('/v1/x/batches', json={'run_id':'batch','records':records}).status_code, 500)
+                        self.assertIsNone(repository.get_tweet(owner,'0'))
+                        self.assertIsNone(repository.get_author(owner,'author_author'))
+                        self.assertEqual(repository.get_run(owner,'batch')['counts'], {})
+                        first = client.post('/v1/x/batches', json={'run_id':'batch','records':records}).json()
+                        self.assertTrue(first['ok']); self.assertEqual(first['data']['saved'],2)
+                        before = repository.get_run(owner,'batch')['counts']
+                        replay = client.post('/v1/x/batches', json={'run_id':'batch','records':records}).json()
+                        self.assertTrue(replay['data']['replayed'])
+                        self.assertEqual(repository.get_run(owner,'batch')['counts'],before)
+                        self.assertEqual(before['records_processed'],2)
+                        self.assertEqual(before['saved'],2)
+                        self.assertEqual(client.post('/v1/x/batches', json={'run_id':'batch','records':[{'kind':'unknown'}]}).status_code,400)
+            finally: owner.close()
