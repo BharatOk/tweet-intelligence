@@ -1124,3 +1124,7 @@ Three focused regressions reproduce missing success lookup, hidden simultaneous 
 ### OF-040 / OF-033 terminal persistence follow-up
 
 The remaining async X finish handler could block the event loop while waiting for repository storage/checkpoint work. test_health_responds_while_x_finish_waits_for_storage failed before the surgical threadpool dispatch and passed afterward; the prior sync-ingestion health test remained passing. Wide-v2 persisted failed status with31 new/10 updated/41 processed and an explicit rendering error, instead of leaving a stale running row. All41 records reconcile to atomic batch receipts. Historical false counts are preserved as known bad evidence. Offline terminal delivery/recovery and live replay idempotence remain open.
+
+### OF-042 production integration attempt — run_20261007_044247_649866
+
+Loaded d3d48fe manifest has debugger permission/native API. Minimized cap220 run failed within~10sec with explicit background-rendering-disconnected error before collecting. No200PASS. Direct CDP observation displacing extension debugger was the first hypothesis, but an atomic extension attach/emulation + second CDP attach/detach + delayed event reads produced zero detach events and retained native visible/focus=true; that simple mechanism is not supported. Next isolate minimization and record actual onDetach reason before further production retry. Observation cleanup normal→maximized raced the asynchronous window transition; final restoration subsequently verified. No production fix claimed.
