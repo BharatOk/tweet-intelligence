@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
-import { extractTweet } from './extract';
+import { extractTweet, handleShowMore } from './extract';
 
 describe('canonical parent identity and text', () => {
   it('binds parent date/URL rather than quote/media and preserves Unicode/newlines', () => {
@@ -16,5 +16,27 @@ describe('canonical parent identity and text', () => {
   it('keeps a missing source date unknown and real prose ellipsis partial', () => {
     document.body.innerHTML = `<article><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Unfinished prose…</div></article>`;
     expect(extractTweet(document.querySelector('article')!)!).toMatchObject({posted_at:null,timestamp:null,content_state:'partial'});
+  });
+});
+
+describe('Show more after React DOM replacement', () => {
+  it('reads the newly mounted text node after a safe inline expansion', async () => {
+    document.body.innerHTML = `<article><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Short preview</div><button data-testid="tweet-text-show-more-link">Show more</button></article>`;
+    const post = document.querySelector('article')!;
+    post.querySelector('button')!.addEventListener('click', () => {
+      post.querySelector('[data-testid="tweetText"]')!.outerHTML = '<div data-testid="tweetText">The complete expanded post in a replacement text node.</div>';
+      post.querySelector('button')!.remove();
+    });
+    await expect(handleShowMore(post)).resolves.toEqual({expanded:true, content_state:'complete'});
+  });
+  it('rejects expansion when a recycled card now belongs to another post', async () => {
+    document.body.innerHTML = `<article><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Short preview</div><button data-testid="tweet-text-show-more-link">Show more</button></article>`;
+    const post = document.querySelector('article')!;
+    post.querySelector('button')!.addEventListener('click', () => {
+      post.querySelector('a')!.setAttribute('href','/author/status/102');
+      post.querySelector('[data-testid="tweetText"]')!.textContent = 'A much longer different post after this DOM card was recycled.';
+      post.querySelector('button')!.remove();
+    });
+    await expect(handleShowMore(post)).resolves.toEqual({expanded:false, content_state:'partial'});
   });
 });

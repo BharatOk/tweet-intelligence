@@ -242,6 +242,7 @@ export async function handleShowMore(
 
   const textEl = tweetEl.querySelector(SELECTORS.tweetText);
   const initialLength = textEl?.textContent?.length || 0;
+  const initialId = extractTweet(tweetEl)?.tweet_id;
 
   // Perform safe click
   if (typeof (button as any).click === 'function') {
@@ -255,7 +256,10 @@ export async function handleShowMore(
     await new Promise((resolve) => setTimeout(resolve, options.waitMs));
   }
 
-  const updatedText = textEl?.textContent || '';
+  const updatedText = tweetEl.querySelector(SELECTORS.tweetText)?.textContent || '';
+  if (initialId && extractTweet(tweetEl)?.tweet_id !== initialId) {
+    return { expanded: false, content_state: 'partial' };
+  }
   const updatedLength = updatedText.length;
 
   // Verify text growth
