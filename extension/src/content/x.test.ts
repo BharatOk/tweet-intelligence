@@ -333,3 +333,22 @@ describe('temporary X detail extraction', () => {
     await expect(resultPromise).resolves.toMatchObject({ error: 'X detail page did not mount tweet 101.' });
   });
 });
+
+describe('X configured account and exact capture cap', () => {
+  it('captures the final allowed post without treating the cap as a saved checkpoint', async () => {
+    const doc = document.implementation.createHTMLDocument('Timeline');
+    doc.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>
+      <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">First full post</div></article>
+      <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Second full post</div></article>`;
+    const result = await new XContentCoordinator().executeTimelineScrape(doc, { runId: 'cap', maxPostsPerRun: 1 });
+    expect(result).toMatchObject({ ok: true, totalSaved: 1, hitOverlap: false });
+  });
+
+  it('uses the saved account passed by the worker instead of the default handle', async () => {
+    const doc = document.implementation.createHTMLDocument('Timeline');
+    doc.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@ConfiguredAccount</button><h2 role="heading">Posts</h2>
+      <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Full post</div></article>`;
+    const result = await new XContentCoordinator().executeTimelineScrape(doc, { runId: 'configured', maxPostsPerRun: 2, expectedAccount: '@ConfiguredAccount' });
+    expect(result).toMatchObject({ ok: true, totalSaved: 1 });
+  });
+});

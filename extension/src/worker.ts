@@ -26,7 +26,7 @@ export const BACKEND_NATIVE_HOST_NAME = 'com.sharkoutbound.tweet_intelligence';
 // Detail extraction can spend 8s in account preflight plus 18s mounting a thread; keep 14s for live DOM scheduling.
 const X_DETAIL_RESPONSE_TIMEOUT_MS = 40_000;
 
-type ActiveXCollector = { tabId?: number; detailTabId?: number; cancelRequested: boolean };
+type ActiveXCollector = { tabId?: number; detailTabId?: number; expectedAccount?: string; cancelRequested: boolean };
 const activeXCollectors = new Map<string, ActiveXCollector>();
 
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
@@ -493,6 +493,14 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
 
     let maxPostsPerRun = 200;
     const settings = await defaultApiClient.getSettings();
+    if (!settings.ok || !settings.data) {
+      throw new Error('Could not read the configured X account; collection was not started.');
+    }
+    const expectedAccount = (settings.data as any).accounts?.expected_x_handle ?? (settings.data as any).x?.expected_account;
+    if (typeof expectedAccount !== 'string' || !/^@?[A-Za-z0-9_]{1,15}$/.test(expectedAccount.trim())) {
+      throw new Error('The configured X account is invalid; correct it in Settings before collecting.');
+    }
+    collector.expectedAccount = expectedAccount.trim();
     if (settings.ok && settings.data) {
       const value = (settings.data as any).x?.max_posts_per_run ?? (settings.data as any).max_posts_per_run;
       if (value != null && Number.isFinite(Number(value)) && Number(value) > 0) {
@@ -569,7 +577,7 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
         (async () => {
           const message = {
             type: 'START_X_COLLECTION',
-            payload: { run_id: runId, knownCheckpointIds, max_posts_per_run: maxPostsPerRun },
+            payload: { run_id: runId, knownCheckpointIds, max_posts_per_run: maxPostsPerRun, expected_account: collector.expectedAccount },
           };
           return sendXCollectionMessageWithRecovery(chrome, tabId, message, () => collector.cancelRequested);
         })(),
@@ -1028,7 +1036,7 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
         dispatchStage = 'read_loaded_tab';
         const loadedTab = await chrome.tabs.get(detailTabId);
         detailTabUrl = loadedTab?.url;
-        const payload = { run_id, tweet_id, expect_thread: Boolean(expect_thread) };
+        const payload = { run_id, tweet_id, expect_thread: Boolean(expect_thread), expected_account: collector.expectedAccount };
         let result: any;
         try {
           dispatchStage = 'initial_send';

@@ -431,10 +431,10 @@ function articleContainsExactStatusId(article: Element, tweetId: string): boolea
 
 export async function extractXDetailRecord(
   doc: Document,
-  options: { tweetId: string; expectThread: boolean; cancelled?: () => boolean }
+  options: { tweetId: string; expectThread: boolean; expectedAccount?: string; cancelled?: () => boolean }
 ): Promise<{ record?: any; error?: string }> {
   const cancelled = options.cancelled || (() => false);
-  const preflight = await new XContentCoordinator().runPreflight(doc, cancelled);
+  const preflight = await new XContentCoordinator(options.expectedAccount).runPreflight(doc, cancelled);
   if (!preflight.ok) return { error: preflight.error || 'The temporary X detail tab is not signed in to the expected account.' };
   let stablePasses = 0;
   let previousCount = -1;
@@ -683,6 +683,7 @@ export class XContentCoordinator {
       runId: string;
       knownCheckpointIds?: string[];
       maxPostsPerRun?: number;
+      expectedAccount?: string;
       onBatchSaved?: (batch: any[]) => void;
     }
   ): Promise<{
@@ -694,6 +695,7 @@ export class XContentCoordinator {
     overlapId?: string;
     error?: string;
   }> {
+    if (options.expectedAccount) this.expectedAccount = options.expectedAccount;
     this.activeRunId = options.runId;
     this.cancelledRunId = null;
     let totalSaved = 0;
@@ -847,6 +849,7 @@ export class XContentCoordinator {
           if (!extracted) continue;
 
           if (seenTweetIds.has(extracted.tweet_id)) continue;
+          if (totalCollected >= maxPostsPerRun) break;
           seenTweetIds.add(extracted.tweet_id);
           totalCollected++;
 
@@ -854,12 +857,6 @@ export class XContentCoordinator {
           if (knownCheckpointSet.has(extracted.tweet_id)) {
             hitOverlap = true;
             overlapId = extracted.tweet_id;
-            break;
-          }
-
-          // Stop condition: max posts reached per run (G-08 / D-155)
-          if (totalCollected >= maxPostsPerRun) {
-            hitOverlap = true;
             break;
           }
 
@@ -941,7 +938,7 @@ export class XContentCoordinator {
           }
         }
 
-      if (hitOverlap) {
+      if (hitOverlap || totalCollected >= maxPostsPerRun) {
         break;
         }
       } else {
@@ -1043,7 +1040,7 @@ export function initializeContentScript(): XContentCoordinator {
           });
           return false;
         }
-        extractXDetailRecord(document, { tweetId, expectThread: Boolean(message.payload?.expect_thread) })
+        extractXDetailRecord(document, { tweetId, expectThread: Boolean(message.payload?.expect_thread), expectedAccount: message.payload?.expected_account })
           .then((result) => result.record
             ? sendResponse({ ok: true, data: { record: result.record } })
             : sendResponse({ ok: false, error: { code: 'DETAIL_EXTRACTION_FAILED', message: result.error || 'Could not verify complete detail content.' } }))
@@ -1067,7 +1064,7 @@ export function initializeContentScript(): XContentCoordinator {
         const knownCheckpointIds = message.payload?.knownCheckpointIds || [];
         const maxPostsPerRun = message.payload?.max_posts_per_run ?? message.payload?.maxPostsPerRun ?? 200;
         coordinator
-          .executeTimelineScrape(document, { runId, knownCheckpointIds, maxPostsPerRun })
+          .executeTimelineScrape(document, { runId, knownCheckpointIds, maxPostsPerRun, expectedAccount: message.payload?.expected_account })
           .then((res) => sendResponse(res))
           .catch((err) => {
             coordinator.clearRun(runId);
