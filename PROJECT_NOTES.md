@@ -67,14 +67,14 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 - 2026-10-07: Require ≥200 unique timelineitems in one observed actual run; saved records/thread members cannot prove this gate.
 - 2026-10-07: cap220/checkpoint bypass temporary for traversal tests; restore/live-verify intended stopping before release.
 - 2026-10-07: Approved chrome.debugger solely for native focus on X collection tabs; detach on terminal/Stop/failure. Addresses background rendering without production browser-use.
-- 2026-10-07: Approved unfocused1000x800 owned popup/run; timeline/detail active inside only, close on terminal/Stop/failure, working tabs untouched. Keep collection window unminimized.
+- 2026-10-07: Approved unfocused1000x800 owned normal window/run; timeline/detail active inside only, close on terminal/Stop/failure, working tabs untouched. Keep collection window unminimized.
 - 2026-10-07: Notice dismissal cancels native sessions; do not suppress or automatically reattach.
 - 2026-10-06: Pin browser-use cdp session_id/_response_timeout reads to ephemeral targets; never substitute unrelated pages.
 - 2026-10-06: Root Vitest: node node_modules/vitest/vitest.mjs run --config config/vite.config.ts -t '<exact title>'; npm --prefix config changes test cwd. Explicit UTF-8 document writes.
 
 ## Current state
 
-- v10 run run_20261007_100207_8b3f5d active; original window minimized, owned popup unminimized/unfocused; observer stops on first persisted capture error.
+- v10 stopped at first error; normal collection-window correction built, awaiting installed verification.
 - Collectorcb392c0/API4b82588 built/reloaded; Coreb53a40b unchanged; article handler/storage scoped checks recorded in OF041.
 - Current failure state/actions: ObservedFailures.md OF003/025/033/040–047; diagnose blank detail before another run; article extraction unfinished.
 - Evidence: docs/X-BACKGROUND-V9-RESULT.json, docs/X-BLANK-DETAIL-DIAGNOSIS-V9.json, docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl and docs/LIVE-INTERACTION-CHECKS.md.
@@ -82,8 +82,8 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 
 ## Current next steps
 
-1. Observe v10 every few seconds; STOP at first failure, fix and verify before restarting.
-2. Diagnose blank detail with bounded network evidence; never blindly extend8s preflight.
+1. Verify corrected detail placement on installed worker, then observed v11 with first-failure Stop.
+2. Keep original working window untouched; verify detail viewport and owned-window cleanup.
 3. Matching-build X-only ≥200-item run: observe every few seconds through capture/delivery/storage/vectors/terminal errors; cover Show more, timeline Show this thread, articles/blockers.
 4. Verify Stop acknowledgement/cleanup/stall/queue receipts; restore/live-verify checkpoint stopping before release.
 5. Finish other parts individually, then integrated gates; use handoff feature/test sections and interaction matrix.

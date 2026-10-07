@@ -92,10 +92,28 @@ describe('X run background focus integration', () => {
     expect(result).toMatchObject({ ok: true, data: { counts: { timeline_items_examined: 1 } } });
     expect(api.tabs.update).not.toHaveBeenCalled();
     expect(api.tabs.query).not.toHaveBeenCalled();
-    expect(api.windows.create).toHaveBeenCalledWith({ url: 'https://x.com/notifications', type: 'popup', focused: false, width: 1000, height: 800 });
+    expect(api.windows.create).toHaveBeenCalledWith({ url: 'https://x.com/notifications', type: 'normal', focused: false, width: 1000, height: 800 });
     expect(api.windows.remove).toHaveBeenCalledWith(900);
     expect(api.debugger.attach).toHaveBeenCalledWith({ tabId: 42 }, '1.3');
     expect(api.debugger.detach).toHaveBeenCalledWith({ tabId: 42 });
+  });
+  it('rejects and removes a detail tab placed in a working window before dispatch', async () => {
+    api.tabs.create = vi.fn().mockResolvedValue({ id: 91, windowId: 901 });
+    api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) => message.type === 'START_X_COLLECTION'
+      ? new Promise(() => {}) : { ok: true, data: { stopped: true } });
+    vi.spyOn(defaultApiClient, 'cancelRun').mockResolvedValue({ ok: true, data: { source: 'x', status: 'interrupted', stop_reason: 'user_cancelled' } } as any);
+    const run = handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
+    await vi.waitFor(() => expect(api.tabs.sendMessage).toHaveBeenCalledWith(42, expect.objectContaining({ type: 'START_X_COLLECTION' })));
+    const result = await handleMessage({ type: 'EXTRACT_X_DETAIL', payload: {
+      run_id: 'focus-run', tweet_id: '101', status_url: 'https://x.com/example/status/101',
+    } });
+    expect(result).toMatchObject({ ok: false, error: { message: expect.stringContaining('verify_collection_window') } });
+    expect(api.tabs.create).toHaveBeenCalledWith({ url: 'https://x.com/example/status/101', active: true, windowId: 900 });
+    expect(api.debugger.attach).not.toHaveBeenCalledWith({ tabId: 91 }, '1.3');
+    expect(api.tabs.sendMessage).not.toHaveBeenCalledWith(91, expect.anything());
+    expect(api.tabs.remove).toHaveBeenCalledWith(91);
+    await handleMessage({ type: 'CANCEL_RUN', payload: { run_id: 'focus-run' } });
+    await run;
   });
   it('persists a failed run promptly when background rendering detaches mid-collection', async () => {
     api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) => {

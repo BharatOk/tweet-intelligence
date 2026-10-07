@@ -512,7 +512,7 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
 
     // Keep collection rendering independent of the user's minimized window and working tabs.
     const collectionWindow = await chrome.windows.create({
-      url: 'https://x.com/notifications', type: 'popup', focused: false, width: 1000, height: 800,
+      url: 'https://x.com/notifications', type: 'normal', focused: false, width: 1000, height: 800,
     });
     collector.windowId = collectionWindow.id;
     const targetTab = collectionWindow.tabs?.[0];
@@ -1060,6 +1060,8 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
         const tab = await chrome.tabs.create({ url: status_url, active: true, windowId: collector.windowId });
         detailTabId = tab?.id;
         if (detailTabId == null) throw new Error('The browser did not return an ID for the temporary detail tab.');
+        dispatchStage = 'verify_collection_window';
+        if (tab.windowId !== collector.windowId) throw new Error('The browser placed the X detail tab outside its collection window.');
         collector.detailTabId = detailTabId;
         if (collector.cancelRequested) throw new Error('X collection stopped before the temporary detail tab loaded.');
         dispatchStage = 'enable_background_rendering';

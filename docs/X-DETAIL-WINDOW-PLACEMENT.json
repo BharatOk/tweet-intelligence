@@ -1,0 +1,33 @@
+{
+  "cause": "Brave places tabs requested in a popup into the original normal window; its minimized viewport was zero. A normal owned window retains detail tabs.",
+  "actual_run": "run_20261007_100207_8b3f5d",
+  "original_window": 1705396376,
+  "collector_popup": 1705397063,
+  "misplaced_detail_tabs": [
+    1705397065,
+    1705397067
+  ],
+  "popup_probe": {
+    "requested_window": 1705397072,
+    "returned_window": 1705396376,
+    "match": false
+  },
+  "normal_probe": {
+    "requested_window": 1705397079,
+    "returned_window": 1705397079,
+    "match": true,
+    "detail_tab": 1705397081,
+    "url": "https://x.com/coldemailchris/status/2107664952248992183",
+    "viewport": 650,
+    "visibility": "visible",
+    "focused": true,
+    "cards": 1,
+    "bodyChars": 631,
+    "removed": true
+  },
+  "loaded_previous_worker_sha256": "d229062cd8c743bc674a0be285663ffe4813e1283e3fdbd2c412ce7b638f79f6",
+  "fix": "normal unfocused owned window; reject/remove misplaced detail before focus/dispatch",
+  "focused_tests_passed": 44,
+  "build": "PASS",
+  "full_200_gate": "NOTPASSED"
+}
