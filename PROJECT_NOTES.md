@@ -74,15 +74,15 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 
 ## Current state
 
-- v9 run run_20261007_090849_714612 stopped2026-10-07T05:26:27.369551-04:00; no active collector. 123updates/123receipts; unique timeline-item counter absent.
-- Article repair built/reloaded; Coreb53a40b remains running. Evidence and live scope: OF041.
+- v10 run run_20261007_100207_8b3f5d active; original window minimized, owned popup unminimized/unfocused; observer stops on first persisted capture error.
+- Collectorcb392c0/API4b82588 built/reloaded; Coreb53a40b unchanged; article handler/storage scoped checks recorded in OF041.
 - Current failure state/actions: ObservedFailures.md OF003/025/033/040–047; diagnose blank detail before another run; article extraction unfinished.
 - Evidence: docs/X-BACKGROUND-V9-RESULT.json, docs/X-BLANK-DETAIL-DIAGNOSIS-V9.json, docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl and docs/LIVE-INTERACTION-CHECKS.md.
 - Other parts parked; handoffs separate unfinished features from outstanding tests. Concerns/checkmarks/rationale: considerations.md.
 
 ## Current next steps
 
-1. Verify canonical article extraction/storage on installed build; stop immediately on any failure.
+1. Observe v10 every few seconds; STOP at first failure, fix and verify before restarting.
 2. Diagnose blank detail with bounded network evidence; never blindly extend8s preflight.
 3. Matching-build X-only ≥200-item run: observe every few seconds through capture/delivery/storage/vectors/terminal errors; cover Show more, timeline Show this thread, articles/blockers.
 4. Verify Stop acknowledgement/cleanup/stall/queue receipts; restore/live-verify checkpoint stopping before release.
