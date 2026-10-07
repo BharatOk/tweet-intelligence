@@ -52,3 +52,8 @@ Implementation: attach before navigation/extraction, keep detail tabs inactive, 
 ## Installed integration update
 
 Commit d3d48fe implements the approved scope;42 focused tests and full build pass. Extension Reload verified native permission/API. Two actual worker runs failed promptly on unexpected native detach; second records both X sessions receiving canceled_by_user within3ms. The warning-destruction cause is under investigation, with user manual-dismissal question pending. Simple direct CDP attachment, app-session turnover and minimization were tested individually without triggering detach. Production background collection is not verified;200gate remains open. All probe/observer callbacks finished.
+
+
+### Confirmed native cancellation cause — October 7
+
+The user confirmed manually dismissing the debugging notice. This resolves the pending cause question for the observed simultaneous canceled_by_user detach events in run_20261007_044751_262b8f. Dismissing this notice cancels the extension debugger sessions, rather than merely hiding the notice. The installed worker promptly failed the run and cleaned its owned detail tab; no data/200-item success was claimed. No source change, browser reconnect or Core restart is required for this event. Do not suppress the notice or automatically reattach after cancellation. Next: leave the notice open and reuse the existing bounded browser-use observer for one X-only cap220 background run, with overlap bypass still active. Full background storage/200-item acceptance remains OPEN.
