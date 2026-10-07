@@ -485,3 +485,20 @@ describe('Timeline traversal beyond repeated virtualized cards', () => {
     await expect(result).resolves.toMatchObject({ok:false,error:expect.stringContaining('source end')});
   });
 });
+
+
+describe('Late thread bottom settlement', () => {
+  afterEach(()=>{vi.useRealTimers();vi.restoreAllMocks();});
+  it('finishes the remaining bottom checks when bottom is reached on the final traversal pass',async()=>{
+    vi.useFakeTimers();
+    document.body.innerHTML=`<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Root</div></article><article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Continuation</div></article>`;
+    const step=Math.min(650,window.innerHeight*.8),height=25*step+window.innerHeight;
+    let y=0;
+    vi.spyOn(window,'scrollY','get').mockImplementation(()=>y);
+    vi.spyOn(document.documentElement,'scrollHeight','get').mockReturnValue(height);
+    vi.spyOn(window,'scrollBy').mockImplementation(()=>{y=Math.min(height-window.innerHeight,y+step);});
+    const result=extractXDetailRecord(document,{tweetId:'101',expectThread:true});
+    await vi.advanceTimersByTimeAsync(29000);
+    await expect(result).resolves.toMatchObject({record:{coverage_state:'partial',coverage:{source_end_observed:true,bottom_checks:3,member_detail_verified:false}}});
+  });
+});

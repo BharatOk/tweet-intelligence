@@ -463,7 +463,9 @@ export async function extractXDetailRecord(
     let sourceEnd = false;
     let unresolved = false;
     const win = doc.defaultView;
-    for (let pass = 0; pass < 26; pass++) {
+    // If traversal reaches bottom late, finish its already-started settlement.
+    // Any new content/loading resets bottomChecks and ends this bounded grace.
+    for (let pass = 0; pass < 26 || (bottomChecks > 0 && pass < 29); pass++) {
       if (cancelled()) return { error: 'X collection stopped during detail extraction.' };
       if (!canObserveXPage(doc)) return { error: X_PAGE_HIDDEN_ERROR };
       const guard = detectChallengeOrRateLimit(doc);
