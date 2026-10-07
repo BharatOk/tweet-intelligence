@@ -527,6 +527,7 @@ export async function extractXDetailRecord(
   const articles = Array.from(doc.querySelectorAll(SELECTORS.tweet));
   const root = articles.find((article) => articleContainsExactStatusId(article, options.tweetId));
   if (!root) return { error: `X detail page did not mount tweet ${options.tweetId}.` };
+  if (stablePasses < 4) return { error: `Tweet ${options.tweetId} canonical page did not settle before the source-loading deadline.` };
 
   for (const article of [root]) {
     const showMore = article.querySelector(SELECTORS.showMore);
@@ -549,6 +550,8 @@ export async function extractXDetailRecord(
 function hasVisibleProgressbar(doc: Document): boolean {
   const win = doc.defaultView;
   return Array.from(doc.querySelectorAll('[role="progressbar"]')).some((el) => {
+    // Video playback buffering does not mean that post text or its thread is still loading.
+    if (el.closest('[data-testid="videoComponent"], [data-testid="videoPlayer"]')) return false;
     const style = win?.getComputedStyle(el);
     return el.getClientRects().length > 0 && style?.display !== 'none' &&
       style?.visibility !== 'hidden' && style?.opacity !== '0';
@@ -747,6 +750,7 @@ export class XContentCoordinator {
     totalSaved: number;
     totalFailed: number;
     totalQueued: number;
+    totalTimelineItems?: number;
     hitOverlap: boolean;
     cancelled?: boolean;
     overlapId?: string;
@@ -759,12 +763,14 @@ export class XContentCoordinator {
     let totalFailed = 0;
     let totalQueued = 0;
     let hitOverlap = false;
+    let totalCollected = 0;
     const isCancelled = () => this.cancelledRunId === options.runId;
     const cancelledResult = () => ({
       ok: false,
       totalSaved,
       totalFailed,
       totalQueued,
+      totalTimelineItems: totalCollected,
       hitOverlap,
       cancelled: true,
       error: 'X collection stopped by user.',
@@ -863,7 +869,6 @@ export class XContentCoordinator {
     const knownCheckpointSet = new Set(options.knownCheckpointIds || []);
     const seenTweetIds = new Set<string>();
     let firstBatchError: string | undefined;
-    let totalCollected = 0;
     const maxPostsPerRun = options.maxPostsPerRun ?? 200;
     let overlapId: string | undefined;
     let consecutiveEmptyScrolls = 0;
@@ -1064,6 +1069,7 @@ export class XContentCoordinator {
       totalSaved,
       totalFailed,
       totalQueued,
+      totalTimelineItems: totalCollected,
       hitOverlap,
       overlapId,
       ...(firstBatchError ? { error: firstBatchError } : {}),

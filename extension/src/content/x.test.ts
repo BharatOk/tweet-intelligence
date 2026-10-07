@@ -347,7 +347,7 @@ describe('X configured account and exact capture cap', () => {
       <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Second full post</div></article>`;
     mockCapture();
     const result = await new XContentCoordinator().executeTimelineScrape(doc, { runId: 'cap', maxPostsPerRun: 1 });
-    expect(result).toMatchObject({ ok: true, totalSaved: 1, hitOverlap: false });
+    expect(result).toMatchObject({ ok: true, totalSaved: 1, hitOverlap: false, totalTimelineItems: 1 });
   });
 
   it('uses the saved account passed by the worker instead of the default handle', async () => {
@@ -427,4 +427,27 @@ describe('X rendering evidence', () => {
     expect(result.record).toBeUndefined();
     expect(result.error).toContain('no rendered viewport');
   });
+});
+
+describe('Canonical text versus quoted video playback', () => {
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+  it('settles canonical text while a quoted video is still buffering', async () => {
+    vi.useFakeTimers();
+    document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Complete canonical parent text</div><div data-testid="videoComponent"><div role="progressbar"></div></div></article>`;
+    const spinner = document.querySelector('[role="progressbar"]')!;
+    vi.spyOn(spinner, 'getClientRects').mockReturnValue([{width:60,height:60}] as any);
+    let settled: any;
+    void extractXDetailRecord(document, {tweetId:'101',expectThread:false}).then(result => { settled = result; });
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(settled).toMatchObject({record:{tweet_id:'101',content_state:'complete'}});
+  });
+  it('does not mark a canonical page complete when its source loader never settles', async () => {
+    vi.useFakeTimers();
+    document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Present root text</div></article><div role="progressbar"></div>`;
+    vi.spyOn(document.querySelector('[role="progressbar"]')!, 'getClientRects').mockReturnValue([{width:26,height:26}] as any);
+    const result = extractXDetailRecord(document, {tweetId:'101',expectThread:false});
+    await vi.advanceTimersByTimeAsync(18000);
+    await expect(result).resolves.toMatchObject({error:expect.stringContaining('did not settle')});
+  });
+
 });

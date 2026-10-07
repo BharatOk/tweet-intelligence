@@ -476,6 +476,7 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
   let saved = 0;
   let failed = 0;
   let queued = 0;
+  const timelineCounts: Record<string, number> = {};
   const collector: ActiveXCollector = { cancelRequested: false };
   activeXCollectors.set(runId, collector);
   try {
@@ -598,12 +599,15 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
       return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, collector_stop_acknowledged: true } };
     }
 
+    if (Number.isInteger(result?.totalTimelineItems) && result.totalTimelineItems >= 0) {
+      timelineCounts.timeline_items_examined = result.totalTimelineItems;
+    }
     saved = Number.isInteger(result?.totalSaved) && result.totalSaved >= 0 ? result.totalSaved : 0;
     failed = Number.isInteger(result?.totalFailed) && result.totalFailed >= 0 ? result.totalFailed : 0;
     queued = Number.isInteger(result?.totalQueued) && result.totalQueued >= 0 ? result.totalQueued : 0;
     if (queued > 0 && failed === 0) {
       const message = result.error || 'X records are retained in the outbox and not yet acknowledged by Core.';
-      const finish = await defaultApiClient.finishXRun(runId, { status: 'partial', counts: { saved, failed, queued_at_finish: queued }, error: message });
+      const finish = await defaultApiClient.finishXRun(runId, { status: 'partial', counts: { saved, failed, queued_at_finish: queued, ...timelineCounts }, error: message });
       await updateManualRunStatus('x', runId, 'partial', message);
       return { ok: false, data: { run_id: runId, status: 'partial', queued }, error: {
         code: finish.ok ? 'X_BATCH_QUEUED' : 'RUN_FINISH_FAILED', message: finish.ok ? message : `${message} Core also failed to persist the run result.`,
@@ -616,7 +620,7 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
     if (failed > 0) throw new Error(result.error || `${failed} X items failed to save.`);
 
     const finish = await defaultApiClient.finishXRun(runId, {
-      status: 'completed', counts: { saved, failed },
+      status: 'completed', counts: { saved, failed, ...timelineCounts },
     });
     if (!finish.ok) {
       const message = finish.error?.message || 'X collection finished, but the core could not persist its terminal result.';
@@ -624,7 +628,7 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
       return { ok: false, error: { code: 'RUN_FINISH_FAILED', message } };
     }
     await updateManualRunStatus('x', runId, 'completed');
-    return { ok: true, data: { run_id: runId, status: 'completed', counts: { saved, failed } } };
+    return { ok: true, data: { run_id: runId, status: 'completed', counts: { saved, failed, ...timelineCounts } } };
   } catch (error: any) {
     const message = error?.message || 'X collection dispatch failed.';
     if (collector.cancelRequested) {
@@ -632,7 +636,7 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
       return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, collector_stop_acknowledged: collector.tabId == null } };
     }
     const finish = await defaultApiClient.finishXRun(runId, {
-      status: 'failed', counts: { saved, failed, queued_at_finish: queued }, error: message,
+      status: 'failed', counts: { saved, failed, queued_at_finish: queued, ...timelineCounts }, error: message,
     });
     await updateManualRunStatus('x', runId, 'failed', message);
     return {
