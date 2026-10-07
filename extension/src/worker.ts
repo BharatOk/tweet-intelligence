@@ -1024,8 +1024,14 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
       let detailTabId: number | undefined;
       let detailTabUrl: string | undefined;
       let dispatchStage = 'create_tab';
+      let response: ExtensionResponse<any>;
+      let previousActiveTabId: number | undefined;
+      let restoreActive = false;
       try {
-        const tab = await chrome.tabs.create({ url: status_url, active: false });
+        previousActiveTabId = (await chrome.tabs.query({ active: true, currentWindow: true }))[0]?.id;
+        // Live X detail rendering stalled in hidden tabs; use only the owned
+        // temporary tab and restore prior focus if the user has not moved it.
+        const tab = await chrome.tabs.create({ url: status_url, active: true });
         detailTabId = tab?.id;
         if (detailTabId == null) throw new Error('The browser did not return an ID for the temporary detail tab.');
         collector.detailTabId = detailTabId;
@@ -1053,7 +1059,7 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
         }
         if (collector.cancelRequested) throw new Error('X collection stopped during detail extraction.');
         dispatchStage = 'response_validation';
-        return normalizeDetailExtractionResponse(result, {
+        response = normalizeDetailExtractionResponse(result, {
           statusUrl: status_url,
           tabUrl: detailTabUrl,
           expectThread: Boolean(expect_thread),
@@ -1063,7 +1069,7 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
         if (collector.cancelRequested) {
           return { ok: false, error: { code: 'RUN_CANCELLED', message: error?.message || 'X detail extraction was cancelled.' } };
         }
-        return detailDispatchFailure(error, {
+        response = detailDispatchFailure(error, {
           statusUrl: status_url,
           tabUrl: detailTabUrl,
           expectThread: Boolean(expect_thread),
@@ -1072,9 +1078,39 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
       } finally {
         if (detailTabId != null) {
           if (collector.detailTabId === detailTabId) collector.detailTabId = undefined;
+          try { restoreActive = (await chrome.tabs.get(detailTabId)).active === true; } catch { /* Already closed. */ }
           try { await chrome.tabs.remove(detailTabId); } catch { /* Already closed. */ }
+          if (restoreActive && previousActiveTabId != null) {
+            try { await chrome.tabs.update(previousActiveTabId, { active: true }); } catch { /* User closed it. */ }
+          }
         }
       }
+      if (response!.ok && response!.data?.record?.kind === 'thread') {
+        const record = response!.data.record;
+        const verified: any[] = [];
+        let verificationFailed = false;
+        for (const member of record.members || []) {
+          if (collector.cancelRequested) return { ok: false, error: { code: 'RUN_CANCELLED', message: 'Stopped during thread member verification.' } };
+          const detail = await handleMessage({ type: 'EXTRACT_X_DETAIL', payload: {
+            run_id, tweet_id: member.tweet_id, status_url: member.url, expect_thread: false,
+          } });
+          const item = detail.ok ? detail.data?.record : undefined;
+          if (!item || item.tweet_id !== member.tweet_id || item.content_state !== 'complete' ||
+              item.author_handle?.toLowerCase() !== record.author_handle?.toLowerCase()) {
+            verificationFailed = true;
+            verified.push({ ...member, verification: 'uncertain' });
+          } else {
+            verified.push({ ...member, ...item, text: item.clean_text, verification: 'observed', detail_checked_at: new Date().toISOString() });
+          }
+        }
+        const complete = record.coverage?.source_end_observed && verified.length > 1 && !verificationFailed;
+        record.members = verified;
+        record.coverage_state = complete ? 'complete' : 'partial';
+        record.coverage = { ...record.coverage, member_detail_verified: !verificationFailed,
+          reason: complete ? 'Authored prefix retained across viewport traversal, settled at source bottom, and each member verified on its canonical page.' :
+            verificationFailed ? 'One or more member detail pages could not verify full canonical content.' : 'No verified source end or fewer than two authored members.' };
+      }
+      return response!;
     }
 
     case 'X_CHALLENGE': {

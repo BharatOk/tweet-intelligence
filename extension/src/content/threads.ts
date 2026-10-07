@@ -27,6 +27,42 @@ export interface ExtractedThread {
   total_nodes: number;
 }
 
+/** Build the observed authored prefix, never author replies to other people.
+ * Parent IDs remain unknown unless the source supplied them; position is not
+ * evidence that a post replies to its immediately preceding member.
+ */
+export function buildObservedThread(items: ExtractedTweet[], requestedId: string, sourceEndObserved: boolean) {
+  const requestedIndex = items.findIndex(item => item.tweet_id === requestedId);
+  if (requestedIndex < 0) return null;
+  const author = items[requestedIndex].author_handle.toLowerCase();
+  let start = requestedIndex;
+  while (start > 0 && items[start - 1].author_handle.toLowerCase() === author) start--;
+  const authored: ExtractedTweet[] = [];
+  const context: ExtractedTweet[] = [];
+  let inContext = false;
+  for (const item of items.slice(start)) {
+    if (item.author_handle.toLowerCase() !== author) inContext = true;
+    if (inContext) context.push(item);
+    else authored.push(item);
+  }
+  const root = authored[0];
+  return {
+    kind: 'thread' as const,
+    thread_id: root.tweet_id,
+    root_tweet_id: root.tweet_id,
+    author_handle: root.author_handle,
+    author_name: root.author_name,
+    tweet_ids: authored.map(item => item.tweet_id),
+    members: authored.map((item, ordinal) => ({
+      ...item, text: item.clean_text, ordinal, parent_tweet_id: null,
+      relation: 'same_author_reply', verification: 'observed',
+    })),
+    context_replies: context,
+    coverage_state: 'partial',
+    coverage: { source_end_observed: sourceEndObserved, member_detail_verified: false },
+  };
+}
+
 /**
  * Traverses conversation container, extracts root tweet and strictly ordered
  * same-author continuation nodes (ordinals 0, 1, 2...), separates 3rd-party context replies,

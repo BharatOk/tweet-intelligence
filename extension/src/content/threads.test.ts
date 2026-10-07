@@ -1,0 +1,18 @@
+// @vitest-environment jsdom
+import { describe, it, expect } from 'vitest';
+import { buildObservedThread } from './threads';
+import { extractTweet } from './extract';
+
+describe('observed thread ordering and boundary', () => {
+  it('keeps an authored prefix but excludes later author replies to third parties without fabricating parents', () => {
+    document.body.innerHTML = [['101','author'],['102','author'],['103','other'],['104','author']].map(([id,author])=>`<article><div data-testid="User-Name">${author} @${author}</div><a href="/${author}/status/${id}"><time datetime="2026-10-06T00:00:00Z"></time></a><div data-testid="tweetText">Post ${id}</div></article>`).join('');
+    const items = Array.from(document.querySelectorAll('article')).map(a=>extractTweet(a)!);
+    const thread = buildObservedThread(items,'101',true)!;
+    expect(thread.tweet_ids).toEqual(['101','102']);
+    expect(thread.members.map(m=>m.ordinal)).toEqual([0,1]);
+    expect(thread.members.every(m=>m.parent_tweet_id===null)).toBe(true);
+    expect(thread.context_replies.map(m=>m.tweet_id)).toEqual(['103','104']);
+    expect(thread.coverage_state).toBe('partial'); // source end alone cannot verify members
+    expect(buildObservedThread(items,'999',true)).toBeNull();
+  });
+});

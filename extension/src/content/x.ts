@@ -13,6 +13,7 @@
 import { SELECTORS, assertSafeTarget, isProhibitedElement } from './selectors';
 import { extractTweet, handleShowMore, normalizeHandle, ExtractedTweet } from './extract';
 import { extractArticle, ExtractedArticle } from './articles';
+import { buildObservedThread } from './threads';
 import { ExtensionResponse, XBatchPayload, XChallengePayload } from '../messages';
 
 export function formatDetailFailureForRun(error: any): string {
@@ -423,10 +424,7 @@ export async function sendBatchToWorker(
 
 /** Extracts one item from a temporary status page after X has mounted its thread. */
 function articleContainsExactStatusId(article: Element, tweetId: string): boolean {
-  return Array.from(article.querySelectorAll('a[href*="/status/"]')).some((anchor) => {
-    const href = anchor.getAttribute('href') || '';
-    return href.match(/\/status\/(\d+)(?:\/|$)/)?.[1] === tweetId;
-  });
+  return extractTweet(article)?.tweet_id === tweetId;
 }
 
 export async function extractXDetailRecord(
@@ -436,6 +434,44 @@ export async function extractXDetailRecord(
   const cancelled = options.cancelled || (() => false);
   const preflight = await new XContentCoordinator(options.expectedAccount).runPreflight(doc, cancelled);
   if (!preflight.ok) return { error: preflight.error || 'The temporary X detail tab is not signed in to the expected account.' };
+  if (options.expectThread) {
+    // Retain each observation before X recycles its DOM node on scrolling.
+    const observed = new Map<string, ExtractedTweet>();
+    let bottomChecks = 0;
+    let previousSignature = '';
+    let sourceEnd = false;
+    let unresolved = false;
+    const win = doc.defaultView;
+    for (let pass = 0; pass < 26; pass++) {
+      if (cancelled()) return { error: 'X collection stopped during detail extraction.' };
+      const guard = detectChallengeOrRateLimit(doc);
+      if (guard.detected) return { error: guard.reason };
+      for (const article of Array.from(doc.querySelectorAll(SELECTORS.tweet))) {
+        const before = extractTweet(article);
+        if (!before) continue;
+        if (article.querySelector(SELECTORS.showMore)) await handleShowMore(article, { waitMs: 500 });
+        const item = extractTweet(article);
+        if (!item || item.tweet_id !== before.tweet_id) continue;
+        observed.set(item.tweet_id, item);
+      }
+      const primary = doc.querySelector('[data-testid="primaryColumn"]') || doc.body;
+      unresolved = Array.from(primary.querySelectorAll('a,button,[role="button"]')).some(el =>
+        /^(show this thread|show thread|show more replies|show additional replies)$/i.test((el.textContent || '').trim())) ||
+        /This Post (?:is unavailable|was deleted)|sensitive content|Age-restricted/i.test(primary.textContent || '');
+      const height = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
+      const atBottom = !!win && height > 0 && win.scrollY + win.innerHeight >= height - 8;
+      const signature = JSON.stringify([...observed.values()].map(item => [item.tweet_id, item.raw_text]));
+      bottomChecks = atBottom && !hasVisibleProgressbar(doc) && !unresolved && signature === previousSignature ? bottomChecks + 1 : 0;
+      previousSignature = signature;
+      if (bottomChecks >= 3 && observed.has(options.tweetId)) { sourceEnd = true; break; }
+      win?.scrollBy({ top: Math.min(650, (win.innerHeight || 800) * 0.8), behavior: 'instant' });
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+    const record = buildObservedThread([...observed.values()], options.tweetId, sourceEnd);
+    if (!record) return { error: `X detail page did not mount tweet ${options.tweetId}.` };
+    record.coverage = { ...record.coverage, ...{ bottom_checks: bottomChecks, unresolved_continuation: unresolved } };
+    return { record };
+  }
   let stablePasses = 0;
   let previousCount = -1;
   let mounted = false;
@@ -464,13 +500,6 @@ export async function extractXDetailRecord(
   const articles = Array.from(doc.querySelectorAll(SELECTORS.tweet));
   const root = articles.find((article) => articleContainsExactStatusId(article, options.tweetId));
   if (!root) return { error: `X detail page did not mount tweet ${options.tweetId}.` };
-
-  if (options.expectThread) {
-    if (hasVisibleProgressbar(doc)) {
-      return { error: `Thread ${options.tweetId} is still loading after 18 seconds; its ${articles.length} visible posts were not saved.` };
-    }
-    return { error: `Thread ${options.tweetId} has ${articles.length} mounted posts, but no verified end-of-thread signal; marking it partial and not saving it.` };
-  }
 
   for (const article of [root]) {
     const showMore = article.querySelector(SELECTORS.showMore);
@@ -869,7 +898,7 @@ export class XContentCoordinator {
             return t === 'show this thread' || t === 'show thread' || t.includes('show this thread');
           }) as HTMLElement | null;
 
-          if ((showMoreBtn || showThreadBtn) && !isCancelled()) {
+          if ((showMoreBtn || showThreadBtn || extracted.content_state === 'partial') && !isCancelled()) {
             const detail = await requestXDetailRecord(options.runId, extracted, Boolean(showThreadBtn));
             if (isCancelled()) break;
             if (!detail.ok || !detail.record) {
@@ -877,8 +906,16 @@ export class XContentCoordinator {
               firstBatchError ||= detail.error || `Tweet ${extracted.tweet_id} detail extraction failed.`;
               continue;
             }
-            if (detail.record.kind === 'thread' && Array.isArray(detail.record.nodes)) {
-              detail.record.nodes.forEach((node: any) => seenTweetIds.add(node.tweet_id));
+            if (detail.record.kind === 'thread' && Array.isArray(detail.record.members)) {
+              detail.record.members.forEach((node: any) => {
+                seenTweetIds.add(node.tweet_id);
+                if (node.detail_checked_at) newRecords.push({ kind: 'tweet', ...node, thread_id: detail.record.thread_id,
+                  is_thread_root: node.tweet_id === detail.record.root_tweet_id });
+              });
+              if (detail.record.coverage_state !== 'complete') {
+                totalFailed++;
+                firstBatchError ||= `Thread ${detail.record.thread_id} was retained with partial coverage: ${detail.record.coverage?.reason || 'source exhaustion was not verified'}.`;
+              }
             }
             newRecords.push(detail.record);
             continue;

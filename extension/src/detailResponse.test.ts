@@ -79,3 +79,17 @@ describe('temporary X detail response diagnostics', () => {
     expect(runError).not.toContain('secret-value');
   });
 });
+
+
+describe('detail identity contract', () => {
+  it('rejects a successful-looking response for a different canonical post', () => {
+    const response = normalizeDetailExtractionResponse({ok:true,data:{record:{kind:'tweet',tweet_id:'wrong'}}}, {...context,expectThread:false});
+    expect(response).toMatchObject({ok:false,error:{code:'DETAIL_RESPONSE_MALFORMED'}});
+  });
+  it('requires a requested thread member and accepts a fully identified tweet', () => {
+    const id = '2103195524778356827';
+    expect(normalizeDetailExtractionResponse({ok:true,data:{record:{kind:'thread',members:[{tweet_id:id}]}}},context).ok).toBe(true);
+    expect(normalizeDetailExtractionResponse({ok:true,data:{record:{kind:'thread',members:[]}}},context).ok).toBe(false);
+    expect(normalizeDetailExtractionResponse({ok:true,data:{record:{kind:'tweet',tweet_id:id}}},{...context,expectThread:false}).ok).toBe(true);
+  });
+});

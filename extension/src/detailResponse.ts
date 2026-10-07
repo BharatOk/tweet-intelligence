@@ -57,7 +57,13 @@ export function normalizeDetailExtractionResponse(
   context: DetailDispatchContext
 ): ExtensionResponse<{ record: any }> {
   if (response?.ok === true && response.data?.record) {
-    return { ok: true, data: { record: response.data.record } };
+    const record = response.data.record;
+    const requestedId = context.statusUrl.match(/\/status\/(\d+)/)?.[1];
+    const valid = context.expectThread
+      ? record.kind === 'thread' && Array.isArray(record.members) &&
+        record.members.some((member: any) => member.tweet_id === requestedId)
+      : record.kind === 'tweet' && record.tweet_id === requestedId;
+    if (valid) return { ok: true, data: { record } };
   }
 
   const hasContentError = response?.ok === false &&
