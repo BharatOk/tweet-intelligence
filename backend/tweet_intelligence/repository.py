@@ -315,8 +315,8 @@ def get_thread(db: Any, thread_id: str) -> Optional[Dict[str, Any]]:
     return _row_to_dict(res, row)
 
 
-def invalidate_insertion_order_thread_claims(db: Any) -> List[str]:
-    """Reclassify only the known revision-1 collector's invalid completeness proof.
+def invalidate_invalid_thread_claims(db: Any) -> List[str]:
+    """Reclassify empty captures and the known invalid revision-1 proof.
 
     Retain captured text; this repair is run by Core, its sole archive owner.
     """
@@ -328,12 +328,15 @@ def invalidate_insertion_order_thread_claims(db: Any) -> List[str]:
             rows = conn.execute("SELECT thread_id, members, coverage FROM threads WHERE coverage_state = 'complete'").fetchall()
             for thread_id, members_raw, coverage_raw in rows:
                 coverage = json.loads(coverage_raw) if isinstance(coverage_raw, str) else coverage_raw
-                if coverage.get('reason') != bad_reason or coverage.get('verification_revision', 1) != 1:
-                    continue
                 members = json.loads(members_raw) if isinstance(members_raw, str) else members_raw
+                empty_members = not members
+                bad_order = coverage.get('reason') == bad_reason and coverage.get('verification_revision', 1) == 1
+                if not empty_members and not bad_order:
+                    continue
                 for member in members:
                     member['verification'] = 'uncertain'
-                coverage.update(source_end_observed=False, reason='Previous insertion-order traversal did not prove membership or completeness; recapture required.')
+                reason = 'No thread members were captured; recapture required.' if empty_members else 'Previous insertion-order traversal did not prove membership or completeness; recapture required.'
+                coverage.update(source_end_observed=False, reason=reason)
                 conn.execute("UPDATE threads SET coverage_state='partial', coverage=?, members=? WHERE thread_id=?", [json.dumps(coverage), json.dumps(members), thread_id])
                 conn.execute('UPDATE tweets SET thread_id=NULL, is_thread_root=FALSE WHERE thread_id=?', [thread_id])
                 repaired.append(thread_id)

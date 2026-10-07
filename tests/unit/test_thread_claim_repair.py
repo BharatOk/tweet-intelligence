@@ -12,11 +12,13 @@ class TestThreadClaimRepair(unittest.TestCase):
                 reason='Authored prefix retained across viewport traversal, settled at source bottom, and each member verified on its canonical page.'
                 for id,revision in [('invalid',1),('new',2)]:
                     repository.upsert_thread(db,{'thread_id':id,'tweet_ids':[id], 'members':[{'tweet_id':id,'text':'Retained text','verification':'observed'}], 'coverage_state':'complete','coverage':{'reason':reason,'verification_revision':revision}})
-                self.assertEqual(repository.invalidate_insertion_order_thread_claims(db),['invalid'])
+                repository.upsert_thread(db,{'thread_id':'empty','coverage_state':'complete'})
+                self.assertEqual(set(repository.invalidate_invalid_thread_claims(db)),{'invalid','empty'})
+                self.assertEqual(repository.get_thread(db,'empty')['coverage_state'],'partial')
                 invalid=repository.get_thread(db,'invalid')
                 self.assertEqual(invalid['coverage_state'],'partial')
                 self.assertEqual(invalid['members'][0]['text'],'Retained text')
                 self.assertEqual(invalid['members'][0]['verification'],'uncertain')
                 self.assertEqual(repository.get_thread(db,'new')['coverage_state'],'complete')
-                self.assertEqual(repository.invalidate_insertion_order_thread_claims(db),[])
+                self.assertEqual(repository.invalidate_invalid_thread_claims(db),[])
             finally:db.close()

@@ -230,7 +230,8 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api }) => {
 
               {/* 150-char Snippet */}
               <p style={{ fontSize: '13px', color: '#D1D5DB', lineHeight: '1.5' }}>
-                {truncateSnippet(item.content_text || (item as any).clean_text || (item as any).text, 150)}
+                {truncateSnippet(item.content_text || (item as any).clean_text || (item as any).text, 150) ||
+                  (item.kind === 'thread' ? 'No member text was captured. Recapture required.' : 'No text was captured.')}
               </p>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', color: 'var(--text-muted)' }}>
