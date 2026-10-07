@@ -376,3 +376,6 @@ OF-045 fix outcome: both new deterministic regressions failed before repair (tal
 
 
 Current live retest b3521c4 — run_20261007_050523_a2fb44, JSONL background-production-v7. Exact Reload447 hostid verified; content31.47k. Reset existing source tab through notifications (no Home/coldtimeline), then realworker sourcex Run now. Main timeline began at0, Brave stayedminimized/unfocused; source cap220/checkpointbypass unchanged. OF-033 follow-up: status observation timedout atsteps7/18 with2sec bound, recovered nextsamples; noCore restart/duplicate, no categorical responsivenessPASS. New run active and observed everyfewseconds; do not startsecondrun/reloaduntilterminal. OF-045 actuallive traversalfix verification/200gate pending.
+
+
+V7 observation update: run_20261007_050523_a2fb44 passed the old premature-ending region (timeline y28800 then32000;74 committedrecords). Nativefocus held with no detach. Brave changed fromminimized/unfocused tomaximized/focused; user directlyconfirmed manuallyrestoring it to observe script. Do notdiagnose thisasextensionfocus theft orattribute theentireruntominimization. Earlierminimizedsegment remainsvalid; laterstate recordedpersample. OF-045 source/livecontinuation scopedPASS,200gatepending. OF-033 intermittent2secstatus timeouts recovered; noCore restart/duplicate.
