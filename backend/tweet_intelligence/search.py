@@ -506,6 +506,13 @@ def search_content(
     # authoritative source for thread identity and traversal coverage; tweets
     # are used only for root metadata when that root was also stored.
     if include_threads:
+        member_vectors = {
+            str(tweet_id): (vectors, spans)
+            for tweet_id, vectors, spans in db.execute(
+                'SELECT tweet_id, embeddings, chunk_spans FROM tweets WHERE thread_id IS NOT NULL AND model_name = ?',
+                [engine.model_name],
+            ).fetchall()
+        }
         rows = db.execute(
             """
             SELECT th.thread_id, th.root_tweet_id, th.members, th.coverage_state,
@@ -558,6 +565,17 @@ def search_content(
                     "text": root_text, "url": url or "",
                 })
             thread_text = "\n".join(node["text"] for node in thread_nodes if node.get("text"))
+            thread_embeddings, thread_spans = [], []
+            char_offset = 0
+            for node in thread_nodes:
+                vectors, spans_raw = member_vectors.get(node['id'], ([], []))
+                spans = _json_value(spans_raw, [])
+                for index, vector in enumerate(vectors or []):
+                    span = spans[index] if index < len(spans) and isinstance(spans[index], dict) else {'text': node['text'], 'start_char': 0, 'end_char': len(node['text'])}
+                    thread_embeddings.append(vector)
+                    thread_spans.append({**span, 'tweet_id': node['id'], 'start_char': char_offset + span.get('start_char', 0), 'end_char': char_offset + span.get('end_char', len(node['text']))})
+                if node['text']:
+                    char_offset += len(node['text']) + 1
             state = str(coverage_state or "unknown")
             capture_state = "complete" if state == "complete" else "partial"
             warnings = [] if state == "complete" else [f"Thread coverage: {state}"]
@@ -569,7 +587,7 @@ def search_content(
                 "author": handle or name or "unknown", "author_id": a_id,
                 "clean_text": thread_text, "raw_text": thread_text, "search_text": thread_text,
                 "date": thread_date, "capture_status": capture_state,
-                "embeddings": None, "chunk_spans": [], "unread_media": False,
+                "embeddings": thread_embeddings, "chunk_spans": thread_spans, "unread_media": False,
                 "warnings": warnings, "thread_nodes": thread_nodes,
                 "coverage_state": state,
             }
