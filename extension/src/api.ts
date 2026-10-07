@@ -203,11 +203,12 @@ export class ApiClient {
 
   private async request<T>(
     path: string,
-    options: RequestInit = {}
+    options: RequestInit = {},
+    timeoutMs: number = this.timeoutMs
   ): Promise<ApiResponse<T>> {
     const url = `${this.baseUrl}${path}`;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
       const headers = {
@@ -242,7 +243,7 @@ export class ApiClient {
         error: {
           code: isAbort ? 'TIMEOUT' : 'OFFLINE',
           message: isAbort
-            ? `Connection to ${this.baseUrl} timed out after ${this.timeoutMs}ms`
+            ? `Connection to ${this.baseUrl} timed out after ${timeoutMs}ms`
             : `Cannot reach Tweet Intelligence core at ${this.baseUrl}. Please verify the daemon is running.`,
           retryable: true,
           action: 'Start or check the backend core service on 127.0.0.1:3010.',
@@ -314,13 +315,14 @@ export class ApiClient {
   }
 
   async postBatches(batch: { run_id: string; source?: string; items?: any[]; records?: any[] }): Promise<ApiResponse<any>> {
+    // Live article+parent commit measured 12.8s; keep ingestion bounded separately from health/status.
     return this.request('/v1/x/batches', {
       method: 'POST',
       body: JSON.stringify({
         run_id: batch.run_id,
         records: batch.records || batch.items || [],
       }),
-    });
+    }, Math.max(this.timeoutMs, 30000));
   }
 
   async postChunk(chunk: {

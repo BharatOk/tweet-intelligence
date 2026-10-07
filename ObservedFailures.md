@@ -324,8 +324,9 @@ Status: OPEN
 Hypothesis / established cause: X_BATCH queued counted saved; retries lacked atomic receipts.
 Evidence: run_20261007_032015_cd0074 success/saved7 but seven IDB records queued; eventual replay49processed/48updated/saved8 for seven records.; refs: batch_1791343298605_1pic8n4,e459545.
 Tried: Atomic originalrecords SHA receipt in runs.coverage, all writes/counts/receipt transaction, embeddings outside lock; queued/committed separate; pre-send outbox durability; rollback/idempotency fixtures PASS.
-Unverified: V7 queued10 later stored/outboxempty; original8sec timeout cause unknown; live offline/replay correctness gates OPEN.
-Next: Correlate queue/receipt/phase timing.
+Unverified: run_20261007_094829_7bff3b queued2 despite committed12773.6659ms; embedding2032.6057ms/lock0.369ms/commit16.2464ms. V7cause/replay gates OPEN.
+Fix: Separate30s ingest bound, health8s retained;42focusedtests/build PASS.
+Next: Verify live long-article acknowledgement.
 Dependencies: Related OF-003,OF-033
 
 ## OF-041 - X article preview/blank canonical root falsely complete
@@ -333,9 +334,9 @@ Status: OPEN
 Hypothesis / established cause: Canonical branch bypass plus absent rich-text extraction established: tweetText is absent; live twitterArticleReadView/twitterArticleRichTextView/longformRichTextComponent contains the body.
 Evidence: v9 root2106847718639632443 raw_text=""/clean_text=""/complete at2026-10-07T05:19:18.288880-04:00; five article-media links, full member2107154102635401664; errors[].; refs: 2106847552993689600,23:46,RUN_FINISH_FAILED,run_20261007_034623_3d2743.
 Tried: Canonical DOM probe has10925bodychars/10794rootchars, no tweetText; docs/X-ARTICLE-DOM-V9.json retains Draft data-block markup. Existing article-href preview classification misses this canonical path.
-Unverified: Rich-body repair source/test verified; installed extraction/storage NOTRUN; source end≠body.
-Fix: Canonical rich-body/Draft blocks, linked parent+article records;43focused tests/build PASS.
-Next: Verify exact installed article extraction/storage.
+Unverified: Scoped installed handler/storage verified in docs/X-ARTICLE-REPAIR-LIVE.json; actualtimeline/thread recapture NOTRUN.
+Fix: 61d2004 rich-body/Draft/linked records;43tests/build PASS; live10729body/10785parentchars/160blocks,13normalized384vectors each.
+Next: Verify actualtimeline/thread article recapture after OF040.
 Dependencies: V9 terminal; diagnose before rerun; Related OF-003,OF-046
 
 ## OF-042 - Background/minimized X rendering / debugger cancellation
@@ -392,8 +393,3 @@ Unverified: V9 interrupted123updates; ≥200 NOTPASSED, unique parent count unav
 Next: Verify fresh owned-window entry.
 Dependencies: Owned window unminimized; Related OF-042
 
-## Environment blockers
-- Former OF-010: tool/sandbox-only blocker
-- Former OF-013: global Python FastMCP sse_path TypeError resolved with repo venv; status timeout belongs OF-033
-- Former OF-014: tool/sandbox-only blocker
-- Former OF-015: tool/sandbox-only blocker
