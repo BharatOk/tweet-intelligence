@@ -65,3 +65,43 @@ Observed run_20261007_045509_27fdde completed after24 unique timelineitems while
 
 
 V7 terminalFAIL at~26minutes:119 unique timelineitems;153committedrecords=85new+68updates, receipt accepted/saved/updated sums reconcile. Native detacheventszero. Timeline y64800+viewport769 <height70186; no sourceend/200PASS. Source haltedon queuedbatch10records while earlierpartialthreadremained firsterror; Corehistory queued_at_finish10,failed1 and MANUAL_RUN_FAILED(partialthread), hiding queuecause. Thisis OF-040 recurrence +OF-003 lossoflatererror. Need exactoutbox last_error/IDs and whether Core latercommittedthose10; inspectHTTP andIDB, neverliveDB. Do notrestarthealthyCore. Immediate actions: repairlatebottomsettlement, visibleper-itemfailures, underlyingingestiontimeout andqueuederrorreporting; fresh≥200 retest afterward. Cleanup browserAPIread pendingunifiedsession76451; no new browsercalluntilreturns. No activeXrun according to terminalsnapshot.
+
+
+## October 7 fresh minimized-window diagnosis (OF-047)
+Primary collection paused after failed entry; no third collection retry.
+
+### Raw facts / exact actions
+1. Actual installed b53a40b RUN_NOW(source=x), cap220/checkpoint bypass, source notifications in fresh minimized Brave window1705396376: `X_COLLECTION_FAILED: Posts heading missing or timeline not reached. Refusing Home fallback.` Run run_20261007_085628_73ad77 saved0/failed0/processed0; error visible in Diagnostics. Observer phase background-production-v8.
+2. Extension-native `chrome.debugger.attach({tabId:1705396768},'1.3')`, then `Emulation.setFocusEmulationEnabled({enabled:true})`; eight samples2sec apart: `visibility=visible, focus=true, innerHeight=0, notificationCells=0`.
+3. Same attach/focus plus `Emulation.setDeviceMetricsOverride({width:834,height:620,deviceScaleFactor:0,mobile:false})`; six samples2sec apart: `visibility=visible, focus=true, innerHeight=620, cells=0`. Both overrides cleared and native debugger detached in finally. The viewport-only repair did NOT restore cards.
+Expected: notification cards mount without restoring/focusing Brave. Actual: empty virtualized notifications container (min-height2400), signed-in own-profile link/online=true but no cards. No login wall shown; authentication expiry not categorically ruled out.
+
+### Self-audit
+Current browser-use skill reread; supported cdp/session_id calls via installed CLI, no alternative browser driver. Official protocol command/required params confirmed from https://raw.githubusercontent.com/ChromeDevTools/devtools-protocol/master/json/browser_protocol.json. No command syntax deviation established. Previous assumption native focus alone works for every minimized lifecycle is disproven for this state. User did not provide a current manual-method claim for this failure.
+
+### Differential comparison with actual working reference
+| Variable | Failing current | Working v6/v7 earlier |
+|---|---|---|
+| Input | Notifications to followed timeline | Same flow/source x/cap220 |
+| Context | Fresh Brave window1705396376 | Earlier window1705395492 |
+| Sequence | Fresh minimized navigation | Previously rendered window then minimized |
+| Parameters | Nativefocus enabled | Same nativefocus enabled |
+| Execution | Actual extension worker | Actual extension worker |
+| Process lifecycle | New targets after reconnect | Original targets |
+| OS/window | Minimized, viewport0 | Minimized, viewport826/769 |
+| Auth/session | Ownprofile OverTimeBharat, no wall; validity candidate | Captured canonical posts |
+
+### Hidden variables and falsifiable hypotheses
+| Variable | Status and evidence |
+|---|---|
+| Process/window lifecycle | CANDIDATE: fresh window vs previously rendered |
+| OS/compositor | CANDIDATE: viewport0; metrics alone did not mount cells |
+| Environment | CANDIDATE: no evidence of relevant config changes; original source targets replaced |
+| Authentication | CANDIDATE: profilehref exists but no cards; no wall is insufficient proof |
+| Network | CANDIDATE: online=true only; earlier network_unavailable emergency cached at08:40Z |
+| Resources | CANDIDATE: Core healthy; browser rendering resources not measured |
+| Versions | CANDIDATE: same native implementation; Brave build difference not measured |
+| Permissions | Native attach/focus command success RULES OUT missing debugger permission for these probes |
+| Data specificity | Correct notifications/source profile confirmed; existence of new-post card still CANDIDATE |
+
+Highest-confidence test: if initial minimized compositor state blocks virtualization, restoring the same window with focused:false (keeping same page/nativefocus), then returning to minimized, should mount cards; before/after animation-frame count and viewport distinguish this from timeout guessing. Network/auth remain alternatives if restoration fails. This is one reversible diagnostic test, not a production change. Do not implement a further override or new window architecture without confirming the cause.
