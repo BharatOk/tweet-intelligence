@@ -48,3 +48,7 @@ Implementation: attach before navigation/extraction, keep detail tabs inactive, 
 - [Chrome focus emulation documentation](https://developer.chrome.com/docs/devtools/rendering/apply-effects): visibility is reported as visible while focus emulation is active.
 - [Chrome extension debugger API](https://developer.chrome.com/docs/extensions/reference/api/debugger): debugger permission, Emulation domain and attachment/detachment contracts.
 - [Chromium implementation](https://chromium.googlesource.com/chromium/src/+/main/content/browser/devtools/protocol/emulation_handler.cc): native focus emulation also acquires a WebContents capture handle with stay_hidden=false. This explains why the native mechanism can affect rendering whereas JavaScript getters cannot.
+
+## Installed integration update
+
+Commit d3d48fe implements the approved scope;42 focused tests and full build pass. Extension Reload verified native permission/API. Two actual worker runs failed promptly on unexpected native detach; second records both X sessions receiving canceled_by_user within3ms. The warning-destruction cause is under investigation, with user manual-dismissal question pending. Simple direct CDP attachment, app-session turnover and minimization were tested individually without triggering detach. Production background collection is not verified;200gate remains open. All probe/observer callbacks finished.
