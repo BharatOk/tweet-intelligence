@@ -352,3 +352,14 @@ describe('X configured account and exact capture cap', () => {
     expect(result).toMatchObject({ ok: true, totalSaved: 1 });
   });
 });
+
+
+describe('X own-profile identity fallback', () => {
+  it('uses the own-profile href while the switcher text is not mounted', async () => {
+    const doc = document.implementation.createHTMLDocument('X');
+    doc.body.innerHTML = '<button data-testid="SideNav_AccountSwitcher_Button"></button><a data-testid="AppTabBar_Profile_Link" href="/OverTimeBharat">Profile</a>';
+    await expect(new XContentCoordinator().runPreflight(doc)).resolves.toMatchObject({ok:true,currentHandle:'@OverTimeBharat'});
+    doc.querySelector('a')!.setAttribute('href','/OtherAccount');
+    await expect(new XContentCoordinator().runPreflight(doc)).resolves.toMatchObject({ok:false,status:'WRONG_ACCOUNT'});
+  });
+});

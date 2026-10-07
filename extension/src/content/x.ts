@@ -75,6 +75,12 @@ export function detectLoggedInAccount(root: Document | Element): { loggedIn: boo
     return { loggedIn: true, handle: `@${match[1]}` };
   }
 
+  // The own-profile navigation link is already identity-bearing while X's
+  // account switcher is still rendering its text (also in compact layouts).
+  const profileHref = root.querySelector(SELECTORS.profileLink)?.getAttribute('href');
+  const profileHandle = profileHref?.match(/^\/([A-Za-z0-9_]{1,15})\/?$/)?.[1];
+  if (profileHandle) return { loggedIn: true, handle: `@${profileHandle}` };
+
   return { loggedIn: true };
 }
 
