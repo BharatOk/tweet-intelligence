@@ -24,6 +24,7 @@ See the responsibility split at the bottom; follow the failure protocol in Obser
 - Commit every repository file change; inspect status and stage only intended edits.
 - Use the current installed browser-use skill and signed-in Brave profile; read current documentation, never substitute obsolete CLI/raw-CDP workarounds.
 - Follow ObservedFailures.md protocol. Completion requires written live evidence for every user acceptance criterion.
+- Actively observe X; STOP immediately on skipped Show more/Show this thread/article, stuck capture or missing intended action. Fix and verify that case before restarting the broad200run; never continue a known failure to reach an item count.
 
 ## Project goal and acceptance requirements
 
