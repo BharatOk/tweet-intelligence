@@ -4,9 +4,14 @@ Last updated: 2026-10-07. Read at session start and after context compaction.
 
 ## How to maintain this file
 
-Edit in place using the fixed sections below; Git is the audit trail.
-Failures go to ObservedFailures.md, not here; follow its exact protocol.
-Keep state and next steps current at natural milestones; see the responsibility split at the bottom.
+- This file is EDIT-IN-PLACE with fixed sections. Never add dated sections, session logs, or narrative blocks. Git history is the audit trail.
+- Respect the responsibility split above. If content is about a failure, it never comes here. If it is about one gate/control, it goes to the evidence matrix, not here.
+- "Current state" and "Current next steps" must always reflect now. When something historical is still relevant, it becomes a one-line entry under "Settled decisions" with its date and reasoning - otherwise it leaves the file.
+- Update cadence: update state and next steps at natural milestones (a decision is made, a run terminalizes, a phase completes) - not per observation.
+- Size guardrail: this file stays under 10KB. If an addition would exceed it, the detail belongs in the file that owns that topic.
+- considerations.md is the only place concern-tracking grows. When a concern is addressed, mark it there with the chosen approach, one line of reasoning, and applicable evidence.
+
+See the responsibility split at the bottom; follow the failure protocol in ObservedFailures.md.
 
 ## Current user instructions and preferences
 
@@ -56,32 +61,31 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 
 ## Settled decisions
 
-- 2026-10-06: Mandatory delegation and main-model execution restriction retired; choose execution method for the task. Explicitly requested side tasks remain delegated.
-- 2026-10-07: Finish X content script fully before other subsystems; verify each part before integrated tests. Avoid oscillating between unfinished parts.
-- 2026-10-07: Require ≥200 unique timelineitems/observed actual extension run; saved records/thread members do not establish this gate.
-- 2026-10-07: Temporarily bypass last-saved stopping for repeated traversal tests; restore and verify final checkpoint behavior before release. Current cap220 and bypass are temporary.
-- 2026-10-07: Approved production chrome.debugger solely for native focus on X collection tabs; detach on terminal/Stop/failure. Addresses background rendering without production browser-use.
-- 2026-10-07: Approved one owned unfocused1000x800 popup/run; timeline/detail active inside only, close on terminal/Stop/failure, leave working tabs untouched. Collection window stays unminimized.
-- 2026-10-07: Manual dismissal of the debugging notice cancels native sessions; do not suppress it or automatically reattach after cancellation.
-- 2026-10-06: Pin supported browser-use cdp session_id/_response_timeout reads to ephemeral targets; vanished tabs must not substitute unrelated pages.
-- 2026-10-06: Focused Vitest invocation from repository root: node node_modules/vitest/vitest.mjs run --config config/vite.config.ts -t '<exact title>'; npm --prefix config changes test cwd. Use explicit UTF-8 for Unicode document edits.
+- 2026-10-06: Mandatory delegation/main-execution restriction retired; choose method for task. Delegate explicitly requested side tasks.
+- 2026-10-07: Finish X fully before other parts, then integrated tests; avoid subsystem oscillation.
+- 2026-10-07: Require ≥200 unique timelineitems in one observed actual run; saved records/thread members cannot prove this gate.
+- 2026-10-07: cap220/checkpoint bypass temporary for traversal tests; restore/live-verify intended stopping before release.
+- 2026-10-07: Approved chrome.debugger solely for native focus on X collection tabs; detach on terminal/Stop/failure. Addresses background rendering without production browser-use.
+- 2026-10-07: Approved unfocused1000x800 owned popup/run; timeline/detail active inside only, close on terminal/Stop/failure, working tabs untouched. Keep collection window unminimized.
+- 2026-10-07: Notice dismissal cancels native sessions; do not suppress or automatically reattach.
+- 2026-10-06: Pin browser-use cdp session_id/_response_timeout reads to ephemeral targets; never substitute unrelated pages.
+- 2026-10-06: Root Vitest: node node_modules/vitest/vitest.mjs run --config config/vite.config.ts -t '<exact title>'; npm --prefix config changes test cwd. Explicit UTF-8 document writes.
 
 ## Current state
 
-- No active X collector after actual v9 Stop at2026-10-07T05:26:27.369551-04:00; run run_20261007_090849_714612 committed123updates/123receipts; ≥200 gate NOTPASSED (unique parent counter absent after interruption).
-- Current production collector590ec5a/Coreb53a40b;47focusedTS/4temp-DB Python checks and production build PASS, scoped only.
-- Diagnose blank canonical detail before another full run; article full-body capture remains unfinished. Failures, hypotheses, verification states and smallest actions live in ObservedFailures.md (OF003/025/033/040–047).
-- Evidence: docs/X-BACKGROUND-V9-RESULT.json, docs/X-BLANK-DETAIL-DIAGNOSIS-V9.json and docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl; per-control evidence is docs/LIVE-INTERACTION-CHECKS.md.
-- Temporary cap220/checkpoint bypass remain; other subsystem work is parked until X is finished. Both handoff documents separate unfinished features from outstanding tests/gates.
-- User-provided thoughts and considerations, original checkmarks and recorded rationale: considerations.md.
+- v9 run run_20261007_090849_714612 stopped2026-10-07T05:26:27.369551-04:00; no active collector. 123updates/123receipts; unique timeline-item counter absent.
+- Production collector590ec5a/Coreb53a40b;47TS/4temp-DB Python checks/build pass are scoped evidence only.
+- Current failure state/actions: ObservedFailures.md OF003/025/033/040–047; diagnose blank detail before another run; article extraction unfinished.
+- Evidence: docs/X-BACKGROUND-V9-RESULT.json, docs/X-BLANK-DETAIL-DIAGNOSIS-V9.json, docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl and docs/LIVE-INTERACTION-CHECKS.md.
+- Other parts parked; handoffs separate unfinished features from outstanding tests. Concerns/checkmarks/rationale: considerations.md.
 
 ## Current next steps
 
-1. Capture page/network lifecycle in one bounded blank-detail reproduction; use the resulting evidence for the smallest repair, not a blind8s preflight extension.
-2. Finish canonical article body extraction and prevent empty/preview roots from being marked complete; verify actual rendered schema and downstream storage.
-3. Run one matching-build X-only ≥200 unique timeline-item acceptance run, observed every few seconds through capture, delivery, storage, vectors and terminal errors; cover genuine Show more, timeline Show this thread, articles and blockers.
-4. Verify collector Stop acknowledgement, cleanup, stall reporting and queue/receipt reconciliation; restore and live-verify saved-checkpoint stop behavior before release.
-5. After X is fully built and verified, finish other subsystems one at a time, then integrated gates; use handoff unfinished-feature and outstanding-test sections plus the interaction matrix.
+1. Bounded blank-detail page/network reproduction, then evidence-based surgical repair; never blindly extend8s preflight.
+2. Finish canonical article body/staging and reject empty/preview completeness; verify rendered schema/storage.
+3. Matching-build X-only ≥200-item run: observe every few seconds through capture/delivery/storage/vectors/terminal errors; cover Show more, timeline Show this thread, articles/blockers.
+4. Verify Stop acknowledgement/cleanup/stall/queue receipts; restore/live-verify checkpoint stopping before release.
+5. Finish other parts individually, then integrated gates; use handoff feature/test sections and interaction matrix.
 
 ## Responsibility split (permanent)
 

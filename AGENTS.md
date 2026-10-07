@@ -29,3 +29,15 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - Record results, not intentions. No "pre-retry" or "about to try" entries; update the entry after the result exists.
 - Git history is the audit trail. Never preserve narration inside this file to prove what was done; commit messages do that.
 - Keep the existing git commit discipline: update and commit the relevant entry as part of the same change as the code it describes.
+
+
+## Project notes — permanent maintenance protocol
+
+- This file is EDIT-IN-PLACE with fixed sections. Never add dated sections, session logs, or narrative blocks. Git history is the audit trail.
+- Respect the responsibility split above. If content is about a failure, it never comes here. If it is about one gate/control, it goes to the evidence matrix, not here.
+- "Current state" and "Current next steps" must always reflect now. When something historical is still relevant, it becomes a one-line entry under "Settled decisions" with its date and reasoning - otherwise it leaves the file.
+- Update cadence: update state and next steps at natural milestones (a decision is made, a run terminalizes, a phase completes) - not per observation.
+- Size guardrail: this file stays under 10KB. If an addition would exceed it, the detail belongs in the file that owns that topic.
+- considerations.md is the only place concern-tracking grows. When a concern is addressed, mark it there with the chosen approach, one line of reasoning, and applicable evidence.
+
+Respect PROJECT_NOTES.md responsibility split: failures only in ObservedFailures.md; gate/control evidence in docs/LIVE-INTERACTION-CHECKS.md and handoffs; considerations only in considerations.md. Read PROJECT_NOTES.md at session start and after compaction.
