@@ -438,11 +438,18 @@ function articleContainsExactStatusId(article: Element, tweetId: string): boolea
   return extractTweet(article)?.tweet_id === tweetId;
 }
 
+function canObserveXPage(doc: Document): boolean {
+  return doc.visibilityState !== 'hidden' && (doc.defaultView?.innerHeight || 0) > 0;
+}
+
+const X_PAGE_HIDDEN_ERROR = 'X capture paused because its page is hidden or has no rendered viewport. Restore the browser window and retry; full content cannot be verified while rendering is paused.';
+
 export async function extractXDetailRecord(
   doc: Document,
   options: { tweetId: string; expectThread: boolean; expectedAccount?: string; cancelled?: () => boolean }
 ): Promise<{ record?: any; error?: string }> {
   const cancelled = options.cancelled || (() => false);
+  if (!canObserveXPage(doc)) return { error: X_PAGE_HIDDEN_ERROR };
   const preflight = await new XContentCoordinator(options.expectedAccount).runPreflight(doc, cancelled);
   if (!preflight.ok) return { error: preflight.error || 'The temporary X detail tab is not signed in to the expected account.' };
   if (options.expectThread) {
@@ -458,6 +465,7 @@ export async function extractXDetailRecord(
     const win = doc.defaultView;
     for (let pass = 0; pass < 26; pass++) {
       if (cancelled()) return { error: 'X collection stopped during detail extraction.' };
+      if (!canObserveXPage(doc)) return { error: X_PAGE_HIDDEN_ERROR };
       const guard = detectChallengeOrRateLimit(doc);
       if (guard.detected) return { error: guard.reason };
       const snapshot: string[] = [];
@@ -496,6 +504,7 @@ export async function extractXDetailRecord(
   let spinnerVisible = false;
   for (let pass = 0; pass < 36; pass++) {
     if (cancelled()) return { error: 'X collection stopped during detail extraction.' };
+    if (!canObserveXPage(doc)) return { error: X_PAGE_HIDDEN_ERROR };
     const articles = Array.from(doc.querySelectorAll(SELECTORS.tweet));
     const root = articles.find((article) => articleContainsExactStatusId(article, options.tweetId));
     if (root) mounted = true;
@@ -862,6 +871,7 @@ export class XContentCoordinator {
 
     for (let scrollIdx = 0; scrollIdx < maxScrolls; scrollIdx++) {
       if (isCancelled()) break;
+      if (!canObserveXPage(doc)) { firstBatchError = X_PAGE_HIDDEN_ERROR; totalFailed++; break; }
       // Guard: Strictly ensure browser is on /i/timeline with 'Posts' heading (D-139)
       const currentWin = doc.defaultView || (typeof window !== 'undefined' ? window : null);
       if (

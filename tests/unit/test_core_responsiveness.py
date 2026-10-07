@@ -51,3 +51,40 @@ class TestCoreResponsiveness(unittest.TestCase):
                         self.assertIsNotNone(repository.get_tweet(owner, 'one'))
             finally:
                 owner.close()
+
+    def test_health_responds_while_x_finish_waits_for_storage(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            owner = DatabaseOwner(root / 'test.duckdb')
+            owner.init_schema()
+            entered, release, healthy = threading.Event(), threading.Event(), threading.Event()
+            responses = []
+            original_finish = repository.finish_manual_run
+            def waiting_finish(*args, **kwargs):
+                entered.set()
+                release.wait(3)
+                return original_finish(*args, **kwargs)
+            try:
+                with patch.object(search, 'get_default_engine', return_value=Mock()):
+                    from backend.tweet_intelligence.core import create_app
+                    app = create_app(db_owner=owner, config_manager=ConfigManager(root / 'settings.json'), staging_dir=root / 'staging', errors_log_path=root / 'errors.log', backup_dir=root / 'backups')
+                    with TestClient(app) as client, patch.object(repository, 'finish_manual_run', side_effect=waiting_finish):
+                        repository.create_run(owner, run_id='finish-wait', source='x', trigger='manual')
+                        finish = threading.Thread(target=lambda: responses.append(client.post('/v1/runs/finish-wait/finish', json={'status':'failed','counts':{'saved':0,'failed':1},'error':'Source capture failed'})))
+                        def read_health():
+                            if client.get('/health').status_code == 200:
+                                healthy.set()
+                        health = threading.Thread(target=read_health)
+                        try:
+                            finish.start()
+                            self.assertTrue(entered.wait(2))
+                            health.start()
+                            self.assertTrue(healthy.wait(0.5), 'X finish storage wait blocked the health endpoint')
+                        finally:
+                            release.set()
+                            finish.join(3)
+                            health.join(3)
+                        self.assertEqual(responses[0].status_code, 200)
+                        self.assertEqual(repository.get_run(owner, 'finish-wait')['status'], 'failed')
+            finally:
+                owner.close()

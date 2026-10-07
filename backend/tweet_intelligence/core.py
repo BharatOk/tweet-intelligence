@@ -947,6 +947,10 @@ def create_app(
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
 
+        from starlette.concurrency import run_in_threadpool
+        return await run_in_threadpool(persist_manual_x_finish, run_id, body, db)
+
+    def persist_manual_x_finish(run_id: str, body: Any, db: Any):
         if not isinstance(body, dict):
             return error_response(
                 code="INVALID_REQUEST",

@@ -341,7 +341,7 @@ describe('X configured account and exact capture cap', () => {
     else callback({ ok: true, data: { saved: message.payload.records.length } });
   } } });
   it('captures the final allowed post without treating the cap as a saved checkpoint', async () => {
-    const doc = document.implementation.createHTMLDocument('Timeline');
+    const doc = document;
     doc.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>
       <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">First full post</div></article>
       <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Second full post</div></article>`;
@@ -351,7 +351,7 @@ describe('X configured account and exact capture cap', () => {
   });
 
   it('uses the saved account passed by the worker instead of the default handle', async () => {
-    const doc = document.implementation.createHTMLDocument('Timeline');
+    const doc = document;
     doc.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@ConfiguredAccount</button><h2 role="heading">Posts</h2>
       <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Full post</div></article>`;
     mockCapture();
@@ -374,7 +374,7 @@ describe('X own-profile identity fallback', () => {
 describe('X progressive delivery and pending records', () => {
   afterEach(() => vi.unstubAllGlobals());
   it('flushes one captured item at a time and halts on durable uncommitted content', async () => {
-    const doc = document.implementation.createHTMLDocument('Timeline');
+    const doc = document;
     doc.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>
       <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">First full post</div></article>
       <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Second full post</div></article>`;
@@ -409,5 +409,22 @@ describe('X canonical text and source guard distinction', () => {
     pending = extractXDetailRecord(document, { tweetId:'101', expectThread:false });
     await vi.advanceTimersByTimeAsync(5000);
     await expect(pending).resolves.toMatchObject({ error:expect.stringContaining('truncated') });
+  });
+});
+
+describe('X rendering evidence', () => {
+  afterEach(() => vi.restoreAllMocks());
+  it('rejects a hidden thread page instead of treating its root-only bottom as source end', async () => {
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    const result = await extractXDetailRecord(document, {tweetId:'101', expectThread:true});
+    expect(result.record).toBeUndefined();
+    expect(result.error).toContain('Restore the browser window');
+  });
+  it('rejects a visible zero-height canonical page instead of marking its text complete', async () => {
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(0);
+    const result = await extractXDetailRecord(document, {tweetId:'101', expectThread:false});
+    expect(result.record).toBeUndefined();
+    expect(result.error).toContain('no rendered viewport');
   });
 });
