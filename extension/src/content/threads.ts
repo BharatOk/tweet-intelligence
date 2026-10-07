@@ -63,6 +63,25 @@ export function buildObservedThread(items: ExtractedTweet[], requestedId: string
   };
 }
 
+/** Insert newly mounted IDs between the neighbors observed in this snapshot.
+ * Lazy loading can add an earlier continuation after a later reply was seen.
+ */
+export function mergeObservedOrder(order: string[], snapshot: string[]): boolean {
+  let conflict = false;
+  for (let index = 0; index < snapshot.length; index++) {
+    const id = snapshot[index];
+    const previous = snapshot[index - 1];
+    if (!order.includes(id)) {
+      const next = snapshot.slice(index + 1).find(nextId => order.includes(nextId));
+      if (previous && order.includes(previous)) order.splice(order.indexOf(previous) + 1, 0, id);
+      else if (next) order.splice(order.indexOf(next), 0, id);
+      else order.push(id);
+    }
+    if (previous && order.indexOf(previous) >= order.indexOf(id)) conflict = true;
+  }
+  return !conflict;
+}
+
 /**
  * Traverses conversation container, extracts root tweet and strictly ordered
  * same-author continuation nodes (ordinals 0, 1, 2...), separates 3rd-party context replies,

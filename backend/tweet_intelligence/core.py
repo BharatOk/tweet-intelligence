@@ -202,6 +202,9 @@ async def lifespan(app: FastAPI):
             app.state.owns_db = False
 
     if app.state.db is not None:
+        repaired_threads = repository.invalidate_insertion_order_thread_claims(app.state.db)
+        if repaired_threads:
+            logger.warning('Reclassified invalid insertion-order thread claims: %s', repaired_threads)
         try:
             from backend.tweet_intelligence import mcp_server
             mcp_server.set_active_db(app.state.db)

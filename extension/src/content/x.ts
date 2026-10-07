@@ -13,7 +13,7 @@
 import { SELECTORS, assertSafeTarget, isProhibitedElement } from './selectors';
 import { extractTweet, handleShowMore, normalizeHandle, ExtractedTweet } from './extract';
 import { extractArticle, ExtractedArticle } from './articles';
-import { buildObservedThread } from './threads';
+import { buildObservedThread, mergeObservedOrder } from './threads';
 import { ExtensionResponse, XBatchPayload, XChallengePayload } from '../messages';
 
 export function formatDetailFailureForRun(error: any): string {
@@ -443,6 +443,9 @@ export async function extractXDetailRecord(
   if (options.expectThread) {
     // Retain each observation before X recycles its DOM node on scrolling.
     const observed = new Map<string, ExtractedTweet>();
+    const observedOrder: string[] = [];
+    let consistentOrder = true;
+    let parsedEveryCard = true;
     let bottomChecks = 0;
     let previousSignature = '';
     let sourceEnd = false;
@@ -452,14 +455,17 @@ export async function extractXDetailRecord(
       if (cancelled()) return { error: 'X collection stopped during detail extraction.' };
       const guard = detectChallengeOrRateLimit(doc);
       if (guard.detected) return { error: guard.reason };
+      const snapshot: string[] = [];
       for (const article of Array.from(doc.querySelectorAll(SELECTORS.tweet))) {
         const before = extractTweet(article);
-        if (!before) continue;
+        if (!before || !before.author_handle) { parsedEveryCard = false; continue; }
         if (article.querySelector(SELECTORS.showMore)) await handleShowMore(article, { waitMs: 500 });
         const item = extractTweet(article);
-        if (!item || item.tweet_id !== before.tweet_id) continue;
+        if (!item || item.tweet_id !== before.tweet_id) { parsedEveryCard = false; continue; }
         observed.set(item.tweet_id, item);
+        snapshot.push(item.tweet_id);
       }
+      consistentOrder = mergeObservedOrder(observedOrder, snapshot) && consistentOrder;
       const primary = doc.querySelector('[data-testid="primaryColumn"]') || doc.body;
       unresolved = Array.from(primary.querySelectorAll('a,button,[role="button"]')).some(el =>
         /^(show this thread|show thread|show more replies|show additional replies)$/i.test((el.textContent || '').trim())) ||
@@ -473,9 +479,10 @@ export async function extractXDetailRecord(
       win?.scrollBy({ top: Math.min(650, (win.innerHeight || 800) * 0.8), behavior: 'instant' });
       await new Promise(resolve => setTimeout(resolve, 1000));
     }
-    const record = buildObservedThread([...observed.values()], options.tweetId, sourceEnd);
+    const record = buildObservedThread(observedOrder.map(id => observed.get(id)!), options.tweetId, sourceEnd && consistentOrder && parsedEveryCard);
     if (!record) return { error: `X detail page did not mount tweet ${options.tweetId}.` };
-    record.coverage = { ...record.coverage, ...{ bottom_checks: bottomChecks, unresolved_continuation: unresolved } };
+    record.coverage = { ...record.coverage, ...{ bottom_checks: bottomChecks, unresolved_continuation: unresolved,
+      consistent_order: consistentOrder, parsed_every_card: parsedEveryCard, verification_revision: 2 } };
     return { record };
   }
   let stablePasses = 0;

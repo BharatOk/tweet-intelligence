@@ -315,6 +315,35 @@ def get_thread(db: Any, thread_id: str) -> Optional[Dict[str, Any]]:
     return _row_to_dict(res, row)
 
 
+def invalidate_insertion_order_thread_claims(db: Any) -> List[str]:
+    """Reclassify only the known revision-1 collector's invalid completeness proof.
+
+    Retain captured text; this repair is run by Core, its sole archive owner.
+    """
+    bad_reason = 'Authored prefix retained across viewport traversal, settled at source bottom, and each member verified on its canonical page.'
+    repaired = []
+    with db.transaction() as conn:
+        conn.execute('BEGIN TRANSACTION')
+        try:
+            rows = conn.execute("SELECT thread_id, members, coverage FROM threads WHERE coverage_state = 'complete'").fetchall()
+            for thread_id, members_raw, coverage_raw in rows:
+                coverage = json.loads(coverage_raw) if isinstance(coverage_raw, str) else coverage_raw
+                if coverage.get('reason') != bad_reason or coverage.get('verification_revision', 1) != 1:
+                    continue
+                members = json.loads(members_raw) if isinstance(members_raw, str) else members_raw
+                for member in members:
+                    member['verification'] = 'uncertain'
+                coverage.update(source_end_observed=False, reason='Previous insertion-order traversal did not prove membership or completeness; recapture required.')
+                conn.execute("UPDATE threads SET coverage_state='partial', coverage=?, members=? WHERE thread_id=?", [json.dumps(coverage), json.dumps(members), thread_id])
+                conn.execute('UPDATE tweets SET thread_id=NULL, is_thread_root=FALSE WHERE thread_id=?', [thread_id])
+                repaired.append(thread_id)
+            conn.execute('COMMIT')
+        except Exception:
+            conn.execute('ROLLBACK')
+            raise
+    return repaired
+
+
 # ----------------------------------------------------------------------
 # Articles
 # ----------------------------------------------------------------------
