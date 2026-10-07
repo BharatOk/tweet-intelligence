@@ -12,7 +12,12 @@ export interface ExtractedTweet {
   author_name: string;
   raw_text: string;
   clean_text: string;
-  timestamp: string;
+  timestamp: string | null;
+  posted_at: string | null;
+  likes: number;
+  replies: number;
+  reposts: number;
+  quote_tweet_id?: string;
   metrics: {
     likes: number;
     replies: number;
@@ -80,27 +85,40 @@ export function extractAuthor(el: Element): { handle: string; name: string } {
  * Extracts full tweet metadata from an article[data-testid="tweet"] element.
  */
 export function extractTweet(tweetEl: Element): ExtractedTweet | null {
-  // Status URL and Tweet ID
-  const linkEl = tweetEl.querySelector('a[href*="/status/"]');
+  const { handle: author_handle, name: author_name } = extractAuthor(tweetEl);
+  // Prefer the author's timestamp permalink. Quotes and media can precede it.
+  const linksToStatus = Array.from(tweetEl.querySelectorAll('a[href*="/status/"]'));
+  const ownedLinks = linksToStatus.filter(a => {
+    const match = a.getAttribute('href')?.match(/\/(\w+)\/status\/(\d+)/);
+    return match && `@${match[1]}`.toLowerCase() === author_handle.toLowerCase();
+  });
+  const linkEl = ownedLinks.find(a => a.querySelector('time')) ||
+    ownedLinks.find(a => /\/status\/\d+(?:[?#]|$)/.test(a.getAttribute('href') || '')) ||
+    ownedLinks[0] || linksToStatus[0];
   const href = linkEl?.getAttribute('href') || '';
   const statusMatch = href.match(/\/status\/(\d+)/);
   if (!statusMatch) {
     return null;
   }
   const tweet_id = statusMatch[1];
-  const url = href.startsWith('http') ? href : `https://x.com${href}`;
-
-  // Author
-  const { handle: author_handle, name: author_name } = extractAuthor(tweetEl);
+  const statusPath = href.match(/\/([^/]+)\/status\/\d+/)?.[0];
+  const url = `https://x.com${statusPath}`;
 
   // Text content
   const textEl = tweetEl.querySelector(SELECTORS.tweetText);
-  const raw_text = textEl?.textContent || '';
+  const textCopy = textEl?.cloneNode(true) as Element | undefined;
+  // X decorates shortened link labels with an aria-hidden ellipsis; it is
+  // not missing tweet prose. Preserve the rest of the full DOM link label.
+  textCopy?.querySelectorAll('a span[aria-hidden="true"]').forEach(span => {
+    if (/^(…|\.\.\.)$/.test(span.textContent || '')) span.remove();
+  });
+  const raw_text = textCopy?.textContent || '';
   const clean_text = raw_text.replace(/\s+/g, ' ').trim();
 
   // Timestamp
-  const timeEl = tweetEl.querySelector(SELECTORS.timestamp);
-  const timestamp = timeEl?.getAttribute('datetime') || new Date().toISOString();
+  const timeEl = linkEl?.querySelector(SELECTORS.timestamp) ||
+    Array.from(tweetEl.querySelectorAll('time')).find(t => !t.closest('[data-testid="quoteTweet"], [role="link"]'));
+  const timestamp = timeEl?.getAttribute('datetime') || null;
 
   // Metrics
   const likeEl = tweetEl.querySelector(SELECTORS.metrics.like);
@@ -187,6 +205,9 @@ export function extractTweet(tweetEl: Element): ExtractedTweet | null {
     raw_text,
     clean_text,
     timestamp,
+    posted_at: timestamp,
+    likes, replies, reposts,
+    quote_tweet_id: quote_id,
     metrics: { likes, replies, reposts },
     reply_to,
     quote_id,

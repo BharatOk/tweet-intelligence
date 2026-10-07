@@ -13,7 +13,7 @@ export interface ThreadNode {
   author_name: string;
   text: string;
   url: string;
-  timestamp: string;
+  timestamp: string | null;
 }
 
 export interface ExtractedThread {
