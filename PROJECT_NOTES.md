@@ -306,3 +306,20 @@ Finish X content script fully before moving to another subsystem. Capture/full t
 - Diagnosis confirmed: Brave chrome.windows.getAll reports state=minimized/focused=false for solewindow1705395492. Hidden/root-only and zero-height DOM observations cannotprove completecapture. Current isolatedcoordinator source contains canonical-post guard, so stalecode hypothesis isnot supported for thisrun. Core finish route still ranblockingrepository/checkpoint onasync eventloop: test_health_responds_while_x_finish_waits_for_storage failed beforefix (health blocked0.5sec) vs prior sync-ingestion healthtest workingreference. Surgical fix dispatches unchangedfinish persistence throughStarlette threadpool; test resultpending. Stop UI interrupted staleCore run and correctlyreported no collectorack (collectoralreadyinactive), noowned detailtabs.
 
 - X visibility/terminal fixes: 21 focused content regressions PASS after upgrading three detached-document fixtures to a rendered document; hiddenthread andzero-height canonicalcapture explicitlyrejected. 2 Core responsiveness regressions PASS, including failure-before/fix-after finish-storage wait. Browser-use activate_tab restored X visibility=visible/viewport826 withoutreconnecting. Minimization is now knownstate, not a browserconnection failure. Full200 acceptance pending; bypass/cap220 unchanged.
+
+## X broad-run diagnosis and continuation — October 6/7
+
+Working reference: cap1 run_20261007_024811_c6796e captured the first root plus two exact authored continuations, verified each canonical page, and persisted four records. Failing wide-v1 used the same root and revised capture build but had a minimized Brave window. Raw chrome.windows evidence: sole window1705395492 state=minimized/focused=false; DOM root-only/hidden and later innerHeight0. Browser-use activate_tab restored visibility=visible/innerHeight826; current wide-v2 then observed the same three canonical member pages and a four-record atomic receipt. This confirms rendering state as a capture dependency for this example; it does not guarantee all hidden pages behave identically.
+
+| Variable | Failed wide-v1 | Working cap1 / new wide-v2 | Conclusion |
+|---|---|---|---|
+| Input/source | Same first root2107471444917809292 | Same root | Data identity held constant |
+| Account/auth | Signed-in configuredhandle | Same handle | No observed auth failure |
+| Browser lifecycle | Same connected Brave | Same connection | No reconnect needed |
+| Window/rendering | Minimized, hidden, then zero viewport | Restored visible positive viewport | Confirmed dependency |
+| Code version | Canonical-post guard present in isolated coordinator | Revised visibility guard | Stale-code cause not supported for v1 |
+| Core finish | 8000ms timeout; stale running row | Sync threadpool persistence loaded for v2 | Deterministic regression confirmed event-loop blockage mechanism; exact live delay source remains partly unmeasured |
+
+Network/resources/permissions are not categorically ruled out: intermittent1sec Core timeouts remain in raw evidence; no external ACL/DB process changes were made. Current relevant Core listener was safely verified/stopped PID8, one existing ScheduledTask restarted. Hidden capture now fails explicitly rather than fabricating source exhaustion. Commit253f145; 21TS/2Python focused checks and productionbuildPASS. No other subsystem resumed.
+
+Current wide-v2 X-only run: run_20261007_035858_49d8af started23:58:58 EDT October6; cap220 via HTTP, saved-checkpoint bypass stillenabled. Observer session4097, script session outputs/observe-x-wide-v2.py, JSONL phasewide-x-220-v2-visible. As of~80sec13committedrecords (3new/10updated), two complete threads and normal canonical pages; progressing into another viewport. This is pending acceptance, not200PASS. Fullarticlecapture and unencounterednegativecases stillOPEN. Do not reload/stop the active run solely to update notes.
