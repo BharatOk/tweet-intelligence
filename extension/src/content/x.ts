@@ -556,9 +556,10 @@ export async function extractXDetailRecord(
       return { error: `Article ${extracted.tweet_id} has no verified full canonical body.` };
     }
     const rawText = `${article.title}\n\n${article.content_text}`;
+    const { article_blocks, ...articleMetadata } = article;
     return { record: { kind: 'tweet', ...extracted, raw_text: rawText, clean_text: rawText.replace(/\s+/g, ' ').trim(),
       content_state: 'complete', detail_checked_at: checkedAt,
-      article: { ...article, blocks: article.article_blocks, linked_tweet_id: extracted.tweet_id, full_body_checked_at: checkedAt } } };
+      article: { ...articleMetadata, blocks: article_blocks, linked_tweet_id: extracted.tweet_id, full_body_checked_at: checkedAt } } };
   }
   return { record: { kind: 'tweet', ...extracted, content_state: 'complete', detail_checked_at: checkedAt } };
 }
@@ -1017,17 +1018,20 @@ export class XContentCoordinator {
             if (detail.record.kind === 'thread' && Array.isArray(detail.record.members)) {
               detail.record.members.forEach((node: any) => {
                 seenTweetIds.add(node.tweet_id);
-                if (node.detail_checked_at) newRecords.push({ kind: 'tweet', ...node, thread_id: detail.record.thread_id,
+                const { article, ...parent } = node;
+                if (node.detail_checked_at) newRecords.push({ kind: 'tweet', ...parent, thread_id: detail.record.thread_id,
                   is_thread_root: node.tweet_id === detail.record.root_tweet_id });
-                if (node.detail_checked_at && node.article) newRecords.push({ kind: 'article', ...node.article });
+                if (node.detail_checked_at && article) newRecords.push({ kind: 'article', ...article });
+                delete node.article;
               });
               if (detail.record.coverage_state !== 'complete') {
                 totalFailed++;
                 await reportFailure(`Thread ${detail.record.thread_id} was retained with partial coverage: ${detail.record.coverage?.reason || 'source exhaustion was not verified'}.`, detail.record.thread_id);
               }
             }
-            newRecords.push(detail.record);
             if (detail.record.article) newRecords.push({ kind: 'article', ...detail.record.article });
+            delete detail.record.article;
+            newRecords.push(detail.record);
             await flushRecords();
             if (totalQueued > 0) break;
             continue;

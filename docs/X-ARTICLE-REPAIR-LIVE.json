@@ -13001,5 +13001,88 @@
       "linked_tweet_id": "2106847718639632443",
       "full_body_checked_at": "2026-10-07T05:48:03.995000-04:00"
     }
+  },
+  "verification_blocker": {
+    "run_id": "run_20261007_095453_7d5104",
+    "code": "128_KiB_REQUEST_LIMIT",
+    "classification": "tool-only probe error",
+    "reason": "Probe reused GET rows including13vectors each; actual extractor payload omits stored vectors. Stop/cancel immediately; do not treat as valid source regression.",
+    "cancel": {
+      "ok": true,
+      "data": {
+        "run_id": "run_20261007_095453_7d5104",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-07",
+        "status": "interrupted",
+        "started_at": "2026-10-07T05:54:53.777627-04:00",
+        "finished_at": "2026-10-07T05:55:52.564524-04:00",
+        "coverage": {},
+        "errors": [],
+        "counts": {},
+        "stop_reason": "user_cancelled",
+        "retry_after": null
+      }
+    }
+  },
+  "ack_fix_probe": {
+    "run_id": "run_20261007_095657_309920",
+    "batch": {
+      "ok": true,
+      "data": {
+        "accepted": 2,
+        "saved": 0,
+        "updated": 2,
+        "run_id": "run_20261007_095657_309920"
+      }
+    },
+    "elapsed_ms": 11804,
+    "payload_bytes": 64711
+  },
+  "ack_fix_activity": {
+    "run_id": "run_20261007_095657_309920",
+    "batch_key": "38ec3dd765bfb31aff3abe76ec74a9e6b464ec4a0ed9485ea5447582525eefa2",
+    "records": 2,
+    "started_at": "2026-10-07T09:56:57.159897+00:00",
+    "phase": "committed",
+    "embedding_ms": 1771.112099988386,
+    "lock_wait_ms": 0.0377000542357564,
+    "commit_ms": 11.364500038325787,
+    "total_ms": 11765.236100065522
+  },
+  "ack_probe_cleanup": {
+    "ok": true,
+    "data": {
+      "run_id": "run_20261007_095657_309920",
+      "source": "x",
+      "trigger": "manual",
+      "relevant_date": "2026-10-07",
+      "status": "interrupted",
+      "started_at": "2026-10-07T05:56:57.110214-04:00",
+      "finished_at": "2026-10-07T05:58:56.126133-04:00",
+      "coverage": {
+        "x_batch_receipts": {
+          "38ec3dd765bfb31aff3abe76ec74a9e6b464ec4a0ed9485ea5447582525eefa2": {
+            "accepted": 2,
+            "saved": 0,
+            "updated": 2,
+            "run_id": "run_20261007_095657_309920",
+            "timing_ms": {
+              "embedding": 1771.112099988386,
+              "database_lock_wait": 0.0377000542357564,
+              "record_writes": 9961.343599949032
+            }
+          }
+        }
+      },
+      "errors": [],
+      "counts": {
+        "records_processed": 2,
+        "saved": 0,
+        "updated": 2
+      },
+      "stop_reason": "user_cancelled",
+      "retry_after": null
+    }
   }
 }
