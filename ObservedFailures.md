@@ -1061,3 +1061,8 @@ Three focused regressions reproduce missing success lookup, hidden simultaneous 
 - OF-040 deliveryfix source: batchreceipt SHA256 of originalrecords in existing runs.coverage, all authors/content/counts/receipt inone actualDBtransaction; CPUembeddingsoutsideownerlock. Faultinjectedsecondrecordrollback and exactretrycountidempotency PASS plushealthduringembedding PASS(2tests3.637sec). FrequentlypolledCorestatus DB workmovedtosyncworker toavoideventloopblocking. LivecorrectnessandresponsivenessstillNOTRUN. Atomiceditfirsthadindentationgenerationerror; repairedowneditfromGitHEADbeforetests; no runningCoreloadedinvalidsource.
 
 - OF-040 queuedcountseparated, outboxwriteprecedessend, itemflushprogressive, partialpendingfinish; Coreterminalcountsdefaultzeroforabsentcommits. Regressionpendingbatch nofalsesaved and durablepre-send/deletiononlyack PASS. Oldpure-finish tests assumedworkerack=DBcounts; broadAPIgate fixturesneedactualcommittedbaseline whenretaken. Full200Xacceptance remainsNOTRUN.
+
+### OF-041 — X article previews lack full canonical extraction
+- Sourceconfirmed: coordinator stores extractArticle timelinepreview, no canonical article navigation/fullbody/lazystagingdispatch. GenericarticleCard selector also matches nonarticleexternalcards. No livefullarticlePASS.
+- Correction inprogress: gatearticleclassificationbyactualarticlehref, preservepreviewbutreportfailure; implement canonicalfullbody afterdeliveryreloadtest. Do notdiscardparentorclaimfullbodyfrompreview.
+- Ordinarypostdetail verification and challengeprose distinction tightened as X-only sourcebugs; newfixturespending.

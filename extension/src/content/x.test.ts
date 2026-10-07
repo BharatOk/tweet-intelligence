@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ACCOUNT_MOUNT_TIMEOUT_MS, extractXDetailRecord, formatDetailFailureForRun, initializeContentScript, XContentCoordinator } from './x';
+import { ACCOUNT_MOUNT_TIMEOUT_MS, extractXDetailRecord, formatDetailFailureForRun, initializeContentScript, XContentCoordinator, detectChallengeOrRateLimit } from './x';
 
 describe('content-script detail failure formatting', () => {
   it('preserves the bounded detail code and diagnostic context', () => {
@@ -335,11 +335,17 @@ describe('temporary X detail extraction', () => {
 });
 
 describe('X configured account and exact capture cap', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const mockCapture = () => vi.stubGlobal('chrome', { runtime: { sendMessage: (message: any, callback: any) => {
+    if (message.type === 'EXTRACT_X_DETAIL') callback({ ok: true, data: { record: { kind: 'tweet', tweet_id: message.payload.tweet_id, clean_text: 'Canonical full text', content_state: 'complete' } } });
+    else callback({ ok: true, data: { saved: message.payload.records.length } });
+  } } });
   it('captures the final allowed post without treating the cap as a saved checkpoint', async () => {
     const doc = document.implementation.createHTMLDocument('Timeline');
     doc.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>
       <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">First full post</div></article>
       <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Second full post</div></article>`;
+    mockCapture();
     const result = await new XContentCoordinator().executeTimelineScrape(doc, { runId: 'cap', maxPostsPerRun: 1 });
     expect(result).toMatchObject({ ok: true, totalSaved: 1, hitOverlap: false });
   });
@@ -348,6 +354,7 @@ describe('X configured account and exact capture cap', () => {
     const doc = document.implementation.createHTMLDocument('Timeline');
     doc.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@ConfiguredAccount</button><h2 role="heading">Posts</h2>
       <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Full post</div></article>`;
+    mockCapture();
     const result = await new XContentCoordinator().executeTimelineScrape(doc, { runId: 'configured', maxPostsPerRun: 2, expectedAccount: '@ConfiguredAccount' });
     expect(result).toMatchObject({ ok: true, totalSaved: 1 });
   });
@@ -371,11 +378,36 @@ describe('X progressive delivery and pending records', () => {
     doc.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>
       <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">First full post</div></article>
       <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Second full post</div></article>`;
-    const send = vi.fn((_message, callback) => callback({ ok: false, data: { queued: true }, error: { message: 'Stored locally pending Core' } }));
+    const send = vi.fn((message, callback) => {
+      if (message.type === 'EXTRACT_X_DETAIL') callback({ ok: true, data: { record: { kind: 'tweet', tweet_id: message.payload.tweet_id, clean_text: 'Canonical full text', content_state: 'complete' } } });
+      else callback({ ok: false, data: { queued: true }, error: { message: 'Stored locally pending Core' } });
+    });
     vi.stubGlobal('chrome', { runtime: { sendMessage: send } });
     const result = await new XContentCoordinator().executeTimelineScrape(doc, { runId: 'pending', maxPostsPerRun: 2 });
     expect(result).toMatchObject({ ok: false, totalSaved: 0, totalFailed: 0, totalQueued: 1 });
-    expect(send).toHaveBeenCalledOnce();
-    expect(send.mock.calls[0][0].payload.records.map((x: any) => x.tweet_id)).toEqual(['101']);
+    const batches = send.mock.calls.filter(call => call[0].type === 'X_BATCH');
+    expect(batches).toHaveLength(1);
+    expect(batches[0][0].payload.records.map((x: any) => x.tweet_id)).toEqual(['101']);
+  });
+});
+
+describe('X canonical text and source guard distinction', () => {
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+  it('does not treat error phrases inside a captured post as a source challenge', () => {
+    document.body.innerHTML = '<article data-testid="tweet"><div data-testid="tweetText">The server said Try again later and suspicious activity.</div></article>';
+    expect(detectChallengeOrRateLimit(document).detected).toBe(false);
+    document.body.insertAdjacentHTML('beforeend','<div role="alert">Rate limit exceeded</div>');
+    expect(detectChallengeOrRateLimit(document).type).toBe('RATE_LIMITED');
+  });
+  it('retains natural ellipsis on a settled canonical page but refuses a source-truncated marker', async () => {
+    vi.useFakeTimers();
+    document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">A thought trails off…</div></article>`;
+    let pending = extractXDetailRecord(document, { tweetId:'101', expectThread:false });
+    await vi.advanceTimersByTimeAsync(5000);
+    await expect(pending).resolves.toMatchObject({ record:{ raw_text:'A thought trails off…', content_state:'complete', detail_checked_at:expect.any(String) } });
+    document.querySelector('article')!.setAttribute('data-truncated','true');
+    pending = extractXDetailRecord(document, { tweetId:'101', expectThread:false });
+    await vi.advanceTimersByTimeAsync(5000);
+    await expect(pending).resolves.toMatchObject({ error:expect.stringContaining('truncated') });
   });
 });

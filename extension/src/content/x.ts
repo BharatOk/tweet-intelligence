@@ -132,7 +132,12 @@ export function verifyAccountPreflight(
  * Checks for Arkose challenge, rate limit banner, or restriction markers.
  */
 export function detectChallengeOrRateLimit(root: Document | Element): ChallengeDetectionResult {
-  const pageText = ('body' in root && (root as Document).body ? (root as Document).body?.textContent : root.textContent) || '';
+  // A post quoting an error is not an X challenge. Inspect source UI after
+  // excluding tweet prose; challenge frames remain independently checked.
+  const body = 'body' in root && (root as Document).body ? (root as Document).body : root;
+  const guardCopy = body?.cloneNode(true) as Element | undefined;
+  guardCopy?.querySelectorAll(SELECTORS.tweet).forEach(post => post.remove());
+  const pageText = guardCopy?.textContent || '';
 
   // 1. Check challenge selectors
   for (const sel of SELECTORS.challenge) {
@@ -517,7 +522,7 @@ export async function extractXDetailRecord(
   for (const article of [root]) {
     const showMore = article.querySelector(SELECTORS.showMore);
     if (showMore) {
-      const expansion = await handleShowMore(article);
+      const expansion = await handleShowMore(article, { waitMs: 500 });
       if (!expansion.expanded) return { error: `Tweet ${options.tweetId} still has truncated text after opening its detail page.` };
     }
   }
@@ -526,10 +531,10 @@ export async function extractXDetailRecord(
   if (extracted && extracted.tweet_id !== options.tweetId) {
     return { error: `X detail extraction selected tweet ${extracted.tweet_id} instead of requested tweet ${options.tweetId}.` };
   }
-  if (!extracted || extracted.content_state === 'partial') {
+  if (!extracted || root.querySelector(SELECTORS.showMore) || root.getAttribute('data-truncated') === 'true') {
     return { error: `Tweet ${options.tweetId} still has truncated text after detail extraction.` };
   }
-  return { record: { kind: 'tweet', ...extracted } };
+  return { record: { kind: 'tweet', ...extracted, content_state: 'complete', detail_checked_at: new Date().toISOString() } };
 }
 
 function hasVisibleProgressbar(doc: Document): boolean {
@@ -853,7 +858,7 @@ export class XContentCoordinator {
     const maxPostsPerRun = options.maxPostsPerRun ?? 200;
     let overlapId: string | undefined;
     let consecutiveEmptyScrolls = 0;
-    const maxScrolls = 60; // Allows deep scrolling until reaching last stored tweet
+    const maxScrolls = Math.max(60, maxPostsPerRun); // Do not cap a 220-item run at 60 viewports.
 
     for (let scrollIdx = 0; scrollIdx < maxScrolls; scrollIdx++) {
       if (isCancelled()) break;
@@ -878,11 +883,17 @@ export class XContentCoordinator {
         }
       }
 
+      const preflight = await this.runPreflight(doc, isCancelled);
+      if (!preflight.ok) {
+        firstBatchError = preflight.error;
+        totalFailed++;
+        break;
+      }
+
       const tweetEls = Array.from(doc.querySelectorAll(SELECTORS.tweet));
       const newTweetEls = tweetEls.filter((el) => {
-        const link = el.querySelector('a[href*="/status/"]');
-        const match = link?.getAttribute('href')?.match(/\/status\/(\d+)/);
-        return match && !seenTweetIds.has(match[1]);
+        const item = extractTweet(el);
+        return !item || !seenTweetIds.has(item.tweet_id);
       });
 
       if (newTweetEls.length > 0) {
@@ -909,7 +920,11 @@ export class XContentCoordinator {
         for (const tweetEl of newTweetEls) {
           if (isCancelled()) break;
           const extracted = extractTweet(tweetEl);
-          if (!extracted) continue;
+          if (!extracted) {
+            totalFailed++;
+            firstBatchError ||= 'An X timeline card could not be bound to a canonical post. Markup may have changed.';
+            continue;
+          }
 
           if (seenTweetIds.has(extracted.tweet_id)) continue;
           if (totalCollected >= maxPostsPerRun) break;
@@ -924,15 +939,16 @@ export class XContentCoordinator {
           }
 
           // A. Detect detail work without navigating the timeline away from its scrolling document.
-          const showMoreBtn = tweetEl.querySelector(SELECTORS.showMore) as HTMLElement | null;
           // B. Identify thread intent without dispatching any tweet/status click in the timeline.
           const threadButtons = Array.from(tweetEl.querySelectorAll('a, button, [role="button"], span'));
           const showThreadBtn = threadButtons.find((el) => {
             const t = (el.textContent || '').trim().toLowerCase();
-            return t === 'show this thread' || t === 'show thread' || t.includes('show this thread');
+            if (t !== 'show this thread' && t !== 'show thread') return false;
+            const anchor = el.closest('a[href*="/status/"]');
+            return anchor?.getAttribute('href')?.match(/\/status\/(\d+)/)?.[1] === extracted.tweet_id;
           }) as HTMLElement | null;
 
-          if ((showMoreBtn || showThreadBtn || extracted.content_state === 'partial') && !isCancelled()) {
+          if (!isCancelled() && extracted.article_links.length === 0) {
             const detail = await requestXDetailRecord(options.runId, extracted, Boolean(showThreadBtn));
             if (isCancelled()) break;
             if (!detail.ok || !detail.record) {
@@ -960,13 +976,10 @@ export class XContentCoordinator {
           if (isCancelled()) break;
 
           // C. Check for Article: store in full
-          const hasArticle =
-            tweetEl.querySelector(SELECTORS.articleCard) ||
-            tweetEl.querySelector('a[href*="/article/"]') ||
-            tweetEl.querySelector('a[href*="/i/article/"]');
+          const hasArticle = extracted.article_links.length > 0;
 
           if (hasArticle) {
-            const article = extractArticle(tweetEl);
+            const article = extractArticle(tweetEl, extracted.article_links[0]);
             if (article) {
               newRecords.push({
                 kind: 'article',
@@ -982,6 +995,8 @@ export class XContentCoordinator {
                 total_characters: article.total_characters,
                 timestamp: extracted.timestamp,
               });
+              totalFailed++;
+              firstBatchError ||= `Article ${article.article_id} remains a preview; its full canonical body has not been verified.`;
               await flushRecords();
               if (totalQueued > 0) break;
               continue;
