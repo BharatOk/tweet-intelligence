@@ -16,6 +16,7 @@ import logging
 import os
 from pathlib import Path
 import re
+from time import perf_counter
 from typing import Any, Dict, List, Optional
 import uuid
 
@@ -750,7 +751,7 @@ def create_app(
                         "last_completed_at": x_completed_at,
                         "items_count": table_counts.get("tweets", 0),
                         "coverage_until": None,
-                        "errors": [],
+                        "errors": [e for r in active_runs_list if r.get("source") == "x" for e in (r.get("errors") or []) if not e.get("resolved")],
                     },
                     "youtube": {
                         "status": "running" if yt_active else "idle",
@@ -782,6 +783,7 @@ def create_app(
                 "youtube_last_attempt_at": yt_attempted_at,
                 "youtube_last_complete_at": yt_completed_at,
                 "next_due_time": next_due_iso,
+                "x_batch_activity": getattr(app.state, "x_batch_activity", None),
                 "pending_outbox_count": 0,
                 "unresolved_error_count": unresolved_errors,
             }
@@ -892,6 +894,34 @@ def create_app(
                 status_code=status.HTTP_404_NOT_FOUND,
             )
         return success_response(run)
+
+    @app.post("/v1/runs/{run_id}/capture-errors")
+    def report_x_capture_error(run_id: str, raw_body: bytes = Depends(verify_bounded_body), db: Any = Depends(get_db)):
+        """Persist observed capture failures while an X run remains active."""
+        try:
+            body = json.loads(raw_body.decode("utf-8"))
+        except (ValueError, UnicodeError):
+            return error_response(code="INVALID_JSON", message="Expected UTF-8 JSON.", status_code=400)
+        if not isinstance(body, dict) or body.get("code") not in ("X_CAPTURE_FAILED", "X_BATCH_QUEUED", "X_BATCH_REJECTED"):
+            return error_response(code="INVALID_CAPTURE_ERROR", message="Unsupported capture error.", status_code=400)
+        message, item_id = body.get("message"), body.get("item_id")
+        if not isinstance(message, str) or not message.strip() or len(message) > 4000 or (item_id is not None and (not isinstance(item_id, str) or not item_id.isdigit() or len(item_id) > 40)):
+            return error_response(code="INVALID_CAPTURE_ERROR", message="Invalid capture message or item ID.", status_code=400)
+        error = {"source": "x", "code": body["code"], "message": message,
+                 "stage": "capture", "timestamp": datetime.now(timezone.utc).isoformat(),
+                 "resolved": False, "retryable": True, "action": "Review this capture failure and retry the X run."}
+        if item_id is not None:
+            error["item_id"] = item_id
+        with db.transaction() if hasattr(db, "transaction") else nullcontext(db) as conn:
+            run = repository.get_run(conn, run_id)
+            if not run:
+                return error_response(code="RUN_NOT_FOUND", message="Unknown run_id.", status_code=404)
+            if run.get("source") != "x" or run.get("status") not in ("running", "paused"):
+                return error_response(code="RUN_NOT_ACTIVE", message="Capture errors require an active X run.", status_code=409)
+            duplicate = any(e.get("code") == error["code"] and e.get("message") == message and e.get("item_id") == item_id for e in (run.get("errors") or []))
+            if not duplicate:
+                repository.append_run_error(conn, run_id, error)
+        return success_response({"run_id": run_id, "recorded": True, "duplicate": duplicate})
 
     @app.post("/v1/runs/{run_id}/pause")
     async def pause_run(run_id: str, db: Any = Depends(get_db)):
@@ -1176,13 +1206,21 @@ def create_app(
 
         # Durable retry receipts live in the existing run row, not another table.
         batch_key = hashlib.sha256(json.dumps(records, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+        started = perf_counter()
+        activity = {"run_id": run_id, "batch_key": batch_key, "records": len(records),
+                    "started_at": datetime.now(timezone.utc).isoformat(), "phase": "reading_run"}
+        app.state.x_batch_activity = activity
         run = repository.get_run(db, run_id)
         if not run:
             return error_response(code="RUN_NOT_FOUND", message="Unknown run_id.", status_code=404)
         receipt = (run.get("coverage") or {}).get("x_batch_receipts", {}).get(batch_key)
         if receipt:
+            app.state.x_batch_activity = {**activity, "phase": "replayed", "total_ms": (perf_counter() - started) * 1000}
             return success_response({**receipt, "replayed": True})
 
+        embedding_started = perf_counter()
+        activity = {**activity, "phase": "embedding"}
+        app.state.x_batch_activity = activity
         engine = getattr(app.state, "embedding_engine", None)
         # Finish CPU work before taking the owner transaction lock.
         for rec in records:
@@ -1191,16 +1229,25 @@ def create_app(
                 embs, spans, model = search.generate_content_embeddings(text, engine=engine)
                 rec.update(embeddings=embs, chunk_spans=spans, model_name=model)
 
+        embedding_ms = (perf_counter() - embedding_started) * 1000
+        waiting = perf_counter()
+        activity = {**activity, "phase": "waiting_for_database", "embedding_ms": embedding_ms}
+        app.state.x_batch_activity = activity
         saved = 0
         updated = 0
         try:
             with db.transaction() if hasattr(db, "transaction") else nullcontext(db) as conn:
+                writing = perf_counter()
+                lock_wait_ms = (writing - waiting) * 1000
+                activity = {**activity, "phase": "writing", "lock_wait_ms": lock_wait_ms}
+                app.state.x_batch_activity = activity
                 conn.execute("BEGIN TRANSACTION")
                 try:
                     current = repository.get_run(conn, run_id)
                     receipt = (current.get("coverage") or {}).get("x_batch_receipts", {}).get(batch_key)
                     if receipt:
                         conn.execute("ROLLBACK")
+                        app.state.x_batch_activity = {**activity, "phase": "replayed", "total_ms": (perf_counter() - started) * 1000}
                         return success_response({**receipt, "replayed": True})
                     for rec in records:
                         # Auto-upsert author metadata if present
@@ -1257,11 +1304,14 @@ def create_app(
                                 saved += 1
                             repository.upsert_author(conn, rec)
 
+                    # A verified root tweet does not repair its partial thread in the same batch.
+                    partial_ids = {rec.get("thread_id") for rec in records if rec.get("kind") == "thread" and rec.get("coverage_state") != "complete"}
                     # Resolve matching errors for successfully committed records
                     for rec in records:
                         rec_id = rec.get("tweet_id") or rec.get("article_id") or rec.get("thread_id") or rec.get("author_id")
                         rec_url = rec.get("url")
-                        repository.resolve_matching_errors(conn, run_id=run_id, item_id=rec_id, item_url=rec_url)
+                        if rec_id not in partial_ids and rec.get("content_state") not in ("partial", "preview", "failed"):
+                            repository.resolve_matching_errors(conn, run_id=run_id, item_id=rec_id, item_url=rec_url)
 
                     # Update run progress counts
                     run = repository.get_run(conn, run_id)
@@ -1272,14 +1322,21 @@ def create_app(
                         counts["updated"] = counts.get("updated", 0) + updated
                         coverage = run.get("coverage") or {}
                         receipts = coverage.get("x_batch_receipts") or {}
-                        receipts[batch_key] = {"accepted": len(records), "saved": saved, "updated": updated, "run_id": run_id}
+                        receipts[batch_key] = {"accepted": len(records), "saved": saved, "updated": updated, "run_id": run_id,
+                                               "timing_ms": {"embedding": embedding_ms, "database_lock_wait": lock_wait_ms,
+                                                             "record_writes": (perf_counter() - writing) * 1000}}
                         coverage["x_batch_receipts"] = receipts
                         repository.update_run_status(conn, run_id, status=run["status"], counts=counts, coverage=coverage)
+                    committing = perf_counter()
+                    app.state.x_batch_activity = {**activity, "phase": "committing"}
                     conn.execute("COMMIT")
+                    app.state.x_batch_activity = {**activity, "phase": "committed",
+                        "commit_ms": (perf_counter() - committing) * 1000, "total_ms": (perf_counter() - started) * 1000}
                 except Exception:
                     conn.execute("ROLLBACK")
                     raise
         except Exception as exc:
+            app.state.x_batch_activity = {**activity, "phase": "failed", "total_ms": (perf_counter() - started) * 1000}
             # Commit failure: record durable error and return failure envelope without acknowledging
             err = {
                 "source": "x",

@@ -401,3 +401,6 @@ Latebottom exactlive sourceprobe PASS on04b8907: freshinactive/minimized tab for
 
 
 X continuation: implement immediate capture-error persistence through the existing runs.errors array; preserve all failures instead of first-error-only. Add lightweight embedding/transaction timings to live status and batch receipts, without changing timeout or collector budget. Full worker/200-item acceptance remains OPEN.
+
+
+October 7 active-error repair: reproduced missing pre-batch error with new content fixture; 47 focused TS checks pass (46 full focused set plus worker reporting regression). Four temp-DB Python tests pass. Root commit previously resolved partial-thread error; mixed member+partial-parent fixture failed before guard, now both capture and later queue messages stay unresolved/visible while status running. New capture-errors route validates active X run, bounded body/message/item ID and deduplicates. Failed report caches emergency error and collector stops explicitly. Batch-phase status and durable embedding/lock-wait/record-write timings added; runtime commit/total timing includes actual COMMIT. Timeout remains 8000ms. Production build PASS worker30.31k/content32.17k. Live matching reload/visibility/timing evidence next; 200-item gate and article capture still OPEN.

@@ -279,6 +279,12 @@ export class ApiClient {
     return this.request(`/v1/runs/${encodeURIComponent(runId)}`);
   }
 
+  async reportXCaptureError(runId: string, error: { code: string; message: string; item_id?: string }): Promise<ApiResponse<any>> {
+    return this.request(`/v1/runs/${encodeURIComponent(runId)}/capture-errors`, {
+      method: 'POST', body: JSON.stringify(error),
+    });
+  }
+
   async finishXRun(
     runId: string,
     result: { status: 'completed' | 'partial' | 'failed'; counts: { saved: number; failed: number; queued_at_finish?: number }; error?: string }

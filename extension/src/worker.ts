@@ -996,6 +996,18 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
       return { ok: true };
     }
 
+    case 'X_CAPTURE_ERROR': {
+      const { run_id, code, message: errorMessage, item_id } = message.payload || {};
+      const collector = activeXCollectors.get(run_id);
+      if (!collector || collector.cancelRequested) {
+        return { ok: false, error: { code: 'RUN_CANCELLED', message: 'Capture error rejected because this collector is no longer active.' } };
+      }
+      const result = await defaultApiClient.reportXCaptureError(run_id, { code, message: errorMessage, item_id });
+      if (!result.ok) await cacheEmergencyError({ source: 'worker', timestamp: new Date().toISOString(),
+        message: `X run ${run_id}: ${errorMessage}. Core did not persist this capture error: ${result.error?.message || 'no acknowledgment'}` });
+      return result;
+    }
+
     case 'X_BATCH': {
       const { run_id, records } = message.payload || {};
       if (!run_id || !Array.isArray(records) || records.length === 0) {

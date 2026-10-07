@@ -871,6 +871,26 @@ export class XContentCoordinator {
     const knownCheckpointSet = new Set(options.knownCheckpointIds || []);
     const seenTweetIds = new Set<string>();
     let firstBatchError: string | undefined;
+    let errorReportingFailed = false;
+    const reportFailure = async (message: string, itemId?: string, code = 'X_CAPTURE_FAILED') => {
+      firstBatchError ||= message;
+      if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) return;
+      const response = await new Promise<ExtensionResponse>((resolve) => {
+        const timer = setTimeout(() => resolve({ ok: false }), 10000);
+        try {
+          chrome.runtime.sendMessage({ type: 'X_CAPTURE_ERROR', payload: {
+            run_id: options.runId, code, message, ...(itemId ? { item_id: itemId } : {}),
+          } }, (result: ExtensionResponse) => {
+            clearTimeout(timer);
+            resolve(chrome.runtime.lastError ? { ok: false } : result || { ok: false });
+          });
+        } catch { clearTimeout(timer); resolve({ ok: false }); }
+      });
+      if (!response.ok) {
+        errorReportingFailed = true;
+        firstBatchError += ' Capture error reporting was not acknowledged; stopping this run.';
+      }
+    };
     const maxPostsPerRun = options.maxPostsPerRun ?? 200;
     let overlapId: string | undefined;
     let settledBottomChecks = 0;
@@ -883,14 +903,15 @@ export class XContentCoordinator {
 
     for (let scrollIdx = 0; scrollIdx < maxScrolls; scrollIdx++) {
       if (isCancelled()) break;
-      if (!canObserveXPage(doc)) { firstBatchError = X_PAGE_HIDDEN_ERROR; totalFailed++; break; }
+      if (errorReportingFailed) break;
+      if (!canObserveXPage(doc)) { totalFailed++; await reportFailure(X_PAGE_HIDDEN_ERROR); break; }
       // Guard: Strictly ensure browser is on /i/timeline with 'Posts' heading (D-139)
       const currentWin = doc.defaultView || (typeof window !== 'undefined' ? window : null);
       if (
         currentWin?.location.pathname.includes('/status/') ||
         currentWin?.location.pathname.includes('/article/')
       ) {
-        firstBatchError = 'The timeline left its collection route; refusing same-tab detail/back navigation.';
+        await reportFailure('The timeline left its collection route; refusing same-tab detail/back navigation.');
         totalFailed++;
         break;
       }
@@ -907,7 +928,7 @@ export class XContentCoordinator {
 
       const preflight = await this.runPreflight(doc, isCancelled);
       if (!preflight.ok) {
-        firstBatchError = preflight.error;
+        await reportFailure(preflight.error || 'X account preflight failed.');
         totalFailed++;
         break;
       }
@@ -922,29 +943,30 @@ export class XContentCoordinator {
         settledBottomChecks = 0;
         const newRecords: Array<{ kind: 'tweet' | 'thread' | 'article'; [key: string]: any }> = [];
         const flushRecords = async () => {
+          if (errorReportingFailed) return;
           for (const batch of createBatches(newRecords.splice(0), 25)) {
             if (isCancelled()) break;
             const res = await sendBatchToWorker(options.runId, batch);
             if (res.data?.queued) {
               totalQueued += batch.length;
-              firstBatchError ||= res.error?.message || 'X records are queued; Core has not acknowledged their storage.';
+              await reportFailure(res.error?.message || 'X records are queued; Core has not acknowledged their storage.', undefined, 'X_BATCH_QUEUED');
             } else if (res.ok) {
               totalSaved += Number(res.data?.saved) || 0;
               options.onBatchSaved?.(batch);
             } else {
               totalFailed += batch.length;
-              firstBatchError ||= res.error?.message || 'The extension worker rejected an X batch.';
+              await reportFailure(res.error?.message || 'The extension worker rejected an X batch.', undefined, 'X_BATCH_REJECTED');
             }
           }
         };
 
 
         for (const tweetEl of newTweetEls) {
-          if (isCancelled()) break;
+          if (isCancelled() || errorReportingFailed) break;
           const extracted = extractTweet(tweetEl);
           if (!extracted) {
             totalFailed++;
-            firstBatchError ||= 'An X timeline card could not be bound to a canonical post. Markup may have changed.';
+            await reportFailure('An X timeline card could not be bound to a canonical post. Markup may have changed.');
             continue;
           }
 
@@ -975,7 +997,7 @@ export class XContentCoordinator {
             if (isCancelled()) break;
             if (!detail.ok || !detail.record) {
               totalFailed++;
-              firstBatchError ||= detail.error || `Tweet ${extracted.tweet_id} detail extraction failed.`;
+              await reportFailure(detail.error || `Tweet ${extracted.tweet_id} detail extraction failed.`, extracted.tweet_id);
               continue;
             }
             if (detail.record.kind === 'thread' && Array.isArray(detail.record.members)) {
@@ -986,7 +1008,7 @@ export class XContentCoordinator {
               });
               if (detail.record.coverage_state !== 'complete') {
                 totalFailed++;
-                firstBatchError ||= `Thread ${detail.record.thread_id} was retained with partial coverage: ${detail.record.coverage?.reason || 'source exhaustion was not verified'}.`;
+                await reportFailure(`Thread ${detail.record.thread_id} was retained with partial coverage: ${detail.record.coverage?.reason || 'source exhaustion was not verified'}.`, detail.record.thread_id);
               }
             }
             newRecords.push(detail.record);
@@ -1018,7 +1040,7 @@ export class XContentCoordinator {
                 timestamp: extracted.timestamp,
               });
               totalFailed++;
-              firstBatchError ||= `Article ${article.article_id} remains a preview; its full canonical body has not been verified.`;
+              await reportFailure(`Article ${article.article_id} remains a preview; its full canonical body has not been verified.`, article.article_id);
               await flushRecords();
               if (totalQueued > 0) break;
               continue;
@@ -1076,7 +1098,7 @@ export class XContentCoordinator {
 
     if (!isTestEnv && !hitOverlap && totalCollected < maxPostsPerRun && !sourceEndObserved && !firstBatchError) {
       totalFailed++;
-      firstBatchError = 'X timeline traversal ended before its source end could be verified. Retry; collection may be stalled.';
+      await reportFailure('X timeline traversal ended before its source end could be verified. Retry; collection may be stalled.');
     }
 
     const result = {

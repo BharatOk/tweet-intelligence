@@ -116,6 +116,23 @@ describe('X run background focus integration', () => {
     expect(api.debugger.detach).toHaveBeenCalledWith({ tabId: 42 });
     expect(finish).not.toHaveBeenCalled();
   });
+  it('persists capture errors during collection and caches an unacknowledged report', async () => {
+    let complete: (value: any) => void = () => {};
+    api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) => message.type === 'START_X_COLLECTION'
+      ? new Promise(resolve => { complete = resolve; }) : { ok: true });
+    const report = vi.spyOn(defaultApiClient, 'reportXCaptureError').mockResolvedValueOnce({ ok: true }).mockResolvedValueOnce({ ok: false, error: { code: 'OFFLINE', message: 'Core unavailable' } });
+    const run = handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
+    await vi.waitFor(() => expect(api.tabs.sendMessage).toHaveBeenCalledWith(42, expect.objectContaining({ type: 'START_X_COLLECTION' })));
+    const payload = { run_id: 'focus-run', code: 'X_CAPTURE_FAILED', message: 'Thread source end not verified', item_id: '101' };
+    expect(await handleMessage({ type: 'X_CAPTURE_ERROR', payload })).toMatchObject({ ok: true });
+    expect(finish).not.toHaveBeenCalled();
+    expect(report).toHaveBeenCalledWith('focus-run', { code: payload.code, message: payload.message, item_id: '101' });
+    expect(await handleMessage({ type: 'X_CAPTURE_ERROR', payload })).toMatchObject({ ok: false });
+    expect(api.storage.local.set).toHaveBeenCalledWith(expect.objectContaining({ emergency_error: expect.objectContaining({ message: expect.stringContaining('Core did not persist') }) }));
+    complete({ ok: false, totalFailed: 1, error: payload.message });
+    await run;
+    expect(await handleMessage({ type: 'X_CAPTURE_ERROR', payload })).toMatchObject({ ok: false, error: { code: 'RUN_CANCELLED' } });
+  });
 });
 
 describe('X durable delivery acknowledgment', () => {

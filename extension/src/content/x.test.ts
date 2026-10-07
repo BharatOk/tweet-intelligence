@@ -373,6 +373,23 @@ describe('X own-profile identity fallback', () => {
 
 describe('X progressive delivery and pending records', () => {
   afterEach(() => vi.unstubAllGlobals());
+  it('reports a partial thread immediately and retains the later queue cause', async () => {
+    document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2><article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Root</div></article>`;
+    const reports: any[] = [];
+    const send = vi.fn((message, callback) => {
+      if (message.type === 'EXTRACT_X_DETAIL') callback({ ok: true, data: { record: { kind: 'thread', thread_id: '101', members: [], coverage_state: 'partial', coverage: { reason: 'No verified source end' } } } });
+      else if (message.type === 'X_CAPTURE_ERROR') { reports.push(message.payload); callback({ ok: true }); }
+      else {
+        expect(reports).toHaveLength(1); // Persist the capture defect before attempting its batch.
+        callback({ ok: false, data: { queued: true }, error: { message: 'Core timed out after 8000ms' } });
+      }
+    });
+    vi.stubGlobal('chrome', { runtime: { sendMessage: send } });
+    const result = await new XContentCoordinator().executeTimelineScrape(document, { runId: 'two-errors', maxPostsPerRun: 1 });
+    expect(result).toMatchObject({ ok: false, totalFailed: 1, totalQueued: 1 });
+    expect(reports.map(report => report.message)).toEqual([expect.stringContaining('partial coverage'), 'Core timed out after 8000ms']);
+    expect(reports[0]).toMatchObject({ run_id: 'two-errors', item_id: '101', code: 'X_CAPTURE_FAILED' });
+  });
   it('flushes one captured item at a time and halts on durable uncommitted content', async () => {
     const doc = document;
     doc.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>
@@ -380,6 +397,7 @@ describe('X progressive delivery and pending records', () => {
       <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Second full post</div></article>`;
     const send = vi.fn((message, callback) => {
       if (message.type === 'EXTRACT_X_DETAIL') callback({ ok: true, data: { record: { kind: 'tweet', tweet_id: message.payload.tweet_id, clean_text: 'Canonical full text', content_state: 'complete' } } });
+      else if (message.type === 'X_CAPTURE_ERROR') callback({ ok: true });
       else callback({ ok: false, data: { queued: true }, error: { message: 'Stored locally pending Core' } });
     });
     vi.stubGlobal('chrome', { runtime: { sendMessage: send } });
@@ -460,7 +478,7 @@ describe('Timeline traversal beyond repeated virtualized cards', () => {
     vi.stubEnv('NODE_ENV', 'production');
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Chrome');
     document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2><article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">A very tall card</div></article>`;
-    vi.stubGlobal('chrome', { runtime: { sendMessage: (m:any, cb:any) => cb(m.type === 'EXTRACT_X_DETAIL' ? {ok:true,data:{record:{kind:'tweet',tweet_id:m.payload.tweet_id,content_state:'complete'}}} : {ok:true,data:{saved:m.payload.records.length}}) } });
+    vi.stubGlobal('chrome', { runtime: { sendMessage: (m:any, cb:any) => cb(m.type === 'EXTRACT_X_DETAIL' ? {ok:true,data:{record:{kind:'tweet',tweet_id:m.payload.tweet_id,content_state:'complete'}}} : m.type === 'X_CAPTURE_ERROR' ? {ok:true} : {ok:true,data:{saved:m.payload.records.length}}) } });
   };
   it('reaches a new post after more than four seen-card viewports above the bottom', async () => {
     setup();
