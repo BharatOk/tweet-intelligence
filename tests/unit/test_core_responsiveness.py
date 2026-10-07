@@ -1,0 +1,53 @@
+"""Health must remain available while a batch waits for CPU embedding work."""
+from pathlib import Path
+import tempfile
+import threading
+import unittest
+from unittest.mock import Mock, patch
+from fastapi.testclient import TestClient
+from backend.tweet_intelligence import search, repository
+from backend.tweet_intelligence.config import ConfigManager
+from backend.tweet_intelligence.db_owner import DatabaseOwner
+
+
+class TestCoreResponsiveness(unittest.TestCase):
+    def test_health_responds_during_batch_embedding(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            owner = DatabaseOwner(root / 'test.duckdb')
+            owner.init_schema()
+            entered, release, healthy = threading.Event(), threading.Event(), threading.Event()
+            responses = []
+            def slow_embeddings(*args, **kwargs):
+                entered.set()
+                release.wait(5)
+                return [[1.0] + [0.0] * 383], [], 'test-model'
+            try:
+                # This lifecycle test needs no real model download or inference.
+                with patch.object(search, 'get_default_engine', return_value=Mock()), patch.object(search, 'generate_content_embeddings', side_effect=slow_embeddings):
+                    from backend.tweet_intelligence.core import create_app
+                    app = create_app(db_owner=owner, config_manager=ConfigManager(root / 'settings.json'), staging_dir=root / 'staging', errors_log_path=root / 'errors.log', backup_dir=root / 'backups')
+                    with TestClient(app) as client:
+                        repository.create_run(owner, run_id='batch', source='x', trigger='manual')
+                        def send_batch():
+                            responses.append(client.post('/v1/x/batches', json={'run_id':'batch', 'records':[{'kind':'tweet', 'tweet_id':'one', 'raw_text':'Stored text'}]}))
+                        def get_health():
+                            response = client.get('/health')
+                            if response.status_code == 200 and response.json()['data']['ready']:
+                                healthy.set()
+                        batch = threading.Thread(target=send_batch)
+                        health = threading.Thread(target=get_health)
+                        try:
+                            batch.start()
+                            self.assertTrue(entered.wait(2), 'Batch did not reach embedding calculation')
+                            health.start()
+                            self.assertTrue(healthy.wait(0.5), 'Embedding work blocked the health endpoint')
+                        finally:
+                            release.set()
+                            batch.join(3)
+                            if health.ident is not None:
+                                health.join(3)
+                        self.assertEqual(responses[0].status_code, 200)
+                        self.assertIsNotNone(repository.get_tweet(owner, 'one'))
+            finally:
+                owner.close()

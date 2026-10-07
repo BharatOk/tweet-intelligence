@@ -1102,7 +1102,7 @@ def create_app(
 
     @app.post("/v1/x/batches")
     @app.post("/v1/x/ingest")
-    async def ingest_batch(
+    def ingest_batch(
         raw_body: bytes = Depends(verify_bounded_body),
         db: Any = Depends(get_db),
     ):
@@ -1168,10 +1168,6 @@ def create_app(
         engine = getattr(app.state, "embedding_engine", None)
         if engine is None:
             try:
-                try:
-                    from backend.tweet_intelligence import search
-                except ImportError:
-                    from tweet_intelligence import search
                 engine = search.get_default_engine()
             except Exception:
                 engine = None
@@ -1566,10 +1562,6 @@ def create_app(
         engine = getattr(app.state, "embedding_engine", None)
         if engine is None:
             try:
-                try:
-                    from backend.tweet_intelligence import search
-                except ImportError:
-                    from tweet_intelligence import search
                 engine = search.get_default_engine()
             except Exception:
                 engine = None
@@ -2464,10 +2456,6 @@ def create_app(
         engine = getattr(app.state, "embedding_engine", None)
         if engine is None:
             try:
-                try:
-                    from backend.tweet_intelligence import search
-                except ImportError:
-                    from tweet_intelligence import search
                 engine = search.get_default_engine()
             except Exception:
                 engine = None
