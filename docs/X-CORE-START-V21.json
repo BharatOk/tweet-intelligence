@@ -11,5 +11,12 @@
     "error": "ValueError: Unable to configure formatter 'default'",
     "cause": "AttributeError: 'NoneType' object has no attribute 'isatty'"
   },
-  "repair": "Hidden python.exe with persistent data/core.stdout.log and core.stderr.log; actual script start gate pending."
+  "repair": "Hidden python.exe with persistent data/core.stdout.log and core.stderr.log; actual script start gate pending.",
+  "repair_live": {
+    "script": "scripts/start.ps1 -Background",
+    "wrapper_pid": 21892,
+    "stdout": "[PASS] Core server started in background (PID: 21892) on http://127.0.0.1:3010",
+    "health_ready": true,
+    "scope": "One actual hidden logged script start; reboot/logon still NOTRUN."
+  }
 }
