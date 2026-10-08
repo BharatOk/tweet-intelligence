@@ -9,23 +9,23 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-003 | Active progress/errors/Stop incomplete | OPEN | Partial | Diagnose Stop ACK |
 | OF-004 | Unexpected manual/scheduled runs | OPEN | Partial | Verify due alarm |
 | OF-005 | X capture completeness unverified | OPEN | Partial | Diagnose blank detail |
-| OF-006 | Queued false-success → OF-040 | Merged | See OF-040 | See OF-040 |
+| OF-006 | Queued false-success â†’ OF-040 | Merged | See OF-040 | See OF-040 |
 | OF-007 | Run now dispatch unverified | OPEN | Partial | Verify Run now |
 | OF-008 | YouTube pipeline incomplete | OPEN | Partial | Audit transcripts |
 | OF-009 | Start backend fails | OPEN | Partial | Verify Start |
 | OF-011 | Diagnostics state/errors inconsistent | OPEN | Partial | Observe recovery |
-| OF-012 | Evidence gap → OF-005 | Merged | See OF-005 | See OF-005 |
-| OF-016 | Counters disagree → OF-035 | Merged | See OF-035 | See OF-035 |
-| OF-017 | YouTube partial → OF-008 | Merged | See OF-008 | See OF-008 |
-| OF-018 | Thread expansion → OF-005 | Merged | See OF-005 | See OF-005 |
-| OF-019 | Observer gap → OF-005 | Merged | See OF-005 | See OF-005 |
+| OF-012 | Evidence gap â†’ OF-005 | Merged | See OF-005 | See OF-005 |
+| OF-016 | Counters disagree â†’ OF-035 | Merged | See OF-035 | See OF-035 |
+| OF-017 | YouTube partial â†’ OF-008 | Merged | See OF-008 | See OF-008 |
+| OF-018 | Thread expansion â†’ OF-005 | Merged | See OF-005 | See OF-005 |
+| OF-019 | Observer gap â†’ OF-005 | Merged | See OF-005 | See OF-005 |
 | OF-020 | BFCache closes message port | OPEN | Partial | Verify navigation |
 | OF-021 | X receiver absent after reload | OPEN | Partial | Verify reload |
-| OF-022 | Stop target/ACK → OF-003 | Merged | See OF-003 | See OF-003 |
+| OF-022 | Stop target/ACK â†’ OF-003 | Merged | See OF-003 | See OF-003 |
 | OF-023 | Channel Checked Never is stale | OPEN | Partial | Refresh channel |
 | OF-025 | Thread/detail extraction fails | OPEN | Partial | Inspect blank detail |
 | OF-026 | Policy selection mismatches API | FIXED (live-verified) | Live scoped | Verify policy |
-| OF-027 | Handle alias mismatch → OF-030 | Merged | See OF-030 | See OF-030 |
+| OF-027 | Handle alias mismatch â†’ OF-030 | Merged | See OF-030 | See OF-030 |
 | OF-028 | Library falsely empty/search races | FIXED (live-verified) | Live scoped | Test controls |
 | OF-029 | Thread filter/detail incorrect | FIXED (test-verified) | Tests/source | Open thread |
 | OF-030 | Settings aliases disagree | FIXED (test-verified) | Tests/source | Verify consumers |
@@ -67,8 +67,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 ## OF-001 - Core availability and durable startup
 Status: OPEN
 Hypothesis / established cause: Intermittent exits unexplained; battery policy was a separate proven gap.
-Evidence: Repeated absent port3010; one task start needed78sec; later wrapper4104→8956→20196 proved task ancestry despite earlier no-listener snapshot. Exact: Access is denied; DatabaseLockError (not proof of a second owner).
-User-reported: Earlier report unverified.; refs: 00:03:52,00:07:55,00:43,00:43:04,00:43:59,00:44:03,00:46,01:39:16,01:44:05,04:00,05:30,08:04:49,08:16,08:16:08,0ac80e4,15ccbb7,16:16,16:16:44,16:16:55,16:18,16:20,16:50:33,16:51:44,16:54:22,17:29:15,17:34:35,2026-09-20,2026-09-23,2026-09-24,2026-09-24T01:42:27+05:30,2026-09-24T16:16:44-04:00,2026-09-25,2026-09-25T00:41:32.073222+05:30,2147943467,21:11:27,22:10,22:10:28,22:10:40,22:10:51,22:11:02,22:11:13,22:11:24,22:11:35,22:11:46,22:12,22:12:19,22:12:42,23:39:13,23:41,23:41:11,23:41:25,23:54:05,23:54:08,2dec7a1,d2492c8,data/errors.log,docs/LIVE-CORE-RESTART-EVIDENCE.md,e004827,run_20260923_195943_5ff3d3,run_20260924_181302_1f68fb,scripts/install-startup.ps1,scripts/start.ps1,scripts/stop.ps1.
+Evidence: Repeated absent port3010; one task start needed78sec; later wrapper4104â†’8956â†’20196 proved task ancestry despite earlier no-listener snapshot. Exact: Access is denied; DatabaseLockError (not proof of a second owner).
+User-reported: Historical refs: 00:03:52,00:07:55,00:43,00:43:04,00:43:59,00:44:03,00:46,01:39:16,01:44:05,04:00,05:30,08:04:49,08:16,08:16:08,0ac80e4,15ccbb7,16:16,16:16:44,16:16:55,16:18,16:20,16:50:33,16:51:44,16:54:22,17:29:15,17:34:35,2026-09-20,2026-09-23,2026-09-24,2026-09-24T01:42:27+05:30,2026-09-24T16:16:44-04:00,2026-09-25,2026-09-25T00:41:32.073222+05:30,2147943467,21:11:27,22:10,22:10:28,22:10:40,22:10:51,22:11:02,22:11:13,22:11:24,22:11:35,22:11:46,22:12,22:12:19,22:12:42,23:39:13,23:41,23:41:11,23:41:25,23:54:05,23:54:08,2dec7a1,d2492c8,data/errors.log,docs/LIVE-CORE-RESTART-EVIDENCE.md,e004827,run_20260923_195943_5ff3d3,run_20260924_181302_1f68fb,scripts/install-startup.ps1,scripts/start.ps1,scripts/stop.ps1.
 Tried: Battery flags false in task and installer; safe stop identity guards added; sole task-start recovery observed.
 Unverified: Reboot/logon, battery transition, unexpected-exit recovery and PT72H behavior NOTRUN.
 Next: Capture next outage process/task state.
@@ -86,8 +86,8 @@ Dependencies: Bounded live stale-run case
 ## OF-003 - Active progress, failure visibility and collector Stop
 Status: OPEN
 Hypothesis / established cause: Capture errors reported but traversal continued;5468003 stops on first.
-Evidence: V9 run_20261007_090849_714612 four X_CAPTURE_FAILED errors visible HTTP/UI before actual Stop05:26:27; interrupted123updates, collector_stop_acknowledged:false. Prior V7 partialthread2106847718639632443 committed while errors=[] at steps445-530, processed85→101; later queued cause masked.; refs: 00:18,00:21,00:21:17,00:22,00:24:49,00:25,00:39,00:39:58,00:41:18,00:41:47,00:42:58,00:44:19,00:45:21,00:46:04,00:46:06,01:24,01:25,01:27,108426d,12:41,1511c6f,2026-09-24T00:34:57.670569+05:30,2026-09-24T01:23:43,2026-09-24T01:24:10,2026-09-24T23:43:02.5241+05:30,51ef401,590c679,93d48c3,CANCEL_RUN,ERR_BLOCKED_BY_CLIENT,START_X_COLLECTION,STOP_X_COLLECTION,be142e7,c5e50a1,d184569,data/settings.json,extension/src/content/x.ts,extension/src/messages.ts,extension/src/ui/components/DiagnosticsView.tsx,extension/src/worker.ts,run_20260923_190457_b00f40,run_20260924_181246_08595d,run_20260924_181246_bdd092. Exact: Recent Error Logs: No recent errors logged in runs.errors. (historical, mapped in OF-011).
-Tried: 95970de exact-run STOP; b53a40b X_CAPTURE_ERROR→worker→/v1/runs/{run_id}/capture-errors, deduplication, partial-root resolution guard; Fixtures PASS.
+Evidence: V9 run_20261007_090849_714612 four X_CAPTURE_FAILED errors visible HTTP/UI before actual Stop05:26:27; interrupted123updates, collector_stop_acknowledged:false. Prior V7 partialthread2106847718639632443 committed while errors=[] at steps445-530, processed85â†’101; later queued cause masked.; refs: 00:18,00:21,00:21:17,00:22,00:24:49,00:25,00:39,00:39:58,00:41:18,00:41:47,00:42:58,00:44:19,00:45:21,00:46:04,00:46:06,01:24,01:25,01:27,108426d,12:41,1511c6f,2026-09-24T00:34:57.670569+05:30,2026-09-24T01:23:43,2026-09-24T01:24:10,2026-09-24T23:43:02.5241+05:30,51ef401,590c679,93d48c3,CANCEL_RUN,ERR_BLOCKED_BY_CLIENT,START_X_COLLECTION,STOP_X_COLLECTION,be142e7,c5e50a1,d184569,data/settings.json,extension/src/content/x.ts,extension/src/messages.ts,extension/src/ui/components/DiagnosticsView.tsx,extension/src/worker.ts,run_20260923_190457_b00f40,run_20260924_181246_08595d,run_20260924_181246_bdd092. Exact: Recent Error Logs: No recent errors logged in runs.errors. (historical, mapped in OF-011).
+Tried: 95970de exact-run STOP; b53a40b X_CAPTURE_ERRORâ†’workerâ†’/v1/runs/{run_id}/capture-errors, deduplication, partial-root resolution guard; Fixtures PASS.
 Unverified: V9 ACKfalse; v10 CANCEL_RUN ACKtrue/stop_acknowledged and owned window removed; parent callback ACKfalse. Broader Stop/stall gates OPEN.
 Fix: 5468003 stops first error;4 FAIL-before/PASS-after cases;48tests PASS. Live run_20261007_102814_74a426 failed1/examined1/saved0; owned window closed (docs/X-FIRST-FAILURE-LIVE.json).
 Next: Verify natural blank failure and stalled-scroll Stop.
@@ -97,7 +97,7 @@ Dependencies: Matching installed worker/Core; Related OF-002, OF-040, OF-041
 Status: OPEN
 Hypothesis / established cause: Alarm defaulted to manual; specific historical event origin unknown.
 Evidence: User ruled out Run now clicks for run_20260923_171031_bb2854 and subsequent distinct rows; old build remained loaded.
-User-reported: Earlier report unverified.; refs: 00:34:57,01:23:43,01:24:10,01:31,08:06:11,08:14:44,2026-09-24T01:27:03.063931+05:30,2026-09-24T01:27:07.711916+05:30,2026-09-24T01:29:43.952223+05:30,2026-09-24T01:31:52.659185+05:30,ALARM_PREFLIGHT_RETRY,ALARM_SCHEDULE_CHECK,backend/tweet_intelligence/core.py,backend/tweet_intelligence/mcp_server.py:get_sse_app,config/package.json,config/vite.config.ts,docs/AGENTS.md,extension/src/api.ts,extension/src/api.ts:240-246,extension/src/worker.ts:329-336,tests/unit/test_api_core.py::test_manual_x_run_finish_failed_persists_error_and_rejects_unsupported_runs.
+User-reported: Historical refs: 00:34:57,01:23:43,01:24:10,01:31,08:06:11,08:14:44,2026-09-24T01:27:03.063931+05:30,2026-09-24T01:27:07.711916+05:30,2026-09-24T01:29:43.952223+05:30,2026-09-24T01:31:52.659185+05:30,ALARM_PREFLIGHT_RETRY,ALARM_SCHEDULE_CHECK,backend/tweet_intelligence/core.py,backend/tweet_intelligence/mcp_server.py:get_sse_app,config/package.json,config/vite.config.ts,docs/AGENTS.md,extension/src/api.ts,extension/src/api.ts:240-246,extension/src/worker.ts:329-336,tests/unit/test_api_core.py::test_manual_x_run_finish_failed_persists_error_and_rejects_unsupported_runs.
 Tried: 0ac80e4,712818c,751a384,f3588cb scheduled collector/finish; active-X guard SCHEDULED_X_ACTIVE_RUN preserves date; Tests/build PASS.
 Unverified: Actual alarm provenance, scheduled/manual race and strict15-minute/five-check/same-attempt date behavior NOTRUN.
 Next: Verify due alarm/no overlap.
@@ -106,15 +106,15 @@ Dependencies: X-first order
 ## OF-005 - X capture completeness and navigation reliability
 Status: OPEN
 Hypothesis / established cause: Capture/lifecycle gaps; aggregate PASS inadequate.
-Evidence: F4 PASS conflicts with entered_thread_status:false/thread delta0. User reports detail/expansion misses.
-User-reported: Earlier report unverified.; refs: 00:10,08:38,08:38:16.735714,08:38:29.285216,08:40,08:40:19.875833,09:25:37.500Z,09:25:57.672Z,09:26,09:26:33.457Z,09:27,09:28,2102814245230416280,2102823504680812565,data/x_live_observation_evidence.json,run_20260924_030816_c04a58.
-Tried: V9 interrupted123updates;≥200 NOTPASSED; docs/X-BACKGROUND-V9-RESULT.json; cap220/checkpoint bypass retained.
-Unverified: ≥200 unique timelineitems in one observed run; all blocker classes and final checkpoint-stop behavior OPEN.
+Evidence: F4 false PASS: entered_thread_status:false/thread delta0; expansion misses.
+User-reported: Historical refs: 00:10,08:38,08:38:16.735714,08:38:29.285216,08:40,08:40:19.875833,09:25:37.500Z,09:25:57.672Z,09:26,09:26:33.457Z,09:27,09:28,2102814245230416280,2102823504680812565,data/x_live_observation_evidence.json,run_20260924_030816_c04a58.
+Tried: V9 interrupted123updates;â‰¥200 NOTPASSED; docs/X-BACKGROUND-V9-RESULT.json; cap220/checkpoint bypass retained.
+Unverified: â‰¥200 unique timelineitems in one observed run; all blocker classes and final checkpoint-stop behavior OPEN.
 Tool-only: V13 read timeout/stopped2updates: docs/X-LIVE-V13.jsonl.
 Cause: V14/V18 timeline-only quote control lost;2107985325238960530 saved without quote.
-Tried: Quote/member57tests;V18FAIL. Carried-intent regression FAIL-before/PASS-after.
-Next: Live quote intent.
-Dependencies: OF-020,OF-025,OF-040–OF-047
+Tried: V20 quote→2 verified members→HTTP/vectors PASS: docs/X-V20-QUOTED-THREAD-STORAGE.json.
+Next: Observe200/articles.
+Dependencies: OF-020,OF-025,OF-040â€“OF-047
 
 ## OF-006 - See OF-040
 
@@ -122,7 +122,7 @@ Dependencies: OF-020,OF-025,OF-040–OF-047
 Status: OPEN
 Hypothesis / established cause: Inert report unverified; later clicks dispatch actual runs.
 Evidence: Initial inert behavior was inherited report without concrete click; later real clicks created X and YouTube run IDs.
-User-reported: Earlier report unverified.; refs: 136254e,4ec0bbc,61a49d8,76cb00b,9c4148f,dacc399.
+User-reported: Historical refs: 136254e,4ec0bbc,61a49d8,76cb00b,9c4148f,dacc399.
 Tried: Real extension runs exercised; receiver failures separately tracked OF-021.
 Unverified: All Run now paths NOTRUN.
 Next: Verify popup/app Run now.
@@ -132,7 +132,7 @@ Dependencies: OF-021; X-first order
 Status: OPEN
 Hypothesis / established cause: Aggregate activity lacks complete item-level persistence proof.
 Evidence: run_20260924_030816_c04a58 partial:12 complete/8 BLOCKED; @MitchellKeller_ channel UCCGG9j6abrpdKNgKlMBh6Ag persisted.
-User-reported: Earlier report unverified.; refs: 08:44:19.637366,08:47,08:47:06.323591,09:25:00.621395,09:25:11.893467,09:25:14.801221,2d9166a,ee2322e,run_20260924_035500_ca80d2.
+User-reported: Historical refs: 08:44:19.637366,08:47,08:47:06.323591,09:25:00.621395,09:25:11.893467,09:25:14.801221,2d9166a,ee2322e,run_20260924_035500_ca80d2.
 Tried: 172342b,25eb406,aee920c,e8d16ec backend fixes; later four-channel run reported four complete transcripts; limited parent/cues/chunk/vector readback recorded.
 Unverified: All videos/parents/chunks/embeddings/reboot/retrieval negatives NOTRUN.
 Next: Audit channel parent/chunks.
@@ -189,8 +189,8 @@ Dependencies: X idle
 ## OF-023 - Channel Checked Never after successful Add
 Status: OPEN
 Hypothesis / established cause: Channel UI row stale against successful-check API timestamps.
-Evidence: @MitchellKeller_ Add grew channels3→4; GET last_checked_at/last_full_success_at2026-09-25T01:04:11.320131+05:30 versus UI Checked: Never.; refs: 01:02,01:05,2026-09-25T01:04:18.923044+05:30,2026-09-25T01:04:57.038484+05:30,ASCII,scripts/{id}.
-Tried: Resolution/persistence live verified; aggregate videos60→63/transcripts46→49 not item attribution.
+Evidence: @MitchellKeller_ Add grew channels3â†’4; GET last_checked_at/last_full_success_at2026-09-25T01:04:11.320131+05:30 versus UI Checked: Never.; refs: 01:02,01:05,2026-09-25T01:04:18.923044+05:30,2026-09-25T01:04:57.038484+05:30,ASCII,scripts/{id}.
+Tried: Resolution/persistence live verified; aggregate videos60â†’63/transcripts46â†’49 not item attribution.
 Unverified: Row refresh/channel transcripts NOTRUN.
 Next: Refresh row against channel API.
 Dependencies: OF-008
@@ -218,7 +218,7 @@ Dependencies: X-first order
 ## OF-028 - Library search falsely empty / overlapping responses
 Status: FIXED (live-verified)
 Hypothesis / established cause: Silent errors became empty results; overlapping requests lacked ownership.
-Evidence: UI0 versus Core166/50 at01:32; latest-build live retest at01:48–01:49 showed50cards/166items and matching first IDs.; refs: LIBRARY_REQUEST_FAILED,LIBRARY_RESPONSE_INVALID,SEARCH_FAILED,UNCONFIRMED.
+Evidence: UI0 versus Core166/50 at01:32; latest-build live retest at01:48â€“01:49 showed50cards/166items and matching first IDs.; refs: LIBRARY_REQUEST_FAILED,LIBRARY_RESPONSE_INVALID,SEARCH_FAILED,UNCONFIRMED.
 Tried: Explicit safe load errors and latest-request identity; regressions PASS; Arthur Brooks Search/Enter/All/Tweet scoped live checks.
 Unverified: Other queries and error/race live cases NOTRUN.
 Next: Complete remaining Library controls.
@@ -274,7 +274,7 @@ Status: FIXED (test-verified)
 Hypothesis / established cause: >=max after increment skipped final post and fabricated overlap.
 Evidence: One-post fixture saved0/falseoverlap; fixed source checks before another acceptance then flushes allowed count.; refs: 18:30,19:51,run_20261007_021830_8cbaeb.
 Tried: Cap/account fixtures/build PASS; cap3 live reached third ordinary tweet after two thread attempts.
-Unverified: Full cap/checkpoint behavior at release and≥200 gate NOTRUN.
+Unverified: Full cap/checkpoint behavior at release andâ‰¥200 gate NOTRUN.
 Next: Restore/verify checkpoint after wide gate.
 Dependencies: cap220/checkpoint bypass
 
@@ -300,7 +300,7 @@ Dependencies: Canonical DOM snapshot
 Status: FIXED (test-verified)
 Hypothesis / established cause: Complete rows structurally empty.
 Evidence: Five IDs2102536313010520125,2102814245230416280,2102415689307041933,2102833386947793355,2102107618005426459; four lacked Library text/author..
-Tried: Targeted empty-complete→partial repair preserves text/rows; UI missing-capture feedback; seven Python regressions PASS.
+Tried: Targeted empty-completeâ†’partial repair preserves text/rows; UI missing-capture feedback; seven Python regressions PASS.
 Unverified: All five current API/UI repair readbacks NOTRUN.
 Next: Read five repaired rows over Core.
 Dependencies: Core HTTP only
@@ -320,7 +320,7 @@ Hypothesis / established cause: Library never received Core recovery transition.
 Evidence: After controlled restart header Core Connected while Library OFFLINE/0 without user Search..
 Tried: Connected transition refetch preserving query/filter/latest owner; four Library tests/build PASS.
 Unverified: Live recovery retest NOTRUN.
-Next: Verify offline→online Library recovery.
+Next: Verify offlineâ†’online Library recovery.
 Dependencies: X inactive
 
 ## OF-040 - Queued delivery falsely counted saved / replay counter inflation
@@ -335,7 +335,7 @@ Dependencies: OF-003,OF-033
 
 ## OF-041 - X article preview/blank canonical root falsely complete
 Status: OPEN
-Hypothesis / established cause: Canonical bypass/absent rich-text extraction: no tweetText; twitterArticleReadView/twitterArticleRichTextView/longformRichTextComponent has body.
+Hypothesis / established cause: Canonical bypass; body uses longformRichTextComponent, not tweetText.
 Evidence: v9 root2106847718639632443 raw_text=""/clean_text=""/complete at2026-10-07T05:19:18.288880-04:00; five article-media links, full member2107154102635401664; errors[].; refs: 2106847552993689600,23:46,RUN_FINISH_FAILED,run_20261007_034623_3d2743.
 Tried: Canonical/standalone DOM: docs/X-ARTICLE-DOM-V9.json; docs/X-UNQUOTED-ARTICLE-PREVIEW-DOM.json.
 User-reported: V12 article skipped.
@@ -343,15 +343,15 @@ Cause: Quoted article-cover-image/div[role=link] missed;2107924196764586474 stor
 Unverified: Broad article gate; two roots PASS: docs/X-V12-ARTICLE-PIPELINE.json.
 Fix: 61d2004 rich-body/Draft/linked records;43tests/build PASS; live10729body/10785parentchars/160blocks,13normalized384vectors each.
 Fix: fbc51bf53tests; live quote11368chars: docs/X-QUOTED-ARTICLE-REPAIR-LIVE.json.
-Next: Verify collector→Core articles.
+Next: Verify collectorâ†’Core articles.
 Dependencies: OF-003,OF-046; docs/X-ARTICLE-PREVIEW-DOM.json.
 
 ## OF-042 - Background/minimized X rendering / debugger cancellation
 Status: OPEN
 Hypothesis / established cause: Popup detail tabs land in original minimized window (viewport0); normal window retains them. JS spoof failed; notice dismissal cancels native focus.
-Evidence: Native focus1→179 frames/7→37ticks versus0frames/3ticks; user confirmed notice dismissal in run_20261007_044751_262b8f canceled both native sessions.; refs: 2107501666916319233,d3d48fe,docs/X-BACKGROUND-CAPTURE.md,run_20261007_044247_649866,src/+/refs/heads/main/chrome/browser/extensions/api/debugger/debugger_api.cc. tests/build.
+Evidence: Native focus1â†’179 frames/7â†’37ticks versus0frames/3ticks; user confirmed notice dismissal in run_20261007_044751_262b8f canceled both native sessions.; refs: 2107501666916319233,d3d48fe,docs/X-BACKGROUND-CAPTURE.md,run_20261007_044247_649866,src/+/refs/heads/main/chrome/browser/extensions/api/debugger/debugger_api.cc. tests/build.
 Tried: V9 cleanup left original1705396376; nativefocus lifecycle tests PASS; minimized thread3members/source-endtrue.
-Unverified: v10 run_20261007_100207_8b3f5d firstdetail2107664952248992183 hidden/zero viewport at10:02:16.948726Z; stopped0items. ≥200 NOTPASSED; no auto-reattach.
+Unverified: v10 run_20261007_100207_8b3f5d firstdetail2107664952248992183 hidden/zero viewport at10:02:16.948726Z; stopped0items. â‰¥200 NOTPASSED; no auto-reattach.
 Fix: Normal owned window plus misplaced-tab guard;44tests/build PASS. Probe normal1705397079 retained detail1705397081, viewport650/cards1; popup1705397072 returned original1705396376; docs/X-DETAIL-WINDOW-PLACEMENT.json.
 Next: Verify3s viewport wait: docs/X-LIVE-V17.jsonl; then200items.
 Dependencies: Keep owned collection window unminimized; Related OF-047
@@ -379,15 +379,15 @@ Status: FIXED (test-verified)
 Hypothesis / established cause: Four seen-only passes ended above real bottom.
 Evidence: run_20261007_045509_27fdde ended24unique items at y25956.666+826<32090 with11cards.; refs: 0000000228,56:34,run_20261007_050523_a2fb44.
 Tried: b3521c4 requires4unchanged-height bottom observations/no loader; tall-card/stuck-scroll regressions FAIL-before/PASS-after; v7 reached y32000/74records.
-Unverified: Full≥200/source-end acceptance OPEN; historical source_end stop_reason null.
-Next: Verify ≥200 actual timeline items.
+Unverified: Fullâ‰¥200/source-end acceptance OPEN; historical source_end stop_reason null.
+Next: Verify â‰¥200 actual timeline items.
 Dependencies: Checkpoint bypass/cap220; Related OF-005
 
 ## OF-046 - Thread budget expires during bottom settlement
 Status: FIXED (live-verified)
 Hypothesis / established cause: 26passes left only one of three bottom checks.
 Evidence: V7 root2106847718639632443 source_end=false/bottom_checks1 though two members canonically verified; live retake04b8907 source_endtrue/bottom_checks3.; refs: 2107154102635401664,X_PROGRESS.
-Tried: Bounded≤3extra passes only when bottom settlement began; v9 HTTP two-member thread complete/member_detail_verified/source_endtrue/bottom_checks3.
+Tried: Boundedâ‰¤3extra passes only when bottom settlement began; v9 HTTP two-member thread complete/member_detail_verified/source_endtrue/bottom_checks3.
 Unverified: Article root blank completeness FAIL separately OF-041; traversal success is limited to exact target.
 Next: Verify longer late-bottom thread.
 Dependencies: OF-041
@@ -397,7 +397,7 @@ Status: OPEN
 Hypothesis / established cause: Minimized notifications zero viewport/cards; internal renderer cause unknown.
 Evidence: run_20261007_085628_73ad77 zero records: Posts heading missing or timeline not reached. Refusing Home fallback.; refs: X_COLLECTION_FAILED,b53a40b,docs/X-COLLECTION-WINDOW-SPEC-AMENDMENT.json.. docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl.
 Tried: Viewport override834x620, restoreunfocused, activewhileminimized failed; fresh focusedfalse popup834x720 mounted15cards/~6sec;590ec5a approved owned popup1000x800+cleanup;47tests/build PASS.
-Unverified: V9 interrupted123updates; ≥200 NOTPASSED, unique parent count unavailable; no article-body PASS.
+Unverified: V9 interrupted123updates; â‰¥200 NOTPASSED, unique parent count unavailable; no article-body PASS.
 Next: Verify fresh owned-window entry.
 Dependencies: Owned window unminimized; Related OF-042
 

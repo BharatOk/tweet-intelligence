@@ -38,7 +38,7 @@ Build a reliable local archive and retrieval system for followed-account X posts
 5. Eligible live stored content must receive embeddings. Check vector dimensions/norms, missing-vector counts, correct spans, semantic paraphrases and negative searches for each content kind. Literal keyword overlap alone does not prove semantic retrieval.
 6. Windows should start Core reliably at logon/restart. The extension Start backend control must launch it when absent and report ready or an actionable failure.
 7. Max-post and max-video controls must actually limit collection, not merely save a value. Settings schedules, account, Shorts/live/language and policy choices must reach runtime consumers.
-8. Keep original plan and release evidence honest. The original 23 gates and supplemental L01–L20 remain the release criteria; partial examples do not close whole gates.
+8. Keep original plan and release evidence honest. The original 23 gates and supplemental L01â€“L20 remain the release criteria; partial examples do not close whole gates.
 
 ## Architecture, locations, and invariants
 
@@ -65,7 +65,7 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 
 - 2026-10-06: Mandatory delegation/main-execution restriction retired; choose method for task. Delegate explicitly requested side tasks.
 - 2026-10-07: Finish X fully before other parts, then integrated tests; avoid subsystem oscillation.
-- 2026-10-07: Require ≥200 unique timelineitems in one observed actual run; saved records/thread members cannot prove this gate.
+- 2026-10-07: Require â‰¥200 unique timelineitems in one observed actual run; saved records/thread members cannot prove this gate.
 - 2026-10-07: cap220/checkpoint bypass temporary for traversal tests; restore/live-verify intended stopping before release.
 - 2026-10-07: Approved chrome.debugger solely for native focus on X collection tabs; detach on terminal/Stop/failure. Addresses background rendering without production browser-use.
 - 2026-10-07: Approved unfocused1000x800 owned normal window/run; timeline/detail active inside only, close on terminal/Stop/failure, working tabs untouched. Keep collection window unminimized.
@@ -75,9 +75,9 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 
 ## Current state
 
-- X aff4dc0 built/reloaded: carry timeline-only quoted thread intent. Missing-label regression FAIL-before/PASS-after; collector/storage verification pending.
-- V18 quote miss fixed in source; V19 interrupted partial Mitchell thread. Source route guard PASS; observer needs native target/window ownership. No200PASS.
-- Current failure state/actions: ObservedFailures.md OF003/025/033/040–047; article collector verification underway; blank detail cause remains unknown.
+- X fc96648 installed. V20 quote→two canonical members→HTTP/384-vector readback PASS; broader gate pending.
+- V20 maps Chrome tab/window IDs to exact CDP targets. V19 partial Mitchell cause unresolved; route guard PASS. No200PASS.
+- Current failure state/actions: ObservedFailures.md OF003/025/033/040â€“047; article collector verification underway; blank detail cause remains unknown.
 - Evidence: docs/X-BACKGROUND-V9-RESULT.json, docs/X-BLANK-DETAIL-DIAGNOSIS-V9.json, docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl and docs/LIVE-INTERACTION-CHECKS.md.
 - Other parts parked; handoffs separate unfinished features from outstanding tests. Concerns/checkmarks/rationale: considerations.md.
 
@@ -85,7 +85,7 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 
 1. Strengthen article observation and verify full article/preview behavior before broad run; OF041. Blank-page cause remains open (OF025).
 2. Keep original working window untouched; verify detail viewport and owned-window cleanup.
-3. Matching-build X-only ≥200-item run: observe every few seconds through capture/delivery/storage/vectors/terminal errors; cover Show more, timeline Show this thread, articles/blockers.
+3. Matching-build X-only â‰¥200-item run: observe every few seconds through capture/delivery/storage/vectors/terminal errors; cover Show more, timeline Show this thread, articles/blockers.
 4. Verify Stop acknowledgement/cleanup/stall/queue receipts; restore/live-verify checkpoint stopping before release.
 5. Finish other parts individually, then integrated gates; use handoff feature/test sections and interaction matrix.
 
