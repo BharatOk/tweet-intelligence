@@ -75,7 +75,7 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 
 ## Current state
 
-- X collector idle; source5468003 live halt verified; current capture investigation in OF025; browser page access restored; docs/BROWSER-CONNECTION-OCTOBER-7.md.
+- X run_20261008_013328_0bd900 observed via session outputs/observe-x-background-v12.py; source5468003; OF025 open. Browser access: docs/BROWSER-CONNECTION-OCTOBER-7.md.
 - Collector5468003/API4b82588 built/reloaded; Coreb53a40b unchanged; current capture actions in OF003/025/041.
 - Current failure state/actions: ObservedFailures.md OF003/025/033/040–047; diagnose blank detail before another run; article extraction unfinished.
 - Evidence: docs/X-BACKGROUND-V9-RESULT.json, docs/X-BLANK-DETAIL-DIAGNOSIS-V9.json, docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl and docs/LIVE-INTERACTION-CHECKS.md.
