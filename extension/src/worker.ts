@@ -1073,7 +1073,7 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
         dispatchStage = 'read_loaded_tab';
         const loadedTab = await chrome.tabs.get(detailTabId);
         detailTabUrl = loadedTab?.url;
-        const payload = { run_id, tweet_id, expect_thread: Boolean(expect_thread), expect_article: Boolean(message.payload?.expect_article), expected_account: collector.expectedAccount };
+        const payload = { run_id, tweet_id, expect_thread: Boolean(expect_thread), expect_article: Boolean(message.payload?.expect_article), expect_quoted_thread: Boolean(message.payload?.expect_quoted_thread), expected_account: collector.expectedAccount };
         let result: any;
         try {
           dispatchStage = 'initial_send';

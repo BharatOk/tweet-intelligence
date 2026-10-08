@@ -33,6 +33,7 @@ export interface XDetailPayload {
   status_url: string;
   expect_thread: boolean;
   expect_article?: boolean;
+  expect_quoted_thread?: boolean;
 }
 
 export interface XChallengePayload {

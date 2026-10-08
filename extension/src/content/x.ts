@@ -446,7 +446,7 @@ const X_PAGE_HIDDEN_ERROR = 'X capture paused because its page is hidden or has 
 
 export async function extractXDetailRecord(
   doc: Document,
-  options: { tweetId: string; expectThread: boolean; expectArticle?: boolean; expectedAccount?: string; cancelled?: () => boolean; articlePreviewFollowed?: boolean }
+  options: { tweetId: string; expectThread: boolean; expectArticle?: boolean; expectQuotedThread?: boolean; expectedAccount?: string; cancelled?: () => boolean; articlePreviewFollowed?: boolean }
 ): Promise<{ record?: any; error?: string }> {
   const cancelled = options.cancelled || (() => false);
   // A completed navigation can precede the first rendered viewport.
@@ -559,11 +559,13 @@ export async function extractXDetailRecord(
   const checkedAt = new Date().toISOString();
   // A quoted thread has a separate React opening control and canonical ID.
   // Resolve it here; the worker verifies its members after this tab closes.
-  const quotedThreadControl = Array.from(root.querySelectorAll('span')).find(el =>
-    /^(show this thread|show thread)$/i.test((el.textContent || '').trim()) &&
-    el.closest('[role="link"]')?.querySelector(SELECTORS.userName));
+  const quotedThreadControl = Array.from(root.querySelectorAll('[role="link"]')).find(el =>
+    el.querySelector(SELECTORS.userName) && el.querySelector(SELECTORS.tweetText) &&
+    (options.expectQuotedThread || Array.from(el.querySelectorAll('span')).some(span =>
+      /^(show this thread|show thread)$/i.test((span.textContent || '').trim())))) as HTMLElement | undefined;
+  if (options.expectQuotedThread && !quotedThreadControl) return { error: `Quoted thread in ${options.tweetId} has no verified opening control.` };
   if (quotedThreadControl) {
-    const link = quotedThreadControl.closest('[role="link"]') as HTMLElement;
+    const link = quotedThreadControl;
     assertSafeTarget(link);
     link.scrollIntoView?.({ block: 'center' });
     dispatchHumanClick(link);
@@ -639,7 +641,8 @@ async function requestXDetailRecord(
   runId: string,
   tweet: ExtractedTweet,
   expectThread: boolean,
-  expectArticle: boolean = false
+  expectArticle: boolean = false,
+  expectQuotedThread: boolean = false
 ): Promise<{ ok: boolean; record?: any; error?: string }> {
   if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
     return { ok: false, error: 'Extension worker is unavailable for temporary X detail extraction.' };
@@ -647,7 +650,7 @@ async function requestXDetailRecord(
   return new Promise((resolve) => {
     chrome.runtime.sendMessage({
       type: 'EXTRACT_X_DETAIL',
-      payload: { run_id: runId, tweet_id: tweet.tweet_id, status_url: tweet.url, expect_thread: expectThread, expect_article: expectArticle },
+      payload: { run_id: runId, tweet_id: tweet.tweet_id, status_url: tweet.url, expect_thread: expectThread, expect_article: expectArticle, expect_quoted_thread: expectQuotedThread },
     }, (response: any) => {
       const lastError = chrome.runtime.lastError;
       if (lastError) return resolve({ ok: false, error: lastError.message || 'Temporary X detail extraction failed.' });
@@ -1069,7 +1072,7 @@ export class XContentCoordinator {
           }) as HTMLElement | null;
 
           if (!isCancelled()) {
-            const detail = await requestXDetailRecord(options.runId, extracted, Boolean(showThreadBtn), Boolean(tweetEl.querySelector(SELECTORS.articlePreview)));
+            const detail = await requestXDetailRecord(options.runId, extracted, Boolean(showThreadBtn), Boolean(tweetEl.querySelector(SELECTORS.articlePreview)), threadButtons.some(el => /^(show this thread|show thread)$/i.test((el.textContent || '').trim()) && Boolean(el.closest('[role="link"]')?.querySelector(SELECTORS.userName))));
             if (isCancelled()) break;
             if (!detail.ok || !detail.record) {
               totalFailed++;
@@ -1218,7 +1221,7 @@ export function initializeContentScript(): XContentCoordinator {
           });
           return false;
         }
-        extractXDetailRecord(document, { tweetId, expectThread: Boolean(message.payload?.expect_thread), expectArticle: Boolean(message.payload?.expect_article), expectedAccount: message.payload?.expected_account })
+        extractXDetailRecord(document, { tweetId, expectThread: Boolean(message.payload?.expect_thread), expectArticle: Boolean(message.payload?.expect_article), expectQuotedThread: Boolean(message.payload?.expect_quoted_thread), expectedAccount: message.payload?.expected_account })
           .then((result) => result.record
             ? sendResponse({ ok: true, data: { record: result.record } })
             : sendResponse({ ok: false, error: { code: 'DETAIL_EXTRACTION_FAILED', message: result.error || 'Could not verify complete detail content.' } }))

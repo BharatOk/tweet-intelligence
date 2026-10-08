@@ -124,6 +124,7 @@ describe('X run background focus integration', () => {
       const id=message.payload.tweet_id;
       if(id==='101') {
         expect(message.payload.expect_article).toBe(true);
+        expect(message.payload.expect_quoted_thread).toBe(true);
         return {ok:true,data:{record:{kind:'tweet',tweet_id:'101',quote_tweet_id:'201',
           quoted_detail:{tweet_id:'201',status_url:'https://x.com/a/status/201',expect_thread:true}}}};
       }
@@ -134,7 +135,7 @@ describe('X run background focus integration', () => {
     vi.spyOn(defaultApiClient,'cancelRun').mockResolvedValue({ok:true,data:{source:'x',status:'interrupted',stop_reason:'user_cancelled'}} as any);
     const run=handleMessage({type:'RUN_NOW',payload:{source:'x'}});
     await vi.waitFor(()=>expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION'})));
-    const result=await handleMessage({type:'EXTRACT_X_DETAIL',payload:{run_id:'focus-run',tweet_id:'101',status_url:'https://x.com/a/status/101',expect_article:true}});
+    const result=await handleMessage({type:'EXTRACT_X_DETAIL',payload:{run_id:'focus-run',tweet_id:'101',status_url:'https://x.com/a/status/101',expect_article:true,expect_quoted_thread:true}});
     if(memberComplete) {
       expect(result.data.record.related_records.map((r:any)=>r.kind)).toEqual(['thread','tweet','tweet']);
       expect(result.data.record.related_records[0].coverage.member_detail_verified).toBe(true);

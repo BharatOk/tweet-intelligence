@@ -18,13 +18,26 @@ it('opens the real no-href quoted thread control and preserves the surrounding p
   document.querySelector('[data-testid="tweetText"]')!.textContent='Full surrounding post';
   const label=[...document.querySelectorAll('span')].find(e=>e.textContent==='Show this thread')!;
   label.closest('[role="link"]')!.addEventListener('click',()=>window.history.replaceState(null,'','/coldemailchris/status/2104580000000000000'));
-  const pending=extractXDetailRecord(document,{tweetId:'2107985325238960530',expectThread:false});
+  label.remove(); // This timeline-only label is absent on the canonical page.
+  const pending=extractXDetailRecord(document,{tweetId:'2107985325238960530',expectThread:false,expectQuotedThread:true} as any);
   await vi.advanceTimersByTimeAsync(25000);
   const {record}=await pending;
   expect(record.tweet_id).toBe('2107985325238960530');
   expect(record.quote_tweet_id).toBe('2104580000000000000');
   expect(record.quoted_detail).toMatchObject({tweet_id:'2104580000000000000',expect_thread:true});
 });
+it('carries a quoted thread control from the timeline into its detail request', async () => {
+  document.body.innerHTML='<a data-testid="AppTabBar_Profile_Link" href="/OverTimeBharat"></a><h2 role="heading">Posts</h2>'+quotedThread;
+  vi.stubGlobal('chrome',{runtime:{sendMessage:(m:any,cb:any)=>{
+    if(m.type==='EXTRACT_X_DETAIL') {
+      expect(m.payload.expect_quoted_thread).toBe(true);
+      expect(m.payload.expect_thread).toBe(false);
+      cb({ok:true,data:{record:{kind:'tweet',tweet_id:m.payload.tweet_id,content_state:'complete'}}});
+    } else cb({ok:true,data:{saved:1}});
+  }}});
+  expect((await new XContentCoordinator().executeTimelineScrape(document,{runId:'quote-intent',maxPostsPerRun:1})).totalTimelineItems).toBe(1);
+});
+
 it('rejects a quoted thread whose opening control never navigates', async () => {
   vi.useFakeTimers();
   window.history.replaceState(null,'','/coldemailchris/status/2107985325238960530');
