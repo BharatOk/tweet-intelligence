@@ -69,9 +69,9 @@ Status: OPEN
 Hypothesis / established cause: pythonw logging fatal; older exits unexplained; battery gap fixed.
 Evidence: Repeated absent port3010; one task start needed78sec; later wrapper4104→8956→20196 proved task ancestry despite earlier no-listener snapshot. Exact: Access is denied; DatabaseLockError (not proof of a second owner).
 User-reported: Earlier report unverified.; refs: 00:03:52,00:07:55,00:43,00:43:04,00:43:59,00:44:03,00:46,01:39:16,01:44:05,04:00,05:30,08:04:49,08:16,08:16:08,0ac80e4,15ccbb7,16:16,16:16:44,16:16:55,16:18,16:20,16:50:33,16:51:44,16:54:22,17:29:15,17:34:35,2026-09-20,2026-09-23,2026-09-24,2026-09-24T01:42:27+05:30,2026-09-24T16:16:44-04:00,2026-09-25,2026-09-25T00:41:32.073222+05:30,2147943467,21:11:27,22:10,22:10:28,22:10:40,22:10:51,22:11:02,22:11:13,22:11:24,22:11:35,22:11:46,22:12,22:12:19,22:12:42,23:39:13,23:41,23:41:11,23:41:25,23:54:05,23:54:08,2dec7a1,d2492c8,data/errors.log,docs/LIVE-CORE-RESTART-EVIDENCE.md,e004827,run_20260923_195943_5ff3d3,run_20260924_181302_1f68fb,scripts/install-startup.ps1,scripts/start.ps1,scripts/stop.ps1.
-Tried: Battery flags false in task and installer; safe stop identity guards added; sole task-start recovery observed.
+Tried: Battery flags false; safe-stop guards; sole task-start recovery.
 Unverified: Reboot/logon, battery transition, unexpected-exit recovery and PT72H behavior NOTRUN.
-Next: Verify hidden-python launcher; pythonw logger failure reproduced: docs/X-CORE-START-V21.json.
+Next: Verify reboot; hidden-python launcher PASS: docs/X-CORE-START-V21.json.
 Dependencies: None
 
 ## OF-002 - X stalls without terminal failure
@@ -105,12 +105,12 @@ Dependencies: X-first order
 
 ## OF-005 - X capture completeness and navigation reliability
 Status: OPEN
-Hypothesis / established cause: Capture/lifecycle gaps.
+Hypothesis / established cause: Capture/lifecycle gaps; observer profile verified.
 Evidence: F4 false PASS: entered_thread_status:false/thread delta0; expansion misses.
 User-reported: Earlier report unverified.; refs: 00:10,08:38,08:38:16.735714,08:38:29.285216,08:40,08:40:19.875833,09:25:37.500Z,09:25:57.672Z,09:26,09:26:33.457Z,09:27,09:28,2102814245230416280,2102823504680812565,data/x_live_observation_evidence.json,run_20260924_030816_c04a58.
 Tried: V9 interrupted123updates;≥200 NOTPASSED; docs/X-BACKGROUND-V9-RESULT.json; cap220/checkpoint bypass retained.
 Unverified: ≥200 unique timelineitems in one observed run; all blocker classes and final checkpoint-stop behavior OPEN.
-Tool-only: V13 timeout: docs/X-LIVE-V13.jsonl.
+Tool-only: V13 timeout: docs/X-LIVE-V13.jsonl; V21 wrong profile: docs/X-V21-PROFILE-OBSERVATION.json.
 Cause: V14/V18 timeline-only quote control lost;2107985325238960530 saved without quote.
 Tried: V20 quote→2 verified members→HTTP/vectors PASS: docs/X-V20-QUOTED-THREAD-STORAGE.json.
 Next: Observe200/articles.
@@ -343,7 +343,7 @@ User-reported: V12 article skipped.
 Cause: Quoted article-cover-image/div[role=link] missed;2107924196764586474 stored intro/quote_id:null/article_links:[].
 Unverified: Broad article gate; two roots PASS: docs/X-V12-ARTICLE-PIPELINE.json.
 Fix: 61d2004 rich-body/Draft/linked records;43tests/build PASS; live10729body/10785parentchars/160blocks,13normalized384vectors each.
-Fix: fbc51bf53tests; live quote11368chars: docs/X-QUOTED-ARTICLE-REPAIR-LIVE.json.
+Fix: fbc51bf53tests/quote11368chars: docs/X-QUOTED-ARTICLE-REPAIR-LIVE.json.
 Next: Verify collector→Core articles.
 Dependencies: OF-003,OF-046; docs/X-ARTICLE-PREVIEW-DOM.json.
 

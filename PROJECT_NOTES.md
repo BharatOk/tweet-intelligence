@@ -23,7 +23,7 @@ See the responsibility split at the bottom; follow the failure protocol in Obser
 - Log actual user prompts verbatim plus referenced paths in current-session verbatim prompts.md, outside project/global folders. Exclude AGENTS.md instruction injections.
 - Later direct decisions supersede planning documents; pasted critiques are evidence to evaluate, not automatic truth.
 - Commit every repository file change; inspect status and stage only intended edits.
-- Use the current installed browser-use skill and signed-in Brave profile; read current documentation, never substitute obsolete CLI/raw-CDP workarounds.
+- Use current browser-use skill and signed-in Brave Profile5. Assert app and existing X Home share browserContextId; new_tab default can select another profile.
 - Follow ObservedFailures.md protocol. Completion requires written live evidence for every user acceptance criterion.
 - Actively observe X; STOP immediately on skipped Show more/Show this thread/article, stuck capture or missing intended action. Fix and verify that case before restarting the broad200run; never continue a known failure to reach an item count.
 
@@ -75,7 +75,7 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 
 ## Current state
 
-- X quote collector/storage/vector PASS scoped. 82de5dd fixes reproduced nested-vector binding delay (7.53s→0.033s); stored FLOAT vectors unchanged. Live retest pending.
+- X quote collector/storage/vector PASS scoped. 82de5dd fixes reproduced nested-vector binding delay (7.53s→0.033s); stored FLOAT vectors unchanged. V22 live retest underway.
 - V20 native tab/target ownership; partial on30s article batch timeout. Owned window closed; outbox replay committed. No200PASS.
 - Current failure state/actions: ObservedFailures.md OF003/025/033/040–047; article collector verification underway; blank detail cause remains unknown.
 - Evidence: docs/X-BACKGROUND-V9-RESULT.json, docs/X-BLANK-DETAIL-DIAGNOSIS-V9.json, docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl and docs/LIVE-INTERACTION-CHECKS.md.
