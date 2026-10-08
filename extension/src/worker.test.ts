@@ -128,7 +128,7 @@ describe('X run background focus integration', () => {
         return {ok:true,data:{record:{kind:'tweet',tweet_id:'101',quote_tweet_id:'201',
           quoted_detail:{tweet_id:'201',status_url:'https://x.com/a/status/201',expect_thread:true}}}};
       }
-      if(message.payload.expect_thread) return {ok:true,data:{record:{kind:'thread',thread_id:'201',author_handle:'@a',
+      if(message.payload.expect_thread) return {ok:true,data:{record:{kind:'thread',thread_id:'201',root_tweet_id:'201',author_handle:'@a',
         members:['201','202'].map(tweet_id=>({tweet_id,url:'https://x.com/a/status/'+tweet_id})),coverage:{source_end_observed:true}}}};
       return {ok:true,data:{record:{kind:'tweet',tweet_id:id,author_handle:'@a',content_state:memberComplete?'complete':'partial',clean_text:'Full member'}}};
     });
@@ -139,6 +139,7 @@ describe('X run background focus integration', () => {
     if(memberComplete) {
       expect(result.data.record.related_records.map((r:any)=>r.kind)).toEqual(['thread','tweet','tweet']);
       expect(result.data.record.related_records[0].coverage.member_detail_verified).toBe(true);
+      expect(result.data.record.related_records.slice(1).map((r:any)=>r.is_thread_root)).toEqual([true,false]);
       expect(result.data.record.quoted_detail).toBeUndefined();
     } else expect(result).toMatchObject({ok:false,error:{code:'QUOTED_THREAD_INCOMPLETE'}});
     await handleMessage({type:'CANCEL_RUN',payload:{run_id:'focus-run'}});

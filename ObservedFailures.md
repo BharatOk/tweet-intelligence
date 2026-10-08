@@ -66,12 +66,12 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 ## OF-001 - Core availability and durable startup
 Status: OPEN
-Hypothesis / established cause: Intermittent exits unexplained; battery policy was a separate proven gap.
+Hypothesis / established cause: pythonw logging fatal; older exits unexplained; battery gap fixed.
 Evidence: Repeated absent port3010; one task start needed78sec; later wrapper4104→8956→20196 proved task ancestry despite earlier no-listener snapshot. Exact: Access is denied; DatabaseLockError (not proof of a second owner).
 User-reported: Earlier report unverified.; refs: 00:03:52,00:07:55,00:43,00:43:04,00:43:59,00:44:03,00:46,01:39:16,01:44:05,04:00,05:30,08:04:49,08:16,08:16:08,0ac80e4,15ccbb7,16:16,16:16:44,16:16:55,16:18,16:20,16:50:33,16:51:44,16:54:22,17:29:15,17:34:35,2026-09-20,2026-09-23,2026-09-24,2026-09-24T01:42:27+05:30,2026-09-24T16:16:44-04:00,2026-09-25,2026-09-25T00:41:32.073222+05:30,2147943467,21:11:27,22:10,22:10:28,22:10:40,22:10:51,22:11:02,22:11:13,22:11:24,22:11:35,22:11:46,22:12,22:12:19,22:12:42,23:39:13,23:41,23:41:11,23:41:25,23:54:05,23:54:08,2dec7a1,d2492c8,data/errors.log,docs/LIVE-CORE-RESTART-EVIDENCE.md,e004827,run_20260923_195943_5ff3d3,run_20260924_181302_1f68fb,scripts/install-startup.ps1,scripts/start.ps1,scripts/stop.ps1.
 Tried: Battery flags false in task and installer; safe stop identity guards added; sole task-start recovery observed.
 Unverified: Reboot/logon, battery transition, unexpected-exit recovery and PT72H behavior NOTRUN.
-Next: Capture next outage process/task state.
+Next: Verify hidden-python launcher; pythonw logger failure reproduced: docs/X-CORE-START-V21.json.
 Dependencies: None
 
 ## OF-002 - X stalls without terminal failure
@@ -106,7 +106,7 @@ Dependencies: X-first order
 ## OF-005 - X capture completeness and navigation reliability
 Status: OPEN
 Hypothesis / established cause: Capture/lifecycle gaps.
-Evidence: F4 PASS conflicts with entered_thread_status:false/thread delta0. User reports detail/expansion misses.
+Evidence: F4 false PASS: entered_thread_status:false/thread delta0; expansion misses.
 User-reported: Earlier report unverified.; refs: 00:10,08:38,08:38:16.735714,08:38:29.285216,08:40,08:40:19.875833,09:25:37.500Z,09:25:57.672Z,09:26,09:26:33.457Z,09:27,09:28,2102814245230416280,2102823504680812565,data/x_live_observation_evidence.json,run_20260924_030816_c04a58.
 Tried: V9 interrupted123updates;≥200 NOTPASSED; docs/X-BACKGROUND-V9-RESULT.json; cap220/checkpoint bypass retained.
 Unverified: ≥200 unique timelineitems in one observed run; all blocker classes and final checkpoint-stop behavior OPEN.
@@ -289,11 +289,11 @@ Dependencies: OF-016,OF-040
 
 ## OF-036 - Parent identity/date and metadata wrong
 Status: FIXED (test-verified)
-Hypothesis / established cause: Quote/media anchors used as parent; fabricated dates; missing posted_at.
+Hypothesis / established cause: Quote/media parent/date bugs; quote-root flag omitted.
 Evidence: 2107471444917809292 quote March27 preceded parent October6; suffix/query URLs persisted..
 Tried: Author-owned canonical parent anchors; unknown date retained; posted_at/flat metrics/quote contract; two regressions/build PASS.
 Unverified: General metadata coverage NOTRUN; scoped cap1 run_20261007_024811_c6796e verified parent2107471444917809292 instant2026-10-06T14:02:02Z and3canonicalURLs (archived PROJECT_NOTES.md d807055).
-Next: Compare quoted parent date/URL.
+Next: Verify quote root flag; V20 false→regression FAIL-before.
 Dependencies: Canonical DOM snapshot
 
 ## OF-037 - Legacy structurally empty threads show COMPLETE
@@ -351,7 +351,7 @@ Dependencies: OF-003,OF-046; docs/X-ARTICLE-PREVIEW-DOM.json.
 Status: OPEN
 Hypothesis / established cause: Popup detail tabs land in original minimized window (viewport0); normal window retains them. JS spoof failed; notice dismissal cancels native focus.
 Evidence: Native focus1→179 frames/7→37ticks versus0frames/3ticks; user confirmed notice dismissal in run_20261007_044751_262b8f canceled both native sessions.; refs: 2107501666916319233,d3d48fe,docs/X-BACKGROUND-CAPTURE.md,run_20261007_044247_649866,src/+/refs/heads/main/chrome/browser/extensions/api/debugger/debugger_api.cc. tests/build.
-Tried: V9 cleanup left original1705396376; nativefocus lifecycle tests PASS; minimized thread3members/source-endtrue.
+Tried: V9 original1705396376 preserved; nativefocus tests PASS; minimized thread3members/source-endtrue.
 Unverified: v10 run_20261007_100207_8b3f5d firstdetail2107664952248992183 hidden/zero viewport at10:02:16.948726Z; stopped0items. ≥200 NOTPASSED; no auto-reattach.
 Fix: Normal owned window plus misplaced-tab guard;44tests/build PASS. Probe normal1705397079 retained detail1705397081, viewport650/cards1; popup1705397072 returned original1705396376; docs/X-DETAIL-WINDOW-PLACEMENT.json.
 Next: Verify3s viewport wait: docs/X-LIVE-V17.jsonl; then200items.

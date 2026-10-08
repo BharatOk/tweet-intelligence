@@ -1126,7 +1126,8 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
         parent.related_records = [quoted];
         for (const member of quoted.members) {
           const { article, related_records, article_preview_detected, ...tweet } = member;
-          parent.related_records.push({ kind: 'tweet', ...tweet, thread_id: quoted.thread_id });
+          parent.related_records.push({ kind: 'tweet', ...tweet, thread_id: quoted.thread_id,
+            is_thread_root: member.tweet_id === quoted.root_tweet_id });
           if (article) parent.related_records.push({ kind: 'article', ...article });
           if (related_records) parent.related_records.push(...related_records);
           delete member.article;

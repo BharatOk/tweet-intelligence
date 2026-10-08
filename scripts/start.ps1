@@ -3,7 +3,7 @@
     Starts the Tweet Intelligence core loopback server.
 .DESCRIPTION
     Launches the FastAPI loopback server on port 3010 with SSE mounted.
-    Supports -Background using pythonw.exe or foreground execution using python.exe.
+    Supports a hidden background process with persistent logs or foreground execution.
 #>
 
 [CmdletBinding()]
@@ -21,7 +21,6 @@ if (-not (Test-Path -LiteralPath $PythonExePath)) {
     exit 1
 }
 $PythonExe = (Resolve-Path -LiteralPath $PythonExePath).Path
-$PythonwExe = Join-Path $VenvDir "pythonw.exe"
 $BackendDirPath = Join-Path $PSScriptRoot "..\backend"
 if (-not (Test-Path -LiteralPath $BackendDirPath)) {
     Write-Host "[FAIL] Backend package directory not found at: $BackendDirPath" -ForegroundColor Red
@@ -51,16 +50,14 @@ if ($ExistingConn) {
 }
 
 if ($Background) {
-    if (-not (Test-Path $PythonwExe)) {
-        Write-Host "[WARN] pythonw.exe not found, falling back to python.exe for background process." -ForegroundColor Yellow
-        $ExeToRun = $PythonExe
-    } else {
-        $ExeToRun = (Resolve-Path $PythonwExe).Path
-    }
+    # pythonw has no console streams; Uvicorn's default logger requires them.
+    $ExeToRun = $PythonExe
 
     $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
     Write-Host "Starting Tweet Intelligence core in background on port $Port..." -ForegroundColor Cyan
-    $Process = Start-Process -FilePath $ExeToRun -ArgumentList "-m tweet_intelligence run-server --port $Port" -WorkingDirectory $ProjectRoot -WindowStyle Hidden -PassThru
+    $LogDir = Join-Path $ProjectRoot 'data'
+    New-Item -ItemType Directory -Path $LogDir -Force | Out-Null
+    $Process = Start-Process -FilePath $ExeToRun -ArgumentList "-m tweet_intelligence run-server --port $Port" -WorkingDirectory $ProjectRoot -WindowStyle Hidden -RedirectStandardOutput (Join-Path $LogDir 'core.stdout.log') -RedirectStandardError (Join-Path $LogDir 'core.stderr.log') -PassThru
 
     # Poll the real health endpoint so an unrelated listener cannot be reported as ready.
     $Ready = $false

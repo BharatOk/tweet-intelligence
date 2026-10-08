@@ -1,0 +1,15 @@
+{
+  "observations": {
+    "stop_script": "Reported PID20284 remaining after500ms; subsequent process/listener check found none. Delay cause unverified.",
+    "pythonw_background": "Wrapper12612/child1364 exited; no listener or Core process remained. Launcher failed readiness.",
+    "hidden_python": "Wrapper1572/child17860 reached startup complete; /health ready:true."
+  },
+  "atomic_reproduction": {
+    "stdout": null,
+    "stderr": null,
+    "call": "uvicorn.Config('example:app').configure_logging()",
+    "error": "ValueError: Unable to configure formatter 'default'",
+    "cause": "AttributeError: 'NoneType' object has no attribute 'isatty'"
+  },
+  "repair": "Hidden python.exe with persistent data/core.stdout.log and core.stderr.log; actual script start gate pending."
+}
