@@ -1,0 +1,17 @@
+[
+  {
+    "binding": "nested_python",
+    "elapsed_ms": 7529.463300015777,
+    "equal": false,
+    "count": 13
+  },
+  {
+    "binding": "json_string",
+    "elapsed_ms": 32.948900014162064,
+    "equal": false,
+    "count": 13
+  },
+  {
+    "profile": "         8516870 function calls (8516834 primitive calls) in 15.470 seconds\n\n   Ordered by: cumulative time\n   List reduced from 219 to 15 due to restriction <15>\n\n   ncalls  tottime  percall  cumtime  percall filename:lineno(function)\n        1    0.001    0.001   15.470   15.470 C:\\Users\\mohit\\OneDrive\\Documents\\Gemini CLI\\backend\\tweet_intelligence\\repository.py:142(upsert_tweet)\n        2    0.000    0.000   15.403    7.702 C:\\Users\\mohit\\OneDrive\\Documents\\Gemini CLI\\backend\\tweet_intelligence\\repository.py:16(_execute)\n        2    0.356    0.178   15.403    7.702 {built-in method _duckdb.execute}\n10065/10061    0.092    0.000   15.054    0.001 <frozen importlib._bootstrap>:1360(_find_and_load)\n10065/10061    0.071    0.000   14.438    0.001 <frozen importlib._bootstrap>:1308(_find_and_load_unlocked)\n    10065    0.130    0.000   14.358    0.001 <frozen importlib._bootstrap>:1243(_find_spec)\n    10065    0.020    0.000   13.989    0.001 <frozen importlib._bootstrap_external>:1284(find_spec)\n    10065    0.302    0.000   13.969    0.001 <frozen importlib._bootstrap_external>:1255(_get_spec)\n   100611    1.241    0.000   13.550    0.000 <frozen importlib._bootstrap_external>:1357(find_spec)\n   100625    0.062    0.000    6.304    0.000 <frozen importlib._bootstrap_external>:145(_path_stat)\n   100625    6.242    0.000    6.242    0.000 {built-in method nt.stat}\n   503056    3.940    0.000    5.766    0.000 <frozen importlib._bootstrap_external>:101(_path_join)\n  1509776    0.597    0.000    0.597    0.000 {method 'rstrip' of 'str' objects}\n  1509199    0.394    0.000    0.394    0.000 {method 'endswith' of 'str' objects}\n    10065    0.021    0.000    0.386    0.000 <frozen importlib._bootstrap>:419(__enter__)\n\n\n"
+  }
+]

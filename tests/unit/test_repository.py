@@ -151,6 +151,24 @@ class TestRepository(unittest.TestCase):
         run_count = self.owner.fetchone("SELECT count(*) FROM runs")[0]
         self.assertEqual(run_count, 1)
 
+    def test_x_multichunk_vectors_preserve_values_and_non_downgrade(self):
+        vectors = [[((i + j) % 17 - 8) / 16 for i in range(384)] for j in range(13)]
+        spans = [{"chunk_index": j, "start_char": j * 100, "end_char": (j + 1) * 100} for j in range(13)]
+        for kind, upsert, lookup in [("tweet", upsert_tweet, get_tweet), ("article", upsert_article, get_article)]:
+            with self.subTest(kind=kind):
+                record = {kind + "_id": "vector_" + kind, "raw_text": "Complete source body", "content_state": "complete",
+                          "embeddings": vectors, "chunk_spans": spans, "model_name": "all-MiniLM-L6-v2"}
+                upsert(self.owner, record)
+                upsert(self.owner, record)
+                stored = lookup(self.owner, record[kind + "_id"])
+                self.assertEqual([list(vector) for vector in stored["embeddings"]], vectors)
+                self.assertEqual(stored["chunk_spans"], spans)
+                self.assertEqual(stored["model_name"], "all-MiniLM-L6-v2")
+                upsert(self.owner, {**record, "content_state": "preview", "embeddings": [[0.0] * 384], "raw_text": "Preview"})
+                retained = lookup(self.owner, record[kind + "_id"])
+                self.assertEqual([list(vector) for vector in retained["embeddings"]], vectors)
+                self.assertEqual(retained["raw_text"], "Complete source body")
+
     def test_non_downgrade_rule_tweet(self):
         """Acceptance Gate 2: Complete tweet cannot be overwritten by preview, partial, or failed."""
         tweet_id = "tw_downgrade_test"

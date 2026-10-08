@@ -172,7 +172,8 @@ def upsert_tweet(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
     observed_occurrences = _to_json_str(data.get("observed_occurrences"), "[]")
     content_state = data.get("content_state", "complete")
     content_error = data.get("content_error")
-    embeddings = data.get("embeddings")
+    # Avoid DuckDB probing optional Python numeric modules for every nested scalar.
+    embeddings = json.dumps(data["embeddings"]) if data.get("embeddings") is not None else None
     chunk_spans = _to_json_str(data.get("chunk_spans"), "[]")
     model_name = data.get("model_name")
 
@@ -372,7 +373,8 @@ def upsert_article(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
     full_body_checked_at = data.get("full_body_checked_at")
     content_state = data.get("content_state", "complete")
     content_error = data.get("content_error")
-    embeddings = data.get("embeddings")
+    # Avoid DuckDB probing optional Python numeric modules for every nested scalar.
+    embeddings = json.dumps(data["embeddings"]) if data.get("embeddings") is not None else None
     chunk_spans = _to_json_str(data.get("chunk_spans"), "[]")
     model_name = data.get("model_name")
 
