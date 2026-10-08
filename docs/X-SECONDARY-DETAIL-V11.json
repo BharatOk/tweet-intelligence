@@ -1,0 +1,132 @@
+{
+  "case": "same failed canonical URL as secondary tab in owned normal window",
+  "at": 1791422984.441101,
+  "samples": [
+    {
+      "at": 1791422985.5504315,
+      "step": 0,
+      "dom": {
+        "url": "https://x.com/cbwritescopy/status/2107478707522941133",
+        "v": 650,
+        "visibility": "visible",
+        "focus": true,
+        "cards": 0,
+        "body": ""
+      }
+    },
+    {
+      "at": 1791422986.6541784,
+      "step": 1,
+      "dom": {
+        "url": "https://x.com/cbwritescopy/status/2107478707522941133",
+        "v": 650,
+        "visibility": "visible",
+        "focus": true,
+        "cards": 0,
+        "body": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nSee new posts"
+      }
+    },
+    {
+      "at": 1791422987.669072,
+      "step": 2,
+      "dom": {
+        "url": "https://x.com/cbwritescopy/status/2107478707522941133",
+        "v": 650,
+        "visibility": "visible",
+        "focus": true,
+        "cards": 0,
+        "body": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPost\nSee new posts"
+      }
+    },
+    {
+      "at": 1791422990.434482,
+      "step": 3,
+      "dom": {
+        "url": "https://x.com/cbwritescopy/status/2107478707522941133",
+        "v": 650,
+        "visibility": "visible",
+        "focus": true,
+        "cards": 2,
+        "body": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPost\nSee new posts\nConversation\nChristian\n@cbwritescopy\nSeems like they may still be interested\nQuote\nJacob Reeves\n@jacob_r_11\n\u00b7\nOct 6\nCraziest OOO email I\u2019ve ever received in my @ListKitio inbox lol\n10:30 AM \u00b7 Oct 6, 2026\n\u00b7\n3,368\n Views\n8\n65\n5\nRelevant\nPeter Lloyd-Lister\n@_peterlister\n\u00b7\n16h\n6"
+      }
+    }
+  ],
+  "before": [
+    {
+      "alwaysOnTop": false,
+      "focused": false,
+      "height": 928,
+      "id": 1705397882,
+      "incognito": false,
+      "left": -7,
+      "state": "maximized",
+      "top": -7,
+      "type": "normal",
+      "width": 1456
+    }
+  ],
+  "probe": {
+    "windowId": 1705397959,
+    "detailId": 1705397961
+  },
+  "extraction": {
+    "response": {
+      "ok": true,
+      "data": {
+        "record": {
+          "kind": "tweet",
+          "tweet_id": "2107478707522941133",
+          "url": "https://x.com/cbwritescopy/status/2107478707522941133",
+          "author_handle": "@cbwritescopy",
+          "author_name": "Christian",
+          "raw_text": "Seems like they may still be interested",
+          "clean_text": "Seems like they may still be interested",
+          "timestamp": "2026-10-06T14:30:53.000Z",
+          "posted_at": "2026-10-06T14:30:53.000Z",
+          "likes": 65,
+          "replies": 8,
+          "reposts": 0,
+          "metrics": {
+            "likes": 65,
+            "replies": 8,
+            "reposts": 0
+          },
+          "media": [
+            "https://pbs.twimg.com/media/HT87nSRWYAAkyX7?format=jpg&name=900x900"
+          ],
+          "hashtags": [],
+          "links": [],
+          "article_links": [],
+          "content_state": "complete",
+          "detail_checked_at": "2026-10-08T01:29:54.044Z"
+        }
+      }
+    }
+  },
+  "cleanup": [
+    {
+      "alwaysOnTop": false,
+      "focused": false,
+      "height": 928,
+      "id": 1705397882,
+      "incognito": false,
+      "left": -7,
+      "state": "maximized",
+      "top": -7,
+      "type": "normal",
+      "width": 1456
+    },
+    {
+      "alwaysOnTop": false,
+      "focused": false,
+      "height": 800,
+      "id": 1705397959,
+      "incognito": false,
+      "left": 20,
+      "state": "normal",
+      "top": 10,
+      "type": "normal",
+      "width": 1000
+    }
+  ]
+}

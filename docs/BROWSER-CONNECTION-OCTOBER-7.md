@@ -1,15 +1,11 @@
 # Browser access gate — current state
 
-Date: October 7, 2026, evening America/New_York.
+Status: PASS for X Home and extension Diagnostics page reads; production collection remains unverified.
 
-Status: BLOCKED. Core /health ready=true, /v1/status storage_state=ok and active_runs=[]; existing PID20284 remains the sole listener. No Core restart or duplicate daemon was attempted.
+The user-supplied C:\Scripts\AllowDebugWatcher.ps1 is running hidden under PID15248. Its original top-level exact-name filter `remote debugging` missed the actual nested Brave consent pane `Allow remote debugging?`. UIAutomation found that pane with its descendant Allow button. The surgical fix matches the exact consent title among descendants, retaining the browser-process check and InvokePattern. Original script preserved in the session outputs/AllowDebugWatcher.before.ps1.
 
-Browser-use0.1.13 can list restored Brave targets, including extension Diagnostics target B684C6FEF9D364BD10D5659566F06D1B. Page reads failed with Runtime.evaluate IPC timeouts:3seconds for an explicit extension-page read;5seconds for documented page_info(). Doctor reports daemon alive/one active browser connection, active page(no real page), chrome runningFAIL; that field does not prove Brave absent.
+The watcher was running before reconnection. Five old browser_harness.daemon processes were stopped (11588,12632,8816,22356,18676); the next connection created only PID19128. The consent prompt disappeared while the watcher ran, without asking the user to click. Explicitly selecting existing X Home then returned URL https://x.com/home and viewport976x707. Extension Diagnostics also returned its correct extension ID jfifbdkieikenoclifikagoibdekehpf and manifest permissions. Earlier default page_info selected LinkedIn and timed out; this does not establish the cause of every historical timeout.
 
-User granted Allow. One documented browser-use --reload stopped only automation daemon, preserving the browser/profile. Fresh connection requested Allow; user clicked it. Original page_info command expired; a fresh explicit extension-page constant evaluation(expression1) after the click also timed out. No more repeated page reads or browser restarts were attempted.
+Focused X continuation: docs/X-SECONDARY-DETAIL-V11.json records the previous failing post2107478707522941133 mounting in the owned normal window's secondary tab and successful installed EXTRACT_X_DETAIL response, with correct ID/full root text and owned-window cleanup. Blank-page cause remains unknown (ObservedFailures.md OF025). No200-item acceptance claim.
 
-Pending X diagnostic: compare the failed canonical URL2107478707522941133 as a secondary tab versus first-tab probe, with exact installed extraction and mounted-DOM evidence. The secondary-tab probe did not pass its initial browser evaluation, so it did not produce an X result. No200-item acceptance claim. No active collector/observer remains.
-
-The earlier source5468003 controlled live test passed first-error halt/failed Core terminal/visible Diagnostics/owned-window removal; docs/X-FIRST-FAILURE-LIVE.json and docs/LIVE-INTERACTION-CHECKS.md retain its actual scope. Blank page source cause remains open in ObservedFailures.md OF025.
-
-Next: restore one successful page-read/interaction through the installed browser-use method before attempting live diagnosis. Do not start collection while observations are unavailable.
+Next: observe actual X collection, stop immediately at first capture/expansion/stall failure, retain DOM and pipeline evidence. Never collect while observation is unavailable.
