@@ -325,17 +325,18 @@ Dependencies: X inactive
 
 ## OF-040 - Queued delivery falsely counted saved / replay counter inflation
 Status: OPEN
-Hypothesis / established cause: X_BATCH queued counted saved; retries lacked atomic receipts.
+Hypothesis / established cause: False saved/receipt gaps; nested-vector binding slow.
 Evidence: run_20261007_032015_cd0074 success/saved7 but seven IDB records queued; eventual replay49processed/48updated/saved8 for seven records.; refs: batch_1791343298605_1pic8n4,e459545.
 Tried: Atomic originalrecords SHA receipt in runs.coverage, all writes/counts/receipt transaction, embeddings outside lock; queued/committed separate; pre-send outbox durability; rollback/idempotency fixtures PASS.
 Unverified: run_20261007_094829_7bff3b queued2 despite committed12773.6659ms; embedding2032.6057ms/lock0.369ms/commit16.2464ms. V7cause/replay gates OPEN.
 Fix: 4b82588 separate30s/health8s; live run_20261007_095657_309920 accepted2updates in11804ms/64711bytes.
-Next: Localize V20 writes38.36s vs embedding3.04s; timeout30s/replayed: docs/X-LIVE-V20.jsonl.
+Cause: Nested-vector binding7529ms/import probes; JSON33ms. Repair preserves FLOAT[384][]: docs/X-V20-VECTOR-BINDING-REPAIR.json.
+Next: Live collector batch.
 Dependencies: OF-003,OF-033
 
 ## OF-041 - X article preview/blank canonical root falsely complete
 Status: OPEN
-Hypothesis / established cause: Canonical bypass/absent rich-text extraction: no tweetText; twitterArticleReadView/twitterArticleRichTextView/longformRichTextComponent has body.
+Hypothesis / established cause: Canonical bypass; body uses longformRichTextComponent, not tweetText.
 Evidence: v9 root2106847718639632443 raw_text=""/clean_text=""/complete at2026-10-07T05:19:18.288880-04:00; five article-media links, full member2107154102635401664; errors[].; refs: 2106847552993689600,23:46,RUN_FINISH_FAILED,run_20261007_034623_3d2743.
 Tried: Canonical/standalone DOM: docs/X-ARTICLE-DOM-V9.json; docs/X-UNQUOTED-ARTICLE-PREVIEW-DOM.json.
 User-reported: V12 article skipped.
