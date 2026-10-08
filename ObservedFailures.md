@@ -334,12 +334,13 @@ Dependencies: OF-003,OF-033
 Status: OPEN
 Hypothesis / established cause: Canonical bypass/absent rich-text extraction: no tweetText; twitterArticleReadView/twitterArticleRichTextView/longformRichTextComponent has body.
 Evidence: v9 root2106847718639632443 raw_text=""/clean_text=""/complete at2026-10-07T05:19:18.288880-04:00; five article-media links, full member2107154102635401664; errors[].; refs: 2106847552993689600,23:46,RUN_FINISH_FAILED,run_20261007_034623_3d2743.
-Tried: Canonical DOM probe has10925bodychars/10794rootchars, no tweetText; docs/X-ARTICLE-DOM-V9.json retains Draft data-block markup. Existing article-href preview classification misses this canonical path.
+Tried: docs/X-ARTICLE-DOM-V9.json proves rich-body markup; docs/X-UNQUOTED-ARTICLE-PREVIEW-DOM.json has four real standalone cover previews.
 User-reported: V12 article not opened.
 Cause: Quoted article-cover-image/div[role=link] missed;2107924196764586474 stored intro/quote_id:null/article_links:[].
 Unverified: Broad article gate; two roots PASS: docs/X-V12-ARTICLE-PIPELINE.json.
 Fix: 61d2004 rich-body/Draft/linked records;43tests/build PASS; live10729body/10785parentchars/160blocks,13normalized384vectors each.
-Next: Fix quoted-article click/capture; verify storage before rerun.
+Fix: f8bb5b0 live quote click yields correct root/quote/full11368chars; docs/X-QUOTED-ARTICLE-REPAIR-LIVE.json. Expectation/anchor:53tests PASS.
+Next: Verify collector→Core articles before200run.
 Dependencies: OF-003,OF-046; docs/X-ARTICLE-PREVIEW-DOM.json.
 
 ## OF-042 - Background/minimized X rendering / debugger cancellation

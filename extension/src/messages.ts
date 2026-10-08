@@ -32,6 +32,7 @@ export interface XDetailPayload {
   tweet_id: string;
   status_url: string;
   expect_thread: boolean;
+  expect_article?: boolean;
 }
 
 export interface XChallengePayload {

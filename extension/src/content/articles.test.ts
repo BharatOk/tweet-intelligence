@@ -36,13 +36,39 @@ it('opens a quoted article and retains both original post and canonical article 
   expect(record.related_records[1]).toMatchObject({article_id:'2107433841732317652',linked_tweet_id:'2107433841732317652',content_state:'complete'});
 });
 
+it('opens an unquoted attached article link without assigning a quote identity', async () => {
+  vi.useFakeTimers();
+  window.history.replaceState(null, '', '/troyaitken_/status/2107924196764586474');
+  document.body.innerHTML = '<a data-testid="AppTabBar_Profile_Link" href="/OverTimeBharat"></a>' + quotedPreview;
+  const preview=document.querySelector('[data-testid="article-cover-image"]')!.closest('[role="link"]')!;
+  const link=document.createElement('a');
+  link.href='/i/article/2107433841732317652';
+  link.textContent='Read the full article';
+  preview.replaceWith(link);
+  link.addEventListener('click', event => {
+    event.preventDefault();
+    window.history.replaceState(null, '', '/i/article/2107433841732317652');
+    document.body.innerHTML='<a data-testid="AppTabBar_Profile_Link" href="/OverTimeBharat"></a>'+troyArticle;
+  });
+  const pending=extractXDetailRecord(document,{tweetId:'2107924196764586474',expectThread:false,expectArticle:true});
+  await vi.advanceTimersByTimeAsync(25000);
+  const {record}=await pending;
+  expect(record.tweet_id).toBe('2107924196764586474');
+  expect(record.quote_tweet_id).toBeFalsy();
+  expect(record.related_records[1].content_text).toContain('book a call at buzzlead.io.');
+  expect(record.related_records[1].article_id).toBe('2107433841732317652');
+});
+
 it('delivers a quoted article and its canonical parent without nesting or counting extra timeline items', async () => {
   document.body.innerHTML = '<a data-testid="AppTabBar_Profile_Link" href="/OverTimeBharat"></a><h2 role="heading">Posts</h2>' + quotedPreview;
   const quoted = {kind:'tweet',tweet_id:'2107866062280708527',raw_text:'Full canonical article',content_state:'complete'};
   const article = {kind:'article',article_id:quoted.tweet_id,linked_tweet_id:quoted.tweet_id,content_text:'Full canonical article',content_state:'complete'};
   let records:any[]=[];
   vi.stubGlobal('chrome',{runtime:{sendMessage:(m:any,cb:any)=>{
-    if(m.type==='EXTRACT_X_DETAIL') cb({ok:true,data:{record:{kind:'tweet',tweet_id:'2107924196764586474',quote_tweet_id:quoted.tweet_id,related_records:[quoted,article]}}});
+    if(m.type==='EXTRACT_X_DETAIL') {
+      expect(m.payload.expect_article).toBe(true);
+      cb({ok:true,data:{record:{kind:'tweet',tweet_id:'2107924196764586474',quote_tweet_id:quoted.tweet_id,related_records:[quoted,article]}}});
+    }
     else if(m.type==='X_BATCH'){records=m.payload.records;cb({ok:true,data:{saved:records.length}});}
     else cb({ok:true});
   }}});
@@ -51,6 +77,15 @@ it('delivers a quoted article and its canonical parent without nesting or counti
   expect(records).toHaveLength(3);
   expect(records.filter(r=>r.kind==='article')).toHaveLength(1);
   expect(records.every(r=>!r.related_records && !r.article)).toBe(true);
+});
+
+it('rejects an article seen on the timeline when its canonical page loses the article marker', async () => {
+  vi.useFakeTimers();
+  document.body.innerHTML = '<a data-testid="AppTabBar_Profile_Link" href="/OverTimeBharat"></a>' + quotedPreview;
+  document.querySelector('[data-testid="article-cover-image"]')!.closest('[role="link"]')!.remove();
+  const pending=extractXDetailRecord(document,{tweetId:'2107924196764586474',expectThread:false,expectArticle:true});
+  await vi.advanceTimersByTimeAsync(25000);
+  expect((await pending).error).toContain('no verified full article');
 });
 
 it('captures the real canonical X rich article with all paragraphs and list blocks', () => {

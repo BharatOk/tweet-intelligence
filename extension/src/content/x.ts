@@ -446,7 +446,7 @@ const X_PAGE_HIDDEN_ERROR = 'X capture paused because its page is hidden or has 
 
 export async function extractXDetailRecord(
   doc: Document,
-  options: { tweetId: string; expectThread: boolean; expectedAccount?: string; cancelled?: () => boolean; articlePreviewFollowed?: boolean }
+  options: { tweetId: string; expectThread: boolean; expectArticle?: boolean; expectedAccount?: string; cancelled?: () => boolean; articlePreviewFollowed?: boolean }
 ): Promise<{ record?: any; error?: string }> {
   const cancelled = options.cancelled || (() => false);
   if (!canObserveXPage(doc)) return { error: X_PAGE_HIDDEN_ERROR };
@@ -454,7 +454,7 @@ export async function extractXDetailRecord(
   if (!preflight.ok) return { error: preflight.error || 'The temporary X detail tab is not signed in to the expected account.' };
   if (options.expectThread) {
     // Retain each observation before X recycles its DOM node on scrolling.
-    const observed = new Map<string, ExtractedTweet>();
+    const observed = new Map<string, ExtractedTweet & { article_preview_detected: boolean }>();
     const observedOrder: string[] = [];
     let consistentOrder = true;
     let parsedEveryCard = true;
@@ -477,7 +477,7 @@ export async function extractXDetailRecord(
         if (article.querySelector(SELECTORS.showMore)) await handleShowMore(article, { waitMs: 500 });
         const item = extractTweet(article);
         if (!item || item.tweet_id !== before.tweet_id) { parsedEveryCard = false; continue; }
-        observed.set(item.tweet_id, item);
+        observed.set(item.tweet_id, { ...item, article_preview_detected: Boolean(article.querySelector(SELECTORS.articlePreview)) });
         snapshot.push(item.tweet_id);
       }
       consistentOrder = mergeObservedOrder(observedOrder, snapshot) && consistentOrder;
@@ -518,7 +518,8 @@ export async function extractXDetailRecord(
     previousCount = count;
     previousBody = body;
     const requiredStablePasses = options.expectThread ? 8 : 4;
-    if (stablePasses >= requiredStablePasses && mounted && (!options.expectThread || count > 1)) break;
+    const articleReady = !options.expectArticle || Boolean(body || root?.querySelector(SELECTORS.articlePreview));
+    if (stablePasses >= requiredStablePasses && mounted && articleReady && (!options.expectThread || count > 1)) break;
     const win = doc.defaultView;
     if (options.expectThread && win) {
       const bottom = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
@@ -553,9 +554,9 @@ export async function extractXDetailRecord(
   const articlePreview = root.querySelector(SELECTORS.articlePreview);
   if (articlePreview && !root.querySelector(SELECTORS.articleBody)) {
     if (options.articlePreviewFollowed) return { error: `Article ${options.tweetId} still has no verified full body after opening its preview.` };
-    // Quoted articles use a React link div without an href. Follow that control
-    // in this owned detail tab while retaining the surrounding post's identity.
-    const link = articlePreview.closest('[role="link"]') as HTMLElement | null;
+    // Article previews can be React link divs or ordinary anchors. Follow the
+    // control in this owned detail tab, retaining the surrounding post identity.
+    const link = articlePreview.closest('[role="link"], a[href]') as HTMLElement | null;
     if (!link || !root.contains(link)) return { error: `Article preview in ${options.tweetId} has no safe opening control.` };
     assertSafeTarget(link);
     const beforePath = doc.defaultView?.location.pathname;
@@ -565,7 +566,7 @@ export async function extractXDetailRecord(
     for (let pass = 0; pass < 12; pass++) {
       if (cancelled()) return { error: 'X collection stopped while opening an article.' };
       const path = doc.defaultView?.location.pathname;
-      targetId = path?.match(/\/status\/(\d+)(?:\/|$)/)?.[1];
+      targetId = path?.match(/\/(?:status|(?:i\/)?article)\/(\d+)(?:\/|$)/)?.[1];
       if (targetId && (path !== beforePath || doc.querySelector(SELECTORS.articleBody))) break;
       targetId = undefined;
       await new Promise(resolve => setTimeout(resolve, 500));
@@ -578,7 +579,7 @@ export async function extractXDetailRecord(
     if (targetId === options.tweetId) return full;
     const { article, ...quotedPost } = full.record;
     return { record: { kind: 'tweet', ...extracted, content_state: 'complete', detail_checked_at: checkedAt,
-      quote_tweet_id: targetId, article_links: [article.url],
+      ...(link.querySelector(SELECTORS.userName) ? { quote_tweet_id: targetId } : {}), article_links: [article.url],
       related_records: [quotedPost, { kind: 'article', ...article }] } };
   }
   if (root.querySelector(SELECTORS.articleRoot) || extracted.article_links.length) {
@@ -592,6 +593,7 @@ export async function extractXDetailRecord(
       content_state: 'complete', detail_checked_at: checkedAt,
       article: { ...articleMetadata, blocks: article_blocks, linked_tweet_id: extracted.tweet_id, full_body_checked_at: checkedAt } } };
   }
+  if (options.expectArticle) return { error: `Article ${options.tweetId} was visible on the timeline but no verified full article was extracted.` };
   return { record: { kind: 'tweet', ...extracted, content_state: 'complete', detail_checked_at: checkedAt } };
 }
 
@@ -609,7 +611,8 @@ function hasVisibleProgressbar(doc: Document): boolean {
 async function requestXDetailRecord(
   runId: string,
   tweet: ExtractedTweet,
-  expectThread: boolean
+  expectThread: boolean,
+  expectArticle: boolean = false
 ): Promise<{ ok: boolean; record?: any; error?: string }> {
   if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
     return { ok: false, error: 'Extension worker is unavailable for temporary X detail extraction.' };
@@ -617,7 +620,7 @@ async function requestXDetailRecord(
   return new Promise((resolve) => {
     chrome.runtime.sendMessage({
       type: 'EXTRACT_X_DETAIL',
-      payload: { run_id: runId, tweet_id: tweet.tweet_id, status_url: tweet.url, expect_thread: expectThread },
+      payload: { run_id: runId, tweet_id: tweet.tweet_id, status_url: tweet.url, expect_thread: expectThread, expect_article: expectArticle },
     }, (response: any) => {
       const lastError = chrome.runtime.lastError;
       if (lastError) return resolve({ ok: false, error: lastError.message || 'Temporary X detail extraction failed.' });
@@ -1039,7 +1042,7 @@ export class XContentCoordinator {
           }) as HTMLElement | null;
 
           if (!isCancelled()) {
-            const detail = await requestXDetailRecord(options.runId, extracted, Boolean(showThreadBtn));
+            const detail = await requestXDetailRecord(options.runId, extracted, Boolean(showThreadBtn), Boolean(tweetEl.querySelector(SELECTORS.articlePreview)));
             if (isCancelled()) break;
             if (!detail.ok || !detail.record) {
               totalFailed++;
@@ -1049,13 +1052,14 @@ export class XContentCoordinator {
             if (detail.record.kind === 'thread' && Array.isArray(detail.record.members)) {
               detail.record.members.forEach((node: any) => {
                 seenTweetIds.add(node.tweet_id);
-                const { article, related_records, ...parent } = node;
+                const { article, related_records, article_preview_detected, ...parent } = node;
                 if (node.detail_checked_at) newRecords.push({ kind: 'tweet', ...parent, thread_id: detail.record.thread_id,
                   is_thread_root: node.tweet_id === detail.record.root_tweet_id });
                 if (node.detail_checked_at && article) newRecords.push({ kind: 'article', ...article });
                 if (node.detail_checked_at && Array.isArray(related_records)) newRecords.push(...related_records);
                 delete node.article;
                 delete node.related_records;
+                delete node.article_preview_detected;
               });
               if (detail.record.coverage_state !== 'complete') {
                 totalFailed++;
@@ -1187,7 +1191,7 @@ export function initializeContentScript(): XContentCoordinator {
           });
           return false;
         }
-        extractXDetailRecord(document, { tweetId, expectThread: Boolean(message.payload?.expect_thread), expectedAccount: message.payload?.expected_account })
+        extractXDetailRecord(document, { tweetId, expectThread: Boolean(message.payload?.expect_thread), expectArticle: Boolean(message.payload?.expect_article), expectedAccount: message.payload?.expected_account })
           .then((result) => result.record
             ? sendResponse({ ok: true, data: { record: result.record } })
             : sendResponse({ ok: false, error: { code: 'DETAIL_EXTRACTION_FAILED', message: result.error || 'Could not verify complete detail content.' } }))

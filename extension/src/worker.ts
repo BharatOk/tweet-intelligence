@@ -1121,6 +1121,7 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
           if (collector.cancelRequested) return { ok: false, error: { code: 'RUN_CANCELLED', message: 'Stopped during thread member verification.' } };
           const detail = await handleMessage({ type: 'EXTRACT_X_DETAIL', payload: {
             run_id, tweet_id: member.tweet_id, status_url: member.url, expect_thread: false,
+            expect_article: member.article_preview_detected === true,
           } });
           const item = detail.ok ? detail.data?.record : undefined;
           if (!item || item.tweet_id !== member.tweet_id || item.content_state !== 'complete' ||

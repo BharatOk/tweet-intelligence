@@ -9,7 +9,7 @@ export const SELECTORS = {
   showMore: '[data-testid="tweet-text-show-more-link"]',
   threadLink: 'a[href*="/status/"][role="link"], a.thread-link',
   articleCard: '[data-testid="card.wrapper"], [data-testid="card.layoutLarge.detail"], [data-testid="article-card"]',
-  articlePreview: '[data-testid="article-cover-image"]',
+  articlePreview: '[data-testid="article-cover-image"], a[href*="/article/"]:not([href*="/media/"])',
   articleRoot: '[data-testid="twitterArticleReadView"], article[data-testid="article"], [data-testid="article-container"], .x-article-root',
   articleTitle: '[data-testid="twitter-article-title"], [data-testid="article-title"], .article-title, h1',
   articleBody: '[data-testid="longformRichTextComponent"], [data-testid="article-body"], .article-content',
