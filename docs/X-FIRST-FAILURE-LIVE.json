@@ -1,0 +1,826 @@
+{
+  "source_commit": "5468003",
+  "loaded_content_sha256": "6bd27410f1f8759519cd5be95e484a1ef6ed0e4cd00846434091a0782d9b3631",
+  "disk_matches": true,
+  "fault": "Closed only first detail tab owned by this test run",
+  "closed": {
+    "id": 1705397167,
+    "windowId": 1705397165,
+    "url": "https://x.com/coldemailchris/status/2107664952248992183"
+  },
+  "samples": [
+    {
+      "i": 0,
+      "at": 1791368895.0386996,
+      "browser": {
+        "windows": [
+          {
+            "alwaysOnTop": false,
+            "focused": false,
+            "height": 928,
+            "id": 1705396376,
+            "incognito": false,
+            "left": -7,
+            "state": "maximized",
+            "top": -7,
+            "type": "normal",
+            "width": 1456
+          }
+        ],
+        "tabs": [
+          {
+            "id": 1705396768,
+            "windowId": 1705396376,
+            "url": "https://x.com/notifications"
+          }
+        ],
+        "callback": {
+          "pending": true
+        }
+      },
+      "runs": [
+        {
+          "run_id": "run_20261007_102814_74a426",
+          "source": "x",
+          "trigger": "manual",
+          "relevant_date": "2026-10-07",
+          "status": "running",
+          "started_at": "2026-10-07T06:28:14.880476-04:00",
+          "finished_at": null,
+          "coverage": {},
+          "errors": [],
+          "counts": {},
+          "stop_reason": null,
+          "retry_after": null
+        }
+      ]
+    },
+    {
+      "i": 1,
+      "at": 1791368895.7550995,
+      "browser": {
+        "windows": [
+          {
+            "alwaysOnTop": false,
+            "focused": false,
+            "height": 928,
+            "id": 1705396376,
+            "incognito": false,
+            "left": -7,
+            "state": "maximized",
+            "top": -7,
+            "type": "normal",
+            "width": 1456
+          },
+          {
+            "alwaysOnTop": false,
+            "focused": false,
+            "height": 800,
+            "id": 1705397165,
+            "incognito": false,
+            "left": 20,
+            "state": "normal",
+            "top": 10,
+            "type": "normal",
+            "width": 1000
+          }
+        ],
+        "tabs": [
+          {
+            "id": 1705396768,
+            "windowId": 1705396376,
+            "url": "https://x.com/notifications"
+          },
+          {
+            "id": 1705397166,
+            "windowId": 1705397165,
+            "url": "https://x.com/notifications"
+          }
+        ],
+        "callback": {
+          "pending": true
+        }
+      },
+      "runs": [
+        {
+          "run_id": "run_20261007_102814_74a426",
+          "source": "x",
+          "trigger": "manual",
+          "relevant_date": "2026-10-07",
+          "status": "running",
+          "started_at": "2026-10-07T06:28:14.880476-04:00",
+          "finished_at": null,
+          "coverage": {},
+          "errors": [],
+          "counts": {},
+          "stop_reason": null,
+          "retry_after": null
+        }
+      ]
+    },
+    {
+      "i": 2,
+      "at": 1791368896.2933354,
+      "browser": {
+        "windows": [
+          {
+            "alwaysOnTop": false,
+            "focused": false,
+            "height": 928,
+            "id": 1705396376,
+            "incognito": false,
+            "left": -7,
+            "state": "maximized",
+            "top": -7,
+            "type": "normal",
+            "width": 1456
+          },
+          {
+            "alwaysOnTop": false,
+            "focused": false,
+            "height": 800,
+            "id": 1705397165,
+            "incognito": false,
+            "left": 20,
+            "state": "normal",
+            "top": 10,
+            "type": "normal",
+            "width": 1000
+          }
+        ],
+        "tabs": [
+          {
+            "id": 1705396768,
+            "windowId": 1705396376,
+            "url": "https://x.com/notifications"
+          },
+          {
+            "id": 1705397166,
+            "windowId": 1705397165,
+            "url": "https://x.com/notifications"
+          }
+        ],
+        "callback": {
+          "pending": true
+        }
+      },
+      "runs": [
+        {
+          "run_id": "run_20261007_102814_74a426",
+          "source": "x",
+          "trigger": "manual",
+          "relevant_date": "2026-10-07",
+          "status": "running",
+          "started_at": "2026-10-07T06:28:14.880476-04:00",
+          "finished_at": null,
+          "coverage": {},
+          "errors": [],
+          "counts": {},
+          "stop_reason": null,
+          "retry_after": null
+        }
+      ]
+    },
+    {
+      "i": 3,
+      "at": 1791368896.848805,
+      "browser": {
+        "windows": [
+          {
+            "alwaysOnTop": false,
+            "focused": false,
+            "height": 928,
+            "id": 1705396376,
+            "incognito": false,
+            "left": -7,
+            "state": "maximized",
+            "top": -7,
+            "type": "normal",
+            "width": 1456
+          },
+          {
+            "alwaysOnTop": false,
+            "focused": false,
+            "height": 800,
+            "id": 1705397165,
+            "incognito": false,
+            "left": 20,
+            "state": "normal",
+            "top": 10,
+            "type": "normal",
+            "width": 1000
+          }
+        ],
+        "tabs": [
+          {
+            "id": 1705396768,
+            "windowId": 1705396376,
+            "url": "https://x.com/notifications"
+          },
+          {
+            "id": 1705397166,
+            "windowId": 1705397165,
+            "url": "https://x.com/notifications"
+          }
+        ],
+        "callback": {
+          "pending": true
+        }
+      },
+      "runs": [
+        {
+          "run_id": "run_20261007_102814_74a426",
+          "source": "x",
+          "trigger": "manual",
+          "relevant_date": "2026-10-07",
+          "status": "running",
+          "started_at": "2026-10-07T06:28:14.880476-04:00",
+          "finished_at": null,
+          "coverage": {},
+          "errors": [],
+          "counts": {},
+          "stop_reason": null,
+          "retry_after": null
+        }
+      ]
+    },
+    {
+      "i": 4,
+      "at": 1791368897.4086845,
+      "browser": {
+        "windows": [
+          {
+            "alwaysOnTop": false,
+            "focused": false,
+            "height": 928,
+            "id": 1705396376,
+            "incognito": false,
+            "left": -7,
+            "state": "maximized",
+            "top": -7,
+            "type": "normal",
+            "width": 1456
+          },
+          {
+            "alwaysOnTop": false,
+            "focused": false,
+            "height": 800,
+            "id": 1705397165,
+            "incognito": false,
+            "left": 20,
+            "state": "normal",
+            "top": 10,
+            "type": "normal",
+            "width": 1000
+          }
+        ],
+        "tabs": [
+          {
+            "id": 1705396768,
+            "windowId": 1705396376,
+            "url": "https://x.com/notifications"
+          },
+          {
+            "id": 1705397166,
+            "windowId": 1705397165,
+            "url": "https://x.com/notifications"
+          }
+        ],
+        "callback": {
+          "pending": true
+        }
+      },
+      "runs": [
+        {
+          "run_id": "run_20261007_102814_74a426",
+          "source": "x",
+          "trigger": "manual",
+          "relevant_date": "2026-10-07",
+          "status": "running",
+          "started_at": "2026-10-07T06:28:14.880476-04:00",
+          "finished_at": null,
+          "coverage": {},
+          "errors": [],
+          "counts": {},
+          "stop_reason": null,
+          "retry_after": null
+        }
+      ]
+    },
+    {
+      "i": 5,
+      "at": 1791368897.942961,
+      "browser": {
+        "windows": [
+          {
+            "alwaysOnTop": false,
+            "focused": false,
+            "height": 928,
+            "id": 1705396376,
+            "incognito": false,
+            "left": -7,
+            "state": "maximized",
+            "top": -7,
+            "type": "normal",
+            "width": 1456
+          },
+          {
+            "alwaysOnTop": false,
+            "focused": false,
+            "height": 800,
+            "id": 1705397165,
+            "incognito": false,
+            "left": 20,
+            "state": "normal",
+            "top": 10,
+            "type": "normal",
+            "width": 1000
+          }
+        ],
+        "tabs": [
+          {
+            "id": 1705396768,
+            "windowId": 1705396376,
+            "url": "https://x.com/notifications"
+          },
+          {
+            "id": 1705397166,
+            "windowId": 1705397165,
+            "url": "https://x.com/notifications"
+          }
+        ],
+        "callback": {
+          "pending": true
+        }
+      },
+      "runs": [
+        {
+          "run_id": "run_20261007_102814_74a426",
+          "source": "x",
+          "trigger": "manual",
+          "relevant_date": "2026-10-07",
+          "status": "running",
+          "started_at": "2026-10-07T06:28:14.880476-04:00",
+          "finished_at": null,
+          "coverage": {},
+          "errors": [],
+          "counts": {},
+          "stop_reason": null,
+          "retry_after": null
+        }
+      ]
+    },
+    {
+      "i": 6,
+      "at": 1791368898.4852624,
+      "browser": {
+        "windows": [
+          {
+            "alwaysOnTop": false,
+            "focused": false,
+            "height": 928,
+            "id": 1705396376,
+            "incognito": false,
+            "left": -7,
+            "state": "maximized",
+            "top": -7,
+            "type": "normal",
+            "width": 1456
+          },
+          {
+            "alwaysOnTop": false,
+            "focused": false,
+            "height": 800,
+            "id": 1705397165,
+            "incognito": false,
+            "left": 20,
+            "state": "normal",
+            "top": 10,
+            "type": "normal",
+            "width": 1000
+          }
+        ],
+        "tabs": [
+          {
+            "id": 1705396768,
+            "windowId": 1705396376,
+            "url": "https://x.com/notifications"
+          },
+          {
+            "id": 1705397166,
+            "windowId": 1705397165,
+            "url": "https://x.com/notifications"
+          }
+        ],
+        "callback": {
+          "pending": true
+        }
+      },
+      "runs": [
+        {
+          "run_id": "run_20261007_102814_74a426",
+          "source": "x",
+          "trigger": "manual",
+          "relevant_date": "2026-10-07",
+          "status": "running",
+          "started_at": "2026-10-07T06:28:14.880476-04:00",
+          "finished_at": null,
+          "coverage": {},
+          "errors": [],
+          "counts": {},
+          "stop_reason": null,
+          "retry_after": null
+        }
+      ]
+    },
+    {
+      "i": 7,
+      "at": 1791368899.0549045,
+      "browser": {
+        "windows": [
+          {
+            "alwaysOnTop": false,
+            "focused": false,
+            "height": 928,
+            "id": 1705396376,
+            "incognito": false,
+            "left": -7,
+            "state": "maximized",
+            "top": -7,
+            "type": "normal",
+            "width": 1456
+          },
+          {
+            "alwaysOnTop": false,
+            "focused": false,
+            "height": 800,
+            "id": 1705397165,
+            "incognito": false,
+            "left": 20,
+            "state": "normal",
+            "top": 10,
+            "type": "normal",
+            "width": 1000
+          }
+        ],
+        "tabs": [
+          {
+            "id": 1705396768,
+            "windowId": 1705396376,
+            "url": "https://x.com/notifications"
+          },
+          {
+            "id": 1705397166,
+            "windowId": 1705397165,
+            "url": "https://x.com/notifications"
+          }
+        ],
+        "callback": {
+          "pending": true
+        }
+      },
+      "runs": [
+        {
+          "run_id": "run_20261007_102814_74a426",
+          "source": "x",
+          "trigger": "manual",
+          "relevant_date": "2026-10-07",
+          "status": "running",
+          "started_at": "2026-10-07T06:28:14.880476-04:00",
+          "finished_at": null,
+          "coverage": {},
+          "errors": [],
+          "counts": {},
+          "stop_reason": null,
+          "retry_after": null
+        }
+      ]
+    },
+    {
+      "i": 8,
+      "at": 1791368899.630134,
+      "browser": {
+        "windows": [
+          {
+            "alwaysOnTop": false,
+            "focused": false,
+            "height": 928,
+            "id": 1705396376,
+            "incognito": false,
+            "left": -7,
+            "state": "maximized",
+            "top": -7,
+            "type": "normal",
+            "width": 1456
+          },
+          {
+            "alwaysOnTop": false,
+            "focused": false,
+            "height": 800,
+            "id": 1705397165,
+            "incognito": false,
+            "left": 20,
+            "state": "normal",
+            "top": 10,
+            "type": "normal",
+            "width": 1000
+          }
+        ],
+        "tabs": [
+          {
+            "id": 1705396768,
+            "windowId": 1705396376,
+            "url": "https://x.com/notifications"
+          },
+          {
+            "id": 1705397166,
+            "windowId": 1705397165,
+            "url": "https://x.com/i/timeline"
+          }
+        ],
+        "callback": {
+          "pending": true
+        }
+      },
+      "runs": [
+        {
+          "run_id": "run_20261007_102814_74a426",
+          "source": "x",
+          "trigger": "manual",
+          "relevant_date": "2026-10-07",
+          "status": "running",
+          "started_at": "2026-10-07T06:28:14.880476-04:00",
+          "finished_at": null,
+          "coverage": {},
+          "errors": [],
+          "counts": {},
+          "stop_reason": null,
+          "retry_after": null
+        }
+      ]
+    },
+    {
+      "i": 9,
+      "at": 1791368900.182673,
+      "browser": {
+        "windows": [
+          {
+            "alwaysOnTop": false,
+            "focused": false,
+            "height": 928,
+            "id": 1705396376,
+            "incognito": false,
+            "left": -7,
+            "state": "maximized",
+            "top": -7,
+            "type": "normal",
+            "width": 1456
+          },
+          {
+            "alwaysOnTop": false,
+            "focused": false,
+            "height": 800,
+            "id": 1705397165,
+            "incognito": false,
+            "left": 20,
+            "state": "normal",
+            "top": 10,
+            "type": "normal",
+            "width": 1000
+          }
+        ],
+        "tabs": [
+          {
+            "id": 1705396768,
+            "windowId": 1705396376,
+            "url": "https://x.com/notifications"
+          },
+          {
+            "id": 1705397166,
+            "windowId": 1705397165,
+            "url": "https://x.com/i/timeline"
+          }
+        ],
+        "callback": {
+          "pending": true
+        }
+      },
+      "runs": [
+        {
+          "run_id": "run_20261007_102814_74a426",
+          "source": "x",
+          "trigger": "manual",
+          "relevant_date": "2026-10-07",
+          "status": "running",
+          "started_at": "2026-10-07T06:28:14.880476-04:00",
+          "finished_at": null,
+          "coverage": {},
+          "errors": [],
+          "counts": {},
+          "stop_reason": null,
+          "retry_after": null
+        }
+      ]
+    },
+    {
+      "i": 10,
+      "at": 1791368901.927839,
+      "browser": {
+        "windows": [
+          {
+            "alwaysOnTop": false,
+            "focused": false,
+            "height": 928,
+            "id": 1705396376,
+            "incognito": false,
+            "left": -7,
+            "state": "maximized",
+            "top": -7,
+            "type": "normal",
+            "width": 1456
+          },
+          {
+            "alwaysOnTop": false,
+            "focused": true,
+            "height": 800,
+            "id": 1705397165,
+            "incognito": false,
+            "left": 20,
+            "state": "normal",
+            "top": 10,
+            "type": "normal",
+            "width": 1000
+          }
+        ],
+        "tabs": [
+          {
+            "id": 1705396768,
+            "windowId": 1705396376,
+            "url": "https://x.com/notifications"
+          },
+          {
+            "id": 1705397166,
+            "windowId": 1705397165,
+            "url": "https://x.com/i/timeline"
+          },
+          {
+            "id": 1705397167,
+            "windowId": 1705397165,
+            "url": "https://x.com/coldemailchris/status/2107664952248992183"
+          }
+        ],
+        "callback": {
+          "pending": true
+        }
+      },
+      "runs": [
+        {
+          "run_id": "run_20261007_102814_74a426",
+          "source": "x",
+          "trigger": "manual",
+          "relevant_date": "2026-10-07",
+          "status": "running",
+          "started_at": "2026-10-07T06:28:14.880476-04:00",
+          "finished_at": null,
+          "coverage": {},
+          "errors": [],
+          "counts": {},
+          "stop_reason": null,
+          "retry_after": null
+        }
+      ]
+    },
+    {
+      "i": 11,
+      "at": 1791368903.2302024,
+      "browser": {
+        "windows": [
+          {
+            "alwaysOnTop": false,
+            "focused": false,
+            "height": 928,
+            "id": 1705396376,
+            "incognito": false,
+            "left": -7,
+            "state": "maximized",
+            "top": -7,
+            "type": "normal",
+            "width": 1456
+          },
+          {
+            "alwaysOnTop": false,
+            "focused": true,
+            "height": 800,
+            "id": 1705397165,
+            "incognito": false,
+            "left": 20,
+            "state": "normal",
+            "top": 10,
+            "type": "normal",
+            "width": 1000
+          }
+        ],
+        "tabs": [
+          {
+            "id": 1705396768,
+            "windowId": 1705396376,
+            "url": "https://x.com/notifications"
+          },
+          {
+            "id": 1705397166,
+            "windowId": 1705397165,
+            "url": "https://x.com/i/timeline"
+          }
+        ],
+        "callback": {
+          "pending": true
+        }
+      },
+      "runs": []
+    },
+    {
+      "i": 12,
+      "at": 1791368903.7667718,
+      "browser": {
+        "windows": [
+          {
+            "alwaysOnTop": false,
+            "focused": false,
+            "height": 928,
+            "id": 1705396376,
+            "incognito": false,
+            "left": -7,
+            "state": "maximized",
+            "top": -7,
+            "type": "normal",
+            "width": 1456
+          }
+        ],
+        "tabs": [
+          {
+            "id": 1705396768,
+            "windowId": 1705396376,
+            "url": "https://x.com/notifications"
+          }
+        ],
+        "callback": {
+          "pending": false,
+          "result": {
+            "ok": false,
+            "error": {
+              "code": "X_COLLECTION_FAILED",
+              "message": "Temporary X detail dispatch failed during enable_background_rendering. [detail_code=DETAIL_MESSAGE_FAILED; detail_context={\"stage\":\"enable_background_rendering\",\"status_url\":\"https://x.com/coldemailchris/status/2107664952248992183\",\"expect_thread\":false,\"response_type\":\"undefined\",\"response_keys\":[],\"dispatch_error_name\":\"Error\",\"dispatch_error_message\":\"Detached while handling command.\"}]"
+            }
+          }
+        }
+      },
+      "runs": []
+    }
+  ],
+  "core_terminal": {
+    "run_id": "run_20261007_102814_74a426",
+    "source": "x",
+    "trigger": "manual",
+    "relevant_date": "2026-10-07",
+    "status": "failed",
+    "started_at": "2026-10-07T06:28:14.880476-04:00",
+    "finished_at": "2026-10-07T06:28:21.748560-04:00",
+    "coverage": {},
+    "errors": [
+      {
+        "source": "x",
+        "code": "X_CAPTURE_FAILED",
+        "message": "Temporary X detail dispatch failed during enable_background_rendering. [detail_code=DETAIL_MESSAGE_FAILED; detail_context={\"stage\":\"enable_background_rendering\",\"status_url\":\"https://x.com/coldemailchris/status/2107664952248992183\",\"expect_thread\":false,\"response_type\":\"undefined\",\"response_keys\":[],\"dispatch_error_name\":\"Error\",\"dispatch_error_message\":\"Detached while handling command.\"}]",
+        "stage": "capture",
+        "timestamp": "2026-10-07T10:28:21.306908+00:00",
+        "resolved": false,
+        "retryable": true,
+        "action": "Review this capture failure and retry the X run.",
+        "item_id": "2107664952248992183"
+      },
+      {
+        "source": "x",
+        "code": "MANUAL_RUN_FAILED",
+        "message": "Temporary X detail dispatch failed during enable_background_rendering. [detail_code=DETAIL_MESSAGE_FAILED; detail_context={\"stage\":\"enable_background_rendering\",\"status_url\":\"https://x.com/coldemailchris/status/2107664952248992183\",\"expect_thread\":false,\"response_type\":\"undefined\",\"response_keys\":[],\"dispatch_error_name\":\"Error\",\"dispatch_error_message\":\"Detached while handling command.\"}]",
+        "action": "Review the run error and retry if appropriate.",
+        "technical_context": "",
+        "retryable": false,
+        "resolved": false
+      }
+    ],
+    "counts": {
+      "saved": 0,
+      "failed": 1,
+      "queued_at_finish": 0,
+      "timeline_items_examined": 1,
+      "updated": 0,
+      "records_processed": 0
+    },
+    "stop_reason": "Temporary X detail dispatch failed during enable_background_rendering. [detail_code=DETAIL_MESSAGE_FAILED; detail_context={\"stage\":\"enable_background_rendering\",\"status_url\":\"https://x.com/coldemailchris/status/2107664952248992183\",\"expect_thread\":false,\"response_type\":\"undefined\",\"response_keys\":[],\"dispatch_error_name\":\"Error\",\"dispatch_error_message\":\"Detached while handling command.\"}]",
+    "retry_after": null
+  },
+  "diagnostics_ui": {
+    "url": "chrome-extension://jfifbdkieikenoclifikagoibdekehpf/app.html#/diagnostics",
+    "text": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nX \u00b7 run_20260925_060434_8fd101\nStatus: paused\nCounts: records_processed: 43 \u00b7 saved: 11 \u00b7 updated: 32\nX \u00b7 run_20260924_181246_08595d\nStatus: paused\nCounts: records_processed: 18 \u00b7 saved: 7 \u00b7 updated: 11\nYouTube \u00b7 run_20260924_181246_bdd092\nStatus: paused\nCounts: channels_synced: 3 \u00b7 gaps_detected: \u00b7 transcripts_completed: 0 \u00b7 transcripts_failed: 0\n(\"Connection broken: ConnectionAbortedError(10053, 'An established connection was aborted by the software in your host machine', None, 10053, None)\", ConnectionAbortedError(10053, 'An established connection was aborted by the software in your host machine', None, 10053, None))\nHTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /watch?v=GdbjNGtWPe4 (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))\nHTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /watch?v=YJi5uH8YHG8 (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))\nHTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /watch?v=WmXE7IfqXQ8 (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))\nHTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /watch?v=S069PVmKXZ4 (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))\nHTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /watch?v=jbHtuMS-7m0 (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))\nHTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /watch?v=QVpvmDYrnPo (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))\nHTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /watch?v=qB6u-nqQ67w (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))\nHTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /watch?v=Jtnz8GsmWCI (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))\nHTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /watch?v=SHlrUAkkWI0 (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))\nall \u00b7 run_20260922_024909_1079d8\nStatus: paused\nCounts: records_processed: 31 \u00b7 saved: 31 \u00b7 updated: 0\nX \u00b7 run_20260921_045305_04db20\nStatus: paused\nCounts: No item counts recorded yet.\nall \u00b7 run_20260921_045023_959865\nStatus: paused\nCounts: records_processed: 1963 \u00b7 saved: 13 \u00b7 updated: 1950\nall \u00b7 run_20260921_042854_2b1a8a\nStatus: paused\nCounts: No item counts recorded yet.\nX \u00b7 run_20261007_102814_74a426\nStatus: failed\nCounts: saved: 0 \u00b7 failed: 1 \u00b7 queued_at_finish: 0 \u00b7 timeline_items_examined: 1 \u00b7 updated: 0 \u00b7 records_processed: 0\nTemporary X detail dispatch failed during enable_background_rendering. [detail_code=DETAIL_MESSAGE_FAILED; detail_context={\"stage\":\"enable_background_rendering\",\"status_url\":\"https://x.com/coldemailchris/status/2107664952248992183\",\"expect_thread\":false,\"response_type\":\"undefined\",\"response_keys\":[],\"dispatch_error_name\":\"Error\",\"dispatch_error_message\":\"Detached while handling command.\"}]\nTemporary X detail dispatch failed during enable_background_rendering. [detail_code=DETAIL_MESSAGE_FAILED; detail_context={\"stage\":\"enable_background_rendering\",\"status_url\":\"https://x.com/coldemailchris/status/2107664952248992183\",\"expect_thread\":false,\"response_type\":\"undefined\",\"response_keys\":[],\"dispatch_error_name\":\"Error\",\"dispatch_error_message\":\"Detached while handling command.\"}]\nYouTube \u00b7 run_20261007_024811_282bca\nStatus: success\nCounts: channels_synced: 4 \u00b7 gaps_detected: \u00b7 transcripts_completed: 0 \u00b7 transcripts_failed: 0\nCore API (127.0.0.1:3010)\nConnected\nDuckDB Storage\nConnected\ndata/tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nAll batches committed to core\nFree Disk Space\nN/A\nData dir: data/\nLast Verified Backup\nNever\nRecent Error Logs\nX_CAPTURE_FAILED\nOct 7, 2026, 06:28 AM\nTemporary X detail dispatch failed during enable_background_rendering. [detail_code=DETAIL_MESSAGE_FAILED; detail_context={\"stage\":\"enable_background_rendering\",\"status_url\":\"https://x.com/coldemailchris/status/2107664952248992183\",\"expect_thread\":false,\"response_type\":\"undefined\",\"response_keys\":[],\"dispatch_error_name\":\"Error\",\"dispatch_error_message\":\"Detached while handling command.\"}]\nAction: Review this capture failure and retry the X run.\nMANUAL_RUN_FAILED\nTime unavailable\nTemporary X detail dispatch failed during enable_background_rendering. [detail_code=DETAIL_MESSAGE_FAILED; detail_context={\"stage\":\"enable_background_rendering\",\"status_url\":\"https://x.com/coldemailchris/status/2107664952248992183\",\"expect_thread\":false,\"response_type\":\"undefined\",\"response_keys\":[],\"dispatch_error_name\":\"Error\",\"dispatch_error_message\":\"Detached while handling command.\"}]\nAction: Review the run error and retry if appropriate.\nX_CAPTURE_FAILED\nOct 7, 2026, 06:19 AM\nX detail page did not mount tweet 2107478707522941133. [detail_code=DETAIL_EXTRACTION_FAILED; detail_context={\"stage\":\"content_response\",\"status_url\":\"https://x.com/cbwritescopy/status/2107478707522941133\",\"tab_url\":\"https://x.com/cbwritescopy/status/2107478707522941133\",\"expect_thread\":false,\"response_type\":\"object\",\"response_keys\":[\"ok\",\"error\"],\"response_ok\":false,\"response_error_code\":\"DETAIL_EXTRACTION_FAILED\"}]\nAction: Review this capture failure and retry the X run.\nX_CAPTURE_FAILED\nOct 7, 2026, 06:02 AM\nX capture paused because its page is hidden or has no rendered viewport. Restore the browser window and retry; full content cannot be verified while rendering is paused. [detail_code=DETAIL_EXTRACTION_FAILED; detail_context={\"stage\":\"content_response\",\"status_url\":\"https://x.com/coldemailchris/status/2107664952248992183\",\"tab_url\":\"https://x.com/coldemailchris/status/2107664952248992183\",\"expect_thread\":false,\"response_type\":\"object\",\"response_keys\":[\"ok\",\"error\"],\"response_ok\":false,\"response_error_code\":\"DETAIL_EXTRACTION_FAILED\"}]\nAction: Review this capture failure and retry the X run.\nX_BATCH_QUEUED\nTime unavailable\nScoped article probe stopped: two records committed after12773.6659ms but worker acknowledgment timed out after8000ms.\nAction: Review the run error and retry if appropriate."
+  }
+}

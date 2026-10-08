@@ -75,7 +75,7 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 ## Current state
 
 - v11 terminal; corrected detail placement installed/verified; current capture investigation recorded in OF025.
-- Collector66f3515/API4b82588 built/reloaded; Coreb53a40b unchanged; article handler/storage scoped checks recorded in OF041.
+- Collector5468003/API4b82588 built/reloaded; Coreb53a40b unchanged; current capture actions in OF003/025/041.
 - Current failure state/actions: ObservedFailures.md OF003/025/033/040–047; diagnose blank detail before another run; article extraction unfinished.
 - Evidence: docs/X-BACKGROUND-V9-RESULT.json, docs/X-BLANK-DETAIL-DIAGNOSIS-V9.json, docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl and docs/LIVE-INTERACTION-CHECKS.md.
 - Other parts parked; handoffs separate unfinished features from outstanding tests. Concerns/checkmarks/rationale: considerations.md.

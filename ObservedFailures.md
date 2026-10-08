@@ -85,11 +85,12 @@ Dependencies: Bounded live stale-run case
 
 ## OF-003 - Active progress, failure visibility and collector Stop
 Status: OPEN
-Hypothesis / established cause: Failures stayed local until finish; backend cancel alone did not halt collector.
+Hypothesis / established cause: Capture errors reported but traversal continued;5468003 stops on first.
 Evidence: V9 run_20261007_090849_714612 four X_CAPTURE_FAILED errors visible HTTP/UI before actual Stop05:26:27; interrupted123updates, collector_stop_acknowledged:false. Prior V7 partialthread2106847718639632443 committed while errors=[] at steps445-530, processed85→101; later queued cause masked.; refs: 00:18,00:21,00:21:17,00:22,00:24:49,00:25,00:39,00:39:58,00:41:18,00:41:47,00:42:58,00:44:19,00:45:21,00:46:04,00:46:06,01:24,01:25,01:27,108426d,12:41,1511c6f,2026-09-24T00:34:57.670569+05:30,2026-09-24T01:23:43,2026-09-24T01:24:10,2026-09-24T23:43:02.5241+05:30,51ef401,590c679,93d48c3,CANCEL_RUN,ERR_BLOCKED_BY_CLIENT,START_X_COLLECTION,STOP_X_COLLECTION,be142e7,c5e50a1,d184569,data/settings.json,extension/src/content/x.ts,extension/src/messages.ts,extension/src/ui/components/DiagnosticsView.tsx,extension/src/worker.ts,run_20260923_190457_b00f40,run_20260924_181246_08595d,run_20260924_181246_bdd092. Exact: Recent Error Logs: No recent errors logged in runs.errors. (historical, mapped in OF-011).
 Tried: 95970de exact-run STOP; b53a40b X_CAPTURE_ERROR→worker→/v1/runs/{run_id}/capture-errors, deduplication, partial-root resolution guard; Fixtures PASS.
 Unverified: V9 ACKfalse; v10 CANCEL_RUN ACKtrue/stop_acknowledged and owned window removed; parent callback ACKfalse. Broader Stop/stall gates OPEN.
-Next: Verify Stop/stall/cleanup on corrected collector.
+Fix: 5468003 stops first error;4 FAIL-before/PASS-after cases;48tests PASS. Live run_20261007_102814_74a426 failed1/examined1/saved0; owned window closed (docs/X-FIRST-FAILURE-LIVE.json).
+Next: Verify natural blank failure and stalled-scroll Stop.
 Dependencies: Matching installed worker/Core; Related OF-002, OF-040, OF-041
 
 ## OF-004 - Unexpected manual runs and scheduled overlap
@@ -343,7 +344,7 @@ Dependencies: V9 terminal; diagnose before rerun; Related OF-003,OF-046
 Status: OPEN
 Hypothesis / established cause: Popup detail tabs land in original minimized window (viewport0); normal window retains them. JS spoof failed; notice dismissal cancels native focus.
 Evidence: Native focus1→179 frames/7→37ticks versus0frames/3ticks; user confirmed notice dismissal in run_20261007_044751_262b8f canceled both native sessions.; refs: 2107501666916319233,d3d48fe,docs/X-BACKGROUND-CAPTURE.md,run_20261007_044247_649866,src/+/refs/heads/main/chrome/browser/extensions/api/debugger/debugger_api.cc. tests/build.
-Tried: V9 window cleanup PASS (only original1705396376 remains); approved nativefocus lifecycle; permission/command/detach/cleanup tests PASS; isolated minimized thread ordered3members/source-endtrue.
+Tried: V9 cleanup left original1705396376; nativefocus lifecycle tests PASS; minimized thread3members/source-endtrue.
 Unverified: v10 run_20261007_100207_8b3f5d firstdetail2107664952248992183 hidden/zero viewport at10:02:16.948726Z; stopped0items. ≥200 NOTPASSED; no auto-reattach.
 Fix: Normal owned window plus misplaced-tab guard;44tests/build PASS. Probe normal1705397079 retained detail1705397081, viewport650/cards1; popup1705397072 returned original1705396376; docs/X-DETAIL-WINDOW-PLACEMENT.json.
 Next: Verify installed detail placement then observed200run.

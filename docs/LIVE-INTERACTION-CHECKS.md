@@ -387,3 +387,12 @@ Code-derived inventory for later live checks. Each control is a separate row. Co
 - Stored thread2107471444917809292 hascorrect3ordered IDs, excludes author's anytime reply tothirdparty, revision2 verified coverage. Each corresponding tweet fulltext/date/URL,384-vector,norm~1 and spans read via CoreHTTP. This scoped case passes; longthreads/hiddencontinuations/deletedmiddle/focusintervention remain NOTRUN.
 - Visible Library Thread filter now7true threadrecords rather than aliasedtweets. First complete3-member card and secondpartialroot display correct excerpts. First card click issued; modal observation pending because hiddenapp read paused. Five legacy empty COMPLETErows exposed OF-037 and are being corrected. UI-051 remains PARTIAL for broaderfiltercases; nowholegatePASS.
 - Cap restored220 throughactualSettingsSave andHTTP. Release last-saved-stop bypass stillOPEN.
+
+
+## October 7 installed first-failure halt — scoped check
+
+| Check | Result | Exact evidence / limit |
+|---|---|---|
+| First detail failure stops capture without next card | PASS for controlled owned-detail closure | Installed source5468003/content SHA2566bd27410f1f8759519cd5be95e484a1ef6ed0e4cd00846434091a0782d9b3631 matched disk. Run run_20261007_102814_74a426: closed only owned detail1705397167/window1705397165. Core failed1/timeline_items_examined1/saved0/records_processed0, error stage enable_background_rendering; no second detail before terminal. No observer CANCEL_RUN needed. |
+| Failure visibility and cleanup | PASS for same controlled case | Actual Diagnostics coordinate click displayed failed status, exact X_CAPTURE_FAILED and MANUAL_RUN_FAILED messages/counts. Core active_runs empty; owned window removed, original1705396376 remained. Full samples/UI/Core terminal in docs/X-FIRST-FAILURE-LIVE.json. |
+| Natural blank-page case and200-item acceptance | NOTPASSED | V11 stopped32updates on blank2107478707522941133; docs/X-BACKGROUND-V11-RESULT.json. Fresh canonical probe subsequently mounted; source cause unresolved. Controlled fault and48focusedtests/build do not close natural failure or200-item gate. |
