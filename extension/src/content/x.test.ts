@@ -445,7 +445,18 @@ describe('X canonical text and source guard distinction', () => {
 });
 
 describe('X rendering evidence', () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+  it('waits for the first rendered viewport before extracting a newly loaded detail', async () => {
+    vi.useFakeTimers();
+    let height=0;
+    vi.spyOn(window,'innerHeight','get').mockImplementation(()=>height);
+    document.body.innerHTML='<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Complete mounted post</div></article>';
+    const pending=extractXDetailRecord(document,{tweetId:'101',expectThread:false});
+    await vi.advanceTimersByTimeAsync(500);
+    height=650;
+    await vi.advanceTimersByTimeAsync(3000);
+    expect((await pending).record.raw_text).toBe('Complete mounted post');
+  });
   it('rejects a hidden thread page instead of treating its root-only bottom as source end', async () => {
     vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
     const result = await extractXDetailRecord(document, {tweetId:'101', expectThread:true});

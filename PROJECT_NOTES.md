@@ -10,7 +10,7 @@ Maintain PROJECT_NOTES.md in the project root as a lean, current-state instructi
 - Never goes in: session narration, dated logs, "about to do" entries. Git history is the record of what changed and why. Content owned by a more specific file (failures, evidence, reference docs) goes there, with a one-line pointer here.
 - Edit in place: correct stale lines, delete superseded ones, commit each change.
 - Size budget: ~10,000 characters. Over budget means detail belongs in a topic-owning file - cut narration first, never instructions or decisions.
-- Read at session start and after every compaction.
+- Read at session start and after every compaction; also read the current-session verbatim prompts log after compaction.
 
 See the responsibility split at the bottom; follow the failure protocol in ObservedFailures.md.
 
@@ -76,7 +76,7 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 ## Current state
 
 - X repair21833f1 built/reloaded: quoted thread native opening/member verification and original article expectation forwarding;57tests PASS; collector/storage verification pending.
-- V14 stopped on quoted thread miss; V15 stopped on observer timeout. Diagnostics test page now owned/unfocused/unminimized;20reads ≤63ms; no200PASS. Core unchanged.
+- V14 quoted thread miss fixed; observer timeouts V15/V16; V17 stopped on visible/zero-viewport detail. 3s startup render wait:58tests PASS; live verification pending. No200PASS.
 - Current failure state/actions: ObservedFailures.md OF003/025/033/040–047; article collector verification underway; blank detail cause remains unknown.
 - Evidence: docs/X-BACKGROUND-V9-RESULT.json, docs/X-BLANK-DETAIL-DIAGNOSIS-V9.json, docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl and docs/LIVE-INTERACTION-CHECKS.md.
 - Other parts parked; handoffs separate unfinished features from outstanding tests. Concerns/checkmarks/rationale: considerations.md.

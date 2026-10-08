@@ -449,6 +449,12 @@ export async function extractXDetailRecord(
   options: { tweetId: string; expectThread: boolean; expectArticle?: boolean; expectedAccount?: string; cancelled?: () => boolean; articlePreviewFollowed?: boolean }
 ): Promise<{ record?: any; error?: string }> {
   const cancelled = options.cancelled || (() => false);
+  // A completed navigation can precede the first rendered viewport.
+  // Wait briefly for that evidence; never accept a persistently hidden page.
+  for (let pass = 0; pass < 6 && !canObserveXPage(doc); pass++) {
+    if (cancelled()) return { error: 'X collection stopped before its detail viewport mounted.' };
+    await new Promise(resolve => setTimeout(resolve, 500));
+  }
   if (!canObserveXPage(doc)) return { error: X_PAGE_HIDDEN_ERROR };
   const preflight = await new XContentCoordinator(options.expectedAccount).runPreflight(doc, cancelled);
   if (!preflight.ok) return { error: preflight.error || 'The temporary X detail tab is not signed in to the expected account.' };

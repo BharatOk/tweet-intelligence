@@ -113,7 +113,7 @@ Unverified: ≥200 unique timelineitems in one observed run; all blocker classes
 Tool-only: V13 read timeout/stopped2updates: docs/X-LIVE-V13.jsonl.
 Cause: V14 quoted Show this thread ignored (no-href role=link); root2107985325238960530 saved without quote.
 Fix: Quote/member:57tests/build PASS.
-Next: Live quote/articles/200items.
+Next: Quote/articles/200items.
 Dependencies: OF-020,OF-025,OF-040–OF-047
 
 ## OF-006 - See OF-040
@@ -353,7 +353,7 @@ Evidence: Native focus1→179 frames/7→37ticks versus0frames/3ticks; user conf
 Tried: V9 cleanup left original1705396376; nativefocus lifecycle tests PASS; minimized thread3members/source-endtrue.
 Unverified: v10 run_20261007_100207_8b3f5d firstdetail2107664952248992183 hidden/zero viewport at10:02:16.948726Z; stopped0items. ≥200 NOTPASSED; no auto-reattach.
 Fix: Normal owned window plus misplaced-tab guard;44tests/build PASS. Probe normal1705397079 retained detail1705397081, viewport650/cards1; popup1705397072 returned original1705396376; docs/X-DETAIL-WINDOW-PLACEMENT.json.
-Next: Verify installed detail placement then observed200run.
+Next: Verify3s viewport wait: docs/X-LIVE-V17.jsonl; then200items.
 Dependencies: Keep owned collection window unminimized; Related OF-047
 
 ## OF-043 - Show more stale node / recycled identity
