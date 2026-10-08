@@ -446,7 +446,7 @@ const X_PAGE_HIDDEN_ERROR = 'X capture paused because its page is hidden or has 
 
 export async function extractXDetailRecord(
   doc: Document,
-  options: { tweetId: string; expectThread: boolean; expectedAccount?: string; cancelled?: () => boolean }
+  options: { tweetId: string; expectThread: boolean; expectedAccount?: string; cancelled?: () => boolean; articlePreviewFollowed?: boolean }
 ): Promise<{ record?: any; error?: string }> {
   const cancelled = options.cancelled || (() => false);
   if (!canObserveXPage(doc)) return { error: X_PAGE_HIDDEN_ERROR };
@@ -550,6 +550,37 @@ export async function extractXDetailRecord(
     return { error: `Tweet ${options.tweetId} still has truncated text after detail extraction.` };
   }
   const checkedAt = new Date().toISOString();
+  const articlePreview = root.querySelector(SELECTORS.articlePreview);
+  if (articlePreview && !root.querySelector(SELECTORS.articleBody)) {
+    if (options.articlePreviewFollowed) return { error: `Article ${options.tweetId} still has no verified full body after opening its preview.` };
+    // Quoted articles use a React link div without an href. Follow that control
+    // in this owned detail tab while retaining the surrounding post's identity.
+    const link = articlePreview.closest('[role="link"]') as HTMLElement | null;
+    if (!link || !root.contains(link)) return { error: `Article preview in ${options.tweetId} has no safe opening control.` };
+    assertSafeTarget(link);
+    const beforePath = doc.defaultView?.location.pathname;
+    link.scrollIntoView?.({ block: 'center' });
+    dispatchHumanClick(link);
+    let targetId: string | undefined;
+    for (let pass = 0; pass < 12; pass++) {
+      if (cancelled()) return { error: 'X collection stopped while opening an article.' };
+      const path = doc.defaultView?.location.pathname;
+      targetId = path?.match(/\/status\/(\d+)(?:\/|$)/)?.[1];
+      if (targetId && (path !== beforePath || doc.querySelector(SELECTORS.articleBody))) break;
+      targetId = undefined;
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+    if (!targetId) return { error: `Article preview in ${options.tweetId} did not open its full article.` };
+    const full = await extractXDetailRecord(doc, { ...options, tweetId: targetId, expectThread: false, articlePreviewFollowed: true });
+    if (!full.record?.article || full.record.article.content_state !== 'complete') {
+      return { error: full.error || `Article preview in ${options.tweetId} did not yield a verified full body.` };
+    }
+    if (targetId === options.tweetId) return full;
+    const { article, ...quotedPost } = full.record;
+    return { record: { kind: 'tweet', ...extracted, content_state: 'complete', detail_checked_at: checkedAt,
+      quote_tweet_id: targetId, article_links: [article.url],
+      related_records: [quotedPost, { kind: 'article', ...article }] } };
+  }
   if (root.querySelector(SELECTORS.articleRoot) || extracted.article_links.length) {
     const article = extractArticle(root, `https://x.com/i/article/${extracted.tweet_id}`);
     if (!article || article.content_state !== 'complete') {
@@ -1018,11 +1049,13 @@ export class XContentCoordinator {
             if (detail.record.kind === 'thread' && Array.isArray(detail.record.members)) {
               detail.record.members.forEach((node: any) => {
                 seenTweetIds.add(node.tweet_id);
-                const { article, ...parent } = node;
+                const { article, related_records, ...parent } = node;
                 if (node.detail_checked_at) newRecords.push({ kind: 'tweet', ...parent, thread_id: detail.record.thread_id,
                   is_thread_root: node.tweet_id === detail.record.root_tweet_id });
                 if (node.detail_checked_at && article) newRecords.push({ kind: 'article', ...article });
+                if (node.detail_checked_at && Array.isArray(related_records)) newRecords.push(...related_records);
                 delete node.article;
+                delete node.related_records;
               });
               if (detail.record.coverage_state !== 'complete') {
                 totalFailed++;
@@ -1030,7 +1063,9 @@ export class XContentCoordinator {
               }
             }
             if (detail.record.article) newRecords.push({ kind: 'article', ...detail.record.article });
+            if (Array.isArray(detail.record.related_records)) newRecords.push(...detail.record.related_records);
             delete detail.record.article;
+            delete detail.record.related_records;
             newRecords.push(detail.record);
             await flushRecords();
             if (totalQueued > 0) break;
