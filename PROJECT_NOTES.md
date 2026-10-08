@@ -75,7 +75,7 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 
 ## Current state
 
-- X run_20261008_013328_0bd900 observed via session outputs/observe-x-background-v12.py; source5468003; OF025 open. Browser access: docs/BROWSER-CONNECTION-OCTOBER-7.md.
+- X V12 interrupted105records after user reported article skip; OF041 audit/monitoring next. Evidence: docs/X-BACKGROUND-V12-RESULT.json; source5468003; OF025 open.
 - Collector5468003/API4b82588 built/reloaded; Coreb53a40b unchanged; current capture actions in OF003/025/041.
 - Current failure state/actions: ObservedFailures.md OF003/025/033/040–047; diagnose blank detail before another run; article extraction unfinished.
 - Evidence: docs/X-BACKGROUND-V9-RESULT.json, docs/X-BLANK-DETAIL-DIAGNOSIS-V9.json, docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl and docs/LIVE-INTERACTION-CHECKS.md.
@@ -83,7 +83,7 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 
 ## Current next steps
 
-1. Observe actual X run after scoped secondary-tab extraction PASS; blank-page cause remains open (OF025).
+1. Strengthen article observation and verify full article/preview behavior before broad run; OF041. Blank-page cause remains open (OF025).
 2. Keep original working window untouched; verify detail viewport and owned-window cleanup.
 3. Matching-build X-only ≥200-item run: observe every few seconds through capture/delivery/storage/vectors/terminal errors; cover Show more, timeline Show this thread, articles/blockers.
 4. Verify Stop acknowledgement/cleanup/stall/queue receipts; restore/live-verify checkpoint stopping before release.

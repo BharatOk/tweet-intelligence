@@ -335,10 +335,11 @@ Status: OPEN
 Hypothesis / established cause: Canonical branch bypass plus absent rich-text extraction established: tweetText is absent; live twitterArticleReadView/twitterArticleRichTextView/longformRichTextComponent contains the body.
 Evidence: v9 root2106847718639632443 raw_text=""/clean_text=""/complete at2026-10-07T05:19:18.288880-04:00; five article-media links, full member2107154102635401664; errors[].; refs: 2106847552993689600,23:46,RUN_FINISH_FAILED,run_20261007_034623_3d2743.
 Tried: Canonical DOM probe has10925bodychars/10794rootchars, no tweetText; docs/X-ARTICLE-DOM-V9.json retains Draft data-block markup. Existing article-href preview classification misses this canonical path.
-Unverified: Scoped installed handler/storage verified in docs/X-ARTICLE-REPAIR-LIVE.json; actualtimeline/thread recapture NOTRUN.
+User-reported: V12 article not opened; exact ID unknown.
+Unverified: Broad article gate; two roots PASS: docs/X-V12-ARTICLE-PIPELINE.json.
 Fix: 61d2004 rich-body/Draft/linked records;43tests/build PASS; live10729body/10785parentchars/160blocks,13normalized384vectors each.
-Next: Verify actualtimeline/thread article recapture after blank-detail repair.
-Dependencies: V9 terminal; diagnose before rerun; Related OF-003,OF-046
+Next: Audit preview click/full body before rerun.
+Dependencies: OF-003,OF-046; docs/X-ARTICLE-REPAIR-LIVE.json.
 
 ## OF-042 - Background/minimized X rendering / debugger cancellation
 Status: OPEN

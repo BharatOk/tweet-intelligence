@@ -1,0 +1,118 @@
+{
+  "case": "article skipping candidate from final live observation",
+  "at": 1791424169.953365,
+  "samples": [
+    {
+      "at": 1791424171.4912145,
+      "step": 0,
+      "dom": {
+        "url": "https://x.com/troyaitken_/status/2107220759806636185",
+        "v": 650,
+        "visibility": "visible",
+        "focus": true,
+        "cards": 0,
+        "body": ""
+      }
+    },
+    {
+      "at": 1791424172.5094192,
+      "step": 1,
+      "dom": {
+        "url": "https://x.com/troyaitken_/status/2107220759806636185",
+        "v": 650,
+        "visibility": "visible",
+        "focus": true,
+        "cards": 0,
+        "body": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPost\nSee new posts"
+      }
+    },
+    {
+      "at": 1791424173.7877905,
+      "step": 2,
+      "dom": {
+        "url": "https://x.com/troyaitken_/status/2107220759806636185",
+        "v": 650,
+        "visibility": "visible",
+        "focus": true,
+        "cards": 1,
+        "body": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPost\nSee new posts\nConversation\nTroy\n@troyaitken_\nThe worst cold email offers pitch cost savings to businesses that don't track costs.\n\nThe best offers in antiquated industries do one thing: make them more money.\n\nFor a black car company, that's not \"we'll book you more rides.\" That's \"we'll land you corporate contracts that fill your fleet on fixed weekly routes.\"\n\nRevenue + employee retention in one pitch. Neither of which they can get from anyone else.\n\nThat's a make more money offer. It closes differently than everything else they're seeing.\n5:25 PM \u00b7 Oct 5, 2026\n\u00b7\n256\n Views\n1\n1"
+      }
+    }
+  ],
+  "before": [
+    {
+      "alwaysOnTop": false,
+      "focused": true,
+      "height": 928,
+      "id": 1705397882,
+      "incognito": false,
+      "left": -7,
+      "state": "maximized",
+      "top": -7,
+      "type": "normal",
+      "width": 1456
+    }
+  ],
+  "probe": {
+    "windowId": 1705398175,
+    "detailId": 1705398177
+  },
+  "extraction": {
+    "response": {
+      "ok": true,
+      "data": {
+        "record": {
+          "kind": "tweet",
+          "tweet_id": "2107220759806636185",
+          "url": "https://x.com/troyaitken_/status/2107220759806636185",
+          "author_handle": "@troyaitken_",
+          "author_name": "Troy",
+          "raw_text": "The worst cold email offers pitch cost savings to businesses that don't track costs.\n\nThe best offers in antiquated industries do one thing: make them more money.\n\nFor a black car company, that's not \"we'll book you more rides.\" That's \"we'll land you corporate contracts that fill your fleet on fixed weekly routes.\"\n\nRevenue + employee retention in one pitch. Neither of which they can get from anyone else.\n\nThat's a make more money offer. It closes differently than everything else they're seeing.",
+          "clean_text": "The worst cold email offers pitch cost savings to businesses that don't track costs. The best offers in antiquated industries do one thing: make them more money. For a black car company, that's not \"we'll book you more rides.\" That's \"we'll land you corporate contracts that fill your fleet on fixed weekly routes.\" Revenue + employee retention in one pitch. Neither of which they can get from anyone else. That's a make more money offer. It closes differently than everything else they're seeing.",
+          "timestamp": "2026-10-05T21:25:54.000Z",
+          "posted_at": "2026-10-05T21:25:54.000Z",
+          "likes": 1,
+          "replies": 0,
+          "reposts": 0,
+          "metrics": {
+            "likes": 1,
+            "replies": 0,
+            "reposts": 0
+          },
+          "media": [],
+          "hashtags": [],
+          "links": [],
+          "article_links": [],
+          "content_state": "complete",
+          "detail_checked_at": "2026-10-08T01:49:36.002Z"
+        }
+      }
+    }
+  },
+  "cleanup": [
+    {
+      "alwaysOnTop": false,
+      "focused": false,
+      "height": 928,
+      "id": 1705397882,
+      "incognito": false,
+      "left": -7,
+      "state": "maximized",
+      "top": -7,
+      "type": "normal",
+      "width": 1456
+    },
+    {
+      "alwaysOnTop": false,
+      "focused": false,
+      "height": 800,
+      "id": 1705398175,
+      "incognito": false,
+      "left": 20,
+      "state": "normal",
+      "top": 10,
+      "type": "normal",
+      "width": 1000
+    }
+  ]
+}
