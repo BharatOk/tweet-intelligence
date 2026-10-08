@@ -75,7 +75,7 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 
 ## Current state
 
-- v11 terminal; corrected detail placement installed/verified; current capture investigation recorded in OF025.
+- X collector idle; source5468003 live halt verified; current capture investigation in OF025; browser access gate in docs/BROWSER-CONNECTION-OCTOBER-7.md.
 - Collector5468003/API4b82588 built/reloaded; Coreb53a40b unchanged; current capture actions in OF003/025/041.
 - Current failure state/actions: ObservedFailures.md OF003/025/033/040–047; diagnose blank detail before another run; article extraction unfinished.
 - Evidence: docs/X-BACKGROUND-V9-RESULT.json, docs/X-BLANK-DETAIL-DIAGNOSIS-V9.json, docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl and docs/LIVE-INTERACTION-CHECKS.md.
@@ -83,7 +83,7 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 
 ## Current next steps
 
-1. Diagnose current canonical blank page, fix and narrowly verify before another broad run.
+1. Restore browser page access per connection gate, then diagnose canonical blank page before another run.
 2. Keep original working window untouched; verify detail viewport and owned-window cleanup.
 3. Matching-build X-only ≥200-item run: observe every few seconds through capture/delivery/storage/vectors/terminal errors; cover Show more, timeline Show this thread, articles/blockers.
 4. Verify Stop acknowledgement/cleanup/stall/queue receipts; restore/live-verify checkpoint stopping before release.
