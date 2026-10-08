@@ -106,11 +106,12 @@ Dependencies: X-first order
 ## OF-005 - X capture completeness and navigation reliability
 Status: OPEN
 Hypothesis / established cause: Multiple capture/lifecycle gaps; aggregate PASS claims inadequate.
-Evidence: User reports stuck detail/Back, Show more and Show this thread misses; aggregate F4 PASS conflicts with entered_thread_status:false/thread delta0.
+Evidence: User reports detail/Back, Show more/thread misses; aggregate F4 PASS conflicts with entered_thread_status:false/thread delta0.
 User-reported: Earlier report unverified.; refs: 00:10,08:38,08:38:16.735714,08:38:29.285216,08:40,08:40:19.875833,09:25:37.500Z,09:25:57.672Z,09:26,09:26:33.457Z,09:27,09:28,2102814245230416280,2102823504680812565,data/x_live_observation_evidence.json,run_20260924_030816_c04a58.
 Tried: V9 interrupted123updates;525samples/11HTTP timeouts,123receipts=123updates,≥200 NOTPASSED; docs/X-BACKGROUND-V9-RESULT.json; cap220/checkpoint bypass retained.
 Unverified: ≥200 unique timelineitems in one observed run; all blocker classes and final checkpoint-stop behavior OPEN.
-Next: Diagnose v11 blank detail before rerun.
+Tool-only: V13 observer app read timed out3s; stopped2updates. docs/X-LIVE-V13.jsonl.
+Next: Verify articles then200items.
 Dependencies: OF-020,OF-025,OF-040–OF-047
 
 ## OF-006 - See OF-040
@@ -339,7 +340,7 @@ User-reported: V12 article not opened.
 Cause: Quoted article-cover-image/div[role=link] missed;2107924196764586474 stored intro/quote_id:null/article_links:[].
 Unverified: Broad article gate; two roots PASS: docs/X-V12-ARTICLE-PIPELINE.json.
 Fix: 61d2004 rich-body/Draft/linked records;43tests/build PASS; live10729body/10785parentchars/160blocks,13normalized384vectors each.
-Fix: f8bb5b0 live quote click yields correct root/quote/full11368chars; docs/X-QUOTED-ARTICLE-REPAIR-LIVE.json. Expectation/anchor:53tests PASS.
+Fix: fbc51bf:53tests PASS; live quote11368chars: docs/X-QUOTED-ARTICLE-REPAIR-LIVE.json.
 Next: Verify collector→Core articles before200run.
 Dependencies: OF-003,OF-046; docs/X-ARTICLE-PREVIEW-DOM.json.
 

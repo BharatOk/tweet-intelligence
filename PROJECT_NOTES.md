@@ -75,9 +75,9 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 
 ## Current state
 
-- X V12 interrupted105records after user reported article skip; OF041 audit/monitoring next. Evidence: docs/X-BACKGROUND-V12-RESULT.json; source5468003; OF025 open.
-- Collector5468003/API4b82588 built/reloaded; Coreb53a40b unchanged; current capture actions in OF003/025/041.
-- Current failure state/actions: ObservedFailures.md OF003/025/033/040–047; diagnose blank detail before another run; article extraction unfinished.
+- X article repair fbc51bf built/reloaded;53tests PASS. Native quote click/fullbody proof: docs/X-QUOTED-ARTICLE-REPAIR-LIVE.json; actual collector storage verification pending.
+- V13 interrupted2updates after observer page-read timeout; no200PASS. Core unchanged; current capture actions in OF003/025/041.
+- Current failure state/actions: ObservedFailures.md OF003/025/033/040–047; article collector verification underway; blank detail cause remains unknown.
 - Evidence: docs/X-BACKGROUND-V9-RESULT.json, docs/X-BLANK-DETAIL-DIAGNOSIS-V9.json, docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl and docs/LIVE-INTERACTION-CHECKS.md.
 - Other parts parked; handoffs separate unfinished features from outstanding tests. Concerns/checkmarks/rationale: considerations.md.
 
