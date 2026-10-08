@@ -48,6 +48,17 @@ it('rejects a quoted thread whose opening control never navigates', async () => 
   expect((await pending).error).toContain('Quoted thread');
 });
 
+it('halts detail traversal immediately when the requested page navigates to Explore', async () => {
+  vi.useFakeTimers();
+  window.history.replaceState(null,'','/coldemailchris/status/2107985325238960530');
+  document.body.innerHTML='<a data-testid="AppTabBar_Profile_Link" href="/OverTimeBharat"></a>'+quotedThread;
+  const pending=extractXDetailRecord(document,{tweetId:'2107985325238960530',expectThread:true});
+  await vi.advanceTimersByTimeAsync(500);
+  window.history.replaceState(null,'','/explore');
+  await vi.advanceTimersByTimeAsync(1000);
+  expect((await pending).error).toContain('left requested post');
+});
+
 it('rejects an unopened quoted article instead of declaring the surrounding tweet complete', async () => {
   vi.useFakeTimers();
   document.body.innerHTML = '<a data-testid="AppTabBar_Profile_Link" href="/OverTimeBharat"></a>' + quotedPreview;

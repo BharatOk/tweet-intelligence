@@ -75,8 +75,8 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 
 ## Current state
 
-- X repair21833f1 built/reloaded: quoted thread native opening/member verification and original article expectation forwarding;57tests PASS; collector/storage verification pending.
-- V14 quoted thread miss fixed; observer timeouts V15/V16; V17 stopped on visible/zero-viewport detail. 3s startup render wait:58tests PASS; live verification pending. No200PASS.
+- X aff4dc0 built/reloaded: carry timeline-only quoted thread intent. Missing-label regression FAIL-before/PASS-after; collector/storage verification pending.
+- V18 quote miss fixed in source; V19 interrupted partial Mitchell thread. Source route guard PASS; observer needs native target/window ownership. No200PASS.
 - Current failure state/actions: ObservedFailures.md OF003/025/033/040–047; article collector verification underway; blank detail cause remains unknown.
 - Evidence: docs/X-BACKGROUND-V9-RESULT.json, docs/X-BLANK-DETAIL-DIAGNOSIS-V9.json, docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl and docs/LIVE-INTERACTION-CHECKS.md.
 - Other parts parked; handoffs separate unfinished features from outstanding tests. Concerns/checkmarks/rationale: considerations.md.

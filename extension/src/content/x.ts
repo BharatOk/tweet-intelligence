@@ -449,6 +449,10 @@ export async function extractXDetailRecord(
   options: { tweetId: string; expectThread: boolean; expectArticle?: boolean; expectQuotedThread?: boolean; expectedAccount?: string; cancelled?: () => boolean; articlePreviewFollowed?: boolean }
 ): Promise<{ record?: any; error?: string }> {
   const cancelled = options.cancelled || (() => false);
+  const initialStatusId = doc.defaultView?.location.pathname.match(/\/status\/(\d+)(?:\/|$)/)?.[1];
+  const leftRequestedPost = () => Boolean(initialStatusId &&
+    doc.defaultView?.location.pathname.match(/\/status\/(\d+)(?:\/|$)/)?.[1] !== options.tweetId);
+
   // A completed navigation can precede the first rendered viewport.
   // Wait briefly for that evidence; never accept a persistently hidden page.
   for (let pass = 0; pass < 6 && !canObserveXPage(doc); pass++) {
@@ -473,6 +477,7 @@ export async function extractXDetailRecord(
     // Any new content/loading resets bottomChecks and ends this bounded grace.
     for (let pass = 0; pass < 26 || (bottomChecks > 0 && pass < 29); pass++) {
       if (cancelled()) return { error: 'X collection stopped during detail extraction.' };
+      if (leftRequestedPost()) return { error: `X detail left requested post ${options.tweetId}; extraction stopped.` };
       if (!canObserveXPage(doc)) return { error: X_PAGE_HIDDEN_ERROR };
       const guard = detectChallengeOrRateLimit(doc);
       if (guard.detected) return { error: guard.reason };
@@ -513,6 +518,7 @@ export async function extractXDetailRecord(
   let spinnerVisible = false;
   for (let pass = 0; pass < 36; pass++) {
     if (cancelled()) return { error: 'X collection stopped during detail extraction.' };
+    if (leftRequestedPost()) return { error: `X detail left requested post ${options.tweetId}; extraction stopped.` };
     if (!canObserveXPage(doc)) return { error: X_PAGE_HIDDEN_ERROR };
     const articles = Array.from(doc.querySelectorAll(SELECTORS.tweet));
     const root = articles.find((article) => articleContainsExactStatusId(article, options.tweetId));
@@ -536,6 +542,7 @@ export async function extractXDetailRecord(
   }
 
   if (cancelled()) return { error: 'X collection stopped during detail extraction.' };
+  if (leftRequestedPost()) return { error: `X detail left requested post ${options.tweetId}; extraction stopped.` };
   const articles = Array.from(doc.querySelectorAll(SELECTORS.tweet));
   const root = articles.find((article) => articleContainsExactStatusId(article, options.tweetId));
   if (!root) return { error: `X detail page did not mount tweet ${options.tweetId}.` };
