@@ -75,8 +75,8 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 
 ## Current state
 
-- X article repair fbc51bf built/reloaded;53tests PASS. Native quote click/fullbody proof: docs/X-QUOTED-ARTICLE-REPAIR-LIVE.json; actual collector storage verification pending.
-- V13 interrupted2updates after observer page-read timeout; no200PASS. Core unchanged; current capture actions in OF003/025/041.
+- X repair21833f1 built/reloaded: quoted thread native opening/member verification and original article expectation forwarding;57tests PASS; collector/storage verification pending.
+- V14 stopped on quoted thread miss; V15 stopped on observer timeout. Diagnostics test page now owned/unfocused/unminimized;20reads ≤63ms; no200PASS. Core unchanged.
 - Current failure state/actions: ObservedFailures.md OF003/025/033/040–047; article collector verification underway; blank detail cause remains unknown.
 - Evidence: docs/X-BACKGROUND-V9-RESULT.json, docs/X-BLANK-DETAIL-DIAGNOSIS-V9.json, docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl and docs/LIVE-INTERACTION-CHECKS.md.
 - Other parts parked; handoffs separate unfinished features from outstanding tests. Concerns/checkmarks/rationale: considerations.md.
