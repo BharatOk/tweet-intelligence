@@ -9,6 +9,32 @@ const quotedPreview = readFileSync('tests/fixtures/x-quoted-article-preview.html
 const troyArticle = readFileSync('tests/fixtures/x-article-troy-v12.html', 'utf8');
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); window.history.replaceState(null, '', '/'); });
 
+const quotedThread = readFileSync('tests/fixtures/x-quoted-thread-preview.html', 'utf8');
+it('opens the real no-href quoted thread control and preserves the surrounding post', async () => {
+  vi.useFakeTimers();
+  window.history.replaceState(null, '', '/coldemailchris/status/2107985325238960530');
+  document.body.innerHTML='<a data-testid="AppTabBar_Profile_Link" href="/OverTimeBharat"></a>'+quotedThread;
+  // The canonical surrounding post is expanded; the quote retains its control.
+  document.querySelector('[data-testid="tweetText"]')!.textContent='Full surrounding post';
+  const label=[...document.querySelectorAll('span')].find(e=>e.textContent==='Show this thread')!;
+  label.closest('[role="link"]')!.addEventListener('click',()=>window.history.replaceState(null,'','/coldemailchris/status/2104580000000000000'));
+  const pending=extractXDetailRecord(document,{tweetId:'2107985325238960530',expectThread:false});
+  await vi.advanceTimersByTimeAsync(25000);
+  const {record}=await pending;
+  expect(record.tweet_id).toBe('2107985325238960530');
+  expect(record.quote_tweet_id).toBe('2104580000000000000');
+  expect(record.quoted_detail).toMatchObject({tweet_id:'2104580000000000000',expect_thread:true});
+});
+it('rejects a quoted thread whose opening control never navigates', async () => {
+  vi.useFakeTimers();
+  window.history.replaceState(null,'','/coldemailchris/status/2107985325238960530');
+  document.body.innerHTML='<a data-testid="AppTabBar_Profile_Link" href="/OverTimeBharat"></a>'+quotedThread;
+  document.querySelector('[data-testid="tweetText"]')!.textContent='Full surrounding post';
+  const pending=extractXDetailRecord(document,{tweetId:'2107985325238960530',expectThread:false});
+  await vi.advanceTimersByTimeAsync(25000);
+  expect((await pending).error).toContain('Quoted thread');
+});
+
 it('rejects an unopened quoted article instead of declaring the surrounding tweet complete', async () => {
   vi.useFakeTimers();
   document.body.innerHTML = '<a data-testid="AppTabBar_Profile_Link" href="/OverTimeBharat"></a>' + quotedPreview;

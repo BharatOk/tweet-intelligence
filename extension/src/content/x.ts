@@ -551,6 +551,27 @@ export async function extractXDetailRecord(
     return { error: `Tweet ${options.tweetId} still has truncated text after detail extraction.` };
   }
   const checkedAt = new Date().toISOString();
+  // A quoted thread has a separate React opening control and canonical ID.
+  // Resolve it here; the worker verifies its members after this tab closes.
+  const quotedThreadControl = Array.from(root.querySelectorAll('span')).find(el =>
+    /^(show this thread|show thread)$/i.test((el.textContent || '').trim()) &&
+    el.closest('[role="link"]')?.querySelector(SELECTORS.userName));
+  if (quotedThreadControl) {
+    const link = quotedThreadControl.closest('[role="link"]') as HTMLElement;
+    assertSafeTarget(link);
+    link.scrollIntoView?.({ block: 'center' });
+    dispatchHumanClick(link);
+    for (let pass = 0; pass < 12; pass++) {
+      if (cancelled()) return { error: 'Stopped while opening a quoted thread.' };
+      const path = doc.defaultView?.location.pathname;
+      const id = path?.match(/\/status\/(\d+)(?:\/|$)/)?.[1];
+      if (id && id !== options.tweetId) return { record: { kind: 'tweet', ...extracted,
+        content_state: 'complete', detail_checked_at: checkedAt, quote_tweet_id: id,
+        quoted_detail: { tweet_id: id, status_url: `https://x.com${path}`, expect_thread: true } } };
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+    return { error: `Quoted thread in ${options.tweetId} did not open.` };
+  }
   const articlePreview = root.querySelector(SELECTORS.articlePreview);
   if (articlePreview && !root.querySelector(SELECTORS.articleBody)) {
     if (options.articlePreviewFollowed) return { error: `Article ${options.tweetId} still has no verified full body after opening its preview.` };

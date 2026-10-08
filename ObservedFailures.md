@@ -106,12 +106,14 @@ Dependencies: X-first order
 ## OF-005 - X capture completeness and navigation reliability
 Status: OPEN
 Hypothesis / established cause: Multiple capture/lifecycle gaps; aggregate PASS claims inadequate.
-Evidence: User reports detail/Back, Show more/thread misses; aggregate F4 PASS conflicts with entered_thread_status:false/thread delta0.
+Evidence: F4 PASS conflicts with entered_thread_status:false/thread delta0. User reports detail/expansion misses.
 User-reported: Earlier report unverified.; refs: 00:10,08:38,08:38:16.735714,08:38:29.285216,08:40,08:40:19.875833,09:25:37.500Z,09:25:57.672Z,09:26,09:26:33.457Z,09:27,09:28,2102814245230416280,2102823504680812565,data/x_live_observation_evidence.json,run_20260924_030816_c04a58.
-Tried: V9 interrupted123updates;525samples/11HTTP timeouts,123receipts=123updates,≥200 NOTPASSED; docs/X-BACKGROUND-V9-RESULT.json; cap220/checkpoint bypass retained.
+Tried: V9 interrupted123updates;≥200 NOTPASSED; docs/X-BACKGROUND-V9-RESULT.json; cap220/checkpoint bypass retained.
 Unverified: ≥200 unique timelineitems in one observed run; all blocker classes and final checkpoint-stop behavior OPEN.
-Tool-only: V13 observer app read timed out3s; stopped2updates. docs/X-LIVE-V13.jsonl.
-Next: Verify articles then200items.
+Tool-only: V13 read timeout/stopped2updates: docs/X-LIVE-V13.jsonl.
+Cause: V14 quoted Show this thread ignored (no-href role=link); root2107985325238960530 saved without quote.
+Fix: Quote control + member verification;57tests/build PASS.
+Next: Live verify quote, then articles/200items.
 Dependencies: OF-020,OF-025,OF-040–OF-047
 
 ## OF-006 - See OF-040
@@ -335,13 +337,13 @@ Dependencies: OF-003,OF-033
 Status: OPEN
 Hypothesis / established cause: Canonical bypass/absent rich-text extraction: no tweetText; twitterArticleReadView/twitterArticleRichTextView/longformRichTextComponent has body.
 Evidence: v9 root2106847718639632443 raw_text=""/clean_text=""/complete at2026-10-07T05:19:18.288880-04:00; five article-media links, full member2107154102635401664; errors[].; refs: 2106847552993689600,23:46,RUN_FINISH_FAILED,run_20261007_034623_3d2743.
-Tried: docs/X-ARTICLE-DOM-V9.json proves rich-body markup; docs/X-UNQUOTED-ARTICLE-PREVIEW-DOM.json has four real standalone cover previews.
+Tried: Canonical/standalone DOM: docs/X-ARTICLE-DOM-V9.json; docs/X-UNQUOTED-ARTICLE-PREVIEW-DOM.json.
 User-reported: V12 article not opened.
 Cause: Quoted article-cover-image/div[role=link] missed;2107924196764586474 stored intro/quote_id:null/article_links:[].
 Unverified: Broad article gate; two roots PASS: docs/X-V12-ARTICLE-PIPELINE.json.
 Fix: 61d2004 rich-body/Draft/linked records;43tests/build PASS; live10729body/10785parentchars/160blocks,13normalized384vectors each.
 Fix: fbc51bf:53tests PASS; live quote11368chars: docs/X-QUOTED-ARTICLE-REPAIR-LIVE.json.
-Next: Verify collector→Core articles before200run.
+Next: Verify collector→Core articles.
 Dependencies: OF-003,OF-046; docs/X-ARTICLE-PREVIEW-DOM.json.
 
 ## OF-042 - Background/minimized X rendering / debugger cancellation

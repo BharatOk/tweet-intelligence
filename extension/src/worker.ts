@@ -1073,7 +1073,7 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
         dispatchStage = 'read_loaded_tab';
         const loadedTab = await chrome.tabs.get(detailTabId);
         detailTabUrl = loadedTab?.url;
-        const payload = { run_id, tweet_id, expect_thread: Boolean(expect_thread), expected_account: collector.expectedAccount };
+        const payload = { run_id, tweet_id, expect_thread: Boolean(expect_thread), expect_article: Boolean(message.payload?.expect_article), expected_account: collector.expectedAccount };
         let result: any;
         try {
           dispatchStage = 'initial_send';
@@ -1112,6 +1112,28 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
           await collector.focus?.release(detailTabId);
           try { await chrome.tabs.remove(detailTabId); } catch { /* Already closed. */ }
         }
+      }
+      if (response!.ok && response!.data?.record?.quoted_detail) {
+        const parent = response!.data.record;
+        const detail = await handleMessage({ type: 'EXTRACT_X_DETAIL', payload: {
+          run_id, ...parent.quoted_detail,
+        } });
+        const quoted = detail.ok ? detail.data?.record : undefined;
+        if (!quoted || quoted.kind !== 'thread' || quoted.coverage_state !== 'complete') {
+          return { ok: false, error: { code: 'QUOTED_THREAD_INCOMPLETE',
+            message: detail.error?.message || `Quoted thread ${parent.quote_tweet_id} could not be fully verified.` } };
+        }
+        parent.related_records = [quoted];
+        for (const member of quoted.members) {
+          const { article, related_records, article_preview_detected, ...tweet } = member;
+          parent.related_records.push({ kind: 'tweet', ...tweet, thread_id: quoted.thread_id });
+          if (article) parent.related_records.push({ kind: 'article', ...article });
+          if (related_records) parent.related_records.push(...related_records);
+          delete member.article;
+          delete member.related_records;
+          delete member.article_preview_detected;
+        }
+        delete parent.quoted_detail;
       }
       if (response!.ok && response!.data?.record?.kind === 'thread') {
         const record = response!.data.record;

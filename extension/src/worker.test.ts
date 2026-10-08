@@ -115,6 +115,34 @@ describe('X run background focus integration', () => {
     await handleMessage({ type: 'CANCEL_RUN', payload: { run_id: 'focus-run' } });
     await run;
   });
+  it.each([true,false])('verifies quoted thread members before returning its parent (member complete=%s)', async (memberComplete) => {
+    let nextId=91;
+    api.tabs.create=vi.fn(async () => ({id:nextId++,windowId:900}));
+    api.tabs.sendMessage.mockImplementation(async (_id:number,message:any) => {
+      if(message.type==='START_X_COLLECTION') return new Promise(()=>{});
+      if(message.type!=='EXTRACT_X_DETAIL') return {ok:true,data:{stopped:true}};
+      const id=message.payload.tweet_id;
+      if(id==='101') {
+        expect(message.payload.expect_article).toBe(true);
+        return {ok:true,data:{record:{kind:'tweet',tweet_id:'101',quote_tweet_id:'201',
+          quoted_detail:{tweet_id:'201',status_url:'https://x.com/a/status/201',expect_thread:true}}}};
+      }
+      if(message.payload.expect_thread) return {ok:true,data:{record:{kind:'thread',thread_id:'201',author_handle:'@a',
+        members:['201','202'].map(tweet_id=>({tweet_id,url:'https://x.com/a/status/'+tweet_id})),coverage:{source_end_observed:true}}}};
+      return {ok:true,data:{record:{kind:'tweet',tweet_id:id,author_handle:'@a',content_state:memberComplete?'complete':'partial',clean_text:'Full member'}}};
+    });
+    vi.spyOn(defaultApiClient,'cancelRun').mockResolvedValue({ok:true,data:{source:'x',status:'interrupted',stop_reason:'user_cancelled'}} as any);
+    const run=handleMessage({type:'RUN_NOW',payload:{source:'x'}});
+    await vi.waitFor(()=>expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION'})));
+    const result=await handleMessage({type:'EXTRACT_X_DETAIL',payload:{run_id:'focus-run',tweet_id:'101',status_url:'https://x.com/a/status/101',expect_article:true}});
+    if(memberComplete) {
+      expect(result.data.record.related_records.map((r:any)=>r.kind)).toEqual(['thread','tweet','tweet']);
+      expect(result.data.record.related_records[0].coverage.member_detail_verified).toBe(true);
+      expect(result.data.record.quoted_detail).toBeUndefined();
+    } else expect(result).toMatchObject({ok:false,error:{code:'QUOTED_THREAD_INCOMPLETE'}});
+    await handleMessage({type:'CANCEL_RUN',payload:{run_id:'focus-run'}});
+    await run;
+  });
   it('persists a failed run promptly when background rendering detaches mid-collection', async () => {
     api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) => {
       if (message.type !== 'START_X_COLLECTION') return { ok: true, data: { stopped: true } };
