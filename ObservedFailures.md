@@ -111,7 +111,7 @@ User-reported: Earlier report unverified.; refs: 00:10,08:38,08:38:16.735714,08:
 Tried: V9 interrupted123updates;525samples/11HTTP timeouts,123receipts=123updates,≥200 NOTPASSED; docs/X-BACKGROUND-V9-RESULT.json; cap220/checkpoint bypass retained.
 Unverified: ≥200 unique timelineitems in one observed run; all blocker classes and final checkpoint-stop behavior OPEN.
 Next: Diagnose v11 blank detail before rerun.
-Dependencies: Related OF-020,OF-025,OF-040–OF-047
+Dependencies: OF-020,OF-025,OF-040–OF-047
 
 ## OF-006 - See OF-040
 
@@ -123,7 +123,7 @@ User-reported: Earlier report unverified.; refs: 136254e,4ec0bbc,61a49d8,76cb00b
 Tried: Real extension runs exercised; receiver failures separately tracked OF-021.
 Unverified: All Run now paths NOTRUN.
 Next: Verify popup/app Run now.
-Dependencies: Related OF-021; X-first order
+Dependencies: OF-021; X-first order
 
 ## OF-008 - YouTube channel, transcript and persistence pipeline
 Status: OPEN
@@ -133,7 +133,7 @@ User-reported: Earlier report unverified.; refs: 08:44:19.637366,08:47,08:47:06.
 Tried: 172342b,25eb406,aee920c,e8d16ec backend fixes; later four-channel run reported four complete transcripts; limited parent/cues/chunk/vector readback recorded.
 Unverified: All videos/parents/chunks/embeddings/reboot/retrieval negatives NOTRUN.
 Next: Audit channel parent/chunks.
-Dependencies: Related OF-023
+Dependencies: OF-023
 
 ## OF-009 - Extension Start backend fails
 Status: OPEN
@@ -170,7 +170,7 @@ Evidence: run_20260924_052128_27df03 failed MANUAL_RUN_FAILED: The page keeping 
 Tried: Separate canonical detail tabs keep timeline mounted; lifecycle trace79events/27samples maxgap2.211sec; later successful thread flow scoped.
 Unverified: Full traversal/recovery OPEN.
 Next: Verify wide navigation/cleanup.
-Dependencies: Related OF-005,OF-025
+Dependencies: OF-005,OF-025
 
 ## OF-021 - X content receiver absent after reload
 Status: OPEN
@@ -190,7 +190,7 @@ Evidence: @MitchellKeller_ Add grew channels3→4; GET last_checked_at/last_full
 Tried: Resolution/persistence live verified; aggregate videos60→63/transcripts46→49 not item attribution.
 Unverified: Row refresh/channel transcripts NOTRUN.
 Next: Refresh row against channel API.
-Dependencies: Related OF-008
+Dependencies: OF-008
 
 ## OF-025 - Canonical thread/detail extraction and identity
 Status: OPEN
@@ -219,7 +219,7 @@ Evidence: UI0 versus Core166/50 at01:32; latest-build live retest at01:48–01:4
 Tried: Explicit safe load errors and latest-request identity; regressions PASS; Arthur Brooks Search/Enter/All/Tweet scoped live checks.
 Unverified: Other queries and error/race live cases NOTRUN.
 Next: Complete remaining Library controls.
-Dependencies: Related OF-029,OF-039
+Dependencies: OF-029,OF-039
 
 ## OF-029 - Thread filter returned Tweet results / empty detail
 Status: FIXED (test-verified)
@@ -228,7 +228,7 @@ Evidence: Arthur Brooks thread and tweet exact same50 IDs; first2102847704296509
 Tried: Stored thread-only candidates; b2350e6 detail fallback when members[]; in-memory search/detail tests and build PASS.
 Unverified: Updated stored-thread filter/detail sequence live retest NOTRUN.
 Next: Open real stored thread.
-Dependencies: Related OF-037,OF-038
+Dependencies: OF-037,OF-038
 
 ## OF-030 - Settings account/channel aliases disagree
 Status: FIXED (test-verified)
@@ -237,7 +237,7 @@ Evidence: Expected handle save changed only accounts; Shorts false changed only 
 Tried: ConfigManager UI-side precedence mirrors handle,policy,max-posts,languages,Shorts,live,max-videos; three API tests PASS.
 Unverified: Live alias retests and runtime Shorts/live/language/policy filtering NOTRUN; consumers previously absent.
 Next: Verify runtime preference consumers.
-Dependencies: Related OF-027; X-first order
+Dependencies: OF-027; X-first order
 
 ## OF-031 - Settings schedule diverges from scheduler / invalid input
 Status: FIXED (test-verified)
@@ -246,7 +246,7 @@ Evidence: Scheduler reads separate x_time/youtube_time; UI formerly saved local_
 Tried: Separate HH:MM controls/shared timezone; legacy X-only mapping; INVALID_SCHEDULE rejects invalid/nonobject before persistence; Python/UI tests PASS.
 Unverified: Live Settings save/scheduled firing NOTRUN; preexisting malformed stored file still falls back09:00.
 Next: Verify live independent due gates.
-Dependencies: Related OF-004; X-first order
+Dependencies: OF-004; X-first order
 
 ## OF-032 - Stop guard rejects Windows venv redirector owner
 Status: FIXED (live-verified)
@@ -264,7 +264,7 @@ Evidence: Blocked embedding fixture prevented /health until release; live3sec ti
 Tried: Sync/threadpool ingestion,status,finish; search import removal; Two regressions PASS.
 Unverified: Intermittent2sec status timeouts persist in v7/v9; categorical responsiveness and exact latency cause OPEN.
 Next: Localize timeout using batch phases.
-Dependencies: Related OF-040; no healthy-Core restart
+Dependencies: OF-040; no healthy-Core restart
 
 ## OF-034 - Capture cap skips last allowed post / false overlap
 Status: FIXED (test-verified)
@@ -282,7 +282,7 @@ Evidence: Overview Last complete Never after successful4 transcripts; Next due02
 Tried: Success lookup, both active runs, actual timestamps/canonical timezone due and committed finish counters; six isolated tests PASS.
 Unverified: Reporting/schedule runtime/UI NOTRUN.
 Next: Compare terminal counters/UI.
-Dependencies: Related OF-016,OF-040
+Dependencies: OF-016,OF-040
 
 ## OF-036 - Parent identity/date and metadata wrong
 Status: FIXED (test-verified)
@@ -328,18 +328,19 @@ Tried: Atomic originalrecords SHA receipt in runs.coverage, all writes/counts/re
 Unverified: run_20261007_094829_7bff3b queued2 despite committed12773.6659ms; embedding2032.6057ms/lock0.369ms/commit16.2464ms. V7cause/replay gates OPEN.
 Fix: 4b82588 separate30s/health8s; live run_20261007_095657_309920 accepted2updates in11804ms/64711bytes.
 Next: Verify actualcollector receipts/replay; scopedackPASS.
-Dependencies: Related OF-003,OF-033
+Dependencies: OF-003,OF-033
 
 ## OF-041 - X article preview/blank canonical root falsely complete
 Status: OPEN
-Hypothesis / established cause: Canonical branch bypass plus absent rich-text extraction established: tweetText is absent; live twitterArticleReadView/twitterArticleRichTextView/longformRichTextComponent contains the body.
+Hypothesis / established cause: Canonical bypass/absent rich-text extraction: no tweetText; twitterArticleReadView/twitterArticleRichTextView/longformRichTextComponent has body.
 Evidence: v9 root2106847718639632443 raw_text=""/clean_text=""/complete at2026-10-07T05:19:18.288880-04:00; five article-media links, full member2107154102635401664; errors[].; refs: 2106847552993689600,23:46,RUN_FINISH_FAILED,run_20261007_034623_3d2743.
 Tried: Canonical DOM probe has10925bodychars/10794rootchars, no tweetText; docs/X-ARTICLE-DOM-V9.json retains Draft data-block markup. Existing article-href preview classification misses this canonical path.
-User-reported: V12 article not opened; exact ID unknown.
+User-reported: V12 article not opened.
+Cause: Quoted article-cover-image/div[role=link] missed;2107924196764586474 stored intro/quote_id:null/article_links:[].
 Unverified: Broad article gate; two roots PASS: docs/X-V12-ARTICLE-PIPELINE.json.
 Fix: 61d2004 rich-body/Draft/linked records;43tests/build PASS; live10729body/10785parentchars/160blocks,13normalized384vectors each.
-Next: Audit preview click/full body before rerun.
-Dependencies: OF-003,OF-046; docs/X-ARTICLE-REPAIR-LIVE.json.
+Next: Fix quoted-article click/capture; verify storage before rerun.
+Dependencies: OF-003,OF-046; docs/X-ARTICLE-PREVIEW-DOM.json.
 
 ## OF-042 - Background/minimized X rendering / debugger cancellation
 Status: OPEN
@@ -385,7 +386,7 @@ Evidence: V7 root2106847718639632443 source_end=false/bottom_checks1 though two 
 Tried: Bounded≤3extra passes only when bottom settlement began; v9 HTTP two-member thread complete/member_detail_verified/source_endtrue/bottom_checks3.
 Unverified: Article root blank completeness FAIL separately OF-041; traversal success is limited to exact target.
 Next: Verify longer late-bottom thread.
-Dependencies: Related OF-041
+Dependencies: OF-041
 
 ## OF-047 - Fresh notifications cannot enter timeline when minimized
 Status: OPEN
