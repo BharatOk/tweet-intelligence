@@ -1,0 +1,124 @@
+{
+  "at": 1791428733.0410259,
+  "source": "fc96648",
+  "case": "Timeline quote intent on canonical page; native click, original and quote identities",
+  "samples": [
+    {
+      "at": 1791428735.9479647,
+      "step": 0,
+      "dom": {
+        "url": "https://x.com/coldemailchris/status/2107985325238960530",
+        "v": 650,
+        "visibility": "visible",
+        "cards": 0,
+        "quotes": []
+      }
+    },
+    {
+      "at": 1791428736.5871282,
+      "step": 1,
+      "dom": {
+        "url": "https://x.com/coldemailchris/status/2107985325238960530",
+        "v": 650,
+        "visibility": "visible",
+        "cards": 0,
+        "quotes": []
+      }
+    },
+    {
+      "at": 1791428737.9457834,
+      "step": 2,
+      "dom": {
+        "url": "https://x.com/coldemailchris/status/2107985325238960530",
+        "v": 650,
+        "visibility": "visible",
+        "cards": 0,
+        "quotes": []
+      }
+    },
+    {
+      "at": 1791428738.6576433,
+      "step": 3,
+      "dom": {
+        "url": "https://x.com/coldemailchris/status/2107985325238960530",
+        "v": 650,
+        "visibility": "visible",
+        "cards": 0,
+        "quotes": []
+      }
+    },
+    {
+      "at": 1791428739.3476841,
+      "step": 4,
+      "dom": {
+        "url": "https://x.com/coldemailchris/status/2107985325238960530",
+        "v": 650,
+        "visibility": "visible",
+        "cards": 1,
+        "quotes": [
+          {
+            "text": "Christian\n@coldemailchris\n\u00b7\nSep 28\nJust become a GTM engineer.\n\nI don't get why anyone in sales picks a different path right now.\n\nSDR:\n> $60k base & 14 months average tenure\n> 61% hitting quota a year in\n> it's the seat the system replaces\n\nAE:\n> fewer postings will look at 2-4 years' experience\n> the ones asking",
+            "html": "<div tabindex=\"0\" class=\"css-g5y9jx r-adacv r-1udh08x r-1kqtdi0 r-1867qdf r-rs99b7 r-o7ynqc r-6416eg r-1ny4l3l r-1loqt21\" role=\"link\"><div class=\"css-g5y9jx\"><div class=\"css-g5y9jx r-eqz5dr r-jusfrs r-1s2bzr4\"><div class=\"css-g5y9jx r-1awozwy r-18u37iz r-1wbh5a2\"><div class=\"css-g5y9jx r-1wbh5a2 r-1udh08x\"><div class=\"css-g5y9jx r-1awozwy r-18u37iz r-dnmrzs\"><div class=\"css-g5y9jx r-1gs4q39\" data-testid=\"Tweet-User-Avatar\"><div class=\"css-g5y9jx r-1wbh5a2 r-dnmrzs\"><div class=\"css-g5y9jx r-1adg3ll r-bztko3\" data-testid=\"UserAvatar-Container-coldemailchris\" style=\"width: 24px; height: 24px;\"><div class=\"r-1adg3ll r-13qz1uu\" style=\"padding-bottom: 100%;\"></div><div class=\"r-1p0dtai r-1pi2tsx r-1d2f490 r-u8s1d r-ipm5af r-13qz1uu\"><div class=\"css-g5y9jx r-1adg3ll r-1pi2tsx r-13qz1uu r-45ll9u r-u8s1d r-1v2oles r-176fswd r-bztko3\"><div class=\"r-1adg3ll r-13qz1uu\" style=\"padding-bottom: 100%;\"></div><div class=\"r-1p0dtai r-1pi2tsx r-1d2f490 r-u8s1d r-ipm5af r-13qz1uu\"><div class=\"css-g5y9jx r-sdzlij r-1udh08x r-5f1w11 r-u8s1d r-8jfcpp\" style=\"width: calc(100% + 4px); height: calc(100% + 4px);\"><div aria-hidden=\"true\" role=\"presentation\" tabindex=\"-1\" class=\"css-g5y9jx r-1pi2tsx r-13qz1uu r-1ny4l3l\" style=\"background-color: rgba(0, 0, 0, 0);\"><div class=\"css-g5y9jx r-sdzlij r-1udh08x r-633pao r-45ll9u r-u8s1d r-1v2oles r-176fswd\" style=\"width: calc(100% - 4px); height: calc(100% - 4px);\"><div class=\"css-g5y9jx r-1pi2tsx r-13qz1uu\" style=\"background-color: rgba(0, 0, 0, 0);\"></div></div><div class=\"css-g5y9jx r-sdzlij r-1udh08x r-633pao r-45ll9u r-u8s1d r-1v2oles r-176fswd\" style=\"width: calc(100% - 4px); height: calc(100% - 4px);\"><div class=\"css-g5y9jx r-1pi2tsx r-13qz1uu r-kemksi\"></div></div><div class=\"css-g5y9jx r-sdzlij r-1udh08x r-633pao r-45ll9u r-u8s1d r-1v2oles r-176fswd\" style=\"background-color: rgb(0, 0, 0); width: calc(100% - 4px); height: calc(100% - 4px);\"><div class=\"css-g5y9jx r-1adg3ll r-1udh08x\" style=\"background-color: rgb(62, 65, 68);\"><div class=\"r-1adg3ll r-13qz1uu\" style=\"padding-bottom: 100%;\"></div><div class=\"r-1p0dtai r-1pi2tsx r-1d2f490 r-u8s1d r-ipm5af r-13qz1uu\"></div></div></div><div class=\"css-g5y9jx r-sdzlij r-1udh08x r-45ll9u r-u8s1d r-1v2oles r-176fswd\" style=\"width: calc(100% - 4px); height: calc(100% - 4px);\"><div class=\"css-g5y9jx r-172uzmj r-1pi2tsx r-13qz1uu r-1ny4l3l\"></div></div></div></div></div></div></div></div></div></div><div class=\"css-g5y9jx r-1wbh5a2 r-dnmrzs r-1ny4l3l\"><div class=\"css-g5y9jx r-1wbh5a2 r-dnmrzs r-1ny4l3l r-1awozwy r-18u37iz\" data-testid=\"User-Name\"><div class=\"css-g5y9jx r-1awozwy r-18u37iz r-1wbh5a2 r-dnmrzs\"><div class=\"css-g5y9jx r-1wbh5a2 r-dnmrzs\"><div class=\"css-g5y9jx r-1wbh5a2 r-dnmrzs r-1ny4l3l\"><div class=\"css-g5y9jx r-1awozwy r-18u37iz r-1wbh5a2 r-dnmrzs\"><div dir=\"ltr\" class=\"css-146c3p1 r-bcqeeo r-1ttztb7 r-qvutc0 r-37j5jr r-a023e6 r-rjixqe r-b88u0q r-1awozwy r-6koalj r-1udh08x r-3s2u2q\" style=\"color: rgb(231, 233, 234);\"><span class=\"css-1jxf684 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-bcqeeo r-1ttztb7 r-qvutc0 r-poiln3\"><span class=\"css-1jxf684 r-bcqeeo r-1ttztb7 r-qvutc0 r-poiln3\">Christian</span></span></div><div dir=\"ltr\" class=\"css-146c3p1 r-bcqeeo r-1ttztb7 r-qvutc0 r-37j5jr r-a023e6 r-rjixqe r-16dba41 r-xoduu5 r-18u37iz r-1q142lx\" style=\"color: rgb(231, 233, 234);\"><span class=\"css-1jxf684 r-bcqeeo r-1ttztb7 r-qvutc0 r-poiln3 r-1awozwy r-xoduu5\"><svg viewBox=\"0 0 22 22\" aria-label=\"Verified account\" role=\"img\" class=\"r-4qtqp9 r-yyyyoo r-1xvli5t r-bnwqim r-lrvibr r-m6rgpd r-1cvl2hr r-f9ja8p r-og9te1 r-3t4u6i\" data-testid=\"icon-verified\"><g><path d=\"M20.396 11c-.018-.646-.215-1.275-.57-1.816-.354-.54-.852-.972-1.438-1.246.223-.607.27-1.264.14-1.897-.131-.634-.437-1.218-.882-1.687-.47-.445-1.053-.75-1.687-.882-.633-.13-1.29-.083-1.897.14-.273-.587-.704-1.086-1.245-1.44S11.647 1.62 11 1.604c-.646.017-1.273.213-1.813.568s-.969.854-1.24 1.44c-.608-.223-1.267-.272-1.902-.14-.635.13-1.22.436-1.69.882-.445.47-.749 1.055-.878 1.688-.13.633-.08 1.29.144 1.896-.587.274-1.087.705-1.443 1.245-.356.54-.555 1.17-.574 1.817.02.647.218 1.276.574 1.817.356.54.856.972 1.443 1.245-.224.606-.274 1.263-.144 1.896.13.634.433 1.218.877 1.688.47.443 1.054.747 1.687.878.633.132 1.29.084 1.897-.136.274.586.705 1.084 1.246 1.439.54.354 1.17.551 1.816.569.647-.016 1.276-.213 1.817-.567s.972-.854 1.245-1.44c.604.239 1.266.296 1.903.164.636-.132 1.22-.447 1.68-.907.46-.46.776-1.044.908-1.681s.075-1.299-.165-1.903c.586-.274 1.084-.705 1.439-1.246.354-.54.551-1.17.569-1.816zM9.662 14.85l-3.429-3.428 1.293-1.302 2.072 2.072 4.4-4.794 1.347 1.246z\"></path></g></svg></span></div></div></div></div></div><div class=\"css-g5y9jx r-18u37iz r-1wbh5a2 r-1ez5h0i\"><div class=\"css-g5y9jx r-1d09ksm r-18u37iz r-1wbh5a2\"><div class=\"css-g5y9jx r-1wbh5a2 r-dnmrzs\"><div tabindex=\"-1\" class=\"css-g5y9jx r-1wbh5a2 r-dnmrzs r-1ny4l3l\"><div dir=\"ltr\" class=\"css-146c3p1 r-dnmrzs r-1udh08x r-1udbk01 r-3s2u2q r-bcqeeo r-1ttztb7 r-qvutc0 r-37j5jr r-a023e6 r-rjixqe r-16dba41 r-18u37iz r-1wvb978\" style=\"color: rgb(113, 118, 123);\"><span class=\"css-1jxf684 r-bcqeeo r-1ttztb7 r-qvutc0 r-poiln3\">@coldemailchris</span></div></div></div><div dir=\"ltr\" aria-hidden=\"true\" class=\"css-146c3p1 r-bcqeeo r-1ttztb7 r-qvutc0 r-37j5jr r-a023e6 r-rjixqe r-16dba41 r-1q142lx r-n7gxbd\" style=\"color: rgb(113, 118, 123);\"><span class=\"css-1jxf684 r-bcqeeo r-1ttztb7 r-qvutc0 r-poiln3\">\u00b7</span></div><div class=\"css-g5y9jx r-18u37iz r-1q142lx\"><div class=\"css-g5y9jx r-1d09ksm r-18u37iz r-1wbh5a2\"><div dir=\"ltr\" aria-label=\"Sep 28\" class=\"css-146c3p1 r-bcqeeo r-1ttztb7 r-qvutc0 r-37j5jr r-a023e6 r-rjixqe r-16dba41 r-xoduu5 r-1q142lx r-1w6e6rj r-9aw3ui r-3s2u2q\" style=\"color: rgb(113, 118, 123);\"><time datetime=\"2026-09-28T14:04:00.000Z\">Sep 28</time></div></div></div></div></div></div></div></div></div></div></div><div class=\"css-g5y9jx r-6gpygo r-jusfrs\"><div dir=\"auto\" lang=\"en\" class=\"css-146c3p1 r-8akbws r-krxsd3 r-dnmrzs r-1udbk01 r-1udh08x r-bcqeeo r-1ttztb7 r-qvutc0 r-37j5jr r-a023e6 r-rjixqe r-16dba41 r-bnwqim r-14gqq1x\" data-testid=\"tweetText\" style=\"-webkit-line-clamp: 5; color: rgb(231, 233, 234);\"><span class=\"css-1jxf684 r-bcqeeo r-1ttztb7 r-qvutc0 r-poiln3\">Just become a GTM engineer.\n\nI don't get why anyone in sales picks a different path right now.\n\nSDR:\n&gt; $60k base &amp; 14 months average tenure\n&gt; 61% hitting quota a year in\n&gt; it's the seat the system replaces\n\nAE:\n&gt; fewer postings will look at 2-4 years' experience\n&gt; the ones asking</span></div></div></div></div>"
+          }
+        ]
+      }
+    }
+  ],
+  "probe": {
+    "windowId": 1705399105,
+    "tabId": 1705399106,
+    "target": {
+      "attached": true,
+      "faviconUrl": "https://abs.twimg.com/favicons/twitter.3.ico",
+      "id": "9AEF76BBBD3FF525ABD4886F65A019B1",
+      "tabId": 1705399106,
+      "title": "x.com/coldemailchris/status/2107985325238960530",
+      "type": "page",
+      "url": "https://x.com/coldemailchris/status/2107985325238960530"
+    }
+  },
+  "extraction": {
+    "response": {
+      "ok": true,
+      "data": {
+        "record": {
+          "kind": "tweet",
+          "tweet_id": "2107985325238960530",
+          "url": "https://x.com/coldemailchris/status/2107985325238960530",
+          "author_handle": "@coldemailchris",
+          "author_name": "Christian",
+          "raw_text": "My DMs are full of SDRs asking how to become GTM engineers.\n\nA lot of them are better placed than they think.\n\nThis is how I'd do it if I was starting tomorrow:\n\n1) Learn the two halves in the right order\n\na) The commercial half. Who qualifies and why, what makes copy convert, the funnel maths, and deliverability. If you've done 2 years in an SDR seat, you already have most of it.\n\nb) The technical half. SQL to query a table takes weeks. Enough Python to hit an API takes weeks. Clay or n8n takes days. Claude Code handles anything that needs judgement at volume.\n\n2) Build one pipeline on a real market\n\n> pick a public source, like Google Maps or a directory\n> have AI read every site & score it against an ICP\n> write the disqualifiers in, then cut under your threshold\n> only then run the email waterfall & verify\n\nTest the prompt on 50 records first. 10 you'd take, 10 you'd turn down, 30 you're unsure about.\n\nThen read the reasons in bulk. That's where you find out what the prompt got wrong.\n\n3) Add the two systems that turn a list into a job\n\na) Reply routing. A webhook on every reply, into the CRM, posted in Slack with a named owner. How fast someone answers decides how many deals close.\n\nb) Signal detection. Watch Greenhouse, Lever and Ashby job feeds, funding filings and exec changes, on a schedule, so the accounts surface before anyone asks.\n\n4) Send it to a company without being asked\n\nPick a company you'd want to work for, build the pipeline you'd run for them, and send the output to whoever owns growth with one line on what it'd produce at their volume.\n\nPost every build publicly as well. The people reading are the ones who hire for this.\n\n5) Apply where the problem is biggest\n\nSeries B and up, anyone hiring SDRs at volume, and teams where GTM reports into growth.\n\nAsk what their SDR team costs and what it produces. Those 2 numbers are your entire pitch.\n\nAfter that it's execution.\n\nEvery course and tool vendor will give you a different starting point. Clay first, n8n first, Claude Code first. They all disagree because the tool was never the job.\n\nWhat works is building one thing that books a meeting, then working out why it did.\n\nThe community side helps a lot too. Everyone's figuring this out at the same time, so the quickest way through is a room where people bring live builds.\n\nThat's what the 3 calls a week in http://gtmu.io are for.",
+          "clean_text": "My DMs are full of SDRs asking how to become GTM engineers. A lot of them are better placed than they think. This is how I'd do it if I was starting tomorrow: 1) Learn the two halves in the right order a) The commercial half. Who qualifies and why, what makes copy convert, the funnel maths, and deliverability. If you've done 2 years in an SDR seat, you already have most of it. b) The technical half. SQL to query a table takes weeks. Enough Python to hit an API takes weeks. Clay or n8n takes days. Claude Code handles anything that needs judgement at volume. 2) Build one pipeline on a real market > pick a public source, like Google Maps or a directory > have AI read every site & score it against an ICP > write the disqualifiers in, then cut under your threshold > only then run the email waterfall & verify Test the prompt on 50 records first. 10 you'd take, 10 you'd turn down, 30 you're unsure about. Then read the reasons in bulk. That's where you find out what the prompt got wrong. 3) Add the two systems that turn a list into a job a) Reply routing. A webhook on every reply, into the CRM, posted in Slack with a named owner. How fast someone answers decides how many deals close. b) Signal detection. Watch Greenhouse, Lever and Ashby job feeds, funding filings and exec changes, on a schedule, so the accounts surface before anyone asks. 4) Send it to a company without being asked Pick a company you'd want to work for, build the pipeline you'd run for them, and send the output to whoever owns growth with one line on what it'd produce at their volume. Post every build publicly as well. The people reading are the ones who hire for this. 5) Apply where the problem is biggest Series B and up, anyone hiring SDRs at volume, and teams where GTM reports into growth. Ask what their SDR team costs and what it produces. Those 2 numbers are your entire pitch. After that it's execution. Every course and tool vendor will give you a different starting point. Clay first, n8n first, Claude Code first. They all disagree because the tool was never the job. What works is building one thing that books a meeting, then working out why it did. The community side helps a lot too. Everyone's figuring this out at the same time, so the quickest way through is a room where people bring live builds. That's what the 3 calls a week in http://gtmu.io are for.",
+          "timestamp": "2026-10-08T00:04:00.000Z",
+          "posted_at": "2026-10-08T00:04:00.000Z",
+          "likes": 8,
+          "replies": 1,
+          "reposts": 0,
+          "quote_tweet_id": "2104572840175714434",
+          "metrics": {
+            "likes": 8,
+            "replies": 1,
+            "reposts": 0
+          },
+          "media": [],
+          "hashtags": [],
+          "links": [
+            "https://t.co/vpKjHzG0ed"
+          ],
+          "article_links": [],
+          "content_state": "complete",
+          "detail_checked_at": "2026-10-08T03:05:42.589Z",
+          "quoted_detail": {
+            "tweet_id": "2104572840175714434",
+            "status_url": "https://x.com/coldemailchris/status/2104572840175714434",
+            "expect_thread": true
+          }
+        }
+      }
+    }
+  },
+  "detach": true,
+  "close": {
+    "success": true
+  }
+}
