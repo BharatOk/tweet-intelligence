@@ -6,7 +6,11 @@ sid=cdp('Target.attachToTarget',targetId=APP,flatten=True)['sessionId']
 def ev(expr,target=None):
     ds=sid if target is None else cdp('Target.attachToTarget',targetId=target,flatten=True,_response_timeout=2)['sessionId']
     try:
-        r=cdp('Runtime.evaluate',session_id=ds,expression=expr,returnByValue=True,awaitPromise=True,_response_timeout=2 if target is not None else 8)
+        began=time.monotonic()
+        r=cdp('Runtime.evaluate',session_id=ds,expression=expr,returnByValue=True,awaitPromise=True,_response_timeout=5 if target is not None else 8)
+        elapsed=time.monotonic()-began
+        if target is not None and elapsed>=2:
+            emit({'case':'slow_browser_read','target':target,'elapsed_seconds':elapsed,'returned_url':r['result'].get('value',{}).get('url')})
         if r.get('exceptionDetails'):raise RuntimeError(str(r['exceptionDetails']))
         return r['result'].get('value')
     finally:

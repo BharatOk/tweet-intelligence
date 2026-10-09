@@ -81,15 +81,14 @@ Fast X iteration: exact source tests → `npm --prefix config run build:content`
 
 - Execution-method critique: docs/INDEPENDENT-INVESTIGATION-2026-10-09.md. Subordinate code findings: docs/IMPLEMENTATION-AUDIT-2026-10-09.md; old reports are scoped claims, not release passes.
 - X lifecycle test evidence: docs/X-FIRST-FAILURE-OWNERSHIP-CHECKS.md; Python baseline failures: implementation audit. No200PASS.
-- Core child-crash recovery/idempotence live verified: one Windows-owned Managed launcher with explicit child-exit recovery, persistent logs and unlimited task duration; startup/native build fixes. Evidence: docs/CORE-RELIABILITY-CHECKS-OCT09.md. Reboot/logon and extension Start control remain NOTRUN (OF-001/009).
-- Scoped minimized thread/quote/Show more cases verified; article-end/200 OPEN. Core busy-status repair tested; installed UI/live proof pending. Observer lifecycle checks require actual target absence. OF-033/005; docs/X-CAPTURE-OCT09.jsonl.
+- Core crash recovery/idempotence live verified; single Managed owner,15s exit retry, persistent logs, unlimited duration and Normal task priority. Evidence: docs/CORE-RELIABILITY-CHECKS-OCT09.md. Reboot/logon and extension Start control remain NOTRUN (OF-001/009).
+- Scoped minimized thread/quote/Show more cases verified; article-end/200 OPEN. Core receipt/control barriers tested; Normal-priority collector18roots without Core timeout. Busy UI/broad gates pending. Observer lifecycle checks require actual target absence. OF-033/005; docs/X-CAPTURE-OCT09.jsonl.
 - Keep verified JSON vector binding repair. Embedding logger/scheduled transcript false-success reproduced; details in implementation audit.
 - Other parts parked. Failures: ObservedFailures.md; controls: docs/LIVE-INTERACTION-CHECKS.md; concerns: considerations.md.
 
 ## Current next steps
 
-1. Resume the minimized collector with exact8s Core timing and target-specific browser failure evidence; stop on first failure.
+1. Diagnose live-target2s observer timeout (Mitchell2108247417636475354), then resume minimized collector; stop first failure.
 2. Verify lazy article source end through actual collector/storage; then lifecycle and timeline counts. Natural Show more scoped case: docs/X-SHOW-MORE-LIVE-OCT09.json.
 3. Matching build/Profile5 and Core; feature cases then >=200 observed run; stop first failure, restore/verify checkpoint.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.
-
