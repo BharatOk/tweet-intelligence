@@ -1,0 +1,77 @@
+[
+  {
+    "url": "https://x.com/MitchellKeller_/status/2108196725764825346",
+    "visibility": "visible",
+    "focus": true,
+    "width": 0,
+    "height": 0,
+    "y": 0,
+    "chars": 85,
+    "cards": 0,
+    "case": "normal_focus",
+    "window": {
+      "state": "minimized",
+      "focused": false
+    }
+  },
+  {
+    "url": "https://x.com/MitchellKeller_/status/2108196725764825346",
+    "visibility": "visible",
+    "focus": true,
+    "width": 0,
+    "height": 0,
+    "y": 95.33333587646484,
+    "chars": 567,
+    "cards": 1,
+    "case": "minimized_focus",
+    "window": {
+      "state": "minimized",
+      "focused": false
+    }
+  },
+  {
+    "url": "https://x.com/MitchellKeller_/status/2108196725764825346",
+    "visibility": "visible",
+    "focus": true,
+    "width": 0,
+    "height": 0,
+    "y": 895.3333129882812,
+    "chars": 585,
+    "cards": 1,
+    "case": "minimized_focus_after_wheel",
+    "window": {
+      "state": "minimized",
+      "focused": false
+    }
+  },
+  {
+    "url": "https://x.com/MitchellKeller_/status/2108196725764825346",
+    "visibility": "visible",
+    "focus": true,
+    "width": 1000,
+    "height": 800,
+    "y": 895.3333129882812,
+    "chars": 1211,
+    "cards": 3,
+    "case": "minimized_focus_metrics",
+    "window": {
+      "state": "minimized",
+      "focused": false
+    }
+  },
+  {
+    "url": "https://x.com/MitchellKeller_/status/2108196725764825346",
+    "visibility": "visible",
+    "focus": true,
+    "width": 1000,
+    "height": 800,
+    "y": 1581.3333740234375,
+    "chars": 1224,
+    "cards": 3,
+    "case": "minimized_metrics_after_wheel",
+    "window": {
+      "state": "minimized",
+      "focused": false
+    }
+  }
+]

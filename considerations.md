@@ -147,3 +147,7 @@ The user's actual goal
 - Thread source approach: accumulate canonical items before DOM recycling; bounded650px/0.8viewport steps; require three unchanged bottom checks without loading/unresolved continuation before source end. Keep authored prefix separate from all later context (including author's responses to outsiders); parent IDs stay null rather than invented. Store members/tweet_ids and individual canonical-verified tweets for vectors. Worker checks each member's direct page before complete; failure retains explicit partial thread, run reports failure. Source tests24 PASS, build pending; live end-rule generalization still OPEN.
 
 - Source-date choice: parent's canonical time datetime emitted as posted_at; unknown remainsnull. Nested-quote/Unicode fixture plus live persisted root instant2026-10-06T14:02:02Z verify it. Canonical-URL choice: normalize parent status path, excludingmedia/analytics/querysuffixes; fixture andlive3URLs verify it. These two original concerns now have green ticks; t.co resolution remainsopen.
+
+## Additional user requirement: X DOM durability
+
+- Automation must be as reliable and durable as possible against future x.com DOM changes. Detect “Show more” and thread expansion controls by the text displayed to the user, rather than CSS classes or implementation-specific identifiers. Scope text matches to the correct parent/quoted post; verify canonical identity, full expansion and durable storage. Status: OPEN; no green tick until actual collector verification.

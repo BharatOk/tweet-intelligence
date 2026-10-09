@@ -44,6 +44,10 @@ export class XBackgroundFocus {
       if (this.disposed || this.error) throw new Error(this.error || 'X collection stopped during background rendering setup.');
       const current = await this.api.tabs.get(tabId);
       if (!this.isX(current.pendingUrl || current.url || '')) throw new Error('The collection tab left X during background rendering setup.');
+      // New tabs in minimized windows otherwise receive a zero-sized viewport.
+      await this.api.debugger.sendCommand({ tabId }, 'Emulation.setDeviceMetricsOverride', {
+        width: 1000, height: 800, deviceScaleFactor: 1, mobile: false,
+      });
       await this.api.debugger.sendCommand({ tabId }, 'Emulation.setFocusEmulationEnabled', { enabled: true });
       if (this.disposed || this.error) throw new Error(this.error || 'X collection stopped during background rendering setup.');
     } catch (error) {
@@ -54,6 +58,8 @@ export class XBackgroundFocus {
 
   async release(tabId: number): Promise<void> {
     if (!this.tabs.delete(tabId)) return;
+    try { await this.api.debugger.sendCommand({ tabId }, 'Emulation.clearDeviceMetricsOverride'); }
+    catch { /* Tab/session may already be closed. Detach still runs. */ }
     try { await this.api.debugger.sendCommand({ tabId }, 'Emulation.setFocusEmulationEnabled', { enabled: false }); }
     catch { /* Tab/session may already be closed. Detach still runs. */ }
     try { await this.api.debugger.detach({ tabId }); }
