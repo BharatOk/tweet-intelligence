@@ -200,15 +200,14 @@ Unverified: Row refresh/channel transcripts NOTRUN.
 Next: Refresh row against channel API.
 Dependencies: OF-008
 
-## OF-025 - Canonical thread/detail extraction and identity
+## OF-025 - Thread conversation boundary and detail completeness
 Status: OPEN
-Hypothesis / established cause: Blank canonical cause remains unknown. Worker child-error loss and continued visits reproduced; first-failure return now retains member ID/cause/technical context, pending live verification.
-Evidence: V9 original notifications signed in while detail blank/cards0; same failed URL2106107972846063850 later loaded4cards. V11 blank2107478707522941133 viewport650/body128/cards0; docs/X-BACKGROUND-V11-RESULT.json. V22 run_20261008_033130_d7a024 failed first thread2107845064760099112, counts{}; generic member error prevents diagnosis.
-Tried: Focused first-failure regressions FAIL-before/PASS-after for explicit child error, partial body, wrong ID/author and quoted thread; no member202 request after member201 failure and both owned detail tabs removed. Existing successful quoted-thread regression stays PASS. Earlier scoped captures: docs/X-V12-THREAD-EXPANSION-STORAGE.json; docs/X-V20-QUOTED-THREAD-STORAGE.json.
-Unverified: General blank-page cause, lost/error member and >=200 run NOTRUN. Profile/viewport alone is not proof of historical cause.
-Next: Installed exact failing-member reproduction/readback before broad run. Existing browser-use inventory contains no X/extension target; live NOTRUN, no unrelated-page navigation.
-Dependencies: Signed-in Profile5, matching build, owned target; OF-003,036,037,042,046
-
+Hypothesis / established cause: Verified traversal crossed the semantic Discover more boundary and retained same-author recommendations. An unavailable quoted post in that recommendation then falsely prevented source-end proof.
+Evidence: Actual minimized collector run_20261009_165708_afd1a4 stopped after13roots. Thread2108241580364644575 contained authored continuation2108245379980345762 plus unrelated recommended2108302161671008620. DOM heading/cards and quoted tombstone: docs/X-YASSIN-THREAD-BOUNDARY-DOM.json; run observations: docs/X-CAPTURE-OCT09.jsonl.
+Tried: Two regressions FAIL-before/PASS-after. Restrict cards and unresolved controls/text to conversation before normalized semantic recommendation heading; require settled source-end observation. Genuine unavailable gap before boundary remains partial. Six focused regressions and production build PASS.
+Unverified: Installed collector/storage retest and full thread corpus NOTRUN; historical blank-detail cases remain related to OF-042.
+Next: Reload and verify exact Yassin thread via actual minimized collector and HTTP readback.
+Dependencies: Matching extension build/Profile5; OF-005,042.
 ## OF-026 - Settings policy shows wrong persisted selection
 Status: FIXED (live-verified)
 Hypothesis / established cause: Select lacked persisted visible_on_demand option.

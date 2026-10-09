@@ -475,8 +475,13 @@ export async function extractXDetailRecord(
       if (!canObserveXPage(doc)) return { error: X_PAGE_HIDDEN_ERROR };
       const guard = detectChallengeOrRateLimit(doc);
       if (guard.detected) return { error: guard.reason };
+      const primary = doc.querySelector('[data-testid="primaryColumn"]') || doc.body;
+      // Recommendations are a separate source, even when their author matches.
+      const boundary = Array.from(primary.querySelectorAll('h1,h2,h3,[role="heading"]')).find(el =>
+        /^(discover more|sourced from across x)$/i.test((el.textContent || '').replace(/\s+/g, ' ').trim()));
+      const inConversation = (el: Element) => !boundary || Boolean(el.compareDocumentPosition(boundary) & Node.DOCUMENT_POSITION_FOLLOWING);
       const snapshot: string[] = [];
-      for (const article of Array.from(doc.querySelectorAll(SELECTORS.tweet))) {
+      for (const article of Array.from(primary.querySelectorAll(SELECTORS.tweet)).filter(inConversation)) {
         const before = extractTweet(article);
         if (!before || !before.author_handle) { parsedEveryCard = false; continue; }
         if (findShowMoreControl(article)) await handleShowMore(article, { cancelled });
@@ -491,12 +496,15 @@ export async function extractXDetailRecord(
         snapshot.push(item.tweet_id);
       }
       consistentOrder = mergeObservedOrder(observedOrder, snapshot) && consistentOrder;
-      const primary = doc.querySelector('[data-testid="primaryColumn"]') || doc.body;
-      unresolved = Array.from(primary.querySelectorAll('a,button,[role="button"]')).some(el =>
+      const conversation = doc.createRange();
+      conversation.selectNodeContents(primary);
+      if (boundary) conversation.setEndBefore(boundary);
+      unresolved = Array.from(primary.querySelectorAll('a,button,[role="button"]')).filter(inConversation).some(el =>
         /^(show this thread|show thread|show more replies|show additional replies)$/i.test((el.textContent || '').replace(/\s+/g, ' ').trim())) ||
-        /This Post (?:is unavailable|was deleted)|sensitive content|Age-restricted/i.test(primary.textContent || '');
+        /This Post (?:is unavailable|was deleted)|sensitive content|Age-restricted/i.test(conversation.cloneContents().textContent || '');
       const height = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
-      const atBottom = !!win && height > 0 && win.scrollY + win.innerHeight >= height - 8;
+      const atBottom = !!win && ((!!boundary && boundary.getBoundingClientRect().top <= win.innerHeight) ||
+        (height > 0 && win.scrollY + win.innerHeight >= height - 8));
       const signature = JSON.stringify([...observed.values()].map(item => [item.tweet_id, item.raw_text]));
       bottomChecks = atBottom && !hasVisibleProgressbar(doc) && !unresolved && signature === previousSignature ? bottomChecks + 1 : 0;
       previousSignature = signature;
