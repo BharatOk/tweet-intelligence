@@ -1,6 +1,6 @@
 # Tweet Intelligence - Project Instructions and Notes
 
-Last updated: 2026-10-07. Read at session start and after context compaction.
+Last updated: 2026-10-09. Read at session start and after context compaction.
 
 ## How to maintain this file
 
@@ -75,19 +75,19 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 
 ## Current state
 
-- X quote collector/storage/vector PASS scoped. 82de5dd fixes reproduced nested-vector binding delay (7.53s→0.033s); stored FLOAT vectors unchanged. V22 live retest underway.
-- V20 native tab/target ownership; partial on30s article batch timeout. Owned window closed; outbox replay committed. No200PASS.
-- Current failure state/actions: ObservedFailures.md OF003/025/033/040–047; article collector verification underway; blank detail cause remains unknown.
-- Evidence: docs/X-BACKGROUND-V9-RESULT.json, docs/X-BLANK-DETAIL-DIAGNOSIS-V9.json, docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl and docs/LIVE-INTERACTION-CHECKS.md.
-- Other parts parked; handoffs separate unfinished features from outstanding tests. Concerns/checkmarks/rationale: considerations.md.
+- Independent audit/repair order: docs/INDEPENDENT-INVESTIGATION-2026-10-09.md; fresh session outputs/independent-* evidence. Old reports are scoped claims, not release passes.
+- UI184tests PASS; Python157tests has7failures/1error (contracts/mocks need reconciliation). No200PASS; V22 interrupted on first thread/counts{}.
+- Core offline; task foreground differs from installer Background, restart0/PT72H. Prior hidden-python proof does not explain every exit.
+- Browser-use current inventory lacks X/extension targets; correct-profile live gates blocked. No blind connection retries or substitute-profile acceptance.
+- Fresh vector binding5.59s list/11ms JSON (equal floats); keep X repair. Undefined embedding logger/scheduled transcript false-success reproduced.
+- Other parts parked. Failures: ObservedFailures.md; controls: docs/LIVE-INTERACTION-CHECKS.md; concerns: considerations.md.
 
 ## Current next steps
 
-1. Strengthen article observation and verify full article/preview behavior before broad run; OF041. Blank-page cause remains open (OF025).
-2. Keep original working window untouched; verify detail viewport and owned-window cleanup.
-3. Matching-build X-only ≥200-item run: observe every few seconds through capture/delivery/storage/vectors/terminal errors; cover Show more, timeline Show this thread, articles/blockers.
-4. Verify Stop acknowledgement/cleanup/stall/queue receipts; restore/live-verify checkpoint stopping before release.
-5. Finish other parts individually, then integrated gates; use handoff feature/test sections and interaction matrix.
+1. X first-member failure retains exact cause/stops immediately; prevent duplicate collectors and terminal revival.
+2. X delayed expansion/lazy article end proof/continuations/timeline counts; actual Pause/Resume boundaries.
+3. Matching build/Profile5 and Core; feature cases then >=200 observed run; stop first failure, restore/verify checkpoint.
+4. Complete each other part, then integration; follow audit's feature/gate separation.
 
 ## Responsibility split (permanent)
 

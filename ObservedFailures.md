@@ -46,6 +46,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-045 | Timeline exhausts prematurely | FIXED (test-verified) | Tests/source | Verify 200items |
 | OF-046 | Thread bottom settlement expires | FIXED (live-verified) | Live scoped | Verify long thread |
 | OF-047 | Minimized notifications entry fails | OPEN | Partial | Verify window entry |
+| OF-048 | Embedding failure logger crashes | OPEN | Reproduced | Define logger |
 
 ## Mandatory update protocol
 
@@ -71,7 +72,7 @@ Evidence: Repeated absent port3010; one task start needed78sec; later wrapper410
 User-reported: Earlier report unverified.; refs: 00:03:52,00:07:55,00:43,00:43:04,00:43:59,00:44:03,00:46,01:39:16,01:44:05,04:00,05:30,08:04:49,08:16,08:16:08,0ac80e4,15ccbb7,16:16,16:16:44,16:16:55,16:18,16:20,16:50:33,16:51:44,16:54:22,17:29:15,17:34:35,2026-09-20,2026-09-23,2026-09-24,2026-09-24T01:42:27+05:30,2026-09-24T16:16:44-04:00,2026-09-25,2026-09-25T00:41:32.073222+05:30,2147943467,21:11:27,22:10,22:10:28,22:10:40,22:10:51,22:11:02,22:11:13,22:11:24,22:11:35,22:11:46,22:12,22:12:19,22:12:42,23:39:13,23:41,23:41:11,23:41:25,23:54:05,23:54:08,2dec7a1,d2492c8,data/errors.log,docs/LIVE-CORE-RESTART-EVIDENCE.md,e004827,run_20260923_195943_5ff3d3,run_20260924_181302_1f68fb,scripts/install-startup.ps1,scripts/start.ps1,scripts/stop.ps1.
 Tried: Battery flags false; safe-stop guards; sole task-start recovery.
 Unverified: Reboot/logon, battery transition, unexpected-exit recovery and PT72H behavior NOTRUN.
-Next: Verify reboot; hidden-python launcher PASS: docs/X-CORE-START-V21.json.
+Next: Reconcile task foreground vs installer Background; fresh audit no listener/process, task Ready/restart0/PT72H. Exit cause unknown; reboot NOTRUN.
 Dependencies: None
 
 ## OF-002 - X stalls without terminal failure
@@ -83,15 +84,14 @@ Unverified: Live deadline expiry, finer stall detection and offline terminal rec
 Next: Verify actual deadline failure.
 Dependencies: Bounded live stale-run case
 
-## OF-003 - Active progress, failure visibility and collector Stop
+## OF-003 - Run lifecycle, first-failure visibility and Stop
 Status: OPEN
-Hypothesis / established cause: Capture errors reported but traversal continued;5468003 stops on first.
-Evidence: V9 run_20261007_090849_714612 four X_CAPTURE_FAILED errors visible HTTP/UI before actual Stop05:26:27; interrupted123updates, collector_stop_acknowledged:false. Prior V7 partialthread2106847718639632443 committed while errors=[] at steps445-530, processed85→101; later queued cause masked.; refs: 00:18,00:21,00:21:17,00:22,00:24:49,00:25,00:39,00:39:58,00:41:18,00:41:47,00:42:58,00:44:19,00:45:21,00:46:04,00:46:06,01:24,01:25,01:27,108426d,12:41,1511c6f,2026-09-24T00:34:57.670569+05:30,2026-09-24T01:23:43,2026-09-24T01:24:10,2026-09-24T23:43:02.5241+05:30,51ef401,590c679,93d48c3,CANCEL_RUN,ERR_BLOCKED_BY_CLIENT,START_X_COLLECTION,STOP_X_COLLECTION,be142e7,c5e50a1,d184569,data/settings.json,extension/src/content/x.ts,extension/src/messages.ts,extension/src/ui/components/DiagnosticsView.tsx,extension/src/worker.ts,run_20260923_190457_b00f40,run_20260924_181246_08595d,run_20260924_181246_bdd092. Exact: Recent Error Logs: No recent errors logged in runs.errors. (historical, mapped in OF-011).
-Tried: 95970de exact-run STOP; b53a40b X_CAPTURE_ERROR→worker→/v1/runs/{run_id}/capture-errors, deduplication, partial-root resolution guard; Fixtures PASS.
-Unverified: V9 ACKfalse; v10 CANCEL_RUN ACKtrue/stop_acknowledged and owned window removed; parent callback ACKfalse. Broader Stop/stall gates OPEN.
-Fix: 5468003 stops first error;4 FAIL-before/PASS-after cases;48tests PASS. Live run_20261007_102814_74a426 failed1/examined1/saved0; owned window closed (docs/X-FIRST-FAILURE-LIVE.json).
-Next: Verify natural blank failure and stalled-scroll Stop.
-Dependencies: Matching installed worker/Core; Related OF-002, OF-040, OF-041
+Hypothesis / established cause: Backend pause never pauses content; terminal rows can revive; worker duplicates coalesced collectors and continues after failed thread members.
+Evidence: Fresh temp-DB audit paused/resumed success into running. worker.ts has no Pause content message. V22 ended interrupted/counts{} with member failure. Existing184 UI tests omit these cases.
+Tried: Exact-run Stop/first-error guards; scoped Stop/owned cleanup passes. Audit: docs/INDEPENDENT-INVESTIGATION-2026-10-09.md.
+Unverified: Full live Pause/Resume, duplicate Run now, child-error and stalled Stop NOTRUN.
+Next: Reproduce first-member failure and duplicate dispatch, then fix.
+Dependencies: Matching build/Profile5; OF-002,025,040,041
 
 ## OF-004 - Unexpected manual runs and scheduled overlap
 Status: OPEN
@@ -135,7 +135,7 @@ Evidence: run_20260924_030816_c04a58 partial:12 complete/8 BLOCKED; @MitchellKel
 User-reported: Earlier report unverified.; refs: 08:44:19.637366,08:47,08:47:06.323591,09:25:00.621395,09:25:11.893467,09:25:14.801221,2d9166a,ee2322e,run_20260924_035500_ca80d2.
 Tried: 172342b,25eb406,aee920c,e8d16ec backend fixes; later four-channel run reported four complete transcripts; limited parent/cues/chunk/vector readback recorded.
 Unverified: All videos/parents/chunks/embeddings/reboot/retrieval negatives NOTRUN.
-Next: Audit channel parent/chunks.
+Next: After X, fix fresh scheduled false-success; inspect cancel/disabled/preferences and parent persistence. See independent investigation.
 Dependencies: OF-023
 
 ## OF-009 - Extension Start backend fails
@@ -197,12 +197,12 @@ Dependencies: OF-008
 
 ## OF-025 - Canonical thread/detail extraction and identity
 Status: OPEN
-Hypothesis / established cause: ExpectThread rejected; snapshot insertion order was wrong.
-Evidence: V9 nine failures before Stop: No active X account detected. Please log in.; DETAIL_EXTRACTION_FAILED/content_response/response_ok:false, while originalnotifications retains Bharat/@OverTimeBharat; current detail blank/cards0, logout during the earlier blank shell unproven; later signed-in probe confirmed. run_20261007_024206_b8c5f0 falselycomplete root2107471444917809292 with anytime2107549415603130609 instead of2107501666916319233.; refs: 00:01,00:04,00:05,00:05:04.024,00:05:16.794,00:05:17.370,00:05:23.424,00:05:45,00:05:45.427,00:05:56.642660,00:06,00:06:12.866667,00:06:12.867,00:06:20.305,00:12,00:13:10.568922,00:13:29.917,00:13:47.112,00:13:47.538,00:14,00:14:00.817,00:14:15.572,00:14:25.650381,00:14:27.507,00:14:27.507112,00:34,02:16:21.632Z,02:16:25.755Z,02:16:26.462Z,02:17:38.676Z,03:49:38.630Z,03:49:40.640Z,03:49:43.633Z,03:49:45.641Z,03:49:46.625Z,03:50:04.190Z,04:04:55.069Z,04:04:57.629Z,04:04:59.909Z,04:13:20.652Z,04:13:23.632Z,04:13:25.330Z,2026-09-24T22:16:25.509Z,2026-09-24T22:16:25.600682-04:00,2026-09-24T22:17:15.886160-04:00,2026-09-24T22:18:26.639824-04:00,2026-09-24T23:14:38.279786-04:00,2026-09-24T23:15:57.327239-04:00,2026-09-24T23:15:57.854931-04:00,2026-09-24T23:15:58.087335-04:00,2026-09-24T23:16:48.275405-04:00,2026-09-24T23:17:12.479710-04:00,2026-09-24T23:49:25.491725-04:00,2026-09-24T23:49:46.421356-04:00,2026-09-24T23:50:40.647018-04:00,2026-09-24T23:50:47.3052513-04:00,2026-09-25T00:04:43.552714-04:00,2026-09-25T00:04:59.747755-04:00,2026-09-25T00:12:17.389725-04:00,2026-09-25T00:13:25.191320-04:00,2026-09-25T03:15:58.268Z,2103195524778356827,2107476199949955312,22:16,22:18,22:18:26,23:14,23:15:58.087335,23:15:58.268,23:17,23:17:12.6177397,23:22,23:30:17,23:31:04,23:36:58,23:37:59,23:49,23:49:45,23:50,23:50:04.190Z,23:50:47.3052513,23:50:54,23:57:13,23:59,38:58,43:05,ACCOUNT_MOUNT_TIMEOUT_MS,DETAIL_EXTRACTION_EXCEPTION,DETAIL_EXTRACTION_FAILED,DETAIL_MESSAGE_FAILED,DETAIL_SENDER_URL_MISMATCH,EXTRACT_X_DETAIL,TWEET_NOT_FOUND,docs/extensions/reference/runtime#type-MessageSender,extension/src/content/x.test.ts,extension/src/detailResponse.test.ts,extension/src/worker.test.ts,run_20260925_021625_07d62a,run_20260925_021625_7bf455,run_20260925_031557_fb918d,run_20260925_034946_54732e,run_20260925_040459_cc9fc2,run_20260925_041325_dad4ae,run_20260925_041325_e2c1bc,run_20261007_023833_8cbe42,scripts/assert-content-scripts.mjs. Exact: Thread 2103195524778356827 has 1 mounted posts, but no verified end-of-thread signal; marking it partial and not saving it.; dispatch_error_message=The temp X detail tab did not finish extraction within 30 seconds.; detail_code=DETAIL_SENDER_URL_MISMATCH; dispatch_error_name=Error.
-Tried: Exact IDs/authenticated sender; explicit rejection privacy;40sec deadline; neighbor-order merge and targeted revision1 invalidation. Fifth scoped run correct3members/direct pages/vectors.
-Unverified: V11 run_20261007_101510_4cd786 stopped32updates on blank2107478707522941133 at10:19:05.354465Z; viewport650/body128/cards0, detachnone; docs/X-BACKGROUND-V11-RESULT.json. V9 same failedURL2106107972846063850 later loaded4cards/signed-in; transient mount/network/resource cause UNKNOWN.
-Next: Owned-target lifecycle: docs/X-LIVE-V19.jsonl (partial). Fresh-tab PASS: docs/X-SECONDARY-DETAIL-V11.json.
-Dependencies: docs/X-BACKGROUND-V9-RESULT.json; docs/X-BLANK-DETAIL-DIAGNOSIS-V9.json; failing IDs2106107972846063850@2026-10-07T09:24:59.979714+00:00,2106103174117347630@09:25:08.965867,2106039963846578340@09:25:19.633060,2106061667935334753@09:25:28.306990; Related OF-036,OF-037,OF-042,OF-046
+Hypothesis / established cause: Prior sender/identity/order defects fixed; blank canonical cause remains unknown. Worker loses exact child error and continues other member visits.
+Evidence: V9 original notifications signed in while detail blank/cards0; same failed URL2106107972846063850 later loaded4cards. V11 blank2107478707522941133 viewport650/body128/cards0; docs/X-BACKGROUND-V11-RESULT.json. V22 run_20261008_033130_d7a024 failed first thread2107845064760099112, counts{}; generic member error prevents diagnosis.
+Tried: Exact IDs/authenticated sender;40sec extraction deadline; neighbor-order merge; revision1 claims invalidation; scoped correct3/11member captures. docs/X-V12-THREAD-EXPANSION-STORAGE.json. V20 quote2members storage/vectors scopedPASS; docs/X-V20-QUOTED-THREAD-STORAGE.json.
+Unverified: General blank-page cause, lost/error member and >=200 run NOTRUN. Profile/viewport alone is not proof of historical cause.
+Next: Preserve first child failure and stop additional member requests; targeted reproduction before broad run.
+Dependencies: Signed-in Profile5, matching build, owned target; OF-003,036,037,042,046
 
 ## OF-026 - Settings policy shows wrong persisted selection
 Status: FIXED (live-verified)
@@ -331,7 +331,7 @@ Tried: Atomic originalrecords SHA receipt in runs.coverage, all writes/counts/re
 Unverified: run_20261007_094829_7bff3b queued2 despite committed12773.6659ms; embedding2032.6057ms/lock0.369ms/commit16.2464ms. V7cause/replay gates OPEN.
 Fix: 4b82588 separate30s/health8s; live run_20261007_095657_309920 accepted2updates in11804ms/64711bytes.
 Cause: Nested-vector binding7529ms/import probes; JSON33ms. Repair preserves FLOAT[384][]: docs/X-V20-VECTOR-BINDING-REPAIR.json.
-Next: Live collector batch.
+Next: Live collector batch; independent binding5587.6ms list/11.27ms JSON, exact floats retained. Transcript equivalent pending.
 Dependencies: OF-003,OF-033
 
 ## OF-041 - X article preview/blank canonical root falsely complete
@@ -344,7 +344,7 @@ Cause: Quoted article-cover-image/div[role=link] missed;2107924196764586474 stor
 Unverified: Broad article gate; two roots PASS: docs/X-V12-ARTICLE-PIPELINE.json.
 Fix: 61d2004 rich-body/Draft/linked records;43tests/build PASS; live10729body/10785parentchars/160blocks,13normalized384vectors each.
 Fix: fbc51bf53tests/quote11368chars: docs/X-QUOTED-ARTICLE-REPAIR-LIVE.json.
-Next: Verify collector→Core articles.
+Next: Require lazy article traversal/end evidence before Core proof; >50char rule insufficient.
 Dependencies: OF-003,OF-046; docs/X-ARTICLE-PREVIEW-DOM.json.
 
 ## OF-042 - Background/minimized X rendering / debugger cancellation
@@ -363,7 +363,7 @@ Hypothesis / established cause: Stale text node/recycled post identity accepted.
 Evidence: Two fixtures failed: replacement expanded=false; recycling expanded=true incorrectly..
 Tried: 9508e78 requery settled current text and compare canonical ID;27 Tests/build PASS.
 Unverified: Live replacement/recycling NOTRUN.
-Next: Verify actual Show more/storage.
+Next: Bounded identity-preserving expansion polling, then live verify.
 Dependencies: Current run real Show more encounter
 
 ## OF-044 - Video spinner and missed settlement false decisions
@@ -402,3 +402,12 @@ Unverified: V9 interrupted123updates; ≥200 NOTPASSED, unique parent count unav
 Next: Verify fresh owned-window entry.
 Dependencies: Owned window unminimized; Related OF-042
 
+
+## OF-048 - Embedding failure logging raises NameError
+Status: OPEN
+Hypothesis / established cause: repository._auto_embed calls undefined logger when model errors.
+Evidence: Temp-DB mocked model error: NameError/logger is not defined; session outputs/independent-probes.json.
+Tried: Independent reproduction only. Python baseline157tests:7failures/1error; stale contracts/mocks described in audit.
+Unverified: Model unavailable/backfill/degraded behavior NOTRUN.
+Next: Define logger/verify model-error path as X dependency; full embedding gate later.
+Dependencies: OF-033,038; do not claim vectors complete from error suppression
