@@ -205,10 +205,10 @@ Status: OPEN
 Hypothesis / established cause: Verified traversal crossed the semantic Discover more boundary and retained same-author recommendations. An unavailable quoted post in that recommendation then falsely prevented source-end proof.
 Evidence: Actual minimized collector run_20261009_165708_afd1a4 stopped after13roots. Thread2108241580364644575 contained authored continuation2108245379980345762 plus unrelated recommended2108302161671008620. DOM heading/cards and quoted tombstone: docs/X-YASSIN-THREAD-BOUNDARY-DOM.json; run observations: docs/X-CAPTURE-OCT09.jsonl.
 Tried: Two regressions FAIL-before/PASS-after. Restrict cards and unresolved controls/text to conversation before normalized semantic recommendation heading; require settled source-end observation. Genuine unavailable gap before boundary remains partial. Six focused regressions and production build PASS.
-Unverified: Installed collector/storage retest and full thread corpus NOTRUN; historical blank-detail cases remain related to OF-042.
+Evidence: Installed minimized run_20261009_171306_1a23bf committed exactly root2108241580364644575/continuation2108245379980345762, complete/source_end_observed/member_detail_verified=true and3settlement checks. Recommended2108302161671008620 excluded. docs/X-YASSIN-BOUNDARY-READBACK-OCT09.json. Scoped boundary PASS; full corpus OPEN.
 Evidence: Next actual run42380e stopped before Yassin on2108565524225405242: readyState complete, visible/focused,800px but no text/cards/account for8s; login conclusion was false. Fresh same minimized-page probe mounted account/posts by4s,6cards by8s: docs/X-BLANK-DETAIL-PROBE-OCT09.json. Transient mount cause remains unknown; no rate-limit/login evidence observed.
 Tried: Empty shell now reports X_PAGE_NOT_MOUNTED. Worker permits exactly one reload of that same owned URL/tab, keeps native rendering, checks cancellation/route, then propagates repeated failure. Ten focused regressions/build PASS including recovery/repeated failure and first-member fail-stop. Live recovery NOTRUN.
-Next: Reload and verify blank-page recovery plus exact Yassin boundary through actual minimized collector/storage.
+Next: Observe natural inline expansion/article end; one-reload blank recovery live still NOTRUN (same former blank post mounted normally in1a23bf).
 Dependencies: Matching extension build/Profile5; OF-005,042.
 ## OF-026 - Settings policy shows wrong persisted selection
 Status: FIXED (live-verified)
