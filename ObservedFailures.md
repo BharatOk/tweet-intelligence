@@ -115,7 +115,8 @@ Cause: V14/V18 timeline-only quote control lost;2107985325238960530 saved withou
 Tried: V20 quote→2 verified members→HTTP/vectors PASS: docs/X-V20-QUOTED-THREAD-STORAGE.json.
 Evidence: Oct09 run_20261009_161637_1ab1c2 requested parent2108196725764825346 with both expect_thread and expect_quoted_thread=true. Committed HTTP parent had quote_tweet_id=null/quote_id=null; its authored thread saved, quoted Cole Gordon thread absent. Observer lacked a combined-thread quote assertion and did not stop at this loss.
 Current cause: Authored-thread early return bypasses quoted resolver; worker canonical member requests drop root quoted-thread intent.
-Next: Preserve quoted intent through canonical member verification; assert parent quote identity and complete related thread in observer before further run.
+Tried: Combined authored/quoted-thread regression FAIL-before/PASS-after; canonical member request now retains root quote intent and per-member observed quote controls. Seven worker regressions/build PASS. Observer now requires quote identity plus complete related thread before accepting batch. Live repaired case pending.
+Next: Installed same-case collector and committed parent/quoted-member readback before broad run.
 Dependencies: OF-020,OF-025,OF-040–OF-047
 
 ## OF-006 - See OF-040

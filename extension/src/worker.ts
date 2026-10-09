@@ -1129,7 +1129,7 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
         }
         parent.related_records = [quoted];
         for (const member of quoted.members) {
-          const { article, related_records, article_preview_detected, ...tweet } = member;
+          const { article, related_records, article_preview_detected, quoted_thread_detected, ...tweet } = member;
           parent.related_records.push({ kind: 'tweet', ...tweet, thread_id: quoted.thread_id,
             is_thread_root: member.tweet_id === quoted.root_tweet_id });
           if (article) parent.related_records.push({ kind: 'article', ...article });
@@ -1137,6 +1137,7 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
           delete member.article;
           delete member.related_records;
           delete member.article_preview_detected;
+          delete member.quoted_thread_detected;
         }
         delete parent.quoted_detail;
       }
@@ -1148,6 +1149,8 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
           const detail = await handleMessage({ type: 'EXTRACT_X_DETAIL', payload: {
             run_id, tweet_id: member.tweet_id, status_url: member.url, expect_thread: false,
             expect_article: member.article_preview_detected === true,
+            expect_quoted_thread: member.quoted_thread_detected === true ||
+              (member.tweet_id === tweet_id && message.payload?.expect_quoted_thread === true),
           } });
           const item = detail.ok ? detail.data?.record : undefined;
           if (!item || item.tweet_id !== member.tweet_id || item.content_state !== 'complete' ||

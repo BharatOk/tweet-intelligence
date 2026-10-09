@@ -115,6 +115,39 @@ describe('X run background focus integration', () => {
     await handleMessage({ type: 'CANCEL_RUN', payload: { run_id: 'focus-run' } });
     await run;
   });
+  it('preserves quoted-thread intent while verifying an authored thread root', async () => {
+    let nextId = 91;
+    api.tabs.create = vi.fn(async () => ({ id: nextId++, windowId: 900 }));
+    api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) => {
+      if (message.type === 'START_X_COLLECTION') return new Promise(() => {});
+      if (message.type !== 'EXTRACT_X_DETAIL') return { ok: true, data: { stopped: true } };
+      const { tweet_id: id, expect_thread: thread } = message.payload;
+      if (thread) return { ok: true, data: { record: { kind: 'thread', thread_id: id, root_tweet_id: id,
+        author_handle: id === '101' ? '@parent' : '@quote',
+        members: [id, id === '101' ? '102' : '202'].map(tweet_id => ({ tweet_id, url: 'https://x.com/a/status/' + tweet_id })),
+        coverage: { source_end_observed: true } } } };
+      if (id === '101') {
+        expect(message.payload.expect_quoted_thread).toBe(true);
+        return { ok: true, data: { record: { kind: 'tweet', tweet_id: id, author_handle: '@parent', content_state: 'complete', clean_text: 'Parent',
+          quote_tweet_id: '201', quoted_detail: { tweet_id: '201', status_url: 'https://x.com/q/status/201', expect_thread: true } } } };
+      }
+      return { ok: true, data: { record: { kind: 'tweet', tweet_id: id, author_handle: id === '102' ? '@parent' : '@quote', content_state: 'complete', clean_text: 'Full member' } } };
+    });
+    vi.spyOn(defaultApiClient, 'cancelRun').mockResolvedValue({ ok: true, data: { source: 'x', status: 'interrupted', stop_reason: 'user_cancelled' } } as any);
+    const run = handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
+    await vi.waitFor(() => expect(api.tabs.sendMessage).toHaveBeenCalledWith(42, expect.objectContaining({ type: 'START_X_COLLECTION' })));
+    try {
+      const result = await handleMessage({ type: 'EXTRACT_X_DETAIL', payload: { run_id: 'focus-run', tweet_id: '101', status_url: 'https://x.com/a/status/101', expect_thread: true, expect_quoted_thread: true } });
+      expect(result.ok).toBe(true);
+      expect(result.data.record.members[0].quote_tweet_id).toBe('201');
+      expect(result.data.record.members[0].related_records.map((r: any) => r.kind)).toEqual(['thread', 'tweet', 'tweet']);
+      expect(result.data.record.members[0].related_records[0].coverage_state).toBe('complete');
+      expect(result.data.record.coverage_state).toBe('complete');
+    } finally {
+      await handleMessage({ type: 'CANCEL_RUN', payload: { run_id: 'focus-run' } });
+      await run;
+    }
+  });
   it.each([true,false])('verifies quoted thread members before returning its parent (member complete=%s)', async (memberComplete) => {
     let nextId=91;
     api.tabs.create=vi.fn(async () => ({id:nextId++,windowId:900}));

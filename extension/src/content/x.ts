@@ -458,7 +458,7 @@ export async function extractXDetailRecord(
   if (!preflight.ok) return { error: preflight.error || 'The temporary X detail tab is not signed in to the expected account.' };
   if (options.expectThread) {
     // Retain each observation before X recycles its DOM node on scrolling.
-    const observed = new Map<string, ExtractedTweet & { article_preview_detected: boolean }>();
+    const observed = new Map<string, ExtractedTweet & { article_preview_detected: boolean; quoted_thread_detected: boolean }>();
     const observedOrder: string[] = [];
     let consistentOrder = true;
     let parsedEveryCard = true;
@@ -483,7 +483,11 @@ export async function extractXDetailRecord(
         if (cancelled()) return { error: 'X collection stopped during detail extraction.' };
         const item = extractTweet(article);
         if (!item || item.tweet_id !== before.tweet_id) { parsedEveryCard = false; continue; }
-        observed.set(item.tweet_id, { ...item, article_preview_detected: Boolean(article.querySelector(SELECTORS.articlePreview)) });
+        observed.set(item.tweet_id, { ...item, article_preview_detected: Boolean(article.querySelector(SELECTORS.articlePreview)),
+          quoted_thread_detected: (item.tweet_id === options.tweetId && options.expectQuotedThread === true) ||
+            Array.from(article.querySelectorAll('[role="link"]')).some(el => el.querySelector(SELECTORS.userName) &&
+              el.querySelector(SELECTORS.tweetText) && Array.from(el.querySelectorAll('span')).some(span =>
+                /^(show this thread|show thread)$/i.test((span.textContent || '').trim()))) });
         snapshot.push(item.tweet_id);
       }
       consistentOrder = mergeObservedOrder(observedOrder, snapshot) && consistentOrder;
@@ -1075,7 +1079,7 @@ export class XContentCoordinator {
             if (detail.record.kind === 'thread' && Array.isArray(detail.record.members)) {
               detail.record.members.forEach((node: any) => {
                 seenTweetIds.add(node.tweet_id);
-                const { article, related_records, article_preview_detected, ...parent } = node;
+                const { article, related_records, article_preview_detected, quoted_thread_detected, ...parent } = node;
                 if (node.detail_checked_at) newRecords.push({ kind: 'tweet', ...parent, thread_id: detail.record.thread_id,
                   is_thread_root: node.tweet_id === detail.record.root_tweet_id });
                 if (node.detail_checked_at && article) newRecords.push({ kind: 'article', ...article });
@@ -1083,6 +1087,7 @@ export class XContentCoordinator {
                 delete node.article;
                 delete node.related_records;
                 delete node.article_preview_detected;
+                delete node.quoted_thread_detected;
               });
               if (detail.record.coverage_state !== 'complete') {
                 totalFailed++;
