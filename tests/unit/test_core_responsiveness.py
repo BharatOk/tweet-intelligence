@@ -11,6 +11,40 @@ from backend.tweet_intelligence.db_owner import DatabaseOwner
 
 
 class TestCoreResponsiveness(unittest.TestCase):
+    def test_health_responds_while_x_read_waits_for_storage(self):
+        cases = [('/v1/runs/missing', 'get_run'), ('/v1/tweets/missing', 'get_tweet'),
+                 ('/v1/threads/missing', 'get_thread'), ('/v1/articles/missing', 'get_article'),
+                 ('/v1/articles/by-url?url=https%3A%2F%2Fx.com%2Fi%2Farticle%2Fmissing', 'get_article_by_url')]
+        for path, method in cases:
+            with self.subTest(path=path), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                owner = DatabaseOwner(root / 'test.duckdb')
+                owner.init_schema()
+                entered, release, healthy = threading.Event(), threading.Event(), threading.Event()
+                def waiting_read(*args, **kwargs):
+                    entered.set()
+                    release.wait(3)
+                    return None
+                try:
+                    with patch.object(search, 'get_default_engine', return_value=Mock()):
+                        from backend.tweet_intelligence.core import create_app
+                        app = create_app(db_owner=owner, config_manager=ConfigManager(root / 'settings.json'), staging_dir=root / 'staging', errors_log_path=root / 'errors.log', backup_dir=root / 'backups')
+                        with TestClient(app) as client, patch.object(repository, method, side_effect=waiting_read):
+                            read = threading.Thread(target=lambda: client.get(path))
+                            health = threading.Thread(target=lambda: healthy.set() if client.get('/health').status_code == 200 else None)
+                            try:
+                                read.start()
+                                self.assertTrue(entered.wait(2))
+                                health.start()
+                                self.assertTrue(healthy.wait(0.5), f'{path} storage wait blocked health')
+                            finally:
+                                release.set()
+                                read.join(3)
+                                if health.ident is not None:
+                                    health.join(3)
+                finally:
+                    owner.close()
+
     def test_health_responds_during_batch_embedding(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

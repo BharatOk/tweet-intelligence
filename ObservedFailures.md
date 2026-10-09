@@ -274,9 +274,11 @@ Hypothesis / established cause: Sync embeddings/storage blocked async loop; loca
 Evidence: Blocked embedding fixture prevented /health until release; live3sec timeouts while listener16676 stayed alive; earlier10sec HttpClient timeout08:43 recovered08:47, not proof of offline.; refs: 2107471444917809292,2107632449325043955,2107633756609868277,2107634862844686587,22:07:41,TIMEOUT. Exact: The request was canceled due to the configured HttpClient.Timeout of 10 seconds elapsing.
 Tried: Sync/threadpool ingestion,status,finish; search import removal; Two regressions PASS.
 Unverified: Intermittent2sec status timeouts persist in v7/v9; categorical responsiveness and exact latency cause OPEN.
-Tool-only: Oct09 observer1f8971 used4s Core GET deadline and aborted on socket timeout after229DOMpolls/68committed records. API endpoint/phase was not logged, so underlying delay is unlocalized. Stop acknowledged, no active runs, storage_state ok/db connected afterward. This does not establish offline Core or200PASS. docs/X-CAPTURE-OCT09.jsonl.
-Next: Align observer GET deadline with existing8s status client contract and record exact failed path/elapsed time; stop on repeat failure with actionable evidence.
-Dependencies: OF-040; no healthy-Core restart
+Evidence: Oct09 observer1f8971 timed out at4s after229DOMpolls/68committed records; endpoint unlogged. After adding exact-path timing and the existing8s client deadline, cb0de9 timed out on GET /v1/status after8.0077s at step23/3committed roots. Stop acknowledged; Core storage_state ok/db connected afterward. Product responsiveness failure at the client deadline, not proof of offline Core or200PASS. docs/X-CAPTURE-OCT09.jsonl. Supersedes the first tool-only deadline hypothesis.
+Confirmed defect: Five async X read handlers called synchronous repository methods on the event loop. Temp-DB barriers reproduced blocked /health for run/tweet/thread/article reads before the fix. Five read variants pass after changing those handlers to def; existing ingestion/finish responsiveness tests also pass (three unittest methods). FastAPI's documented worker-pool handling supports this surgical change: https://fastapi.tiangolo.com/async/#path-operation-functions.
+Unverified: Whether this defect explains the live8s status timeout remains OPEN. No claim of live recovery from fixture tests.
+Next: Apply the tested source change through one controlled idle-Core restart, then observe the same minimized collector with8s path timing; stop on any repeated timeout.
+Dependencies: OF-040; restart only to load the changed handlers, with no active runs and verified sole listener
 
 ## OF-034 - Capture cap skips last allowed post / false overlap
 Status: FIXED (test-verified)

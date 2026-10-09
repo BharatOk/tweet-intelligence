@@ -884,7 +884,7 @@ def create_app(
             return success_response(run_record)
 
     @app.get("/v1/runs/{run_id}")
-    async def get_run_by_id(run_id: str, db: Any = Depends(get_db)):
+    def get_run_by_id(run_id: str, db: Any = Depends(get_db)):
         """Retrieve stored run record by ID."""
         run = repository.get_run(db, run_id)
         if not run:
@@ -1745,7 +1745,7 @@ def create_app(
     # ------------------------------------------------------------------
 
     @app.get("/v1/tweets/{tweet_id}")
-    async def get_tweet(tweet_id: str, db: Any = Depends(get_db)):
+    def get_tweet(tweet_id: str, db: Any = Depends(get_db)):
         """Retrieve complete stored tweet."""
         tweet = repository.get_tweet(db, tweet_id)
         if not tweet:
@@ -1757,7 +1757,7 @@ def create_app(
         return success_response(tweet)
 
     @app.get("/v1/threads/{thread_id}")
-    async def get_thread(thread_id: str, db: Any = Depends(get_db)):
+    def get_thread(thread_id: str, db: Any = Depends(get_db)):
         """Retrieve complete stored thread."""
         thread = repository.get_thread(db, thread_id)
         if not thread:
@@ -1769,7 +1769,7 @@ def create_app(
         return success_response(thread)
 
     @app.get("/v1/articles/by-url")
-    async def get_article_by_url(url: str = Query(..., description="Canonical X article URL"), db: Any = Depends(get_db)):
+    def get_article_by_url(url: str = Query(..., description="Canonical X article URL"), db: Any = Depends(get_db)):
         """Retrieve complete stored article by canonical URL."""
         article = repository.get_article_by_url(db, url)
         if not article:
@@ -1781,7 +1781,7 @@ def create_app(
         return success_response(article)
 
     @app.get("/v1/articles/{article_id}")
-    async def get_article(article_id: str, db: Any = Depends(get_db)):
+    def get_article(article_id: str, db: Any = Depends(get_db)):
         """Retrieve complete stored article by ID."""
         article = repository.get_article(db, article_id)
         if not article:

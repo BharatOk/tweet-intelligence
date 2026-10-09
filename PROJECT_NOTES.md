@@ -80,13 +80,13 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 - Execution-method critique: docs/INDEPENDENT-INVESTIGATION-2026-10-09.md. Subordinate code findings: docs/IMPLEMENTATION-AUDIT-2026-10-09.md; old reports are scoped claims, not release passes.
 - X lifecycle12tests/build PASS after first-member/duplicate regressions FAIL-before; docs/X-FIRST-FAILURE-OWNERSHIP-CHECKS.md. Python157:7failures/1error. V22 interrupted; no200PASS.
 - Core healthy after existing scheduled-task start; durable startup/exit cause remains unverified (OF-001).
-- Installed collector verified combined authored/quoted thread and minimized viewport cases; semantic expansion17tests/build and lazy article18tests/build PASS. Conversation recommendation boundary regression repaired; exact live retest ongoing. docs/X-CAPTURE-OCT09.jsonl. Natural inline expansion/article-end/200 gates remain OPEN.
+- Installed collector verified combined authored/quoted thread, minimized viewport and exact Yassin recommendation boundary cases. Semantic expansion/lazy article regressions pass; natural inline expansion/article-end/200 gates remain OPEN. Core read timeout blocks observation; OF-033 owns the diagnosis. docs/X-CAPTURE-OCT09.jsonl.
 - Keep verified JSON vector binding repair. Embedding logger/scheduled transcript false-success reproduced; details in implementation audit.
 - Other parts parked. Failures: ObservedFailures.md; controls: docs/LIVE-INTERACTION-CHECKS.md; concerns: considerations.md.
 
 ## Current next steps
 
-1. Verify Yassin2108241580364644575 has only authored members2108245379980345762 plus root, excluding recommendations; actual minimized collector and HTTP readback.
+1. Load the tested Core X-read responsiveness fix and verify the minimized collector with exact8s request timing; stop on first failure.
 2. Verify natural Show more and lazy article source end through actual collector/storage; then lifecycle and timeline counts.
 3. Matching build/Profile5 and Core; feature cases then >=200 observed run; stop first failure, restore/verify checkpoint.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.
