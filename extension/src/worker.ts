@@ -474,6 +474,9 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
 }
 
 async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
+  if (activeXCollectors.has(runId)) {
+    return { ok: true, data: { run_id: runId, status: 'running', coalesced: true } };
+  }
   let saved = 0;
   let failed = 0;
   let queued = 0;
@@ -1121,7 +1124,8 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
         const quoted = detail.ok ? detail.data?.record : undefined;
         if (!quoted || quoted.kind !== 'thread' || quoted.coverage_state !== 'complete') {
           return { ok: false, error: { code: 'QUOTED_THREAD_INCOMPLETE',
-            message: detail.error?.message || `Quoted thread ${parent.quote_tweet_id} could not be fully verified.` } };
+            message: detail.error?.message || `Quoted thread ${parent.quote_tweet_id} could not be fully verified.`,
+            technical_context: detail.error?.technical_context } };
         }
         parent.related_records = [quoted];
         for (const member of quoted.members) {
@@ -1139,7 +1143,6 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
       if (response!.ok && response!.data?.record?.kind === 'thread') {
         const record = response!.data.record;
         const verified: any[] = [];
-        let verificationFailed = false;
         for (const member of record.members || []) {
           if (collector.cancelRequested) return { ok: false, error: { code: 'RUN_CANCELLED', message: 'Stopped during thread member verification.' } };
           const detail = await handleMessage({ type: 'EXTRACT_X_DETAIL', payload: {
@@ -1149,18 +1152,23 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
           const item = detail.ok ? detail.data?.record : undefined;
           if (!item || item.tweet_id !== member.tweet_id || item.content_state !== 'complete' ||
               item.author_handle?.toLowerCase() !== record.author_handle?.toLowerCase()) {
-            verificationFailed = true;
-            verified.push({ ...member, verification: 'uncertain' });
+            if (detail.error?.code === 'RUN_CANCELLED') return detail;
+            const reason = detail.error
+              ? `${detail.error.code}: ${detail.error.message}`
+              : `returned tweet ${item?.tweet_id || 'missing'}, author ${item?.author_handle || 'missing'}, content_state=${item?.content_state || 'missing'}`;
+            return { ok: false, error: { code: 'THREAD_MEMBER_INCOMPLETE',
+              message: `Thread ${record.thread_id} member ${member.tweet_id} could not be verified: ${reason}`,
+              technical_context: detail.error?.technical_context } };
           } else {
             verified.push({ ...member, ...item, text: item.clean_text, verification: 'observed', detail_checked_at: new Date().toISOString() });
           }
         }
-        const complete = record.coverage?.source_end_observed && verified.length > 1 && !verificationFailed;
+        const complete = record.coverage?.source_end_observed && verified.length > 1;
         record.members = verified;
         record.coverage_state = complete ? 'complete' : 'partial';
-        record.coverage = { ...record.coverage, member_detail_verified: !verificationFailed,
+        record.coverage = { ...record.coverage, member_detail_verified: true,
           reason: complete ? 'Authored prefix retained across viewport traversal, settled at source bottom, and each member verified on its canonical page.' :
-            verificationFailed ? 'One or more member detail pages could not verify full canonical content.' : 'No verified source end or fewer than two authored members.' };
+            'No verified source end or fewer than two authored members.' };
       }
       return response!;
     }

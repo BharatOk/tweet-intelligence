@@ -35,7 +35,7 @@ Build a reliable local archive and retrieval system for followed-account X posts
 1. Inventory and exercise every clickable/interactable control in popup.html and every app tab on the installed extension. Follow each action through UI state, extension messaging, Core, storage, errors/retries, persistence and navigation. Record unique evidence for each row; fix and retest failures.
 2. During an actual X Run now, observe screenshots/DOM every few seconds, including Show more/ellipsis, Show this thread on timeline cards, detail extraction, full continuation, tab/navigation recovery, terminal progress/error and Stop. Temporarily bypass last-saved stopping for traversal tests; verify final intended stop behavior before release. Test the actual automation rather than manually reproducing its work.
 3. Adding a YouTube channel should automatically fetch the configured number of available videos/transcripts. Channel settings, full parent transcript, cues and ordered chunks must persist through service and machine restart. Unavailable captions/language states must be explicit.
-4. Keep full parent text for long transcripts and X articles; chunks are additional retrieval records, not replacements for the complete source. Earlier source notes cited a 290,179-character transcript and 384-dimensional `all-MiniLM-L6-v2` vectors; those are historical observations requiring current verification.
+4. Keep full parent text for transcripts/articles; retrieval chunks never replace the complete source. Verify actual model/dimensions and source spans.
 5. Eligible live stored content must receive embeddings. Check vector dimensions/norms, missing-vector counts, correct spans, semantic paraphrases and negative searches for each content kind. Literal keyword overlap alone does not prove semantic retrieval.
 6. Windows should start Core reliably at logon/restart. The extension Start backend control must launch it when absent and report ready or an actionable failure.
 7. Max-post and max-video controls must actually limit collection, not merely save a value. Settings schedules, account, Shorts/live/language and policy choices must reach runtime consumers.
@@ -77,15 +77,15 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 ## Current state
 
 - Execution-method critique: docs/INDEPENDENT-INVESTIGATION-2026-10-09.md. Subordinate code findings: docs/IMPLEMENTATION-AUDIT-2026-10-09.md; old reports are scoped claims, not release passes.
-- UI184tests PASS; Python157tests has7failures/1error (contracts/mocks need reconciliation). No200PASS; V22 interrupted on first thread/counts{}.
+- X lifecycle12tests/build PASS after first-member/duplicate regressions FAIL-before; docs/X-FIRST-FAILURE-OWNERSHIP-CHECKS.md. Python157:7failures/1error. V22 interrupted; no200PASS.
 - Core offline; task foreground differs from installer Background, restart0/PT72H. Prior hidden-python proof does not explain every exit.
 - Browser-use current inventory lacks X/extension targets; correct-profile live gates blocked. No blind connection retries or substitute-profile acceptance.
-- Fresh vector binding5.59s list/11ms JSON (equal floats); keep X repair. Undefined embedding logger/scheduled transcript false-success reproduced.
+- Keep verified JSON vector binding repair. Embedding logger/scheduled transcript false-success reproduced; details in implementation audit.
 - Other parts parked. Failures: ObservedFailures.md; controls: docs/LIVE-INTERACTION-CHECKS.md; concerns: considerations.md.
 
 ## Current next steps
 
-1. X first-member failure retains exact cause/stops immediately; prevent duplicate collectors and terminal revival.
+1. Verify installed first-member/duplicate ownership cases; source regressions PASS. Prevent terminal revival and implement actual X Pause/Resume boundaries.
 2. X delayed expansion/lazy article end proof/continuations/timeline counts; actual Pause/Resume boundaries.
 3. Matching build/Profile5 and Core; feature cases then >=200 observed run; stop first failure, restore/verify checkpoint.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.

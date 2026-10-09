@@ -141,9 +141,42 @@ describe('X run background focus integration', () => {
       expect(result.data.record.related_records[0].coverage.member_detail_verified).toBe(true);
       expect(result.data.record.related_records.slice(1).map((r:any)=>r.is_thread_root)).toEqual([true,false]);
       expect(result.data.record.quoted_detail).toBeUndefined();
-    } else expect(result).toMatchObject({ok:false,error:{code:'QUOTED_THREAD_INCOMPLETE'}});
+    } else {
+      expect(result).toMatchObject({ok:false,error:{code:'QUOTED_THREAD_INCOMPLETE',message:expect.stringContaining('201')}});
+      expect(api.tabs.sendMessage.mock.calls.some(([,message]:any)=>message.type==='EXTRACT_X_DETAIL'&&message.payload.tweet_id==='202')).toBe(false);
+    }
     await handleMessage({type:'CANCEL_RUN',payload:{run_id:'focus-run'}});
     await run;
+  });
+  it.each([
+    ['child error', {ok:false,error:{code:'ARTICLE_INCOMPLETE',message:'Article body never settled'}}, 'ARTICLE_INCOMPLETE: Article body never settled'],
+    ['partial body', {ok:true,data:{record:{kind:'tweet',tweet_id:'201',author_handle:'@a',content_state:'partial'}}}, 'content_state=partial'],
+    ['wrong identity', {ok:true,data:{record:{kind:'tweet',tweet_id:'999',author_handle:'@a',content_state:'complete'}}}, 'DETAIL_RESPONSE_MALFORMED'],
+    ['wrong author', {ok:true,data:{record:{kind:'tweet',tweet_id:'201',author_handle:'@other',content_state:'complete'}}}, 'author @other'],
+  ])('stops thread verification at its first failed member and retains the cause (%s)', async (_case, failedMember, cause) => {
+    let nextId=91;
+    api.tabs.create=vi.fn(async ()=>({id:nextId++,windowId:900}));
+    api.tabs.sendMessage.mockImplementation(async (_id:number,message:any)=>{
+      if(message.type==='START_X_COLLECTION') return new Promise(()=>{});
+      if(message.type!=='EXTRACT_X_DETAIL') return {ok:true,data:{stopped:true}};
+      if(message.payload.expect_thread) return {ok:true,data:{record:{kind:'thread',thread_id:'201',root_tweet_id:'201',author_handle:'@a',
+        members:['201','202'].map(tweet_id=>({tweet_id,url:'https://x.com/a/status/'+tweet_id})),coverage:{source_end_observed:true}}}};
+      return failedMember;
+    });
+    vi.spyOn(defaultApiClient,'cancelRun').mockResolvedValue({ok:true,data:{source:'x',status:'interrupted',stop_reason:'user_cancelled'}} as any);
+    const run=handleMessage({type:'RUN_NOW',payload:{source:'x'}});
+    await vi.waitFor(()=>expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION'})));
+    try {
+      const result=await handleMessage({type:'EXTRACT_X_DETAIL',payload:{run_id:'focus-run',tweet_id:'201',status_url:'https://x.com/a/status/201',expect_thread:true}});
+      expect(result).toMatchObject({ok:false,error:{code:'THREAD_MEMBER_INCOMPLETE',message:expect.stringContaining('Thread 201 member 201')}});
+      expect(result.error?.message).toContain(cause);
+      expect(api.tabs.sendMessage.mock.calls.some(([,message]:any)=>message.type==='EXTRACT_X_DETAIL'&&message.payload.tweet_id==='202')).toBe(false);
+      expect(api.tabs.remove).toHaveBeenCalledWith(91);
+      expect(api.tabs.remove).toHaveBeenCalledWith(92);
+    } finally {
+      await handleMessage({type:'CANCEL_RUN',payload:{run_id:'focus-run'}});
+      await run;
+    }
   });
   it('persists a failed run promptly when background rendering detaches mid-collection', async () => {
     api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) => {
@@ -169,6 +202,32 @@ describe('X run background focus integration', () => {
     expect(api.debugger.detach).toHaveBeenCalledWith({ tabId: 42 });
     expect(finish).not.toHaveBeenCalled();
     expect(api.windows.remove).toHaveBeenCalledWith(900);
+  });
+  it('coalesces duplicate Run now calls without replacing collector ownership', async () => {
+    let completeOriginal: (value:any)=>void = ()=>{};
+    let starts=0;
+    api.tabs.sendMessage.mockImplementation(async (_id:number,message:any)=>{
+      if(message.type!=='START_X_COLLECTION') return {ok:true,data:{stopped:true}};
+      if(++starts===1) return new Promise(resolve=>{completeOriginal=resolve;});
+      return {ok:true,totalSaved:1,totalTimelineItems:1};
+    });
+    vi.spyOn(defaultApiClient,'cancelRun').mockResolvedValue({ok:true,data:{source:'x',status:'interrupted',stop_reason:'user_cancelled'}} as any);
+    const original=handleMessage({type:'RUN_NOW',payload:{source:'x'}});
+    await vi.waitFor(()=>expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION'})));
+    let duplicate: Promise<any> | undefined;
+    try {
+      duplicate=handleMessage({type:'RUN_NOW',payload:{source:'x'}});
+      await expect(duplicate).resolves.toMatchObject({ok:true,data:{run_id:'focus-run',status:'running',coalesced:true}});
+      expect(api.windows.create).toHaveBeenCalledOnce();
+      expect(api.tabs.sendMessage.mock.calls.filter(([,message]:any)=>message.type==='START_X_COLLECTION')).toHaveLength(1);
+    } finally {
+      await handleMessage({type:'CANCEL_RUN',payload:{run_id:'focus-run'}});
+      completeOriginal({ok:true,totalSaved:0,totalTimelineItems:0});
+      await original;
+      await duplicate;
+    }
+    expect(api.windows.remove).toHaveBeenCalledOnce();
+    expect(finish).not.toHaveBeenCalled();
   });
   it('persists capture errors during collection and caches an unacknowledged report', async () => {
     let complete: (value: any) => void = () => {};

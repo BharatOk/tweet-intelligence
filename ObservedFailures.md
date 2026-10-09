@@ -86,11 +86,11 @@ Dependencies: Bounded live stale-run case
 
 ## OF-003 - Run lifecycle, first-failure visibility and Stop
 Status: OPEN
-Hypothesis / established cause: Backend pause never pauses content; terminal rows can revive; worker duplicates coalesced collectors and continues after failed thread members.
+Hypothesis / established cause: Backend pause never pauses content; terminal rows can revive. Duplicate coalesced collectors and continued failed-member visits reproduced and guarded in source; installed behavior unverified.
 Evidence: Fresh temp-DB audit paused/resumed success into running. worker.ts has no Pause content message. V22 ended interrupted/counts{} with member failure. Existing184 UI tests omit these cases.
-Tried: Exact-run Stop/first-error guards; scoped Stop/owned cleanup passes. Audit: docs/INDEPENDENT-INVESTIGATION-2026-10-09.md.
+Tried: First-member error returns immediately with ID/cause/context; quoted parent preserves it. Duplicate Run now reproduced by second window/dispatch, then collectXRun synchronous ownership guard added. Focused lifecycle regressions pass, including Stop ownership/cleanup; live NOTRUN. Code findings: docs/IMPLEMENTATION-AUDIT-2026-10-09.md.
 Unverified: Full live Pause/Resume, duplicate Run now, child-error and stalled Stop NOTRUN.
-Next: Reproduce first-member failure and duplicate dispatch, then fix.
+Next: Verify first-member/duplicate cases through installed collector when correct browser context is available; then actual Pause/Resume boundaries.
 Dependencies: Matching build/Profile5; OF-002,025,040,041
 
 ## OF-004 - Unexpected manual runs and scheduled overlap
@@ -197,11 +197,11 @@ Dependencies: OF-008
 
 ## OF-025 - Canonical thread/detail extraction and identity
 Status: OPEN
-Hypothesis / established cause: Prior sender/identity/order defects fixed; blank canonical cause remains unknown. Worker loses exact child error and continues other member visits.
+Hypothesis / established cause: Blank canonical cause remains unknown. Worker child-error loss and continued visits reproduced; first-failure return now retains member ID/cause/technical context, pending live verification.
 Evidence: V9 original notifications signed in while detail blank/cards0; same failed URL2106107972846063850 later loaded4cards. V11 blank2107478707522941133 viewport650/body128/cards0; docs/X-BACKGROUND-V11-RESULT.json. V22 run_20261008_033130_d7a024 failed first thread2107845064760099112, counts{}; generic member error prevents diagnosis.
-Tried: Exact IDs/authenticated sender;40sec extraction deadline; neighbor-order merge; revision1 claims invalidation; scoped correct3/11member captures. docs/X-V12-THREAD-EXPANSION-STORAGE.json. V20 quote2members storage/vectors scopedPASS; docs/X-V20-QUOTED-THREAD-STORAGE.json.
+Tried: Focused first-failure regressions FAIL-before/PASS-after for explicit child error, partial body, wrong ID/author and quoted thread; no member202 request after member201 failure and both owned detail tabs removed. Existing successful quoted-thread regression stays PASS. Earlier scoped captures: docs/X-V12-THREAD-EXPANSION-STORAGE.json; docs/X-V20-QUOTED-THREAD-STORAGE.json.
 Unverified: General blank-page cause, lost/error member and >=200 run NOTRUN. Profile/viewport alone is not proof of historical cause.
-Next: Preserve first child failure and stop additional member requests; targeted reproduction before broad run.
+Next: Installed exact failing-member reproduction/readback before broad run. Existing browser-use inventory contains no X/extension target; live NOTRUN, no unrelated-page navigation.
 Dependencies: Signed-in Profile5, matching build, owned target; OF-003,036,037,042,046
 
 ## OF-026 - Settings policy shows wrong persisted selection
