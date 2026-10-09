@@ -75,6 +75,7 @@ $TaskAction = New-ScheduledTaskAction -Execute $PowerShellExe -Argument $TaskArg
 $TaskTrigger = New-ScheduledTaskTrigger -AtLogOn -User ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -RandomDelay ([TimeSpan]::FromSeconds(20))
 $TaskSettings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RestartCount 3 -RestartInterval ([TimeSpan]::FromMinutes(1))
 $TaskSettings.ExecutionTimeLimit = 'PT0S'
+$TaskSettings.Priority = 4 # Normal priority: Core also serves interactive extension requests.
 $TaskPrincipal = New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Limited
 
 if ($ExistingTask) {

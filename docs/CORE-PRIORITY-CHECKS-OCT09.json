@@ -1,0 +1,19 @@
+{
+  "task_after": 4,
+  "before_priority": "BelowNormal",
+  "after_priority": "Normal",
+  "interpretation": "Same-process HTTP probe improves; full live timeout causality not yet proven",
+  "listener": 4292,
+  "below_normal_seconds": [
+    2.67731089994777,
+    0.6704856998985633
+  ],
+  "identical_top_id": "2106429824676110435",
+  "reference": "https://learn.microsoft.com/en-us/windows/win32/taskschd/tasksettings-priority",
+  "working_affinity": 15,
+  "task_before": 7,
+  "normal_seconds": [
+    0.49526520003564656,
+    0.29241200000979006
+  ]
+}

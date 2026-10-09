@@ -24,6 +24,10 @@ Machine-readable evidence: CORE-RELIABILITY-CHECKS-OCT09.json.
 | Invalid caller / invalid action | PASS protocol | Both rejected with correctly framed ok=false, exit1; no arbitrary action/origin allowed. |
 | PowerShell parser / native compiler | PASS | All five edited/build scripts parse; fixed native host compiles. |
 
+## Interactive process priority
+
+Task default priority7 actually ran Core BelowNormal; tool model probe ran Normal. Same-process HTTP workload measured0.670s warmed before versus0.292s after Normal, identical top result. Installer now specifies4 (Normal), verified current owned chain9784→1936→4292 Normal. The [Microsoft priority mapping](https://learn.microsoft.com/en-us/windows/win32/taskschd/tasksettings-priority) confirms7 BelowNormal/4 Normal. Evidence: CORE-PRIORITY-CHECKS-OCT09.json. Warming/system-load confounds remain; no claim this alone explains every timeout.
+
 ## Remaining gates
 
 - Actual reboot/logon and battery transition NOTRUN; installed configuration inspected only. Do not reboot the user's working machine just to close this row.
