@@ -1936,7 +1936,7 @@ def create_app(
             )
 
     @app.get("/v1/channels")
-    async def list_channels_endpoint(
+    def list_channels_endpoint(
         limit: int = Query(50, ge=1, le=200),
         offset: int = Query(0, ge=0),
         enabled_only: bool = Query(False),
@@ -2194,7 +2194,7 @@ def create_app(
     # ------------------------------------------------------------------
 
     @app.get("/v1/errors")
-    async def get_errors(
+    def get_errors(
         limit: int = Query(50, ge=1, le=100),
         offset: int = Query(0, ge=0),
         run_id: Optional[str] = Query(None),

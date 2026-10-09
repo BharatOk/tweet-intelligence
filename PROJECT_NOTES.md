@@ -82,13 +82,13 @@ Fast X iteration: exact source tests → `npm --prefix config run build:content`
 - Execution-method critique: docs/INDEPENDENT-INVESTIGATION-2026-10-09.md. Subordinate code findings: docs/IMPLEMENTATION-AUDIT-2026-10-09.md; old reports are scoped claims, not release passes.
 - X lifecycle test evidence: docs/X-FIRST-FAILURE-OWNERSHIP-CHECKS.md; Python baseline failures: implementation audit. No200PASS.
 - Core crash recovery/idempotence live verified; single Managed owner,15s exit retry, persistent logs, unlimited duration and Normal task priority. Evidence: docs/CORE-RELIABILITY-CHECKS-OCT09.md. Reboot/logon and extension Start control remain NOTRUN (OF-001/009).
-- Scoped minimized thread/quote/Show more cases verified; article-end/200 OPEN. Core receipt/control barriers tested; Normal-priority collector18roots without Core timeout. Busy UI/broad gates pending. Observer lifecycle checks require actual target absence. OF-033/005; docs/X-CAPTURE-OCT09.jsonl.
+- Scoped minimized thread/quote/Show more cases verified; article-end/200 OPEN. Core receipt/control and Channels/Errors poll barriers tested; live status timeout recurred with Normal priority. Busy UI/broad gates pending. Observer lifecycle checks require actual target absence. OF-033/005; docs/X-CAPTURE-OCT09.jsonl.
 - Keep verified JSON vector binding repair. Embedding logger/scheduled transcript false-success reproduced; details in implementation audit.
 - Other parts parked. Failures: ObservedFailures.md; controls: docs/LIVE-INTERACTION-CHECKS.md; concerns: considerations.md.
 
 ## Current next steps
 
-1. Install Refresh-error classification repair (25 focused tests PASS), verify bounded recovery through actual collector, then resume minimized traversal; stop first failure.
+1. Load Channels/Errors worker-pool repair (health barriers FAIL-before/PASS-after), resume minimized traversal and verify actual Refresh recovery if encountered; stop first failure.
 2. Verify lazy article source end through actual collector/storage; then lifecycle and timeline counts. Natural Show more scoped case: docs/X-SHOW-MORE-LIVE-OCT09.json.
 3. Matching build/Profile5 and Core; feature cases then >=200 observed run; stop first failure, restore/verify checkpoint.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.

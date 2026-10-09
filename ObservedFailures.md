@@ -289,6 +289,8 @@ Evidence: Normal-chain ebcee1 ran3m50s/18verified timeline roots (19tweet readba
 Next: Keep Normal task/managed ownership; resume X after the distinct browser-read blocker is diagnosed. Broad Core/UI/busy-phase/reboot gates remain open.
 Dependencies: OF-040; restart only to load the changed handlers, with no active runs and verified sole listener
 
+Latest: run68556d stopped after12 verified roots on /v1/status8.014s timeout; Stop callback8s timeout ultimately cancelled, active_runs=[] afterward. PID4292 remained alive/Normal, lifecycle unchanged: not daemon exit. App polls /v1/channels every5s; that async handler and /v1/errors synchronously wait on owner storage. Both waiting-read regressions FAIL-before, PASS-after moving handlers to def worker pool;5 methods PASS8.437s. This proves event-loop blocking defects; exact live timeout attribution and installed-load verification remain OPEN.
+
 ## OF-034 - Capture cap skips last allowed post / false overlap
 Status: FIXED (test-verified)
 Hypothesis / established cause: >=max after increment skipped final post and fabricated overlap.
