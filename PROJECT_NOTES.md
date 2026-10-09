@@ -85,7 +85,7 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 
 ## Current next steps
 
-1. Make native rendering work with truly minimized windows; no forced restoration. Combined authored+quoted-thread exact case now has committed parent quote identity and complete2-member related thread; broad coverage remains open.
+1. Implement text-based expansion detection robust to DOM identifiers/classes changing; live verify. Native viewport+focus exact minimized3root/combined quote case PASS; ≥200 remains pending.
 2. Verify bounded Show more live; then lazy article end/continuations/timeline counts.
 3. Matching build/Profile5 and Core; feature cases then >=200 observed run; stop first failure, restore/verify checkpoint.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.

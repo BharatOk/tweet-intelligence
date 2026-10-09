@@ -116,7 +116,8 @@ Tried: V20 quote→2 verified members→HTTP/vectors PASS: docs/X-V20-QUOTED-THR
 Evidence: Oct09 run_20261009_161637_1ab1c2 requested parent2108196725764825346 with both expect_thread and expect_quoted_thread=true. Committed HTTP parent had quote_tweet_id=null/quote_id=null; its authored thread saved, quoted Cole Gordon thread absent. Observer lacked a combined-thread quote assertion and did not stop at this loss.
 Current cause: Authored-thread early return bypasses quoted resolver; worker canonical member requests drop root quoted-thread intent.
 Tried: Combined authored/quoted-thread regression FAIL-before/PASS-after; canonical member request now retains root quote intent and per-member observed quote controls. Seven worker regressions/build PASS. Observer now requires quote identity plus complete related thread before accepting batch. Live repaired case pending.
-Next: Installed same-case collector and committed parent/quoted-member readback before broad run.
+Evidence: Repaired actual collector6780eb committed parent quote2088654122807603502 and complete2-member quoted thread, canonically verified text hashes; window remained minimized. docs/X-MINIMIZED-COMBINED-THREAD-READBACK.json. Scoped case PASS; ≥200/all variants remains OPEN.
+Next: Text-based expansion controls and live article/lazy-end verification before broad gate.
 Dependencies: OF-020,OF-025,OF-040–OF-047
 
 ## OF-006 - See OF-040
@@ -365,7 +366,8 @@ Superseded fix: Run-owned window auto-restoration tested24cases/build but confli
 Working reference: run_20261009_162951_24cc05 exact combined parent/quoted thread committed: parent2108196725764825346 quote2088654122807603502; complete quote members2088654122807603502/2088654475619934278. Window normal; not minimized acceptance.
 Confirmed: Actual minimized run90b6c9 showed timeline visibility=visible/focus=true/height650 but newly created detail visibility=visible/focus=true/height0; guard failed. Atomic new-tab probe reproduced0x0, then native device metrics produced1000x800 and1→3cards/585→1211chars while window stayed minimized. docs/X-MINIMIZED-NEW-TAB-PROBE-OCT09.json.
 Fix: Native metrics on run-owned X tabs, clear on release; no restore/focus changes or auto-reattach. Official ChromeDevTools protocol Emulation.setDeviceMetricsOverride specifies inner dimensions.
-Next: Build/reload and verify actual collector in minimized window, then user-facing expansion text durability. run_20261009_161022_ab33c1 failed at48s/background rendering disconnected; zero stored/owned cleanup. Compare d02e20 working entry/detail versus blank ab33c1; same context/Core, native permission, load/renderer and network states remain candidates. No blind broad retry.
+Evidence: 22focused tests/build PASS. Actual collector6780eb kept owned1705401068 minimized, all observed detail viewports800px, committed3roots plus related verified members; zero errors and owned cleanup. docs/X-MINIMIZED-COMBINED-THREAD-READBACK.json. Scoped minimized case PASS; longer200run pending.
+Next: User-facing expansion text durability; broad minimized run after known feature cases. run_20261009_161022_ab33c1 failed at48s/background rendering disconnected; zero stored/owned cleanup. Compare d02e20 working entry/detail versus blank ab33c1; same context/Core, native permission, load/renderer and network states remain candidates. No blind broad retry.
 Dependencies: Keep owned collection window unminimized; Related OF-047
 
 ## OF-043 - Show more delayed settlement / stale identity
