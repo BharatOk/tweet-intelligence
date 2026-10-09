@@ -274,7 +274,8 @@ Hypothesis / established cause: Sync embeddings/storage blocked async loop; loca
 Evidence: Blocked embedding fixture prevented /health until release; live3sec timeouts while listener16676 stayed alive; earlier10sec HttpClient timeout08:43 recovered08:47, not proof of offline.; refs: 2107471444917809292,2107632449325043955,2107633756609868277,2107634862844686587,22:07:41,TIMEOUT. Exact: The request was canceled due to the configured HttpClient.Timeout of 10 seconds elapsing.
 Tried: Sync/threadpool ingestion,status,finish; search import removal; Two regressions PASS.
 Unverified: Intermittent2sec status timeouts persist in v7/v9; categorical responsiveness and exact latency cause OPEN.
-Next: Localize timeout using batch phases.
+Tool-only: Oct09 observer1f8971 used4s Core GET deadline and aborted on socket timeout after229DOMpolls/68committed records. API endpoint/phase was not logged, so underlying delay is unlocalized. Stop acknowledged, no active runs, storage_state ok/db connected afterward. This does not establish offline Core or200PASS. docs/X-CAPTURE-OCT09.jsonl.
+Next: Align observer GET deadline with existing8s status client contract and record exact failed path/elapsed time; stop on repeat failure with actionable evidence.
 Dependencies: OF-040; no healthy-Core restart
 
 ## OF-034 - Capture cap skips last allowed post / false overlap
