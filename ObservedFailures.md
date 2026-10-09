@@ -357,6 +357,9 @@ Evidence: Native focus1→179 frames/7→37ticks versus0frames/3ticks; user conf
 Tried: V9 original1705396376 preserved; nativefocus tests PASS; minimized thread3members/source-endtrue.
 Unverified: v10 run_20261007_100207_8b3f5d firstdetail2107664952248992183 hidden/zero viewport at10:02:16.948726Z; stopped0items. ≥200 NOTPASSED; no auto-reattach.
 Fix: Normal owned window plus misplaced-tab guard;44tests/build PASS. Probe normal1705397079 retained detail1705397081, viewport650/cards1; popup1705397072 returned original1705396376; docs/X-DETAIL-WINDOW-PLACEMENT.json.
+Evidence: Repaired-build run_20261009_162500_bc54c0 failed first Mitchell thread with hidden/no-viewport at28s; working window final state=minimized (prior successful probe=maximized). Observer omitted visibility/window-state at failure, so minimized owned window versus lost focus emulation remains unconfirmed.
+Self-audit: actual collector/profile/Core/source unchanged; browser observer only attaches/reads/detaches, no window commands. Prior1ab1c2 working reference. Native detach not reported on this run, unlike ab33c1.
+Prediction: If window minimization caused the hidden guard, next bounded same-case observation will show owned state=minimized at or before hidden; if normal and visibility hidden, that candidate is disproved. Record visibility/viewport/focus/window state; no speculative rendering fix.
 Next: Preserve browser detach reason/tab, then one targeted diagnosis. run_20261009_161022_ab33c1 failed at48s/background rendering disconnected; zero stored/owned cleanup. Compare d02e20 working entry/detail versus blank ab33c1; same context/Core, native permission, load/renderer and network states remain candidates. No blind broad retry.
 Dependencies: Keep owned collection window unminimized; Related OF-047
 
