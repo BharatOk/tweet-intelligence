@@ -61,7 +61,7 @@ Core is the sole production DuckDB owner. Inspect through HTTP; tests use tempor
 
 FastMCP later used SSE `/sse`, original plan stdio; verify current contracts before change. Before interaction verify extension ID `jfifbdkieikenoclifikagoibdekehpf`, Brave Profile5 and signed-in `@OverTimeBharat`.
 
-Build from repo: `npm --prefix config run build`; verify loaded Core/dist versions and reload extension after source build.
+Fast X iteration: run exact source-test files first; for content-script-only changes use `npm --prefix config run build:content`, then reload the extension and verify installed collector/storage. It skips UI/worker rebuilding and type checking; use the full `npm --prefix config run build` for worker/UI changes and phase/release gates. Never reload during an active run. Equivalence evidence: docs/X-FAST-ITERATION-CHECKS-OCT09.json. Optional `watch:content` is not yet verified; it does not reload the extension.
 
 ## Settled decisions
 

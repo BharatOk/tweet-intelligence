@@ -1,0 +1,10 @@
+{
+  "scope": "Content-only iteration command reproduces current full-build bytes; no live acceptance claim",
+  "command": "npm --prefix config run build:content",
+  "wall_seconds": 6.840522300102748,
+  "identical_dist_file_count": 13,
+  "content_sha256": "1890ae11b17e9bae20e14e6486eba1651227f3c4f791c5fe00f52d414ce27ec3",
+  "all_existing_dist_hashes_preserved": true,
+  "type_check": "Full build passed before this equivalence check; content command itself does not run tsc",
+  "watch_command": "npm --prefix config run watch:content; no automatic extension reload"
+}
