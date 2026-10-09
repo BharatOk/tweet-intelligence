@@ -1,6 +1,6 @@
 import json,time,urllib.request,hashlib
 from pathlib import Path
-APP='F2AF7D742BA5B053E99A886E0187E0F2'
+APP='74FFB4177887FAED0C4D8CD10BF0054A'
 OUT=Path(r'C:\Users\mohit\OneDrive\Documents\Gemini CLI\docs\X-CAPTURE-OCT09.jsonl')
 sid=cdp('Target.attachToTarget',targetId=APP,flatten=True)['sessionId']
 def ev(expr,target=None):
@@ -64,6 +64,7 @@ try:
                     if kind=='tweet' and seen_features.get(identity,{}).get('article') and not any(a.get('kind')=='article' for a in records):fault='Observed article not delivered: '+identity
         if core.get('storage_busy'):
             p['storage_busy']={'status_observed_at':core.get('status_observed_at'),'activity':core.get('x_batch_activity')}
+            p['storage_busy']['ui_text']=ev('document.body.innerText.slice(0,1200)')
         if run_id and pending_batches and not core.get('storage_busy'):
             committed=(api('/v1/runs/'+run_id).get('coverage') or {}).get('x_batch_receipts',{})
             for key in list(pending_batches):
