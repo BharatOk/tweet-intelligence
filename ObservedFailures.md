@@ -148,8 +148,9 @@ Status: OPEN
 Hypothesis / established cause: Host missing, then launch timed out; second cause unknown.
 Evidence: Start backend: Specified native messaging host not found; later The bundled launcher did not finish within20seconds; health refused.; refs: 03:48:23.
 Tried: Approved per-user registration made host discoverable; later click still timed out.
-Unverified: Absent-Core Start roundtrip and durable startup NOTRUN.
-Next: Verify absent-Core Start contract.
+Latest: Actual installed Diagnostics Start backend click with task stopped/listener absent launched Managed cmd17648→venv20852→Core10496; health ready22:21:35Z, Diagnostics ready message by55s. No manual task start. docs/CORE-START-UI-OCT09.json. Recording0frames; DOM evidence only.
+Failure: Header remained Core Offline and tracked run receipts unavailable while Diagnostics showed Connected. Start handler refreshed only local diagnostic state; shared status/receipt polling depends on delayed background timers. Regression FAIL-before/PASS-after explicit onCoreReady parent refresh + restarting receipt refresh effect (1 test PASS13.34s). Installed retest pending; whole UI gate not PASS yet.
+Next: Install UI build, repeat absent-Core click and verify shared header/receipts, then resume X.
 Dependencies: X idle; no duplicate daemon; Related OF-001
 
 ## OF-011 - Diagnostics stale connection and errors display
@@ -294,6 +295,8 @@ Latest: run68556d stopped after12 verified roots on /v1/status8.014s timeout; St
 Latest: New Normal CorePID21164 runb5642d timed out GET/status8.015s before ingestion; full Stop ACK. Channels/Errors fixes do not explain every timeout. Idle20 paired HTTP requests: status max1.235s/health max0.028s, no errors (docs/CORE-STATUS-IDLE-PROBE-OCT09.json). Host available601–626MB/8GB/pages-sec153–2010: pressure candidate, not confirmed cause. Diagnostic runc3d61d was manually stopped before any committed records to correct missing observer instrumentation; post-stop idle stack is not slow-call evidence. Next: exact slow-call stack capture, no speculative daemon restart.
 
 Confirmed: run099ca3 slow status stack showed MainThread blocked in logging.flush/Uvicorn access logging; second slow sample showed DuckDB cursor creation. Direct-file output probe40k flushed lines2.178s/exit7 versus redirected-pipe probe still running10.084s with17,744stdout/20kstderr lines. Managed launcher now uses native file redirection rather than PowerShell output pipes. Installed verification pending; do not attribute every historical timeout to this sample. docs/CORE-RELIABILITY-CHECKS-OCT09.md.
+
+Tried: Diagnostics poll/export synchronous storage barriers both FAIL-before/PASS-after def worker-pool handlers; all5 responsiveness methods PASS6.055s. Full build PASS. New launcher installed via actual Start click; broad latency gate remains OPEN until observed traversal.
 
 ## OF-034 - Capture cap skips last allowed post / false overlap
 Status: FIXED (test-verified)

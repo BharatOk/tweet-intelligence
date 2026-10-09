@@ -5,7 +5,7 @@ import threading
 import unittest
 from unittest.mock import Mock, patch
 from fastapi.testclient import TestClient
-from backend.tweet_intelligence import search, repository, channels
+from backend.tweet_intelligence import search, repository, channels, diagnostics
 from backend.tweet_intelligence.config import ConfigManager
 from backend.tweet_intelligence.db_owner import DatabaseOwner
 
@@ -57,7 +57,8 @@ class TestCoreResponsiveness(unittest.TestCase):
                  ('/v1/articles/by-url?url=https%3A%2F%2Fx.com%2Fi%2Farticle%2Fmissing', 'get_article_by_url'),
                  ('/v1/runs/missing/cancel', 'get_run'), ('/v1/runs/missing/pause', 'get_run'),
                  ('/v1/runs/missing/resume', 'get_run'),
-                 ('/v1/channels', 'list_channels'), ('/v1/errors', 'list_errors')]
+                 ('/v1/channels', 'list_channels'), ('/v1/errors', 'list_errors'),
+                 ('/v1/diagnostics', 'collect_diagnostic_report'), ('/v1/diagnostics/export', 'collect_diagnostic_report')]
         for path, method in cases:
             with self.subTest(path=path), tempfile.TemporaryDirectory() as folder:
                 root = Path(folder)
@@ -67,13 +68,13 @@ class TestCoreResponsiveness(unittest.TestCase):
                 def waiting_read(*args, **kwargs):
                     entered.set()
                     release.wait(3)
-                    return [] if method in ('list_channels', 'list_errors') else None
+                    return {} if method == 'collect_diagnostic_report' else [] if method in ('list_channels', 'list_errors') else None
                 try:
                     with patch.object(search, 'get_default_engine', return_value=Mock()):
                         from backend.tweet_intelligence.core import create_app
                         app = create_app(db_owner=owner, config_manager=ConfigManager(root / 'settings.json'), staging_dir=root / 'staging', errors_log_path=root / 'errors.log', backup_dir=root / 'backups')
-                        with TestClient(app) as client, patch.object(channels if method == 'list_channels' else repository, method, side_effect=waiting_read):
-                            verb = 'POST' if path.endswith(('/cancel', '/pause', '/resume')) else 'GET'
+                        with TestClient(app) as client, patch.object(channels if method == 'list_channels' else diagnostics if method == 'collect_diagnostic_report' else repository, method, side_effect=waiting_read):
+                            verb = 'POST' if path.endswith(('/cancel', '/pause', '/resume', '/export')) else 'GET'
                             read = threading.Thread(target=lambda: client.request(verb, path))
                             health = threading.Thread(target=lambda: healthy.set() if client.get('/health').status_code == 200 else None)
                             try:

@@ -2344,7 +2344,7 @@ def create_app(
     # ------------------------------------------------------------------
 
     @app.get("/v1/diagnostics")
-    async def get_diagnostics(db: Any = Depends(get_db)):
+    def get_diagnostics(db: Any = Depends(get_db)):
         """Retrieve full sanitized diagnostics report."""
         try:
             data_dir = getattr(app.state, "data_dir", Path("data"))
@@ -2365,7 +2365,7 @@ def create_app(
             )
 
     @app.post("/v1/diagnostics/export")
-    async def export_diagnostics_endpoint(db: Any = Depends(get_db)):
+    def export_diagnostics_endpoint(db: Any = Depends(get_db)):
         """Export sanitized diagnostics report to local disk."""
         try:
             data_dir = getattr(app.state, "data_dir", Path("data"))

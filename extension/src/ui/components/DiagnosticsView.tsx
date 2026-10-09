@@ -13,6 +13,7 @@ import { formatFriendlyDate } from '../state';
 interface DiagnosticsViewProps {
   api: ApiClient;
   runs: Record<string, { run_id: string; status?: string }>;
+  onCoreReady?: () => Promise<void>;
 }
 
 export interface DiagnosticRunRow {
@@ -42,7 +43,7 @@ export function formatErrorTimestamp(timestamp: string | null | undefined): stri
   return timestamp ? formatFriendlyDate(timestamp) : 'Time unavailable';
 }
 
-export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs }) => {
+export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onCoreReady }) => {
   const [status, setStatus] = useState<SystemStatusData | null>(null);
   const [outboxCount, setOutboxCount] = useState<number>(0);
   const [recentErrors, setRecentErrors] = useState<any[]>([]);
@@ -54,6 +55,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs }) =
   const [runDetails, setRunDetails] = useState<Record<string, any>>({});
   const [runMessage, setRunMessage] = useState<string | null>(null);
   const [activeRuns, setActiveRuns] = useState<DiagnosticActiveRun[]>([]);
+  const [refreshEpoch, setRefreshEpoch] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -89,7 +91,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs }) =
     timer = window.setInterval(() => void refreshRuns(), 2000);
     void refreshRuns();
     return () => { active = false; if (timer !== undefined) window.clearInterval(timer); };
-  }, [api, runs]);
+  }, [api, runs, refreshEpoch]);
 
   const cancelTrackedRun = async (runId: string) => {
     setRunMessage(null);
@@ -180,6 +182,8 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs }) =
 
       setBackendStartMessage(response.data?.message || 'Tweet Intelligence core is ready.');
       await runDiagnosticsCheck();
+      await onCoreReady?.();
+      setRefreshEpoch(epoch => epoch + 1);
     } catch (error: any) {
       setBackendStartMessage(error?.message || 'Could not start Tweet Intelligence core. Check the installation and retry.');
     } finally {

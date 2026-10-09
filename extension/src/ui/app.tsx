@@ -320,7 +320,7 @@ export const FullApp: React.FC = () => {
         )}
 
         {currentRoute === 'diagnostics' && (
-          <DiagnosticsView api={defaultApiClient} runs={latestRuns} />
+          <DiagnosticsView api={defaultApiClient} runs={latestRuns} onCoreReady={fetchStatus} />
         )}
       </main>
     </div>
