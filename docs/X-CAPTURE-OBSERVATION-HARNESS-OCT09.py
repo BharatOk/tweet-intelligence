@@ -1,6 +1,6 @@
 import json,time,urllib.request,urllib.error,hashlib
 from pathlib import Path
-APP='74FFB4177887FAED0C4D8CD10BF0054A'
+APP='106271D81EDA65782B45AB793DC86E03'
 OUT=Path(r'C:\Users\mohit\OneDrive\Documents\Gemini CLI\docs\X-CAPTURE-OCT09.jsonl')
 sid=cdp('Target.attachToTarget',targetId=APP,flatten=True)['sessionId']
 def ev(expr,target=None):
