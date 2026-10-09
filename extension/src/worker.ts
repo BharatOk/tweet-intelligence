@@ -1092,6 +1092,19 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
             'The temporary X detail tab did not finish extraction within 40 seconds.');
         }
         if (collector.cancelRequested) throw new Error('X collection stopped during detail extraction.');
+        // A blank X shell is a transient mount failure, not a login diagnosis.
+        // Recover once on the same owned tab; other extraction errors never retry.
+        if (result?.ok === false && result?.error?.code === 'X_PAGE_NOT_MOUNTED') {
+          dispatchStage = 'reload_blank_page';
+          await chrome.tabs.reload(detailTabId);
+          await Promise.race([waitForTabComplete(detailTabId, 30_000), collector.focus.failure]);
+          if (collector.cancelRequested) throw new Error('X collection stopped during blank-page recovery.');
+          const reloaded = await chrome.tabs.get(detailTabId);
+          if (reloaded.url !== status_url) throw new Error('X blank-page recovery left its requested post.');
+          dispatchStage = 'send_after_blank_reload';
+          result = await withTimeout(chrome.tabs.sendMessage(detailTabId, { type: 'EXTRACT_X_DETAIL', payload }), X_DETAIL_RESPONSE_TIMEOUT_MS,
+            'The temporary X detail tab did not finish extraction within 40 seconds.');
+        }
         dispatchStage = 'response_validation';
         response = normalizeDetailExtractionResponse(result, {
           statusUrl: status_url,

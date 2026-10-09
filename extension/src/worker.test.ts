@@ -97,6 +97,28 @@ describe('X run background focus integration', () => {
     expect(api.debugger.attach).toHaveBeenCalledWith({ tabId: 42 }, '1.3');
     expect(api.debugger.detach).toHaveBeenCalledWith({ tabId: 42 });
   });
+  it.each([true, false])('reloads a blank owned detail page once without masking repeated failure (recovered=%s)', async (recovered) => {
+    api.tabs.create = vi.fn().mockResolvedValue({ id: 91, windowId: 900 });
+    api.tabs.reload = vi.fn().mockResolvedValue(undefined);
+    api.tabs.get.mockImplementation(async (id: number) => ({ id, status: 'complete', url: id === 91 ? 'https://x.com/a/status/101' : 'https://x.com/i/timeline' }));
+    let detailCalls = 0;
+    api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) => {
+      if (message.type === 'START_X_COLLECTION') return new Promise(() => {});
+      if (message.type !== 'EXTRACT_X_DETAIL') return { ok: true, data: { stopped: true } };
+      if (++detailCalls === 1 || !recovered) return { ok: false, error: { code: 'X_PAGE_NOT_MOUNTED', message: 'X page did not mount;' } };
+      return { ok: true, data: { record: { kind: 'tweet', tweet_id: '101', content_state: 'complete', clean_text: 'Full body' } } };
+    });
+    vi.spyOn(defaultApiClient, 'cancelRun').mockResolvedValue({ ok: true, data: { source: 'x', status: 'interrupted' } } as any);
+    const run = handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
+    await vi.waitFor(() => expect(api.tabs.sendMessage).toHaveBeenCalledWith(42, expect.objectContaining({ type: 'START_X_COLLECTION' })));
+    try {
+      const result = await handleMessage({ type: 'EXTRACT_X_DETAIL', payload: { run_id: 'focus-run', tweet_id: '101', status_url: 'https://x.com/a/status/101' } });
+      expect(result.ok).toBe(recovered);
+      expect(detailCalls).toBe(2);
+      expect(api.tabs.reload).toHaveBeenCalledExactlyOnceWith(91);
+      expect(api.tabs.remove).toHaveBeenCalledWith(91);
+    } finally { await handleMessage({ type: 'CANCEL_RUN', payload: { run_id: 'focus-run' } }); await run; }
+  });
   it('rejects and removes a detail tab placed in a working window before dispatch', async () => {
     api.tabs.create = vi.fn().mockResolvedValue({ id: 91, windowId: 901 });
     api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) => message.type === 'START_X_COLLECTION'

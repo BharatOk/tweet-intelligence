@@ -436,7 +436,7 @@ function canObserveXPage(doc: Document): boolean {
   return doc.visibilityState !== 'hidden' && (doc.defaultView?.innerHeight || 0) > 0;
 }
 
-const X_PAGE_HIDDEN_ERROR = 'X capture paused because its page is hidden or has no rendered viewport. Restore the browser window and retry; full content cannot be verified while rendering is paused.';
+const X_PAGE_HIDDEN_ERROR = 'X capture failed because native background rendering did not provide a visible page and rendered viewport.';
 
 export async function extractXDetailRecord(
   doc: Document,
@@ -835,6 +835,9 @@ export class XContentCoordinator {
 
       const preflight = verifyAccountPreflight(doc, this.expectedAccount);
       if (preflight.status !== 'NOT_LOGGED_IN' || isCancelled() || Date.now() >= deadline) {
+        if (!isCancelled() && preflight.status === 'NOT_LOGGED_IN' && !(doc.body.textContent || '').trim()) {
+          return { ...preflight, error: 'X page did not mount; its empty page cannot establish account state.' };
+        }
         return preflight;
       }
 
@@ -1240,7 +1243,7 @@ export function initializeContentScript(): XContentCoordinator {
         extractXDetailRecord(document, { tweetId, expectThread: Boolean(message.payload?.expect_thread), expectArticle: Boolean(message.payload?.expect_article), expectQuotedThread: Boolean(message.payload?.expect_quoted_thread), expectedAccount: message.payload?.expected_account })
           .then((result) => result.record
             ? sendResponse({ ok: true, data: { record: result.record } })
-            : sendResponse({ ok: false, error: { code: 'DETAIL_EXTRACTION_FAILED', message: result.error || 'Could not verify complete detail content.' } }))
+            : sendResponse({ ok: false, error: { code: result.error?.startsWith('X page did not mount;') ? 'X_PAGE_NOT_MOUNTED' : 'DETAIL_EXTRACTION_FAILED', message: result.error || 'Could not verify complete detail content.' } }))
           .catch((error: any) => {
             sendResponse({
               ok: false,

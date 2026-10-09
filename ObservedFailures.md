@@ -23,7 +23,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-021 | X receiver absent after reload | OPEN | Partial | Verify reload |
 | OF-022 | Stop target/ACK → OF-003 | Merged | See OF-003 | See OF-003 |
 | OF-023 | Channel Checked Never is stale | OPEN | Partial | Refresh channel |
-| OF-025 | Thread/detail extraction fails | OPEN | Partial | Inspect blank detail |
+| OF-025 | Thread boundary / blank detail | OPEN | Partial | Verify scoped repairs |
 | OF-026 | Policy selection mismatches API | FIXED (live-verified) | Live scoped | Verify policy |
 | OF-027 | Handle alias mismatch → OF-030 | Merged | See OF-030 | See OF-030 |
 | OF-028 | Library falsely empty/search races | FIXED (live-verified) | Live scoped | Test controls |
@@ -206,7 +206,9 @@ Hypothesis / established cause: Verified traversal crossed the semantic Discover
 Evidence: Actual minimized collector run_20261009_165708_afd1a4 stopped after13roots. Thread2108241580364644575 contained authored continuation2108245379980345762 plus unrelated recommended2108302161671008620. DOM heading/cards and quoted tombstone: docs/X-YASSIN-THREAD-BOUNDARY-DOM.json; run observations: docs/X-CAPTURE-OCT09.jsonl.
 Tried: Two regressions FAIL-before/PASS-after. Restrict cards and unresolved controls/text to conversation before normalized semantic recommendation heading; require settled source-end observation. Genuine unavailable gap before boundary remains partial. Six focused regressions and production build PASS.
 Unverified: Installed collector/storage retest and full thread corpus NOTRUN; historical blank-detail cases remain related to OF-042.
-Next: Reload and verify exact Yassin thread via actual minimized collector and HTTP readback.
+Evidence: Next actual run42380e stopped before Yassin on2108565524225405242: readyState complete, visible/focused,800px but no text/cards/account for8s; login conclusion was false. Fresh same minimized-page probe mounted account/posts by4s,6cards by8s: docs/X-BLANK-DETAIL-PROBE-OCT09.json. Transient mount cause remains unknown; no rate-limit/login evidence observed.
+Tried: Empty shell now reports X_PAGE_NOT_MOUNTED. Worker permits exactly one reload of that same owned URL/tab, keeps native rendering, checks cancellation/route, then propagates repeated failure. Ten focused regressions/build PASS including recovery/repeated failure and first-member fail-stop. Live recovery NOTRUN.
+Next: Reload and verify blank-page recovery plus exact Yassin boundary through actual minimized collector/storage.
 Dependencies: Matching extension build/Profile5; OF-005,042.
 ## OF-026 - Settings policy shows wrong persisted selection
 Status: FIXED (live-verified)
