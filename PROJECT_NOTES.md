@@ -26,6 +26,7 @@ See the responsibility split at the bottom; follow the failure protocol in Obser
 - Use current browser-use skill and signed-in Brave Profile5. Assert app and existing X Home share browserContextId; new_tab default can select another profile.
 - Follow ObservedFailures.md protocol. Completion requires written live evidence for every user acceptance criterion.
 - Actively observe X; STOP immediately on skipped Show more/Show this thread/article, stuck capture or missing intended action. Fix and verify that case before restarting the broad200run; never continue a known failure to reach an item count.
+- Own one complete behavior at a time: reproduce → surgical fix → focused regression/build → exact installed-collector/storage case → known feature cases → broad gate. Do not substitute documentation, repeated environment diagnosis or isolated fixture passes for acceptance. Keep one browser operator/observer and compact per-item expected/observed outcomes.
 
 ## Project goal and acceptance requirements
 
@@ -75,7 +76,7 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 
 ## Current state
 
-- Independent audit/repair order: docs/INDEPENDENT-INVESTIGATION-2026-10-09.md; fresh session outputs/independent-* evidence. Old reports are scoped claims, not release passes.
+- Execution-method critique: docs/INDEPENDENT-INVESTIGATION-2026-10-09.md. Subordinate code findings: docs/IMPLEMENTATION-AUDIT-2026-10-09.md; old reports are scoped claims, not release passes.
 - UI184tests PASS; Python157tests has7failures/1error (contracts/mocks need reconciliation). No200PASS; V22 interrupted on first thread/counts{}.
 - Core offline; task foreground differs from installer Background, restart0/PT72H. Prior hidden-python proof does not explain every exit.
 - Browser-use current inventory lacks X/extension targets; correct-profile live gates blocked. No blind connection retries or substitute-profile acceptance.
@@ -87,7 +88,7 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 1. X first-member failure retains exact cause/stops immediately; prevent duplicate collectors and terminal revival.
 2. X delayed expansion/lazy article end proof/continuations/timeline counts; actual Pause/Resume boundaries.
 3. Matching build/Profile5 and Core; feature cases then >=200 observed run; stop first failure, restore/verify checkpoint.
-4. Complete each other part, then integration; follow audit's feature/gate separation.
+4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.
 
 ## Responsibility split (permanent)
 

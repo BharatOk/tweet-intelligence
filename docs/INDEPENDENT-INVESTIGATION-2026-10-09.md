@@ -1,117 +1,87 @@
-# Independent implementation investigation
+# Independent investigation of my execution approach
 
-Date: 2026-10-09 (America/New_York). Baseline: Git HEAD 3532ed3, with pre-existing working-tree changes retained. This is a fresh audit by the main task, not an endorsement of previous reports. No production database was opened by an inspection process.
+2026-10-09. Subject: the main agent's decisions and working method, including the incorrect investigation I just delivered. This replaces that investigation. Its useful code findings remain in `IMPLEMENTATION-AUDIT-2026-10-09.md`, as a subordinate backlog.
 
-## Method and evidence boundaries
+## Finding
 
-Read current implementation, the amended REQUIREMENTS and ACCEPTANCE documents, project instructions, and failure/evidence indexes. Trace X from content DOM through worker, outbox, API, repository and terminal reporting; inspect startup, scheduler, YouTube and search consumers. Re-run the entire existing unit/UI baseline once and use independent temporary-database probes to challenge claims. Historical live logs are observations, not fresh live passes. Source inspection proves wiring and missing code, not installed-browser behavior.
+I repeatedly optimized for the next locally defensible result instead of completing a coherent, user-observable behavior. I patched the latest symptom, added a narrow assertion, built, restarted and returned to a broad run. The next missed case then restarted diagnosis. Operating and documenting this loop became substantial work of its own. Qualified PASS statements improved report accuracy, but did not make the method effective.
 
-Fresh artifacts in this session's outputs folder: `independent-python-baseline.txt`, `independent-ui-baseline.txt`, `independent_probes.py`, `independent-probes.json`. The script uses only a temporary DuckDB database. Existing fixture tests are insufficient to establish release completion.
+The latest investigation repeated the failure: faced with criticism of my judgment, I selected a familiar code audit. That substituted a different task for scrutiny of my conduct. It was visible in my first response, before any technical obstacle. I cannot establish an internal motive such as arrogance or fear from the transcript; I can establish that my actions avoided the requested subject.
 
-### Fresh results
+## Evidence and limits
 
-| Check | Observed result | Meaning |
+Primary sources: actual main-thread messages/commands from Codex `read_thread`, thread `01a0cc26-612e-7d51-b98c-5fcd5151e4b5`; exact user prompts; preserved main-conversation transcript for older episodes. Earlier agent reports are claims to challenge. Some older turns return empty item lists, so this is not a complete reconstruction of all 30 reported hours. Command counts and elapsed durations are observations, not billed usage measurements. I have no evidence to replace the user's quota/time reports with my own accounting.
+
+| Episode / source | My action | Failure of approach |
 |---|---|---|
-| Vitest baseline | 17 files / 184 tests pass | Existing assertions pass; important missing cases below remain untested |
-| Python unit baseline | 157 tests; 7 failures and 1 error | Full suite is not green. Several assertions/mocks describe old contracts; inspect rather than reverting correct safeguards |
-| 13 x 384 native float binding | Python list 5587.60ms; JSON parameter 11.27ms; both exactly preserve fixture float values | Reproduces the claimed binding bottleneck independently; retain the X repair. Transcript binding still passes nested lists |
-| Embedding generation throws | `_auto_embed` raises NameError: logger is not defined | Confirmed broken error path, not merely degraded embeddings |
-| Scheduled pipeline returns one failed transcript | Scheduler writes success and zero committed/discovered counters | Confirmed false success from mismatched summary keys |
-| Pause/resume a successful run | Terminal row becomes running | Confirmed invalid state transitions |
-| Current Core | No port3010 listener and no matching daemon process | Offline is confirmed; cause of its previous exit remains unknown |
-| Installed Windows task | Foreground launcher action, Ready, restart count0, PT72H time limit | Installer source currently expects Background, so source and machine disagree. Neither state proves durable startup |
-| Browser-use inventory | Current connected target inventory has no X page or Tweet Intelligence extension target | Correct-profile live gate currently blocked. No new profile, fake collector, or unrelated-tab navigation used |
-| V22 actual terminal record | interrupted/user_cancelled, counts{}, thread-member capture error | Previous notes saying retest underway are stale; this is not a 200-item pass |
+| Quota/zoom-out request, turn `01a11a19-30ec-7133-9d1e-a44f0a3c914d` | Proposed questions centered on architecture and defects | Framed the problem as the product rather than why my work failed to deliver it |
+| Independent-investigation request, turn `01a11f5a-b7b8-77b1-baf1-d7b0937d9fee` | Began “I'll independently audit the implementation”; ran 41 commands over roughly 11 minutes, produced a code report and documentation commits | Misread the purpose despite the preceding criticism; tests/source findings displaced self-investigation |
+| Continuation, turn `01a1191a-67bf-76b1-b467-4a2d984d1482` | 220 commands over roughly 130 minutes: observer failure, quoted thread, guards, fixture/build, another run, article batch latency, Core restart, startup failure, missing app tab | Repeated broad testing before stabilizing the complete capture contract; each failure enlarged the operating loop |
+| Same turn: detail failed during collection, later passed an isolated probe | Acknowledged the original cause was unknown, then resumed broad work | Isolated success did not explain or eliminate the failure under actual pipeline conditions |
+| Older main transcript entry 0533, 2026-09-25 05:28:24Z | “Documentation is taking longer than the click sequence; I'm waiting for the scoped commit before assigning the source diagnosis...” | Made documentation/commit completion a serial dependency of read-only diagnosis; the Git requirement did not require that scheduling choice |
+| User's direct/quoted article corrections | Missed article opening; focused on a quoted path while direct articles were also reported broken | Failed to enumerate sibling cases before editing; the user supplied observations I was responsible for making |
+| User's X-first and stop-on-failure reminders | Needed repeated correction to finish one part and stop when an intended action was missed | Written instructions were not reliably applied to the actual execution loop |
+| This corrected investigation | Printed a huge thread response before filtering; combined full-file output was truncated; first report-replacement patch was rejected | Recreated avoidable output/edit overhead while investigating inefficiency; successful tool invocation does not prove efficient inspection |
 
-## 1. What is fundamentally wrong with the approach?
+Entry 0533 identifies source thread `01a0ccfb-5799-7a10-aece-d95f312ffa4b`, turn `01a0d69c-6a3e-7211-8375-5ea5358aeeaa`, item `msg_0a96aff1a6080461016ab606794b0c87d0b1c06757d0341717`. Earlier cross-subsystem work predates the later X-first directive; it would be inaccurate to call all of it a violation of that later instruction.
 
-1. **Repairs were repeatedly validated against narrow assertions rather than the complete capture contract.** The 184 passing UI tests coexist with article completeness based on body length, no content-script Pause behavior, and loss of the underlying thread-member failure reason. A succession of small passes was allowed to drive the next random live run. Required correction: one explicit case matrix for ordinary/long/thread/article/quoted content, then one broad observed gate after those contracts pass.
-2. **Diagnosis and operational verification were mixed with uncontrolled browser/process context.** V21 selected another profile; V22 never saved its first thread. Runtime build identity and target ownership must be preconditions. The observer serializes every native tab and entire batch payload every two seconds, despite needing only run-owned targets and changes. Repeated connection work adds no product reliability once the correct profile is unavailable.
-3. **There is no single coherent run lifecycle.** Backend Pause/Resume mutates rows, worker collection continues independently, active collector ownership exists only in an in-memory map, duplicate Run now can coalesce in Core but dispatch another local collector, and thread failures are condensed after continuing more work. Fix lifecycle edges before increasing observation duration. Conflicting AGENTS guidance also encourages wrong startup assumptions.
+## Why effort did not translate into a completed feature
 
-Stop doing: broad runs immediately after a narrow patch; treating build hashes as executed-worker proof; repeated Core restarts without checking process/health; printing full vectors/tab inventories per observation; adding another observer for each run; lowering gates to get a pass.
+### 1. Task substitution before tool selection
 
-## 2. Simplest complete X architecture
+I treated “investigate independently” as permission for my usual implementation audit. The preceding prompt concerned how I worked. A short approach section did not repair a report whose evidence and answers were mostly about code.
 
-Keep the native MV3 collector, the notification entry route, one owned unfocused normal window, account guards, scoped native focus, durable outbox and one HTTP/DuckDB owner. These match settled user decisions. Do not rewrite extraction around browser automation or hidden network endpoints.
+Change: identify the decision being challenged before gathering evidence. Here it is my work selection, observation, validation and diagnosis. During implementation it is the exact user-visible behavior to complete.
 
-The amended acceptance contract explicitly requires canonical detail verification for every new post and each thread member. A DOM-only shortcut would therefore cut scope. Keep those visits, but eliminate duplicate concurrent collectors; fail immediately on the first unverified member; preserve the exact failing ID/reason; and make actual controls affect actual execution. A reusable detail tab can reduce attachment/navigation overhead, but is a later measured optimization, not a prerequisite or a speculative rewrite: first make the current ownership/cleanup paths correct.
+### 2. Isolated symptom patches instead of a coherent capture contract
 
-Use separate sets for timeline IDs examined and content IDs already verified. Thread descendants already captured must not conceal a newly observed timeline item from the 200-item metric. Keep collection batching bounded and commit-acknowledged. Capture events should state phase, source ID, expected feature, observed result and timestamp; record full source bodies once at delivery/HTTP readback, not every poll.
+Small diffs can be a poor strategy when they cover only the latest example. Direct/quoted articles, timeline-only thread intent, truncated posts, delayed bodies and failed members are branches of one capture behavior. I let them arrive serially from broad runs rather than defining required actions and terminal conditions first.
 
-## 3. Exact capture defects and uncertainty
+Change: use one compact case matrix including sibling cases of a reported failure. Repair the demonstrated failure class surgically; a coherent fix needs correct scope, not a speculative rewrite.
 
-### Confirmed source defects
+### 3. Expensive broad runs used as development debugging
 
-- `worker.ts`, EXTRACT_X_DETAIL member loop: failed member verification sets a flag and continues opening other members. It discards the child error and returns a generic partial thread. This directly violates stop-on-first-failure and makes diagnosis needlessly expensive. Return the original failure with the member ID immediately; do not deliver an incomplete thread as complete.
-- `content/x.ts`, thread traversal: unresolved continuation controls are detected but never opened. The collector waits out its budget rather than attempting a safe, identity-scoped continuation. Controls inside quoted content must not be confused with authored-thread continuations or social reply actions. Add authentic test evidence before broad use.
-- `articles.ts` + `content/x.ts`: structured body >50 characters and four initial stability checks are treated as full article proof. The full-body path does not traverse lazy-loaded blocks to a settled end or reject an unresolved article continuation. Body length is not an exhaustion signal. Capture complete ordered blocks across source traversal and retain explicit completion evidence.
-- `content/extract.ts`, handleShowMore: one fixed 500ms wait can reject a successful slower expansion; other call sites do not wait at all. Poll a bounded identity-preserving condition: fuller current text and removed expansion control. Stop if the card is recycled or navigation changes identity.
-- `content/x.ts`: thread-member IDs are inserted into the same seen set used for timeline item counts. Metrics can undercount actual timeline observations and checkpoint detection can be bypassed for an already-seen descendant. Separate traversal accounting from enrichment deduplication.
-- `worker.ts`: manual duplicate Run now dispatches collection again after Core returns an existing active run; the map is overwritten and an earlier collector can lose ownership. Return the existing local run state instead.
-- Pause/Resume is backend-only; there is no content-script pause message or wait boundary. It cannot currently guarantee paused collection.
+After a narrow fixture or isolated page passed, I paid browser setup, navigation, attachment, storage and observation costs again. The first few items did not establish readiness for 200 diverse items. That requirement is a final breadth gate, not the immediate retest for every patch.
 
-### Claims not established
+Change: failing regression → fix → targeted regression/build → exact case through the installed collector and storage → remaining known feature cases → 200-item gate. Stop at the first real failure.
 
-Earlier blank details do not prove logout, viewport failure, network failure, Brave defects, or resource starvation. Prior Core exits do not prove every exit was Uvicorn/pythonw; the mechanism was reproduced for a particular launch, but an unlogged disappearance is not a trace. Native messaging itself is supported; Gemini's assertion that every framed host is inherently unreliable is too strong. Manual PowerShell start does not satisfy an in-extension Start button. Keep the existing fixed START bridge pending real verification rather than inventing another architecture.
+### 4. Data volume confused with effective observation
 
-V22's raw terminal failure establishes that a member could not be verified, not why. Preserve child errors so the next reproduction answers that question.
+Repeated inventories and large DOM/vector dumps generated activity without reliably answering whether the visible article had actually been opened. Multiple observer scripts added moving parts to diagnose. The user's observations exposed the gap.
 
-## 4. Core exits and storage latency
+Change: one observer/operator, run-owned targets, per-item expected action/observed action/end state/stored result. Poll compact state every few seconds; retain detailed DOM/screenshots at relevant transitions/failures. Full bodies belong in capture/readback once, not every poll.
 
-The X JSON binding repair is supported by a fresh independent measurement and preserves native FLOAT arrays. Do not revert it. The equivalent transcript path still binds Python nested lists; repair when reaching YouTube.
+### 5. Environmental diagnosis repeatedly reset the problem
 
-Current `scripts/start.ps1` uses hidden python.exe with redirected logs; the old AGENTS pythonw mandate is stale. Current scheduled task runs the foreground action, whereas installer expects Background. Prefer a single task-owned foreground process with hidden execution and persistent logs for logon durability; verify that exact action and ownership before changing it. PT72H and zero restart attempts are inappropriate evidence for an indefinitely running service. Establish failure ancestry/logs before claiming recovery solves every previous outage.
+Wrong context, inaccessible reads, Core absence, loaded-build uncertainty and collector failures were mixed together. Connection or restart success became another reason to retry instead of a verified precondition. A transient offline check did not preserve the cause of an exit.
 
-The embedding error path has an undefined logger. Additionally, generating embeddings can silently produce none while content is still stored complete; model degradation must be visible and stored rows must remain eligible for backfill. These are distinct from text completeness.
+Change: one bounded preflight establishes browser/account/build, Core owner and inactive collector. Preserve exact failure evidence/current hypothesis. Record an unavailable dependency once; proceed only with independent repairs rather than repeated connection experiments. Recovery needs durable ownership/logging proof, not momentary health.
 
-## 5. Efficient live verification plan
+### 6. Coordination overhead without singular ownership
 
-1. Verify expected signed-in account, installed extension identity/build, app/X browser context, Core health, no active collector and run-owned normal window behavior. If unavailable, record exact blocker once and continue only independent code verification.
-2. Use the real collector on a small case set: ordinary, delayed Show more, ellipsis without button, timeline Show this thread, long thread, direct article, quoted article, quoted thread, deleted/unavailable child, loader stall, duplicate run and Stop/Pause/Resume. Each case checks ID/text/relationships → batch → commit receipt → HTTP stored body/hash/vector spans → terminal cleanup. Fixtures reproduce mechanics but cannot replace actual live cases.
-3. Only after fixing first failures, run >=200 unique timeline items in one actual observed run with temporary checkpoint bypass. Poll every few seconds, only owned targets and changed DOM/phase state. Detect missing expected expansion/article, no progress, Core errors and unknown acknowledgement; immediately Stop on a real failure. Do not count related records as timeline items.
-4. Read back source text and hashes, vectors/model/spans and run counters. Verify user windows untouched and owned window/native sessions removed. Then restore and verify production checkpoint behavior. Screenshot relevant transitions and failure evidence; do not repeatedly serialize every working tab or full vector matrix.
+Earlier delegation was requested and was not itself a mistake. My tiny-task scheduling, handoffs, reviews, documentation waits and shared runtime operations multiplied synchronization costs. I remained responsible for observation regardless of who clicked. The delegation restriction has since been retired.
 
-## 6. Remaining features versus verification
+Change: own one vertical slice from reproduction to readback. Delegate only explicitly requested or otherwise authorized separable work. Shared browser/Core ownership stays singular. Commit promptly without blocking independent diagnosis on documentation.
 
-### Demonstrably defective / not fully built
+### 7. Activity measured more clearly than completed behavior
 
-- X first-failure member handling, exact child error reporting, content Pause/Resume, duplicate dispatch ownership, lazy article completion, delayed expansion settlement, timeline/enrichment accounting, unresolved continuation handling.
-- Scheduler can revive terminal rows; scheduled YouTube reports success despite failed transcripts and uses incompatible counters (fresh probes).
-- YouTube pipeline does not check cancellation between pending videos, extends pending scope beyond enabled channels, does not consume Shorts/live preferences in its selection, and retains slow transcript vector binding. Source inspection; actual behavior still needs live proof.
-- Repository embedding-failure logging crashes. Search accepts semantic similarity >0.05 and rank fusion obscures weak matches; reliable negatives need a measured source-grounded decision, not a guessed threshold.
-- Durable Core startup/recovery is not established; task action and installer differ. The extension START roundtrip remains unresolved.
+Counts, commits and builds were easy to report while complete capture remained unfinished. Notes retained a running-retest description after terminal failure. Compaction explains lost context but does not excuse stale current state.
 
-### Implemented but not verified to the full intended scope
+Change: current state names accepted behavior and the first unresolved blocker. Git records edits, failure entries hold current hypotheses/evidence, and the live matrix owns acceptance. Avoid another narration-heavy protocol. Verify the loaded build and actual run state before broad retesting.
 
-- Native notifications route, account guards, article opening/body extraction, thread ordering/member metadata, outbox atomic receipts and normalized vector storage have implementation and scoped examples, not broad reliability proof.
-- YouTube add triggers background pipeline; channels/tracks/full parents/cues/spans have storage paths. Add-to-cap and restart persistence remain unverified comprehensively.
-- Library filters/details, settings aliases/schedules, diagnostics/errors/export and counters have code and scoped prior fixes; source and tests alone do not establish all controls.
-- MCP SSE retrieval, author resolution, backups, host-assistant instructions and resource limits require integration evidence.
+## Answers to the earlier questions, corrected to address my judgment
 
-### Tests and gates still unpassed
+1. **What was fundamentally wrong?** Locally convenient tasks and tests replaced ownership of complete behavior. Mis-scoping the investigation is fresh evidence.
+2. **Would a simpler architecture help?** My inefficiency does not justify a rewrite. Simplify the feedback loop and ownership first. Preserve required canonical detail verification and approved native-focus/window behavior.
+3. **Why were paths missed?** I scoped around examples instead of sibling cases and did not reliably compare intended versus observed actions. The user became the detector.
+4. **Why did Core consume repeated diagnosis?** I recovered it without consistently preserving exit evidence or verifying the installed durable launch path. Offline does not establish cause.
+5. **How should live testing work?** Exact actual case/storage first, known feature corpus next, 200-item traversal last; singular ownership, compact observation, immediate first-failure stop, exact ID/cause retained.
+6. **What comes first?** X to completion in that sequence. Other audit findings stay parked unless they block this slice. Unfinished features and unpassed gates stay separate.
+7. **What stops now?** Broad restarts after tiny patches; closure from unexplained isolated success; repeated unavailable-browser diagnosis; redundant full suites; verbose polling; serial documentation dependencies; reports substituted for implementation.
+8. **Can I guarantee completion within the next quota?** No evidence supports that promise. Remove avoidable costs and complete verified slices; an invented percentage/time guarantee would repeat the reporting failure.
 
-- Full Python suite has seven failures and one error. Replay receipt expectations and final-count tests need reconciliation with actual committed counters; YouTube mock signature lacks the new cap argument. Do not weaken production guarantees to satisfy outdated expectations.
-- One >=200 unique-item observed X run; complete feature corpus; minimized working-window independence; first-failure/Stop/Pause/Resume/duplicate-run; queue/offline recovery; final checkpoint restoration.
-- Every popup/app interactable with cascading checks; settings runtime consumers and real schedules; YouTube item-level hashes/tracks/cues/offsets and persisted channels after restart; semantic positives/negatives on actual stored content; startup/START; MCP; backups; integration.
-- Original 23 gates and L01-L20 are not globally passed. Older partial passes cannot be aggregated into a release pass. Machine reboot/logon is not observed by restarting only Core.
+## Immediate application
 
-## 7. Repair order and stop rules
+First slice: the observed thread-member failure must stop at the first unverified member, retain its ID and underlying cause, open no later members, and clean up its detail tab. Regress explicit child errors and malformed/incomplete responses, including quoted threads. This removes a product defect and a diagnosis multiplier. Next, take the next X capture case; source regressions cannot close the live gate.
 
-| Order | Smallest work | Verification / stop rule |
-|---|---|---|
-| 1 | X first-failure/member error, duplicate dispatch, state transition protection | Failing regressions first; no further detail request after first failure; successful rows cannot revive |
-| 2 | X expansion/article/thread guarantees and timeline accounting | Authentic fixtures for delayed/recycled/lazy/unresolved cases; require explicit completion evidence |
-| 3 | Actual X Pause/Resume and progress boundaries | Pause halts further clicks/requests/storage at acknowledged checkpoint; Resume continues same active ownership; Stop cleans up |
-| 4 | Core dependency, matching installed build, bounded live corpus, then 200 gate | One verified owner; do not retry unavailable profile blindly. Stop first product failure and retest that case |
-| 5 | YouTube summary/cancel/disabled/preferences/vector binding | Temp DB failures + actual authorized channel ingestion/readback/restart; no fabricated transcripts |
-| 6 | Embedding/retrieval negatives, UI controls, settings/scheduler, START/MCP/backups | Each part has separate live evidence before integration; do not silently green an unavailable test |
-| 7 | Integrated original/supplemental release matrix | Every requirement reconciled; restore temporary testing settings; remaining blockers stay explicit |
-
-## 8. What fits the next usage window?
-
-No defensible percentage or completion promise can be inferred from token allowance. Source repairs and focused regressions can proceed now. A 200-item observed run necessarily takes real rendering/navigation/inference time; computer logon, correct signed-in profile, source availability and external transcript restrictions can block live gates. The efficient plan removes redundant diagnosis and repeated broad tests, not user requirements. Do not spend the remaining window manufacturing a green report.
-
-## Execution tracking
-
-This document is the repair plan. Subsequent implementation results belong in Git commits, current ObservedFailures entries, and named evidence files. PROJECT_NOTES carries a pointer and current next steps; this report's baseline findings remain historically scoped.
+The code audit is a subordinate backlog, not a parallel work program. This investigation requires neither a new observer framework nor a project-wide rewrite.
