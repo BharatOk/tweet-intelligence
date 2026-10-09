@@ -386,10 +386,11 @@ Status: FIXED (test-verified)
 Hypothesis / established cause: Fixed500ms/immediate checks missed delayed expansion; text growth with unresolved Show more was falsely complete. Prior stale-node/recycling checks retained.
 Evidence: Delayed800ms text/1000ms control removal fixture FAIL-before; text growth with persistent control falsely expanded=true. Both PASS-after.
 Tried: Shared bounded3s polling requires stable fuller text/control removal/same ID/connected node; cancellation prevents new click and interrupts wait. All call sites use it;10focused tests and production build PASS.
-Unverified: Actual installed collector expansion/storage and live replacement/recycling NOTRUN.
+Evidence: Actual minimized run_20261009_182508_5d52e7 observed Show more click on coldemailchris member2108513571944665189; truncated276char card/control became canonical285char card without control. Delivered normalized281chars matched HTTP storage after receipt30abfe83b2e00014cc8e6f5b2e76bde67ac6365fedac601bed80e82424573b66. Seven-member authored thread complete/source-end/member-detail verified. docs/X-SHOW-MORE-LIVE-OCT09.json. Scoped natural expansion PASS.
+Unverified: Live replacement/recycling and broader DOM changes NOTRUN; no all-cases durability or200PASS.
 Tried: User-facing label matching now replaces production test-ID detection, rejects hidden/prose/nested-quote controls, normalizes thread label whitespace. Changed-identifier and formatted-thread regressions FAIL-before/PASS-after;17focused tests/build PASS. Existing fixture selector retained for fixture setup only.
 Evidence: Installed b9063ac run_d25489 committed3roots and related quote members while minimized; complete quote state maintained. No natural Show more encounter recorded explicitly, so full inline expansion live gate remains OPEN. Durable failure reporting after other DOM changes remains OPEN.
-Next: Reload and verify live semantic expansion; known article/lazy end and lifecycle cases before200.
+Next: Observe article/lazy source end and remaining lifecycle cases; keep broader DOM durability open.
 Dependencies: Current run real Show more encounter
 
 ## OF-044 - Video spinner and missed settlement false decisions
