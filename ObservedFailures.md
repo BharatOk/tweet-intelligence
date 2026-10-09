@@ -348,7 +348,11 @@ Cause: Quoted article-cover-image/div[role=link] missed;2107924196764586474 stor
 Unverified: Broad article gate; two roots PASS: docs/X-V12-ARTICLE-PIPELINE.json.
 Fix: 61d2004 rich-body/Draft/linked records;43tests/build PASS; live10729body/10785parentchars/160blocks,13normalized384vectors each.
 Fix: fbc51bf53tests/quote11368chars: docs/X-QUOTED-ARTICLE-REPAIR-LIVE.json.
-Next: Require lazy article traversal/end evidence before Core proof; >50char rule insufficient.
+Confirmed: Lazy-tail regression returned only initial95char paragraph complete, missing final source paragraph.
+Fix: Canonical article scrolls in bounded viewport steps and requires4stable bottom/body/height observations without loading. Full-body presence gets≤30s, missing body retains18s deadline; body length alone cannot close capture.
+Unverified: Live installed lazy article source end/storage and broad article corpus OPEN.
+Tried: Lazy-end regression FAIL-before/PASS-after; missing marker/deleted body/quoted/direct article cases17PASS, stalled-above-bottom rejection PASS with sufficiently long one-paragraph input isolating failed scrolling (large-DOM fixture had hit real5s timeout).18focused cases collectively PASS; production build PASS. Live pending.
+Next: Actual collector article case and HTTP full-body proof.
 Dependencies: OF-003,OF-046; docs/X-ARTICLE-PREVIEW-DOM.json.
 
 ## OF-042 - Background/minimized X rendering / debugger cancellation
@@ -377,7 +381,7 @@ Evidence: Delayed800ms text/1000ms control removal fixture FAIL-before; text gro
 Tried: Shared bounded3s polling requires stable fuller text/control removal/same ID/connected node; cancellation prevents new click and interrupts wait. All call sites use it;10focused tests and production build PASS.
 Unverified: Actual installed collector expansion/storage and live replacement/recycling NOTRUN.
 Tried: User-facing label matching now replaces production test-ID detection, rejects hidden/prose/nested-quote controls, normalizes thread label whitespace. Changed-identifier and formatted-thread regressions FAIL-before/PASS-after;17focused tests/build PASS. Existing fixture selector retained for fixture setup only.
-Unverified: Live semantic-control build and durable failure reporting after other DOM changes remain OPEN.
+Evidence: Installed b9063ac run_d25489 committed3roots and related quote members while minimized; complete quote state maintained. No natural Show more encounter recorded explicitly, so full inline expansion live gate remains OPEN. Durable failure reporting after other DOM changes remains OPEN.
 Next: Reload and verify live semantic expansion; known article/lazy end and lifecycle cases before200.
 Dependencies: Current run real Show more encounter
 

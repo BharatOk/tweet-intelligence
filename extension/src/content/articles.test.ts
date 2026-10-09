@@ -1,12 +1,19 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { extractArticle } from './articles';
 import { extractXDetailRecord, XContentCoordinator } from './x';
 
 const fixture = readFileSync('tests/fixtures/x-article-canonical.html', 'utf8');
 const quotedPreview = readFileSync('tests/fixtures/x-quoted-article-preview.html', 'utf8');
 const troyArticle = readFileSync('tests/fixtures/x-article-troy-v12.html', 'utf8');
+// Fully mounted fixtures fit in one viewport; lazy traversal overrides this layout.
+beforeEach(() => {
+  vi.spyOn(window, 'scrollY', 'get').mockReturnValue(0);
+  vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(window.innerHeight);
+  vi.spyOn(document.body, 'scrollHeight', 'get').mockReturnValue(window.innerHeight);
+});
+
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); window.history.replaceState(null, '', '/'); });
 
 const quotedThread = readFileSync('tests/fixtures/x-quoted-thread-preview.html', 'utf8');
@@ -201,4 +208,38 @@ it('rejects a known article whose canonical body is missing instead of saving an
   const pending = extractXDetailRecord(document, {tweetId:'2106847718639632443', expectThread:false});
   await vi.advanceTimersByTimeAsync(3000);
   expect(await pending).toEqual({error:'Article 2106847718639632443 has no verified full canonical body.'});
+});
+
+it('captures article blocks that mount only after scrolling to the source end', async () => {
+  vi.useFakeTimers();
+  document.body.innerHTML = '<a data-testid="AppTabBar_Profile_Link" href="/OverTimeBharat"></a>' + fixture;
+  const body = document.querySelector('[data-testid="longformRichTextComponent"]')!;
+  body.innerHTML = '<p>Initial article paragraph with enough content to pass the former length-only completeness check.</p>';
+  let y = 0;
+  vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => y);
+  vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(2000);
+  vi.spyOn(document.body, 'scrollHeight', 'get').mockReturnValue(2000);
+  vi.spyOn(window, 'scrollBy').mockImplementation(() => {
+    y = Math.min(2000 - window.innerHeight, y + 600);
+    if (y + window.innerHeight >= 2000 && !body.querySelector('#late-end')) {
+      body.insertAdjacentHTML('beforeend', '<p id="late-end">Actual final article paragraph only rendered after traversal.</p>');
+    }
+  });
+  const pending = extractXDetailRecord(document, { tweetId: '2106847718639632443', expectThread: false });
+  await vi.advanceTimersByTimeAsync(15000);
+  const result = await pending;
+  expect(result.record.article.content_text).toContain('Actual final article paragraph only rendered after traversal.');
+  expect(result.record.article.full_body_source_end_observed).toBe(true);
+});
+
+it('rejects an article when scrolling never reaches its source end', async () => {
+  vi.useFakeTimers();
+  document.body.innerHTML = '<a data-testid="AppTabBar_Profile_Link" href="/OverTimeBharat"></a>' + fixture;
+  document.querySelector('[data-testid="longformRichTextComponent"]')!.innerHTML = '<p>This article paragraph has enough content, but its source end must still be verified.</p>';
+  vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(10000);
+  vi.spyOn(document.body, 'scrollHeight', 'get').mockReturnValue(10000);
+  vi.spyOn(window, 'scrollBy').mockImplementation(() => {});
+  const pending = extractXDetailRecord(document, { tweetId: '2106847718639632443', expectThread: false });
+  await vi.advanceTimersByTimeAsync(31000);
+  expect((await pending).error).toContain('did not settle');
 });

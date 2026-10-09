@@ -515,7 +515,9 @@ export async function extractXDetailRecord(
   let previousBody = '';
   let mounted = false;
   let spinnerVisible = false;
-  for (let pass = 0; pass < 36; pass++) {
+  let articleSourceEnd = false;
+  let previousHeight = -1;
+  for (let pass = 0; pass < (previousBody ? 60 : 36); pass++) {
     if (cancelled()) return { error: 'X collection stopped during detail extraction.' };
     if (leftRequestedPost()) return { error: `X detail left requested post ${options.tweetId}; extraction stopped.` };
     if (!canObserveXPage(doc)) return { error: X_PAGE_HIDDEN_ERROR };
@@ -525,13 +527,21 @@ export async function extractXDetailRecord(
     const count = articles.length;
     spinnerVisible = hasVisibleProgressbar(doc);
     const body = root?.querySelector(SELECTORS.articleBody)?.textContent || '';
-    stablePasses = !spinnerVisible && count === previousCount && body === previousBody ? stablePasses + 1 : 0;
+    const win = doc.defaultView;
+    const height = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
+    const atArticleEnd = !!body && !!win && height > 0 && win.scrollY + win.innerHeight >= height - 8;
+    stablePasses = !spinnerVisible && count === previousCount && body === previousBody &&
+      (!body || (atArticleEnd && height === previousHeight)) ? stablePasses + 1 : 0;
+    previousHeight = height;
     previousCount = count;
     previousBody = body;
     const requiredStablePasses = options.expectThread ? 8 : 4;
     const articleReady = !options.expectArticle || Boolean(body || root?.querySelector(SELECTORS.articlePreview));
-    if (stablePasses >= requiredStablePasses && mounted && articleReady && (!options.expectThread || count > 1)) break;
-    const win = doc.defaultView;
+    if (stablePasses >= requiredStablePasses && mounted && articleReady && (!options.expectThread || count > 1)) {
+      articleSourceEnd = atArticleEnd;
+      break;
+    }
+    if (body && win && !atArticleEnd) win.scrollBy({ top: Math.min(650, win.innerHeight * 0.8), behavior: 'instant' });
     if (options.expectThread && win) {
       const bottom = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
       if (typeof win.scrollTo === 'function') win.scrollTo({ top: bottom, behavior: 'smooth' });
@@ -620,14 +630,14 @@ export async function extractXDetailRecord(
   }
   if (root.querySelector(SELECTORS.articleRoot) || extracted.article_links.length) {
     const article = extractArticle(root, `https://x.com/i/article/${extracted.tweet_id}`);
-    if (!article || article.content_state !== 'complete') {
+    if (!article || article.content_state !== 'complete' || !articleSourceEnd) {
       return { error: `Article ${extracted.tweet_id} has no verified full canonical body.` };
     }
     const rawText = `${article.title}\n\n${article.content_text}`;
     const { article_blocks, ...articleMetadata } = article;
     return { record: { kind: 'tweet', ...extracted, raw_text: rawText, clean_text: rawText.replace(/\s+/g, ' ').trim(),
       content_state: 'complete', detail_checked_at: checkedAt,
-      article: { ...articleMetadata, blocks: article_blocks, linked_tweet_id: extracted.tweet_id, full_body_checked_at: checkedAt } } };
+      article: { ...articleMetadata, blocks: article_blocks, linked_tweet_id: extracted.tweet_id, full_body_checked_at: checkedAt, full_body_source_end_observed: articleSourceEnd } } };
   }
   if (options.expectArticle) return { error: `Article ${options.tweetId} was visible on the timeline but no verified full article was extracted.` };
   return { record: { kind: 'tweet', ...extracted, content_state: 'complete', detail_checked_at: checkedAt } };
