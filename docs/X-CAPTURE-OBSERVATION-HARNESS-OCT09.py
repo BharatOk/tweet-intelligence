@@ -1,4 +1,4 @@
-import json,time,urllib.request,urllib.error,hashlib
+import json,time,urllib.request,urllib.error,hashlib,os,threading,subprocess
 from pathlib import Path
 APP='106271D81EDA65782B45AB793DC86E03'
 OUT=Path(r'C:\Users\mohit\OneDrive\Documents\Gemini CLI\docs\X-CAPTURE-OCT09.jsonl')
@@ -20,6 +20,16 @@ def ev(expr,target=None):
                 if 'No session with given id' not in str(e):raise
 def api(path,allow_storage_busy=False):
     began=time.time()
+    def profile_slow_read():
+        pid=int(os.environ.get('TI_CORE_PROFILE_PID','0'))
+        if not pid:return
+        try:
+            probe=subprocess.run([r'C:\Users\mohit\OneDrive\Documents\Gemini CLI\.venv\Scripts\py-spy.exe','dump','--pid',str(pid)],capture_output=True,text=True,timeout=4)
+            emit({'case':'slow_core_stack','path':path,'pid':pid,'at':time.time(),'returncode':probe.returncode,'stack':probe.stdout,'error':probe.stderr})
+        except Exception as error:emit({'case':'slow_core_stack_error','error':str(error),'path':path})
+    timer=threading.Timer(2,profile_slow_read)
+    timer.daemon=True
+    timer.start()
     try:
         with urllib.request.urlopen('http://127.0.0.1:3010'+path,timeout=8) as r:data=json.load(r)['data']
         if time.time()-began>=2:emit({'case':'slow_core_read','path':path,'elapsed_seconds':time.time()-began})
@@ -34,6 +44,10 @@ def api(path,allow_storage_busy=False):
     except Exception as error:
         emit({'case':'failed_core_read','path':path,'elapsed_seconds':time.time()-began,'exception':type(error).__name__,'error':str(error)})
         raise
+    finally:
+        timer.cancel()
+
+
 def emit(data):
     with OUT.open('a',encoding='utf-8') as f:f.write(json.dumps(data,ensure_ascii=True)+'\n')
 def stop(reason):

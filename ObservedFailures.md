@@ -291,6 +291,8 @@ Dependencies: OF-040; restart only to load the changed handlers, with no active 
 
 Latest: run68556d stopped after12 verified roots on /v1/status8.014s timeout; Stop callback8s timeout ultimately cancelled, active_runs=[] afterward. PID4292 remained alive/Normal, lifecycle unchanged: not daemon exit. App polls /v1/channels every5s; that async handler and /v1/errors synchronously wait on owner storage. Both waiting-read regressions FAIL-before, PASS-after moving handlers to def worker pool;5 methods PASS8.437s. This proves event-loop blocking defects; exact live timeout attribution and installed-load verification remain OPEN.
 
+Latest: New Normal CorePID21164 runb5642d timed out GET/status8.015s before ingestion; full Stop ACK. Channels/Errors fixes do not explain every timeout. Idle20 paired HTTP requests: status max1.235s/health max0.028s, no errors (docs/CORE-STATUS-IDLE-PROBE-OCT09.json). Host available601–626MB/8GB/pages-sec153–2010: pressure candidate, not confirmed cause. Diagnostic runc3d61d was manually stopped before any committed records to correct missing observer instrumentation; post-stop idle stack is not slow-call evidence. Next: exact slow-call stack capture, no speculative daemon restart.
+
 ## OF-034 - Capture cap skips last allowed post / false overlap
 Status: FIXED (test-verified)
 Hypothesis / established cause: >=max after increment skipped final post and fabricated overlap.
