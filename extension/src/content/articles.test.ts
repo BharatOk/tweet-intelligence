@@ -37,6 +37,20 @@ it('carries a quoted thread control from the timeline into its detail request', 
   }}});
   expect((await new XContentCoordinator().executeTimelineScrape(document,{runId:'quote-intent',maxPostsPerRun:1})).totalTimelineItems).toBe(1);
 });
+it('recognizes thread labels after whitespace and class changes', async () => {
+  document.body.innerHTML='<a data-testid="AppTabBar_Profile_Link" href="/OverTimeBharat"></a><h2 role="heading">Posts</h2>'+quotedThread;
+  const label=[...document.querySelectorAll('span')].find(e=>e.textContent==='Show this thread')!;
+  label.textContent='Show\nthis\u00a0thread';
+  label.className='unrelated-new-style';
+  vi.stubGlobal('chrome',{runtime:{sendMessage:(m:any,cb:any)=>{
+    if(m.type==='EXTRACT_X_DETAIL') {
+      expect(m.payload.expect_quoted_thread).toBe(true);
+      expect(m.payload.expect_thread).toBe(false);
+      cb({ok:true,data:{record:{kind:'tweet',tweet_id:m.payload.tweet_id,content_state:'complete'}}});
+    } else cb({ok:true,data:{saved:1}});
+  }}});
+  expect((await new XContentCoordinator().executeTimelineScrape(document,{runId:'quote-intent',maxPostsPerRun:1})).totalTimelineItems).toBe(1);
+});
 
 it('rejects a quoted thread whose opening control never navigates', async () => {
   vi.useFakeTimers();

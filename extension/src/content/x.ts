@@ -11,7 +11,7 @@
  */
 
 import { SELECTORS, assertSafeTarget, isProhibitedElement } from './selectors';
-import { extractTweet, handleShowMore, normalizeHandle, ExtractedTweet } from './extract';
+import { extractTweet, handleShowMore, findShowMoreControl, normalizeHandle, ExtractedTweet } from './extract';
 import { extractArticle, ExtractedArticle } from './articles';
 import { buildObservedThread, mergeObservedOrder } from './threads';
 import { ExtensionResponse, XBatchPayload, XChallengePayload } from '../messages';
@@ -479,7 +479,7 @@ export async function extractXDetailRecord(
       for (const article of Array.from(doc.querySelectorAll(SELECTORS.tweet))) {
         const before = extractTweet(article);
         if (!before || !before.author_handle) { parsedEveryCard = false; continue; }
-        if (article.querySelector(SELECTORS.showMore)) await handleShowMore(article, { cancelled });
+        if (findShowMoreControl(article)) await handleShowMore(article, { cancelled });
         if (cancelled()) return { error: 'X collection stopped during detail extraction.' };
         const item = extractTweet(article);
         if (!item || item.tweet_id !== before.tweet_id) { parsedEveryCard = false; continue; }
@@ -487,13 +487,13 @@ export async function extractXDetailRecord(
           quoted_thread_detected: (item.tweet_id === options.tweetId && options.expectQuotedThread === true) ||
             Array.from(article.querySelectorAll('[role="link"]')).some(el => el.querySelector(SELECTORS.userName) &&
               el.querySelector(SELECTORS.tweetText) && Array.from(el.querySelectorAll('span')).some(span =>
-                /^(show this thread|show thread)$/i.test((span.textContent || '').trim()))) });
+                /^(show this thread|show thread)$/i.test((span.textContent || '').replace(/\s+/g, ' ').trim()))) });
         snapshot.push(item.tweet_id);
       }
       consistentOrder = mergeObservedOrder(observedOrder, snapshot) && consistentOrder;
       const primary = doc.querySelector('[data-testid="primaryColumn"]') || doc.body;
       unresolved = Array.from(primary.querySelectorAll('a,button,[role="button"]')).some(el =>
-        /^(show this thread|show thread|show more replies|show additional replies)$/i.test((el.textContent || '').trim())) ||
+        /^(show this thread|show thread|show more replies|show additional replies)$/i.test((el.textContent || '').replace(/\s+/g, ' ').trim())) ||
         /This Post (?:is unavailable|was deleted)|sensitive content|Age-restricted/i.test(primary.textContent || '');
       const height = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
       const atBottom = !!win && height > 0 && win.scrollY + win.innerHeight >= height - 8;
@@ -548,7 +548,7 @@ export async function extractXDetailRecord(
   if (stablePasses < 4) return { error: `Tweet ${options.tweetId} canonical page did not settle before the source-loading deadline.` };
 
   for (const article of [root]) {
-    const showMore = article.querySelector(SELECTORS.showMore);
+    const showMore = findShowMoreControl(article);
     if (showMore) {
       const expansion = await handleShowMore(article, { cancelled });
       if (cancelled()) return { error: 'X collection stopped during detail extraction.' };
@@ -560,7 +560,7 @@ export async function extractXDetailRecord(
   if (extracted && extracted.tweet_id !== options.tweetId) {
     return { error: `X detail extraction selected tweet ${extracted.tweet_id} instead of requested tweet ${options.tweetId}.` };
   }
-  if (!extracted || root.querySelector(SELECTORS.showMore) || root.getAttribute('data-truncated') === 'true') {
+  if (!extracted || findShowMoreControl(root) || root.getAttribute('data-truncated') === 'true') {
     return { error: `Tweet ${options.tweetId} still has truncated text after detail extraction.` };
   }
   const checkedAt = new Date().toISOString();
@@ -569,7 +569,7 @@ export async function extractXDetailRecord(
   const quotedThreadControl = Array.from(root.querySelectorAll('[role="link"]')).find(el =>
     el.querySelector(SELECTORS.userName) && el.querySelector(SELECTORS.tweetText) &&
     (options.expectQuotedThread || Array.from(el.querySelectorAll('span')).some(span =>
-      /^(show this thread|show thread)$/i.test((span.textContent || '').trim())))) as HTMLElement | undefined;
+      /^(show this thread|show thread)$/i.test((span.textContent || '').replace(/\s+/g, ' ').trim())))) as HTMLElement | undefined;
   if (options.expectQuotedThread && !quotedThreadControl) return { error: `Quoted thread in ${options.tweetId} has no verified opening control.` };
   if (quotedThreadControl) {
     const link = quotedThreadControl;
@@ -705,7 +705,7 @@ export async function collectTimelineTweets(
     }
 
     // 3. Handle inline "Show more" expansion if button present
-    const showMoreBtn = tweetEl.querySelector(SELECTORS.showMore);
+    const showMoreBtn = findShowMoreControl(tweetEl);
     if (showMoreBtn) {
       const expansion = await handleShowMore(tweetEl);
       if (expansion.expanded) {
@@ -1062,14 +1062,14 @@ export class XContentCoordinator {
           // B. Identify thread intent without dispatching any tweet/status click in the timeline.
           const threadButtons = Array.from(tweetEl.querySelectorAll('a, button, [role="button"], span'));
           const showThreadBtn = threadButtons.find((el) => {
-            const t = (el.textContent || '').trim().toLowerCase();
+            const t = (el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
             if (t !== 'show this thread' && t !== 'show thread') return false;
             const anchor = el.closest('a[href*="/status/"]');
             return anchor?.getAttribute('href')?.match(/\/status\/(\d+)/)?.[1] === extracted.tweet_id;
           }) as HTMLElement | null;
 
           if (!isCancelled()) {
-            const detail = await requestXDetailRecord(options.runId, extracted, Boolean(showThreadBtn), Boolean(tweetEl.querySelector(SELECTORS.articlePreview)), threadButtons.some(el => /^(show this thread|show thread)$/i.test((el.textContent || '').trim()) && Boolean(el.closest('[role="link"]')?.querySelector(SELECTORS.userName))));
+            const detail = await requestXDetailRecord(options.runId, extracted, Boolean(showThreadBtn), Boolean(tweetEl.querySelector(SELECTORS.articlePreview)), threadButtons.some(el => /^(show this thread|show thread)$/i.test((el.textContent || '').replace(/\s+/g, ' ').trim()) && Boolean(el.closest('[role="link"]')?.querySelector(SELECTORS.userName))));
             if (isCancelled()) break;
             if (!detail.ok || !detail.record) {
               totalFailed++;

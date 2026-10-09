@@ -376,7 +376,9 @@ Hypothesis / established cause: Fixed500ms/immediate checks missed delayed expan
 Evidence: Delayed800ms text/1000ms control removal fixture FAIL-before; text growth with persistent control falsely expanded=true. Both PASS-after.
 Tried: Shared bounded3s polling requires stable fuller text/control removal/same ID/connected node; cancellation prevents new click and interrupts wait. All call sites use it;10focused tests and production build PASS.
 Unverified: Actual installed collector expansion/storage and live replacement/recycling NOTRUN.
-Next: Verify actual delayed Show more through installed collector/storage; known feature cases before200.
+Tried: User-facing label matching now replaces production test-ID detection, rejects hidden/prose/nested-quote controls, normalizes thread label whitespace. Changed-identifier and formatted-thread regressions FAIL-before/PASS-after;17focused tests/build PASS. Existing fixture selector retained for fixture setup only.
+Unverified: Live semantic-control build and durable failure reporting after other DOM changes remain OPEN.
+Next: Reload and verify live semantic expansion; known article/lazy end and lifecycle cases before200.
 Dependencies: Current run real Show more encounter
 
 ## OF-044 - Video spinner and missed settlement false decisions

@@ -4,6 +4,23 @@
 
 import { SELECTORS, assertSafeTarget } from './selectors';
 
+/** Match the user's expansion label, scoped to this post rather than its quote. */
+export function findShowMoreControl(tweetEl: Element): Element | null {
+  for (const label of Array.from(tweetEl.querySelectorAll('button,a,[role="button"],span'))) {
+    if (!/^show more$/i.test((label.textContent || '').replace(/\s+/g, ' ').trim())) continue;
+    const target = label.closest('button,a,[role="button"]') || label;
+    if (target !== tweetEl && !tweetEl.contains(target)) continue;
+    if (target.closest('[hidden],[aria-hidden="true"]')) continue;
+    const style = tweetEl.ownerDocument.defaultView?.getComputedStyle(target);
+    if (style?.display === 'none' || style?.visibility === 'hidden') continue;
+    const quote = target.closest('[data-testid="quoteTweet"],[role="link"]');
+    if (quote && quote !== tweetEl && quote.querySelector(SELECTORS.userName)) continue;
+    if (label.closest(SELECTORS.tweetText) && !label.closest('button,a,[role="button"]')) continue;
+    return target;
+  }
+  return null;
+}
+
 export interface ExtractedTweet {
   tweet_id: string;
   url: string;
@@ -188,7 +205,7 @@ export function extractTweet(tweetEl: Element): ExtractedTweet | null {
   });
 
   // Check if unexpanded show-more button is currently present or if text is truncated without button
-  const hasShowMore = !!tweetEl.querySelector(SELECTORS.showMore);
+  const hasShowMore = !!findShowMoreControl(tweetEl);
   const isTruncatedNoButton = !hasShowMore && (
     raw_text.endsWith('…') ||
     raw_text.endsWith('...') ||
@@ -232,7 +249,7 @@ export async function handleShowMore(
   tweetEl: Element,
   options?: { timeoutMs?: number; cancelled?: () => boolean }
 ): Promise<{ expanded: boolean; content_state: 'complete' | 'partial' }> {
-  const button = tweetEl.querySelector(SELECTORS.showMore);
+  const button = findShowMoreControl(tweetEl);
   if (!button) {
     return { expanded: false, content_state: 'complete' };
   }
@@ -258,7 +275,7 @@ export async function handleShowMore(
     if (options?.cancelled?.() || !tweetEl.isConnected ||
         (initialId && extractTweet(tweetEl)?.tweet_id !== initialId)) break;
     const text = tweetEl.querySelector(SELECTORS.tweetText)?.textContent || '';
-    if (text.length > initialLength && !tweetEl.querySelector(SELECTORS.showMore)) {
+    if (text.length > initialLength && !findShowMoreControl(tweetEl)) {
       if (text === previousText) return { expanded: true, content_state: 'complete' };
       previousText = text;
     } else previousText = '';

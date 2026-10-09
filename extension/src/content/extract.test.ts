@@ -82,3 +82,25 @@ describe('Show more after React DOM replacement', () => {
     await expect(handleShowMore(post)).resolves.toEqual({expanded:false, content_state:'partial'});
   });
 });
+
+describe('user-facing Show more controls', () => {
+  afterEach(() => vi.useRealTimers());
+  it('expands by visible text after implementation identifiers change', async () => {
+    document.body.innerHTML = `<article><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Short preview</div><button class="completely-new-class"><span>Show   more</span></button></article>`;
+    const post = document.querySelector('article')!;
+    expect(extractTweet(post)?.content_state).toBe('partial');
+    post.querySelector('button')!.addEventListener('click', () => {
+      post.querySelector('[data-testid="tweetText"]')!.textContent = 'Complete text expanded through its visible label.';
+      post.querySelector('button')!.remove();
+    });
+    await expect(handleShowMore(post)).resolves.toEqual({ expanded: true, content_state: 'complete' });
+  });
+  it('does not click prose, hidden controls or a nested quote while expanding the parent', async () => {
+    document.body.innerHTML = `<article><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText"><span>Show more</span></div><button hidden>Show more</button><div role="link"><div data-testid="User-Name">Quote @quote</div><div data-testid="tweetText">Quote preview</div><button>Show more</button></div></article>`;
+    const post = document.querySelector('article')!;
+    const click = vi.fn();
+    post.querySelectorAll('button,span').forEach(el => el.addEventListener('click', click));
+    await expect(handleShowMore(post)).resolves.toEqual({ expanded: false, content_state: 'complete' });
+    expect(click).not.toHaveBeenCalled();
+  });
+});

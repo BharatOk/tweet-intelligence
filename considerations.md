@@ -150,4 +150,4 @@ The user's actual goal
 
 ## Additional user requirement: X DOM durability
 
-- Automation must be as reliable and durable as possible against future x.com DOM changes. Detect “Show more” and thread expansion controls by the text displayed to the user, rather than CSS classes or implementation-specific identifiers. Scope text matches to the correct parent/quoted post; verify canonical identity, full expansion and durable storage. Status: OPEN; no green tick until actual collector verification.
+- Automation must be as reliable and durable as possible against future x.com DOM changes. Detect “Show more” and thread expansion controls by the text displayed to the user, rather than CSS classes or implementation-specific identifiers. Scope text matches to the correct parent/quoted post; verify canonical identity, full expansion and durable storage. Implementation: visible-text Show more detection with parent/quote/prose/hidden safeguards and normalized thread labels; changed class/test-ID and whitespace regressions PASS,17focused tests/build PASS. Status: PARTIAL; live new build and broader layout-change failure behavior unverified, so no green tick.

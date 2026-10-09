@@ -25,6 +25,7 @@ See the responsibility split at the bottom; follow the failure protocol in Obser
 - Commit every repository file change; inspect status and stage only intended edits.
 - Use current browser-use skill and signed-in Brave Profile5. Assert app and existing X Home share browserContextId; new_tab default can select another profile.
 - Follow ObservedFailures.md protocol. Completion requires written live evidence for every user acceptance criterion.
+- X automation must tolerate future DOM changes: detect expansion controls by user-facing text, not CSS classes/test identifiers; preserve post/quote scope and fail explicitly when identity/completeness cannot be established. See considerations.md.
 - Actively observe X; STOP immediately on skipped Show more/Show this thread/article, stuck capture or missing intended action. Fix and verify that case before restarting the broad200run; never continue a known failure to reach an item count.
 - Own one complete behavior at a time: reproduce → surgical fix → focused regression/build → exact installed-collector/storage case → known feature cases → broad gate. Do not substitute documentation, repeated environment diagnosis or isolated fixture passes for acceptance. Keep one browser operator/observer and compact per-item expected/observed outcomes.
 
