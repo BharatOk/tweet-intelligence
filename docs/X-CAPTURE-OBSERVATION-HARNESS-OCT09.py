@@ -1,6 +1,6 @@
 import json,time,urllib.request,hashlib
 from pathlib import Path
-APP='72D9FE531CD0B36C16FADAC399DFCCDA'
+APP='F2AF7D742BA5B053E99A886E0187E0F2'
 OUT=Path(r'C:\Users\mohit\OneDrive\Documents\Gemini CLI\docs\X-CAPTURE-OCT09.jsonl')
 sid=cdp('Target.attachToTarget',targetId=APP,flatten=True)['sessionId']
 def ev(expr,target=None):
@@ -31,7 +31,7 @@ def stop(reason):
 DOM=r'''(()=>{if(!window.__tiObservedClickListener){window.__tiObservedClicks=[];window.__tiObservedClickListener=e=>{const t=e.target instanceof Element?e.target:null;if(!t)return;const c=t.closest('button,a,[role="button"],[role="link"]')||t;const text=(c.textContent||'').replace(/\s+/g,' ').trim();const article=t.closest('article[data-testid="tweet"]');if(/^(show more|show this thread|show thread)$/i.test(text)||c.querySelector('[data-testid="article-cover-image"]')||(c.getAttribute('href')||'').includes('/article/'))window.__tiObservedClicks.push({at:Date.now(),text:text.slice(0,200),href:c.getAttribute('href'),post:[...article?.querySelectorAll('a[href]')||[]].find(a=>a.querySelector('time'))?.getAttribute('href')});};document.addEventListener('click',window.__tiObservedClickListener,true);}return ({clicks:window.__tiObservedClicks.splice(0),url:location.href,readyState:document.readyState,nav:performance.getEntriesByType("navigation").map(e=>({responseStart:e.responseStart,responseEnd:e.responseEnd,domInteractive:e.domInteractive,domComplete:e.domComplete})),visibility:document.visibilityState,focus:document.hasFocus(),v:innerHeight,y:Math.round(scrollY),headings:[...document.querySelectorAll("h2,[role=heading]")].map(e=>e.textContent),notificationCells:[...document.querySelectorAll("[data-testid=cellInnerDiv]")].map(e=>e.innerText.slice(0,700)).slice(0,12),bodyText:document.body.innerText.slice(0,500),cards:[...document.querySelectorAll('article[data-testid=tweet]')].map(a=>({id:[...a.querySelectorAll('a[href]')].find(e=>e.querySelector('time'))?.getAttribute('href'),chars:a.querySelector('[data-testid=tweetText]')?.textContent.length,showMore:[...a.querySelectorAll('button,a,[role=button],span')].some(e=>/^show more$/i.test(e.textContent.replace(/\s+/g,' ').trim())),article:!!a.querySelector('[data-testid=article-cover-image],a[href*="/article/"]:not([href*="/media/"])'),thread:[...a.querySelectorAll('span')].some(e=>/^show (this )?thread$/i.test(e.textContent.trim())),bodyChars:a.querySelector('[data-testid=longformRichTextComponent]')?.textContent.length})),articleBodyChars:document.querySelector('[data-testid=longformRichTextComponent]')?.textContent.length,alerts:[...document.querySelectorAll('[role=alert]')].map(e=>e.innerText)})})()'''
 run_id=None;blank_since={};stored={};pending_batches={};expected={};seen_features={};last_progress=time.time();last_signature=None;stopped=False;minimized_once=False
 try:
-    assert cdp('Target.getTargetInfo',targetId=APP)['targetInfo']['browserContextId']==cdp('Target.getTargetInfo',targetId='66438BEA242D669F4E173C9B3E564F46')['targetInfo']['browserContextId']
+    assert cdp('Target.getTargetInfo',targetId=APP)['targetInfo']['browserContextId']==cdp('Target.getTargetInfo',targetId='198198C71D7D322F27BF16C14EB75D79')['targetInfo']['browserContextId']
     assert api('/v1/status')['active_runs']==[]
     initial=ev('chrome.windows.getAll().then(ws=>ws.map(w=>({id:w.id,state:w.state})))')
     windows={w['id'] for w in initial}
@@ -77,6 +77,7 @@ try:
                     actual=persisted.get('clean_text',persisted.get('raw_text',''))
                     if actual!=record.get('clean_text',record.get('raw_text','')):fault='Committed stored text differs: '+record['tweet_id']
                     stored[record['tweet_id']]={'chars':len(actual),'sha256':hashlib.sha256(actual.encode()).hexdigest()}
+                    p.setdefault('readbacks',[]).append({'id':record['tweet_id'],**stored[record['tweet_id']],'exact_delivered_text_match':actual==record.get('clean_text',record.get('raw_text',''))})
                 p.setdefault('commit_receipts',[]).append(key)
         ownership=ev('Promise.all([chrome.tabs.query({}),chrome.debugger.getTargets()]).then(([tabs,targets])=>({tabs:tabs.filter(t=>!'+json.dumps(list(windows))+'.includes(t.windowId)),targets}))')
         p['windows']=ev('chrome.windows.getAll().then(ws=>ws.map(w=>({id:w.id,state:w.state,focused:w.focused})))')
@@ -118,7 +119,7 @@ try:
         time.sleep(max(.1,2-(time.time()-started)))
     else:emit({'stop_ack':stop('Observed traversal deadline;200gate not passed unless stored root count and terminal evidence establish it')})
 except Exception as e:
-    emit({'case':'observer_failure','error':str(e),'run_id':run_id})
+    emit({'case':'observer_failure','error':str(e),'run_id':run_id,'stored':stored,'expected':expected,'features':seen_features})
     try:emit({'stop_ack':stop('Observer failed: '+str(e))})
     except Exception as second:emit({'stop_error':str(second)})
     raise
