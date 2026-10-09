@@ -187,8 +187,9 @@ internal static class TweetIntelligenceNativeHost
 
     private static bool WaitForHealth(out string error)
     {
-        error = "The server process launched, but /health did not report ready within 15 seconds. Check data\\errors.log and retry.";
-        for (int attempt = 0; attempt < 30; attempt++)
+        error = "The server process launched, but /health did not report ready within 120 seconds. Check %LOCALAPPDATA%\\TweetIntelligence\\core.stderr.log.";
+        Stopwatch deadline = Stopwatch.StartNew();
+        while (deadline.ElapsedMilliseconds < 120000)
         {
             try
             {
@@ -206,7 +207,8 @@ internal static class TweetIntelligenceNativeHost
                         : null;
                     if ((int)response.StatusCode == 200 && envelope != null && envelope.ContainsKey("ok") &&
                         Convert.ToBoolean(envelope["ok"]) && health != null && health.ContainsKey("ready") &&
-                        Convert.ToBoolean(health["ready"]))
+                        Convert.ToBoolean(health["ready"]) && health.ContainsKey("product") &&
+                        String.Equals(Convert.ToString(health["product"]), "Tweet Intelligence", StringComparison.Ordinal))
                         return true;
                     error = "A process answered on port 3010, but it did not return a healthy Tweet Intelligence /health response. Another application may own the port.";
                     return false;

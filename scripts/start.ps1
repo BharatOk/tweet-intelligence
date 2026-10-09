@@ -9,6 +9,7 @@
 [CmdletBinding()]
 param (
     [switch]$Background,
+    [switch]$Managed,
     [int]$Port = 3010
 )
 
@@ -32,7 +33,7 @@ $env:PYTHONPATH = "$BackendDir;$env:PYTHONPATH"
 function Test-CoreHealth {
     try {
         $Health = Invoke-RestMethod -Uri "http://127.0.0.1:$Port/health" -Method Get -TimeoutSec 1
-        return ($Health.ok -eq $true -and $Health.data.ready -eq $true)
+        return ($Health.ok -eq $true -and $Health.data.ready -eq $true -and $Health.data.product -eq 'Tweet Intelligence')
     } catch {
         return $false
     }
@@ -50,33 +51,46 @@ if ($ExistingConn) {
 }
 
 if ($Background) {
-    # pythonw has no console streams; Uvicorn's default logger requires them.
-    $ExeToRun = $PythonExe
-
-    $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-    Write-Host "Starting Tweet Intelligence core in background on port $Port..." -ForegroundColor Cyan
-    $LogDir = Join-Path $ProjectRoot 'data'
-    New-Item -ItemType Directory -Path $LogDir -Force | Out-Null
-    $Process = Start-Process -FilePath $ExeToRun -ArgumentList "-m tweet_intelligence run-server --port $Port" -WorkingDirectory $ProjectRoot -WindowStyle Hidden -RedirectStandardOutput (Join-Path $LogDir 'core.stdout.log') -RedirectStandardError (Join-Path $LogDir 'core.stderr.log') -PassThru
-
-    # Poll the real health endpoint so an unrelated listener cannot be reported as ready.
-    $Ready = $false
-    for ($i = 0; $i -lt 120; $i++) {
-        Start-Sleep -Milliseconds 500
-        if (Test-CoreHealth) {
-            $Ready = $true
-            break
-        }
-    }
-
-    if ($Ready) {
-        Write-Host "[PASS] Core server started in background (PID: $($Process.Id)) on http://127.0.0.1:$Port" -ForegroundColor Green
-        exit 0
-    } else {
-        Write-Host "[FAIL] Process launched (PID: $($Process.Id)), but Tweet Intelligence /health did not become ready within 60s. Check data\errors.log." -ForegroundColor Red
+    # A short native/tool launcher must never own the long-lived server process.
+    $Task = Get-ScheduledTask -TaskName 'Tweet Intelligence Core' -ErrorAction SilentlyContinue
+    $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+    $ExpectedArguments = "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$(Join-Path $ProjectRoot 'scripts\start.ps1')`" -Managed -Port 3010"
+    $ExpectedExecutable = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    if ($Port -ne 3010 -or -not $Task -or $Task.Description -ne 'Tweet Intelligence managed logon start task.' -or
+        $Task.Actions.Count -ne 1 -or $Task.Actions[0].Execute -ne $ExpectedExecutable -or
+        $Task.Actions[0].Arguments -ne $ExpectedArguments -or $Task.Actions[0].WorkingDirectory -ne $ProjectRoot) {
+        Write-Host '[FAIL] Managed startup task is missing or mismatched. Run scripts/install-startup.ps1.'
         exit 1
+    }
+    if ($Task.State -ne 'Running') { Start-ScheduledTask -TaskName $Task.TaskName }
+    Write-Host '[STARTING] Windows owns Core startup. Readiness is reported by /health; no second server was launched.'
+    exit 0
+} elseif ($Managed) {
+    $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+    $LogDir = Join-Path $env:LOCALAPPDATA 'TweetIntelligence'
+    New-Item -ItemType Directory -Path $LogDir -Force | Out-Null
+    while ($true) {
+        foreach ($Name in @('core.stdout.log', 'core.stderr.log')) {
+            $Log = Join-Path $LogDir $Name
+            if (Test-Path -LiteralPath $Log) { Copy-Item -LiteralPath $Log -Destination "$Log.previous" -Force }
+        }
+        $Process = Start-Process -FilePath $PythonExe -ArgumentList "-m tweet_intelligence run-server --port $Port" -WorkingDirectory $ProjectRoot -WindowStyle Hidden -RedirectStandardOutput (Join-Path $LogDir 'core.stdout.log') -RedirectStandardError (Join-Path $LogDir 'core.stderr.log') -PassThru
+        $null = $Process.Handle # Retain the Windows process handle before the child exits.
+        $LifecycleLog = Join-Path $LogDir 'core.lifecycle.jsonl'
+        @{ at = [DateTime]::UtcNow.ToString('o'); event = 'launched'; process_id = $Process.Id } | ConvertTo-Json -Compress | Add-Content -LiteralPath $LifecycleLog -Encoding UTF8
+        $Process.WaitForExit()
+        $ExitCode = $Process.ExitCode
+        if ($null -eq $ExitCode) { $ExitCode = 1 } # Unknown termination must not report success.
+        @{ at = [DateTime]::UtcNow.ToString('o'); event = 'exited'; process_id = $Process.Id; exit_code = $ExitCode } | ConvertTo-Json -Compress | Add-Content -LiteralPath $LifecycleLog -Encoding UTF8
+        @{ at = [DateTime]::UtcNow.ToString('o'); event = 'retry_wait'; delay_seconds = 15 } | ConvertTo-Json -Compress | Add-Content -LiteralPath $LifecycleLog -Encoding UTF8
+        $Process.Dispose()
+        Start-Sleep -Seconds 15
+        if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue) {
+            throw 'Port is occupied after child exit; no duplicate Core was started.'
+        }
     }
 } else {
     Write-Host "Starting Tweet Intelligence core in foreground on port $Port (Ctrl+C to stop)..." -ForegroundColor Cyan
     & $PythonExe -m tweet_intelligence run-server --port $Port
+    exit $LASTEXITCODE
 }

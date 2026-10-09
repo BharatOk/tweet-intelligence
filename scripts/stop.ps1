@@ -124,6 +124,7 @@ foreach ($VerifiedCoreProcess in $VerifiedCorePids) {
 
         Write-Host "Terminating verified Tweet Intelligence core listener (PID: $PidToStop)..." -ForegroundColor White
         Stop-Process -InputObject $CurrentProcess -Force -ErrorAction Stop
+        if (-not $CurrentProcess.WaitForExit(5000)) { throw "Verified core PID $PidToStop did not exit within 5 seconds." }
         Write-Host "[PASS] Stopped verified core PID: $PidToStop" -ForegroundColor Green
     } catch {
         $StopFailed = $true

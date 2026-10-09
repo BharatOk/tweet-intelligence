@@ -4,7 +4,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 
 | ID | Failure (one line) | Status | Verified-to | Next action |
 |---|---|---|---|---|
-| OF-001 | Core availability unreliable | OPEN | Partial | Capture outage state |
+| OF-001 | Core availability unreliable | OPEN | Live crash recovery | Verify Start UI/logon |
 | OF-002 | X stalls without terminal failure | OPEN | Partial | Verify deadline |
 | OF-003 | Active progress/errors/Stop incomplete | OPEN | Partial | Diagnose Stop ACK |
 | OF-004 | Unexpected manual/scheduled runs | OPEN | Partial | Verify due alarm |
@@ -66,15 +66,13 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - Keep the existing git commit discipline: update and commit the relevant entry as part of the same change as the code it describes.
 
 ## OF-001 - Core availability and durable startup
-Status: OPEN
-Hypothesis / established cause: pythonw logging fatal; older exits unexplained; battery gap fixed.
-Evidence: Repeated absent port3010; one task start needed78sec; later wrapper4104→8956→20196 proved task ancestry despite earlier no-listener snapshot. Exact: Access is denied; DatabaseLockError (not proof of a second owner).
-User-reported: Earlier report unverified.; refs: 00:03:52,00:07:55,00:43,00:43:04,00:43:59,00:44:03,00:46,01:39:16,01:44:05,04:00,05:30,08:04:49,08:16,08:16:08,0ac80e4,15ccbb7,16:16,16:16:44,16:16:55,16:18,16:20,16:50:33,16:51:44,16:54:22,17:29:15,17:34:35,2026-09-20,2026-09-23,2026-09-24,2026-09-24T01:42:27+05:30,2026-09-24T16:16:44-04:00,2026-09-25,2026-09-25T00:41:32.073222+05:30,2147943467,21:11:27,22:10,22:10:28,22:10:40,22:10:51,22:11:02,22:11:13,22:11:24,22:11:35,22:11:46,22:12,22:12:19,22:12:42,23:39:13,23:41,23:41:11,23:41:25,23:54:05,23:54:08,2dec7a1,d2492c8,data/errors.log,docs/LIVE-CORE-RESTART-EVIDENCE.md,e004827,run_20260923_195943_5ff3d3,run_20260924_181302_1f68fb,scripts/install-startup.ps1,scripts/start.ps1,scripts/stop.ps1.
-Tried: Battery flags false; safe-stop guards; sole task-start recovery. Oct09 controlled source reload used scripts/start.ps1 -Background from the tool shell, started15316 and served two observed runs; later listener/process absent with no shutdown/fatal log. Existing scheduled task remained Ready/last_result0 after the earlier controlled stop. Tool-launched process lifetime is a candidate; exact termination cause unverified. No duplicate Core started. Existing scheduled task started once after proving no listener; now Running with healthy ready listener6964, task-owned ancestry6768→21744→6964. Startup recovery verified; unexpected-exit cause remains open.
-Unverified: Reboot/logon, battery transition, unexpected-exit recovery and PT72H behavior NOTRUN.
-Next: Reconcile task foreground vs installer Background; fresh audit no listener/process, task Ready/restart0/PT72H. Exit cause unknown; reboot NOTRUN.
-Dependencies: None
-
+Status: OPEN (live crash recovery verified; remaining gates NOTRUN)
+Hypothesis / established cause: Confirmed startup/configuration defects: old PT72H/no retries; independent short-launcher ownership; native20s versus launcher60s wait; full build deleting native host; null child exit code reported as success. Exact older unexplained disappearances remain unattributed. Windows configured retries did not fire in the observed >2-minute window; explicit managed child recovery replaces reliance on them.
+Evidence: docs/CORE-RELIABILITY-CHECKS-OCT09.md/json. Verified idle1908 termination → logged exit=-1 →15s delay → child8852/ready listener21744, without manual task restart. HTTP391 X/74 YouTube and471/106/0 counters unchanged. Native framed START ready37.609s, invalid origin/action rejected; healthy Background/installer reruns preserve21744.
+Tried: Windows-owned Managed task, unlimited duration/battery-safe settings, retained Process.Handle, explicit exit retry loop, persistent user-local lifecycle/stdout/stderr/.previous logs, prompt Background dispatch, native monotonic120s health check, full build host recreation. All edited scripts parse/native compilation PASS. Guarded stop now waits for verified process exit after one residual-socket false failure; next live stop PASS.
+Unverified: Actual reboot/logon, battery transition,72h soak, killed supervisor/hung live Core, native initiation of an absent task and extension Start button NOTRUN. Persistent startup errors may continue retries; inspect logs instead of repeatedly guessing. Old pythonw logging crash is a separate historical confirmed case; this launcher uses hidden python.exe with redirected streams.
+Dependencies: Core is sole liveDB owner; never start a duplicate, inspect archive through HTTP. Stop task before deliberate maintenance stop so its recovery loop cannot race maintenance.
+Next: Verify actual extension Start control after the matching browser profile/extension is available; resume X observed run using the healthy managed Core.
 ## OF-002 - X stalls without terminal failure
 Status: OPEN
 Hypothesis / established cause: Orphaned rows lacked terminalization; deadline guard is not stall detection.

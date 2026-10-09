@@ -1,0 +1,38 @@
+# Core reliability — installed checks, Oct09
+
+## Confirmed defects and repair
+
+- Installed task had PT72H duration and no crash retries, and differed from installer action. It now runs the fixed `scripts/start.ps1 -Managed -Port 3010`, with PT0S, current-user logon and battery-safe settings.
+- Short Background/native/tool launchers previously owned the daemon. Background now only requests the exact fixed Windows task, returning STARTING promptly; readiness is exclusively `/health` with the product identity.
+- First live failure test exposed null PowerShell Process.ExitCode and task result0. Retaining the process handle before waiting produced actual exit_code=-1/task result4294967295. Primary-source reference: https://github.com/PowerShell/PowerShell/issues/5421 .
+- Windows' configured RestartOnFailure did not produce a retry during the observed >2-minute window. Recovery therefore lives explicitly in the existing managed launcher: wait for its child, log exit, dispose handle, delay15s, check port absent, launch replacement. Task retry settings are supplementary and are not claimed verified.
+- Full Vite build deleted the native executable/manifest from dist. Full build now recreates them; package.ps1 consumes that same build and honors the user's approved narrow debugger exception. Full package build PASS before final native health predicate adjustment; native-only compilation PASS after adjustment.
+- Native host no longer waits for a60s startup-polling script inside its20s launcher budget. Launcher returns promptly; the host uses a monotonic120s health polling deadline (individual requests can extend the edge by approximately1s). It requires the exact product identity and keeps binary stdout separate from captured PowerShell diagnostics.
+- stop.ps1 once reported a residual listener immediately after a successful forced kill. It now waits up to5s for the exact verified process to exit before final inspection; the next actual stop PASS.
+
+## Installed live evidence
+
+Machine-readable evidence: CORE-RELIABILITY-CHECKS-OCT09.json.
+
+| Check | Result | Exact scope |
+|---|---|---|
+| Sole installed managed owner | PASS | Fixed Windows task owns PowerShell → venv redirector → actual Core; no parallel daemon used. |
+| Automatic child-crash recovery | PASS | Idle verified listener1908 force-terminated at21:31:21Z; lifecycle exit=-1 at21:31:23Z, replacement child8852 at21:31:38Z; healthy replacement listener21744 by21:32:15Z. No manual Start-ScheduledTask after this crash. A Background request while the task was already Running returned STARTING and launched no replacement itself. |
+| Durable archive after crash | PASS scoped | HTTP counts before/after:391 X/74 YouTube; counters471 saved/106 attention/0 pending unchanged. No direct liveDB access. This is count/state persistence proof, not a full row/vector integrity audit. |
+| Native START during startup | PASS protocol | Correct binary response, exit0, ready=true,37.609s, empty stderr. Windows task had already been requested before invocation; this does not prove the native call initiated an absent task. |
+| Repeated healthy Background start / installer rerun | PASS | Healthy listener21744 unchanged; task registration refreshed idempotently and fixed allowed-origin registry verified. |
+| Invalid caller / invalid action | PASS protocol | Both rejected with correctly framed ok=false, exit1; no arbitrary action/origin allowed. |
+| PowerShell parser / native compiler | PASS | All five edited/build scripts parse; fixed native host compiles. |
+
+## Remaining gates
+
+- Actual reboot/logon and battery transition NOTRUN; installed configuration inspected only. Do not reboot the user's working machine just to close this row.
+- Actual extension Start backend click → readiness/error → UI recovery NOTRUN. Protocol probes are not UI evidence.
+- Native START initiating a fully absent managed task NOTRUN; existing task startup/native wait and Running/healthy idempotence verified.
+- Long-duration/PT72H prevention is configured;72-hour soak NOTRUN.
+- Parent-task destruction, persistent startup errors and a live hung-but-listening Core are not covered by the child-exit test. A health timeout alone must never justify killing a busy ingest or launching another DB owner.
+- The exact cause of older unexplained process disappearances remains unknown. These changes remove confirmed lifecycle/configuration defects; no claim that every historic exit cause is identified.
+
+## Operational rule
+
+Use `scripts/start.ps1 -Background` once, then `/health`. Startup may take roughly40–80s while imports/model load; absent port during an already Running task is not evidence to launch another Core. For deliberate maintenance: stop the fixed task, then run identity-guarded stop.ps1, confirm no repository Core child/listener remains, then restart the task once. Logs are `%LOCALAPPDATA%\TweetIntelligence\core.lifecycle.jsonl`, `core.stdout.log`, `core.stderr.log`; each stream retains `.previous`. Read these before re-diagnosing an outage.

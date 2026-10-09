@@ -68,18 +68,20 @@ if (Test-Path -LiteralPath $NativeHostKey) {
 # Register the current-user logon task. Existing tasks are accepted only when
 # they already point to this exact fixed launcher and carry our description.
 $PowerShellExe = Join-Path $env:WINDIR "System32\WindowsPowerShell\v1.0\powershell.exe"
-$TaskArguments = "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$StartScript`" -Background -Port 3010"
+$TaskArguments = "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$StartScript`" -Managed -Port 3010"
+$OwnedPreviousArguments = @($TaskArguments.Replace(' -Managed -Port', ' -Background -Port'), $TaskArguments.Replace(' -Managed -Port', ' -Port'))
 $ExistingTask = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
 $TaskAction = New-ScheduledTaskAction -Execute $PowerShellExe -Argument $TaskArguments -WorkingDirectory $ProjectRoot
 $TaskTrigger = New-ScheduledTaskTrigger -AtLogOn -User ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -RandomDelay ([TimeSpan]::FromSeconds(20))
-$TaskSettings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+$TaskSettings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RestartCount 3 -RestartInterval ([TimeSpan]::FromMinutes(1))
+$TaskSettings.ExecutionTimeLimit = 'PT0S'
 $TaskPrincipal = New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Limited
 
 if ($ExistingTask) {
     $ExistingAction = $ExistingTask.Actions | Select-Object -First 1
     if ($ExistingTask.Description -ne $TaskDescription -or
         $ExistingAction.Execute -ne $PowerShellExe -or
-        $ExistingAction.Arguments -ne $TaskArguments -or
+        ($ExistingAction.Arguments -ne $TaskArguments -and $OwnedPreviousArguments -notcontains $ExistingAction.Arguments) -or
         $ExistingAction.WorkingDirectory -ne $ProjectRoot) {
         Write-Host "[FAIL] Scheduled task '$TaskName' already exists with different ownership or action. It was not changed." -ForegroundColor Red
         exit 1

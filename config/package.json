@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build && vite build --config vite.content.config.ts && node scripts/assert-content-scripts.mjs",
+    "build": "tsc && vite build && vite build --config vite.content.config.ts && node scripts/assert-content-scripts.mjs && powershell.exe -NoProfile -ExecutionPolicy Bypass -File ../scripts/build-native-host.ps1",
     "build:content": "vite build --config vite.content.config.ts && node scripts/assert-content-scripts.mjs",
     "watch:content": "vite build --config vite.content.config.ts --watch",
     "test": "vitest run"

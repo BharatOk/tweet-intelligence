@@ -12,7 +12,7 @@ Maintain PROJECT_NOTES.md in the project root as a lean, current-state instructi
 - Size budget: ~10,000 characters. Over budget means detail belongs in a topic-owning file - cut narration first, never instructions or decisions.
 - Read at session start and after every compaction; also read the current-session verbatim prompts log after compaction.
 
-See the responsibility split at the bottom; follow the failure protocol in ObservedFailures.md.
+Failures → ObservedFailures.md; control/gate evidence → docs/LIVE-INTERACTION-CHECKS.md; concerns → considerations.md. Keep their content out of these notes.
 
 ## Current user instructions and preferences
 
@@ -57,11 +57,13 @@ Build a reliable local archive and retrieval system for followed-account X posts
 | Browser documentation | `C:\Users\mohit\.agents\skills\browser-use\SKILL.md` |
 | Handoff documents | [project brief](<C:/Users/mohit/Documents/Codex/2026-09-22/all-right-in-another-codex-conversation/outputs/project-brief.md>), [session intelligence](<C:/Users/mohit/Documents/Codex/2026-09-22/all-right-in-another-codex-conversation/outputs/session-intelligence.md>) |
 
+Core startup: scripts/start.ps1 -Background requests the fixed Windows task; it never launches an independent daemon. The Managed task owns one child and retries after exit with a15s delay. For maintenance stop the task first, then scripts/stop.ps1 (verified listener only); confirm no child remains before restarting. Logs: %LOCALAPPDATA%\TweetIntelligence\core.lifecycle.jsonl and core.stdout/stderr.log (+ .previous). Do not repeatedly diagnose a known model-loading delay as an outage; readiness comes from /health.
+
 Core is the sole production DuckDB owner. Inspect through HTTP; tests use temporary/in-memory DBs. Never open production DB from a second process or start duplicate Core. DatabaseLockError wraps all DuckDB I/O failures; verify cause rather than assuming lock/permissions.
 
 FastMCP later used SSE `/sse`, original plan stdio; verify current contracts before change. Before interaction verify extension ID `jfifbdkieikenoclifikagoibdekehpf`, Brave Profile5 and signed-in `@OverTimeBharat`.
 
-Fast X iteration: run exact source-test files first; for content-script-only changes use `npm --prefix config run build:content`, then reload the extension and verify installed collector/storage. It skips UI/worker rebuilding and type checking; use the full `npm --prefix config run build` for worker/UI changes and phase/release gates. Never reload during an active run. Equivalence evidence: docs/X-FAST-ITERATION-CHECKS-OCT09.json. Optional `watch:content` is not yet verified; it does not reload the extension.
+Fast X iteration: exact source tests → `npm --prefix config run build:content` → extension reload → installed collector/storage proof. Content build skips UI/worker/type checking; full build required for those changes/release. Never reload during an active run. Equivalence: docs/X-FAST-ITERATION-CHECKS-OCT09.json; watch:content NOTRUN/no auto reload.
 
 ## Settled decisions
 
@@ -70,30 +72,24 @@ Fast X iteration: run exact source-test files first; for content-script-only cha
 - 2026-10-07: Require ≥200 unique timelineitems in one observed actual run; saved records/thread members cannot prove this gate.
 - 2026-10-07: cap220/checkpoint bypass temporary for traversal tests; restore/live-verify intended stopping before release.
 - 2026-10-07: Approved chrome.debugger solely for native focus on X collection tabs; detach on terminal/Stop/failure. Addresses background rendering without production browser-use.
-- 2026-10-07: Approved unfocused1000x800 owned normal window/run; timeline/detail active inside only, close on terminal/Stop/failure, working tabs untouched. 2026-10-09 supersedes this: capture must work while collection/browser windows remain minimized; never auto-restore them.
+- 2026-10-09: Owned collection windows/tabs close on terminal/Stop/failure; working tabs stay untouched. Capture must work while minimized; never auto-restore windows.
 - 2026-10-07: Notice dismissal cancels native sessions; do not suppress or automatically reattach.
 - 2026-10-06: Pin browser-use cdp session_id/_response_timeout reads to ephemeral targets; never substitute unrelated pages.
-- 2026-10-09: Root Vitest: node node_modules/vitest/vitest.mjs run --config config/vite.config.ts <exact repository-relative test files>;24preflight/worker tests passed in3s. Use -t within those files when narrowing further; whole-repo title filtering scanned209skipped tests/90s. npm --prefix config changes test cwd. Explicit UTF-8 document writes.
+- Exact Vitest invocation/fast-build evidence: docs/X-FAST-ITERATION-CHECKS-OCT09.json. Explicit UTF-8 document writes.
 
 ## Current state
 
 - Execution-method critique: docs/INDEPENDENT-INVESTIGATION-2026-10-09.md. Subordinate code findings: docs/IMPLEMENTATION-AUDIT-2026-10-09.md; old reports are scoped claims, not release passes.
-- X lifecycle12tests/build PASS after first-member/duplicate regressions FAIL-before; docs/X-FIRST-FAILURE-OWNERSHIP-CHECKS.md. Python157:7failures/1error. V22 interrupted; no200PASS.
-- Core healthy after existing scheduled-task start; durable startup/exit cause remains unverified (OF-001).
-- Installed collector verified combined authored/quoted thread, minimized viewport, exact Yassin recommendation boundary and natural Show more/storage cases. Article-end/200 gates remain OPEN. Core status timeout repeated on a>10s transaction; nonblocking last-verified status/current-phase repair passes regressions, installed/live verification pending. Observer lifecycle variants require confirmed target absence. OF-033/005; docs/X-CAPTURE-OCT09.jsonl.
+- X lifecycle test evidence: docs/X-FIRST-FAILURE-OWNERSHIP-CHECKS.md; Python baseline failures: implementation audit. No200PASS.
+- Core child-crash recovery/idempotence live verified: one Windows-owned Managed launcher with explicit child-exit recovery, persistent logs and unlimited task duration; startup/native build fixes. Evidence: docs/CORE-RELIABILITY-CHECKS-OCT09.md. Reboot/logon and extension Start control remain NOTRUN (OF-001/009).
+- Scoped minimized thread/quote/Show more cases verified; article-end/200 OPEN. Core busy-status repair tested; installed UI/live proof pending. Observer lifecycle checks require actual target absence. OF-033/005; docs/X-CAPTURE-OCT09.jsonl.
 - Keep verified JSON vector binding repair. Embedding logger/scheduled transcript false-success reproduced; details in implementation audit.
 - Other parts parked. Failures: ObservedFailures.md; controls: docs/LIVE-INTERACTION-CHECKS.md; concerns: considerations.md.
 
 ## Current next steps
 
-1. Continue the actual minimized collector with exact8s Core timing and target-specific browser failure evidence; stop on first failure.
+1. Resume the minimized collector with exact8s Core timing and target-specific browser failure evidence; stop on first failure.
 2. Verify lazy article source end through actual collector/storage; then lifecycle and timeline counts. Natural Show more scoped case: docs/X-SHOW-MORE-LIVE-OCT09.json.
 3. Matching build/Profile5 and Core; feature cases then >=200 observed run; stop first failure, restore/verify checkpoint.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.
 
-## Responsibility split (permanent)
-
-- Failures, hypotheses, fixes, NOTRUN/BLOCKED states -> ObservedFailures.md only.
-- Per-control interaction/gate evidence -> docs/LIVE-INTERACTION-CHECKS.md and the handoff docs.
-- Bharat's considerations attachment -> considerations.md (own file).
-- This file holds ONLY: preferences, goal/acceptance, architecture/invariants, settled decisions, current state, current next steps.
