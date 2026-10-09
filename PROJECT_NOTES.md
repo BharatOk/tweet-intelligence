@@ -78,14 +78,14 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 
 - Execution-method critique: docs/INDEPENDENT-INVESTIGATION-2026-10-09.md. Subordinate code findings: docs/IMPLEMENTATION-AUDIT-2026-10-09.md; old reports are scoped claims, not release passes.
 - X lifecycle12tests/build PASS after first-member/duplicate regressions FAIL-before; docs/X-FIRST-FAILURE-OWNERSHIP-CHECKS.md. Python157:7failures/1error. V22 interrupted; no200PASS.
-- Core offline; task foreground differs from installer Background, restart0/PT72H. Prior hidden-python proof does not explain every exit.
-- Browser-use fresh connection has app/X in same context and @OverTimeBharat. Expansion10tests/build PASS; installed expansion/storage pending.
+- Core healthy after existing scheduled-task start; durable startup/exit cause remains unverified (OF-001).
+- App/X context and @OverTimeBharat verified; extension reloaded. Actual X run failed at notifications entry with zero stored; docs/X-CAPTURE-OCT09.jsonl. Expansion live pending.
 - Keep verified JSON vector binding repair. Embedding logger/scheduled transcript false-success reproduced; details in implementation audit.
 - Other parts parked. Failures: ObservedFailures.md; controls: docs/LIVE-INTERACTION-CHECKS.md; concerns: considerations.md.
 
 ## Current next steps
 
-1. Verify installed first-member/duplicate ownership cases; source regressions PASS. Prevent terminal revival and implement actual X Pause/Resume boundaries.
+1. Diagnose observed notifications-entry failure (OF-047); then installed first-member/duplicate ownership cases and actual Pause/Resume.
 2. Verify bounded Show more live; then lazy article end/continuations/timeline counts.
 3. Matching build/Profile5 and Core; feature cases then >=200 observed run; stop first failure, restore/verify checkpoint.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.

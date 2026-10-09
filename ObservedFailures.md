@@ -399,7 +399,7 @@ Hypothesis / established cause: Minimized notifications zero viewport/cards; int
 Evidence: run_20261007_085628_73ad77 zero records: Posts heading missing or timeline not reached. Refusing Home fallback.; refs: X_COLLECTION_FAILED,b53a40b,docs/X-COLLECTION-WINDOW-SPEC-AMENDMENT.json.. docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl.
 Tried: Viewport override834x620, restoreunfocused, activewhileminimized failed; fresh focusedfalse popup834x720 mounted15cards/~6sec;590ec5a approved owned popup1000x800+cleanup;47tests/build PASS.
 Unverified: V9 interrupted123updates; ≥200 NOTPASSED, unique parent count unavailable; no article-body PASS.
-Next: Verify fresh owned-window entry.
+Next: Diagnose fresh owned-window notification entry from exact DOM; run_20261009_154522_050fa5 failed after5s, zero stored, notifications URL observed twice, failed Core row and owned cleanup verified. Expansion/200 gates not reached.
 Dependencies: Owned window unminimized; Related OF-042
 
 
