@@ -70,7 +70,11 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
         const currentActiveRuns = diagnostics.ok && diagnostics.data?.active_runs || [];
         setActiveRuns(currentActiveRuns);
         const rows = mergeDiagnosticRunRows(currentActiveRuns, runs);
-        const results = await Promise.all(rows.map(async (run) => [run.run_id, await api.getRun(run.run_id)] as const));
+        const results: Array<readonly [string, Awaited<ReturnType<ApiClient['getRun']>>]> = [];
+        for (const run of rows) {
+          results.push([run.run_id, await api.getRun(run.run_id)] as const);
+          if (!active) return;
+        }
         if (!active) return;
         setRunDetails((previous) => {
           const next = { ...previous };

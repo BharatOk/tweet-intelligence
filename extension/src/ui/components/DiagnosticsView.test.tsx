@@ -5,6 +5,31 @@ import { expect, it, vi } from 'vitest';
 import { DiagnosticsView } from './DiagnosticsView';
 vi.mock('../../outbox', () => ({ defaultOutbox: { count: async () => 0 } }));
 
+it('serializes tracked receipt reads against the single storage owner', async () => {
+  let pending = 0;
+  let maximum = 0;
+  const api = {
+    getStatus: async () => ({ ok: true, data: {} }),
+    getErrors: async () => ({ ok: true, data: { items: [] } }),
+    getDiagnostics: async () => ({ ok: true, data: { active_runs: [] } }),
+    getRun: async (run_id: string) => {
+      maximum = Math.max(maximum, ++pending);
+      await new Promise(resolve => setTimeout(resolve, 0));
+      pending--;
+      return { ok: true, data: { run_id, status: 'interrupted', counts: {} } };
+    },
+  } as any;
+  const root = createRoot(document.createElement('div'));
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  try {
+    await act(async () => {
+      root.render(<DiagnosticsView api={api} runs={{ x: { run_id: 'x' }, youtube: { run_id: 'youtube' } }} />);
+    });
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+    expect(maximum).toBe(1);
+  } finally { act(() => root.unmount()); }
+});
+
 it('refreshes shared connection and tracked receipts immediately after a verified start', async () => {
   let online = false;
   const onCoreReady = vi.fn(async () => {});
