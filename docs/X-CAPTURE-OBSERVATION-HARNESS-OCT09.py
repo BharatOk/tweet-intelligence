@@ -1,0 +1,127 @@
+import json,time,urllib.request,hashlib
+from pathlib import Path
+APP='72D9FE531CD0B36C16FADAC399DFCCDA'
+OUT=Path(r'C:\Users\mohit\OneDrive\Documents\Gemini CLI\docs\X-CAPTURE-OCT09.jsonl')
+sid=cdp('Target.attachToTarget',targetId=APP,flatten=True)['sessionId']
+def ev(expr,target=None):
+    ds=sid if target is None else cdp('Target.attachToTarget',targetId=target,flatten=True,_response_timeout=2)['sessionId']
+    try:
+        r=cdp('Runtime.evaluate',session_id=ds,expression=expr,returnByValue=True,awaitPromise=True,_response_timeout=8)
+        if r.get('exceptionDetails'):raise RuntimeError(str(r['exceptionDetails']))
+        return r['result'].get('value')
+    finally:
+        if target is not None:
+            try:cdp('Target.detachFromTarget',sessionId=ds,_response_timeout=2)
+            except RuntimeError as e:
+                if 'No session with given id' not in str(e):raise
+def api(path):
+    began=time.time()
+    try:
+        with urllib.request.urlopen('http://127.0.0.1:3010'+path,timeout=8) as r:data=json.load(r)['data']
+        if time.time()-began>=2:emit({'case':'slow_core_read','path':path,'elapsed_seconds':time.time()-began})
+        return data
+    except Exception as error:
+        emit({'case':'failed_core_read','path':path,'elapsed_seconds':time.time()-began,'exception':type(error).__name__,'error':str(error)})
+        raise
+def emit(data):
+    with OUT.open('a',encoding='utf-8') as f:f.write(json.dumps(data,ensure_ascii=True)+'\n')
+def stop(reason):
+    emit({'stop_reason':reason,'at':time.time()})
+    return ev('chrome.runtime.sendMessage({type:"CANCEL_RUN",payload:{run_id:'+json.dumps(run_id)+'}})') if run_id else None
+DOM=r'''(()=>{if(!window.__tiObservedClickListener){window.__tiObservedClicks=[];window.__tiObservedClickListener=e=>{const t=e.target instanceof Element?e.target:null;if(!t)return;const c=t.closest('button,a,[role="button"],[role="link"]')||t;const text=(c.textContent||'').replace(/\s+/g,' ').trim();const article=t.closest('article[data-testid="tweet"]');if(/^(show more|show this thread|show thread)$/i.test(text)||c.querySelector('[data-testid="article-cover-image"]')||(c.getAttribute('href')||'').includes('/article/'))window.__tiObservedClicks.push({at:Date.now(),text:text.slice(0,200),href:c.getAttribute('href'),post:[...article?.querySelectorAll('a[href]')||[]].find(a=>a.querySelector('time'))?.getAttribute('href')});};document.addEventListener('click',window.__tiObservedClickListener,true);}return ({clicks:window.__tiObservedClicks.splice(0),url:location.href,readyState:document.readyState,nav:performance.getEntriesByType("navigation").map(e=>({responseStart:e.responseStart,responseEnd:e.responseEnd,domInteractive:e.domInteractive,domComplete:e.domComplete})),visibility:document.visibilityState,focus:document.hasFocus(),v:innerHeight,y:Math.round(scrollY),headings:[...document.querySelectorAll("h2,[role=heading]")].map(e=>e.textContent),notificationCells:[...document.querySelectorAll("[data-testid=cellInnerDiv]")].map(e=>e.innerText.slice(0,700)).slice(0,12),bodyText:document.body.innerText.slice(0,500),cards:[...document.querySelectorAll('article[data-testid=tweet]')].map(a=>({id:[...a.querySelectorAll('a[href]')].find(e=>e.querySelector('time'))?.getAttribute('href'),chars:a.querySelector('[data-testid=tweetText]')?.textContent.length,showMore:[...a.querySelectorAll('button,a,[role=button],span')].some(e=>/^show more$/i.test(e.textContent.replace(/\s+/g,' ').trim())),article:!!a.querySelector('[data-testid=article-cover-image],a[href*="/article/"]:not([href*="/media/"])'),thread:[...a.querySelectorAll('span')].some(e=>/^show (this )?thread$/i.test(e.textContent.trim())),bodyChars:a.querySelector('[data-testid=longformRichTextComponent]')?.textContent.length})),articleBodyChars:document.querySelector('[data-testid=longformRichTextComponent]')?.textContent.length,alerts:[...document.querySelectorAll('[role=alert]')].map(e=>e.innerText)})})()'''
+run_id=None;blank_since={};stored={};pending_batches={};expected={};seen_features={};last_progress=time.time();last_signature=None;stopped=False;minimized_once=False
+try:
+    assert cdp('Target.getTargetInfo',targetId=APP)['targetInfo']['browserContextId']==cdp('Target.getTargetInfo',targetId='66438BEA242D669F4E173C9B3E564F46')['targetInfo']['browserContextId']
+    assert api('/v1/status')['active_runs']==[]
+    initial=ev('chrome.windows.getAll().then(ws=>ws.map(w=>({id:w.id,state:w.state})))')
+    windows={w['id'] for w in initial}
+    emit({'case':'initial','at':time.time(),'windows':initial,'source':'semantic-expansion-minimized-full-traversal','trigger':'actual RUN_NOW X worker message; UI button gate not tested','checkpoint_bypass':True})
+    ev("window.__caseEvents=[];window.__caseListener=(m)=>{if(['EXTRACT_X_DETAIL','X_BATCH','X_CAPTURE_ERROR'].includes(m.type))window.__caseEvents.push(m);};chrome.runtime.onMessage.addListener(window.__caseListener);window.__caseRun={pending:true};chrome.runtime.sendMessage({type:'RUN_NOW',payload:{source:'x'}},r=>window.__caseRun={pending:false,result:r,error:chrome.runtime.lastError?.message});true")
+    for step in range(900):
+        started=time.time();p={'step':step,'at':started,'pages':[]};fault=None
+        state=ev('({events:window.__caseEvents.splice(0),callback:window.__caseRun})')
+        p['callback']=state['callback'];p['events']=[]
+        core=api('/v1/status');runs=core.get('active_runs',[])
+        if runs:run_id=runs[0]['run_id']
+        p['runs']=[{k:r.get(k) for k in ('run_id','status','counts','errors')} for r in runs]
+        for event in state['events']:
+            data=event.get('payload',{});run_id=run_id or data.get('run_id')
+            if event['type']=='EXTRACT_X_DETAIL':expected[data['tweet_id']]=data;p['events'].append(event)
+            if event['type']=='X_CAPTURE_ERROR':fault='Capture error: '+data.get('message','');p['events'].append(event)
+            if event['type']=='X_BATCH':
+                records=data.get('records',[])
+                batch_key=hashlib.sha256(json.dumps(records,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+                pending_batches[batch_key]=records
+                for r in records:
+                    kind=r.get('kind');identity=r.get('tweet_id') or r.get('thread_id') or r.get('article_id')
+                    vectors=r.get('embeddings') or []
+                    p['events'].append({'type':'batch_record','kind':kind,'id':identity,'state':r.get('content_state',r.get('coverage_state')),'chars':len(r.get('clean_text',r.get('content_text',''))),'vector_count':len(vectors)})
+                    if kind=='tweet' and expected.get(identity,{}).get('expect_quoted_thread'):
+                        quote_id=r.get('quote_tweet_id') or r.get('quote_id')
+                        threads=[t for t in records if t.get('kind')=='thread' and t.get('coverage_state')=='complete' and quote_id in t.get('tweet_ids',[])]
+                        if not quote_id or not threads:fault='Required quoted thread missing from delivered parent: '+identity
+                        else:p.setdefault('quote_checks',[]).append({'parent':identity,'quote':quote_id,'thread':threads[0]['thread_id'],'members':threads[0]['tweet_ids']})
+                    if kind=='tweet' and seen_features.get(identity,{}).get('article') and not any(a.get('kind')=='article' for a in records):fault='Observed article not delivered: '+identity
+        if run_id and pending_batches:
+            committed=(api('/v1/runs/'+run_id).get('coverage') or {}).get('x_batch_receipts',{})
+            for key in list(pending_batches):
+                if key not in committed:continue
+                for record in pending_batches.pop(key):
+                    if record.get('kind')=='article':
+                        if not record.get('full_body_source_end_observed'):fault='Article lacks source-end proof: '+record['article_id']
+                        article=api('/v1/articles/'+record['article_id'])
+                        if article.get('content_text')!=record.get('content_text'):fault='Committed article text differs: '+record['article_id']
+                        stored['article:'+record['article_id']]={'chars':len(article.get('content_text','')),'sha256':hashlib.sha256(article.get('content_text','').encode()).hexdigest(),'source_end':record.get('full_body_source_end_observed')}
+                    if record.get('kind')!='tweet':continue
+                    persisted=api('/v1/tweets/'+record['tweet_id'])
+                    actual=persisted.get('clean_text',persisted.get('raw_text',''))
+                    if actual!=record.get('clean_text',record.get('raw_text','')):fault='Committed stored text differs: '+record['tweet_id']
+                    stored[record['tweet_id']]={'chars':len(actual),'sha256':hashlib.sha256(actual.encode()).hexdigest()}
+                p.setdefault('commit_receipts',[]).append(key)
+        ownership=ev('Promise.all([chrome.tabs.query({}),chrome.debugger.getTargets()]).then(([tabs,targets])=>({tabs:tabs.filter(t=>!'+json.dumps(list(windows))+'.includes(t.windowId)),targets}))')
+        p['windows']=ev('chrome.windows.getAll().then(ws=>ws.map(w=>({id:w.id,state:w.state,focused:w.focused})))')
+        if not minimized_once:
+            owned_windows=[w for w in p['windows'] if w['id'] not in windows]
+            if owned_windows:
+                ev('chrome.windows.update('+str(owned_windows[0]['id'])+',{state:"minimized"})')
+                minimized_once=True;p['minimized_for_test']=owned_windows[0]['id']
+        owned={t['id'] for t in ownership['tabs'] if t.get('url','').startswith('https://x.com/')}
+        for target in ownership['targets']:
+            if target.get('tabId') in owned and target.get('url','').startswith('https://x.com/'):
+                try:dom=ev(DOM,target['id'])
+                except RuntimeError as e:
+                    if 'No session with given id' in str(e) or 'No target with given id' in str(e):
+                        p.setdefault('closed_during_read',[]).append(target['id']);continue
+                    raise
+                p['pages'].append(dom)
+                if not dom.get('bodyText'):
+                    blank_since.setdefault(target['id'],time.time())
+                    if time.time()-blank_since[target['id']]>15:fault='Collection page blank for15seconds: '+dom['url']
+                else:blank_since.pop(target['id'],None)
+                if '/i/timeline' in dom['url']:
+                    for card in dom['cards']:
+                        identity=(card.get('id') or '').split('/status/')[-1].split('?')[0]
+                        if identity:seen_features[identity]={k:seen_features.get(identity,{}).get(k,False) or card.get(k,False) for k in ('showMore','article','thread')}
+        signature=json.dumps([[(e.get('type'),e.get('id'),e.get('payload',{}).get('tweet_id')) for e in p['events']],p['pages'],[r.get('counts') for r in runs]])
+        if signature!=last_signature:last_progress=time.time();last_signature=signature
+        if any(r.get('errors') for r in runs):fault=fault or 'Core error: '+json.dumps([r.get('errors') for r in runs])
+        if time.time()-last_progress>45:fault=fault or 'No observed progress for45seconds'
+        emit(p);print(json.dumps({'step':step,'run_id':run_id,'pages':[(x['url'],x['y'],len(x['cards'])) for x in p['pages']],'stored_count':len(stored),'committed_timeline_roots':len(set(stored)&set(expected)),'fault':fault}),flush=True)
+        if (fault or len(set(stored)&set(expected))>=220) and not stopped:
+            stopped=True;emit({'stop_ack':stop(fault or '220root observed traversal complete')})
+        if state['callback'].get('pending') is False and not runs:
+            emit({'case':'terminal','at':time.time(),'callback':state['callback'],'core_run':api('/v1/runs/'+run_id) if run_id else None,'stored':stored,'expected':expected,'features':seen_features,'windows':ev('chrome.windows.getAll().then(ws=>ws.map(w=>({id:w.id,state:w.state})))')});break
+        time.sleep(max(.1,2-(time.time()-started)))
+    else:emit({'stop_ack':stop('Observed traversal deadline;200gate not passed unless stored root count and terminal evidence establish it')})
+except Exception as e:
+    emit({'case':'observer_failure','error':str(e),'run_id':run_id})
+    try:emit({'stop_ack':stop('Observer failed: '+str(e))})
+    except Exception as second:emit({'stop_error':str(second)})
+    raise
+finally:
+    ev('chrome.runtime.onMessage.removeListener(window.__caseListener);true')
+    cdp('Target.detachFromTarget',sessionId=sid)
+
+
+
+
