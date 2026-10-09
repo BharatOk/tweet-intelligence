@@ -110,7 +110,7 @@ Evidence: F4 false PASS: entered_thread_status:false/thread delta0; expansion mi
 User-reported: Earlier report unverified.; refs: 00:10,08:38,08:38:16.735714,08:38:29.285216,08:40,08:40:19.875833,09:25:37.500Z,09:25:57.672Z,09:26,09:26:33.457Z,09:27,09:28,2102814245230416280,2102823504680812565,data/x_live_observation_evidence.json,run_20260924_030816_c04a58.
 Tried: V9 interrupted123updates;≥200 NOTPASSED; docs/X-BACKGROUND-V9-RESULT.json; cap220/checkpoint bypass retained.
 Unverified: ≥200 unique timelineitems in one observed run; all blocker classes and final checkpoint-stop behavior OPEN.
-Tool-only: V13 timeout: docs/X-LIVE-V13.jsonl; V21 wrong profile: docs/X-V21-PROFILE-OBSERVATION.json.
+Tool-only: V13 timeout/V21 wrong profile; Oct09 observer read a just-sent batch before commit and got expected404. Corrected to wait for matching durable run receipt before text readback; interrupted run_d02e20 with Stop ACK. docs/X-CAPTURE-OCT09.jsonl.
 Cause: V14/V18 timeline-only quote control lost;2107985325238960530 saved without quote.
 Tried: V20 quote→2 verified members→HTTP/vectors PASS: docs/X-V20-QUOTED-THREAD-STORAGE.json.
 Next: Observe200/articles.
@@ -393,13 +393,13 @@ Unverified: Article root blank completeness FAIL separately OF-041; traversal su
 Next: Verify longer late-bottom thread.
 Dependencies: OF-041
 
-## OF-047 - Fresh notifications cannot enter timeline when minimized
+## OF-047 - Fresh notifications entry / delayed source mount
 Status: OPEN
-Hypothesis / established cause: Minimized notifications zero viewport/cards; internal renderer cause unknown.
+Hypothesis / established cause: Earlier minimized rendering failure remains distinct. Fresh650px viewport failed after5s; next run mounted notification cells after2s and entered timeline around6s. Two-second source search plus unrelated-cell fallback reproduced as defects; historical failure not fully attributed.
 Evidence: run_20261007_085628_73ad77 zero records: Posts heading missing or timeline not reached. Refusing Home fallback.; refs: X_COLLECTION_FAILED,b53a40b,docs/X-COLLECTION-WINDOW-SPEC-AMENDMENT.json.. docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl.
-Tried: Viewport override834x620, restoreunfocused, activewhileminimized failed; fresh focusedfalse popup834x720 mounted15cards/~6sec;590ec5a approved owned popup1000x800+cleanup;47tests/build PASS.
+Tried: Owned normal window/native focus; bounded8s source/heading settlement with cancellation/challenge guards; removed unrelated/loading-cell fallback. Delayed3s notification and unrelated-cell regressions FAIL-before/PASS-after; no-Home deadline test PASS with fake timers; production build PASS.
 Unverified: V9 interrupted123updates; ≥200 NOTPASSED, unique parent count unavailable; no article-body PASS.
-Next: Diagnose fresh owned-window notification entry from exact DOM; run_20261009_154522_050fa5 failed after5s, zero stored, notifications URL observed twice, failed Core row and owned cleanup verified. Expansion/200 gates not reached.
+Next: Reload/verify repaired entry via actual collector; first run050fa5 failed, second d02e20 entered timeline but observer stopped before commit verification. Neither closes expansion/200 gates.
 Dependencies: Owned window unminimized; Related OF-042
 
 

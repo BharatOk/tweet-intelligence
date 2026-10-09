@@ -365,17 +365,21 @@ describe('Packet 4 & 5: Twitter / X Content Scripts & Collection Engine', () => 
     });
 
     it('refuses execution and does NOT fallback to /home when timeline heading is missing', async () => {
+      vi.useFakeTimers();
       const docWithoutPosts = new JSDOM(
         '<html><body><div data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</div><h2>Notifications</h2></body></html>'
       ).window.document;
 
       const coordinator = new XContentCoordinator('@OverTimeBharat');
-      const res = await coordinator.executeTimelineScrape(docWithoutPosts, {
+      const pending = coordinator.executeTimelineScrape(docWithoutPosts, {
         runId: 'run_no_home_fallback',
       });
-
-      expect(res.ok).toBe(false);
-      expect(res.error).toContain('Refusing Home fallback');
+      try {
+        await vi.advanceTimersByTimeAsync(8500);
+        const res = await pending;
+        expect(res.ok).toBe(false);
+        expect(res.error).toContain('Refusing Home fallback');
+      } finally { vi.useRealTimers(); }
     });
 
     it('parses numeric metrics correctly across suffixes K, M, B and commas', () => {

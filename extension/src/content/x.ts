@@ -230,12 +230,6 @@ export function findNewPostNotificationLink(root: Document | Element): HTMLEleme
   const directTimeline = root.querySelector('a[href*="/i/timeline"]') as HTMLElement | null;
   if (directTimeline) return directTimeline;
 
-  const firstNotif = root.querySelector('article[data-testid="notification"], div[data-testid="cellInnerDiv"]') as HTMLElement | null;
-  if (firstNotif) {
-    const timelineAnchor = firstNotif.querySelector('a[href*="/i/timeline"]') as HTMLAnchorElement | null;
-    return timelineAnchor || (firstNotif.querySelector('article') || firstNotif);
-  }
-
   return null;
 }
 
@@ -896,29 +890,19 @@ export class XContentCoordinator {
         this.clearRun(options.runId);
         return cancelledResult();
       }
-      let navRes = navigateToTimelineFromNotifications(doc);
-      if (!navRes.ok) {
-        // In a live browser, notifications may take up to ~2s to mount
-        for (let i = 0; i < 10; i++) {
-          await new Promise((r) => setTimeout(r, 200));
-          if (isCancelled()) break;
-          navRes = navigateToTimelineFromNotifications(doc);
-          if (navRes.ok) break;
+      const entryDeadline = Date.now() + 8000;
+      let nextClickAt = 0;
+      while (!verifyPostsHeading(doc) && !isCancelled() && Date.now() < entryDeadline) {
+        const challenge = detectChallengeOrRateLimit(doc);
+        if (challenge.detected) {
+          this.clearRun(options.runId);
+          return { ok: false, totalSaved: 0, totalFailed: 0, totalQueued: 0, hitOverlap: false, error: challenge.reason };
         }
-      }
-      if (navRes.ok) {
-        // Poll for timeline view and Posts heading up to 4 seconds
-        for (let i = 0; i < 16; i++) {
-          await new Promise((r) => setTimeout(r, 250));
-          if (isCancelled()) break;
-          if (verifyPostsHeading(doc)) {
-            break;
-          }
-          // If after 1.5s heading hasn't appeared, retry clicking once more
-          if (!isCancelled() && i === 6 && !verifyPostsHeading(doc) && (win?.location.pathname.includes('/notifications'))) {
-            navigateToTimelineFromNotifications(doc);
-          }
+        // Wait for an identified new-post source, never click a loading or unrelated cell.
+        if (Date.now() >= nextClickAt && (win?.location.pathname.includes('/notifications') || !win)) {
+          if (navigateToTimelineFromNotifications(doc).ok) nextClickAt = Date.now() + 1500;
         }
+        await new Promise(resolve => setTimeout(resolve, Math.min(250, entryDeadline - Date.now())));
       }
     }
 

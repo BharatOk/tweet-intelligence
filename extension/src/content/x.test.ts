@@ -1,6 +1,33 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ACCOUNT_MOUNT_TIMEOUT_MS, extractXDetailRecord, formatDetailFailureForRun, initializeContentScript, XContentCoordinator, detectChallengeOrRateLimit } from './x';
+import { ACCOUNT_MOUNT_TIMEOUT_MS, extractXDetailRecord, formatDetailFailureForRun, initializeContentScript, XContentCoordinator, detectChallengeOrRateLimit, findNewPostNotificationLink } from './x';
+
+describe('X notification entry settlement',()=>{
+  const originalUrl=window.location.href;
+  afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals();window.history.replaceState({},'',originalUrl);});
+  it('waits for a new-post card that mounts after the former two-second cutoff',async()=>{
+    vi.useFakeTimers();
+    window.history.replaceState({},'','/notifications');
+    document.body.innerHTML='<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Notifications</h2>';
+    vi.stubGlobal('chrome',{runtime:{sendMessage:(message:any,cb:any)=>cb(message.type==='EXTRACT_X_DETAIL'
+      ? {ok:true,data:{record:{kind:'tweet',tweet_id:'101',content_state:'complete',clean_text:'Canonical full text'}}}
+      : {ok:true,data:{saved:1}})}});
+    setTimeout(()=>{
+      document.body.insertAdjacentHTML('beforeend','<div data-testid="cellInnerDiv"><article>New post notifications for Author and 2 others</article></div>');
+      document.querySelector('article')!.addEventListener('click',()=>{
+        window.history.replaceState({},'','/i/timeline');
+        document.body.innerHTML='<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2><article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Full post</div></article>';
+      });
+    },3000);
+    const pending=new XContentCoordinator().executeTimelineScrape(document,{runId:'delayed-notifications',maxPostsPerRun:1});
+    await vi.advanceTimersByTimeAsync(8500);
+    await expect(pending).resolves.toMatchObject({ok:true,totalSaved:1,totalTimelineItems:1});
+  });
+  it('does not select an unrelated notification or a loading cell as the Posts source',()=>{
+    document.body.innerHTML='<div data-testid="cellInnerDiv"><article>Someone liked your post</article></div><div data-testid="cellInnerDiv"><div role="progressbar"></div></div>';
+    expect(findNewPostNotificationLink(document)).toBeNull();
+  });
+});
 
 describe('content-script detail failure formatting', () => {
   it('preserves the bounded detail code and diagnostic context', () => {
