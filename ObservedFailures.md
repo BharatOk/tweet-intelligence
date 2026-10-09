@@ -380,7 +380,7 @@ Confirmed: Actual minimized run90b6c9 showed timeline visibility=visible/focus=t
 Fix: Native metrics on run-owned X tabs, clear on release; no restore/focus changes or auto-reattach. Official ChromeDevTools protocol Emulation.setDeviceMetricsOverride specifies inner dimensions.
 Evidence: 22focused tests/build PASS. Actual collector6780eb kept owned1705401068 minimized, all observed detail viewports800px, committed3roots plus related verified members; zero errors and owned cleanup. docs/X-MINIMIZED-COMBINED-THREAD-READBACK.json. Scoped minimized case PASS; longer200run pending.
 Next: User-facing expansion text durability; broad minimized run after known feature cases. run_20261009_161022_ab33c1 failed at48s/background rendering disconnected; zero stored/owned cleanup. Compare d02e20 working entry/detail versus blank ab33c1; same context/Core, native permission, load/renderer and network states remain candidates. No blind broad retry.
-Dependencies: Keep owned collection window unminimized; Related OF-047
+Dependencies: Run-owned native1000x800 viewport/focus emulation; keep minimized windows minimized as the user requires. Related OF-047
 
 ## OF-043 - Show more delayed settlement / stale identity
 Status: FIXED (test-verified)
@@ -428,7 +428,7 @@ Evidence: run_20261007_085628_73ad77 zero records: Posts heading missing or time
 Tried: Owned normal window/native focus; bounded8s source/heading settlement with cancellation/challenge guards; removed unrelated/loading-cell fallback. Delayed3s notification and unrelated-cell regressions FAIL-before/PASS-after; no-Home deadline test PASS with fake timers; production build PASS.
 Unverified: V9 interrupted123updates; ≥200 NOTPASSED, unique parent count unavailable; no article-body PASS.
 Next: Reload/verify repaired entry via actual collector; first run050fa5 failed, second d02e20 entered timeline but observer stopped before commit verification. Neither closes expansion/200 gates.
-Dependencies: Owned window unminimized; Related OF-042
+Dependencies: Run-owned native viewport/focus emulation; minimized collection remains required. Related OF-042
 
 
 ## OF-048 - Embedding failure logging raises NameError
