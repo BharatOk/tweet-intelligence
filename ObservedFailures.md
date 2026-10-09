@@ -293,6 +293,8 @@ Latest: run68556d stopped after12 verified roots on /v1/status8.014s timeout; St
 
 Latest: New Normal CorePID21164 runb5642d timed out GET/status8.015s before ingestion; full Stop ACK. Channels/Errors fixes do not explain every timeout. Idle20 paired HTTP requests: status max1.235s/health max0.028s, no errors (docs/CORE-STATUS-IDLE-PROBE-OCT09.json). Host available601–626MB/8GB/pages-sec153–2010: pressure candidate, not confirmed cause. Diagnostic runc3d61d was manually stopped before any committed records to correct missing observer instrumentation; post-stop idle stack is not slow-call evidence. Next: exact slow-call stack capture, no speculative daemon restart.
 
+Confirmed: run099ca3 slow status stack showed MainThread blocked in logging.flush/Uvicorn access logging; second slow sample showed DuckDB cursor creation. Direct-file output probe40k flushed lines2.178s/exit7 versus redirected-pipe probe still running10.084s with17,744stdout/20kstderr lines. Managed launcher now uses native file redirection rather than PowerShell output pipes. Installed verification pending; do not attribute every historical timeout to this sample. docs/CORE-RELIABILITY-CHECKS-OCT09.md.
+
 ## OF-034 - Capture cap skips last allowed post / false overlap
 Status: FIXED (test-verified)
 Hypothesis / established cause: >=max after increment skipped final post and fabricated overlap.

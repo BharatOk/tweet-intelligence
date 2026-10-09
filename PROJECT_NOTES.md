@@ -88,7 +88,7 @@ Fast X iteration: exact source tests → `npm --prefix config run build:content`
 
 ## Current next steps
 
-1. Load Channels/Errors worker-pool repair (health barriers FAIL-before/PASS-after), resume minimized traversal and verify actual Refresh recovery if encountered; stop first failure.
+1. Verify direct-file Managed logging and Start backend through installed UI; resume minimized traversal with slow-call stack evidence; stop first failure.
 2. Verify lazy article source end through actual collector/storage; then lifecycle and timeline counts. Natural Show more scoped case: docs/X-SHOW-MORE-LIVE-OCT09.json.
 3. Matching build/Profile5 and Core; feature cases then >=200 observed run; stop first failure, restore/verify checkpoint.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.
