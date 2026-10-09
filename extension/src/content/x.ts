@@ -441,10 +441,10 @@ const X_PAGE_HIDDEN_ERROR = 'X capture failed because native background renderin
 function pageReloadError(doc: Document): string | undefined {
   const primary = doc.querySelector('[data-testid="primaryColumn"]') || doc.body;
   const retry = Array.from(primary.querySelectorAll('button,a,[role="button"]')).some(el =>
-    !el.closest(SELECTORS.tweet) && /^retry$/i.test((el.textContent || '').trim()));
-  const error = Array.from(primary.querySelectorAll('span,p,div')).some(el =>
-    !el.closest(SELECTORS.tweet) && /^something went wrong\.\s*try reloading\.?$/i.test((el.textContent || '').replace(/\s+/g, ' ').trim()));
-  return retry && error ? 'X page did not mount; X reports "Something went wrong. Try reloading."' : undefined;
+    !el.closest(SELECTORS.tweet) && /^(retry|refresh)$/i.test((el.textContent || '').trim()));
+  const error = Array.from(primary.querySelectorAll('span,p,div,h1,h2,[role="heading"]')).some(el =>
+    !el.closest(SELECTORS.tweet) && /^something went wrong(?:[.,]\s*.*)?$/i.test((el.textContent || '').replace(/\s+/g, ' ').trim()));
+  return retry && error ? 'X page did not mount; X reports a reload error.' : undefined;
 }
 
 export async function extractXDetailRecord(

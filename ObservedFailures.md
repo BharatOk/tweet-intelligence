@@ -435,7 +435,9 @@ Hypothesis / established cause: Earlier minimized rendering failure remains dist
 Evidence: run_20261007_085628_73ad77 zero records: Posts heading missing or timeline not reached. Refusing Home fallback.; refs: X_COLLECTION_FAILED,b53a40b,docs/X-COLLECTION-WINDOW-SPEC-AMENDMENT.json.. docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl.
 Tried: Owned normal window/native focus; bounded8s source/heading settlement with cancellation/challenge guards; removed unrelated/loading-cell fallback. Delayed3s notification and unrelated-cell regressions FAIL-before/PASS-after; no-Home deadline test PASS with fake timers; production build PASS.
 Unverified: V9 interrupted123updates; ≥200 NOTPASSED, unique parent count unavailable; no article-body PASS.
-Next: Reload/verify repaired entry via actual collector; first run050fa5 failed, second d02e20 entered timeline but observer stopped before commit verification. Neither closes expansion/200 gates.
+Latest: run_20261009_215624_0bc95f failed on Mitchell2108573726971478122 after4 verified timeline roots/6 tweet readbacks. Native800px page was mounted but showed h2 "Something went wrong, but don’t fret — it’s not your fault." and Refresh, with zero posts. Collector falsely reported logout; terminal failed receipt and owned-tab cleanup preserved in docs/X-CAPTURE-OCT09.jsonl.
+Tried: Exact live-heading fixture FAIL-before (reported logout), PASS-after text-based Retry/Refresh + heading detection;25 focused preflight/worker tests PASS, including existing one-reload/persistent-failure cases. Existing bounded owned-tab reload reused, no new retry loop.
+Next: Install content build, verify actual recovery if X error recurs, then resume minimized traversal. ≥200 and article-end gates remain OPEN.
 Dependencies: Run-owned native viewport/focus emulation; minimized collection remains required. Related OF-042
 
 

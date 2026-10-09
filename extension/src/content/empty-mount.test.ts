@@ -20,6 +20,13 @@ it('detects the visible X reload screen immediately instead of waiting for missi
   document.body.innerHTML = '<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><span>Something went wrong. Try reloading.</span><button>Retry</button>';
   expect((await extractXDetailRecord(document, { tweetId: '101', expectThread: false })).error).toContain('X reports');
 });
+it('classifies the live Refresh error heading as a mount failure, not logout', async () => {
+  vi.useFakeTimers();
+  document.body.innerHTML = '<h2>Something went wrong, but don’t fret — it’s not your fault.</h2><button>Refresh</button>';
+  const result = new XContentCoordinator().runPreflight(document);
+  await vi.advanceTimersByTimeAsync(8000);
+  expect((await result).error).toContain('X page did not mount;');
+});
 it('does not mistake post prose for the X reload screen', async () => {
   document.body.innerHTML = '<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><article data-testid="tweet"><span>Something went wrong. Try reloading.</span><button>Retry</button></article>';
   expect((await new XContentCoordinator().runPreflight(document)).ok).toBe(true);

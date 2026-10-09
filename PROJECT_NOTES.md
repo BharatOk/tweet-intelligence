@@ -88,7 +88,7 @@ Fast X iteration: exact source tests → `npm --prefix config run build:content`
 
 ## Current next steps
 
-1. Diagnose live-target2s observer timeout (Mitchell2108247417636475354), then resume minimized collector; stop first failure.
+1. Install Refresh-error classification repair (25 focused tests PASS), verify bounded recovery through actual collector, then resume minimized traversal; stop first failure.
 2. Verify lazy article source end through actual collector/storage; then lifecycle and timeline counts. Natural Show more scoped case: docs/X-SHOW-MORE-LIVE-OCT09.json.
 3. Matching build/Profile5 and Core; feature cases then >=200 observed run; stop first failure, restore/verify checkpoint.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.
