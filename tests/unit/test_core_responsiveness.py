@@ -11,10 +11,52 @@ from backend.tweet_intelligence.db_owner import DatabaseOwner
 
 
 class TestCoreResponsiveness(unittest.TestCase):
+    def test_run_receipt_reports_busy_then_returns_verified_record(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            owner = DatabaseOwner(root / 'test.duckdb')
+            owner.init_schema()
+            entered, release, responded = threading.Event(), threading.Event(), threading.Event()
+            responses = []
+            def hold_transaction():
+                with owner.transaction():
+                    entered.set()
+                    release.wait(3)
+            try:
+                with patch.object(search, 'get_default_engine', return_value=Mock()):
+                    from backend.tweet_intelligence.core import create_app
+                    app = create_app(db_owner=owner, config_manager=ConfigManager(root / 'settings.json'), staging_dir=root / 'staging', errors_log_path=root / 'errors.log', backup_dir=root / 'backups')
+                    with TestClient(app) as client:
+                        repository.create_run(owner, run_id='receipt-busy', source='x', trigger='manual')
+                        writer = threading.Thread(target=hold_transaction)
+                        def read_run():
+                            responses.append(client.get('/v1/runs/receipt-busy'))
+                            responded.set()
+                        reader = threading.Thread(target=read_run)
+                        try:
+                            writer.start()
+                            self.assertTrue(entered.wait(2))
+                            reader.start()
+                            self.assertTrue(responded.wait(0.5), 'Receipt read waited on the transaction')
+                            self.assertEqual(responses[0].status_code, 503)
+                            self.assertEqual(responses[0].json()['error']['code'], 'STORAGE_BUSY')
+                            self.assertTrue(responses[0].json()['error']['retryable'])
+                        finally:
+                            release.set()
+                            writer.join(3)
+                            if reader.ident is not None:
+                                reader.join(3)
+                        self.assertEqual(client.get('/v1/runs/receipt-busy').json()['data']['run_id'], 'receipt-busy')
+                        self.assertEqual(client.get('/v1/runs/missing').status_code, 404)
+            finally:
+                owner.close()
+
     def test_health_responds_while_x_read_waits_for_storage(self):
         cases = [('/v1/runs/missing', 'get_run'), ('/v1/tweets/missing', 'get_tweet'),
                  ('/v1/threads/missing', 'get_thread'), ('/v1/articles/missing', 'get_article'),
-                 ('/v1/articles/by-url?url=https%3A%2F%2Fx.com%2Fi%2Farticle%2Fmissing', 'get_article_by_url')]
+                 ('/v1/articles/by-url?url=https%3A%2F%2Fx.com%2Fi%2Farticle%2Fmissing', 'get_article_by_url'),
+                 ('/v1/runs/missing/cancel', 'get_run'), ('/v1/runs/missing/pause', 'get_run'),
+                 ('/v1/runs/missing/resume', 'get_run')]
         for path, method in cases:
             with self.subTest(path=path), tempfile.TemporaryDirectory() as folder:
                 root = Path(folder)
@@ -30,7 +72,8 @@ class TestCoreResponsiveness(unittest.TestCase):
                         from backend.tweet_intelligence.core import create_app
                         app = create_app(db_owner=owner, config_manager=ConfigManager(root / 'settings.json'), staging_dir=root / 'staging', errors_log_path=root / 'errors.log', backup_dir=root / 'backups')
                         with TestClient(app) as client, patch.object(repository, method, side_effect=waiting_read):
-                            read = threading.Thread(target=lambda: client.get(path))
+                            verb = 'POST' if path.endswith(('/cancel', '/pause', '/resume')) else 'GET'
+                            read = threading.Thread(target=lambda: client.request(verb, path))
                             health = threading.Thread(target=lambda: healthy.set() if client.get('/health').status_code == 200 else None)
                             try:
                                 read.start()

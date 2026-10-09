@@ -1,4 +1,4 @@
-import json,time,urllib.request,hashlib
+import json,time,urllib.request,urllib.error,hashlib
 from pathlib import Path
 APP='74FFB4177887FAED0C4D8CD10BF0054A'
 OUT=Path(r'C:\Users\mohit\OneDrive\Documents\Gemini CLI\docs\X-CAPTURE-OCT09.jsonl')
@@ -14,12 +14,19 @@ def ev(expr,target=None):
             try:cdp('Target.detachFromTarget',sessionId=ds,_response_timeout=2)
             except RuntimeError as e:
                 if 'No session with given id' not in str(e):raise
-def api(path):
+def api(path,allow_storage_busy=False):
     began=time.time()
     try:
         with urllib.request.urlopen('http://127.0.0.1:3010'+path,timeout=8) as r:data=json.load(r)['data']
         if time.time()-began>=2:emit({'case':'slow_core_read','path':path,'elapsed_seconds':time.time()-began})
         return data
+    except urllib.error.HTTPError as error:
+        body=json.loads(error.read())
+        if allow_storage_busy and error.code==503 and body.get('error',{}).get('code')=='STORAGE_BUSY' and body['error'].get('retryable'):
+            emit({'case':'receipt_storage_busy','path':path,'elapsed_seconds':time.time()-began,'response':body})
+            return None
+        emit({'case':'failed_core_read','path':path,'elapsed_seconds':time.time()-began,'exception':type(error).__name__,'response':body})
+        raise
     except Exception as error:
         emit({'case':'failed_core_read','path':path,'elapsed_seconds':time.time()-began,'exception':type(error).__name__,'error':str(error)})
         raise
@@ -66,7 +73,7 @@ try:
             p['storage_busy']={'status_observed_at':core.get('status_observed_at'),'activity':core.get('x_batch_activity')}
             p['storage_busy']['ui_text']=ev('document.body.innerText.slice(0,1200)')
         if run_id and pending_batches and not core.get('storage_busy'):
-            committed=(api('/v1/runs/'+run_id).get('coverage') or {}).get('x_batch_receipts',{})
+            committed=((api('/v1/runs/'+run_id,allow_storage_busy=True) or {}).get('coverage') or {}).get('x_batch_receipts',{})
             for key in list(pending_batches):
                 if key not in committed:continue
                 for record in pending_batches.pop(key):

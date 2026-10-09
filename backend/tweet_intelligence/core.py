@@ -907,7 +907,14 @@ def create_app(
     @app.get("/v1/runs/{run_id}")
     def get_run_by_id(run_id: str, db: Any = Depends(get_db)):
         """Retrieve stored run record by ID."""
-        run = repository.get_run(db, run_id)
+        lock = getattr(db, "lock", None)
+        if lock is not None and not lock.acquire(blocking=False):
+            return error_response(code="STORAGE_BUSY", message="Storage is busy; the run receipt has not been read.", retryable=True, action="Wait for the current storage operation and retry.", status_code=503)
+        try:
+            run = repository.get_run(db, run_id)
+        finally:
+            if lock is not None:
+                lock.release()
         if not run:
             return error_response(
                 code="RUN_NOT_FOUND",
@@ -945,7 +952,7 @@ def create_app(
         return success_response({"run_id": run_id, "recorded": True, "duplicate": duplicate})
 
     @app.post("/v1/runs/{run_id}/pause")
-    async def pause_run(run_id: str, db: Any = Depends(get_db)):
+    def pause_run(run_id: str, db: Any = Depends(get_db)):
         """Pause in-flight run and checkpoint database."""
         sched = get_scheduler()
         try:
@@ -959,7 +966,7 @@ def create_app(
             )
 
     @app.post("/v1/runs/{run_id}/resume")
-    async def resume_run(run_id: str, db: Any = Depends(get_db)):
+    def resume_run(run_id: str, db: Any = Depends(get_db)):
         """Resume paused run."""
         sched = get_scheduler()
         try:
@@ -973,7 +980,7 @@ def create_app(
             )
 
     @app.post("/v1/runs/{run_id}/cancel")
-    async def cancel_run(run_id: str, db: Any = Depends(get_db)):
+    def cancel_run(run_id: str, db: Any = Depends(get_db)):
         """Cancel remaining work of a run."""
         sched = get_scheduler()
         try:
