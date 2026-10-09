@@ -92,9 +92,10 @@ try:
                 try:dom=ev(DOM,target['id'])
                 except Exception as e:
                     vanished = False
-                    if 'Runtime.evaluate timed out' in str(e):
+                    lifecycle_error = any(message in str(e) for message in ('Runtime.evaluate timed out', 'No session with given id', 'Session with given id not found.', 'No target with given id'))
+                    if lifecycle_error:
                         vanished = target['id'] not in {t['targetId'] for t in cdp('Target.getTargets', _response_timeout=2)['targetInfos']}
-                    if vanished or 'No session with given id' in str(e) or 'No target with given id' in str(e):
+                    if vanished:
                         p.setdefault('closed_during_read',[]).append({'target':target['id'],'url':target.get('url'),'error':str(e),'confirmed_absent':vanished});continue
                     emit({'case':'failed_browser_read','target':target['id'],'url':target.get('url'),'error':str(e)})
                     raise

@@ -1,0 +1,33 @@
+{
+  "live_run": "run_20261009_205822_9935d0",
+  "fault_target": "D2F268D2AAFD91559727B56EC1906018",
+  "fault_url": "https://x.com/alexh459/status/2108582991316349155",
+  "error": "{'code': -32001, 'message': 'Session with given id not found.'}",
+  "live_fault_target_absence_before_stop": "not captured; attribution unproven",
+  "committed_timeline_roots": 16,
+  "stored_related_and_roots": 19,
+  "stop_acknowledged": true,
+  "active_runs_after_stop": [],
+  "storage_state": "ok",
+  "atomic_probes": [
+    {
+      "case": "alive",
+      "Runtime.evaluate": "1+1",
+      "value": 2
+    },
+    {
+      "case": "closed_owned_tab",
+      "error": "Runtime.evaluate timed out after 2s waiting for the daemon",
+      "confirmed_absent": true
+    },
+    {
+      "case": "detached_session_alive_target",
+      "error": "{'code': -32001, 'message': 'Session with given id not found.'}",
+      "confirmed_absent": false,
+      "required_action": "stop"
+    }
+  ],
+  "fix": "Tolerate recognized ephemeral lifecycle errors only with actual target absence; live session loss still stops",
+  "live_repair_verification": "NOTRUN",
+  "200_gate": "NOTPASSED"
+}
