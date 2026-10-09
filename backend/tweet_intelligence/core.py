@@ -656,6 +656,27 @@ def create_app(
 
     @app.get("/v1/status")
     def get_status():
+        """Respond during writes without presenting old counters as a fresh read."""
+        db = app.state.db
+        lock = getattr(db, "lock", None)
+        if lock is not None and not lock.acquire(blocking=False):
+            snapshot = getattr(app.state, "status_snapshot", None)
+            if snapshot is None:
+                return error_response(code="STORAGE_BUSY", message="Storage is busy; no verified status snapshot is available yet.", retryable=True, action="Wait for the current storage operation and retry.", status_code=503)
+            payload = json.loads(snapshot.body)
+            payload["data"].update(storage_busy=True,
+                status_observed_at=payload["data"]["timestamp"],
+                x_batch_activity=getattr(app.state, "x_batch_activity", None))
+            return JSONResponse(content=payload)
+        try:
+            response = read_status()
+            app.state.status_snapshot = response
+            return response
+        finally:
+            if lock is not None:
+                lock.release()
+
+    def read_status():
         """Get system, storage, source, and run state."""
         db = app.state.db
         cfg = get_config()

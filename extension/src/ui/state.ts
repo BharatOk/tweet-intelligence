@@ -104,6 +104,10 @@ export function getStatusSentence(
     return 'Connecting to Tweet Intelligence...';
   }
 
+  if (status.storage_busy) {
+    return 'Saving content — displayed counters are from the last verified storage read.';
+  }
+
   if (mainState === 'blocker') {
     if (status.accounts && !status.accounts.is_matched) {
       return `Different X account detected (${status.accounts.detected_x_handle || 'None'}). Expected ${status.accounts.expected_x_handle}.`;

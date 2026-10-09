@@ -1,0 +1,80 @@
+[
+  [
+    {
+      "path": "/health",
+      "seconds": 0.2624831000575796,
+      "ok": true,
+      "x_batch_activity": null,
+      "active_run_count": 0
+    },
+    {
+      "path": "/v1/status",
+      "seconds": 0.3424840000225231,
+      "ok": true,
+      "x_batch_activity": {
+        "run_id": "run_20261009_210328_276334",
+        "batch_key": "307c258ac903452ad871a48f74903b5a9b801891bd1345353f01a102275090bd",
+        "records": 1,
+        "started_at": "2026-10-09T21:08:19.550710+00:00",
+        "phase": "committed",
+        "embedding_ms": 3341.4863999933004,
+        "lock_wait_ms": 1.6050999984145164,
+        "commit_ms": 1352.183699957095,
+        "total_ms": 13538.4474999737
+      },
+      "active_run_count": 0
+    }
+  ],
+  [
+    {
+      "path": "/health",
+      "seconds": 0.0048050000332295895,
+      "ok": true,
+      "x_batch_activity": null,
+      "active_run_count": 0
+    },
+    {
+      "path": "/v1/status",
+      "seconds": 0.11197219998575747,
+      "ok": true,
+      "x_batch_activity": {
+        "run_id": "run_20261009_210328_276334",
+        "batch_key": "307c258ac903452ad871a48f74903b5a9b801891bd1345353f01a102275090bd",
+        "records": 1,
+        "started_at": "2026-10-09T21:08:19.550710+00:00",
+        "phase": "committed",
+        "embedding_ms": 3341.4863999933004,
+        "lock_wait_ms": 1.6050999984145164,
+        "commit_ms": 1352.183699957095,
+        "total_ms": 13538.4474999737
+      },
+      "active_run_count": 0
+    }
+  ],
+  [
+    {
+      "path": "/health",
+      "seconds": 0.006246900069527328,
+      "ok": true,
+      "x_batch_activity": null,
+      "active_run_count": 0
+    },
+    {
+      "path": "/v1/status",
+      "seconds": 0.13462130003608763,
+      "ok": true,
+      "x_batch_activity": {
+        "run_id": "run_20261009_210328_276334",
+        "batch_key": "307c258ac903452ad871a48f74903b5a9b801891bd1345353f01a102275090bd",
+        "records": 1,
+        "started_at": "2026-10-09T21:08:19.550710+00:00",
+        "phase": "committed",
+        "embedding_ms": 3341.4863999933004,
+        "lock_wait_ms": 1.6050999984145164,
+        "commit_ms": 1352.183699957095,
+        "total_ms": 13538.4474999737
+      },
+      "active_run_count": 0
+    }
+  ]
+]

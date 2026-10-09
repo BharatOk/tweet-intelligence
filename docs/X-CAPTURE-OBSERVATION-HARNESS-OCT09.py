@@ -62,7 +62,9 @@ try:
                         if not quote_id or not threads:fault='Required quoted thread missing from delivered parent: '+identity
                         else:p.setdefault('quote_checks',[]).append({'parent':identity,'quote':quote_id,'thread':threads[0]['thread_id'],'members':threads[0]['tweet_ids']})
                     if kind=='tweet' and seen_features.get(identity,{}).get('article') and not any(a.get('kind')=='article' for a in records):fault='Observed article not delivered: '+identity
-        if run_id and pending_batches:
+        if core.get('storage_busy'):
+            p['storage_busy']={'status_observed_at':core.get('status_observed_at'),'activity':core.get('x_batch_activity')}
+        if run_id and pending_batches and not core.get('storage_busy'):
             committed=(api('/v1/runs/'+run_id).get('coverage') or {}).get('x_batch_receipts',{})
             for key in list(pending_batches):
                 if key not in committed:continue

@@ -45,6 +45,60 @@ class TestCoreResponsiveness(unittest.TestCase):
                 finally:
                     owner.close()
 
+    def test_status_reports_busy_without_waiting_for_transaction(self):
+        for warm_snapshot in (False, True):
+            with self.subTest(warm_snapshot=warm_snapshot), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                owner = DatabaseOwner(root / 'test.duckdb')
+                owner.init_schema()
+                entered, release, responded = threading.Event(), threading.Event(), threading.Event()
+                responses = []
+                def hold_transaction():
+                    with owner.transaction():
+                        entered.set()
+                        release.wait(3)
+                try:
+                    with patch.object(search, 'get_default_engine', return_value=Mock()):
+                        from backend.tweet_intelligence.core import create_app
+                        app = create_app(db_owner=owner, config_manager=ConfigManager(root / 'settings.json'), staging_dir=root / 'staging', errors_log_path=root / 'errors.log', backup_dir=root / 'backups')
+                        with TestClient(app) as client:
+                            repository.create_run(owner, run_id='busy', source='x', trigger='manual')
+                            if warm_snapshot:
+                                before = client.get('/v1/status').json()['data']
+                            app.state.x_batch_activity = {'run_id': 'busy', 'phase': 'committing'}
+                            writer = threading.Thread(target=hold_transaction)
+                            def read_status():
+                                responses.append(client.get('/v1/status'))
+                                responded.set()
+                            reader = threading.Thread(target=read_status)
+                            try:
+                                writer.start()
+                                self.assertTrue(entered.wait(2))
+                                reader.start()
+                                self.assertTrue(responded.wait(0.5), 'Status waited for the transaction lock')
+                                response = responses[0]
+                                if warm_snapshot:
+                                    self.assertEqual(response.status_code, 200)
+                                    data = response.json()['data']
+                                    self.assertTrue(data['storage_busy'])
+                                    self.assertEqual(data['status_observed_at'], before['timestamp'])
+                                    self.assertEqual(data['active_runs'], before['active_runs'])
+                                    self.assertEqual(data['x_batch_activity']['phase'], 'committing')
+                                else:
+                                    self.assertEqual(response.status_code, 503)
+                                    self.assertEqual(response.json()['error']['code'], 'STORAGE_BUSY')
+                                    self.assertTrue(response.json()['error']['retryable'])
+                            finally:
+                                release.set()
+                                writer.join(3)
+                                if reader.ident is not None:
+                                    reader.join(3)
+                            fresh = client.get('/v1/status').json()['data']
+                            self.assertFalse(fresh.get('storage_busy', False))
+                            self.assertEqual(fresh['active_runs'][0]['run_id'], 'busy')
+                finally:
+                    owner.close()
+
     def test_health_responds_during_batch_embedding(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

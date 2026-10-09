@@ -19,6 +19,8 @@ export interface ApiResponse<T = unknown> {
 }
 
 export interface SystemStatusData {
+  storage_busy?: boolean;
+  status_observed_at?: string;
   service: string;
   version: string;
   timestamp: string;

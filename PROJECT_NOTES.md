@@ -80,7 +80,7 @@ Fast X iteration: run exact source-test files first; for content-script-only cha
 - Execution-method critique: docs/INDEPENDENT-INVESTIGATION-2026-10-09.md. Subordinate code findings: docs/IMPLEMENTATION-AUDIT-2026-10-09.md; old reports are scoped claims, not release passes.
 - X lifecycle12tests/build PASS after first-member/duplicate regressions FAIL-before; docs/X-FIRST-FAILURE-OWNERSHIP-CHECKS.md. Python157:7failures/1error. V22 interrupted; no200PASS.
 - Core healthy after existing scheduled-task start; durable startup/exit cause remains unverified (OF-001).
-- Installed collector verified combined authored/quoted thread, minimized viewport, exact Yassin recommendation boundary and natural Show more/storage cases. Article-end/200 gates remain OPEN. Core X-read fix passes regressions and11minutes scoped live observation; confirmed closed-target observer race handled separately. OF-033/005; docs/X-CAPTURE-OCT09.jsonl.
+- Installed collector verified combined authored/quoted thread, minimized viewport, exact Yassin recommendation boundary and natural Show more/storage cases. Article-end/200 gates remain OPEN. Core status timeout repeated on a>10s transaction; nonblocking last-verified status/current-phase repair passes regressions, installed/live verification pending. Observer lifecycle variants require confirmed target absence. OF-033/005; docs/X-CAPTURE-OCT09.jsonl.
 - Keep verified JSON vector binding repair. Embedding logger/scheduled transcript false-success reproduced; details in implementation audit.
 - Other parts parked. Failures: ObservedFailures.md; controls: docs/LIVE-INTERACTION-CHECKS.md; concerns: considerations.md.
 
