@@ -4,7 +4,9 @@ import { XBackgroundFocus } from './xBackgroundFocus';
 function fixture() {
   let detached: (source: any, reason?: string) => void = () => {};
   let updated: (id: number, change: any) => void = () => {};
+  let bounds: (window: any) => void = () => {};
   const api = {
+    windows: { update: vi.fn().mockResolvedValue({}), onBoundsChanged: { addListener: vi.fn(fn => { bounds = fn; }), removeListener: vi.fn() } },
     tabs: {
       get: vi.fn().mockResolvedValue({ url: 'https://x.com/author/status/101' }),
       onUpdated: { addListener: vi.fn(fn => { updated = fn; }), removeListener: vi.fn() },
@@ -18,10 +20,30 @@ function fixture() {
   };
   const onFailure = vi.fn();
   const focus = new XBackgroundFocus(api as any, onFailure);
-  return { api, focus, onFailure, detach: (id: number, reason?: string) => detached({ tabId: id }, reason), navigate: (id: number, url: string) => updated(id, { url }) };
+  return { api, focus, onFailure, bounds: (id: number, state: string) => bounds({ id, state }), detach: (id: number, reason?: string) => detached({ tabId: id }, reason), navigate: (id: number, url: string) => updated(id, { url }) };
 }
 
 describe('X native background rendering lifecycle', () => {
+  it('restores only its minimized collection window without focusing it and stops restoring after cleanup', async () => {
+    const { api, focus, bounds } = fixture();
+    focus.keepWindowRendered(900);
+    bounds(901, 'minimized'); bounds(900, 'normal');
+    expect(api.windows.update).not.toHaveBeenCalled();
+    bounds(900, 'minimized');
+    await vi.waitFor(() => expect(api.windows.update).toHaveBeenCalledWith(900, { state: 'normal', focused: false }));
+    await focus.dispose();
+    bounds(900, 'minimized');
+    expect(api.windows.update).toHaveBeenCalledOnce();
+    expect(api.windows.onBoundsChanged.removeListener).toHaveBeenCalledOnce();
+  });
+  it('fails collection when restoring its minimized window fails', async () => {
+    const { api, focus, bounds, onFailure } = fixture();
+    api.windows.update.mockRejectedValue(new Error('Restore denied'));
+    focus.keepWindowRendered(900); bounds(900, 'minimized');
+    await expect(focus.failure).rejects.toThrow('Could not restore the X collection window: Restore denied');
+    expect(onFailure).toHaveBeenCalledOnce();
+    await focus.dispose();
+  });
   it('releases both collection tabs without treating deliberate detach as failure', async () => {
     const { api, focus, onFailure } = fixture();
     await focus.enable(1); await focus.enable(2); await focus.dispose();
