@@ -73,7 +73,7 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 - 2026-10-07: Approved unfocused1000x800 owned normal window/run; timeline/detail active inside only, close on terminal/Stop/failure, working tabs untouched. 2026-10-09 supersedes this: capture must work while collection/browser windows remain minimized; never auto-restore them.
 - 2026-10-07: Notice dismissal cancels native sessions; do not suppress or automatically reattach.
 - 2026-10-06: Pin browser-use cdp session_id/_response_timeout reads to ephemeral targets; never substitute unrelated pages.
-- 2026-10-06: Root Vitest: node node_modules/vitest/vitest.mjs run --config config/vite.config.ts -t '<exact title>'; npm --prefix config changes test cwd. Explicit UTF-8 document writes.
+- 2026-10-09: Root Vitest: node node_modules/vitest/vitest.mjs run --config config/vite.config.ts <exact repository-relative test files>;24preflight/worker tests passed in3s. Use -t within those files when narrowing further; whole-repo title filtering scanned209skipped tests/90s. npm --prefix config changes test cwd. Explicit UTF-8 document writes.
 
 ## Current state
 

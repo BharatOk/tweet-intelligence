@@ -9,6 +9,13 @@ it('reports an empty X shell as mount failure rather than asserting logout', asy
   await vi.advanceTimersByTimeAsync(8000);
   expect((await result).error).toContain('X page did not mount;');
 });
+it('does not mistake invisible bootstrap text for a mounted X interface', async () => {
+  vi.useFakeTimers();
+  document.body.innerHTML = '<noscript>Enable JavaScript</noscript><style>body { color: white; }</style><script>window.__BOOTSTRAP__ = {};</script><div id="react-root"></div>';
+  const result = new XContentCoordinator().runPreflight(document);
+  await vi.advanceTimersByTimeAsync(8000);
+  expect((await result).error).toContain('X page did not mount;');
+});
 it('detects the visible X reload screen immediately instead of waiting for missing tweet content', async () => {
   document.body.innerHTML = '<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><span>Something went wrong. Try reloading.</span><button>Retry</button>';
   expect((await extractXDetailRecord(document, { tweetId: '101', expectThread: false })).error).toContain('X reports');

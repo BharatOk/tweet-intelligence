@@ -851,8 +851,12 @@ export class XContentCoordinator {
 
       const preflight = verifyAccountPreflight(doc, this.expectedAccount);
       if (preflight.status !== 'NOT_LOGGED_IN' || isCancelled() || Date.now() >= deadline) {
-        if (!isCancelled() && preflight.status === 'NOT_LOGGED_IN' && !(doc.body.textContent || '').trim()) {
-          return { ...preflight, error: 'X page did not mount; its empty page cannot establish account state.' };
+        if (!isCancelled() && preflight.status === 'NOT_LOGGED_IN') {
+          const bodyCopy = doc.body.cloneNode(true) as HTMLElement;
+          bodyCopy.querySelectorAll('script,style,noscript').forEach(el => el.remove());
+          if (!(doc.body.innerText ?? bodyCopy.textContent ?? '').trim()) {
+            return { ...preflight, error: 'X page did not mount; its empty page cannot establish account state.' };
+          }
         }
         return preflight;
       }
