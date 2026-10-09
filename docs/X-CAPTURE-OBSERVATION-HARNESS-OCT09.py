@@ -6,7 +6,7 @@ sid=cdp('Target.attachToTarget',targetId=APP,flatten=True)['sessionId']
 def ev(expr,target=None):
     ds=sid if target is None else cdp('Target.attachToTarget',targetId=target,flatten=True,_response_timeout=2)['sessionId']
     try:
-        r=cdp('Runtime.evaluate',session_id=ds,expression=expr,returnByValue=True,awaitPromise=True,_response_timeout=8)
+        r=cdp('Runtime.evaluate',session_id=ds,expression=expr,returnByValue=True,awaitPromise=True,_response_timeout=2 if target is not None else 8)
         if r.get('exceptionDetails'):raise RuntimeError(str(r['exceptionDetails']))
         return r['result'].get('value')
     finally:
@@ -89,9 +89,13 @@ try:
         for target in ownership['targets']:
             if target.get('tabId') in owned and target.get('url','').startswith('https://x.com/'):
                 try:dom=ev(DOM,target['id'])
-                except RuntimeError as e:
-                    if 'No session with given id' in str(e) or 'No target with given id' in str(e):
-                        p.setdefault('closed_during_read',[]).append(target['id']);continue
+                except Exception as e:
+                    vanished = False
+                    if 'Runtime.evaluate timed out' in str(e):
+                        vanished = target['id'] not in {t['targetId'] for t in cdp('Target.getTargets', _response_timeout=2)['targetInfos']}
+                    if vanished or 'No session with given id' in str(e) or 'No target with given id' in str(e):
+                        p.setdefault('closed_during_read',[]).append({'target':target['id'],'url':target.get('url'),'error':str(e),'confirmed_absent':vanished});continue
+                    emit({'case':'failed_browser_read','target':target['id'],'url':target.get('url'),'error':str(e)})
                     raise
                 p['pages'].append(dom)
                 if not dom.get('bodyText'):
