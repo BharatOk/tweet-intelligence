@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
-import { XContentCoordinator } from './x';
+import { XContentCoordinator, extractXDetailRecord } from './x';
 afterEach(() => vi.useRealTimers());
 it('reports an empty X shell as mount failure rather than asserting logout', async () => {
   vi.useFakeTimers();
@@ -8,4 +8,12 @@ it('reports an empty X shell as mount failure rather than asserting logout', asy
   const result = new XContentCoordinator().runPreflight(document);
   await vi.advanceTimersByTimeAsync(8000);
   expect((await result).error).toContain('X page did not mount;');
+});
+it('detects the visible X reload screen immediately instead of waiting for missing tweet content', async () => {
+  document.body.innerHTML = '<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><span>Something went wrong. Try reloading.</span><button>Retry</button>';
+  expect((await extractXDetailRecord(document, { tweetId: '101', expectThread: false })).error).toContain('X reports');
+});
+it('does not mistake post prose for the X reload screen', async () => {
+  document.body.innerHTML = '<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><article data-testid="tweet"><span>Something went wrong. Try reloading.</span><button>Retry</button></article>';
+  expect((await new XContentCoordinator().runPreflight(document)).ok).toBe(true);
 });

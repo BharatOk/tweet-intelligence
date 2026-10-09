@@ -208,7 +208,9 @@ Tried: Two regressions FAIL-before/PASS-after. Restrict cards and unresolved con
 Evidence: Installed minimized run_20261009_171306_1a23bf committed exactly root2108241580364644575/continuation2108245379980345762, complete/source_end_observed/member_detail_verified=true and3settlement checks. Recommended2108302161671008620 excluded. docs/X-YASSIN-BOUNDARY-READBACK-OCT09.json. Scoped boundary PASS; full corpus OPEN.
 Evidence: Next actual run42380e stopped before Yassin on2108565524225405242: readyState complete, visible/focused,800px but no text/cards/account for8s; login conclusion was false. Fresh same minimized-page probe mounted account/posts by4s,6cards by8s: docs/X-BLANK-DETAIL-PROBE-OCT09.json. Transient mount cause remains unknown; no rate-limit/login evidence observed.
 Tried: Empty shell now reports X_PAGE_NOT_MOUNTED. Worker permits exactly one reload of that same owned URL/tab, keeps native rendering, checks cancellation/route, then propagates repeated failure. Ten focused regressions/build PASS including recovery/repeated failure and first-member fail-stop. Live recovery NOTRUN.
-Next: Observe natural inline expansion/article end; one-reload blank recovery live still NOTRUN (same former blank post mounted normally in1a23bf).
+Evidence: 1a23bf stopped at16unique roots/36processed/zero queued when member2108305053131976812 showed X's own Something went wrong. Try reloading. Retry screen; its shell/account mounted but no post. This is a distinct visible mount-error case, not a deleted-post diagnosis. Observer stopped and Core persisted failure.
+Tried: Semantic reload-screen detection now returns X_PAGE_NOT_MOUNTED promptly from preflight/detail, applying existing same-tab one-reload limit. Post prose is excluded. Five focused regressions PASS; live screen recovery pending.
+Next: Install and observe reload-screen recovery, natural expansion/article end, then200unique roots; scoped Yassin boundary remains PASS.
 Dependencies: Matching extension build/Profile5; OF-005,042.
 ## OF-026 - Settings policy shows wrong persisted selection
 Status: FIXED (live-verified)

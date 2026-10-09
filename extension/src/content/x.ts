@@ -438,6 +438,15 @@ function canObserveXPage(doc: Document): boolean {
 
 const X_PAGE_HIDDEN_ERROR = 'X capture failed because native background rendering did not provide a visible page and rendered viewport.';
 
+function pageReloadError(doc: Document): string | undefined {
+  const primary = doc.querySelector('[data-testid="primaryColumn"]') || doc.body;
+  const retry = Array.from(primary.querySelectorAll('button,a,[role="button"]')).some(el =>
+    !el.closest(SELECTORS.tweet) && /^retry$/i.test((el.textContent || '').trim()));
+  const error = Array.from(primary.querySelectorAll('span,p,div')).some(el =>
+    !el.closest(SELECTORS.tweet) && /^something went wrong\.\s*try reloading\.?$/i.test((el.textContent || '').replace(/\s+/g, ' ').trim()));
+  return retry && error ? 'X page did not mount; X reports "Something went wrong. Try reloading."' : undefined;
+}
+
 export async function extractXDetailRecord(
   doc: Document,
   options: { tweetId: string; expectThread: boolean; expectArticle?: boolean; expectQuotedThread?: boolean; expectedAccount?: string; cancelled?: () => boolean; articlePreviewFollowed?: boolean }
@@ -473,6 +482,8 @@ export async function extractXDetailRecord(
       if (cancelled()) return { error: 'X collection stopped during detail extraction.' };
       if (leftRequestedPost()) return { error: `X detail left requested post ${options.tweetId}; extraction stopped.` };
       if (!canObserveXPage(doc)) return { error: X_PAGE_HIDDEN_ERROR };
+      const reloadError = pageReloadError(doc);
+      if (reloadError) return { error: reloadError };
       const guard = detectChallengeOrRateLimit(doc);
       if (guard.detected) return { error: guard.reason };
       const primary = doc.querySelector('[data-testid="primaryColumn"]') || doc.body;
@@ -529,6 +540,8 @@ export async function extractXDetailRecord(
     if (cancelled()) return { error: 'X collection stopped during detail extraction.' };
     if (leftRequestedPost()) return { error: `X detail left requested post ${options.tweetId}; extraction stopped.` };
     if (!canObserveXPage(doc)) return { error: X_PAGE_HIDDEN_ERROR };
+    const reloadError = pageReloadError(doc);
+    if (reloadError) return { error: reloadError };
     const articles = Array.from(doc.querySelectorAll(SELECTORS.tweet));
     const root = articles.find((article) => articleContainsExactStatusId(article, options.tweetId));
     if (root) mounted = true;
@@ -832,6 +845,9 @@ export class XContentCoordinator {
           error: `${challenge.type}: ${challenge.reason}`,
         };
       }
+
+      const reloadError = pageReloadError(doc);
+      if (reloadError) return { ok: false, status: 'NOT_LOGGED_IN', error: reloadError };
 
       const preflight = verifyAccountPreflight(doc, this.expectedAccount);
       if (preflight.status !== 'NOT_LOGGED_IN' || isCancelled() || Date.now() >= deadline) {
