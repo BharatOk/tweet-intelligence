@@ -69,7 +69,7 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 - 2026-10-07: Require ≥200 unique timelineitems in one observed actual run; saved records/thread members cannot prove this gate.
 - 2026-10-07: cap220/checkpoint bypass temporary for traversal tests; restore/live-verify intended stopping before release.
 - 2026-10-07: Approved chrome.debugger solely for native focus on X collection tabs; detach on terminal/Stop/failure. Addresses background rendering without production browser-use.
-- 2026-10-07: Approved unfocused1000x800 owned normal window/run; timeline/detail active inside only, close on terminal/Stop/failure, working tabs untouched. Keep collection window unminimized.
+- 2026-10-07: Approved unfocused1000x800 owned normal window/run; timeline/detail active inside only, close on terminal/Stop/failure, working tabs untouched. 2026-10-09 supersedes this: capture must work while collection/browser windows remain minimized; never auto-restore them.
 - 2026-10-07: Notice dismissal cancels native sessions; do not suppress or automatically reattach.
 - 2026-10-06: Pin browser-use cdp session_id/_response_timeout reads to ephemeral targets; never substitute unrelated pages.
 - 2026-10-06: Root Vitest: node node_modules/vitest/vitest.mjs run --config config/vite.config.ts -t '<exact title>'; npm --prefix config changes test cwd. Explicit UTF-8 document writes.
@@ -85,7 +85,7 @@ Build from repo: `npm --prefix config run build`; verify loaded Core/dist versio
 
 ## Current next steps
 
-1. Fix live combined authored-thread + quoted-thread loss (OF-005), then verify parent quote identity and complete related thread through committed HTTP readback.
+1. Make native rendering work with truly minimized windows; no forced restoration. Combined authored+quoted-thread exact case now has committed parent quote identity and complete2-member related thread; broad coverage remains open.
 2. Verify bounded Show more live; then lazy article end/continuations/timeline counts.
 3. Matching build/Profile5 and Core; feature cases then >=200 observed run; stop first failure, restore/verify checkpoint.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.

@@ -5,19 +5,6 @@ export class XBackgroundFocus {
   private rejectFailure!: (error: Error) => void;
   private tabs = new Set<number>();
   private disposed = false;
-  private windowId?: number;
-  private readonly onBoundsChanged = (window: { id?: number; state?: string }) => {
-    if (this.disposed || this.error || window.id !== this.windowId || window.state !== 'minimized') return;
-    void this.api.windows.update(this.windowId!, { state: 'normal', focused: false }).catch((error: Error) => {
-      if (!this.disposed) this.fail(`Could not restore the X collection window: ${error.message}`);
-    });
-  };
-
-  keepWindowRendered(windowId: number): void {
-    this.windowId = windowId;
-    this.api.windows.onBoundsChanged?.addListener(this.onBoundsChanged);
-  }
-
   private readonly onDetach = (source: { tabId?: number }, reason?: string) => {
     if (source.tabId != null && this.tabs.delete(source.tabId)) {
       this.fail(`X background rendering disconnected [tab=${source.tabId}; detach_reason=${reason || 'unknown'}]. Collection stopped.`);
@@ -75,7 +62,6 @@ export class XBackgroundFocus {
 
   async dispose(): Promise<void> {
     this.disposed = true;
-    this.api.windows?.onBoundsChanged?.removeListener(this.onBoundsChanged);
     this.rejectFailure(new Error('X collection stopped; background rendering released.'));
     this.api.debugger?.onDetach.removeListener(this.onDetach);
     this.api.tabs.onUpdated.removeListener(this.onUpdated);

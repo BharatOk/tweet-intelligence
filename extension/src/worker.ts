@@ -520,7 +520,6 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
     collector.windowId = collectionWindow.id;
     const targetTab = collectionWindow.tabs?.[0];
     if (targetTab?.id == null || collector.windowId == null) throw new Error('Could not open the X collection window.');
-    collector.focus.keepWindowRendered(collector.windowId);
     const tabId = targetTab.id;
     collector.tabId = tabId;
     if (collector.cancelRequested) {
