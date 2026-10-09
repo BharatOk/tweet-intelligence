@@ -113,7 +113,9 @@ Unverified: ≥200 unique timelineitems in one observed run; all blocker classes
 Tool-only: V13 timeout/V21 wrong profile; Oct09 observer read a just-sent batch before commit and got expected404. Corrected to wait for matching durable run receipt before text readback; interrupted run_d02e20 with Stop ACK. docs/X-CAPTURE-OCT09.jsonl.
 Cause: V14/V18 timeline-only quote control lost;2107985325238960530 saved without quote.
 Tried: V20 quote→2 verified members→HTTP/vectors PASS: docs/X-V20-QUOTED-THREAD-STORAGE.json.
-Next: Observe200/articles.
+Evidence: Oct09 run_20261009_161637_1ab1c2 requested parent2108196725764825346 with both expect_thread and expect_quoted_thread=true. Committed HTTP parent had quote_tweet_id=null/quote_id=null; its authored thread saved, quoted Cole Gordon thread absent. Observer lacked a combined-thread quote assertion and did not stop at this loss.
+Current cause: Authored-thread early return bypasses quoted resolver; worker canonical member requests drop root quoted-thread intent.
+Next: Preserve quoted intent through canonical member verification; assert parent quote identity and complete related thread in observer before further run.
 Dependencies: OF-020,OF-025,OF-040–OF-047
 
 ## OF-006 - See OF-040
@@ -349,12 +351,12 @@ Dependencies: OF-003,OF-046; docs/X-ARTICLE-PREVIEW-DOM.json.
 
 ## OF-042 - Background/minimized X rendering / debugger cancellation
 Status: OPEN
-Hypothesis / established cause: Popup detail tabs land in original minimized window (viewport0); normal window retains them. JS spoof failed; notice dismissal cancels native focus.
+Hypothesis / established cause: Historical popup placement/notice dismissal proved for their cases. Oct09 normal viewport708px stayed blank, then native focus detached; current cause unknown because handler discarded reason. No claim of user dismissal for this run.
 Evidence: Native focus1→179 frames/7→37ticks versus0frames/3ticks; user confirmed notice dismissal in run_20261007_044751_262b8f canceled both native sessions.; refs: 2107501666916319233,d3d48fe,docs/X-BACKGROUND-CAPTURE.md,run_20261007_044247_649866,src/+/refs/heads/main/chrome/browser/extensions/api/debugger/debugger_api.cc. tests/build.
 Tried: V9 original1705396376 preserved; nativefocus tests PASS; minimized thread3members/source-endtrue.
 Unverified: v10 run_20261007_100207_8b3f5d firstdetail2107664952248992183 hidden/zero viewport at10:02:16.948726Z; stopped0items. ≥200 NOTPASSED; no auto-reattach.
 Fix: Normal owned window plus misplaced-tab guard;44tests/build PASS. Probe normal1705397079 retained detail1705397081, viewport650/cards1; popup1705397072 returned original1705396376; docs/X-DETAIL-WINDOW-PLACEMENT.json.
-Next: Verify3s viewport wait: docs/X-LIVE-V17.jsonl; then200items.
+Next: Preserve browser detach reason/tab, then one targeted diagnosis. run_20261009_161022_ab33c1 failed at48s/background rendering disconnected; zero stored/owned cleanup. Compare d02e20 working entry/detail versus blank ab33c1; same context/Core, native permission, load/renderer and network states remain candidates. No blind broad retry.
 Dependencies: Keep owned collection window unminimized; Related OF-047
 
 ## OF-043 - Show more delayed settlement / stale identity

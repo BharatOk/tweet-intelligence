@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { XBackgroundFocus } from './xBackgroundFocus';
 
 function fixture() {
-  let detached: (source: any) => void = () => {};
+  let detached: (source: any, reason?: string) => void = () => {};
   let updated: (id: number, change: any) => void = () => {};
   const api = {
     tabs: {
@@ -18,7 +18,7 @@ function fixture() {
   };
   const onFailure = vi.fn();
   const focus = new XBackgroundFocus(api as any, onFailure);
-  return { api, focus, onFailure, detach: (id: number) => detached({ tabId: id }), navigate: (id: number, url: string) => updated(id, { url }) };
+  return { api, focus, onFailure, detach: (id: number, reason?: string) => detached({ tabId: id }, reason), navigate: (id: number, url: string) => updated(id, { url }) };
 }
 
 describe('X native background rendering lifecycle', () => {
@@ -54,6 +54,14 @@ describe('X native background rendering lifecycle', () => {
     await focus.enable(1); detach(9); expect(onFailure).not.toHaveBeenCalled();
     detach(1); await expect(focus.failure).rejects.toThrow('disconnected');
     expect(onFailure).toHaveBeenCalledOnce(); await focus.dispose();
+  });
+  it.each(['target_closed','canceled_by_user'])('preserves the browser detach reason and affected tab (%s)',async(reason)=>{
+    const {focus,detach,onFailure}=fixture();
+    await focus.enable(42);
+    detach(42,reason);
+    await expect(focus.failure).rejects.toThrow(`tab=42; detach_reason=${reason}`);
+    expect(onFailure).toHaveBeenCalledOnce();
+    await focus.dispose();
   });
   it('detaches and stops collection if its tab leaves X', async () => {
     const { api, focus, navigate } = fixture();

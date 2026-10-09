@@ -5,9 +5,9 @@ export class XBackgroundFocus {
   private rejectFailure!: (error: Error) => void;
   private tabs = new Set<number>();
   private disposed = false;
-  private readonly onDetach = (source: { tabId?: number }) => {
+  private readonly onDetach = (source: { tabId?: number }, reason?: string) => {
     if (source.tabId != null && this.tabs.delete(source.tabId)) {
-      this.fail('X background rendering disconnected. Retry the run; keep the browser debugging notice enabled.');
+      this.fail(`X background rendering disconnected [tab=${source.tabId}; detach_reason=${reason || 'unknown'}]. Collection stopped.`);
     }
   };
   private readonly onUpdated = (tabId: number, change: { url?: string }) => {
