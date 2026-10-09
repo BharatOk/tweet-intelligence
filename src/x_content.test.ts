@@ -197,6 +197,7 @@ describe('Packet 4 & 5: Twitter / X Content Scripts & Collection Engine', () => 
         textEl.textContent =
           initialText +
           ' [EXPANDED CONTENT: Complete long-form text here continuing for several paragraphs with all crucial context.]';
+        showMoreBtn.remove();
       });
 
       const expansionResult = await handleShowMore(truncatedTweet);

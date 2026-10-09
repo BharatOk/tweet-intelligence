@@ -485,7 +485,8 @@ export async function extractXDetailRecord(
       for (const article of Array.from(doc.querySelectorAll(SELECTORS.tweet))) {
         const before = extractTweet(article);
         if (!before || !before.author_handle) { parsedEveryCard = false; continue; }
-        if (article.querySelector(SELECTORS.showMore)) await handleShowMore(article, { waitMs: 500 });
+        if (article.querySelector(SELECTORS.showMore)) await handleShowMore(article, { cancelled });
+        if (cancelled()) return { error: 'X collection stopped during detail extraction.' };
         const item = extractTweet(article);
         if (!item || item.tweet_id !== before.tweet_id) { parsedEveryCard = false; continue; }
         observed.set(item.tweet_id, { ...item, article_preview_detected: Boolean(article.querySelector(SELECTORS.articlePreview)) });
@@ -551,7 +552,8 @@ export async function extractXDetailRecord(
   for (const article of [root]) {
     const showMore = article.querySelector(SELECTORS.showMore);
     if (showMore) {
-      const expansion = await handleShowMore(article, { waitMs: 500 });
+      const expansion = await handleShowMore(article, { cancelled });
+      if (cancelled()) return { error: 'X collection stopped during detail extraction.' };
       if (!expansion.expanded) return { error: `Tweet ${options.tweetId} still has truncated text after opening its detail page.` };
     }
   }

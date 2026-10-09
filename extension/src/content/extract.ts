@@ -225,17 +225,18 @@ export function extractTweet(tweetEl: Element): ExtractedTweet | null {
  * 2. Asserts target is safe (never a prohibited button).
  * 3. Clicks button.
  * 4. Awaits settlement.
- * 5. Verifies text length increase.
+ * 5. Verifies stable text growth and removal of the expansion control on the same post.
  * If text expands, returns 'complete'; if button disappears without text growing or mismatch occurs, returns 'partial'.
  */
 export async function handleShowMore(
   tweetEl: Element,
-  options?: { waitMs?: number }
+  options?: { timeoutMs?: number; cancelled?: () => boolean }
 ): Promise<{ expanded: boolean; content_state: 'complete' | 'partial' }> {
   const button = tweetEl.querySelector(SELECTORS.showMore);
   if (!button) {
     return { expanded: false, content_state: 'complete' };
   }
+  if (options?.cancelled?.()) return { expanded: false, content_state: 'partial' };
 
   // Safety Assertion: Prohibit clicking like, repost, reply, etc.
   assertSafeTarget(button);
@@ -251,20 +252,18 @@ export async function handleShowMore(
     button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
   }
 
-  // Allow DOM settlement
-  if (options?.waitMs) {
-    await new Promise((resolve) => setTimeout(resolve, options.waitMs));
-  }
-
-  const updatedText = tweetEl.querySelector(SELECTORS.tweetText)?.textContent || '';
-  if (initialId && extractTweet(tweetEl)?.tweet_id !== initialId) {
-    return { expanded: false, content_state: 'partial' };
-  }
-  const updatedLength = updatedText.length;
-
-  // Verify text growth
-  if (updatedLength > initialLength) {
-    return { expanded: true, content_state: 'complete' };
+  const deadline = Date.now() + (options?.timeoutMs ?? 3000);
+  let previousText = '';
+  while (true) {
+    if (options?.cancelled?.() || !tweetEl.isConnected ||
+        (initialId && extractTweet(tweetEl)?.tweet_id !== initialId)) break;
+    const text = tweetEl.querySelector(SELECTORS.tweetText)?.textContent || '';
+    if (text.length > initialLength && !tweetEl.querySelector(SELECTORS.showMore)) {
+      if (text === previousText) return { expanded: true, content_state: 'complete' };
+      previousText = text;
+    } else previousText = '';
+    if (Date.now() >= deadline) break;
+    await new Promise(resolve => setTimeout(resolve, Math.min(100, deadline - Date.now())));
   }
 
   // Failed expansion or button gone without text growth: keep content_state='partial'

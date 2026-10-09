@@ -357,13 +357,13 @@ Fix: Normal owned window plus misplaced-tab guard;44tests/build PASS. Probe norm
 Next: Verify3s viewport wait: docs/X-LIVE-V17.jsonl; then200items.
 Dependencies: Keep owned collection window unminimized; Related OF-047
 
-## OF-043 - Show more stale node / recycled identity
+## OF-043 - Show more delayed settlement / stale identity
 Status: FIXED (test-verified)
-Hypothesis / established cause: Stale text node/recycled post identity accepted.
-Evidence: Two fixtures failed: replacement expanded=false; recycling expanded=true incorrectly..
-Tried: 9508e78 requery settled current text and compare canonical ID;27 Tests/build PASS.
-Unverified: Live replacement/recycling NOTRUN.
-Next: Bounded identity-preserving expansion polling, then live verify.
+Hypothesis / established cause: Fixed500ms/immediate checks missed delayed expansion; text growth with unresolved Show more was falsely complete. Prior stale-node/recycling checks retained.
+Evidence: Delayed800ms text/1000ms control removal fixture FAIL-before; text growth with persistent control falsely expanded=true. Both PASS-after.
+Tried: Shared bounded3s polling requires stable fuller text/control removal/same ID/connected node; cancellation prevents new click and interrupts wait. All call sites use it;10focused tests and production build PASS.
+Unverified: Actual installed collector expansion/storage and live replacement/recycling NOTRUN.
+Next: Verify actual delayed Show more through installed collector/storage; known feature cases before200.
 Dependencies: Current run real Show more encounter
 
 ## OF-044 - Video spinner and missed settlement false decisions

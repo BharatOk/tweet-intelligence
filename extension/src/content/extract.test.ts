@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { extractTweet, handleShowMore } from './extract';
 
 describe('canonical parent identity and text', () => {
@@ -20,6 +20,48 @@ describe('canonical parent identity and text', () => {
 });
 
 describe('Show more after React DOM replacement', () => {
+  afterEach(()=>vi.useRealTimers());
+  it('does not click after Stop and interrupts an already pending expansion', async () => {
+    vi.useFakeTimers();
+    document.body.innerHTML = `<article><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Short preview</div><button data-testid="tweet-text-show-more-link">Show more</button></article>`;
+    const post=document.querySelector('article')!;
+    const clicked=vi.fn();
+    post.querySelector('button')!.addEventListener('click',clicked);
+    await expect(handleShowMore(post,{cancelled:()=>true})).resolves.toEqual({expanded:false,content_state:'partial'});
+    expect(clicked).not.toHaveBeenCalled();
+    let stopped=false;
+    const pending=handleShowMore(post,{cancelled:()=>stopped});
+    await vi.advanceTimersByTimeAsync(100);
+    stopped=true;
+    await vi.advanceTimersByTimeAsync(100);
+    await expect(pending).resolves.toEqual({expanded:false,content_state:'partial'});
+    expect(clicked).toHaveBeenCalledOnce();
+  });
+  it('waits for delayed text replacement and removal of the expansion control', async () => {
+    vi.useFakeTimers();
+    document.body.innerHTML = `<article><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Short preview</div><button data-testid="tweet-text-show-more-link">Show more</button></article>`;
+    const post=document.querySelector('article')!;
+    post.querySelector('button')!.addEventListener('click',()=>{
+      setTimeout(()=>{post.querySelector('[data-testid="tweetText"]')!.outerHTML='<div data-testid="tweetText">The full post arrives after the former half-second deadline.</div>';},800);
+      setTimeout(()=>post.querySelector('button')!.remove(),1000);
+    });
+    const result=handleShowMore(post);
+    let settled=false;
+    void result.then(()=>{settled=true;});
+    await vi.advanceTimersByTimeAsync(900);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(400);
+    await expect(result).resolves.toEqual({expanded:true,content_state:'complete'});
+  });
+  it('rejects text growth while the Show more control remains unresolved', async () => {
+    vi.useFakeTimers();
+    document.body.innerHTML = `<article><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Short preview</div><button data-testid="tweet-text-show-more-link">Show more</button></article>`;
+    const post=document.querySelector('article')!;
+    post.querySelector('button')!.addEventListener('click',()=>{post.querySelector('[data-testid="tweetText"]')!.textContent='A longer preview that is still truncated';});
+    const result=handleShowMore(post);
+    await vi.advanceTimersByTimeAsync(3100);
+    await expect(result).resolves.toEqual({expanded:false,content_state:'partial'});
+  });
   it('reads the newly mounted text node after a safe inline expansion', async () => {
     document.body.innerHTML = `<article><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Short preview</div><button data-testid="tweet-text-show-more-link">Show more</button></article>`;
     const post = document.querySelector('article')!;
