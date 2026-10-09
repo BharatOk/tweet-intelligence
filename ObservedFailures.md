@@ -117,7 +117,8 @@ Evidence: Oct09 run_20261009_161637_1ab1c2 requested parent2108196725764825346 w
 Current cause: Authored-thread early return bypasses quoted resolver; worker canonical member requests drop root quoted-thread intent.
 Tried: Combined authored/quoted-thread regression FAIL-before/PASS-after; canonical member request now retains root quote intent and per-member observed quote controls. Seven worker regressions/build PASS. Observer now requires quote identity plus complete related thread before accepting batch. Live repaired case pending.
 Evidence: Repaired actual collector6780eb committed parent quote2088654122807603502 and complete2-member quoted thread, canonically verified text hashes; window remained minimized. docs/X-MINIMIZED-COMBINED-THREAD-READBACK.json. Scoped case PASS; ≥200/all variants remains OPEN.
-Next: Text-based expansion controls and live article/lazy-end verification before broad gate.
+Tool-only: Feature run887dab interrupted because detail target closed during observer detach; Core errors=[]/one committed parent. Observer now tolerates only No session/No target races and still checks subsequent native/Core failures; no app success claimed.
+Next: Live article/lazy-end verification before broad gate.
 Dependencies: OF-020,OF-025,OF-040–OF-047
 
 ## OF-006 - See OF-040
