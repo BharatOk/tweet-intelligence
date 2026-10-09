@@ -40,3 +40,13 @@ Task default priority7 actually ran Core BelowNormal; tool model probe ran Norma
 ## Operational rule
 
 Use `scripts/start.ps1 -Background` once, then `/health`. Startup may take roughly40–80s while imports/model load; absent port during an already Running task is not evidence to launch another Core. For deliberate maintenance: stop the fixed task, then run identity-guarded stop.ps1, confirm no repository Core child/listener remains, then restart the task once. Logs are `%LOCALAPPDATA%\TweetIntelligence\core.lifecycle.jsonl`, `core.stdout.log`, `core.stderr.log`; each stream retains `.previous`. Read these before re-diagnosing an outage.
+
+## Blocking output diagnosis
+
+Live stack during run099ca3 GET/status >2s shows MainThread in logging.flush → Uvicorn response access log, while embeddings run separately. Another slow call sampled DuckDB cursor creation; do not attribute every timeout to output.
+
+Paired output probe:20,000 stdout +20,000 stderr flushes through direct Windows file redirection completed2.178s, exit7, all40,000 lines. Existing PowerShell RedirectStandardOutput/Error did not exit within10.084s (17,744 stdout/20,000 stderr lines at deadline); it exited before subsequent cleanup. This confirms a slow redirected-pipe path, not an eternal deadlock.
+
+Managed launcher now invokes the fixed quoted Python command through hidden cmd with native stdout/stderr file redirection, preserving task ownership, persistent logs, retained exit handle and15s retry. Installed child verification remains pending.
+
+Channels/Errors synchronous DB reads also moved out of the async event loop: two health barriers FAIL-before/PASS-after;5 methods PASS8.437s. Idle20 paired reads max status1.235s/health0.028s; collector timeout disproves a categorical fix claim. Evidence: CORE-STATUS-IDLE-PROBE-OCT09.json and X-CAPTURE-OCT09.jsonl. Stack method: https://github.com/benfred/py-spy#dump .

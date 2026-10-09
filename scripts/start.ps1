@@ -74,7 +74,11 @@ if ($Background) {
             $Log = Join-Path $LogDir $Name
             if (Test-Path -LiteralPath $Log) { Copy-Item -LiteralPath $Log -Destination "$Log.previous" -Force }
         }
-        $Process = Start-Process -FilePath $PythonExe -ArgumentList "-m tweet_intelligence run-server --port $Port" -WorkingDirectory $ProjectRoot -WindowStyle Hidden -RedirectStandardOutput (Join-Path $LogDir 'core.stdout.log') -RedirectStandardError (Join-Path $LogDir 'core.stderr.log') -PassThru
+        # Native file handles avoid PowerShell's redirected-output pipes blocking Python's log flush.
+        $StdoutLog = Join-Path $LogDir 'core.stdout.log'
+        $StderrLog = Join-Path $LogDir 'core.stderr.log'
+        $CommandLine = "/d /s /c `"`"$PythonExe`" -m tweet_intelligence run-server --port $Port 1>`"$StdoutLog`" 2>`"$StderrLog`"`""
+        $Process = Start-Process -FilePath $env:ComSpec -ArgumentList $CommandLine -WorkingDirectory $ProjectRoot -WindowStyle Hidden -PassThru
         $null = $Process.Handle # Retain the Windows process handle before the child exits.
         $LifecycleLog = Join-Path $LogDir 'core.lifecycle.jsonl'
         @{ at = [DateTime]::UtcNow.ToString('o'); event = 'launched'; process_id = $Process.Id } | ConvertTo-Json -Compress | Add-Content -LiteralPath $LifecycleLog -Encoding UTF8
