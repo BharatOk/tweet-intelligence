@@ -90,7 +90,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current next steps
 
-1. Run_be8f48 terminated after7 verified roots at2108684079751368800: user confirms Wi-Fi outage caused its reload screen. Prior run_87bed0 blank-shell cause remains unknown. Network60s/repeated outage + same-item storage + Stop handshake scoped live PASS (docs/X-NETWORK-LIVE-OCT10.json); Stop callback truth correction/Retry-screen verification current focus; quoted article storage and >=200 observed roots remain OPEN. No active collector. See OF-025 and docs/X-CAPTURE-OCT09.jsonl.
+1. Run_be8f48 terminated after7 verified roots at2108684079751368800: user confirms Wi-Fi outage caused its reload screen. Prior run_87bed0 blank-shell cause remains unknown. Network60s/repeated outage + same-item storage + Stop handshake scoped live PASS (docs/X-NETWORK-LIVE-OCT10.json); Stop callback retest live PASS; Retry-screen and >=200 verification current focus; quoted article storage and >=200 observed roots remain OPEN. Observed run_20261010_143118_77a7e8 active; browser-use shell56358/app1601AA84812C52FDC8ED32831721118E/HomeB2AFE873649F23A1C04E7D819297EE8A. Do not reload active run; stop first confirmed failure. See OF-025 and docs/X-CAPTURE-OCT09.jsonl.
 2. Verify lazy article source end through actual collector/storage; then lifecycle and timeline counts. Natural Show more scoped case: docs/X-SHOW-MORE-LIVE-OCT09.json.
 3. Matching build/Profile5 and Core; feature cases then >=200 observed run; stop first failure, restore/verify checkpoint.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.
