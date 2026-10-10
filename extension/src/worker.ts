@@ -488,6 +488,12 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
       throw new Error('Browser tab access is unavailable; X collection was not dispatched.');
     }
 
+    const rateLimitState = await chrome.storage.local.get(['xRateLimitedUntil']);
+    if (Number(rateLimitState.xRateLimitedUntil) > Date.now()) {
+      throw new Error('X rate-limit cooldown is active until ' +
+        new Date(Number(rateLimitState.xRateLimitedUntil)).toLocaleString() + '; no X page was opened.');
+    }
+
     collector.focus = new XBackgroundFocus(chrome, () => {
       if (collector.tabId != null) void chrome.tabs.sendMessage(collector.tabId, { type: 'STOP_X_COLLECTION', payload: { run_id: runId } }).catch(() => {});
       if (collector.detailTabId != null) void chrome.tabs.remove(collector.detailTabId).catch(() => {});
@@ -634,6 +640,9 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
     return { ok: true, data: { run_id: runId, status: 'completed', counts: { saved, failed, ...timelineCounts } } };
   } catch (error: any) {
     const message = error?.message || 'X collection dispatch failed.';
+    if (message.includes('X account request returned HTTP 429')) {
+      await chrome.storage.local.set({ xRateLimitedUntil: Date.now() + 60 * 60_000 });
+    }
     if (collector.cancelRequested) {
       await updateManualRunStatus('x', runId, 'interrupted', message);
       return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, collector_stop_acknowledged: collector.tabId == null } };

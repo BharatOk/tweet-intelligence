@@ -119,6 +119,20 @@ describe('X run background focus integration', () => {
       expect(api.tabs.remove).toHaveBeenCalledWith(91);
     } finally { await handleMessage({ type: 'CANCEL_RUN', payload: { run_id: 'focus-run' } }); await run; }
   });
+  it('retains an observed X429 cooldown across subsequent run requests without opening another source page', async () => {
+    let until = 0;
+    api.storage.local.get.mockImplementation(async () => ({ xRateLimitedUntil: until }));
+    api.storage.local.set.mockImplementation(async (value: any) => { if (value.xRateLimitedUntil) until = value.xRateLimitedUntil; });
+    api.tabs.sendMessage.mockResolvedValue({ ok: false, error: 'RATE_LIMITED: X account request returned HTTP 429; collection stopped.' });
+    const first = await handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
+    expect(first.ok).toBe(false);
+    expect(until).toBeGreaterThan(Date.now());
+    const second = await handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
+    expect(second).toMatchObject({ ok: false, error: { message: expect.stringContaining('rate-limit cooldown') } });
+    expect(api.windows.create).toHaveBeenCalledTimes(1);
+    expect(finish).toHaveBeenCalledTimes(2);
+  });
+
   it('rejects and removes a detail tab placed in a working window before dispatch', async () => {
     api.tabs.create = vi.fn().mockResolvedValue({ id: 91, windowId: 901 });
     api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) => message.type === 'START_X_COLLECTION'
