@@ -28,20 +28,20 @@ Failures → ObservedFailures.md; control/gate evidence → docs/LIVE-INTERACTIO
 - Follow ObservedFailures.md protocol. Completion requires written live evidence for every user acceptance criterion.
 - X automation must tolerate future DOM changes: detect expansion controls by user-facing text, not CSS classes/test identifiers; preserve post/quote scope and fail explicitly when identity/completeness cannot be established. See considerations.md.
 - Actively observe X; STOP immediately on skipped Show more/Show this thread/article, stuck capture or missing intended action. Fix and verify that case before restarting the broad200run; never continue a known failure to reach an item count.
-- Own one complete behavior at a time: reproduce → surgical fix → focused regression/build → exact installed-collector/storage case → known feature cases → broad gate. Do not substitute documentation, repeated environment diagnosis or isolated fixture passes for acceptance. Keep one browser operator/observer and compact per-item expected/observed outcomes.
+- Finish one behavior: reproduce → fix → focused regression/build → exact installed collector/storage → feature cases → broad gate. Documentation/environment diagnosis/fixtures cannot replace live acceptance. One browser operator; compact per-item expected/observed evidence.
 
 ## Project goal and acceptance requirements
 
 Build a reliable local archive and retrieval system for followed-account X posts, threads and articles and tracked YouTube channel transcripts, backed by DuckDB, local embeddings and HTTP/MCP retrieval.
 
-1. Inventory and exercise every clickable/interactable control in popup.html and every app tab on the installed extension. Follow each action through UI state, extension messaging, Core, storage, errors/retries, persistence and navigation. Record unique evidence for each row; fix and retest failures.
+1. Live-test every popup/app control through UI, messaging, Core, storage, errors/retries, persistence/navigation. Unique written evidence per control; fix/retest failures.
 2. During an actual X Run now, observe screenshots/DOM every few seconds, including Show more/ellipsis, Show this thread on timeline cards, detail extraction, full continuation, tab/navigation recovery, terminal progress/error and Stop. Temporarily bypass last-saved stopping for traversal tests; verify final intended stop behavior before release. Test the actual automation rather than manually reproducing its work.
-3. Adding a YouTube channel should automatically fetch the configured number of available videos/transcripts. Channel settings, full parent transcript, cues and ordered chunks must persist through service and machine restart. Unavailable captions/language states must be explicit.
+3. Adding YouTube channels must fetch the configured available videos/transcripts automatically. Settings/full parent/cues/ordered chunks persist through service/machine restart; explicit unavailable captions/language states.
 4. Keep full parent text for transcripts/articles; retrieval chunks never replace the complete source. Verify actual model/dimensions and source spans.
-5. Eligible live stored content must receive embeddings. Check vector dimensions/norms, missing-vector counts, correct spans, semantic paraphrases and negative searches for each content kind. Literal keyword overlap alone does not prove semantic retrieval.
+5. Verify embeddings for all eligible live content: dimensions/norms, missing counts, spans, semantic paraphrases and negative searches per kind. Keyword overlap is not semantic proof.
 6. Windows should start Core reliably at logon/restart. The extension Start backend control must launch it when absent and report ready or an actionable failure.
 7. Max-post and max-video controls must actually limit collection, not merely save a value. Settings schedules, account, Shorts/live/language and policy choices must reach runtime consumers.
-8. Keep original plan and release evidence honest. The original 23 gates and supplemental L01–L20 remain the release criteria; partial examples do not close whole gates.
+8. Release requires original23 + L01–L20 gates. Partial examples cannot close whole gates; keep plan/evidence honest.
 
 ## Architecture, locations, and invariants
 
@@ -52,19 +52,19 @@ Build a reliable local archive and retrieval system for followed-account X posts
 | Production archive | `data\tweet_intelligence.duckdb` |
 | Extension source / built extension | `extension`, `src` / `dist` |
 | Build configuration / scripts / tests | `config` / `scripts` / `tests` |
-| Original twelve planning/spec files | `C:\Users\mohit\Documents\Codex\2026-09-15\prompt-build-the-tweet-intelligence-local\outputs` |
+| Original specs | `C:\Users\mohit\Documents\Codex\2026-09-15\prompt-build-the-tweet-intelligence-local\outputs` |
 | Failure ledger | repository `ObservedFailures.md` |
 | UI evidence matrix | repository `docs\LIVE-INTERACTION-CHECKS.md` |
 | Browser documentation | `C:\Users\mohit\.agents\skills\browser-use\SKILL.md` |
 | Handoff documents | [project brief](<C:/Users/mohit/Documents/Codex/2026-09-22/all-right-in-another-codex-conversation/outputs/project-brief.md>), [session intelligence](<C:/Users/mohit/Documents/Codex/2026-09-22/all-right-in-another-codex-conversation/outputs/session-intelligence.md>) |
 
-Core startup: scripts/start.ps1 -Background requests the fixed Windows task; it never launches an independent daemon. The Managed task owns one child and retries after exit with a15s delay. For maintenance stop the task first, then scripts/stop.ps1 (verified listener only); confirm no child remains before restarting. Logs: %LOCALAPPDATA%\TweetIntelligence\core.lifecycle.jsonl and core.stdout/stderr.log (+ .previous). Do not repeatedly diagnose a known model-loading delay as an outage; readiness comes from /health.
+Startup: scripts/start.ps1 -Background requests the fixed task; Managed owns one child, retries15s after exit. Maintenance: stop task → identity-guarded scripts/stop.ps1 → confirm child gone → start once. Logs: %LOCALAPPDATA%\TweetIntelligence\core.lifecycle.jsonl, core.stdout/stderr.log (+ .previous). Readiness is /health; model-loading delay is not an outage.
 
-Core is the sole production DuckDB owner. Inspect through HTTP; tests use temporary/in-memory DBs. Never open production DB from a second process or start duplicate Core. DatabaseLockError wraps all DuckDB I/O failures; verify cause rather than assuming lock/permissions.
+Only Core owns production DuckDB. Inspect HTTP; tests use temp/in-memory DBs. No second DB owner/daemon. DatabaseLockError wraps all DuckDB I/O failures: verify cause; do not infer lock/permissions.
 
 FastMCP later used SSE `/sse`, original plan stdio; verify current contracts before change. Before interaction verify extension ID `jfifbdkieikenoclifikagoibdekehpf`, Brave Profile5 and signed-in `@OverTimeBharat`.
 
-Fast X iteration: exact source tests → `npm --prefix config run build:content` → extension reload → installed collector/storage proof. Content build skips UI/worker/type checking; full build required for those changes/release. Never reload during an active run. Equivalence: docs/X-FAST-ITERATION-CHECKS-OCT09.json; watch:content NOTRUN/no auto reload.
+Fast X iteration: source tests → `npm --prefix config run build:content` → reload → installed collector/storage. Full build for UI/worker/type-checking/release; never reload active runs. Equivalence: docs/X-FAST-ITERATION-CHECKS-OCT09.json; watch:content NOTRUN/no auto reload.
 
 ## Settled decisions
 
@@ -84,7 +84,7 @@ Fast X iteration: exact source tests → `npm --prefix config run build:content`
 - X lifecycle test evidence: docs/X-FIRST-FAILURE-OWNERSHIP-CHECKS.md; Python baseline failures: implementation audit. No200PASS.
 - Core crash recovery/idempotence live verified; single Managed owner,15s exit retry, persistent logs, unlimited duration and Normal task priority. Evidence: docs/CORE-RELIABILITY-CHECKS-OCT09.md. Installed absent-Core Start/header/receipt recovery PASS; reboot/logon remains NOTRUN (OF-001).
 - Scoped minimized thread/quote/Show more cases verified; article-end/200 OPEN. Late-heading recommendation removal live-verified in member list; tweet association reconciliation awaits installed retest (OF-025). Core startup/UI and direct-file crash recovery PASS; collector long-run responsiveness still OPEN (OF-033/005). docs/X-CAPTURE-OCT09.jsonl.
-- Keep verified JSON vector binding repair. Embedding logger/scheduled transcript false-success reproduced; details in implementation audit.
+- JSON vector binding repair retained. Logger/transcript false-success defects: implementation audit.
 - Other parts parked. Failures: ObservedFailures.md; controls: docs/LIVE-INTERACTION-CHECKS.md; concerns: considerations.md.
 
 ## Current next steps
