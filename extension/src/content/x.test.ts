@@ -268,7 +268,7 @@ describe('X account preflight DOM mount wait', () => {
     await expect(resultPromise).resolves.toMatchObject({ ok: true, status: 'READY', currentHandle: '@OverTimeBharat' });
   });
 
-  it('retains the login error after the finite mount deadline', async () => {
+  it('does not assert logout from an empty shell after the finite mount deadline', async () => {
     vi.useFakeTimers();
     const doc = document.implementation.createHTMLDocument('X');
     const resultPromise = new XContentCoordinator().runPreflight(doc);
@@ -277,7 +277,7 @@ describe('X account preflight DOM mount wait', () => {
     await expect(resultPromise).resolves.toMatchObject({
       ok: false,
       status: 'NOT_LOGGED_IN',
-      error: 'No active X account detected. Please log in.',
+      error: 'X page did not mount; its empty page cannot establish account state.',
     });
   });
 
@@ -488,14 +488,14 @@ describe('X rendering evidence', () => {
     vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
     const result = await extractXDetailRecord(document, {tweetId:'101', expectThread:true});
     expect(result.record).toBeUndefined();
-    expect(result.error).toContain('Restore the browser window');
+    expect(result.error).toContain('native background rendering did not provide a visible page and rendered viewport');
   });
   it('rejects a visible zero-height canonical page instead of marking its text complete', async () => {
     vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
     vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(0);
     const result = await extractXDetailRecord(document, {tweetId:'101', expectThread:false});
     expect(result.record).toBeUndefined();
-    expect(result.error).toContain('no rendered viewport');
+    expect(result.error).toContain('native background rendering did not provide a visible page and rendered viewport');
   });
 });
 
