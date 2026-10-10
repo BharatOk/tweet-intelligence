@@ -119,6 +119,18 @@ describe('X run background focus integration', () => {
       expect(api.tabs.remove).not.toHaveBeenCalledWith(91);
     } finally { await handleMessage({ type: 'CANCEL_RUN', payload: { run_id: 'focus-run' } }); await run; }
   });
+  it.each(['https://x.com/a/status/999', 'https://x.com/a/status/101/extra', 'https://example.com/a/status/101'])('rejects a mismatched canonical detail URL before any page is opened: %s', async statusUrl => {
+    api.tabs.create = vi.fn();
+    api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) => message.type === 'START_X_COLLECTION'
+      ? new Promise(() => {}) : { ok: true, data: { stopped: true } });
+    vi.spyOn(defaultApiClient, 'cancelRun').mockResolvedValue({ ok: true, data: { source: 'x', status: 'interrupted' } } as any);
+    const run = handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
+    await vi.waitFor(() => expect(api.tabs.sendMessage).toHaveBeenCalledWith(42, expect.objectContaining({ type: 'START_X_COLLECTION' })));
+    try {
+      expect(await handleMessage({ type: 'EXTRACT_X_DETAIL', payload: { run_id: 'focus-run', tweet_id: '101', status_url: statusUrl } })).toMatchObject({ ok: false, error: { code: 'INVALID_DETAIL_URL' } });
+      expect(api.tabs.create).not.toHaveBeenCalled();
+    } finally { await handleMessage({ type: 'CANCEL_RUN', payload: { run_id: 'focus-run' } }); await run; }
+  });
   it('reuses one detail document, rejects failed navigation, and releases it on Stop', async () => {
     api.tabs.create = vi.fn().mockResolvedValue({ id: 91, windowId: 900 });
     let navigationFails = false;

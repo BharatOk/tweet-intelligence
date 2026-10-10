@@ -26,5 +26,10 @@
     "repair": "Only updated exact diagnostic expectations and renamed empty-shell case; preserved record-absent/status assertions",
     "retest": "x.test.ts34passed/0failed13.05s; other9files74passed in initial run",
     "scope": "No new live behavior proof"
+  },
+  "canonical_url_guard": {
+    "tests": "25worker tests PASS including3 mismatched ID/origin/path requests refused before creating a tab",
+    "build": "PASS",
+    "live": "NOTRUN; defensive scope only"
   }
 }

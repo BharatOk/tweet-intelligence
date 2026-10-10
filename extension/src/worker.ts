@@ -1054,7 +1054,8 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
       if (!collector || collector.cancelRequested) {
         return { ok: false, error: { code: 'RUN_CANCELLED', message: 'X detail extraction was stopped before its tab opened.' } };
       }
-      if (!/^https:\/\/(?:x\.com|twitter\.com)\/[^/]+\/status\/\d+/.test(status_url || '') || !tweet_id) {
+      const canonicalStatus = String(status_url || '').match(/^https:\/\/(?:x\.com|twitter\.com)\/[^/?#]+\/status\/(\d+)(?:[?#].*)?$/);
+      if (!tweet_id || canonicalStatus?.[1] !== String(tweet_id)) {
         return { ok: false, error: { code: 'INVALID_DETAIL_URL', message: 'Could not resolve a stable X status URL for detail extraction.' } };
       }
       if (typeof chrome === 'undefined' || !chrome.tabs) {
