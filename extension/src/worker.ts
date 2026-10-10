@@ -27,7 +27,7 @@ export const BACKEND_NATIVE_HOST_NAME = 'com.sharkoutbound.tweet_intelligence';
 // Detail extraction can spend 8s in account preflight plus 18s mounting a thread; keep 14s for live DOM scheduling.
 const X_DETAIL_RESPONSE_TIMEOUT_MS = 40_000;
 
-type ActiveXCollector = { windowId?: number; tabId?: number; detailTabId?: number; detailBusy?: boolean; expectedAccount?: string; cancelRequested: boolean; offlineTabs?: Set<number>; networkHeartbeat?: ReturnType<typeof setInterval>; networkWrites?: Promise<void>; lastNetworkWaiting?: boolean; focus?: XBackgroundFocus };
+type ActiveXCollector = { windowId?: number; tabId?: number; detailTabId?: number; detailBusy?: boolean; expectedAccount?: string; cancelRequested: boolean; stopAcknowledged?: boolean; offlineTabs?: Set<number>; networkHeartbeat?: ReturnType<typeof setInterval>; networkWrites?: Promise<void>; lastNetworkWaiting?: boolean; focus?: XBackgroundFocus };
 const activeXCollectors = new Map<string, ActiveXCollector>();
 
 export function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string,
@@ -626,7 +626,7 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
     }
     if (collector.cancelRequested) {
       await updateManualRunStatus('x', runId, 'interrupted', message);
-      return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, collector_stop_acknowledged: collector.tabId == null } };
+      return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, collector_stop_acknowledged: collector.stopAcknowledged === true || collector.tabId == null } };
     }
     const finish = await defaultApiClient.finishXRun(runId, {
       status: 'failed', counts: { saved, failed, queued_at_finish: queued, ...timelineCounts }, error: message,
@@ -943,6 +943,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
           // The temporary detail tab may already have closed during extraction.
         }
       }
+      if (collector) collector.stopAcknowledged = stopAcknowledged;
       await collector?.focus?.dispose();
       const cancelled = await defaultApiClient.cancelRun(runId);
       if (!cancelled.ok) {

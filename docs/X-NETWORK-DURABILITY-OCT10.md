@@ -20,6 +20,6 @@ User confirms run_be8f48's reload screen followed a brief Wi-Fi outage. No causa
 
 ## Live gates
 
-Brief outage: NOTRUN. >40s outage: NOTRUN. Repeat outages: NOTRUN. Offline Stop: NOTRUN. Recovered canonical storage: NOTRUN. >=200 distinct roots in one observed actual run: NOTPASSED. No full completion claim.
+Brief/repeated outage,60.05s outage, same-post durable exact440-character storage and offline Stop handshake/cleanup: scoped live PASS in run_f88a39, docs/X-NETWORK-LIVE-OCT10.json.36 offline DOM observations/30 waiting UI observations; Stop0.439s. Run callback acknowledgment inconsistency found and corrected separately; retest pending. Actual visible Retry-screen recovery, offline bootstrap and >35min actual outage remain NOTRUN. >=200 distinct roots in one observed actual run: NOTPASSED. No full completion claim.
 
 Network fault testing uses only owned collection pages through browser-use/CDP; never changes the user's NIC or working tabs. Reference: https://chromedevtools.github.io/devtools-protocol/tot/Network/ .

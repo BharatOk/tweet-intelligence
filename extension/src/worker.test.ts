@@ -106,6 +106,16 @@ describe('X run background focus integration', () => {
     await pending;
     expect((await handleMessage(message, { id: 'extension-id', tab: { id: 42 } })).ok).toBe(false);
   });
+  it('preserves an actual offline Stop acknowledgment in the outstanding Run now callback', async () => {
+    api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) => message.type === 'START_X_COLLECTION'
+      ? new Promise(() => {}) : { ok: true, data: { stopped: true } });
+    vi.spyOn(defaultApiClient, 'cancelRun').mockResolvedValue({ ok: true, data: { source: 'x', status: 'interrupted', stop_reason: 'user_cancelled' } } as any);
+    const pending = handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
+    await vi.waitFor(() => expect(api.tabs.sendMessage).toHaveBeenCalledWith(42, expect.objectContaining({ type: 'START_X_COLLECTION' })));
+    const stop = await handleMessage({ type: 'CANCEL_RUN', payload: { run_id: 'focus-run' } });
+    expect(stop.data.collector_stop_acknowledged).toBe(true);
+    expect((await pending).data.collector_stop_acknowledged).toBe(true);
+  });
   it('owns an unfocused collection window, leaves working tabs alone and closes it afterward', async () => {
     const result = await handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
     expect(result).toMatchObject({ ok: true, data: { counts: { timeline_items_examined: 1 } } });

@@ -54,7 +54,7 @@ def emit(data):
 def stop(reason):
     emit({'stop_reason':reason,'at':time.time()})
     return ev('chrome.runtime.sendMessage({type:"CANCEL_RUN",payload:{run_id:'+json.dumps(run_id)+'}})') if run_id else None
-DOM=r'''(()=>{if(!window.__tiObservedErrors){window.__tiObservedErrors=[];window.addEventListener('unhandledrejection',e=>window.__tiObservedErrors.push({at:Date.now(),name:e.reason?.name,message:String(e.reason?.message||e.reason).slice(0,800),status:e.reason?.status}));}if(!window.__tiObservedClickListener){window.__tiObservedClicks=[];window.__tiObservedClickListener=e=>{const t=e.target instanceof Element?e.target:null;if(!t)return;const c=t.closest('button,a,[role="button"],[role="link"]')||t;const text=(c.textContent||'').replace(/\s+/g,' ').trim();const article=t.closest('article[data-testid="tweet"]');if(/^(show more|show this thread|show thread)$/i.test(text)||c.querySelector('[data-testid="article-cover-image"]')||(c.getAttribute('href')||'').includes('/article/'))window.__tiObservedClicks.push({at:Date.now(),text:text.slice(0,200),href:c.getAttribute('href'),post:[...article?.querySelectorAll('a[href]')||[]].find(a=>a.querySelector('time'))?.getAttribute('href')});};document.addEventListener('click',window.__tiObservedClickListener,true);}const primary=document.querySelector('[data-testid="primaryColumn"]')||document.body;const boundary=[...primary.querySelectorAll('h1,h2,h3,[role="heading"]')].find(e=>/^(discover more|sourced from across x)$/i.test((e.textContent||'').replace(/\s+/g,' ').trim()));const recommendationIds=boundary?[...primary.querySelectorAll('article[data-testid="tweet"]')].filter(e=>Boolean(boundary.compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING)).map(e=>[...e.querySelectorAll('a[href]')].find(a=>a.querySelector('time'))?.getAttribute('href')?.split('/status/')[1]?.split('?')[0]).filter(Boolean):[];return ({online:navigator.onLine,networkState:document.documentElement.getAttribute("data-ti-network"),sourceErrors:window.__tiObservedErrors.slice(-5),loading:[...document.querySelectorAll('[role="progressbar"]')].filter(e=>{const s=getComputedStyle(e);return e.getClientRects().length&&s.display!=="none"&&s.visibility!=="hidden"&&s.opacity!=="0"}).map(e=>({label:e.getAttribute("aria-label"),ancestors:[e,...function*(p){while(p){yield p;p=p.parentElement}}(e.parentElement)].map(p=>p.getAttribute("data-testid")).filter(Boolean).slice(0,8)})),recommendationIds,clicks:window.__tiObservedClicks.splice(0),url:location.href,timeOrigin:performance.timeOrigin,readyState:document.readyState,nav:performance.getEntriesByType("navigation").map(e=>({responseStart:e.responseStart,responseEnd:e.responseEnd,domInteractive:e.domInteractive,domComplete:e.domComplete})),visibility:document.visibilityState,focus:document.hasFocus(),v:innerHeight,y:Math.round(scrollY),headings:[...document.querySelectorAll("h2,[role=heading]")].map(e=>e.textContent),notificationCells:[...document.querySelectorAll("[data-testid=cellInnerDiv]")].map(e=>e.innerText.slice(0,700)).slice(0,12),bodyText:document.body.innerText.slice(0,500),cards:[...document.querySelectorAll('article[data-testid=tweet]')].map(a=>({id:[...a.querySelectorAll('a[href]')].find(e=>e.querySelector('time'))?.getAttribute('href'),chars:a.querySelector('[data-testid=tweetText]')?.textContent.length,showMore:[...a.querySelectorAll('button,a,[role=button],span')].some(e=>/^show more$/i.test(e.textContent.replace(/\s+/g,' ').trim())),article:!!a.querySelector('[data-testid=article-cover-image],a[href*="/article/"]:not([href*="/media/"])'),thread:[...a.querySelectorAll('span')].some(e=>/^show (this )?thread$/i.test(e.textContent.trim())),bodyChars:a.querySelector('[data-testid=longformRichTextComponent]')?.textContent.length})),articleBodyChars:document.querySelector('[data-testid=longformRichTextComponent]')?.textContent.length,alerts:[...document.querySelectorAll('[role=alert]')].map(e=>e.innerText)})})()'''
+DOM=r'''(()=>{if(!window.__tiObservedErrors){window.__tiObservedErrors=[];window.addEventListener('unhandledrejection',e=>window.__tiObservedErrors.push({at:Date.now(),name:e.reason?.name,message:String(e.reason?.message||e.reason).slice(0,800),status:e.reason?.status}));}if(!window.__tiObservedClickListener){window.__tiObservedClicks=[];window.__tiObservedClickListener=e=>{const t=e.target instanceof Element?e.target:null;if(!t)return;const c=t.closest('button,a,[role="button"],[role="link"]')||t;const text=(c.textContent||'').replace(/\s+/g,' ').trim();const article=t.closest('article[data-testid="tweet"]');if(/^(show more|show this thread|show thread|retry|refresh)$/i.test(text)||c.querySelector('[data-testid="article-cover-image"]')||(c.getAttribute('href')||'').includes('/article/'))window.__tiObservedClicks.push({at:Date.now(),text:text.slice(0,200),href:c.getAttribute('href'),post:[...article?.querySelectorAll('a[href]')||[]].find(a=>a.querySelector('time'))?.getAttribute('href')});};document.addEventListener('click',window.__tiObservedClickListener,true);}const primary=document.querySelector('[data-testid="primaryColumn"]')||document.body;const boundary=[...primary.querySelectorAll('h1,h2,h3,[role="heading"]')].find(e=>/^(discover more|sourced from across x)$/i.test((e.textContent||'').replace(/\s+/g,' ').trim()));const recommendationIds=boundary?[...primary.querySelectorAll('article[data-testid="tweet"]')].filter(e=>Boolean(boundary.compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING)).map(e=>[...e.querySelectorAll('a[href]')].find(a=>a.querySelector('time'))?.getAttribute('href')?.split('/status/')[1]?.split('?')[0]).filter(Boolean):[];return ({retryControls:[...primary.querySelectorAll('button,a,[role="button"]')].filter(e=>!e.closest('article[data-testid="tweet"]')&&/^(retry|refresh)$/i.test(e.textContent.trim())).map(e=>e.textContent.trim()),online:navigator.onLine,networkState:document.documentElement.getAttribute("data-ti-network"),sourceErrors:window.__tiObservedErrors.slice(-5),loading:[...document.querySelectorAll('[role="progressbar"]')].filter(e=>{const s=getComputedStyle(e);return e.getClientRects().length&&s.display!=="none"&&s.visibility!=="hidden"&&s.opacity!=="0"}).map(e=>({label:e.getAttribute("aria-label"),ancestors:[e,...function*(p){while(p){yield p;p=p.parentElement}}(e.parentElement)].map(p=>p.getAttribute("data-testid")).filter(Boolean).slice(0,8)})),recommendationIds,clicks:window.__tiObservedClicks.splice(0),url:location.href,timeOrigin:performance.timeOrigin,readyState:document.readyState,nav:performance.getEntriesByType("navigation").map(e=>({responseStart:e.responseStart,responseEnd:e.responseEnd,domInteractive:e.domInteractive,domComplete:e.domComplete})),visibility:document.visibilityState,focus:document.hasFocus(),v:innerHeight,y:Math.round(scrollY),headings:[...document.querySelectorAll("h2,[role=heading]")].map(e=>e.textContent),notificationCells:[...document.querySelectorAll("[data-testid=cellInnerDiv]")].map(e=>e.innerText.slice(0,700)).slice(0,12),bodyText:document.body.innerText.slice(0,500),cards:[...document.querySelectorAll('article[data-testid=tweet]')].map(a=>({id:[...a.querySelectorAll('a[href]')].find(e=>e.querySelector('time'))?.getAttribute('href'),chars:a.querySelector('[data-testid=tweetText]')?.textContent.length,showMore:[...a.querySelectorAll('button,a,[role=button],span')].some(e=>/^show more$/i.test(e.textContent.replace(/\s+/g,' ').trim())),article:!!a.querySelector('[data-testid=article-cover-image],a[href*="/article/"]:not([href*="/media/"])'),thread:[...a.querySelectorAll('span')].some(e=>/^show (this )?thread$/i.test(e.textContent.trim())),bodyChars:a.querySelector('[data-testid=longformRichTextComponent]')?.textContent.length})),articleBodyChars:document.querySelector('[data-testid=longformRichTextComponent]')?.textContent.length,alerts:[...document.querySelectorAll('[role=alert]')].map(e=>e.innerText)})})()'''
 def native_dom(tab_id):
     # Same DOM and five-second bound, through the pinned app's existing scripting API.
     # Avoid attach/detach of a second page-debugging session on every observation.
@@ -68,6 +68,9 @@ def native_dom(tab_id):
     if time.monotonic()-began>=2:emit({'case':'slow_native_browser_read','tab_id':tab_id,'elapsed_seconds':time.monotonic()-began,'returned_url':value['url']})
     return value
 
+network_cases=[float(x) for x in os.environ.get('TI_X_NETWORK_FAULT_SECONDS','').split(',') if x]
+network_stop=os.environ.get('TI_X_NETWORK_STOP')=='1'
+network_phase=0;network_active=None;network_sessions={};network_next_roots=1
 run_id=None;blank_since={};thread_members={};recommendations={};stored={};pending_batches={};expected={};seen_features={};last_progress=time.time();last_signature=None;stopped=False;minimized_once=False;collection_window=None
 try:
     assert cdp('Target.getTargetInfo',targetId=APP)['targetInfo']['browserContextId']==cdp('Target.getTargetInfo',targetId=HOME)['targetInfo']['browserContextId']
@@ -169,6 +172,34 @@ try:
                     for card in dom['cards']:
                         identity=(card.get('id') or '').split('/status/')[-1].split('?')[0]
                         if identity:seen_features[identity]={k:seen_features.get(identity,{}).get(k,False) or card.get(k,False) for k in ('showMore','article','thread')}
+        # Diagnostic-only network faults on owned pages. Production uses no Network domain.
+        if network_phase < len(network_cases) and network_active is None and len(set(stored)&set(expected)) >= network_next_roots and any('/status/' in page['url'] and page['url'].split('/status/')[-1].split('?')[0] not in stored for page in p['pages']):
+            network_active={'started_at':time.time(),'seconds':network_cases[network_phase],'phase':network_phase,
+                            'stored_before':len(stored),'roots_before':len(set(stored)&set(expected)),
+                            'pages_before':p['pages'],'sessions':[]}
+            for target in ownership['targets']:
+                if target.get('tabId') not in owned:continue
+                session=cdp('Target.attachToTarget',targetId=target['id'],flatten=True)['sessionId']
+                network_sessions[session]=target['id'];network_active['sessions'].append(session)
+                cdp('Network.enable',session_id=session)
+                cdp('Network.emulateNetworkConditions',session_id=session,offline=True,latency=0,downloadThroughput=-1,uploadThroughput=-1)
+            assert network_active['sessions'],'No owned page available for network fault'
+            emit({'case':'network_fault_started',**{k:v for k,v in network_active.items() if k!='sessions'}})
+        if network_active:
+            p['network_fault']={k:v for k,v in network_active.items() if k!='sessions'}
+            p['network_core']=(api('/v1/runs/'+run_id,allow_storage_busy=True) or {}).get('coverage',{}).get('network_wait')
+            p['network_ui_waiting']=bool(ev('document.body.innerText.includes("Waiting for network")'))
+            if time.time()-network_active['started_at'] >= network_active['seconds']:
+                if network_stop and network_phase==len(network_cases)-1:
+                    began=time.monotonic();ack=stop('Controlled offline Stop durability probe');stopped=True
+                    emit({'case':'network_offline_stop','ack':ack,'elapsed_seconds':time.monotonic()-began,'network_core':p['network_core']})
+                else:
+                    for session in network_active['sessions']:
+                        cdp('Network.emulateNetworkConditions',session_id=session,offline=False,latency=0,downloadThroughput=-1,uploadThroughput=-1)
+                    emit({'case':'network_restored','phase':network_phase,'offline_seconds':time.time()-network_active['started_at'],
+                          'root_count':len(set(stored)&set(expected)),'network_core':p['network_core']})
+                network_next_roots=len(set(stored)&set(expected))+3
+                network_phase+=1;network_active=None
         signature=json.dumps([[(e.get('type'),e.get('id'),e.get('payload',{}).get('tweet_id')) for e in p['events']],p['pages'],[r.get('counts') for r in runs]])
         if signature!=last_signature:last_progress=time.time();last_signature=signature
         if any(r.get('errors') for r in runs):fault=fault or 'Core error: '+json.dumps([r.get('errors') for r in runs])
@@ -188,6 +219,12 @@ except Exception as e:
     except Exception as second:emit({'stop_error':str(second)})
     raise
 finally:
+    for session,target in network_sessions.items():
+        try:
+            cdp('Network.emulateNetworkConditions',session_id=session,offline=False,latency=0,downloadThroughput=-1,uploadThroughput=-1,_response_timeout=2)
+            cdp('Target.detachFromTarget',sessionId=session,_response_timeout=2)
+        except Exception as error:
+            if target in {t['targetId'] for t in cdp('Target.getTargets')['targetInfos']}:raise
     ev('chrome.runtime.onMessage.removeListener(window.__caseListener);true')
     cdp('Target.detachFromTarget',sessionId=sid)
 
