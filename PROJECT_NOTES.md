@@ -89,7 +89,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current next steps
 
-1. Short/video/full-article storage and one-root stalled-thread reload live PASS. Run_3475ae stopped65 roots on viral quoted thread: collector wrongly required exhausting third-party reply trees. Authored-prefix end now settles at first observed context boundary; author loading/continuations remain blocking.41 x checks across full/focused runs and content build PASS; actual viral quote/200 OPEN. Reload, verify exact quote, continue200; stop first failure.
+1. Short/video/full-article storage and one-root stalled-thread reload live PASS. Viral authored-end installed content-only probe settled three members at first context boundary. It confirmed quote-only members falsely copied nested preview text. Parent ownership/ordinary quote canonical capture corrected;83 extraction/content/worker tests PASS. Production build PASS; install/live worker-storage verification and200 OPEN. Stop first failure.
 2. Verify lazy article source end through actual collector/storage; then lifecycle and timeline counts. Natural Show more scoped case: docs/X-SHOW-MORE-LIVE-OCT09.json.
 3. Matching build/Profile5 and Core; feature cases then >=200 observed run; stop first failure, restore/verify checkpoint.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.

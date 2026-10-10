@@ -642,3 +642,16 @@ describe('Authored chain end before a third-party reply tree', () => {
   });
 
 });
+
+describe('ordinary quoted post capture', () => {
+  afterEach(()=>{vi.useRealTimers();window.history.replaceState({},'', '/');});
+  it.each([false,true])('opens the embedded post without borrowing its prose (thread=%s)', async thread => {
+    vi.useFakeTimers();
+    window.history.replaceState({},'', '/a/status/101');
+    document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><article data-testid="tweet"><div data-testid="User-Name">Author @a</div><a href="/a/status/101"><time></time></a><div role="link"><div data-testid="User-Name">Quote @q</div><div data-testid="tweetText">Clipped quoted prose…</div>${thread?'<span>Show this thread</span>':''}</div></article>`;
+    document.querySelector('[role="link"]')!.addEventListener('click',()=>window.history.pushState({},'', '/q/status/201'));
+    const pending=extractXDetailRecord(document,{tweetId:'101',expectThread:false});
+    await vi.advanceTimersByTimeAsync(5000);
+    await expect(pending).resolves.toMatchObject({record:{tweet_id:'101',raw_text:'',clean_text:'',quote_tweet_id:'201',quoted_detail:{tweet_id:'201',expect_thread:thread}}});
+  });
+});

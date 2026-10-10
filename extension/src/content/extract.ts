@@ -21,6 +21,18 @@ export function findShowMoreControl(tweetEl: Element): Element | null {
   return null;
 }
 
+/** True only for descendants owned by this post, excluding embedded quotes. */
+function isOwnPostElement(el: Element, post: Element): boolean {
+  for (let parent: Element | null = el; parent && parent !== post; parent = parent.parentElement) {
+    if (parent.matches('[data-testid="quoteTweet"]') || (parent.matches('[role="link"]') && parent.querySelector(SELECTORS.userName))) return false;
+  }
+  return post.contains(el);
+}
+
+export function findOwnTweetText(post: Element): Element | undefined {
+  return Array.from(post.querySelectorAll(SELECTORS.tweetText)).find(el => isOwnPostElement(el, post));
+}
+
 export interface ExtractedTweet {
   tweet_id: string;
   url: string;
@@ -104,7 +116,7 @@ export function extractAuthor(el: Element): { handle: string; name: string } {
 export function extractTweet(tweetEl: Element): ExtractedTweet | null {
   const { handle: author_handle, name: author_name } = extractAuthor(tweetEl);
   // Prefer the author's timestamp permalink. Quotes and media can precede it.
-  const linksToStatus = Array.from(tweetEl.querySelectorAll('a[href*="/status/"]'));
+  const linksToStatus = Array.from(tweetEl.querySelectorAll('a[href*="/status/"]')).filter(a => isOwnPostElement(a, tweetEl));
   const ownedLinks = linksToStatus.filter(a => {
     const match = a.getAttribute('href')?.match(/\/(\w+)\/status\/(\d+)/);
     return match && `@${match[1]}`.toLowerCase() === author_handle.toLowerCase();
@@ -122,7 +134,7 @@ export function extractTweet(tweetEl: Element): ExtractedTweet | null {
   const url = `https://x.com${statusPath}`;
 
   // Text content
-  const textEl = tweetEl.querySelector(SELECTORS.tweetText);
+  const textEl = findOwnTweetText(tweetEl);
   const textCopy = textEl?.cloneNode(true) as Element | undefined;
   // X decorates shortened link labels with an aria-hidden ellipsis; it is
   // not missing tweet prose. Preserve the rest of the full DOM link label.
@@ -155,7 +167,7 @@ export function extractTweet(tweetEl: Element): ExtractedTweet | null {
 
   // Quote tweet ID
   let quote_id: string | undefined;
-  const quoteEl = tweetEl.querySelector(SELECTORS.quoteTweet);
+  const quoteEl = Array.from(tweetEl.querySelectorAll('[data-testid="quoteTweet"],[role="link"]')).find(el => el.matches('[data-testid="quoteTweet"]') || el.querySelector(SELECTORS.userName));
   if (quoteEl) {
     const quoteLink = quoteEl.querySelector('a[href*="/status/"]');
     const quoteMatch = quoteLink?.getAttribute('href')?.match(/\/status\/(\d+)/);
@@ -258,7 +270,7 @@ export async function handleShowMore(
   // Safety Assertion: Prohibit clicking like, repost, reply, etc.
   assertSafeTarget(button);
 
-  const textEl = tweetEl.querySelector(SELECTORS.tweetText);
+  const textEl = findOwnTweetText(tweetEl);
   const initialLength = textEl?.textContent?.length || 0;
   const initialId = extractTweet(tweetEl)?.tweet_id;
 
@@ -274,7 +286,7 @@ export async function handleShowMore(
   while (true) {
     if (options?.cancelled?.() || !tweetEl.isConnected ||
         (initialId && extractTweet(tweetEl)?.tweet_id !== initialId)) break;
-    const text = tweetEl.querySelector(SELECTORS.tweetText)?.textContent || '';
+    const text = findOwnTweetText(tweetEl)?.textContent || '';
     if (text.length > initialLength && !findShowMoreControl(tweetEl)) {
       if (text === previousText) return { expanded: true, content_state: 'complete' };
       previousText = text;

@@ -104,3 +104,14 @@ describe('user-facing Show more controls', () => {
     expect(click).not.toHaveBeenCalled();
   });
 });
+
+describe('quoted text ownership', () => {
+  it('keeps a quote-only parent empty instead of copying its clipped quote', () => {
+    document.body.innerHTML = `<article><div data-testid="User-Name">Aryan @aryanlabde</div><a href="/aryanlabde/status/101"><time datetime="2026-06-24T00:00:00Z"></time></a><div role="link"><div data-testid="User-Name">Quoted @quoted</div><a href="/quoted/status/201"><time></time></a><div data-testid="tweetText">Clipped quote…</div></div></article>`;
+    expect(extractTweet(document.querySelector('article')!)).toMatchObject({tweet_id:'101',raw_text:'',clean_text:'',content_state:'complete',quote_tweet_id:'201'});
+  });
+  it('does not mistake a same-author quoted timestamp for the outer permalink', () => {
+    document.body.innerHTML = `<article><div data-testid="User-Name">Aryan @aryanlabde</div><div data-testid="quoteTweet"><div data-testid="User-Name">Aryan @aryanlabde</div><a href="/aryanlabde/status/201"><time></time></a><div data-testid="tweetText">Quoted prose</div></div><a href="/aryanlabde/status/101"><time></time></a><div data-testid="tweetText">Outer prose</div></article>`;
+    expect(extractTweet(document.querySelector('article')!)).toMatchObject({tweet_id:'101',raw_text:'Outer prose',quote_tweet_id:'201'});
+  });
+});

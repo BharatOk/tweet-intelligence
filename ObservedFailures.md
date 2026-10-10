@@ -214,7 +214,7 @@ Tried/current fix: Explicit X_THREAD_LOADING_STALLED only for one observed reque
 Verified article scope: run_e0cca7 opened/traversed/stored unquoted article2108794970085744940: exact9102 characters/161 blocks match delivery, source-end observed, durable batch receipt. Observer initially checked absent API content_text; corrected to API raw_text/text/blocks. No production storage defect established. Quoted/lazy-end corpus and200 remain OPEN.
 Other retained repairs: Exact visible blank/reload-screen classification, one bounded same-owned-tab recovery; screen-specific live recovery remains unverified. ViewerHTTP429 MAIN boolean guard/cooldown/reload persistence live-verified, expiry fixture-verified. docs/X-RATE-LIMIT-COOLDOWN-LIVE-OCT10.json. One detail tab per owned run minimizes bootstrap requests; every root/member retains canonical verification. Precise X request budget unknown.
 Evidence: docs/X-CAPTURE-OCT09.jsonl; docs/X-THREAD-SOURCE-REQUEST-PROBE-OCT10.json; docs/X-NATIVE-HISTORY-STATE-OCT10.json; docs/X-THREAD-LOADING-RECOVERY-OCT10.json.
-Current correction: End authored traversal at observed first third-party context boundary, with three settled prefix checks, verified ordering/root, and no loader/continuation before that boundary. Retain bounded observed context; no infinite third-party scrolling. Delayed author insertion included; author-scope loader/unresolved control remains partial. Two FAIL-before regressions; all41 x checks passed across full39 and focused4 invocations; content build PASS. Installed correction NOTRUN.
+Current correction: End authored traversal at observed first third-party context boundary, with three settled prefix checks, verified ordering/root, and no loader/continuation before that boundary. Retain bounded observed context; no infinite third-party scrolling. Delayed author insertion included; author-scope loader/unresolved control remains partial. Two FAIL-before regressions; all41 x checks passed across full39 and focused4 invocations; content build PASS. Installed content-only minimized probe settled authored end with three prefix checks, context boundary2069351876923908420 and no infinite scroll. Actual worker/member/storage correction remains NOTRUN.
 Next: Reload, verify exact viral quote authored prefix through actual collector/member storage, continue200. Quoted-article/lazy-end corpus and lifecycle/checkpoint gates remain open. No timeout increase.
 Dependencies: Matching extension/Profile5; OF-005,042.
 
@@ -303,14 +303,14 @@ Unverified: Reporting/schedule runtime/UI NOTRUN.
 Next: Compare terminal counters/UI.
 Dependencies: OF-016,OF-040
 
-## OF-036 - Parent identity/date and metadata wrong
-Status: FIXED (test-verified)
-Hypothesis / established cause: Quote/media parent/date bugs; quote-root flag omitted.
-Evidence: 2107471444917809292 quote March27 preceded parent October6; suffix/query URLs persisted..
-Tried: Author-owned canonical parent anchors; unknown date retained; posted_at/flat metrics/quote contract; two regressions/build PASS.
-Unverified: General metadata coverage NOTRUN; scoped cap1 run_20261007_024811_c6796e verified parent2107471444917809292 instant2026-10-06T14:02:02Z and3canonicalURLs (archived PROJECT_NOTES.md d807055).
-Next: Verify quote root flag; V20 false→regression FAIL-before.
-Dependencies: Canonical DOM snapshot
+## OF-036 - Parent identity/date and quoted text ownership
+Status: OPEN
+Established cause: extractTweet selects the first descendant tweetText even when it belongs only to a nested quote. Ordinary quotes lack canonical detail capture; quote-only outer posts can therefore store clipped quoted prose as their own complete text.
+Evidence: docs/X-AUTHORED-END-LIVE-PROBE-OCT10.json: installed minimized viral thread settles source end at MicroLaunch2069351876923908420 after three prefix checks. Members2069416930281426977 and2069830600664768876 contain only nested quote text (85/280 chars), but returned members copy it into outer raw_text. Content-only probe is not worker/storage proof.
+Tried: Two regressions FAILED before fix. Parent text/permalink excludes nested quotes; ordinary quoted posts now opened and recursively verified, thread intent retained. Worker flattens complete quote/article/related records and rejects partial quoted posts.83 extraction/content/worker tests PASS; production build PASS. Installed correction NOTRUN.
+Unverified: Correct own-text/quote identity and full related quote through actual collector/durable storage; broader metadata coverage.
+Next: Reproduce quote-only ownership in tests, exclude nested quote text, canonically capture ordinary quoted posts and verify installed case before broad200 run.
+Dependencies: Matching build/Profile5; OF-025,041. Core HTTP only.
 
 ## OF-037 - Legacy structurally empty threads show COMPLETE
 Status: FIXED (test-verified)

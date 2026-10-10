@@ -233,6 +233,28 @@ describe('X run background focus integration', () => {
       await run;
     }
   });
+  it.each([true, false])('verifies an ordinary quoted post and preserves its nested records (complete=%s)', async complete => {
+    api.tabs.create = vi.fn().mockResolvedValue({id:91,windowId:900});
+    api.tabs.sendMessage.mockImplementation(async (_id:number,message:any) => {
+      if (message.type === 'START_X_COLLECTION') return new Promise(()=>{});
+      if (message.type !== 'EXTRACT_X_DETAIL') return {ok:true,data:{stopped:true}};
+      if (message.payload.tweet_id === '101') return {ok:true,data:{record:{kind:'tweet',tweet_id:'101',content_state:'complete',raw_text:'',clean_text:'',quote_tweet_id:'201',quoted_detail:{tweet_id:'201',status_url:'https://x.com/q/status/201',expect_thread:false}}}};
+      expect(message.payload.expect_thread).toBe(false);
+      return {ok:true,data:{record:{kind:'tweet',tweet_id:'201',content_state:complete?'complete':'partial',clean_text:'Full quote',article:{article_id:'201',content_state:'complete'},related_records:[{kind:'tweet',tweet_id:'301'}]}}};
+    });
+    vi.spyOn(defaultApiClient,'cancelRun').mockResolvedValue({ok:true,data:{source:'x',status:'interrupted'}} as any);
+    const run=handleMessage({type:'RUN_NOW',payload:{source:'x'}});
+    await vi.waitFor(()=>expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION'})));
+    try {
+      const result=await handleMessage({type:'EXTRACT_X_DETAIL',payload:{run_id:'focus-run',tweet_id:'101',status_url:'https://x.com/a/status/101',expect_thread:false}});
+      if(complete) {
+        expect(result.data.record.clean_text).toBe('');
+        expect(result.data.record.related_records.map((r:any)=>r.kind)).toEqual(['tweet','article','tweet']);
+        expect(result.data.record.related_records[0]).toMatchObject({tweet_id:'201',clean_text:'Full quote'});
+        expect(result.data.record.quoted_detail).toBeUndefined();
+      } else expect(result).toMatchObject({ok:false,error:{code:'QUOTED_POST_INCOMPLETE'}});
+    } finally {await handleMessage({type:'CANCEL_RUN',payload:{run_id:'focus-run'}});await run;}
+  });
   it.each([true,false])('verifies quoted thread members before returning its parent (member complete=%s)', async (memberComplete) => {
     let nextId=91;
     api.tabs.create=vi.fn(async () => ({id:nextId++,windowId:900}));

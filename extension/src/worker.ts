@@ -1160,22 +1160,32 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
           run_id, ...parent.quoted_detail,
         } });
         const quoted = detail.ok ? detail.data?.record : undefined;
-        if (!quoted || quoted.kind !== 'thread' || quoted.coverage_state !== 'complete') {
-          return { ok: false, error: { code: 'QUOTED_THREAD_INCOMPLETE',
-            message: detail.error?.message || `Quoted thread ${parent.quote_tweet_id} could not be fully verified.`,
+        const requiresThread = parent.quoted_detail.expect_thread === true;
+        const completeThread = quoted?.kind === 'thread' && quoted.coverage_state === 'complete';
+        const completeTweet = quoted?.kind === 'tweet' && quoted.content_state === 'complete';
+        if (!completeThread && (requiresThread || !completeTweet)) {
+          return { ok: false, error: { code: requiresThread ? 'QUOTED_THREAD_INCOMPLETE' : 'QUOTED_POST_INCOMPLETE',
+            message: detail.error?.message || `Quoted post ${parent.quote_tweet_id} could not be fully verified.`,
             technical_context: detail.error?.technical_context } };
         }
         parent.related_records = [quoted];
-        for (const member of quoted.members) {
-          const { article, related_records, article_preview_detected, quoted_thread_detected, ...tweet } = member;
-          parent.related_records.push({ kind: 'tweet', ...tweet, thread_id: quoted.thread_id,
-            is_thread_root: member.tweet_id === quoted.root_tweet_id });
-          if (article) parent.related_records.push({ kind: 'article', ...article });
-          if (related_records) parent.related_records.push(...related_records);
-          delete member.article;
-          delete member.related_records;
-          delete member.article_preview_detected;
-          delete member.quoted_thread_detected;
+        if (completeThread) {
+          for (const member of quoted.members) {
+            const { article, related_records, article_preview_detected, quoted_thread_detected, ...tweet } = member;
+            parent.related_records.push({ kind: 'tweet', ...tweet, thread_id: quoted.thread_id,
+              is_thread_root: member.tweet_id === quoted.root_tweet_id });
+            if (article) parent.related_records.push({ kind: 'article', ...article });
+            if (related_records) parent.related_records.push(...related_records);
+            delete member.article;
+            delete member.related_records;
+            delete member.article_preview_detected;
+            delete member.quoted_thread_detected;
+          }
+        } else {
+          if (quoted.article) parent.related_records.push({ kind: 'article', ...quoted.article });
+          if (quoted.related_records) parent.related_records.push(...quoted.related_records);
+          delete quoted.article;
+          delete quoted.related_records;
         }
         delete parent.quoted_detail;
       }

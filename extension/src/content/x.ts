@@ -675,28 +675,27 @@ export async function extractXDetailRecord(
     return { error: `Tweet ${options.tweetId} still has truncated text after detail extraction.` };
   }
   const checkedAt = new Date().toISOString();
-  // A quoted thread has a separate React opening control and canonical ID.
-  // Resolve it here; the worker verifies its members after this tab closes.
-  const quotedThreadControl = Array.from(root.querySelectorAll('[role="link"]')).find(el =>
-    el.querySelector(SELECTORS.userName) && el.querySelector(SELECTORS.tweetText) &&
-    (options.expectQuotedThread || Array.from(el.querySelectorAll('span')).some(span =>
-      /^(show this thread|show thread)$/i.test((span.textContent || '').replace(/\s+/g, ' ').trim())))) as HTMLElement | undefined;
-  if (options.expectQuotedThread && !quotedThreadControl) return { error: `Quoted thread in ${options.tweetId} has no verified opening control.` };
-  if (quotedThreadControl) {
-    const link = quotedThreadControl;
-    assertSafeTarget(link);
-    link.scrollIntoView?.({ block: 'center' });
-    dispatchHumanClick(link);
+  // Open the embedded post itself; previews are not the parent's prose.
+  // Preserve a thread requirement only when its control/collection intent says so.
+  const quotedControl = Array.from(root.querySelectorAll('[role="link"]')).find(el =>
+    el.querySelector(SELECTORS.userName) && el.querySelector(SELECTORS.tweetText)) as HTMLElement | undefined;
+  if (options.expectQuotedThread && !quotedControl) return { error: `Quoted thread in ${options.tweetId} has no verified opening control.` };
+  if (quotedControl) {
+    const expectThread = options.expectQuotedThread || Array.from(quotedControl.querySelectorAll('span')).some(span =>
+      /^(show this thread|show thread)$/i.test((span.textContent || '').replace(/\s+/g, ' ').trim()));
+    assertSafeTarget(quotedControl);
+    quotedControl.scrollIntoView?.({ block: 'center' });
+    dispatchHumanClick(quotedControl);
     for (let pass = 0; pass < 12; pass++) {
-      if (cancelled()) return { error: 'Stopped while opening a quoted thread.' };
+      if (cancelled()) return { error: 'Stopped while opening a quoted post.' };
       const path = doc.defaultView?.location.pathname;
       const id = path?.match(/\/status\/(\d+)(?:\/|$)/)?.[1];
       if (id && id !== options.tweetId) return { record: { kind: 'tweet', ...extracted,
         content_state: 'complete', detail_checked_at: checkedAt, quote_tweet_id: id,
-        quoted_detail: { tweet_id: id, status_url: `https://x.com${path}`, expect_thread: true } } };
+        quoted_detail: { tweet_id: id, status_url: `https://x.com${path}`, expect_thread: Boolean(expectThread) } } };
       await new Promise(resolve => setTimeout(resolve, 500));
     }
-    return { error: `Quoted thread in ${options.tweetId} did not open.` };
+    return { error: `Quoted post in ${options.tweetId} did not open.` };
   }
   const articlePreview = root.querySelector(SELECTORS.articlePreview);
   if (articlePreview && !root.querySelector(SELECTORS.articleBody)) {
