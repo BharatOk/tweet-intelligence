@@ -1,0 +1,1163 @@
+{
+  "run_id": "run_20261010_045618_ca512b",
+  "scope": "5 timeline roots/7 stored tweets before mounted canonical settlement failed; NOT200PASS",
+  "last_observations": [
+    {
+      "step": 29,
+      "at": 1791608237.0235248,
+      "pages": [
+        {
+          "alerts": [],
+          "bodyText": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPosts\nSee new posts\nPosts\nMitchell Keller\n@MitchellKeller_\n\u00b7\n4h\nWow 86 votes later and it's not even close.\n\nKeep in mind openai has a HUGE overall user lead and yet grok bot is just such an outlier no one gives a bollocks\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 8\nWhat do you use?\nShow this poll\n1\nNick Abraham reposted\nNick Abraham\n@NickAbraham12\n\u00b7\n7h\nCold email literally looks nothing like it did in 2022.\n\nI feel like ",
+          "cards": [
+            {
+              "article": false,
+              "chars": 158,
+              "id": "/MitchellKeller_/status/2108720887696421030",
+              "showMore": false,
+              "thread": false
+            },
+            {
+              "article": false,
+              "chars": 280,
+              "id": "/NickAbraham12/status/2108667837078253584",
+              "showMore": false,
+              "thread": false
+            },
+            {
+              "article": false,
+              "chars": 148,
+              "id": "/theoutboundhero/status/2108705318800871677",
+              "showMore": false,
+              "thread": true
+            },
+            {
+              "article": false,
+              "chars": 215,
+              "id": "/cbwritescopy/status/2108683382146072678",
+              "showMore": false,
+              "thread": false
+            },
+            {
+              "article": false,
+              "chars": 274,
+              "id": "/theoutboundhero/status/2108684079751368800",
+              "showMore": false,
+              "thread": false
+            },
+            {
+              "article": false,
+              "chars": 12,
+              "id": "/cbwritescopy/status/2108683623679353221",
+              "showMore": false,
+              "thread": false
+            },
+            {
+              "article": false,
+              "chars": 215,
+              "id": "/cbwritescopy/status/2108683382146072678",
+              "showMore": false,
+              "thread": false
+            },
+            {
+              "article": false,
+              "chars": 127,
+              "id": "/theoutboundhero/status/2108676986742903153",
+              "showMore": false,
+              "thread": true
+            },
+            {
+              "article": false,
+              "chars": 113,
+              "id": "/cbwritescopy/status/2108674295782379596",
+              "showMore": false,
+              "thread": false
+            },
+            {
+              "article": false,
+              "chars": 188,
+              "id": "/theoutboundhero/status/2108672599601676407",
+              "showMore": false,
+              "thread": false
+            }
+          ],
+          "clicks": [],
+          "focus": true,
+          "headings": [
+            "To view keyboard shortcuts, press question markView keyboard shortcuts",
+            "",
+            "Posts",
+            "Posts"
+          ],
+          "nav": [
+            {
+              "domComplete": 2847.5,
+              "domInteractive": 326.8000000715256,
+              "responseEnd": 124.89999997615814,
+              "responseStart": 119.80000007152557
+            }
+          ],
+          "notificationCells": [
+            "Mitchell Keller\n@MitchellKeller_\n\u00b7\n4h\nWow 86 votes later and it's not even close.\n\nKeep in mind openai has a HUGE overall user lead and yet grok bot is just such an outlier no one gives a bollocks\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 8\nWhat do you use?\nShow this poll\n1",
+            "Nick Abraham reposted\nNick Abraham\n@NickAbraham12\n\u00b7\n7h\nCold email literally looks nothing like it did in 2022.\n\nI feel like we all know AI changed things, but I don't think people realize how much.\n\n1) List building\n\n4 years ago: \n\n> Go into Apollo.\n> Apply filters.\n> Pull the list.\n\n> Manually review it to see if companies actually\u2026\n10\n2\n32",
+            "Spencer\n@theoutboundhero\n\u00b7\n5h\nI used to panic every time reply rates dropped on a campaign\n\nNow I check 3 numbers first and usually know what broke\n\nWe send from Outlook accounts\n1\nShow this thread",
+            "Andre Haykal Jr  reposted\nChristian\n@cbwritescopy\n\u00b7\n6h\nAcross our customer base, ListKit users reached out to 877,842 leads this week\n\nAnd got a collective 1,012 positive replies\n\n1 interested reply per 867 leads contacted...\n\nIs that any good?????\n\nAsking for a friend \n2\n7",
+            "Spencer\n@theoutboundhero\n\u00b7\n6h\nAll very true. It comes down to your sender infrastructure and how you maintain it\n\nExport your sending data every 2 weeks, or at least once a month, and have AI find trailing reply rates by domain and sender\n\nWe replace sender accounts all the time\n\nMost agencies rarely do\nQuote\nSales Psycho\n@SalesPsych0\n\u00b7\nOct 8\nI'm starting to think Cold Email is one of the few Sales channels where being GOOD at Sales is not even enough\n\nYou can have the best offer, understand your ICP better than anyone else, write an amazing email and know EXACTLY what problem you're solving.\n\nAnd still get absolutely\u2026\n1",
+            "Christian\n@cbwritescopy\n\u00b7\n6h\nMake it stop\nQuote\nLuke Shalom\n@shalom_luke\n\u00b7\n6h\nReplying to @cbwritescopy\ntwo years between wins and you still showed up. that's a longer retention curve than most of my clients' customers\n2\n21",
+            "Christian\n@cbwritescopy\n\u00b7\n6h\nAcross our customer base, ListKit users reached out to 877,842 leads this week\n\nAnd got a collective 1,012 positive replies\n\n1 interested reply per 867 leads contacted...\n\nIs that any good?????\n\nAsking for a friend \n2\n7",
+            "Spencer\n@theoutboundhero\n\u00b7\n7h\nYes, agreed. And if it isn't relevant, skip it completely\n\nMore relevant emails beats fewer emails you spent time personalizing\nQuote\nAlex Zartarian \n@Alexzartarian\n\u00b7\nOct 8\nPersonalization only matters if it's actually tied to why you're reaching out\n\nMentioning something random from their LinkedIn just to seem personal is a waste of time\n\nBut if you can call out something relevant:\n\n- They just hired for a role you help with\n- They're expanding\u2026\nShow this thread",
+            "Christian\n@cbwritescopy\n\u00b7\n7h\nWe are so back. Adrian wins her first race in 2 years\n\nI was having withdrawals haven\u2019t had a win in over a month\n3\n13",
+            "Spencer\n@theoutboundhero\n\u00b7\n7h\n11,270 leads delivered to clients since Jan 1\n\nNot booked meetings\n\nBusinesses that replied showing real interest in getting a commercial cleaning service\n\n173 of them in the last 24 hours\n2"
+          ],
+          "readyState": "complete",
+          "recommendationIds": [],
+          "timeOrigin": 1791608180724,
+          "url": "https://x.com/i/timeline",
+          "v": 800,
+          "visibility": "visible",
+          "y": 800,
+          "tab_id": 1705403589,
+          "target_id": "601ECEF664D883BA98EAF2B544C21A5E"
+        },
+        {
+          "alerts": [],
+          "bodyText": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPost\nSee new posts\nConversation\nChristian\n@cbwritescopy\nMake it stop\nQuote\nLuke Shalom\n@shalom_luke\n\u00b7\n6h\nReplying to @cbwritescopy\ntwo years between wins and you still showed up. that's a longer retention curve than most of my clients' customers\n6:18 PM \u00b7 Oct 9, 2026\n\u00b7\n2,034\n Views\n2\n21\nRelevant\nPost your reply\n\n\nReply\nRelevant people\nChristian\n@cbwritescopy\nFollowing\nI write cold emails for a living | Build an AI Assisted A",
+          "cards": [
+            {
+              "article": false,
+              "chars": 12,
+              "id": "/cbwritescopy/status/2108683623679353221",
+              "showMore": false,
+              "thread": false
+            }
+          ],
+          "clicks": [],
+          "focus": true,
+          "headings": [
+            "To view keyboard shortcuts, press question markView keyboard shortcuts",
+            "",
+            "Post",
+            "Conversation",
+            "Relevant people",
+            "Trending now",
+            "What\u2019s happening"
+          ],
+          "nav": [
+            {
+              "domComplete": 1466.3999999761581,
+              "domInteractive": 195.10000002384186,
+              "responseEnd": 44.60000002384186,
+              "responseStart": 39.60000002384186
+            }
+          ],
+          "notificationCells": [
+            "Christian\n@cbwritescopy\nMake it stop\nQuote\nLuke Shalom\n@shalom_luke\n\u00b7\n6h\nReplying to @cbwritescopy\ntwo years between wins and you still showed up. that's a longer retention curve than most of my clients' customers\n6:18 PM \u00b7 Oct 9, 2026\n\u00b7\n2,034\n Views\n2\n21\nRelevant\nPost your reply\n\n\nReply",
+            ""
+          ],
+          "readyState": "complete",
+          "recommendationIds": [],
+          "timeOrigin": 1791608188316.6,
+          "url": "https://x.com/cbwritescopy/status/2108683623679353221",
+          "v": 800,
+          "visibility": "visible",
+          "y": 0,
+          "tab_id": 1705403590,
+          "target_id": "9D10589B14C7AD9F49634D1AE57532E0"
+        }
+      ],
+      "callback": {
+        "pending": true
+      },
+      "events": [],
+      "runs": [
+        {
+          "run_id": "run_20261010_045618_ca512b",
+          "status": "running",
+          "counts": {
+            "records_processed": 8,
+            "saved": 0,
+            "updated": 8
+          },
+          "errors": []
+        }
+      ],
+      "windows": [
+        {
+          "id": 1705402807,
+          "state": "minimized",
+          "focused": false
+        },
+        {
+          "id": 1705403588,
+          "state": "minimized",
+          "focused": false
+        }
+      ]
+    },
+    {
+      "step": 30,
+      "at": 1791608239.0252912,
+      "pages": [
+        {
+          "alerts": [],
+          "bodyText": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPosts\nSee new posts\nPosts\nMitchell Keller\n@MitchellKeller_\n\u00b7\n4h\nWow 86 votes later and it's not even close.\n\nKeep in mind openai has a HUGE overall user lead and yet grok bot is just such an outlier no one gives a bollocks\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 8\nWhat do you use?\nShow this poll\n1\nNick Abraham reposted\nNick Abraham\n@NickAbraham12\n\u00b7\n7h\nCold email literally looks nothing like it did in 2022.\n\nI feel like ",
+          "cards": [
+            {
+              "article": false,
+              "chars": 158,
+              "id": "/MitchellKeller_/status/2108720887696421030",
+              "showMore": false,
+              "thread": false
+            },
+            {
+              "article": false,
+              "chars": 280,
+              "id": "/NickAbraham12/status/2108667837078253584",
+              "showMore": false,
+              "thread": false
+            },
+            {
+              "article": false,
+              "chars": 148,
+              "id": "/theoutboundhero/status/2108705318800871677",
+              "showMore": false,
+              "thread": true
+            },
+            {
+              "article": false,
+              "chars": 215,
+              "id": "/cbwritescopy/status/2108683382146072678",
+              "showMore": false,
+              "thread": false
+            },
+            {
+              "article": false,
+              "chars": 274,
+              "id": "/theoutboundhero/status/2108684079751368800",
+              "showMore": false,
+              "thread": false
+            },
+            {
+              "article": false,
+              "chars": 12,
+              "id": "/cbwritescopy/status/2108683623679353221",
+              "showMore": false,
+              "thread": false
+            },
+            {
+              "article": false,
+              "chars": 215,
+              "id": "/cbwritescopy/status/2108683382146072678",
+              "showMore": false,
+              "thread": false
+            },
+            {
+              "article": false,
+              "chars": 127,
+              "id": "/theoutboundhero/status/2108676986742903153",
+              "showMore": false,
+              "thread": true
+            },
+            {
+              "article": false,
+              "chars": 113,
+              "id": "/cbwritescopy/status/2108674295782379596",
+              "showMore": false,
+              "thread": false
+            },
+            {
+              "article": false,
+              "chars": 188,
+              "id": "/theoutboundhero/status/2108672599601676407",
+              "showMore": false,
+              "thread": false
+            }
+          ],
+          "clicks": [],
+          "focus": true,
+          "headings": [
+            "To view keyboard shortcuts, press question markView keyboard shortcuts",
+            "",
+            "Posts",
+            "Posts"
+          ],
+          "nav": [
+            {
+              "domComplete": 2847.5,
+              "domInteractive": 326.8000000715256,
+              "responseEnd": 124.89999997615814,
+              "responseStart": 119.80000007152557
+            }
+          ],
+          "notificationCells": [
+            "Mitchell Keller\n@MitchellKeller_\n\u00b7\n4h\nWow 86 votes later and it's not even close.\n\nKeep in mind openai has a HUGE overall user lead and yet grok bot is just such an outlier no one gives a bollocks\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 8\nWhat do you use?\nShow this poll\n1",
+            "Nick Abraham reposted\nNick Abraham\n@NickAbraham12\n\u00b7\n7h\nCold email literally looks nothing like it did in 2022.\n\nI feel like we all know AI changed things, but I don't think people realize how much.\n\n1) List building\n\n4 years ago: \n\n> Go into Apollo.\n> Apply filters.\n> Pull the list.\n\n> Manually review it to see if companies actually\u2026\n10\n2\n32",
+            "Spencer\n@theoutboundhero\n\u00b7\n5h\nI used to panic every time reply rates dropped on a campaign\n\nNow I check 3 numbers first and usually know what broke\n\nWe send from Outlook accounts\n1\nShow this thread",
+            "Andre Haykal Jr  reposted\nChristian\n@cbwritescopy\n\u00b7\n6h\nAcross our customer base, ListKit users reached out to 877,842 leads this week\n\nAnd got a collective 1,012 positive replies\n\n1 interested reply per 867 leads contacted...\n\nIs that any good?????\n\nAsking for a friend \n2\n7",
+            "Spencer\n@theoutboundhero\n\u00b7\n6h\nAll very true. It comes down to your sender infrastructure and how you maintain it\n\nExport your sending data every 2 weeks, or at least once a month, and have AI find trailing reply rates by domain and sender\n\nWe replace sender accounts all the time\n\nMost agencies rarely do\nQuote\nSales Psycho\n@SalesPsych0\n\u00b7\nOct 8\nI'm starting to think Cold Email is one of the few Sales channels where being GOOD at Sales is not even enough\n\nYou can have the best offer, understand your ICP better than anyone else, write an amazing email and know EXACTLY what problem you're solving.\n\nAnd still get absolutely\u2026\n1",
+            "Christian\n@cbwritescopy\n\u00b7\n6h\nMake it stop\nQuote\nLuke Shalom\n@shalom_luke\n\u00b7\n6h\nReplying to @cbwritescopy\ntwo years between wins and you still showed up. that's a longer retention curve than most of my clients' customers\n2\n21",
+            "Christian\n@cbwritescopy\n\u00b7\n6h\nAcross our customer base, ListKit users reached out to 877,842 leads this week\n\nAnd got a collective 1,012 positive replies\n\n1 interested reply per 867 leads contacted...\n\nIs that any good?????\n\nAsking for a friend \n2\n7",
+            "Spencer\n@theoutboundhero\n\u00b7\n7h\nYes, agreed. And if it isn't relevant, skip it completely\n\nMore relevant emails beats fewer emails you spent time personalizing\nQuote\nAlex Zartarian \n@Alexzartarian\n\u00b7\nOct 8\nPersonalization only matters if it's actually tied to why you're reaching out\n\nMentioning something random from their LinkedIn just to seem personal is a waste of time\n\nBut if you can call out something relevant:\n\n- They just hired for a role you help with\n- They're expanding\u2026\nShow this thread",
+            "Christian\n@cbwritescopy\n\u00b7\n7h\nWe are so back. Adrian wins her first race in 2 years\n\nI was having withdrawals haven\u2019t had a win in over a month\n3\n13",
+            "Spencer\n@theoutboundhero\n\u00b7\n7h\n11,270 leads delivered to clients since Jan 1\n\nNot booked meetings\n\nBusinesses that replied showing real interest in getting a commercial cleaning service\n\n173 of them in the last 24 hours\n2"
+          ],
+          "readyState": "complete",
+          "recommendationIds": [],
+          "timeOrigin": 1791608180724,
+          "url": "https://x.com/i/timeline",
+          "v": 800,
+          "visibility": "visible",
+          "y": 800,
+          "tab_id": 1705403589,
+          "target_id": "601ECEF664D883BA98EAF2B544C21A5E"
+        },
+        {
+          "alerts": [],
+          "bodyText": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPost\nSee new posts\nConversation\nChristian\n@cbwritescopy\nMake it stop\nQuote\nLuke Shalom\n@shalom_luke\n\u00b7\n6h\nReplying to @cbwritescopy\ntwo years between wins and you still showed up. that's a longer retention curve than most of my clients' customers\n6:18 PM \u00b7 Oct 9, 2026\n\u00b7\n2,034\n Views\n2\n21\nRelevant\nPost your reply\n\n\nReply\nRelevant people\nChristian\n@cbwritescopy\nFollowing\nI write cold emails for a living | Build an AI Assisted A",
+          "cards": [
+            {
+              "article": false,
+              "chars": 12,
+              "id": "/cbwritescopy/status/2108683623679353221",
+              "showMore": false,
+              "thread": false
+            }
+          ],
+          "clicks": [],
+          "focus": true,
+          "headings": [
+            "To view keyboard shortcuts, press question markView keyboard shortcuts",
+            "",
+            "Post",
+            "Conversation",
+            "Relevant people",
+            "Trending now",
+            "What\u2019s happening"
+          ],
+          "nav": [
+            {
+              "domComplete": 1466.3999999761581,
+              "domInteractive": 195.10000002384186,
+              "responseEnd": 44.60000002384186,
+              "responseStart": 39.60000002384186
+            }
+          ],
+          "notificationCells": [
+            "Christian\n@cbwritescopy\nMake it stop\nQuote\nLuke Shalom\n@shalom_luke\n\u00b7\n6h\nReplying to @cbwritescopy\ntwo years between wins and you still showed up. that's a longer retention curve than most of my clients' customers\n6:18 PM \u00b7 Oct 9, 2026\n\u00b7\n2,034\n Views\n2\n21\nRelevant\nPost your reply\n\n\nReply",
+            ""
+          ],
+          "readyState": "complete",
+          "recommendationIds": [],
+          "timeOrigin": 1791608188316.6,
+          "url": "https://x.com/cbwritescopy/status/2108683623679353221",
+          "v": 800,
+          "visibility": "visible",
+          "y": 0,
+          "tab_id": 1705403590,
+          "target_id": "9D10589B14C7AD9F49634D1AE57532E0"
+        }
+      ],
+      "callback": {
+        "pending": true
+      },
+      "events": [],
+      "runs": [
+        {
+          "run_id": "run_20261010_045618_ca512b",
+          "status": "running",
+          "counts": {
+            "records_processed": 8,
+            "saved": 0,
+            "updated": 8
+          },
+          "errors": []
+        }
+      ],
+      "windows": [
+        {
+          "id": 1705402807,
+          "state": "minimized",
+          "focused": false
+        },
+        {
+          "id": 1705403588,
+          "state": "minimized",
+          "focused": false
+        }
+      ]
+    },
+    {
+      "step": 31,
+      "at": 1791608241.0259883,
+      "pages": [
+        {
+          "alerts": [],
+          "bodyText": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPosts\nSee new posts\nPosts\nMitchell Keller\n@MitchellKeller_\n\u00b7\n4h\nWow 86 votes later and it's not even close.\n\nKeep in mind openai has a HUGE overall user lead and yet grok bot is just such an outlier no one gives a bollocks\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 8\nWhat do you use?\nShow this poll\n1\nNick Abraham reposted\nNick Abraham\n@NickAbraham12\n\u00b7\n7h\nCold email literally looks nothing like it did in 2022.\n\nI feel like ",
+          "cards": [
+            {
+              "article": false,
+              "chars": 158,
+              "id": "/MitchellKeller_/status/2108720887696421030",
+              "showMore": false,
+              "thread": false
+            },
+            {
+              "article": false,
+              "chars": 280,
+              "id": "/NickAbraham12/status/2108667837078253584",
+              "showMore": false,
+              "thread": false
+            },
+            {
+              "article": false,
+              "chars": 148,
+              "id": "/theoutboundhero/status/2108705318800871677",
+              "showMore": false,
+              "thread": true
+            },
+            {
+              "article": false,
+              "chars": 215,
+              "id": "/cbwritescopy/status/2108683382146072678",
+              "showMore": false,
+              "thread": false
+            },
+            {
+              "article": false,
+              "chars": 274,
+              "id": "/theoutboundhero/status/2108684079751368800",
+              "showMore": false,
+              "thread": false
+            },
+            {
+              "article": false,
+              "chars": 12,
+              "id": "/cbwritescopy/status/2108683623679353221",
+              "showMore": false,
+              "thread": false
+            },
+            {
+              "article": false,
+              "chars": 215,
+              "id": "/cbwritescopy/status/2108683382146072678",
+              "showMore": false,
+              "thread": false
+            },
+            {
+              "article": false,
+              "chars": 127,
+              "id": "/theoutboundhero/status/2108676986742903153",
+              "showMore": false,
+              "thread": true
+            },
+            {
+              "article": false,
+              "chars": 113,
+              "id": "/cbwritescopy/status/2108674295782379596",
+              "showMore": false,
+              "thread": false
+            },
+            {
+              "article": false,
+              "chars": 188,
+              "id": "/theoutboundhero/status/2108672599601676407",
+              "showMore": false,
+              "thread": false
+            }
+          ],
+          "clicks": [],
+          "focus": true,
+          "headings": [
+            "To view keyboard shortcuts, press question markView keyboard shortcuts",
+            "",
+            "Posts",
+            "Posts"
+          ],
+          "nav": [
+            {
+              "domComplete": 2847.5,
+              "domInteractive": 326.8000000715256,
+              "responseEnd": 124.89999997615814,
+              "responseStart": 119.80000007152557
+            }
+          ],
+          "notificationCells": [
+            "Mitchell Keller\n@MitchellKeller_\n\u00b7\n4h\nWow 86 votes later and it's not even close.\n\nKeep in mind openai has a HUGE overall user lead and yet grok bot is just such an outlier no one gives a bollocks\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 8\nWhat do you use?\nShow this poll\n1",
+            "Nick Abraham reposted\nNick Abraham\n@NickAbraham12\n\u00b7\n7h\nCold email literally looks nothing like it did in 2022.\n\nI feel like we all know AI changed things, but I don't think people realize how much.\n\n1) List building\n\n4 years ago: \n\n> Go into Apollo.\n> Apply filters.\n> Pull the list.\n\n> Manually review it to see if companies actually\u2026\n10\n2\n32",
+            "Spencer\n@theoutboundhero\n\u00b7\n5h\nI used to panic every time reply rates dropped on a campaign\n\nNow I check 3 numbers first and usually know what broke\n\nWe send from Outlook accounts\n1\nShow this thread",
+            "Andre Haykal Jr  reposted\nChristian\n@cbwritescopy\n\u00b7\n6h\nAcross our customer base, ListKit users reached out to 877,842 leads this week\n\nAnd got a collective 1,012 positive replies\n\n1 interested reply per 867 leads contacted...\n\nIs that any good?????\n\nAsking for a friend \n2\n7",
+            "Spencer\n@theoutboundhero\n\u00b7\n6h\nAll very true. It comes down to your sender infrastructure and how you maintain it\n\nExport your sending data every 2 weeks, or at least once a month, and have AI find trailing reply rates by domain and sender\n\nWe replace sender accounts all the time\n\nMost agencies rarely do\nQuote\nSales Psycho\n@SalesPsych0\n\u00b7\nOct 8\nI'm starting to think Cold Email is one of the few Sales channels where being GOOD at Sales is not even enough\n\nYou can have the best offer, understand your ICP better than anyone else, write an amazing email and know EXACTLY what problem you're solving.\n\nAnd still get absolutely\u2026\n1",
+            "Christian\n@cbwritescopy\n\u00b7\n6h\nMake it stop\nQuote\nLuke Shalom\n@shalom_luke\n\u00b7\n6h\nReplying to @cbwritescopy\ntwo years between wins and you still showed up. that's a longer retention curve than most of my clients' customers\n2\n21",
+            "Christian\n@cbwritescopy\n\u00b7\n6h\nAcross our customer base, ListKit users reached out to 877,842 leads this week\n\nAnd got a collective 1,012 positive replies\n\n1 interested reply per 867 leads contacted...\n\nIs that any good?????\n\nAsking for a friend \n2\n7",
+            "Spencer\n@theoutboundhero\n\u00b7\n7h\nYes, agreed. And if it isn't relevant, skip it completely\n\nMore relevant emails beats fewer emails you spent time personalizing\nQuote\nAlex Zartarian \n@Alexzartarian\n\u00b7\nOct 8\nPersonalization only matters if it's actually tied to why you're reaching out\n\nMentioning something random from their LinkedIn just to seem personal is a waste of time\n\nBut if you can call out something relevant:\n\n- They just hired for a role you help with\n- They're expanding\u2026\nShow this thread",
+            "Christian\n@cbwritescopy\n\u00b7\n7h\nWe are so back. Adrian wins her first race in 2 years\n\nI was having withdrawals haven\u2019t had a win in over a month\n3\n13",
+            "Spencer\n@theoutboundhero\n\u00b7\n7h\n11,270 leads delivered to clients since Jan 1\n\nNot booked meetings\n\nBusinesses that replied showing real interest in getting a commercial cleaning service\n\n173 of them in the last 24 hours\n2"
+          ],
+          "readyState": "complete",
+          "recommendationIds": [],
+          "timeOrigin": 1791608180724,
+          "url": "https://x.com/i/timeline",
+          "v": 800,
+          "visibility": "visible",
+          "y": 800,
+          "tab_id": 1705403589,
+          "target_id": "601ECEF664D883BA98EAF2B544C21A5E"
+        },
+        {
+          "alerts": [],
+          "bodyText": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPost\nSee new posts\nConversation\nChristian\n@cbwritescopy\nMake it stop\nQuote\nLuke Shalom\n@shalom_luke\n\u00b7\n6h\nReplying to @cbwritescopy\ntwo years between wins and you still showed up. that's a longer retention curve than most of my clients' customers\n6:18 PM \u00b7 Oct 9, 2026\n\u00b7\n2,034\n Views\n2\n21\nRelevant\nPost your reply\n\n\nReply\nRelevant people\nChristian\n@cbwritescopy\nFollowing\nI write cold emails for a living | Build an AI Assisted A",
+          "cards": [
+            {
+              "article": false,
+              "chars": 12,
+              "id": "/cbwritescopy/status/2108683623679353221",
+              "showMore": false,
+              "thread": false
+            }
+          ],
+          "clicks": [],
+          "focus": true,
+          "headings": [
+            "To view keyboard shortcuts, press question markView keyboard shortcuts",
+            "",
+            "Post",
+            "Conversation",
+            "Relevant people",
+            "Trending now",
+            "What\u2019s happening"
+          ],
+          "nav": [
+            {
+              "domComplete": 1466.3999999761581,
+              "domInteractive": 195.10000002384186,
+              "responseEnd": 44.60000002384186,
+              "responseStart": 39.60000002384186
+            }
+          ],
+          "notificationCells": [
+            "Christian\n@cbwritescopy\nMake it stop\nQuote\nLuke Shalom\n@shalom_luke\n\u00b7\n6h\nReplying to @cbwritescopy\ntwo years between wins and you still showed up. that's a longer retention curve than most of my clients' customers\n6:18 PM \u00b7 Oct 9, 2026\n\u00b7\n2,034\n Views\n2\n21\nRelevant\nPost your reply\n\n\nReply",
+            ""
+          ],
+          "readyState": "complete",
+          "recommendationIds": [],
+          "timeOrigin": 1791608188316.6,
+          "url": "https://x.com/cbwritescopy/status/2108683623679353221",
+          "v": 800,
+          "visibility": "visible",
+          "y": 0,
+          "tab_id": 1705403590,
+          "target_id": "9D10589B14C7AD9F49634D1AE57532E0"
+        }
+      ],
+      "callback": {
+        "pending": true
+      },
+      "events": [],
+      "runs": [
+        {
+          "run_id": "run_20261010_045618_ca512b",
+          "status": "running",
+          "counts": {
+            "records_processed": 8,
+            "saved": 0,
+            "updated": 8
+          },
+          "errors": []
+        }
+      ],
+      "windows": [
+        {
+          "id": 1705402807,
+          "state": "minimized",
+          "focused": false
+        },
+        {
+          "id": 1705403588,
+          "state": "minimized",
+          "focused": false
+        }
+      ]
+    },
+    {
+      "step": 32,
+      "at": 1791608243.0264318,
+      "pages": [
+        {
+          "alerts": [],
+          "bodyText": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPosts\nSee new posts\nPosts\nMitchell Keller\n@MitchellKeller_\n\u00b7\n4h\nWow 86 votes later and it's not even close.\n\nKeep in mind openai has a HUGE overall user lead and yet grok bot is just such an outlier no one gives a bollocks\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 8\nWhat do you use?\nShow this poll\n1\nNick Abraham reposted\nNick Abraham\n@NickAbraham12\n\u00b7\n7h\nCold email literally looks nothing like it did in 2022.\n\nI feel like ",
+          "cards": [
+            {
+              "article": false,
+              "chars": 158,
+              "id": "/MitchellKeller_/status/2108720887696421030",
+              "showMore": false,
+              "thread": false
+            },
+            {
+              "article": false,
+              "chars": 280,
+              "id": "/NickAbraham12/status/2108667837078253584",
+              "showMore": false,
+              "thread": false
+            },
+            {
+              "article": false,
+              "chars": 148,
+              "id": "/theoutboundhero/status/2108705318800871677",
+              "showMore": false,
+              "thread": true
+            },
+            {
+              "article": false,
+              "chars": 215,
+              "id": "/cbwritescopy/status/2108683382146072678",
+              "showMore": false,
+              "thread": false
+            },
+            {
+              "article": false,
+              "chars": 274,
+              "id": "/theoutboundhero/status/2108684079751368800",
+              "showMore": false,
+              "thread": false
+            },
+            {
+              "article": false,
+              "chars": 12,
+              "id": "/cbwritescopy/status/2108683623679353221",
+              "showMore": false,
+              "thread": false
+            },
+            {
+              "article": false,
+              "chars": 215,
+              "id": "/cbwritescopy/status/2108683382146072678",
+              "showMore": false,
+              "thread": false
+            },
+            {
+              "article": false,
+              "chars": 127,
+              "id": "/theoutboundhero/status/2108676986742903153",
+              "showMore": false,
+              "thread": true
+            },
+            {
+              "article": false,
+              "chars": 113,
+              "id": "/cbwritescopy/status/2108674295782379596",
+              "showMore": false,
+              "thread": false
+            },
+            {
+              "article": false,
+              "chars": 188,
+              "id": "/theoutboundhero/status/2108672599601676407",
+              "showMore": false,
+              "thread": false
+            }
+          ],
+          "clicks": [],
+          "focus": true,
+          "headings": [
+            "To view keyboard shortcuts, press question markView keyboard shortcuts",
+            "",
+            "Posts",
+            "Posts"
+          ],
+          "nav": [
+            {
+              "domComplete": 2847.5,
+              "domInteractive": 326.8000000715256,
+              "responseEnd": 124.89999997615814,
+              "responseStart": 119.80000007152557
+            }
+          ],
+          "notificationCells": [
+            "Mitchell Keller\n@MitchellKeller_\n\u00b7\n4h\nWow 86 votes later and it's not even close.\n\nKeep in mind openai has a HUGE overall user lead and yet grok bot is just such an outlier no one gives a bollocks\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 8\nWhat do you use?\nShow this poll\n1",
+            "Nick Abraham reposted\nNick Abraham\n@NickAbraham12\n\u00b7\n7h\nCold email literally looks nothing like it did in 2022.\n\nI feel like we all know AI changed things, but I don't think people realize how much.\n\n1) List building\n\n4 years ago: \n\n> Go into Apollo.\n> Apply filters.\n> Pull the list.\n\n> Manually review it to see if companies actually\u2026\n10\n2\n32",
+            "Spencer\n@theoutboundhero\n\u00b7\n5h\nI used to panic every time reply rates dropped on a campaign\n\nNow I check 3 numbers first and usually know what broke\n\nWe send from Outlook accounts\n1\nShow this thread",
+            "Andre Haykal Jr  reposted\nChristian\n@cbwritescopy\n\u00b7\n6h\nAcross our customer base, ListKit users reached out to 877,842 leads this week\n\nAnd got a collective 1,012 positive replies\n\n1 interested reply per 867 leads contacted...\n\nIs that any good?????\n\nAsking for a friend \n2\n7",
+            "Spencer\n@theoutboundhero\n\u00b7\n6h\nAll very true. It comes down to your sender infrastructure and how you maintain it\n\nExport your sending data every 2 weeks, or at least once a month, and have AI find trailing reply rates by domain and sender\n\nWe replace sender accounts all the time\n\nMost agencies rarely do\nQuote\nSales Psycho\n@SalesPsych0\n\u00b7\nOct 8\nI'm starting to think Cold Email is one of the few Sales channels where being GOOD at Sales is not even enough\n\nYou can have the best offer, understand your ICP better than anyone else, write an amazing email and know EXACTLY what problem you're solving.\n\nAnd still get absolutely\u2026\n1",
+            "Christian\n@cbwritescopy\n\u00b7\n6h\nMake it stop\nQuote\nLuke Shalom\n@shalom_luke\n\u00b7\n6h\nReplying to @cbwritescopy\ntwo years between wins and you still showed up. that's a longer retention curve than most of my clients' customers\n2\n21",
+            "Christian\n@cbwritescopy\n\u00b7\n6h\nAcross our customer base, ListKit users reached out to 877,842 leads this week\n\nAnd got a collective 1,012 positive replies\n\n1 interested reply per 867 leads contacted...\n\nIs that any good?????\n\nAsking for a friend \n2\n7",
+            "Spencer\n@theoutboundhero\n\u00b7\n7h\nYes, agreed. And if it isn't relevant, skip it completely\n\nMore relevant emails beats fewer emails you spent time personalizing\nQuote\nAlex Zartarian \n@Alexzartarian\n\u00b7\nOct 8\nPersonalization only matters if it's actually tied to why you're reaching out\n\nMentioning something random from their LinkedIn just to seem personal is a waste of time\n\nBut if you can call out something relevant:\n\n- They just hired for a role you help with\n- They're expanding\u2026\nShow this thread",
+            "Christian\n@cbwritescopy\n\u00b7\n7h\nWe are so back. Adrian wins her first race in 2 years\n\nI was having withdrawals haven\u2019t had a win in over a month\n3\n13",
+            "Spencer\n@theoutboundhero\n\u00b7\n7h\n11,270 leads delivered to clients since Jan 1\n\nNot booked meetings\n\nBusinesses that replied showing real interest in getting a commercial cleaning service\n\n173 of them in the last 24 hours\n2"
+          ],
+          "readyState": "complete",
+          "recommendationIds": [],
+          "timeOrigin": 1791608180724,
+          "url": "https://x.com/i/timeline",
+          "v": 800,
+          "visibility": "visible",
+          "y": 800,
+          "tab_id": 1705403589,
+          "target_id": "601ECEF664D883BA98EAF2B544C21A5E"
+        },
+        {
+          "alerts": [],
+          "bodyText": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPost\nSee new posts\nConversation\nChristian\n@cbwritescopy\nMake it stop\nQuote\nLuke Shalom\n@shalom_luke\n\u00b7\n6h\nReplying to @cbwritescopy\ntwo years between wins and you still showed up. that's a longer retention curve than most of my clients' customers\n6:18 PM \u00b7 Oct 9, 2026\n\u00b7\n2,034\n Views\n2\n21\nRelevant\nPost your reply\n\n\nReply\nRelevant people\nChristian\n@cbwritescopy\nFollowing\nI write cold emails for a living | Build an AI Assisted A",
+          "cards": [
+            {
+              "article": false,
+              "chars": 12,
+              "id": "/cbwritescopy/status/2108683623679353221",
+              "showMore": false,
+              "thread": false
+            }
+          ],
+          "clicks": [],
+          "focus": true,
+          "headings": [
+            "To view keyboard shortcuts, press question markView keyboard shortcuts",
+            "",
+            "Post",
+            "Conversation",
+            "Relevant people",
+            "Trending now",
+            "What\u2019s happening"
+          ],
+          "nav": [
+            {
+              "domComplete": 1466.3999999761581,
+              "domInteractive": 195.10000002384186,
+              "responseEnd": 44.60000002384186,
+              "responseStart": 39.60000002384186
+            }
+          ],
+          "notificationCells": [
+            "Christian\n@cbwritescopy\nMake it stop\nQuote\nLuke Shalom\n@shalom_luke\n\u00b7\n6h\nReplying to @cbwritescopy\ntwo years between wins and you still showed up. that's a longer retention curve than most of my clients' customers\n6:18 PM \u00b7 Oct 9, 2026\n\u00b7\n2,034\n Views\n2\n21\nRelevant\nPost your reply\n\n\nReply",
+            ""
+          ],
+          "readyState": "complete",
+          "recommendationIds": [],
+          "timeOrigin": 1791608188316.6,
+          "url": "https://x.com/cbwritescopy/status/2108683623679353221",
+          "v": 800,
+          "visibility": "visible",
+          "y": 0,
+          "tab_id": 1705403590,
+          "target_id": "9D10589B14C7AD9F49634D1AE57532E0"
+        }
+      ],
+      "callback": {
+        "pending": true
+      },
+      "events": [],
+      "runs": [
+        {
+          "run_id": "run_20261010_045618_ca512b",
+          "status": "running",
+          "counts": {
+            "records_processed": 8,
+            "saved": 0,
+            "updated": 8
+          },
+          "errors": []
+        }
+      ],
+      "windows": [
+        {
+          "id": 1705402807,
+          "state": "minimized",
+          "focused": false
+        },
+        {
+          "id": 1705403588,
+          "state": "minimized",
+          "focused": false
+        }
+      ]
+    },
+    {
+      "step": 33,
+      "at": 1791608245.0270424,
+      "pages": [],
+      "callback": {
+        "pending": false,
+        "result": {
+          "ok": false,
+          "error": {
+            "code": "X_COLLECTION_FAILED",
+            "message": "Tweet 2108683623679353221 canonical page did not settle before the source-loading deadline. [detail_code=DETAIL_EXTRACTION_FAILED; detail_context={\"stage\":\"content_response\",\"status_url\":\"https://x.com/cbwritescopy/status/2108683623679353221\",\"tab_url\":\"https://x.com/cbwritescopy/status/2108683623679353221\",\"expect_thread\":false,\"response_type\":\"object\",\"response_keys\":[\"ok\",\"error\"],\"response_ok\":false,\"response_error_code\":\"DETAIL_EXTRACTION_FAILED\"}]"
+          }
+        }
+      },
+      "events": [
+        {
+          "type": "X_CAPTURE_ERROR",
+          "payload": {
+            "run_id": "run_20261010_045618_ca512b",
+            "code": "X_CAPTURE_FAILED",
+            "message": "Tweet 2108683623679353221 canonical page did not settle before the source-loading deadline. [detail_code=DETAIL_EXTRACTION_FAILED; detail_context={\"stage\":\"content_response\",\"status_url\":\"https://x.com/cbwritescopy/status/2108683623679353221\",\"tab_url\":\"https://x.com/cbwritescopy/status/2108683623679353221\",\"expect_thread\":false,\"response_type\":\"object\",\"response_keys\":[\"ok\",\"error\"],\"response_ok\":false,\"response_error_code\":\"DETAIL_EXTRACTION_FAILED\"}]",
+            "item_id": "2108683623679353221"
+          }
+        }
+      ],
+      "runs": [],
+      "windows": [
+        {
+          "id": 1705402807,
+          "state": "minimized",
+          "focused": false
+        }
+      ]
+    },
+    {
+      "stop_ack": {
+        "ok": true,
+        "data": {
+          "run_id": "run_20261010_045618_ca512b",
+          "source": "x",
+          "trigger": "manual",
+          "relevant_date": "2026-10-10",
+          "status": "failed",
+          "started_at": "2026-10-10T00:56:18.907249-04:00",
+          "finished_at": "2026-10-10T00:57:24.261953-04:00",
+          "coverage": {
+            "x_batch_receipts": {
+              "e81319c2d3f198f16e75ac1c6bda60bc9274abfa5d8081058151d44872f632c9": {
+                "accepted": 1,
+                "saved": 0,
+                "updated": 1,
+                "run_id": "run_20261010_045618_ca512b",
+                "timing_ms": {
+                  "embedding": 503.63349996041507,
+                  "database_lock_wait": 0.4966000560671091,
+                  "record_writes": 161.6597999818623
+                }
+              },
+              "6b2b521e4aa1dc7159061cadccfbb75fc2555e1b5298ef5d3ab0048f09b86cea": {
+                "accepted": 1,
+                "saved": 0,
+                "updated": 1,
+                "run_id": "run_20261010_045618_ca512b",
+                "timing_ms": {
+                  "embedding": 342.9002999328077,
+                  "database_lock_wait": 0.028999987989664078,
+                  "record_writes": 170.6805001012981
+                }
+              },
+              "7802641f250736fe10a13d238daa3d77aabcbdcd570ccb1f92f1c7369074f10e": {
+                "accepted": 4,
+                "saved": 0,
+                "updated": 4,
+                "run_id": "run_20261010_045618_ca512b",
+                "timing_ms": {
+                  "embedding": 70.89410000480711,
+                  "database_lock_wait": 0.017400016076862812,
+                  "record_writes": 262.0249999454245
+                }
+              },
+              "5737a5570c047c64940a43da454c3c41e02f455757caa65e76a7d95ee62195d4": {
+                "accepted": 1,
+                "saved": 0,
+                "updated": 1,
+                "run_id": "run_20261010_045618_ca512b",
+                "timing_ms": {
+                  "embedding": 24.0017999894917,
+                  "database_lock_wait": 0.021799933165311813,
+                  "record_writes": 74.64750006329268
+                }
+              },
+              "143441bb75d06e3a0fd861e8426f8819933e88fe998b9902c2b97fc5a99527fa": {
+                "accepted": 1,
+                "saved": 0,
+                "updated": 1,
+                "run_id": "run_20261010_045618_ca512b",
+                "timing_ms": {
+                  "embedding": 33.8503000093624,
+                  "database_lock_wait": 0.01880002673715353,
+                  "record_writes": 85.64679999835789
+                }
+              }
+            }
+          },
+          "errors": [
+            {
+              "source": "x",
+              "code": "X_CAPTURE_FAILED",
+              "message": "Tweet 2108683623679353221 canonical page did not settle before the source-loading deadline. [detail_code=DETAIL_EXTRACTION_FAILED; detail_context={\"stage\":\"content_response\",\"status_url\":\"https://x.com/cbwritescopy/status/2108683623679353221\",\"tab_url\":\"https://x.com/cbwritescopy/status/2108683623679353221\",\"expect_thread\":false,\"response_type\":\"object\",\"response_keys\":[\"ok\",\"error\"],\"response_ok\":false,\"response_error_code\":\"DETAIL_EXTRACTION_FAILED\"}]",
+              "stage": "capture",
+              "timestamp": "2026-10-10T04:57:24.238057+00:00",
+              "resolved": false,
+              "retryable": true,
+              "action": "Review this capture failure and retry the X run.",
+              "item_id": "2108683623679353221"
+            },
+            {
+              "source": "x",
+              "code": "MANUAL_RUN_FAILED",
+              "message": "Tweet 2108683623679353221 canonical page did not settle before the source-loading deadline. [detail_code=DETAIL_EXTRACTION_FAILED; detail_context={\"stage\":\"content_response\",\"status_url\":\"https://x.com/cbwritescopy/status/2108683623679353221\",\"tab_url\":\"https://x.com/cbwritescopy/status/2108683623679353221\",\"expect_thread\":false,\"response_type\":\"object\",\"response_keys\":[\"ok\",\"error\"],\"response_ok\":false,\"response_error_code\":\"DETAIL_EXTRACTION_FAILED\"}]",
+              "action": "Review the run error and retry if appropriate.",
+              "technical_context": "",
+              "retryable": false,
+              "resolved": false
+            }
+          ],
+          "counts": {
+            "saved": 0,
+            "failed": 1,
+            "queued_at_finish": 0,
+            "timeline_items_examined": 6,
+            "records_processed": 8,
+            "updated": 8
+          },
+          "stop_reason": "Tweet 2108683623679353221 canonical page did not settle before the source-loading deadline. [detail_code=DETAIL_EXTRACTION_FAILED; detail_context={\"stage\":\"content_response\",\"status_url\":\"https://x.com/cbwritescopy/status/2108683623679353221\",\"tab_url\":\"https://x.com/cbwritescopy/status/2108683623679353221\",\"expect_thread\":false,\"response_type\":\"object\",\"response_keys\":[\"ok\",\"error\"],\"response_ok\":false,\"response_error_code\":\"DETAIL_EXTRACTION_FAILED\"}]",
+          "retry_after": null,
+          "backend_cancelled": false,
+          "collector_stop_acknowledged": false,
+          "collector_status": "no_local_collector"
+        }
+      }
+    },
+    {
+      "case": "terminal",
+      "at": 1791608245.1199193,
+      "callback": {
+        "pending": false,
+        "result": {
+          "ok": false,
+          "error": {
+            "code": "X_COLLECTION_FAILED",
+            "message": "Tweet 2108683623679353221 canonical page did not settle before the source-loading deadline. [detail_code=DETAIL_EXTRACTION_FAILED; detail_context={\"stage\":\"content_response\",\"status_url\":\"https://x.com/cbwritescopy/status/2108683623679353221\",\"tab_url\":\"https://x.com/cbwritescopy/status/2108683623679353221\",\"expect_thread\":false,\"response_type\":\"object\",\"response_keys\":[\"ok\",\"error\"],\"response_ok\":false,\"response_error_code\":\"DETAIL_EXTRACTION_FAILED\"}]"
+          }
+        }
+      },
+      "core_run": {
+        "run_id": "run_20261010_045618_ca512b",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-10",
+        "status": "failed",
+        "started_at": "2026-10-10T00:56:18.907249-04:00",
+        "finished_at": "2026-10-10T00:57:24.261953-04:00",
+        "coverage": {
+          "x_batch_receipts": {
+            "e81319c2d3f198f16e75ac1c6bda60bc9274abfa5d8081058151d44872f632c9": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261010_045618_ca512b",
+              "timing_ms": {
+                "embedding": 503.63349996041507,
+                "database_lock_wait": 0.4966000560671091,
+                "record_writes": 161.6597999818623
+              }
+            },
+            "6b2b521e4aa1dc7159061cadccfbb75fc2555e1b5298ef5d3ab0048f09b86cea": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261010_045618_ca512b",
+              "timing_ms": {
+                "embedding": 342.9002999328077,
+                "database_lock_wait": 0.028999987989664078,
+                "record_writes": 170.6805001012981
+              }
+            },
+            "7802641f250736fe10a13d238daa3d77aabcbdcd570ccb1f92f1c7369074f10e": {
+              "accepted": 4,
+              "saved": 0,
+              "updated": 4,
+              "run_id": "run_20261010_045618_ca512b",
+              "timing_ms": {
+                "embedding": 70.89410000480711,
+                "database_lock_wait": 0.017400016076862812,
+                "record_writes": 262.0249999454245
+              }
+            },
+            "5737a5570c047c64940a43da454c3c41e02f455757caa65e76a7d95ee62195d4": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261010_045618_ca512b",
+              "timing_ms": {
+                "embedding": 24.0017999894917,
+                "database_lock_wait": 0.021799933165311813,
+                "record_writes": 74.64750006329268
+              }
+            },
+            "143441bb75d06e3a0fd861e8426f8819933e88fe998b9902c2b97fc5a99527fa": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261010_045618_ca512b",
+              "timing_ms": {
+                "embedding": 33.8503000093624,
+                "database_lock_wait": 0.01880002673715353,
+                "record_writes": 85.64679999835789
+              }
+            }
+          }
+        },
+        "errors": [
+          {
+            "source": "x",
+            "code": "X_CAPTURE_FAILED",
+            "message": "Tweet 2108683623679353221 canonical page did not settle before the source-loading deadline. [detail_code=DETAIL_EXTRACTION_FAILED; detail_context={\"stage\":\"content_response\",\"status_url\":\"https://x.com/cbwritescopy/status/2108683623679353221\",\"tab_url\":\"https://x.com/cbwritescopy/status/2108683623679353221\",\"expect_thread\":false,\"response_type\":\"object\",\"response_keys\":[\"ok\",\"error\"],\"response_ok\":false,\"response_error_code\":\"DETAIL_EXTRACTION_FAILED\"}]",
+            "stage": "capture",
+            "timestamp": "2026-10-10T04:57:24.238057+00:00",
+            "resolved": false,
+            "retryable": true,
+            "action": "Review this capture failure and retry the X run.",
+            "item_id": "2108683623679353221"
+          },
+          {
+            "source": "x",
+            "code": "MANUAL_RUN_FAILED",
+            "message": "Tweet 2108683623679353221 canonical page did not settle before the source-loading deadline. [detail_code=DETAIL_EXTRACTION_FAILED; detail_context={\"stage\":\"content_response\",\"status_url\":\"https://x.com/cbwritescopy/status/2108683623679353221\",\"tab_url\":\"https://x.com/cbwritescopy/status/2108683623679353221\",\"expect_thread\":false,\"response_type\":\"object\",\"response_keys\":[\"ok\",\"error\"],\"response_ok\":false,\"response_error_code\":\"DETAIL_EXTRACTION_FAILED\"}]",
+            "action": "Review the run error and retry if appropriate.",
+            "technical_context": "",
+            "retryable": false,
+            "resolved": false
+          }
+        ],
+        "counts": {
+          "saved": 0,
+          "failed": 1,
+          "queued_at_finish": 0,
+          "timeline_items_examined": 6,
+          "records_processed": 8,
+          "updated": 8
+        },
+        "stop_reason": "Tweet 2108683623679353221 canonical page did not settle before the source-loading deadline. [detail_code=DETAIL_EXTRACTION_FAILED; detail_context={\"stage\":\"content_response\",\"status_url\":\"https://x.com/cbwritescopy/status/2108683623679353221\",\"tab_url\":\"https://x.com/cbwritescopy/status/2108683623679353221\",\"expect_thread\":false,\"response_type\":\"object\",\"response_keys\":[\"ok\",\"error\"],\"response_ok\":false,\"response_error_code\":\"DETAIL_EXTRACTION_FAILED\"}]",
+        "retry_after": null
+      },
+      "stored": {
+        "2108720887696421030": {
+          "chars": 157,
+          "sha256": "cca01fabfb465ea68a5e182042ebf3389d057cf8a677ca437126556ff4362363"
+        },
+        "2108667837078253584": {
+          "chars": 2385,
+          "sha256": "64177ef5248773924c7e7778fced728d43e2bb5c64b154496eb75e9e44a9a3e3"
+        },
+        "2108705318800871677": {
+          "chars": 146,
+          "sha256": "654d3afffa369515a10ffde858e5902f03a140798c842ff7ccdf5688c447cf21"
+        },
+        "2108705330788204588": {
+          "chars": 269,
+          "sha256": "e544cd031b91ce0129c9bbae3c4f884c81ba579be03af84bfae9da414aa7f3af"
+        },
+        "2108705342427365607": {
+          "chars": 140,
+          "sha256": "d87918be455b219f9b9ec8a6d2a41639002826767e8e70dece8aa4da7eadbb63"
+        },
+        "2108683382146072678": {
+          "chars": 210,
+          "sha256": "246001faab73929ae945bba2de8d1f97f695eab2c51a7704d59108db3485e475"
+        },
+        "2108684079751368800": {
+          "chars": 271,
+          "sha256": "d8949b0ebef5f904fa0cb0851f392b0c8cba7e0e027d8c8e95bb31487d40c32c"
+        }
+      },
+      "expected": {
+        "2108720887696421030": {
+          "run_id": "run_20261010_045618_ca512b",
+          "tweet_id": "2108720887696421030",
+          "status_url": "https://x.com/MitchellKeller_/status/2108720887696421030",
+          "expect_thread": false,
+          "expect_article": false,
+          "expect_quoted_thread": false
+        },
+        "2108667837078253584": {
+          "run_id": "run_20261010_045618_ca512b",
+          "tweet_id": "2108667837078253584",
+          "status_url": "https://x.com/NickAbraham12/status/2108667837078253584",
+          "expect_thread": false,
+          "expect_article": false,
+          "expect_quoted_thread": false
+        },
+        "2108705318800871677": {
+          "run_id": "run_20261010_045618_ca512b",
+          "tweet_id": "2108705318800871677",
+          "status_url": "https://x.com/theoutboundhero/status/2108705318800871677",
+          "expect_thread": true,
+          "expect_article": false,
+          "expect_quoted_thread": false
+        },
+        "2108683382146072678": {
+          "run_id": "run_20261010_045618_ca512b",
+          "tweet_id": "2108683382146072678",
+          "status_url": "https://x.com/cbwritescopy/status/2108683382146072678",
+          "expect_thread": false,
+          "expect_article": false,
+          "expect_quoted_thread": false
+        },
+        "2108684079751368800": {
+          "run_id": "run_20261010_045618_ca512b",
+          "tweet_id": "2108684079751368800",
+          "status_url": "https://x.com/theoutboundhero/status/2108684079751368800",
+          "expect_thread": false,
+          "expect_article": false,
+          "expect_quoted_thread": false
+        },
+        "2108683623679353221": {
+          "run_id": "run_20261010_045618_ca512b",
+          "tweet_id": "2108683623679353221",
+          "status_url": "https://x.com/cbwritescopy/status/2108683623679353221",
+          "expect_thread": false,
+          "expect_article": false,
+          "expect_quoted_thread": false
+        }
+      },
+      "features": {
+        "2108720887696421030": {
+          "showMore": false,
+          "article": false,
+          "thread": false
+        },
+        "2108667837078253584": {
+          "showMore": false,
+          "article": false,
+          "thread": false
+        },
+        "2108705318800871677": {
+          "showMore": false,
+          "article": false,
+          "thread": true
+        },
+        "2108683382146072678": {
+          "showMore": false,
+          "article": false,
+          "thread": false
+        },
+        "2108684079751368800": {
+          "showMore": false,
+          "article": false,
+          "thread": false
+        },
+        "2108683623679353221": {
+          "showMore": false,
+          "article": false,
+          "thread": false
+        },
+        "2108676986742903153": {
+          "showMore": false,
+          "article": false,
+          "thread": true
+        },
+        "2108674295782379596": {
+          "showMore": false,
+          "article": false,
+          "thread": false
+        },
+        "2108672599601676407": {
+          "showMore": false,
+          "article": false,
+          "thread": false
+        }
+      },
+      "windows": [
+        {
+          "id": 1705402807,
+          "state": "minimized"
+        }
+      ]
+    }
+  ]
+}

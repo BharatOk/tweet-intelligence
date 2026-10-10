@@ -572,3 +572,14 @@ describe('Late thread bottom settlement', () => {
     await expect(result).resolves.toMatchObject({record:{coverage_state:'partial',coverage:{source_end_observed:true,bottom_checks:3,member_detail_verified:false}}});
   });
 });
+
+it('settles canonical parent text independently of image buffering and unrelated reply loading', async () => {
+  vi.useFakeTimers();
+  document.body.innerHTML = '<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"><time datetime="2026-10-10T00:00:00Z"></time></a><div data-testid="tweetText">Complete canonical parent text</div><div data-testid="tweetPhoto"><div role="progressbar"></div></div></article><div data-testid="inline_reply_offscreen" role="progressbar"></div>';
+  for (const spinner of document.querySelectorAll('[role="progressbar"]')) vi.spyOn(spinner, 'getClientRects').mockReturnValue([{ width: 30, height: 30 }] as any);
+  try {
+    const result = extractXDetailRecord(document, { tweetId: '101', expectThread: false });
+    await vi.advanceTimersByTimeAsync(20000);
+    expect((await result).record?.raw_text).toBe('Complete canonical parent text');
+  } finally { vi.useRealTimers(); vi.restoreAllMocks(); }
+});

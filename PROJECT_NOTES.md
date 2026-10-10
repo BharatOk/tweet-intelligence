@@ -1,6 +1,6 @@
 # Tweet Intelligence - Project Instructions and Notes
 
-Last updated: 2026-10-09. Read at session start and after context compaction.
+Last updated: 2026-10-10. Read at session start and after context compaction.
 
 ## How to maintain this file
 
@@ -89,7 +89,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current next steps
 
-1. Persistent detail-tab navigation/storage verified across21 roots while minimized; run_dd605c stopped on requested-post navigation wait even though DOM showed that exact post. Removed unrelated global-spinner gate from NAV (FAIL-before/PASS-after); extractor retains completeness checks. Verify exact installed video case, then200. Cooldown expired; no source429 in this run. Every short post still requires canonical detail verification (BUILD-PLAN193).
+1. Persistent minimized detail document verified across21 roots. Subsequent run_ca512b stopped on short-post canonical settlement after5 roots. Parent-text settlement now ignores identified media/reply loaders and reply-count churn; unknown source loaders and thread/article completeness remain guarded.59 focused tests/content build PASS; actual installed verification NOTRUN. Reload, verify both failed posts, then200; stop first failure.
 2. Verify lazy article source end through actual collector/storage; then lifecycle and timeline counts. Natural Show more scoped case: docs/X-SHOW-MORE-LIVE-OCT09.json.
 3. Matching build/Profile5 and Core; feature cases then >=200 observed run; stop first failure, restore/verify checkpoint.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.

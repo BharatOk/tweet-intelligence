@@ -577,7 +577,7 @@ export async function extractXDetailRecord(
     return { record };
   }
   let stablePasses = 0;
-  let previousCount = -1;
+  let previousText: string | undefined;
   let previousBody = '';
   let mounted = false;
   let spinnerVisible = false;
@@ -593,15 +593,18 @@ export async function extractXDetailRecord(
     const root = articles.find((article) => articleContainsExactStatusId(article, options.tweetId));
     if (root) mounted = true;
     const count = articles.length;
-    spinnerVisible = hasVisibleProgressbar(doc);
+    // Only the requested parent can establish canonical text readiness.
+    // Reply pagination, sidebar loading and media buffering are separate work.
+    spinnerVisible = !root || hasVisibleProgressbar(doc, true);
+    const text = root ? extractTweet(root)?.raw_text : undefined;
     const body = root?.querySelector(SELECTORS.articleBody)?.textContent || '';
     const win = doc.defaultView;
     const height = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
     const atArticleEnd = !!body && !!win && height > 0 && win.scrollY + win.innerHeight >= height - 8;
-    stablePasses = !spinnerVisible && count === previousCount && body === previousBody &&
+    stablePasses = !spinnerVisible && text === previousText && body === previousBody &&
       (!body || (atArticleEnd && height === previousHeight)) ? stablePasses + 1 : 0;
     previousHeight = height;
-    previousCount = count;
+    previousText = text;
     previousBody = body;
     const requiredStablePasses = options.expectThread ? 8 : 4;
     const articleReady = !options.expectArticle || Boolean(body || root?.querySelector(SELECTORS.articlePreview));
@@ -711,11 +714,12 @@ export async function extractXDetailRecord(
   return { record: { kind: 'tweet', ...extracted, content_state: 'complete', detail_checked_at: checkedAt } };
 }
 
-function hasVisibleProgressbar(doc: Document): boolean {
+function hasVisibleProgressbar(doc: Document, ignoreReplyLoading = false): boolean {
   const win = doc.defaultView;
   return Array.from(doc.querySelectorAll('[role="progressbar"]')).some((el) => {
     // Video playback buffering does not mean that post text or its thread is still loading.
-    if (el.closest('[data-testid="videoComponent"], [data-testid="videoPlayer"]')) return false;
+    if (el.closest('[data-testid="videoComponent"], [data-testid="videoPlayer"], [data-testid="tweetPhoto"], [data-testid="sidebarColumn"]')) return false;
+    if (ignoreReplyLoading && el.closest('[data-testid="inline_reply_offscreen"]')) return false;
     const style = win?.getComputedStyle(el);
     return el.getClientRects().length > 0 && style?.display !== 'none' &&
       style?.visibility !== 'hidden' && style?.opacity !== '0';
