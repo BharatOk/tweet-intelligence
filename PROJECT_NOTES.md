@@ -72,7 +72,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 - 2026-10-06: Mandatory delegation/main-execution restriction retired; choose method for task. Delegate explicitly requested side tasks.
 - 2026-10-07: Finish X fully before other parts, then integrated tests; avoid subsystem oscillation.
 - 2026-10-07: Require ≥200 unique timelineitems in one observed actual run; saved records/thread members cannot prove this gate.
-- 2026-10-07: cap220/checkpoint bypass for traversal tests; restore/live-verify before release.
+- 2026-10-10: Restored production saved-checkpoint stopping after retained220 traversal; installed scoped stop PASS (1examined/0writes). Future traversal tests must explicitly lift it temporarily. docs/X-SAVED-CHECKPOINT-STOP-OCT10.json.
 - 2026-10-07: Approved chrome.debugger solely for native focus on X collection tabs; detach on terminal/Stop/failure. Addresses background rendering without production browser-use.
 - 2026-10-09: Owned collection windows/tabs close on terminal/Stop/failure; working tabs stay untouched. Capture must work while minimized; never auto-restore windows.
 - 2026-10-07: Notice dismissal cancels native sessions; do not suppress or automatically reattach.
@@ -81,14 +81,14 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current state
 
-- X>=200 remains NOTPASSED. Scoped thread/quote/Show more/article and network evidence: docs/X-CAPTURE-OCT09.jsonl, docs/X-REPEATED-OUTAGE-RETEST-OCT10.json. Remaining failures: ObservedFailures.md.
-- Observer cancellation/restart wasted traversal. Installed same-run pause/resume PASS: docs/X-OBSERVER-PAUSE-RESUME-OCT10.json. Method: docs/INDEPENDENT-INVESTIGATION-2026-10-09.md.
+- Retained220 traversal PASS scoped;0prefix re-extractions/natural success/cleanup. One observer gap and single-row200 remain unpassed. Evidence: docs/X-CONTINUATION-RESULT-OCT10.json; remaining X gaps: ObservedFailures.md.
+- Same-run pause/resume scoped PASS: docs/X-OBSERVER-PAUSE-RESUME-OCT10.json. Method: docs/INDEPENDENT-INVESTIGATION-2026-10-09.md.
 - Core recovery/absent-Core Start scoped PASS; reboot/logon/soak NOTRUN. docs/CORE-RELIABILITY-CHECKS-OCT09.md. Never restart healthy Core for tool failures.
 - Vector binding repair retained; logger/transcript defects and other parts parked until X passes.
 
 ## Current next steps
 
-1. Current continuation run_e10a46 seeks after187 committed roots/anchor2106596937667375510 without extracting the prefix, under live2s observation/minimized window. docs/X-CONTINUATION-CHECKPOINT-OCT10.json. Parent a5b0b6 remains terminal after observer cancellation. Keep combined traversal distinct from single-row200 gate; OF-003.
-2. Quoted/lazy article storage scoped evidence: run_b7a4c1. Verify remaining feature cases/lifecycle. Show more: docs/X-SHOW-MORE-LIVE-OCT09.json.
-3. After>=200, restore/live-verify intended checkpoint stopping. Generic observer-exception handler preservation remains NOTRUN; no release claim from syntax/build.
+1. Close remaining X lifecycle/feature gaps (OF-003). Production saved stopping restored/live-tested; docs/X-SAVED-CHECKPOINT-STOP-OCT10.json. Preserve completed220-root checkpoint/history.
+2. Verify remaining feature cases/lifecycle; scoped article/quote and Show more evidence in docs/X-CAPTURE-OCT09.jsonl and docs/X-SHOW-MORE-LIVE-OCT09.json.
+3. All sources UI belongs to later integration. Retained220 evidence is scoped; no whole-X/release claim.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.

@@ -548,8 +548,11 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint): Promise<E
       if (collector.detailTabId != null) void chrome.tabs.remove(collector.detailTabId).catch(() => {});
     });
 
-    // TEMPORARY: bypass saved-tweet stopping for the live X navigation verification gate.
-    const knownCheckpointIds: string[] = [];
+    const checkpoints = await defaultApiClient.getXCheckpoints();
+    if (!checkpoints.ok || !checkpoints.data) {
+      throw new Error(checkpoints.error?.message || 'Could not read saved X checkpoints; collection was not started.');
+    }
+    const knownCheckpointIds = checkpoints.data.checkpoints;
 
     let maxPostsPerRun = 200;
     const settings = await defaultApiClient.getSettings();

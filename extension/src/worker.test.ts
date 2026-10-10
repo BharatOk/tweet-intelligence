@@ -82,11 +82,23 @@ describe('X run background focus integration', () => {
     };
     vi.stubGlobal('chrome', api);
     vi.spyOn(defaultApiClient, 'startRun').mockResolvedValue({ ok: true, data: { run_id: 'focus-run', status: 'running' } } as any);
+    vi.spyOn(defaultApiClient, 'getXCheckpoints').mockResolvedValue({ok:true,data:{checkpoints:[],total:0}});
     vi.spyOn(defaultApiClient, 'getSettings').mockResolvedValue({ ok: true, data: { x: { expected_account: '@OverTimeBharat', max_posts_per_run: 220 } } } as any);
     finish = vi.spyOn(defaultApiClient, 'finishXRun').mockResolvedValue({ ok: true } as any);
   });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
+  it('dispatches stored checkpoint IDs rather than bypassing production stopping',async()=>{
+    vi.mocked(defaultApiClient.getXCheckpoints).mockResolvedValue({ok:true,data:{checkpoints:['101'],total:1}});
+    await handleMessage({type:'RUN_NOW',payload:{source:'x'}});
+    expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION',payload:expect.objectContaining({knownCheckpointIds:['101']})}));
+  });
+  it('fails checkpoint lookup explicitly before opening collection windows',async()=>{
+    vi.mocked(defaultApiClient.getXCheckpoints).mockResolvedValue({ok:false,error:{code:'CORE_UNAVAILABLE',message:'Checkpoint lookup unavailable'}});
+    const result=await handleMessage({type:'RUN_NOW',payload:{source:'x'}});
+    expect(result).toMatchObject({ok:false,error:{message:'Checkpoint lookup unavailable'}});
+    expect(api.windows.create).not.toHaveBeenCalled();
+  });
   it('pauses the live collector, holds the next detail and resumes the same run', async () => {
     let complete: (value:any)=>void=()=>{};
     api.tabs.sendMessage.mockImplementation(async (_id:number,message:any)=>{

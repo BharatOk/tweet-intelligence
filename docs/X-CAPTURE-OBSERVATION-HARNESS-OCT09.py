@@ -113,7 +113,7 @@ try:
         emit({'case':'resume_initial','run_id':run_id,'at':time.time(),'checkpoint_path':checkpoint_path,'restored_verified_roots':len(resumed_prefix),'anchor':checkpoint['after_tweet_id'],'windows':initial,'trigger':'RESUME_RUN same Core run; no RUN_NOW; timeline seeks without extracting verified prefix'})
         trigger={ 'type':'RESUME_RUN','payload':{'run_id':run_id} }
     else:
-        emit({'case':'initial','at':time.time(),'windows':initial,'source':'semantic-expansion-minimized-full-traversal','observation_route':'browser-use pinned app/native scripting DOM;10sdeadline;all reads>=2s logged','trigger':'actual RUN_NOW X worker message; UI button gate not tested','checkpoint_bypass':True})
+        emit({'case':'initial','at':time.time(),'windows':initial,'source':'production-X-run-saved-checkpoint-enabled','observation_route':'browser-use pinned app/native scripting DOM;10sdeadline;all reads>=2s logged','trigger':'actual RUN_NOW X worker message; UI button gate not tested','checkpoint_bypass':False})
         trigger={'type':'RUN_NOW','payload':{'source':'x'}}
     ev("window.__caseEvents=window.__caseEvents||[];if(window.__caseListener)chrome.runtime.onMessage.removeListener(window.__caseListener);window.__caseListener=(m)=>{if(['EXTRACT_X_DETAIL','X_BATCH','X_CAPTURE_ERROR'].includes(m.type))window.__caseEvents.push(m);};chrome.runtime.onMessage.addListener(window.__caseListener);window.__caseRun={pending:true};chrome.runtime.sendMessage("+json.dumps(trigger)+",r=>window.__caseRun={pending:false,result:r,error:chrome.runtime.lastError?.message});true")
     start_step=checkpoint['observer_state']['step']+1 if checkpoint else 0
@@ -279,7 +279,7 @@ try:
         if any(r.get('errors') for r in runs):fault=fault or 'Core error: '+json.dumps([r.get('errors') for r in runs])
         if any(page.get('online') is False for page in p['pages']):
             last_progress=time.time();p['network_wait_observed']=True
-        elif (api('/v1/runs/'+run_id,allow_storage_busy=True) or {}).get('status')=='paused':
+        elif run_id and (api('/v1/runs/'+run_id,allow_storage_busy=True) or {}).get('status')=='paused':
             last_progress=time.time();p['collector_held']=True
         elif time.time()-last_progress>45:fault=fault or 'No observed progress for45seconds'
         emit(p);print(json.dumps({'step':step,'run_id':run_id,'pages':[(x['url'],x['y'],len(x['cards'])) for x in p['pages']],'stored_count':len(stored),'committed_timeline_roots':len(set(stored)&set(expected)),'fault':fault}),flush=True)

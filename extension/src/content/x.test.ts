@@ -712,12 +712,33 @@ describe('X refreshed-document checkpoint recovery',()=>{
     const send=vi.fn((m:any,cb:any)=>m.type==='X_NETWORK_STATE'?Promise.resolve({ok:true}):cb(m.type==='EXTRACT_X_DETAIL'?{ok:true,data:{record:{kind:'tweet',tweet_id:m.payload.tweet_id,content_state:'complete',clean_text:'Canonical'}}}:{ok:true,data:{saved:1}}));
     vi.stubGlobal('chrome',{runtime:{sendMessage:send}});return send;
   };
+  it('stops at the stored post without requesting detail or writing it again',async()=>{
+    document.body.innerHTML='<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>'+card('101')+card('102');
+    const send=setup();
+    const result=await new XContentCoordinator().executeTimelineScrape(document,{runId:'overlap',knownCheckpointIds:['101'],maxPostsPerRun:3});
+    expect(result).toMatchObject({ok:true,totalSaved:0,hitOverlap:true,overlapId:'101',totalTimelineItems:1});
+    expect(send.mock.calls.some(([m])=>m.type==='EXTRACT_X_DETAIL'||m.type==='X_BATCH')).toBe(false);
+  });
   it('skips the verified prefix, finds the anchor and opens only the next post',async()=>{
     document.body.innerHTML='<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>'+card('101')+card('102')+card('103');
     const send=setup();
     const result=await new XContentCoordinator().executeTimelineScrape(document,{runId:'resume',maxPostsPerRun:3,resume:{seenTweetIds:['101','102'],afterTweetId:'102',capturedCount:2,savedCount:2}});
     expect(send.mock.calls.filter(([m])=>m.type==='EXTRACT_X_DETAIL').map(([m])=>m.payload.tweet_id)).toEqual(['103']);
     expect(result).toMatchObject({ok:true,totalTimelineItems:3,totalSaved:3});
+  });
+  it('seeks through scroll animation resets without extracting the verified prefix',async()=>{
+    vi.useFakeTimers();
+    const header='<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>';
+    document.body.innerHTML=header+card('101');
+    vi.spyOn(window,'scrollBy').mockImplementation((options:any)=>{
+      // An interrupted smooth animation has not reached the next viewport yet.
+      if(options.behavior==='instant')document.body.innerHTML=header+card('102')+card('103');
+    });
+    const send=setup();
+    const pending=new XContentCoordinator().executeTimelineScrape(document,{runId:'seek',maxPostsPerRun:3,resume:{seenTweetIds:['101','102'],afterTweetId:'102',capturedCount:2,savedCount:2}});
+    await vi.advanceTimersByTimeAsync(30_000);
+    await expect(pending).resolves.toMatchObject({ok:true,totalTimelineItems:3});
+    expect(send.mock.calls.filter(([m])=>m.type==='EXTRACT_X_DETAIL').map(([m])=>m.payload.tweet_id)).toEqual(['103']);
   });
   it('fails a missing anchor without extracting any earlier visible post',async()=>{
     vi.useFakeTimers();

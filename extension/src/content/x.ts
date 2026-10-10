@@ -1164,7 +1164,7 @@ export class XContentCoordinator {
         if (anchorIndex >= 0) { seekingResume=false;tweetEls=tweetEls.slice(anchorIndex+1); }
         else {
           // Restoring a refreshed viewport must never re-extract the verified prefix.
-          currentWin?.scrollBy({top:800,behavior:'smooth'});
+          currentWin?.scrollBy({top:800,behavior:'instant'});
           await sleepXOnline(doc,350,isCancelled);
           continue;
         }
