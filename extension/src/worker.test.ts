@@ -97,7 +97,7 @@ describe('X run background focus integration', () => {
     expect(api.debugger.attach).toHaveBeenCalledWith({ tabId: 42 }, '1.3');
     expect(api.debugger.detach).toHaveBeenCalledWith({ tabId: 42 });
   });
-  it.each([true, false])('reloads a blank owned detail page once without masking repeated failure (recovered=%s)', async (recovered) => {
+  it.each([['X_PAGE_NOT_MOUNTED', true], ['X_PAGE_NOT_MOUNTED', false], ['X_THREAD_LOADING_STALLED', true], ['X_THREAD_LOADING_STALLED', false]])('reloads a stalled owned detail page once without masking repeated failure (code=%s recovered=%s)', async (code, recovered) => {
     api.tabs.create = vi.fn().mockResolvedValue({ id: 91, windowId: 900 });
     api.tabs.reload = vi.fn().mockResolvedValue(undefined);
     api.tabs.get.mockImplementation(async (id: number) => ({ id, status: 'complete', url: id === 91 ? 'https://x.com/a/status/101' : 'https://x.com/i/timeline' }));
@@ -105,7 +105,7 @@ describe('X run background focus integration', () => {
     api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) => {
       if (message.type === 'START_X_COLLECTION') return new Promise(() => {});
       if (message.type !== 'EXTRACT_X_DETAIL') return { ok: true, data: { stopped: true } };
-      if (++detailCalls === 1 || !recovered) return { ok: false, error: { code: 'X_PAGE_NOT_MOUNTED', message: 'X page did not mount;' } };
+      if (++detailCalls === 1 || !recovered) return { ok: false, error: { code, message: 'X source loading failed;' } };
       return { ok: true, data: { record: { kind: 'tweet', tweet_id: '101', content_state: 'complete', clean_text: 'Full body' } } };
     });
     vi.spyOn(defaultApiClient, 'cancelRun').mockResolvedValue({ ok: true, data: { source: 'x', status: 'interrupted' } } as any);

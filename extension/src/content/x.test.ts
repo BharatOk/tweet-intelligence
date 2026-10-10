@@ -594,3 +594,16 @@ it('settles a canonical parent while a separate reply cell continues loading', a
     expect((await result).record?.raw_text).toBe('Complete canonical parent text');
   } finally { vi.useRealTimers(); vi.restoreAllMocks(); }
 });
+
+it('reports a stalled thread loader explicitly instead of accepting a one-post prefix', async () => {
+  vi.useFakeTimers();
+  vi.spyOn(window, 'scrollBy').mockImplementation(() => {});
+  document.body.innerHTML = '<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"><time datetime="2026-10-10T00:00:00Z"></time></a><div data-testid="tweetText">Thread root</div></article><div role="progressbar"></div>';
+  vi.spyOn(document.querySelector('[role="progressbar"]')!, 'getClientRects').mockReturnValue([{ width: 30, height: 30 }] as any);
+  try {
+    const result = extractXDetailRecord(document, { tweetId: '101', expectThread: true });
+    await vi.advanceTimersByTimeAsync(30000);
+    expect((await result).error).toMatch(/^X thread loading stalled;/);
+    expect((await result).record).toBeUndefined();
+  } finally { vi.useRealTimers(); vi.restoreAllMocks(); }
+});

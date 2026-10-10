@@ -574,6 +574,11 @@ export async function extractXDetailRecord(
       win?.scrollBy({ top: Math.min(650, (win.innerHeight || 800) * 0.8), behavior: 'instant' });
       await new Promise(resolve => setTimeout(resolve, 1000));
     }
+    const finalGuard = detectChallengeOrRateLimit(doc);
+    if (finalGuard.detected) return { error: finalGuard.reason };
+    if (!sourceEnd && !unresolved && observed.size === 1 && observed.has(options.tweetId) && hasVisibleProgressbar(doc)) {
+      return { error: `X thread loading stalled; continuation for ${options.tweetId} did not finish loading.` };
+    }
     const record = buildObservedThread(observedOrder.map(id => observed.get(id)!), options.tweetId, sourceEnd && consistentOrder && parsedEveryCard);
     if (!record) return { error: `X detail page did not mount tweet ${options.tweetId}.` };
     record.coverage = { ...record.coverage, ...{ bottom_checks: bottomChecks, unresolved_continuation: unresolved,
@@ -1345,7 +1350,7 @@ export function initializeContentScript(): XContentCoordinator {
         extractXDetailRecord(document, { tweetId, expectThread: Boolean(message.payload?.expect_thread), expectArticle: Boolean(message.payload?.expect_article), expectQuotedThread: Boolean(message.payload?.expect_quoted_thread), expectedAccount: message.payload?.expected_account })
           .then((result) => result.record
             ? sendResponse({ ok: true, data: { record: result.record } })
-            : sendResponse({ ok: false, error: { code: result.error?.startsWith('X page did not mount;') ? 'X_PAGE_NOT_MOUNTED' : 'DETAIL_EXTRACTION_FAILED', message: result.error || 'Could not verify complete detail content.' } }))
+            : sendResponse({ ok: false, error: { code: result.error?.startsWith('X page did not mount;') ? 'X_PAGE_NOT_MOUNTED' : result.error?.startsWith('X thread loading stalled;') ? 'X_THREAD_LOADING_STALLED' : 'DETAIL_EXTRACTION_FAILED', message: result.error || 'Could not verify complete detail content.' } }))
           .catch((error: any) => {
             sendResponse({
               ok: false,

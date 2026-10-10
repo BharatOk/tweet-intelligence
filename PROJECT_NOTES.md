@@ -89,7 +89,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current next steps
 
-1. Single-post loading cell fix live-verified; both short/video failures stored in minimized run_f23634. Run stopped after44 complete roots on DeanFiacco partial thread; direct minimized diagnostic mounted both members. Native link history state differs from helper empty/null state; scoped correction matches observed state,34 navigation/worker tests and content build PASS. Installed run opened/traversed/stored new full article, then observer falsely flagged missing API content_text; corrected observer to actual raw_text/text/blocks. Exact article readback/native-state thread verification/200 OPEN; stop first failure.
+1. Single-post cell fix and unquoted article exact9102-character/161-block storage live-verified while minimized. Native history-state correction did not fix DeanFiacco continuation stall (run_e0cca7 stopped45 complete roots). Narrow one-root/loading-stalled recovery now reloads owned tab once; focused tests/full build PASS, actual recovery/200 OPEN. Reload, verify exact thread, then200; stop first failure.
 2. Verify lazy article source end through actual collector/storage; then lifecycle and timeline counts. Natural Show more scoped case: docs/X-SHOW-MORE-LIVE-OCT09.json.
 3. Matching build/Profile5 and Core; feature cases then >=200 observed run; stop first failure, restore/verify checkpoint.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.
