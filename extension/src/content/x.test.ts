@@ -607,3 +607,38 @@ it('reports a stalled thread loader explicitly instead of accepting a one-post p
     expect((await result).record).toBeUndefined();
   } finally { vi.useRealTimers(); vi.restoreAllMocks(); }
 });
+
+describe('Authored chain end before a third-party reply tree', () => {
+  function post(id: string, handle: string) {
+    return `<article data-testid="tweet"><div data-testid="User-Name">${handle} @${handle}</div><a href="/${handle}/status/${id}"><time datetime="2026-10-10T00:00:00Z"></time></a><div data-testid="tweetText">Full ${id}</div></article>`;
+  }
+  it.each([false, true])('settles the authored end independently of a long third-party tree (late member=%s)', async late => {
+    vi.useFakeTimers();
+    document.body.innerHTML = '<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button>' + post('101','a') + post('102','a') + post('201','other') + '<div role="progressbar"></div>';
+    const context = document.querySelectorAll('article')[2];
+    vi.spyOn(context, 'getBoundingClientRect').mockReturnValue({top:600,bottom:750} as any);
+    vi.spyOn(document.querySelector('[role="progressbar"]')!, 'getClientRects').mockReturnValue([{width:30,height:30}] as any);
+    vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(50000);
+    vi.spyOn(window, 'scrollBy').mockImplementation(() => {});
+    if (late) setTimeout(() => context.insertAdjacentHTML('beforebegin', post('103','a')), 1000);
+    try {
+      const pending = extractXDetailRecord(document, {tweetId:'101',expectThread:true});
+      await vi.advanceTimersByTimeAsync(30000);
+      expect((await pending).record).toMatchObject({tweet_ids:late?['101','102','103']:['101','102'],coverage:{source_end_observed:true,context_boundary_tweet_id:'201'}});
+      expect(window.scrollBy).not.toHaveBeenCalled();
+    } finally {vi.useRealTimers();vi.restoreAllMocks();}
+  });
+  it.each(['loading', 'continuation'])('does not exhaust an authored chain with unresolved %s before the context boundary', async blocker => {
+    vi.useFakeTimers();
+    document.body.innerHTML = '<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button>' + post('101','a') + post('102','a') + (blocker === 'loading' ? '<div role="progressbar"></div>' : '<button>Show more replies</button>') + post('201','other');
+    vi.spyOn(document.querySelectorAll('article')[2], 'getBoundingClientRect').mockReturnValue({top:600,bottom:750} as any);
+    if (blocker === 'loading') vi.spyOn(document.querySelector('[role="progressbar"]')!, 'getClientRects').mockReturnValue([{width:30,height:30}] as any);
+    vi.spyOn(window, 'scrollBy').mockImplementation(() => {});
+    try {
+      const pending = extractXDetailRecord(document, {tweetId:'101',expectThread:true});
+      await vi.advanceTimersByTimeAsync(30000);
+      expect((await pending).record).toMatchObject({tweet_ids:['101','102'],coverage:{source_end_observed:false}});
+    } finally {vi.useRealTimers();vi.restoreAllMocks();}
+  });
+
+});

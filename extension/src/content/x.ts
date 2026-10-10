@@ -516,6 +516,7 @@ export async function extractXDetailRecord(
     let previousSignature = '';
     let sourceEnd = false;
     let unresolved = false;
+    let contextBoundaryId: string | undefined;
     const win = doc.defaultView;
     // If traversal reaches bottom late, finish its already-started settlement.
     // Any new content/loading resets bottomChecks and ends this bounded grace.
@@ -558,20 +559,28 @@ export async function extractXDetailRecord(
         snapshot.push(item.tweet_id);
       }
       consistentOrder = mergeObservedOrder(observedOrder, snapshot) && consistentOrder;
+      // The authored chain ends before the first third-party reply tree.
+      // Its end must settle; exhausting every unrelated reply is not required.
+      const prefix = buildObservedThread(observedOrder.map(id => observed.get(id)!), options.tweetId, false);
+      contextBoundaryId = prefix?.context_replies[0]?.tweet_id;
+      const contextBoundary = contextBoundaryId ? Array.from(primary.querySelectorAll(SELECTORS.tweet))
+        .find(card => articleContainsExactStatusId(card, contextBoundaryId!)) : undefined;
+      const sourceBoundary = contextBoundary || boundary;
+      const beforeSourceEnd = (el: Element) => !sourceBoundary || Boolean(el.compareDocumentPosition(sourceBoundary) & Node.DOCUMENT_POSITION_FOLLOWING);
       const conversation = doc.createRange();
       conversation.selectNodeContents(primary);
-      if (boundary) conversation.setEndBefore(boundary);
-      unresolved = Array.from(primary.querySelectorAll('a,button,[role="button"]')).filter(inConversation).some(el =>
+      if (sourceBoundary) conversation.setEndBefore(sourceBoundary);
+      unresolved = Array.from(primary.querySelectorAll('a,button,[role="button"]')).filter(beforeSourceEnd).some(el =>
         /^(show this thread|show thread|show more replies|show additional replies)$/i.test((el.textContent || '').replace(/\s+/g, ' ').trim())) ||
         /This Post (?:is unavailable|was deleted)|sensitive content|Age-restricted/i.test(conversation.cloneContents().textContent || '');
       const height = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
-      const atBottom = !!win && ((!!boundary && boundary.getBoundingClientRect().top <= win.innerHeight) ||
+      const atBottom = !!win && ((!!sourceBoundary && sourceBoundary.getBoundingClientRect().top <= win.innerHeight) ||
         (height > 0 && win.scrollY + win.innerHeight >= height - 8));
-      const signature = JSON.stringify([...observed.values()].map(item => [item.tweet_id, item.raw_text]));
-      bottomChecks = atBottom && !hasVisibleProgressbar(doc) && !unresolved && signature === previousSignature ? bottomChecks + 1 : 0;
+      const signature = JSON.stringify((prefix?.members || []).map(item => [item.tweet_id, item.raw_text]));
+      bottomChecks = atBottom && !hasVisibleProgressbar(doc, undefined, sourceBoundary) && !unresolved && signature === previousSignature ? bottomChecks + 1 : 0;
       previousSignature = signature;
       if (bottomChecks >= 3 && observed.has(options.tweetId)) { sourceEnd = true; break; }
-      win?.scrollBy({ top: Math.min(650, (win.innerHeight || 800) * 0.8), behavior: 'instant' });
+      if (!atBottom) win?.scrollBy({ top: Math.min(650, (win.innerHeight || 800) * 0.8), behavior: 'instant' });
       await new Promise(resolve => setTimeout(resolve, 1000));
     }
     const finalGuard = detectChallengeOrRateLimit(doc);
@@ -582,7 +591,7 @@ export async function extractXDetailRecord(
     const record = buildObservedThread(observedOrder.map(id => observed.get(id)!), options.tweetId, sourceEnd && consistentOrder && parsedEveryCard);
     if (!record) return { error: `X detail page did not mount tweet ${options.tweetId}.` };
     record.coverage = { ...record.coverage, ...{ bottom_checks: bottomChecks, unresolved_continuation: unresolved,
-      consistent_order: consistentOrder, parsed_every_card: parsedEveryCard, verification_revision: 2 } };
+      consistent_order: consistentOrder, parsed_every_card: parsedEveryCard, verification_revision: 2, context_boundary_tweet_id: contextBoundaryId || null } };
     return { record };
   }
   let stablePasses = 0;
@@ -735,9 +744,10 @@ export async function extractXDetailRecord(
   return { record: { kind: 'tweet', ...extracted, content_state: 'complete', detail_checked_at: checkedAt } };
 }
 
-function hasVisibleProgressbar(doc: Document, requestedPost?: Element): boolean {
+function hasVisibleProgressbar(doc: Document, requestedPost?: Element, sourceBoundary?: Element): boolean {
   const win = doc.defaultView;
   return Array.from(doc.querySelectorAll('[role="progressbar"]')).some((el) => {
+    if (sourceBoundary && !(el.compareDocumentPosition(sourceBoundary) & Node.DOCUMENT_POSITION_FOLLOWING)) return false;
     // Video playback buffering does not mean that post text or its thread is still loading.
     if (el.closest('[data-testid="videoComponent"], [data-testid="videoPlayer"], [data-testid="tweetPhoto"], [data-testid="sidebarColumn"]')) return false;
     if (requestedPost) {
