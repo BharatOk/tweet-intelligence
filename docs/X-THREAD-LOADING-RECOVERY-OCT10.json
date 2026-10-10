@@ -1,5 +1,5 @@
 {
-  "status": "Recovery installed NOTRUN;200 NOTPASSED",
+  "status": "Scoped live same-tab recovery PASS;200 in progress NOTPASSED",
   "run_before_fix": "run_20261010_054513_e0cca7",
   "article_readbacks": [
     [
@@ -2256,5 +2256,556 @@
       ]
     }
   ],
-  "test_evidence": "One-root thread loader and recovery/repeated-failure FAIL-before;88/89 combined after with one article timeout; unchanged articles file16PASS isolated. Other3files73PASS. Full build PASS. Native history state conformant but failure repeated; causal claim rejected."
+  "test_evidence": "One-root thread loader and recovery/repeated-failure FAIL-before;88/89 combined after with one article timeout; unchanged articles file16PASS isolated. Other3files73PASS. Full build PASS. Native history state conformant but failure repeated; causal claim rejected.",
+  "live_recovery": {
+    "run": "run_20261010_060033_3475ae",
+    "same_tab_ids": [
+      1705403678
+    ],
+    "document_origins": [
+      1791612045670.7,
+      1791612466790.8
+    ],
+    "observations": [
+      {
+        "step": 203,
+        "url": "https://x.com/DeanFiacco/status/2108320639744606331",
+        "tab_id": 1705403678,
+        "timeOrigin": 1791612045670.7,
+        "cards": [
+          {
+            "article": false,
+            "chars": 359,
+            "id": "/DeanFiacco/status/2108320639744606331",
+            "showMore": false,
+            "thread": false
+          }
+        ],
+        "loading": [],
+        "y": 345
+      },
+      {
+        "step": 204,
+        "url": "https://x.com/DeanFiacco/status/2108320639744606331",
+        "tab_id": 1705403678,
+        "timeOrigin": 1791612045670.7,
+        "cards": [
+          {
+            "article": false,
+            "chars": 359,
+            "id": "/DeanFiacco/status/2108320639744606331",
+            "showMore": false,
+            "thread": false
+          }
+        ],
+        "loading": [
+          {
+            "ancestors": [
+              "cellInnerDiv",
+              "primaryColumn"
+            ],
+            "label": null
+          }
+        ],
+        "y": 518
+      },
+      {
+        "step": 205,
+        "url": "https://x.com/DeanFiacco/status/2108320639744606331",
+        "tab_id": 1705403678,
+        "timeOrigin": 1791612045670.7,
+        "cards": [
+          {
+            "article": false,
+            "chars": 359,
+            "id": "/DeanFiacco/status/2108320639744606331",
+            "showMore": false,
+            "thread": false
+          }
+        ],
+        "loading": [
+          {
+            "ancestors": [
+              "cellInnerDiv",
+              "primaryColumn"
+            ],
+            "label": null
+          }
+        ],
+        "y": 518
+      },
+      {
+        "step": 206,
+        "url": "https://x.com/DeanFiacco/status/2108320639744606331",
+        "tab_id": 1705403678,
+        "timeOrigin": 1791612045670.7,
+        "cards": [
+          {
+            "article": false,
+            "chars": 359,
+            "id": "/DeanFiacco/status/2108320639744606331",
+            "showMore": false,
+            "thread": false
+          }
+        ],
+        "loading": [
+          {
+            "ancestors": [
+              "cellInnerDiv",
+              "primaryColumn"
+            ],
+            "label": null
+          }
+        ],
+        "y": 518
+      },
+      {
+        "step": 207,
+        "url": "https://x.com/DeanFiacco/status/2108320639744606331",
+        "tab_id": 1705403678,
+        "timeOrigin": 1791612045670.7,
+        "cards": [
+          {
+            "article": false,
+            "chars": 359,
+            "id": "/DeanFiacco/status/2108320639744606331",
+            "showMore": false,
+            "thread": false
+          }
+        ],
+        "loading": [
+          {
+            "ancestors": [
+              "cellInnerDiv",
+              "primaryColumn"
+            ],
+            "label": null
+          }
+        ],
+        "y": 518
+      },
+      {
+        "step": 208,
+        "url": "https://x.com/DeanFiacco/status/2108320639744606331",
+        "tab_id": 1705403678,
+        "timeOrigin": 1791612045670.7,
+        "cards": [
+          {
+            "article": false,
+            "chars": 359,
+            "id": "/DeanFiacco/status/2108320639744606331",
+            "showMore": false,
+            "thread": false
+          }
+        ],
+        "loading": [
+          {
+            "ancestors": [
+              "cellInnerDiv",
+              "primaryColumn"
+            ],
+            "label": null
+          }
+        ],
+        "y": 518
+      },
+      {
+        "step": 209,
+        "url": "https://x.com/DeanFiacco/status/2108320639744606331",
+        "tab_id": 1705403678,
+        "timeOrigin": 1791612045670.7,
+        "cards": [
+          {
+            "article": false,
+            "chars": 359,
+            "id": "/DeanFiacco/status/2108320639744606331",
+            "showMore": false,
+            "thread": false
+          }
+        ],
+        "loading": [
+          {
+            "ancestors": [
+              "cellInnerDiv",
+              "primaryColumn"
+            ],
+            "label": null
+          }
+        ],
+        "y": 518
+      },
+      {
+        "step": 210,
+        "url": "https://x.com/DeanFiacco/status/2108320639744606331",
+        "tab_id": 1705403678,
+        "timeOrigin": 1791612045670.7,
+        "cards": [
+          {
+            "article": false,
+            "chars": 359,
+            "id": "/DeanFiacco/status/2108320639744606331",
+            "showMore": false,
+            "thread": false
+          }
+        ],
+        "loading": [
+          {
+            "ancestors": [
+              "cellInnerDiv",
+              "primaryColumn"
+            ],
+            "label": null
+          }
+        ],
+        "y": 518
+      },
+      {
+        "step": 211,
+        "url": "https://x.com/DeanFiacco/status/2108320639744606331",
+        "tab_id": 1705403678,
+        "timeOrigin": 1791612045670.7,
+        "cards": [
+          {
+            "article": false,
+            "chars": 359,
+            "id": "/DeanFiacco/status/2108320639744606331",
+            "showMore": false,
+            "thread": false
+          }
+        ],
+        "loading": [
+          {
+            "ancestors": [
+              "cellInnerDiv",
+              "primaryColumn"
+            ],
+            "label": null
+          }
+        ],
+        "y": 518
+      },
+      {
+        "step": 212,
+        "url": "https://x.com/DeanFiacco/status/2108320639744606331",
+        "tab_id": 1705403678,
+        "timeOrigin": 1791612045670.7,
+        "cards": [
+          {
+            "article": false,
+            "chars": 359,
+            "id": "/DeanFiacco/status/2108320639744606331",
+            "showMore": false,
+            "thread": false
+          }
+        ],
+        "loading": [
+          {
+            "ancestors": [
+              "cellInnerDiv",
+              "primaryColumn"
+            ],
+            "label": null
+          }
+        ],
+        "y": 518
+      },
+      {
+        "step": 213,
+        "url": "https://x.com/DeanFiacco/status/2108320639744606331",
+        "tab_id": 1705403678,
+        "timeOrigin": 1791612045670.7,
+        "cards": [
+          {
+            "article": false,
+            "chars": 359,
+            "id": "/DeanFiacco/status/2108320639744606331",
+            "showMore": false,
+            "thread": false
+          }
+        ],
+        "loading": [
+          {
+            "ancestors": [
+              "cellInnerDiv",
+              "primaryColumn"
+            ],
+            "label": null
+          }
+        ],
+        "y": 518
+      },
+      {
+        "step": 214,
+        "url": "https://x.com/DeanFiacco/status/2108320639744606331",
+        "tab_id": 1705403678,
+        "timeOrigin": 1791612045670.7,
+        "cards": [
+          {
+            "article": false,
+            "chars": 359,
+            "id": "/DeanFiacco/status/2108320639744606331",
+            "showMore": false,
+            "thread": false
+          }
+        ],
+        "loading": [
+          {
+            "ancestors": [
+              "cellInnerDiv",
+              "primaryColumn"
+            ],
+            "label": null
+          }
+        ],
+        "y": 518
+      },
+      {
+        "step": 215,
+        "url": "https://x.com/DeanFiacco/status/2108320639744606331",
+        "tab_id": 1705403678,
+        "timeOrigin": 1791612045670.7,
+        "cards": [
+          {
+            "article": false,
+            "chars": 359,
+            "id": "/DeanFiacco/status/2108320639744606331",
+            "showMore": false,
+            "thread": false
+          }
+        ],
+        "loading": [
+          {
+            "ancestors": [
+              "cellInnerDiv",
+              "primaryColumn"
+            ],
+            "label": null
+          }
+        ],
+        "y": 518
+      },
+      {
+        "step": 216,
+        "url": "https://x.com/DeanFiacco/status/2108320639744606331",
+        "tab_id": 1705403678,
+        "timeOrigin": 1791612045670.7,
+        "cards": [
+          {
+            "article": false,
+            "chars": 359,
+            "id": "/DeanFiacco/status/2108320639744606331",
+            "showMore": false,
+            "thread": false
+          }
+        ],
+        "loading": [
+          {
+            "ancestors": [
+              "cellInnerDiv",
+              "primaryColumn"
+            ],
+            "label": null
+          }
+        ],
+        "y": 518
+      },
+      {
+        "step": 217,
+        "url": "https://x.com/DeanFiacco/status/2108320639744606331",
+        "tab_id": 1705403678,
+        "timeOrigin": 1791612466790.8,
+        "cards": [],
+        "loading": [],
+        "y": 0
+      },
+      {
+        "step": 218,
+        "url": "https://x.com/DeanFiacco/status/2108320639744606331",
+        "tab_id": 1705403678,
+        "timeOrigin": 1791612466790.8,
+        "cards": [],
+        "loading": [
+          {
+            "ancestors": [
+              "primaryColumn"
+            ],
+            "label": "Loading"
+          }
+        ],
+        "y": 0
+      },
+      {
+        "step": 219,
+        "url": "https://x.com/DeanFiacco/status/2108320639744606331",
+        "tab_id": 1705403678,
+        "timeOrigin": 1791612466790.8,
+        "cards": [
+          {
+            "article": false,
+            "chars": 359,
+            "id": "/DeanFiacco/status/2108320639744606331",
+            "showMore": false,
+            "thread": false
+          },
+          {
+            "article": false,
+            "chars": 11,
+            "id": "/DeanFiacco/status/2108320729909624870",
+            "showMore": false,
+            "thread": false
+          }
+        ],
+        "loading": [
+          {
+            "ancestors": [
+              "tweetPhoto",
+              "tweet",
+              "cellInnerDiv",
+              "primaryColumn"
+            ],
+            "label": null
+          },
+          {
+            "ancestors": [
+              "inline_reply_offscreen",
+              "cellInnerDiv",
+              "primaryColumn"
+            ],
+            "label": null
+          }
+        ],
+        "y": 651
+      },
+      {
+        "step": 220,
+        "url": "https://x.com/DeanFiacco/status/2108320639744606331",
+        "tab_id": 1705403678,
+        "timeOrigin": 1791612466790.8,
+        "cards": [
+          {
+            "article": false,
+            "chars": 359,
+            "id": "/DeanFiacco/status/2108320639744606331",
+            "showMore": false,
+            "thread": false
+          },
+          {
+            "article": false,
+            "chars": 11,
+            "id": "/DeanFiacco/status/2108320729909624870",
+            "showMore": false,
+            "thread": false
+          }
+        ],
+        "loading": [],
+        "y": 1291
+      },
+      {
+        "step": 221,
+        "url": "https://x.com/DeanFiacco/status/2108320639744606331",
+        "tab_id": 1705403678,
+        "timeOrigin": 1791612466790.8,
+        "cards": [
+          {
+            "article": false,
+            "chars": 359,
+            "id": "/DeanFiacco/status/2108320639744606331",
+            "showMore": false,
+            "thread": false
+          },
+          {
+            "article": false,
+            "chars": 11,
+            "id": "/DeanFiacco/status/2108320729909624870",
+            "showMore": false,
+            "thread": false
+          }
+        ],
+        "loading": [],
+        "y": 1467
+      },
+      {
+        "step": 222,
+        "url": "https://x.com/DeanFiacco/status/2108320639744606331",
+        "tab_id": 1705403678,
+        "timeOrigin": 1791612466790.8,
+        "cards": [
+          {
+            "article": false,
+            "chars": 359,
+            "id": "/DeanFiacco/status/2108320639744606331",
+            "showMore": false,
+            "thread": false
+          },
+          {
+            "article": false,
+            "chars": 11,
+            "id": "/DeanFiacco/status/2108320729909624870",
+            "showMore": false,
+            "thread": false
+          }
+        ],
+        "loading": [],
+        "y": 1467
+      },
+      {
+        "step": 223,
+        "url": "https://x.com/DeanFiacco/status/2108320639744606331",
+        "tab_id": 1705403678,
+        "timeOrigin": 1791612466790.8,
+        "cards": [
+          {
+            "article": false,
+            "chars": 359,
+            "id": "/DeanFiacco/status/2108320639744606331",
+            "showMore": false,
+            "thread": false
+          },
+          {
+            "article": false,
+            "chars": 11,
+            "id": "/DeanFiacco/status/2108320729909624870",
+            "showMore": false,
+            "thread": false
+          }
+        ],
+        "loading": [],
+        "y": 0
+      }
+    ],
+    "readbacks": [
+      {
+        "id": "2108320639744606331",
+        "chars": 354,
+        "sha256": "6ae145a9d69002675e467683b22f19a7fee65bda1287ad0e9becb36ae21f41de",
+        "exact_delivered_text_match": true
+      },
+      {
+        "id": "2108320729909624870",
+        "chars": 11,
+        "sha256": "80d711c827e500e628591c073ea190a0d5d7926b8806553fbeb449b7be05fd96",
+        "exact_delivered_text_match": true
+      }
+    ],
+    "thread": {
+      "tweet_ids": [
+        "2108320639744606331",
+        "2108320729909624870"
+      ],
+      "coverage_state": "complete",
+      "coverage": {
+        "source_end_observed": true,
+        "member_detail_verified": true,
+        "bottom_checks": 3,
+        "unresolved_continuation": false,
+        "consistent_order": true,
+        "parsed_every_card": true,
+        "verification_revision": 2,
+        "reason": "Authored prefix retained across viewport traversal, settled at source bottom, and each member verified on its canonical page."
+      }
+    },
+    "window_states": [
+      "minimized"
+    ]
+  }
 }
