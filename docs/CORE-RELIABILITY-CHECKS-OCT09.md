@@ -52,3 +52,6 @@ Managed launcher now invokes the fixed quoted Python command through hidden cmd 
 Channels/Errors synchronous DB reads also moved out of the async event loop: two health barriers FAIL-before/PASS-after;5 methods PASS8.437s. Idle20 paired reads max status1.235s/health0.028s; collector timeout disproves a categorical fix claim. Evidence: CORE-STATUS-IDLE-PROBE-OCT09.json and X-CAPTURE-OCT09.jsonl. Stack method: https://github.com/benfred/py-spy#dump .
 
 Diagnostics poll/export storage barriers also FAIL-before/PASS-after moving both handlers to worker pool;5 responsiveness methods PASS6.055s. Start handler now explicitly refreshes shared header and tracked receipts after health; UI regression FAIL-before/PASS-after. Full TypeScript/Vite/content/native build PASS; installed retest PASS in CORE-START-UI-SERIAL-RETEST-OCT09.json.
+
+Updated native-file launcher crash recovery PASS: verified idle Core22876 killed; cmd12632 logged exit=-1 at02:03:36Z;15s retry launched cmd17084 at02:03:52Z; new listener6820 healthy02:04:11Z, no manual start. HTTP397 X/74 YouTube and all counters unchanged. Evidence: CORE-NATIVE-FILE-RECOVERY-OCT09.json. Reboot/logon/long soak remain NOTRUN.
+
