@@ -1,0 +1,31 @@
+{
+  "failure": {
+    "case": "failed_browser_read",
+    "target": "960CCB42E4360083E30E959165C3D5B8",
+    "url": "https://x.com/leonardo_plym/status/2108583767258653159",
+    "error": "{'exceptionId': 1, 'text': 'Uncaught (in promise) Error: No tab with id: 1705403424', 'lineNumber': 0, 'columnNumber': 0, 'exception': {'type': 'object', 'subtype': 'error', 'className': 'Error', 'description': 'Error: No tab with id: 1705403424', 'objectId': '3196352886594438323.1.1'}}"
+  },
+  "verifiedRoots": 22,
+  "readbacks": 27,
+  "cause": "Native Chrome scripting rejects a tab closed after enumeration with No tab with id, unlike the raw CDP No target/session variant. Observer only recognized raw CDP variants; expected detail-tab completion was incorrectly fatal. Keep actual target-absence check before tolerating it.",
+  "controlled_probe": {
+    "owned_blank_tab": 1705403428,
+    "target": "7125D52362D3888A16A152B4EF8C762E",
+    "error": {
+      "exceptionId": 2,
+      "text": "Uncaught (in promise) Error: No tab with id: 1705403428",
+      "lineNumber": 0,
+      "columnNumber": 0,
+      "exception": {
+        "type": "object",
+        "subtype": "error",
+        "className": "Error",
+        "description": "Error: No tab with id: 1705403428",
+        "objectId": "3196352886594438323.1.1"
+      }
+    },
+    "confirmed_target_absent": true,
+    "no_X_request": true,
+    "scope": "expected closed-target lifecycle, not content acceptance"
+  }
+}

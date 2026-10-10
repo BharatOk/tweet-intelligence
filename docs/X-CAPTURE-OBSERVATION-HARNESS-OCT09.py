@@ -138,7 +138,7 @@ try:
                 try:dom=native_dom(target['tabId'])
                 except Exception as e:
                     vanished = False
-                    lifecycle_error = any(message in str(e) for message in ('Runtime.evaluate timed out', 'No session with given id', 'Session with given id not found.', 'No target with given id'))
+                    lifecycle_error = any(message in str(e) for message in ('Runtime.evaluate timed out', 'No session with given id', 'Session with given id not found.', 'No target with given id', 'No tab with id:'))
                     if lifecycle_error:
                         vanished = target['id'] not in {t['targetId'] for t in cdp('Target.getTargets', _response_timeout=2)['targetInfos']}
                     if vanished:
