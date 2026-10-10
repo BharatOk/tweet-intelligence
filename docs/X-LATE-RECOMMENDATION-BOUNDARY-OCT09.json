@@ -895,5 +895,130 @@
       }
     },
     "status": "PARTIAL: correct member list, stale tweet association remains"
+  },
+  "live_reconciliation_retest": {
+    "run_id": "run_20261010_024712_190f2a",
+    "thread": {
+      "thread_id": "2108705318800871677",
+      "root_tweet_id": "2108705318800871677",
+      "tweet_ids": [
+        "2108705318800871677",
+        "2108705330788204588",
+        "2108705342427365607"
+      ],
+      "members": [
+        {
+          "tweet_id": "2108705318800871677",
+          "url": "https://x.com/theoutboundhero/status/2108705318800871677",
+          "author_handle": "@theoutboundhero",
+          "author_name": "Spencer",
+          "raw_text": "I used to panic every time reply rates dropped on a campaign\n\nNow I check 3 numbers first and usually know what broke\n\nWe send from Outlook accounts",
+          "clean_text": "I used to panic every time reply rates dropped on a campaign Now I check 3 numbers first and usually know what broke We send from Outlook accounts",
+          "timestamp": "2026-10-09T23:45:00.000Z",
+          "posted_at": "2026-10-09T23:45:00.000Z",
+          "likes": 0,
+          "replies": 1,
+          "reposts": 0,
+          "metrics": {
+            "likes": 0,
+            "replies": 1,
+            "reposts": 0
+          },
+          "media": [],
+          "hashtags": [],
+          "links": [],
+          "article_links": [],
+          "content_state": "complete",
+          "text": "I used to panic every time reply rates dropped on a campaign Now I check 3 numbers first and usually know what broke We send from Outlook accounts",
+          "ordinal": 0,
+          "parent_tweet_id": null,
+          "relation": "same_author_reply",
+          "verification": "observed",
+          "kind": "tweet",
+          "detail_checked_at": "2026-10-10T02:48:06.321Z"
+        },
+        {
+          "tweet_id": "2108705330788204588",
+          "url": "https://x.com/theoutboundhero/status/2108705330788204588",
+          "author_handle": "@theoutboundhero",
+          "author_name": "Spencer",
+          "raw_text": "Bounce rate up = we burnt the Outlook account. Sent too many emails at once and went over its limits\n\nReply rate down usually means security gateways are quarantining us. That's software bigger companies use to hold suspicious emails until someone manually releases them",
+          "clean_text": "Bounce rate up = we burnt the Outlook account. Sent too many emails at once and went over its limits Reply rate down usually means security gateways are quarantining us. That's software bigger companies use to hold suspicious emails until someone manually releases them",
+          "timestamp": "2026-10-09T23:45:03.000Z",
+          "posted_at": "2026-10-09T23:45:03.000Z",
+          "likes": 0,
+          "replies": 1,
+          "reposts": 0,
+          "metrics": {
+            "likes": 0,
+            "replies": 1,
+            "reposts": 0
+          },
+          "media": [],
+          "hashtags": [],
+          "links": [],
+          "article_links": [],
+          "content_state": "complete",
+          "text": "Bounce rate up = we burnt the Outlook account. Sent too many emails at once and went over its limits Reply rate down usually means security gateways are quarantining us. That's software bigger companies use to hold suspicious emails until someone manually releases them",
+          "ordinal": 1,
+          "parent_tweet_id": null,
+          "relation": "same_author_reply",
+          "verification": "observed",
+          "kind": "tweet",
+          "detail_checked_at": "2026-10-10T02:48:12.954Z"
+        },
+        {
+          "tweet_id": "2108705342427365607",
+          "url": "https://x.com/theoutboundhero/status/2108705342427365607",
+          "author_handle": "@theoutboundhero",
+          "author_name": "Spencer",
+          "raw_text": "Reply rate down, then bounces climb = we're getting blocked completely. The gateway flagged us as risky email\n\nEach one needs a different fix",
+          "clean_text": "Reply rate down, then bounces climb = we're getting blocked completely. The gateway flagged us as risky email Each one needs a different fix",
+          "timestamp": "2026-10-09T23:45:06.000Z",
+          "posted_at": "2026-10-09T23:45:06.000Z",
+          "likes": 0,
+          "replies": 0,
+          "reposts": 0,
+          "metrics": {
+            "likes": 0,
+            "replies": 0,
+            "reposts": 0
+          },
+          "media": [],
+          "hashtags": [],
+          "links": [],
+          "article_links": [],
+          "content_state": "complete",
+          "text": "Reply rate down, then bounces climb = we're getting blocked completely. The gateway flagged us as risky email Each one needs a different fix",
+          "ordinal": 2,
+          "parent_tweet_id": null,
+          "relation": "same_author_reply",
+          "verification": "observed",
+          "kind": "tweet",
+          "detail_checked_at": "2026-10-10T02:48:21.561Z"
+        }
+      ],
+      "coverage_state": "complete",
+      "coverage": {
+        "source_end_observed": true,
+        "member_detail_verified": true,
+        "bottom_checks": 3,
+        "unresolved_continuation": false,
+        "consistent_order": true,
+        "parsed_every_card": true,
+        "verification_revision": 2,
+        "reason": "Authored prefix retained across viewport traversal, settled at source bottom, and each member verified on its canonical page."
+      },
+      "updated_at": "2026-10-09T22:48:22.708378-04:00"
+    },
+    "removed_tweet": {
+      "tweet_id": "2108672599601676407",
+      "thread_id": null,
+      "is_thread_root": false,
+      "raw_text": "11,270 leads delivered to clients since Jan 1\n\nNot booked meetings\n\nBusinesses that replied showing real interest in getting a commercial cleaning service\n\n173 of them in the last 24 hours",
+      "clean_text": "11,270 leads delivered to clients since Jan 1 Not booked meetings Businesses that replied showing real interest in getting a commercial cleaning service 173 of them in the last 24 hours"
+    },
+    "raw_text_preserved": true,
+    "status": "PASS scoped installed collector and HTTP storage; broad 200 gate NOTRUN"
   }
 }

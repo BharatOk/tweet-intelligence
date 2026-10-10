@@ -221,7 +221,8 @@ Latest boundary failure: run_de39b8 included fourth thread member210867259960167
 Installed scoped result: run_c4f16a captured exact three real thread members and RetentionAdam,17 exact tweet readbacks/12roots, no Core timeout, then intentional Stop/cleanup. Lost-connection screen did not recur: recovery still fixture-only.
 Remaining cascading failure: HTTP thread list now excludes recommendation2108672599601676407, but its tweet row still has thread_id=2108705318800871677. Standalone upsert intentionally preserves known thread links; complete thread replacement must reconcile removed membership without deleting text or affecting partial non-downgrade.
 Tried: TempDB complete replacement FAIL-before (removed tweet kept old thread ID), partial non-downgrade PASS. Surgical complete-thread UPDATE clears only rows attached to that thread but absent from its nonempty new ID list. Three tests PASS2.171s, preserving text, retained members, unrelated thread and partial semantics.
-Next: Install Core once, recapture exact thread/storage association case, then broad gate.
+Installed proof: run_20261010_024712_190f2a committed three authentic members with complete/source_end/member_detail verification; HTTP removed recommendation now thread_id=null/is_thread_root=false, raw text identical to retained prior response. Actual intentional Stop/terminal and owned-window cleanup observed. Scoped reconciliation PASS; broad200 remains OPEN. docs/X-LATE-RECOMMENDATION-BOUNDARY-OCT09.json.
+Next: Resume minimized broad traversal; stop first failure.
 Dependencies: Matching extension build/Profile5; OF-005,042.
 ## OF-026 - Settings policy shows wrong persisted selection
 Status: FIXED (live-verified)
