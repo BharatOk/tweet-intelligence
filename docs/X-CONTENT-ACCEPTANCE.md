@@ -5,7 +5,7 @@ Scope: finish X independently before other subsystems, then integrated acceptanc
 ## Required volume and observation
 
 - At least **200 unique timeline items in one real acceptance run**, not seven records, thread members, retries, or updates counted as unique timeline items.
-- Last-saved overlap bypass remains enabled during repeated traversal tests. Max-post setting is currently220. Restore and verify intended overlap stopping before release.
+- Saved stopping passed the scoped installed test in X-SAVED-CHECKPOINT-STOP-OCT10.json. It is temporarily lifted again for active single-row200 run f5f63d (max220); restore after this test.
 - Observe actual source tabs every few seconds, with timestamp/URL/DOM or screenshots. Record gaps/errors honestly; source capture, worker acknowledgment, Core run, committed parent/member text and metadata must reconcile.
 - Identify live Show more/prose ellipsis, Show this thread, canonical articles and other blockers actually encountered. Missing live types are NOTRUN, not proof.
 
@@ -21,7 +21,7 @@ Scope: finish X independently before other subsystems, then integrated acceptanc
 | All parent-owned Show this thread links, excluding nested quote controls | Source exact status-link binding; live two threads | PARTIAL |
 | Full authored sequence/order, direct member text, replies separated | Real3-member and2-member payloads; broad/long/deleted/branched cases pending | PARTIAL |
 | Source end proof, lazy loading, virtualization, reordered/recycled nodes | Settled bottoms and neighbor-order regression; broad run pending | PARTIAL |
-| Canonical article identity/full body/lazy blocks/oversize staging | Existing preview path insufficient; no live full article proof | FAIL |
+| Canonical article identity/full body/lazy blocks/oversize staging | Four installed full-body/source-end/exact text+blocks readbacks in X-CAPTURE-OCT09.jsonl; oversize staging live gate remains open | PARTIAL |
 | Quote/repost/link/media/poll representation and unknown source dates | Dates/URLs scoped evidence; remaining metadata concerns open | PARTIAL |
 | Unicode/newlines/RTL survive capture/message/storage/readback | Fixtures and root newlines; broader live proof pending | PARTIAL |
 
@@ -29,7 +29,7 @@ Scope: finish X independently before other subsystems, then integrated acceptanc
 
 | Gate / failure mode | Current evidence | State |
 |---|---|---|
-| ≥200 unique timeline items; useful source breadth | No qualifying run yet | NOTRUN |
+| ≥200 unique timeline items; useful source breadth | Retained220 across continuation verified (X-CONTINUATION-RESULT-OCT10.json); single-row200 fresh f5f63d active | PARTIAL |
 | First-second visible run ID/stage and ongoing real progress | Run ID exists; item flushing source changed | PARTIAL |
 | No indefinite stall; bounded actionable failure and durable run outcome | Detail timers/Core upper deadline exist; early/no-progress proof pending | PARTIAL |
 | Stop during preflight/traversal/thread/member verification/save; no later click/save | Historical no-ack Stop; active handshake needs retest | PARTIAL |
@@ -41,7 +41,7 @@ Scope: finish X independently before other subsystems, then integrated acceptanc
 | Health/progress remain responsive while saving | Unit PASS including finish-storage wait; wide-v2 had2 one-second HTTP timeouts among147 samples | PARTIAL |
 | Challenge/rate/sensitive/login/deleted/unavailable/changed-markup paths | Source/fixture guards; real exception coverage pending | PARTIAL |
 | Prohibited Like/Repost/Reply/Follow/Bookmark/Send never touched | Safety fixtures; sustained live observation pending | PARTIAL |
-| Restore and live-test last-saved overlap behavior before release | Testing bypass intentionally still enabled | NOTRUN |
+| Restore and live-test last-saved overlap behavior before release | Installed 0fbefe natural success/1 examined/0writes/cleanup; currently lifted for fresh200 | PARTIAL |
 
 Raw source and readback packets: `docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl`. Failures/hypotheses: `ObservedFailures.md`. Scope success on two easy threads does not close these gates.
 
@@ -50,4 +50,10 @@ Raw source and readback packets: `docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl`. Failu
 - Wide-v2:147 DOM/API samples, about2 seconds apart;41 committed records including thread members,38 canonical tweet readbacks complete with384-dimensional unit vectors. Two unverified member IDs correctly return404; their thread is partial. The run failed visibly/durably when Brave was minimized. This is below200 and does not pass volume.
 - Wide-v3: matched collector/worker build, exact timeline_items_examined counter now persisted. Maximized but hidden X failed immediately with0 items/0 records. Observation started before the delayed dispatch and ended before the run; this gap is not continuous live proof.
 - Rendering, Show more DOM replacement/recycling, and media/source-loader defects are detailed separately in OF-042/043/044. Source/build passes do not close their live gates.
-- Cap remains220, saved-checkpoint bypass remains enabled. Wait for side-by-side X visibility readiness before retry. Full canonical article extraction remains unbuilt.
+- Historical October6/7 attempts above are superseded by current scoped evidence: full canonical article extraction is built and live-verified on four sources. Retained220 and final saved stopping passed their stated scopes; fresh single-row200 and remaining lifecycle gates are still open.
+
+## Current lifecycle evidence
+
+- Real general observer exception before first commit acknowledged actual collector pause; same f5f63d run/window/detail resumed and subsequent exact storage readbacks passed. X-GENERAL-OBSERVER-EXCEPTION-OCT10.json.
+- Concurrent installed RUN_NOW X message returned same run/coalesced=true, exactly one collector and unchanged windows. X-DUPLICATE-RUN-LIVE-OCT10.json. UI dispatch remains a separate gate.
+- Offline Stop, repeated60s outages, prior post-commit observer loss and paused-orphan anchor recovery each have scoped evidence linked from ObservedFailures OF-003/025. No blanket all-boundary claim.

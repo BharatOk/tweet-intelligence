@@ -1,0 +1,55 @@
+{
+  "scope": "installed duplicate RUN_NOW messaging boundary during collection, not UI click",
+  "before": {
+    "collectors": [
+      {
+        "run_id": "run_20261010_201448_f5f63d",
+        "waiting_for_network": false,
+        "paused": false
+      }
+    ],
+    "windows": [
+      {
+        "id": 1705403796,
+        "state": "maximized"
+      },
+      {
+        "id": 1705404408,
+        "state": "minimized"
+      }
+    ]
+  },
+  "response": {
+    "ok": true,
+    "data": {
+      "run_id": "run_20261010_201448_f5f63d",
+      "status": "running",
+      "coalesced": true
+    }
+  },
+  "after": {
+    "collectors": [
+      {
+        "run_id": "run_20261010_201448_f5f63d",
+        "waiting_for_network": false,
+        "paused": false
+      }
+    ],
+    "windows": [
+      {
+        "id": 1705403796,
+        "state": "maximized"
+      },
+      {
+        "id": 1705404408,
+        "state": "minimized"
+      }
+    ]
+  },
+  "assertions": {
+    "same_run": true,
+    "coalesced": true,
+    "one_collector": true,
+    "no_new_window": true
+  }
+}
