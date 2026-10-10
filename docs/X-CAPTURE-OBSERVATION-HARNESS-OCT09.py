@@ -94,7 +94,7 @@ try:
                 for r in records:
                     kind=r.get('kind');identity=r.get('tweet_id') or r.get('thread_id') or r.get('article_id')
                     vectors=r.get('embeddings') or []
-                    p['events'].append({'type':'batch_record','kind':kind,'id':identity,'state':r.get('content_state',r.get('coverage_state')),'chars':len(r.get('clean_text',r.get('content_text',''))),'vector_count':len(vectors)})
+                    p['events'].append({'type':'batch_record','kind':kind,'id':identity,'state':r.get('content_state',r.get('coverage_state')),'chars':len(r.get('clean_text',r.get('content_text',''))),'vector_count':len(vectors),'delivered_text_sha256':hashlib.sha256(r.get('clean_text',r.get('content_text','')).encode()).hexdigest()})
                     if kind=='thread':
                         root=r.get('root_tweet_id',identity);thread_members[root]=set(r.get('tweet_ids',[]))
                         excluded=thread_members[root]&recommendations.get(root,set())
@@ -116,8 +116,11 @@ try:
                     if record.get('kind')=='article':
                         if not record.get('full_body_source_end_observed'):fault='Article lacks source-end proof: '+record['article_id']
                         article=api('/v1/articles/'+record['article_id'])
-                        if article.get('content_text')!=record.get('content_text'):fault='Committed article text differs: '+record['article_id']
-                        stored['article:'+record['article_id']]={'chars':len(article.get('content_text','')),'sha256':hashlib.sha256(article.get('content_text','').encode()).hexdigest(),'source_end':record.get('full_body_source_end_observed')}
+                        actual_article=article['raw_text']
+                        if actual_article!=record['content_text'] or article['text']!=record['content_text']:fault='Committed article text differs: '+record['article_id']
+                        if article['blocks']!=record['blocks']:fault='Committed article blocks differ: '+record['article_id']
+                        stored['article:'+record['article_id']]={'chars':len(actual_article),'sha256':hashlib.sha256(actual_article.encode()).hexdigest(),'source_end':record.get('full_body_source_end_observed'),'exact_delivered_text_match':actual_article==record['content_text'],'exact_delivered_blocks_match':article['blocks']==record['blocks'],'block_count':len(article['blocks'])}
+                        p.setdefault('article_readbacks',[]).append({'id':record['article_id'],**stored['article:'+record['article_id']]})
                     if record.get('kind')!='tweet':continue
                     persisted=api('/v1/tweets/'+record['tweet_id'])
                     actual=persisted.get('clean_text',persisted.get('raw_text',''))
