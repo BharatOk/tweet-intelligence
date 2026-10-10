@@ -222,7 +222,8 @@ Installed scoped result: run_c4f16a captured exact three real thread members and
 Remaining cascading failure: HTTP thread list now excludes recommendation2108672599601676407, but its tweet row still has thread_id=2108705318800871677. Standalone upsert intentionally preserves known thread links; complete thread replacement must reconcile removed membership without deleting text or affecting partial non-downgrade.
 Tried: TempDB complete replacement FAIL-before (removed tweet kept old thread ID), partial non-downgrade PASS. Surgical complete-thread UPDATE clears only rows attached to that thread but absent from its nonempty new ID list. Three tests PASS2.171s, preserving text, retained members, unrelated thread and partial semantics.
 Installed proof: run_20261010_024712_190f2a committed three authentic members with complete/source_end/member_detail verification; HTTP removed recommendation now thread_id=null/is_thread_root=false, raw text identical to retained prior response. Actual intentional Stop/terminal and owned-window cleanup observed. Scoped reconciliation PASS; broad200 remains OPEN. docs/X-LATE-RECOMMENDATION-BOUNDARY-OCT09.json.
-Next: Resume minimized broad traversal; stop first failure.
+Latest: run_b991f7 stopped at29 verified timeline roots/41 exact tweet readbacks on2108557531811643725; readyState complete/native800px/visible+focused, no body/cards/headings for15s. Navigation timings changed during blankness, evidence of same-page reload; observer Stop preceded exhausted second8s preflight. No backend timeout. Cause unknown; do not label logout, rate limit or focus failure. docs/X-BLANK-RELOAD-OBSERVATION-OCT10.json.
+Next: Exact minimized render probe; determine page failure versus premature observer deadline before a repair.
 Dependencies: Matching extension build/Profile5; OF-005,042.
 ## OF-026 - Settings policy shows wrong persisted selection
 Status: FIXED (live-verified)
