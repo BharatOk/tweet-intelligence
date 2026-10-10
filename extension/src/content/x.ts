@@ -492,8 +492,18 @@ export async function extractXDetailRecord(
         /^(discover more|sourced from across x)$/i.test((el.textContent || '').replace(/\s+/g, ' ').trim()));
       const inConversation = (el: Element) => !boundary || Boolean(el.compareDocumentPosition(boundary) & Node.DOCUMENT_POSITION_FOLLOWING);
       const snapshot: string[] = [];
-      for (const article of Array.from(primary.querySelectorAll(SELECTORS.tweet)).filter(inConversation)) {
+      for (const article of Array.from(primary.querySelectorAll(SELECTORS.tweet))) {
         const before = extractTweet(article);
+        // A recommendation can render before its heading. Remove that earlier observation
+        // once the visible boundary establishes that it is outside this conversation.
+        if (!inConversation(article)) {
+          if (before) {
+            observed.delete(before.tweet_id);
+            const index = observedOrder.indexOf(before.tweet_id);
+            if (index >= 0) observedOrder.splice(index, 1);
+          }
+          continue;
+        }
         if (!before || !before.author_handle) { parsedEveryCard = false; continue; }
         if (findShowMoreControl(article)) await handleShowMore(article, { cancelled });
         if (cancelled()) return { error: 'X collection stopped during detail extraction.' };
