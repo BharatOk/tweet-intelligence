@@ -31,8 +31,8 @@ Task default priority7 actually ran Core BelowNormal; tool model probe ran Norma
 ## Remaining gates
 
 - Actual reboot/logon and battery transition NOTRUN; installed configuration inspected only. Do not reboot the user's working machine just to close this row.
-- Actual absent-Core Start backend click launched the stopped task and returned ready. UI recovery PARTIAL: initial header/receipts stayed offline; explicit refresh repair fixture PASS, installed retest pending. CORE-START-UI-OCT09.json.
-- Native START initiating an absent managed task PASS through actual installed Start click; final shared UI recovery retest pending.
+- Actual absent-Core Start backend click launched the stopped task and returned ready. Initial UI recovery PARTIAL preserved in CORE-START-UI-OCT09.json; final installed click/shared header/current receipt recovery PASS64.384s in CORE-START-UI-SERIAL-RETEST-OCT09.json after explicit shared refresh/serialized reads.
+- Native START initiating an absent managed task PASS through actual installed Start click; final shared UI recovery PASS in CORE-START-UI-SERIAL-RETEST-OCT09.json.
 - Long-duration/PT72H prevention is configured;72-hour soak NOTRUN.
 - Parent-task destruction, persistent startup errors and a live hung-but-listening Core are not covered by the child-exit test. A health timeout alone must never justify killing a busy ingest or launching another DB owner.
 - The exact cause of older unexplained process disappearances remains unknown. These changes remove confirmed lifecycle/configuration defects; no claim that every historic exit cause is identified.
@@ -47,8 +47,8 @@ Live stack during run099ca3 GET/status >2s shows MainThread in logging.flush →
 
 Paired output probe:20,000 stdout +20,000 stderr flushes through direct Windows file redirection completed2.178s, exit7, all40,000 lines. Existing PowerShell RedirectStandardOutput/Error did not exit within10.084s (17,744 stdout/20,000 stderr lines at deadline); it exited before subsequent cleanup. This confirms a slow redirected-pipe path, not an eternal deadlock.
 
-Managed launcher now invokes the fixed quoted Python command through hidden cmd with native stdout/stderr file redirection, preserving task ownership, persistent logs, retained exit handle and15s retry. Installed child verification remains pending.
+Managed launcher now invokes the fixed quoted Python command through hidden cmd with native stdout/stderr file redirection, preserving task ownership, persistent logs, retained exit handle and15s retry. Installed chain23952 PowerShell → cmd12632 → venv3908 → Core22876 observed; updated-shape crash recovery is tracked in CORE-NATIVE-FILE-RECOVERY-OCT09.json.
 
 Channels/Errors synchronous DB reads also moved out of the async event loop: two health barriers FAIL-before/PASS-after;5 methods PASS8.437s. Idle20 paired reads max status1.235s/health0.028s; collector timeout disproves a categorical fix claim. Evidence: CORE-STATUS-IDLE-PROBE-OCT09.json and X-CAPTURE-OCT09.jsonl. Stack method: https://github.com/benfred/py-spy#dump .
 
-Diagnostics poll/export storage barriers also FAIL-before/PASS-after moving both handlers to worker pool;5 responsiveness methods PASS6.055s. Start handler now explicitly refreshes shared header and tracked receipts after health; UI regression FAIL-before/PASS-after. Full TypeScript/Vite/content/native build PASS; installed retest pending.
+Diagnostics poll/export storage barriers also FAIL-before/PASS-after moving both handlers to worker pool;5 responsiveness methods PASS6.055s. Start handler now explicitly refreshes shared header and tracked receipts after health; UI regression FAIL-before/PASS-after. Full TypeScript/Vite/content/native build PASS; installed retest PASS in CORE-START-UI-SERIAL-RETEST-OCT09.json.

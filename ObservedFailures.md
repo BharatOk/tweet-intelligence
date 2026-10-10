@@ -12,7 +12,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-006 | Queued false-success → OF-040 | Merged | See OF-040 | See OF-040 |
 | OF-007 | Run now dispatch unverified | OPEN | Partial | Verify Run now |
 | OF-008 | YouTube pipeline incomplete | OPEN | Partial | Audit transcripts |
-| OF-009 | Start backend fails | OPEN | Partial | Verify Start |
+| OF-009 | Start backend fails | FIXED (live-verified) | Live scoped | Continue X |
 | OF-011 | Diagnostics state/errors inconsistent | OPEN | Partial | Observe recovery |
 | OF-012 | Evidence gap → OF-005 | Merged | See OF-005 | See OF-005 |
 | OF-016 | Counters disagree → OF-035 | Merged | See OF-035 | See OF-035 |
@@ -144,14 +144,13 @@ Next: After X, fix fresh scheduled false-success; inspect cancel/disabled/prefer
 Dependencies: OF-023
 
 ## OF-009 - Extension Start backend fails
-Status: OPEN
-Hypothesis / established cause: Host missing, then launch timed out; second cause unknown.
-Evidence: Start backend: Specified native messaging host not found; later The bundled launcher did not finish within20seconds; health refused.; refs: 03:48:23.
-Tried: Approved per-user registration made host discoverable; later click still timed out.
-Latest: Actual installed Diagnostics Start backend click with task stopped/listener absent launched Managed cmd17648→venv20852→Core10496; health ready22:21:35Z, Diagnostics ready message by55s. No manual task start. docs/CORE-START-UI-OCT09.json. Recording0frames; DOM evidence only.
-Failure: Header remained Core Offline and tracked run receipts unavailable while Diagnostics showed Connected. Start handler refreshed only local diagnostic state; shared status/receipt polling depends on delayed background timers. Regression FAIL-before/PASS-after explicit onCoreReady parent refresh + restarting receipt refresh effect (1 test PASS13.34s). Installed retest pending; whole UI gate not PASS yet.
-Next: Install UI build, repeat absent-Core click and verify shared header/receipts, then resume X.
-Dependencies: X idle; no duplicate daemon; Related OF-001
+Status: FIXED (live-verified for absent-Core start and UI recovery)
+Established cause: Launcher ownership/time budget and missing shared refresh; parallel receipt reads collided on sole DB lock. Fixed Managed task launch, explicit shared refresh, serialized receipt reads.
+Evidence: Actual installed offline Start click 2026-10-10T02:00Z → Starting → sole task-owned Core → header/Diagnostics Connected/current X receipt interrupted matching HTTP after64.384s. docs/CORE-START-UI-SERIAL-RETEST-OCT09.json preserves80 two-second DOM samples and corrects an observer wording predicate; DOM evidence, no video claim. Prior partial clicks retained in CORE-START-UI-OCT09.json and CORE-START-UI-RETEST-OCT09.json.
+Tried: Two UI regressions FAIL-before/PASS-after; full production build PASS; real absent-Core click PASS. Historical paused rows remain correctly paused, not rewritten.
+Not tried: Reboot/logon and other native failure UI cases remain separate gates.
+Next: Continue X; verify startup again only if new evidence contradicts this result.
+Dependencies: Exact fixed per-user native origin/task; Related OF-001/033.
 
 ## OF-011 - Diagnostics stale connection and errors display
 Status: OPEN
@@ -277,7 +276,7 @@ Established: Blocking synchronous work in async endpoints; status/receipt storag
 Evidence: Temp-owner barriers FAIL-before/PASS-after for ingestion, finish, X reads/controls, Channels/Errors and Diagnostics/export. Five responsiveness methods PASS6.055s after current backend fixes. Idle20 paired reads max status1.235s/health0.028s. Collector status8s timeouts persisted on Normal PID21164 before ingestion and during writes; do not label those daemon exit.
 Latest decisive evidence: run099ca3 live slow-read stack MainThread logging.flush/Uvicorn access log while inference is on a worker. Second sample at DuckDB cursor creation. Paired40k-line probe: native files2.178s/exit7/all lines; PowerShell output pipes still running10.084s/partial stdout. Native-file Managed launch installed through actual Start backend click. Host601–626MB available/8GB and153–2010pages/sec: pressure remains a candidate, not a proven root cause.
 Tried: Synchronous routes execute in worker pool; nonblocking status has explicitly dated verified snapshot or retryable503, receipts503 preserve observer pending batches; task priorityNormal; Managed output directly to native file handles; no duplicate Core/repeated healthy-listener restart. All other retained fixes and detailed measurements: docs/CORE-RELIABILITY-CHECKS-OCT09.md, docs/X-RECEIPT-BUSY-CHECKS-OCT09.md and docs/X-CAPTURE-OCT09.jsonl.
-Latest UI: Startup succeeds/header now Connected, but parallel Diagnostics receipt reads collide on sole owner lock and show storage busy. Serialize reads: regression FAIL-before/PASS-after; two UI tests PASS15.28s, explicit tuple type fixes production compile error; final build/live verification pending.
+Latest UI: Serialized receipt reads verified through actual offline Start click: shared header and current X receipt agree with HTTP after64.384s; docs/CORE-START-UI-SERIAL-RETEST-OCT09.json. Two UI tests PASS15.28s and final production build PASS.
 Next: Verify serialized UI receipts and direct-file collector latency with slow-call stacks, then≥200 traversal. Do not extend timeout or attribute cause from an idle post-failure stack.
 Unverified: Categorical responsiveness under all resource states, full busy UI/long soak, every other subsystem's blocking routes. Exact earlier exits remain separate OF-001.
 Dependencies: Sole liveDB HTTP owner, task/current child identity, matching installed UI. Related OF-001/009/011/005.
