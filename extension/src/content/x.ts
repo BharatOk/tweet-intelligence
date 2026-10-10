@@ -11,7 +11,7 @@
  */
 
 import { SELECTORS, assertSafeTarget, isProhibitedElement } from './selectors';
-import { bindXNetwork, waitForXNetwork, sleepXOnline, xOnlineNow } from './network';
+import { bindXNetwork, waitForXNetwork, sleepXOnline, xOnlineNow, recoverXNetworkOperation } from './network';
 import { extractTweet, handleShowMore, findShowMoreControl, normalizeHandle, ExtractedTweet } from './extract';
 import { extractArticle, ExtractedArticle } from './articles';
 import { buildObservedThread, mergeObservedOrder } from './threads';
@@ -939,6 +939,7 @@ export class XContentCoordinator {
         };
       }
 
+      if (pageReloadError(doc) && !await waitForXNetwork(doc, isCancelled)) return { ok: false, status: 'READY', error: 'X collection stopped while waiting for network.' };
       const reloadError = pageReloadError(doc);
       if (reloadError) return { ok: false, status: 'NOT_LOGGED_IN', error: reloadError };
 
@@ -1328,7 +1329,7 @@ export function initializeContentScript(): XContentCoordinator {
           return false;
         }
         bindXNetwork(document, run_id);
-        navigateXDetail(document, status_url, String(tweet_id))
+        recoverXNetworkOperation(document, () => navigateXDetail(document, status_url, String(tweet_id)), () => false)
           .then(() => sendResponse({ ok: true }))
           .catch((error: any) => sendResponse({ ok: false, error: { code: error?.code || 'DETAIL_NAVIGATION_FAILED', message: error.message } }));
         return true;
@@ -1369,7 +1370,7 @@ export function initializeContentScript(): XContentCoordinator {
           return false;
         }
         bindXNetwork(document, runId);
-        extractXDetailRecord(document, { tweetId, expectThread: Boolean(message.payload?.expect_thread), expectArticle: Boolean(message.payload?.expect_article), expectQuotedThread: Boolean(message.payload?.expect_quoted_thread), expectedAccount: message.payload?.expected_account })
+        recoverXNetworkOperation(document, () => extractXDetailRecord(document, { tweetId, expectThread: Boolean(message.payload?.expect_thread), expectArticle: Boolean(message.payload?.expect_article), expectQuotedThread: Boolean(message.payload?.expect_quoted_thread), expectedAccount: message.payload?.expected_account }), result => Boolean(result.error?.startsWith('X page did not mount;')))
           .then((result) => result.record
             ? sendResponse({ ok: true, data: { record: result.record } })
             : sendResponse({ ok: false, error: { code: result.error?.startsWith('X page did not mount;') ? 'X_PAGE_NOT_MOUNTED' : result.error?.startsWith('X thread loading stalled;') ? 'X_THREAD_LOADING_STALLED' : 'DETAIL_EXTRACTION_FAILED', message: result.error || 'Could not verify complete detail content.' } }))

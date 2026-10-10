@@ -9,7 +9,7 @@ describe('X notification entry settlement',()=>{
     vi.useFakeTimers();
     window.history.replaceState({},'','/notifications');
     document.body.innerHTML='<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Notifications</h2>';
-    vi.stubGlobal('chrome',{runtime:{sendMessage:(message:any,cb:any)=>cb(message.type==='EXTRACT_X_DETAIL'
+    vi.stubGlobal('chrome',{runtime:{sendMessage:(message:any,cb:any)=>message.type==='X_NETWORK_STATE' ? Promise.resolve({ok:true}) : cb(message.type==='EXTRACT_X_DETAIL'
       ? {ok:true,data:{record:{kind:'tweet',tweet_id:'101',content_state:'complete',clean_text:'Canonical full text'}}}
       : {ok:true,data:{saved:1}})}});
     setTimeout(()=>{
@@ -364,6 +364,7 @@ describe('temporary X detail extraction', () => {
 describe('X configured account and exact capture cap', () => {
   afterEach(() => vi.unstubAllGlobals());
   const mockCapture = () => vi.stubGlobal('chrome', { runtime: { sendMessage: (message: any, callback: any) => {
+    if (message.type === 'X_NETWORK_STATE') return Promise.resolve({ok:true});
     if (message.type === 'EXTRACT_X_DETAIL') callback({ ok: true, data: { record: { kind: 'tweet', tweet_id: message.payload.tweet_id, clean_text: 'Canonical full text', content_state: 'complete' } } });
     else callback({ ok: true, data: { saved: message.payload.records.length } });
   } } });
@@ -404,7 +405,7 @@ describe('X progressive delivery and pending records', () => {
     document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>
       <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">First card</div></article>
       <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Next card</div></article>`;
-    const send = vi.fn((message, callback) => message.type === 'EXTRACT_X_DETAIL'
+    const send = vi.fn((message, callback) => message.type === 'X_NETWORK_STATE' ? Promise.resolve({ok:true}) : message.type === 'EXTRACT_X_DETAIL'
       ? callback({ ok: false, error: { code: 'DETAIL_EXTRACTION_FAILED', message: failure } })
       : callback({ ok: true }));
     vi.stubGlobal('chrome', { runtime: { sendMessage: send } });
@@ -418,6 +419,7 @@ describe('X progressive delivery and pending records', () => {
     document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2><article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Root</div></article>`;
     const reports: any[] = [];
     const send = vi.fn((message, callback) => {
+      if (message.type === 'X_NETWORK_STATE') return Promise.resolve({ok:true});
       if (message.type === 'EXTRACT_X_DETAIL') callback({ ok: true, data: { record: { kind: 'thread', thread_id: '101', members: [], coverage_state: 'partial', coverage: { reason: 'No verified source end' } } } });
       else if (message.type === 'X_CAPTURE_ERROR') { reports.push(message.payload); callback({ ok: true }); }
       else {
@@ -437,6 +439,7 @@ describe('X progressive delivery and pending records', () => {
       <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">First full post</div></article>
       <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Second full post</div></article>`;
     const send = vi.fn((message, callback) => {
+      if (message.type === 'X_NETWORK_STATE') return Promise.resolve({ok:true});
       if (message.type === 'EXTRACT_X_DETAIL') callback({ ok: true, data: { record: { kind: 'tweet', tweet_id: message.payload.tweet_id, clean_text: 'Canonical full text', content_state: 'complete' } } });
       else if (message.type === 'X_CAPTURE_ERROR') callback({ ok: true });
       else callback({ ok: false, data: { queued: true }, error: { message: 'Stored locally pending Core' } });
@@ -530,7 +533,7 @@ describe('Timeline traversal beyond repeated virtualized cards', () => {
     vi.stubEnv('NODE_ENV', 'production');
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Chrome');
     document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2><article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">A very tall card</div></article>`;
-    vi.stubGlobal('chrome', { runtime: { sendMessage: (m:any, cb:any) => cb(m.type === 'EXTRACT_X_DETAIL' ? {ok:true,data:{record:{kind:'tweet',tweet_id:m.payload.tweet_id,content_state:'complete'}}} : m.type === 'X_CAPTURE_ERROR' ? {ok:true} : {ok:true,data:{saved:m.payload.records.length}}) } });
+    vi.stubGlobal('chrome', { runtime: { sendMessage: (m:any, cb:any) => m.type==='X_NETWORK_STATE' ? Promise.resolve({ok:true}) : cb(m.type === 'EXTRACT_X_DETAIL' ? {ok:true,data:{record:{kind:'tweet',tweet_id:m.payload.tweet_id,content_state:'complete'}}} : m.type === 'X_CAPTURE_ERROR' ? {ok:true} : {ok:true,data:{saved:m.payload.records.length}}) } });
   };
   it('reaches a new post after more than four seen-card viewports above the bottom', async () => {
     setup();

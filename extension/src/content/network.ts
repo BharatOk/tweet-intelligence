@@ -1,13 +1,13 @@
 /** Online-time budgets: an outage pauses observation, never establishes source end. */
 import { assertSafeTarget } from './selectors';
 
-type NetworkState = { runId?: string; offlineAt?: number; pausedMs: number; recover: boolean };
+type NetworkState = { runId?: string; offlineAt?: number; pausedMs: number; recover: boolean; revision: number };
 const states = new WeakMap<Document, NetworkState>();
 
 export function bindXNetwork(doc: Document, runId?: string): void {
   let state = states.get(doc);
   if (!state) {
-    state = { pausedMs: 0, recover: false };
+    state = { pausedMs: 0, recover: false, revision: 0 };
     states.set(doc, state);
     const update = () => {
       const current = states.get(doc)!;
@@ -15,6 +15,7 @@ export function bindXNetwork(doc: Document, runId?: string): void {
       if (offline && current.offlineAt === undefined) {
         current.offlineAt = Date.now();
         current.recover = true;
+        current.revision++;
       } else if (!offline && current.offlineAt !== undefined) {
         current.pausedMs += Date.now() - current.offlineAt;
         current.offlineAt = undefined;
@@ -32,9 +33,28 @@ export function bindXNetwork(doc: Document, runId?: string): void {
   }
   if (runId && state.runId !== runId) {
     state.runId = runId;
-    if (doc.defaultView?.navigator.onLine === false && typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
-      void chrome.runtime.sendMessage({ type: 'X_NETWORK_STATE', payload: { run_id: runId, offline: true } }).catch(() => {});
+    if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+      void chrome.runtime.sendMessage({ type: 'X_NETWORK_STATE', payload: { run_id: runId,
+        offline: doc.defaultView?.navigator.onLine === false } }).catch(() => {});
     }
+  }
+}
+
+/** A fresh outage during source recovery is another pause, not a second failed attempt. */
+export async function recoverXNetworkOperation<T>(doc: Document, operation: () => Promise<T>,
+  sourceFailed: (result: T) => boolean, cancelled: () => boolean = () => false): Promise<T> {
+  while (true) {
+    if (!await waitForXNetwork(doc, cancelled)) throw new Error('X collection stopped while waiting for network.');
+    const revision = states.get(doc)!.revision;
+    try {
+      const result = await operation();
+      if (!sourceFailed(result) || (doc.defaultView?.navigator.onLine !== false && states.get(doc)!.revision === revision)) return result;
+    } catch (error: any) {
+      if (error?.code !== 'X_PAGE_NOT_MOUNTED' ||
+          (doc.defaultView?.navigator.onLine !== false && states.get(doc)!.revision === revision)) throw error;
+    }
+    // Retry the same canonical operation only after a newly observed outage.
+    // With no new outage, the ordinary bounded source failure propagates.
   }
 }
 

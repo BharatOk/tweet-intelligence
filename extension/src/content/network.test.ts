@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { JSDOM } from 'jsdom';
 import { afterEach, expect, it, vi } from 'vitest';
-import { bindXNetwork, sleepXOnline, waitForXNetwork, xOnlineNow } from './network';
+import { bindXNetwork, sleepXOnline, waitForXNetwork, xOnlineNow, recoverXNetworkOperation } from './network';
 import { navigateXDetail, XContentCoordinator } from './x';
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 function page() {
   const dom = new JSDOM('<body></body>', { url: 'https://x.com/a/status/101' });
   dom.window.scrollTo = vi.fn();
@@ -37,6 +37,51 @@ it('pauses a polling budget through repeated outages longer than the extraction 
   await vi.advanceTimersByTimeAsync(800);
   await pending;
   expect(done).toBe(true);
+  dom.window.close();
+});
+
+it('repeated ten-minute outages overlapping mount failure retain the same operation', async () => {
+  vi.useFakeTimers();
+  const { dom, doc, setOnline } = page();
+  let calls = 0;
+  const pending = recoverXNetworkOperation(doc, async () => {
+    calls++;
+    if (calls <= 2) { setOnline(false); return { error: 'X page did not mount;' }; }
+    return { record: { tweet_id: '101' } };
+  }, result => Boolean(result.error));
+  await vi.advanceTimersByTimeAsync(600_000);
+  expect(calls).toBe(1);
+  setOnline(true);
+  await vi.advanceTimersByTimeAsync(200);
+  expect(calls).toBe(2);
+  await vi.advanceTimersByTimeAsync(600_000);
+  expect(calls).toBe(2);
+  setOnline(true);
+  await vi.advanceTimersByTimeAsync(200);
+  expect(await pending).toEqual({ record: { tweet_id: '101' } });
+  expect(calls).toBe(3);
+  dom.window.close();
+});
+
+it('does not retry an unchanged online mount failure or a challenge', async () => {
+  const { dom, doc, setOnline } = page();
+  const failed = vi.fn(async () => ({ error: 'X page did not mount;' }));
+  expect(await recoverXNetworkOperation(doc, failed, result => Boolean(result.error))).toEqual({ error: 'X page did not mount;' });
+  expect(failed).toHaveBeenCalledTimes(1);
+  const challenge = vi.fn(async () => { setOnline(false); throw Object.assign(new Error('Challenge required'), { code: 'CHALLENGE_REQUIRED' }); });
+  await expect(recoverXNetworkOperation(doc, challenge, () => false)).rejects.toThrow('Challenge required');
+  expect(challenge).toHaveBeenCalledTimes(1);
+  dom.window.close();
+});
+
+it('publishes initial online state so a new document clears the owned tab offline marker', () => {
+  const { dom, doc } = page();
+  const sendMessage = vi.fn().mockResolvedValue({ ok: true });
+  vi.stubGlobal('chrome', { runtime: { sendMessage } });
+  bindXNetwork(doc, 'run-1');
+  expect(sendMessage).toHaveBeenCalledWith({ type: 'X_NETWORK_STATE', payload: { run_id: 'run-1', offline: false } });
+  bindXNetwork(doc, 'run-1');
+  expect(sendMessage).toHaveBeenCalledTimes(1);
   dom.window.close();
 });
 it('keeps Stop responsive during an indefinite outage without clicking Retry', async () => {
