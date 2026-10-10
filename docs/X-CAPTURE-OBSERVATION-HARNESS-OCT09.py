@@ -1,6 +1,7 @@
 import json,time,urllib.request,urllib.error,hashlib,os,threading,subprocess
 from pathlib import Path
-APP='3DEA03AE5D5944A03D2190EA2C8C05CF'
+APP=os.environ['TI_X_APP_TARGET']
+HOME=os.environ['TI_X_HOME_TARGET']
 OUT=Path(r'C:\Users\mohit\OneDrive\Documents\Gemini CLI\docs\X-CAPTURE-OCT09.jsonl')
 sid=cdp('Target.attachToTarget',targetId=APP,flatten=True)['sessionId']
 def ev(expr,target=None):
@@ -56,7 +57,7 @@ def stop(reason):
 DOM=r'''(()=>{if(!window.__tiObservedClickListener){window.__tiObservedClicks=[];window.__tiObservedClickListener=e=>{const t=e.target instanceof Element?e.target:null;if(!t)return;const c=t.closest('button,a,[role="button"],[role="link"]')||t;const text=(c.textContent||'').replace(/\s+/g,' ').trim();const article=t.closest('article[data-testid="tweet"]');if(/^(show more|show this thread|show thread)$/i.test(text)||c.querySelector('[data-testid="article-cover-image"]')||(c.getAttribute('href')||'').includes('/article/'))window.__tiObservedClicks.push({at:Date.now(),text:text.slice(0,200),href:c.getAttribute('href'),post:[...article?.querySelectorAll('a[href]')||[]].find(a=>a.querySelector('time'))?.getAttribute('href')});};document.addEventListener('click',window.__tiObservedClickListener,true);}return ({clicks:window.__tiObservedClicks.splice(0),url:location.href,readyState:document.readyState,nav:performance.getEntriesByType("navigation").map(e=>({responseStart:e.responseStart,responseEnd:e.responseEnd,domInteractive:e.domInteractive,domComplete:e.domComplete})),visibility:document.visibilityState,focus:document.hasFocus(),v:innerHeight,y:Math.round(scrollY),headings:[...document.querySelectorAll("h2,[role=heading]")].map(e=>e.textContent),notificationCells:[...document.querySelectorAll("[data-testid=cellInnerDiv]")].map(e=>e.innerText.slice(0,700)).slice(0,12),bodyText:document.body.innerText.slice(0,500),cards:[...document.querySelectorAll('article[data-testid=tweet]')].map(a=>({id:[...a.querySelectorAll('a[href]')].find(e=>e.querySelector('time'))?.getAttribute('href'),chars:a.querySelector('[data-testid=tweetText]')?.textContent.length,showMore:[...a.querySelectorAll('button,a,[role=button],span')].some(e=>/^show more$/i.test(e.textContent.replace(/\s+/g,' ').trim())),article:!!a.querySelector('[data-testid=article-cover-image],a[href*="/article/"]:not([href*="/media/"])'),thread:[...a.querySelectorAll('span')].some(e=>/^show (this )?thread$/i.test(e.textContent.trim())),bodyChars:a.querySelector('[data-testid=longformRichTextComponent]')?.textContent.length})),articleBodyChars:document.querySelector('[data-testid=longformRichTextComponent]')?.textContent.length,alerts:[...document.querySelectorAll('[role=alert]')].map(e=>e.innerText)})})()'''
 run_id=None;blank_since={};stored={};pending_batches={};expected={};seen_features={};last_progress=time.time();last_signature=None;stopped=False;minimized_once=False
 try:
-    assert cdp('Target.getTargetInfo',targetId=APP)['targetInfo']['browserContextId']==cdp('Target.getTargetInfo',targetId='23EAAAF5E4A2FEFBFB513D19DE2CAB60')['targetInfo']['browserContextId']
+    assert cdp('Target.getTargetInfo',targetId=APP)['targetInfo']['browserContextId']==cdp('Target.getTargetInfo',targetId=HOME)['targetInfo']['browserContextId']
     assert api('/v1/status')['active_runs']==[]
     initial=ev('chrome.windows.getAll().then(ws=>ws.map(w=>({id:w.id,state:w.state})))')
     windows={w['id'] for w in initial}
