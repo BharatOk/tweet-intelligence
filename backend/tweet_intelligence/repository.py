@@ -306,6 +306,12 @@ def upsert_thread(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
       updated_at = EXCLUDED.updated_at;
     """
     _execute(db, query, [thread_id, root_tweet_id, tweet_ids, members, coverage_state, coverage, updated_at])
+    if coverage_state == "complete" and json.loads(tweet_ids):
+        # A newly verified thread can correct earlier recommendation membership.
+        # Partial captures cannot invalidate the existing complete relationship.
+        _execute(db, """UPDATE tweets SET thread_id = NULL, is_thread_root = FALSE
+                   WHERE thread_id = ? AND tweet_id NOT IN
+                   (SELECT unnest(?::JSON::VARCHAR[]))""", [thread_id, tweet_ids])
     return get_thread(db, thread_id)  # type: ignore
 
 
