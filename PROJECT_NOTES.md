@@ -89,7 +89,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current next steps
 
-1. Viral authored-end/quote ownership scoped live PASS; quoted article10729chars source-end installed probe PASS, storage OPEN. Run_87bed0 stopped97 roots at2107868190533726282: navigation blank shell bypassed extraction-only recovery. Same bounded one-reload correction96tests PASS; Production build PASS; installed recovery and200 OPEN. docs/X-NAVIGATION-BLANK-RECOVERY-OCT10.json. Stop first failure.
+1. Viral authored-end/quote ownership scoped live PASS; quoted article10729chars source-end installed probe PASS, storage OPEN. Run_87bed0 stopped97 roots at2107868190533726282: navigation blank shell bypassed extraction-only recovery. Same bounded one-reload correction96tests PASS; Production build PASS; installed recovery and200 OPEN. docs/X-NAVIGATION-BLANK-RECOVERY-OCT10.json. Current observed run_20261010_135149_be8f48 active; browser-use shell session61843, app1601AA84812C52FDC8ED32831721118E/HomeB2AFE873649F23A1C04E7D819297EE8A. Do not reload during run; stop first failure.
 2. Verify lazy article source end through actual collector/storage; then lifecycle and timeline counts. Natural Show more scoped case: docs/X-SHOW-MORE-LIVE-OCT09.json.
 3. Matching build/Profile5 and Core; feature cases then >=200 observed run; stop first failure, restore/verify checkpoint.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.
