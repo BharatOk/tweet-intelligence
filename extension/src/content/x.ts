@@ -474,8 +474,9 @@ export async function navigateXDetail(doc: Document, statusUrl: string, tweetId:
     const guard = detectChallengeOrRateLimit(doc);
     if (guard.detected) throw new Error(guard.reason);
     if (win.location.pathname !== target.pathname) throw new Error('X detail navigation left the requested post.');
-    if (Array.from(doc.querySelectorAll(SELECTORS.tweet)).some(card => articleContainsExactStatusId(card, tweetId)) &&
-        !hasVisibleProgressbar(doc)) return;
+    // Navigation establishes the requested card, not completion of unrelated media/replies.
+    // The extractor independently settles canonical text and verifies thread/article ends.
+    if (Array.from(doc.querySelectorAll(SELECTORS.tweet)).some(card => articleContainsExactStatusId(card, tweetId))) return;
     const reloadError = pageReloadError(doc);
     if (reloadError) throw new Error(reloadError);
     await new Promise(resolve => setTimeout(resolve, 250));

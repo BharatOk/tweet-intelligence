@@ -50,3 +50,20 @@ it('rechecks the same canonical post at the top without unnecessary navigation',
   expect(dom.window.scrollTo).toHaveBeenCalled();
   dom.window.close();
 });
+
+it('accepts the requested mounted post while unrelated page content is still loading', async () => {
+  vi.useFakeTimers();
+  const dom = page();
+  dom.window.addEventListener('popstate', () => {
+    dom.window.document.body.innerHTML = card('102') + '<div role="progressbar" aria-label="Loading other content"></div>';
+    const spinner = dom.window.document.querySelector('[role="progressbar"]')!;
+    vi.spyOn(spinner, 'getClientRects').mockReturnValue([{ width: 30, height: 30 }] as any);
+  });
+  let result = 'pending';
+  const pending = navigateXDetail(dom.window.document, 'https://x.com/a/status/102', '102')
+    .then(() => { result = 'accepted'; }, () => { result = 'failed'; });
+  await vi.advanceTimersByTimeAsync(8000);
+  await pending;
+  expect(result).toBe('accepted');
+  dom.window.close();
+});
