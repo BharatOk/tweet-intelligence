@@ -89,7 +89,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current next steps
 
-1. Persistent minimized detail document verified across21 roots. Subsequent run_ca512b stopped on short-post canonical settlement after5 roots. Parent-text settlement now ignores identified media/reply loaders and reply-count churn; unknown source loaders and thread/article completeness remain guarded.59 focused tests/content build PASS; actual installed verification NOTRUN. Reload, verify both failed posts, then200; stop first failure.
+1. Persistent minimized detail document verified across21 roots. Subsequent run_ca512b stopped on short-post canonical settlement after5 roots. Parent-text settlement now ignores identified media/reply loaders and reply-count churn; unknown source loaders and thread/article completeness remain guarded.59 focused tests/content build PASS; actual installed run still failed. Exact failure diagnostics identified an unrelated loading cell; cell-scoped fix pending live verification. Verify both failed posts, then200; stop first failure.
 2. Verify lazy article source end through actual collector/storage; then lifecycle and timeline counts. Natural Show more scoped case: docs/X-SHOW-MORE-LIVE-OCT09.json.
 3. Matching build/Profile5 and Core; feature cases then >=200 observed run; stop first failure, restore/verify checkpoint.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.

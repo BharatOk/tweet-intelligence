@@ -583,3 +583,14 @@ it('settles canonical parent text independently of image buffering and unrelated
     expect((await result).record?.raw_text).toBe('Complete canonical parent text');
   } finally { vi.useRealTimers(); vi.restoreAllMocks(); }
 });
+
+it('settles a canonical parent while a separate reply cell continues loading', async () => {
+  vi.useFakeTimers();
+  document.body.innerHTML = '<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><div data-testid="primaryColumn"><div data-testid="cellInnerDiv"><article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"><time datetime="2026-10-10T00:00:00Z"></time></a><div data-testid="tweetText">Complete canonical parent text</div></article></div><div data-testid="cellInnerDiv"><div role="progressbar"></div></div></div>';
+  vi.spyOn(document.querySelector('[role="progressbar"]')!, 'getClientRects').mockReturnValue([{ width: 30, height: 30 }] as any);
+  try {
+    const result = extractXDetailRecord(document, { tweetId: '101', expectThread: false });
+    await vi.advanceTimersByTimeAsync(20000);
+    expect((await result).record?.raw_text).toBe('Complete canonical parent text');
+  } finally { vi.useRealTimers(); vi.restoreAllMocks(); }
+});

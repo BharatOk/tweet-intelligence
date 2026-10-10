@@ -595,7 +595,7 @@ export async function extractXDetailRecord(
     const count = articles.length;
     // Only the requested parent can establish canonical text readiness.
     // Reply pagination, sidebar loading and media buffering are separate work.
-    spinnerVisible = !root || hasVisibleProgressbar(doc, true);
+    spinnerVisible = !root || hasVisibleProgressbar(doc, root);
     const text = root ? extractTweet(root)?.raw_text : undefined;
     const body = root?.querySelector(SELECTORS.articleBody)?.textContent || '';
     const win = doc.defaultView;
@@ -626,7 +626,19 @@ export async function extractXDetailRecord(
   const articles = Array.from(doc.querySelectorAll(SELECTORS.tweet));
   const root = articles.find((article) => articleContainsExactStatusId(article, options.tweetId));
   if (!root) return { error: `X detail page did not mount tweet ${options.tweetId}.` };
-  if (stablePasses < 4) return { error: `Tweet ${options.tweetId} canonical page did not settle before the source-loading deadline.` };
+  if (stablePasses < 4) {
+    const loading = Array.from(doc.querySelectorAll('[role="progressbar"]')).filter(el => {
+      const style = doc.defaultView?.getComputedStyle(el);
+      return el.getClientRects().length > 0 && style?.display !== 'none' && style?.visibility !== 'hidden' && style?.opacity !== '0';
+    }).map(el => {
+      const ancestors: string[] = [];
+      for (let parent: Element | null = el; parent && ancestors.length < 8; parent = parent.parentElement) {
+        if (parent.hasAttribute('data-testid')) ancestors.push(parent.getAttribute('data-testid')!);
+      }
+      return { ancestors, in_requested_post: root.contains(el), html: el.outerHTML.slice(0, 180) };
+    });
+    return { error: `Tweet ${options.tweetId} canonical page did not settle before the source-loading deadline. ${JSON.stringify({ stable_passes: stablePasses, spinner_visible: spinnerVisible, text_chars: previousText?.length, article_chars: previousBody.length, loading }).slice(0, 1800)}` };
+  }
 
   for (const article of [root]) {
     const showMore = findShowMoreControl(article);
@@ -714,12 +726,16 @@ export async function extractXDetailRecord(
   return { record: { kind: 'tweet', ...extracted, content_state: 'complete', detail_checked_at: checkedAt } };
 }
 
-function hasVisibleProgressbar(doc: Document, ignoreReplyLoading = false): boolean {
+function hasVisibleProgressbar(doc: Document, requestedPost?: Element): boolean {
   const win = doc.defaultView;
   return Array.from(doc.querySelectorAll('[role="progressbar"]')).some((el) => {
     // Video playback buffering does not mean that post text or its thread is still loading.
     if (el.closest('[data-testid="videoComponent"], [data-testid="videoPlayer"], [data-testid="tweetPhoto"], [data-testid="sidebarColumn"]')) return false;
-    if (ignoreReplyLoading && el.closest('[data-testid="inline_reply_offscreen"]')) return false;
+    if (requestedPost) {
+      // A mounted canonical parent does not depend on other conversation cells loading.
+      const cell = el.closest('[data-testid="cellInnerDiv"]');
+      if ((cell && !cell.contains(requestedPost)) || el.closest('[data-testid="inline_reply_offscreen"]')) return false;
+    }
     const style = win?.getComputedStyle(el);
     return el.getClientRects().length > 0 && style?.display !== 'none' &&
       style?.visibility !== 'hidden' && style?.opacity !== '0';
