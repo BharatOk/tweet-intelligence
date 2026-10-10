@@ -17,6 +17,7 @@ export default defineConfig({
         if (!fs.existsSync(distDir)) {
           fs.mkdirSync(distDir, { recursive: true });
         }
+        fs.copyFileSync(resolve(projectRoot, 'extension/x_page_errors.js'), resolve(distDir, 'x_page_errors.js'));
         if (fs.existsSync(resolve(projectRoot, 'extension/manifest.json'))) {
           fs.copyFileSync(resolve(projectRoot, 'extension/manifest.json'), resolve(distDir, 'manifest.json'));
         }

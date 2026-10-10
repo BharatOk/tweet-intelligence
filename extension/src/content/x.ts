@@ -132,6 +132,15 @@ export function verifyAccountPreflight(
  * Checks for Arkose challenge, rate limit banner, or restriction markers.
  */
 export function detectChallengeOrRateLimit(root: Document | Element): ChallengeDetectionResult {
+  const doc = root.nodeType === 9 ? root as Document : root.ownerDocument;
+  if (doc?.documentElement.getAttribute('data-ti-x-rate-limited') === 'true') {
+    return {
+      detected: true, type: 'RATE_LIMITED',
+      reason: 'X account request returned HTTP 429; collection stopped. Wait for X to lift its rate limit before retrying.',
+      blockedUntil: Date.now() + RATE_LIMIT_GUARD_DURATION_MS,
+    };
+  }
+
   // A post quoting an error is not an X challenge. Inspect source UI after
   // excluding tweet prose; challenge frames remain independently checked.
   const body = 'body' in root && (root as Document).body ? (root as Document).body : root;

@@ -22,7 +22,7 @@ it('detects the visible X reload screen immediately instead of waiting for missi
 });
 it('classifies the live Refresh error heading as a mount failure, not logout', async () => {
   vi.useFakeTimers();
-  document.body.innerHTML = '<h2>Something went wrong, but don’t fret — it’s not your fault.</h2><button>Refresh</button>';
+  document.body.innerHTML = '<h2>Something went wrong, but donâ€™t fret â€” itâ€™s not your fault.</h2><button>Refresh</button>';
   const result = new XContentCoordinator().runPreflight(document);
   await vi.advanceTimersByTimeAsync(8000);
   expect((await result).error).toContain('X page did not mount;');
@@ -38,4 +38,12 @@ it('classifies the live lost-connection Retry screen as a recoverable mount fail
   const result = extractXDetailRecord(document, { tweetId: '101', expectThread: false });
   await vi.advanceTimersByTimeAsync(30000);
   expect((await result).error).toContain('X page did not mount;');
+});
+
+it('reports the account-bootstrap HTTP429 signal without waiting for blank-page reload', async () => {
+  document.body.innerHTML = '';
+  document.documentElement.setAttribute('data-ti-x-rate-limited', 'true');
+  try {
+    expect(await new XContentCoordinator().runPreflight(document)).toMatchObject({ ok: false, error: expect.stringContaining('X account request returned HTTP 429') });
+  } finally { document.documentElement.removeAttribute('data-ti-x-rate-limited'); }
 });

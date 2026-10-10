@@ -1,0 +1,3549 @@
+{
+  "target": {
+    "attached": false,
+    "id": "7A70C34690ADBB989A09EF46DE600CB7",
+    "tabId": 1705403175,
+    "title": "",
+    "type": "page",
+    "url": "about:blank"
+  },
+  "tab": {
+    "id": 1705403175,
+    "windowId": 1705402807
+  },
+  "context": "5A227DEFDBD9AD47E976BC296887A746",
+  "samples": [
+    {
+      "url": "https://x.com/MitchellKeller_/status/2108557531811643725",
+      "ready": "loading",
+      "text": "",
+      "cards": 0,
+      "errors": [],
+      "scripts": [],
+      "resources": [],
+      "focus": true,
+      "visibility": "visible",
+      "elapsed": 0.045
+    },
+    {
+      "url": "https://x.com/MitchellKeller_/status/2108557531811643725",
+      "ready": "complete",
+      "text": "",
+      "cards": 0,
+      "errors": [
+        {
+          "rejection": "Error: ApiError: https://x.com/i/api/graphql/TpQxQtWMTMnIAMPlMGMqNw/Viewer HTTP-429 codes:[1003]"
+        }
+      ],
+      "scripts": [
+        "https://x.com/cdn-cgi/challenge-platform/scripts/jsd/api.js?onload=jsdOnload",
+        "https://abs.twimg.com/responsive-web/client-web/vendor.91087bcde2b17561a.js",
+        "https://abs.twimg.com/responsive-web/client-web/i18n/en.451dca61b5af03daa.js",
+        "https://abs.twimg.com/responsive-web/client-web/main.90238f4de6c97812a.js"
+      ],
+      "resources": [
+        {
+          "name": "https://x.com/cdn-cgi/challenge-platform/scripts/jsd/api.js?onload=jsdOnload",
+          "duration": 912.1000000238419,
+          "transfer": 77112,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.5.9121bfa30b1d67a8a.js",
+          "duration": 4.300000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.LoggedInMain~bundle.Notifications~bundle.Routes~loader.AppModules~loader.Primar.c2ba35d545a37fc0a.js",
+          "duration": 4.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.Grok~bundle.Notifications~bundle.Payments~bundle.Routes~loader.AppModules~loade.a027200bbcfefa5fa.js",
+          "duration": 8.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.GrokAccountLink~bundle.GrokXWeb~bundle.LoggedInMain~bundle.Routes~loader.AppMod.7aa5b128bb16e91fa.js",
+          "duration": 9.200000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.AppShell.74d9eca9d74734d3a.js",
+          "duration": 5.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.16.57b103efa937aa4aa.js",
+          "duration": 24.59999990463257,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.15.0b5484e5a51c7759a.js",
+          "duration": 40.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.0.2fceb6df7ddf333ca.js",
+          "duration": 41.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.22.7fac4cb9aaa17f4ba.js",
+          "duration": 41.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.10.8e81ec265d152e2da.js",
+          "duration": 41.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.25.406b15b29cf66234a.js",
+          "duration": 41.10000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.19.4633dac6546a171ea.js",
+          "duration": 68.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.4.bc198dbaa4e510eda.js",
+          "duration": 67.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.18.d19ef09bb7e46374a.js",
+          "duration": 69,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.9.ab092c53f484c95ba.js",
+          "duration": 68.69999992847443,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.11.a987b210bad5363aa.js",
+          "duration": 68.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.8.e3b174b452dd8c04a.js",
+          "duration": 68.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.12.1d627488059d3bf6a.js",
+          "duration": 67.70000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.23.99b1de242fe2c254a.js",
+          "duration": 73.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.21.bb25ac497c8733a8a.js",
+          "duration": 73,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.28.0c2d0ee6c95004fca.js",
+          "duration": 72.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.7.2871a7444552840aa.js",
+          "duration": 72.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.14.0e00b1f361f5ed72a.js",
+          "duration": 72,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.6.9a1784e1c7c0edeca.js",
+          "duration": 71.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.29.496f51af305ceff1a.js",
+          "duration": 72.80000007152557,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.20.8dabb751d05c33fca.js",
+          "duration": 72.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.2.61a9d70a6b9c826da.js",
+          "duration": 72.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.26.65914f50f1401b88a.js",
+          "duration": 68.80000007152557,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.1.5e51084a1eed95c4a.js",
+          "duration": 68.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AudioSpaceAnalytics~bundle.AudioSpacePeek~bundle.AudioSpaceReport~bundle.AudioSpaceStart~bundle.24b4b6be6c5208efa.js",
+          "duration": 22.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~JetfuelWrapper~bundle.AccountVerification~bundle.AudioSpaceAnalytics~bundle.AudioSpaceDetail~bundle.Au.2a0d8f077f4105dfa.js",
+          "duration": 17.700000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~JetfuelWrapper~bundle.AudioSpaceDetail~bundle.AudioSpaceDiscovery~bundle.AudioSpacebarScreen~bundle.Bi.ff19ecc9d100c593a.js",
+          "duration": 18.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AudioSpacePeek~bundle.AudioSpaceStart~bundle.Birdwatch~bundle.Communities~bundle.Compose~bundle.c216dff392c09189a.js",
+          "duration": 18.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.BadgeViolationsNotification~bundle.BookmarkFolders~bundle.Compose~bundle.ComposeGrokMedia~bundl.5e4724a411e44a88a.js",
+          "duration": 23.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Compose~bundle.HomeTimeline~bundle.LoggedInMain.aba5d7ea482c1dafa.js",
+          "duration": 23.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.LoggedInMain.f4b6317ec38ef414a.js",
+          "duration": 64.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/modules.common.3a8965732ad2118ca.js",
+          "duration": 64.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.27.c63518607de9cc71a.js",
+          "duration": 64.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.24.45cb5772235718fea.js",
+          "duration": 63.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.3.8afb8e12feb35029a.js",
+          "duration": 63.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.13.cbe9bef3601b9235a.js",
+          "duration": 63.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.17.db2c00c041cd4f58a.js",
+          "duration": 63.10000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.BookmarkFolders~bundle.Bookmarks~bundle.Communities~bundle.Conversation~bundle.Explore~bundle.G.2a5a14d70d32e22fa.js",
+          "duration": 21,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Compose~bundle.ComposeGrokMedia~bundle.ComposeMedia~bundle.Delegate~bundle.Grok~bundle.Payments.892c0e4b4845d348a.js",
+          "duration": 21,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Delegate~bundle.GrokXWeb~bundle.Routes~loader.AppModules~loader.PrimaryNav~ondemand.HoverCard.90016fb4a098d298a.js",
+          "duration": 33.700000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Payments~bundle.Routes~bundle.Settings~loader.TweetCurationActionMenu.6ede8662a8f80170a.js",
+          "duration": 33.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Payments~bundle.Routes.47ef70e68e6f3977a.js",
+          "duration": 61.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.Routes.f4fd78906bb956e6a.js",
+          "duration": 65.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/75415.31b444d4107fa6bfa.js",
+          "duration": 59.199999928474426,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.LoggedInApiFilters~bundle.PaymentShared~ondemand.MoneyCorePreload~ondemand.PaymentsWebCore.2a07c6b394759e4aa.js",
+          "duration": 2.6999999284744263,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.LoggedInApiFilters.6793c7155e922d2ca.js",
+          "duration": 3,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.Dropdown.370ab05dd56dd336a.js",
+          "duration": 2.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.s.f06c558b67a60a9da.js",
+          "duration": 2.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.castle.04a1cd25090fc83ba.js",
+          "duration": 5,
+          "transfer": 0,
+          "response": 200
+        }
+      ],
+      "focus": true,
+      "visibility": "visible",
+      "elapsed": 2.052
+    },
+    {
+      "url": "https://x.com/MitchellKeller_/status/2108557531811643725",
+      "ready": "complete",
+      "text": "",
+      "cards": 0,
+      "errors": [
+        {
+          "rejection": "Error: ApiError: https://x.com/i/api/graphql/TpQxQtWMTMnIAMPlMGMqNw/Viewer HTTP-429 codes:[1003]"
+        }
+      ],
+      "scripts": [
+        "https://x.com/cdn-cgi/challenge-platform/scripts/jsd/api.js?onload=jsdOnload",
+        "https://abs.twimg.com/responsive-web/client-web/vendor.91087bcde2b17561a.js",
+        "https://abs.twimg.com/responsive-web/client-web/i18n/en.451dca61b5af03daa.js",
+        "https://abs.twimg.com/responsive-web/client-web/main.90238f4de6c97812a.js"
+      ],
+      "resources": [
+        {
+          "name": "https://x.com/cdn-cgi/challenge-platform/scripts/jsd/api.js?onload=jsdOnload",
+          "duration": 912.1000000238419,
+          "transfer": 77112,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.5.9121bfa30b1d67a8a.js",
+          "duration": 4.300000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.LoggedInMain~bundle.Notifications~bundle.Routes~loader.AppModules~loader.Primar.c2ba35d545a37fc0a.js",
+          "duration": 4.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.Grok~bundle.Notifications~bundle.Payments~bundle.Routes~loader.AppModules~loade.a027200bbcfefa5fa.js",
+          "duration": 8.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.GrokAccountLink~bundle.GrokXWeb~bundle.LoggedInMain~bundle.Routes~loader.AppMod.7aa5b128bb16e91fa.js",
+          "duration": 9.200000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.AppShell.74d9eca9d74734d3a.js",
+          "duration": 5.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.16.57b103efa937aa4aa.js",
+          "duration": 24.59999990463257,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.15.0b5484e5a51c7759a.js",
+          "duration": 40.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.0.2fceb6df7ddf333ca.js",
+          "duration": 41.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.22.7fac4cb9aaa17f4ba.js",
+          "duration": 41.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.10.8e81ec265d152e2da.js",
+          "duration": 41.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.25.406b15b29cf66234a.js",
+          "duration": 41.10000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.19.4633dac6546a171ea.js",
+          "duration": 68.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.4.bc198dbaa4e510eda.js",
+          "duration": 67.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.18.d19ef09bb7e46374a.js",
+          "duration": 69,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.9.ab092c53f484c95ba.js",
+          "duration": 68.69999992847443,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.11.a987b210bad5363aa.js",
+          "duration": 68.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.8.e3b174b452dd8c04a.js",
+          "duration": 68.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.12.1d627488059d3bf6a.js",
+          "duration": 67.70000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.23.99b1de242fe2c254a.js",
+          "duration": 73.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.21.bb25ac497c8733a8a.js",
+          "duration": 73,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.28.0c2d0ee6c95004fca.js",
+          "duration": 72.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.7.2871a7444552840aa.js",
+          "duration": 72.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.14.0e00b1f361f5ed72a.js",
+          "duration": 72,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.6.9a1784e1c7c0edeca.js",
+          "duration": 71.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.29.496f51af305ceff1a.js",
+          "duration": 72.80000007152557,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.20.8dabb751d05c33fca.js",
+          "duration": 72.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.2.61a9d70a6b9c826da.js",
+          "duration": 72.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.26.65914f50f1401b88a.js",
+          "duration": 68.80000007152557,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.1.5e51084a1eed95c4a.js",
+          "duration": 68.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AudioSpaceAnalytics~bundle.AudioSpacePeek~bundle.AudioSpaceReport~bundle.AudioSpaceStart~bundle.24b4b6be6c5208efa.js",
+          "duration": 22.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~JetfuelWrapper~bundle.AccountVerification~bundle.AudioSpaceAnalytics~bundle.AudioSpaceDetail~bundle.Au.2a0d8f077f4105dfa.js",
+          "duration": 17.700000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~JetfuelWrapper~bundle.AudioSpaceDetail~bundle.AudioSpaceDiscovery~bundle.AudioSpacebarScreen~bundle.Bi.ff19ecc9d100c593a.js",
+          "duration": 18.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AudioSpacePeek~bundle.AudioSpaceStart~bundle.Birdwatch~bundle.Communities~bundle.Compose~bundle.c216dff392c09189a.js",
+          "duration": 18.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.BadgeViolationsNotification~bundle.BookmarkFolders~bundle.Compose~bundle.ComposeGrokMedia~bundl.5e4724a411e44a88a.js",
+          "duration": 23.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Compose~bundle.HomeTimeline~bundle.LoggedInMain.aba5d7ea482c1dafa.js",
+          "duration": 23.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.LoggedInMain.f4b6317ec38ef414a.js",
+          "duration": 64.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/modules.common.3a8965732ad2118ca.js",
+          "duration": 64.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.27.c63518607de9cc71a.js",
+          "duration": 64.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.24.45cb5772235718fea.js",
+          "duration": 63.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.3.8afb8e12feb35029a.js",
+          "duration": 63.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.13.cbe9bef3601b9235a.js",
+          "duration": 63.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.17.db2c00c041cd4f58a.js",
+          "duration": 63.10000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.BookmarkFolders~bundle.Bookmarks~bundle.Communities~bundle.Conversation~bundle.Explore~bundle.G.2a5a14d70d32e22fa.js",
+          "duration": 21,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Compose~bundle.ComposeGrokMedia~bundle.ComposeMedia~bundle.Delegate~bundle.Grok~bundle.Payments.892c0e4b4845d348a.js",
+          "duration": 21,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Delegate~bundle.GrokXWeb~bundle.Routes~loader.AppModules~loader.PrimaryNav~ondemand.HoverCard.90016fb4a098d298a.js",
+          "duration": 33.700000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Payments~bundle.Routes~bundle.Settings~loader.TweetCurationActionMenu.6ede8662a8f80170a.js",
+          "duration": 33.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Payments~bundle.Routes.47ef70e68e6f3977a.js",
+          "duration": 61.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.Routes.f4fd78906bb956e6a.js",
+          "duration": 65.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/75415.31b444d4107fa6bfa.js",
+          "duration": 59.199999928474426,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.LoggedInApiFilters~bundle.PaymentShared~ondemand.MoneyCorePreload~ondemand.PaymentsWebCore.2a07c6b394759e4aa.js",
+          "duration": 2.6999999284744263,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.LoggedInApiFilters.6793c7155e922d2ca.js",
+          "duration": 3,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.Dropdown.370ab05dd56dd336a.js",
+          "duration": 2.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.s.f06c558b67a60a9da.js",
+          "duration": 2.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.castle.04a1cd25090fc83ba.js",
+          "duration": 5,
+          "transfer": 0,
+          "response": 200
+        }
+      ],
+      "focus": true,
+      "visibility": "visible",
+      "elapsed": 4.057
+    },
+    {
+      "url": "https://x.com/MitchellKeller_/status/2108557531811643725",
+      "ready": "complete",
+      "text": "",
+      "cards": 0,
+      "errors": [
+        {
+          "rejection": "Error: ApiError: https://x.com/i/api/graphql/TpQxQtWMTMnIAMPlMGMqNw/Viewer HTTP-429 codes:[1003]"
+        }
+      ],
+      "scripts": [
+        "https://x.com/cdn-cgi/challenge-platform/scripts/jsd/api.js?onload=jsdOnload",
+        "https://abs.twimg.com/responsive-web/client-web/vendor.91087bcde2b17561a.js",
+        "https://abs.twimg.com/responsive-web/client-web/i18n/en.451dca61b5af03daa.js",
+        "https://abs.twimg.com/responsive-web/client-web/main.90238f4de6c97812a.js"
+      ],
+      "resources": [
+        {
+          "name": "https://x.com/cdn-cgi/challenge-platform/scripts/jsd/api.js?onload=jsdOnload",
+          "duration": 912.1000000238419,
+          "transfer": 77112,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.5.9121bfa30b1d67a8a.js",
+          "duration": 4.300000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.LoggedInMain~bundle.Notifications~bundle.Routes~loader.AppModules~loader.Primar.c2ba35d545a37fc0a.js",
+          "duration": 4.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.Grok~bundle.Notifications~bundle.Payments~bundle.Routes~loader.AppModules~loade.a027200bbcfefa5fa.js",
+          "duration": 8.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.GrokAccountLink~bundle.GrokXWeb~bundle.LoggedInMain~bundle.Routes~loader.AppMod.7aa5b128bb16e91fa.js",
+          "duration": 9.200000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.AppShell.74d9eca9d74734d3a.js",
+          "duration": 5.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.16.57b103efa937aa4aa.js",
+          "duration": 24.59999990463257,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.15.0b5484e5a51c7759a.js",
+          "duration": 40.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.0.2fceb6df7ddf333ca.js",
+          "duration": 41.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.22.7fac4cb9aaa17f4ba.js",
+          "duration": 41.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.10.8e81ec265d152e2da.js",
+          "duration": 41.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.25.406b15b29cf66234a.js",
+          "duration": 41.10000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.19.4633dac6546a171ea.js",
+          "duration": 68.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.4.bc198dbaa4e510eda.js",
+          "duration": 67.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.18.d19ef09bb7e46374a.js",
+          "duration": 69,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.9.ab092c53f484c95ba.js",
+          "duration": 68.69999992847443,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.11.a987b210bad5363aa.js",
+          "duration": 68.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.8.e3b174b452dd8c04a.js",
+          "duration": 68.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.12.1d627488059d3bf6a.js",
+          "duration": 67.70000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.23.99b1de242fe2c254a.js",
+          "duration": 73.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.21.bb25ac497c8733a8a.js",
+          "duration": 73,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.28.0c2d0ee6c95004fca.js",
+          "duration": 72.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.7.2871a7444552840aa.js",
+          "duration": 72.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.14.0e00b1f361f5ed72a.js",
+          "duration": 72,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.6.9a1784e1c7c0edeca.js",
+          "duration": 71.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.29.496f51af305ceff1a.js",
+          "duration": 72.80000007152557,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.20.8dabb751d05c33fca.js",
+          "duration": 72.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.2.61a9d70a6b9c826da.js",
+          "duration": 72.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.26.65914f50f1401b88a.js",
+          "duration": 68.80000007152557,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.1.5e51084a1eed95c4a.js",
+          "duration": 68.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AudioSpaceAnalytics~bundle.AudioSpacePeek~bundle.AudioSpaceReport~bundle.AudioSpaceStart~bundle.24b4b6be6c5208efa.js",
+          "duration": 22.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~JetfuelWrapper~bundle.AccountVerification~bundle.AudioSpaceAnalytics~bundle.AudioSpaceDetail~bundle.Au.2a0d8f077f4105dfa.js",
+          "duration": 17.700000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~JetfuelWrapper~bundle.AudioSpaceDetail~bundle.AudioSpaceDiscovery~bundle.AudioSpacebarScreen~bundle.Bi.ff19ecc9d100c593a.js",
+          "duration": 18.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AudioSpacePeek~bundle.AudioSpaceStart~bundle.Birdwatch~bundle.Communities~bundle.Compose~bundle.c216dff392c09189a.js",
+          "duration": 18.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.BadgeViolationsNotification~bundle.BookmarkFolders~bundle.Compose~bundle.ComposeGrokMedia~bundl.5e4724a411e44a88a.js",
+          "duration": 23.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Compose~bundle.HomeTimeline~bundle.LoggedInMain.aba5d7ea482c1dafa.js",
+          "duration": 23.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.LoggedInMain.f4b6317ec38ef414a.js",
+          "duration": 64.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/modules.common.3a8965732ad2118ca.js",
+          "duration": 64.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.27.c63518607de9cc71a.js",
+          "duration": 64.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.24.45cb5772235718fea.js",
+          "duration": 63.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.3.8afb8e12feb35029a.js",
+          "duration": 63.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.13.cbe9bef3601b9235a.js",
+          "duration": 63.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.17.db2c00c041cd4f58a.js",
+          "duration": 63.10000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.BookmarkFolders~bundle.Bookmarks~bundle.Communities~bundle.Conversation~bundle.Explore~bundle.G.2a5a14d70d32e22fa.js",
+          "duration": 21,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Compose~bundle.ComposeGrokMedia~bundle.ComposeMedia~bundle.Delegate~bundle.Grok~bundle.Payments.892c0e4b4845d348a.js",
+          "duration": 21,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Delegate~bundle.GrokXWeb~bundle.Routes~loader.AppModules~loader.PrimaryNav~ondemand.HoverCard.90016fb4a098d298a.js",
+          "duration": 33.700000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Payments~bundle.Routes~bundle.Settings~loader.TweetCurationActionMenu.6ede8662a8f80170a.js",
+          "duration": 33.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Payments~bundle.Routes.47ef70e68e6f3977a.js",
+          "duration": 61.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.Routes.f4fd78906bb956e6a.js",
+          "duration": 65.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/75415.31b444d4107fa6bfa.js",
+          "duration": 59.199999928474426,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.LoggedInApiFilters~bundle.PaymentShared~ondemand.MoneyCorePreload~ondemand.PaymentsWebCore.2a07c6b394759e4aa.js",
+          "duration": 2.6999999284744263,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.LoggedInApiFilters.6793c7155e922d2ca.js",
+          "duration": 3,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.Dropdown.370ab05dd56dd336a.js",
+          "duration": 2.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.s.f06c558b67a60a9da.js",
+          "duration": 2.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.castle.04a1cd25090fc83ba.js",
+          "duration": 5,
+          "transfer": 0,
+          "response": 200
+        }
+      ],
+      "focus": true,
+      "visibility": "visible",
+      "elapsed": 6.063
+    },
+    {
+      "url": "https://x.com/MitchellKeller_/status/2108557531811643725",
+      "ready": "complete",
+      "text": "",
+      "cards": 0,
+      "errors": [
+        {
+          "rejection": "Error: ApiError: https://x.com/i/api/graphql/TpQxQtWMTMnIAMPlMGMqNw/Viewer HTTP-429 codes:[1003]"
+        }
+      ],
+      "scripts": [
+        "https://x.com/cdn-cgi/challenge-platform/scripts/jsd/api.js?onload=jsdOnload",
+        "https://abs.twimg.com/responsive-web/client-web/vendor.91087bcde2b17561a.js",
+        "https://abs.twimg.com/responsive-web/client-web/i18n/en.451dca61b5af03daa.js",
+        "https://abs.twimg.com/responsive-web/client-web/main.90238f4de6c97812a.js"
+      ],
+      "resources": [
+        {
+          "name": "https://x.com/cdn-cgi/challenge-platform/scripts/jsd/api.js?onload=jsdOnload",
+          "duration": 912.1000000238419,
+          "transfer": 77112,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.5.9121bfa30b1d67a8a.js",
+          "duration": 4.300000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.LoggedInMain~bundle.Notifications~bundle.Routes~loader.AppModules~loader.Primar.c2ba35d545a37fc0a.js",
+          "duration": 4.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.Grok~bundle.Notifications~bundle.Payments~bundle.Routes~loader.AppModules~loade.a027200bbcfefa5fa.js",
+          "duration": 8.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.GrokAccountLink~bundle.GrokXWeb~bundle.LoggedInMain~bundle.Routes~loader.AppMod.7aa5b128bb16e91fa.js",
+          "duration": 9.200000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.AppShell.74d9eca9d74734d3a.js",
+          "duration": 5.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.16.57b103efa937aa4aa.js",
+          "duration": 24.59999990463257,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.15.0b5484e5a51c7759a.js",
+          "duration": 40.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.0.2fceb6df7ddf333ca.js",
+          "duration": 41.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.22.7fac4cb9aaa17f4ba.js",
+          "duration": 41.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.10.8e81ec265d152e2da.js",
+          "duration": 41.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.25.406b15b29cf66234a.js",
+          "duration": 41.10000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.19.4633dac6546a171ea.js",
+          "duration": 68.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.4.bc198dbaa4e510eda.js",
+          "duration": 67.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.18.d19ef09bb7e46374a.js",
+          "duration": 69,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.9.ab092c53f484c95ba.js",
+          "duration": 68.69999992847443,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.11.a987b210bad5363aa.js",
+          "duration": 68.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.8.e3b174b452dd8c04a.js",
+          "duration": 68.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.12.1d627488059d3bf6a.js",
+          "duration": 67.70000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.23.99b1de242fe2c254a.js",
+          "duration": 73.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.21.bb25ac497c8733a8a.js",
+          "duration": 73,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.28.0c2d0ee6c95004fca.js",
+          "duration": 72.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.7.2871a7444552840aa.js",
+          "duration": 72.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.14.0e00b1f361f5ed72a.js",
+          "duration": 72,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.6.9a1784e1c7c0edeca.js",
+          "duration": 71.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.29.496f51af305ceff1a.js",
+          "duration": 72.80000007152557,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.20.8dabb751d05c33fca.js",
+          "duration": 72.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.2.61a9d70a6b9c826da.js",
+          "duration": 72.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.26.65914f50f1401b88a.js",
+          "duration": 68.80000007152557,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.1.5e51084a1eed95c4a.js",
+          "duration": 68.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AudioSpaceAnalytics~bundle.AudioSpacePeek~bundle.AudioSpaceReport~bundle.AudioSpaceStart~bundle.24b4b6be6c5208efa.js",
+          "duration": 22.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~JetfuelWrapper~bundle.AccountVerification~bundle.AudioSpaceAnalytics~bundle.AudioSpaceDetail~bundle.Au.2a0d8f077f4105dfa.js",
+          "duration": 17.700000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~JetfuelWrapper~bundle.AudioSpaceDetail~bundle.AudioSpaceDiscovery~bundle.AudioSpacebarScreen~bundle.Bi.ff19ecc9d100c593a.js",
+          "duration": 18.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AudioSpacePeek~bundle.AudioSpaceStart~bundle.Birdwatch~bundle.Communities~bundle.Compose~bundle.c216dff392c09189a.js",
+          "duration": 18.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.BadgeViolationsNotification~bundle.BookmarkFolders~bundle.Compose~bundle.ComposeGrokMedia~bundl.5e4724a411e44a88a.js",
+          "duration": 23.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Compose~bundle.HomeTimeline~bundle.LoggedInMain.aba5d7ea482c1dafa.js",
+          "duration": 23.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.LoggedInMain.f4b6317ec38ef414a.js",
+          "duration": 64.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/modules.common.3a8965732ad2118ca.js",
+          "duration": 64.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.27.c63518607de9cc71a.js",
+          "duration": 64.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.24.45cb5772235718fea.js",
+          "duration": 63.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.3.8afb8e12feb35029a.js",
+          "duration": 63.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.13.cbe9bef3601b9235a.js",
+          "duration": 63.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.17.db2c00c041cd4f58a.js",
+          "duration": 63.10000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.BookmarkFolders~bundle.Bookmarks~bundle.Communities~bundle.Conversation~bundle.Explore~bundle.G.2a5a14d70d32e22fa.js",
+          "duration": 21,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Compose~bundle.ComposeGrokMedia~bundle.ComposeMedia~bundle.Delegate~bundle.Grok~bundle.Payments.892c0e4b4845d348a.js",
+          "duration": 21,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Delegate~bundle.GrokXWeb~bundle.Routes~loader.AppModules~loader.PrimaryNav~ondemand.HoverCard.90016fb4a098d298a.js",
+          "duration": 33.700000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Payments~bundle.Routes~bundle.Settings~loader.TweetCurationActionMenu.6ede8662a8f80170a.js",
+          "duration": 33.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Payments~bundle.Routes.47ef70e68e6f3977a.js",
+          "duration": 61.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.Routes.f4fd78906bb956e6a.js",
+          "duration": 65.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/75415.31b444d4107fa6bfa.js",
+          "duration": 59.199999928474426,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.LoggedInApiFilters~bundle.PaymentShared~ondemand.MoneyCorePreload~ondemand.PaymentsWebCore.2a07c6b394759e4aa.js",
+          "duration": 2.6999999284744263,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.LoggedInApiFilters.6793c7155e922d2ca.js",
+          "duration": 3,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.Dropdown.370ab05dd56dd336a.js",
+          "duration": 2.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.s.f06c558b67a60a9da.js",
+          "duration": 2.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.castle.04a1cd25090fc83ba.js",
+          "duration": 5,
+          "transfer": 0,
+          "response": 200
+        }
+      ],
+      "focus": true,
+      "visibility": "visible",
+      "elapsed": 8.069
+    },
+    {
+      "url": "https://x.com/MitchellKeller_/status/2108557531811643725",
+      "ready": "complete",
+      "text": "",
+      "cards": 0,
+      "errors": [
+        {
+          "rejection": "Error: ApiError: https://x.com/i/api/graphql/TpQxQtWMTMnIAMPlMGMqNw/Viewer HTTP-429 codes:[1003]"
+        }
+      ],
+      "scripts": [
+        "https://x.com/cdn-cgi/challenge-platform/scripts/jsd/api.js?onload=jsdOnload",
+        "https://abs.twimg.com/responsive-web/client-web/vendor.91087bcde2b17561a.js",
+        "https://abs.twimg.com/responsive-web/client-web/i18n/en.451dca61b5af03daa.js",
+        "https://abs.twimg.com/responsive-web/client-web/main.90238f4de6c97812a.js"
+      ],
+      "resources": [
+        {
+          "name": "https://x.com/cdn-cgi/challenge-platform/scripts/jsd/api.js?onload=jsdOnload",
+          "duration": 912.1000000238419,
+          "transfer": 77112,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.5.9121bfa30b1d67a8a.js",
+          "duration": 4.300000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.LoggedInMain~bundle.Notifications~bundle.Routes~loader.AppModules~loader.Primar.c2ba35d545a37fc0a.js",
+          "duration": 4.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.Grok~bundle.Notifications~bundle.Payments~bundle.Routes~loader.AppModules~loade.a027200bbcfefa5fa.js",
+          "duration": 8.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.GrokAccountLink~bundle.GrokXWeb~bundle.LoggedInMain~bundle.Routes~loader.AppMod.7aa5b128bb16e91fa.js",
+          "duration": 9.200000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.AppShell.74d9eca9d74734d3a.js",
+          "duration": 5.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.16.57b103efa937aa4aa.js",
+          "duration": 24.59999990463257,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.15.0b5484e5a51c7759a.js",
+          "duration": 40.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.0.2fceb6df7ddf333ca.js",
+          "duration": 41.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.22.7fac4cb9aaa17f4ba.js",
+          "duration": 41.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.10.8e81ec265d152e2da.js",
+          "duration": 41.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.25.406b15b29cf66234a.js",
+          "duration": 41.10000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.19.4633dac6546a171ea.js",
+          "duration": 68.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.4.bc198dbaa4e510eda.js",
+          "duration": 67.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.18.d19ef09bb7e46374a.js",
+          "duration": 69,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.9.ab092c53f484c95ba.js",
+          "duration": 68.69999992847443,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.11.a987b210bad5363aa.js",
+          "duration": 68.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.8.e3b174b452dd8c04a.js",
+          "duration": 68.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.12.1d627488059d3bf6a.js",
+          "duration": 67.70000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.23.99b1de242fe2c254a.js",
+          "duration": 73.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.21.bb25ac497c8733a8a.js",
+          "duration": 73,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.28.0c2d0ee6c95004fca.js",
+          "duration": 72.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.7.2871a7444552840aa.js",
+          "duration": 72.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.14.0e00b1f361f5ed72a.js",
+          "duration": 72,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.6.9a1784e1c7c0edeca.js",
+          "duration": 71.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.29.496f51af305ceff1a.js",
+          "duration": 72.80000007152557,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.20.8dabb751d05c33fca.js",
+          "duration": 72.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.2.61a9d70a6b9c826da.js",
+          "duration": 72.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.26.65914f50f1401b88a.js",
+          "duration": 68.80000007152557,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.1.5e51084a1eed95c4a.js",
+          "duration": 68.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AudioSpaceAnalytics~bundle.AudioSpacePeek~bundle.AudioSpaceReport~bundle.AudioSpaceStart~bundle.24b4b6be6c5208efa.js",
+          "duration": 22.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~JetfuelWrapper~bundle.AccountVerification~bundle.AudioSpaceAnalytics~bundle.AudioSpaceDetail~bundle.Au.2a0d8f077f4105dfa.js",
+          "duration": 17.700000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~JetfuelWrapper~bundle.AudioSpaceDetail~bundle.AudioSpaceDiscovery~bundle.AudioSpacebarScreen~bundle.Bi.ff19ecc9d100c593a.js",
+          "duration": 18.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AudioSpacePeek~bundle.AudioSpaceStart~bundle.Birdwatch~bundle.Communities~bundle.Compose~bundle.c216dff392c09189a.js",
+          "duration": 18.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.BadgeViolationsNotification~bundle.BookmarkFolders~bundle.Compose~bundle.ComposeGrokMedia~bundl.5e4724a411e44a88a.js",
+          "duration": 23.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Compose~bundle.HomeTimeline~bundle.LoggedInMain.aba5d7ea482c1dafa.js",
+          "duration": 23.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.LoggedInMain.f4b6317ec38ef414a.js",
+          "duration": 64.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/modules.common.3a8965732ad2118ca.js",
+          "duration": 64.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.27.c63518607de9cc71a.js",
+          "duration": 64.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.24.45cb5772235718fea.js",
+          "duration": 63.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.3.8afb8e12feb35029a.js",
+          "duration": 63.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.13.cbe9bef3601b9235a.js",
+          "duration": 63.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.17.db2c00c041cd4f58a.js",
+          "duration": 63.10000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.BookmarkFolders~bundle.Bookmarks~bundle.Communities~bundle.Conversation~bundle.Explore~bundle.G.2a5a14d70d32e22fa.js",
+          "duration": 21,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Compose~bundle.ComposeGrokMedia~bundle.ComposeMedia~bundle.Delegate~bundle.Grok~bundle.Payments.892c0e4b4845d348a.js",
+          "duration": 21,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Delegate~bundle.GrokXWeb~bundle.Routes~loader.AppModules~loader.PrimaryNav~ondemand.HoverCard.90016fb4a098d298a.js",
+          "duration": 33.700000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Payments~bundle.Routes~bundle.Settings~loader.TweetCurationActionMenu.6ede8662a8f80170a.js",
+          "duration": 33.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Payments~bundle.Routes.47ef70e68e6f3977a.js",
+          "duration": 61.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.Routes.f4fd78906bb956e6a.js",
+          "duration": 65.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/75415.31b444d4107fa6bfa.js",
+          "duration": 59.199999928474426,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.LoggedInApiFilters~bundle.PaymentShared~ondemand.MoneyCorePreload~ondemand.PaymentsWebCore.2a07c6b394759e4aa.js",
+          "duration": 2.6999999284744263,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.LoggedInApiFilters.6793c7155e922d2ca.js",
+          "duration": 3,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.Dropdown.370ab05dd56dd336a.js",
+          "duration": 2.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.s.f06c558b67a60a9da.js",
+          "duration": 2.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.castle.04a1cd25090fc83ba.js",
+          "duration": 5,
+          "transfer": 0,
+          "response": 200
+        }
+      ],
+      "focus": true,
+      "visibility": "visible",
+      "elapsed": 10.074
+    },
+    {
+      "url": "https://x.com/MitchellKeller_/status/2108557531811643725",
+      "ready": "complete",
+      "text": "",
+      "cards": 0,
+      "errors": [
+        {
+          "rejection": "Error: ApiError: https://x.com/i/api/graphql/TpQxQtWMTMnIAMPlMGMqNw/Viewer HTTP-429 codes:[1003]"
+        }
+      ],
+      "scripts": [
+        "https://x.com/cdn-cgi/challenge-platform/scripts/jsd/api.js?onload=jsdOnload",
+        "https://abs.twimg.com/responsive-web/client-web/vendor.91087bcde2b17561a.js",
+        "https://abs.twimg.com/responsive-web/client-web/i18n/en.451dca61b5af03daa.js",
+        "https://abs.twimg.com/responsive-web/client-web/main.90238f4de6c97812a.js"
+      ],
+      "resources": [
+        {
+          "name": "https://x.com/cdn-cgi/challenge-platform/scripts/jsd/api.js?onload=jsdOnload",
+          "duration": 912.1000000238419,
+          "transfer": 77112,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.5.9121bfa30b1d67a8a.js",
+          "duration": 4.300000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.LoggedInMain~bundle.Notifications~bundle.Routes~loader.AppModules~loader.Primar.c2ba35d545a37fc0a.js",
+          "duration": 4.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.Grok~bundle.Notifications~bundle.Payments~bundle.Routes~loader.AppModules~loade.a027200bbcfefa5fa.js",
+          "duration": 8.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.GrokAccountLink~bundle.GrokXWeb~bundle.LoggedInMain~bundle.Routes~loader.AppMod.7aa5b128bb16e91fa.js",
+          "duration": 9.200000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.AppShell.74d9eca9d74734d3a.js",
+          "duration": 5.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.16.57b103efa937aa4aa.js",
+          "duration": 24.59999990463257,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.15.0b5484e5a51c7759a.js",
+          "duration": 40.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.0.2fceb6df7ddf333ca.js",
+          "duration": 41.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.22.7fac4cb9aaa17f4ba.js",
+          "duration": 41.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.10.8e81ec265d152e2da.js",
+          "duration": 41.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.25.406b15b29cf66234a.js",
+          "duration": 41.10000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.19.4633dac6546a171ea.js",
+          "duration": 68.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.4.bc198dbaa4e510eda.js",
+          "duration": 67.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.18.d19ef09bb7e46374a.js",
+          "duration": 69,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.9.ab092c53f484c95ba.js",
+          "duration": 68.69999992847443,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.11.a987b210bad5363aa.js",
+          "duration": 68.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.8.e3b174b452dd8c04a.js",
+          "duration": 68.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.12.1d627488059d3bf6a.js",
+          "duration": 67.70000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.23.99b1de242fe2c254a.js",
+          "duration": 73.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.21.bb25ac497c8733a8a.js",
+          "duration": 73,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.28.0c2d0ee6c95004fca.js",
+          "duration": 72.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.7.2871a7444552840aa.js",
+          "duration": 72.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.14.0e00b1f361f5ed72a.js",
+          "duration": 72,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.6.9a1784e1c7c0edeca.js",
+          "duration": 71.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.29.496f51af305ceff1a.js",
+          "duration": 72.80000007152557,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.20.8dabb751d05c33fca.js",
+          "duration": 72.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.2.61a9d70a6b9c826da.js",
+          "duration": 72.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.26.65914f50f1401b88a.js",
+          "duration": 68.80000007152557,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.1.5e51084a1eed95c4a.js",
+          "duration": 68.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AudioSpaceAnalytics~bundle.AudioSpacePeek~bundle.AudioSpaceReport~bundle.AudioSpaceStart~bundle.24b4b6be6c5208efa.js",
+          "duration": 22.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~JetfuelWrapper~bundle.AccountVerification~bundle.AudioSpaceAnalytics~bundle.AudioSpaceDetail~bundle.Au.2a0d8f077f4105dfa.js",
+          "duration": 17.700000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~JetfuelWrapper~bundle.AudioSpaceDetail~bundle.AudioSpaceDiscovery~bundle.AudioSpacebarScreen~bundle.Bi.ff19ecc9d100c593a.js",
+          "duration": 18.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AudioSpacePeek~bundle.AudioSpaceStart~bundle.Birdwatch~bundle.Communities~bundle.Compose~bundle.c216dff392c09189a.js",
+          "duration": 18.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.BadgeViolationsNotification~bundle.BookmarkFolders~bundle.Compose~bundle.ComposeGrokMedia~bundl.5e4724a411e44a88a.js",
+          "duration": 23.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Compose~bundle.HomeTimeline~bundle.LoggedInMain.aba5d7ea482c1dafa.js",
+          "duration": 23.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.LoggedInMain.f4b6317ec38ef414a.js",
+          "duration": 64.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/modules.common.3a8965732ad2118ca.js",
+          "duration": 64.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.27.c63518607de9cc71a.js",
+          "duration": 64.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.24.45cb5772235718fea.js",
+          "duration": 63.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.3.8afb8e12feb35029a.js",
+          "duration": 63.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.13.cbe9bef3601b9235a.js",
+          "duration": 63.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.17.db2c00c041cd4f58a.js",
+          "duration": 63.10000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.BookmarkFolders~bundle.Bookmarks~bundle.Communities~bundle.Conversation~bundle.Explore~bundle.G.2a5a14d70d32e22fa.js",
+          "duration": 21,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Compose~bundle.ComposeGrokMedia~bundle.ComposeMedia~bundle.Delegate~bundle.Grok~bundle.Payments.892c0e4b4845d348a.js",
+          "duration": 21,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Delegate~bundle.GrokXWeb~bundle.Routes~loader.AppModules~loader.PrimaryNav~ondemand.HoverCard.90016fb4a098d298a.js",
+          "duration": 33.700000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Payments~bundle.Routes~bundle.Settings~loader.TweetCurationActionMenu.6ede8662a8f80170a.js",
+          "duration": 33.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Payments~bundle.Routes.47ef70e68e6f3977a.js",
+          "duration": 61.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.Routes.f4fd78906bb956e6a.js",
+          "duration": 65.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/75415.31b444d4107fa6bfa.js",
+          "duration": 59.199999928474426,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.LoggedInApiFilters~bundle.PaymentShared~ondemand.MoneyCorePreload~ondemand.PaymentsWebCore.2a07c6b394759e4aa.js",
+          "duration": 2.6999999284744263,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.LoggedInApiFilters.6793c7155e922d2ca.js",
+          "duration": 3,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.Dropdown.370ab05dd56dd336a.js",
+          "duration": 2.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.s.f06c558b67a60a9da.js",
+          "duration": 2.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.castle.04a1cd25090fc83ba.js",
+          "duration": 5,
+          "transfer": 0,
+          "response": 200
+        }
+      ],
+      "focus": true,
+      "visibility": "visible",
+      "elapsed": 12.08
+    },
+    {
+      "url": "https://x.com/MitchellKeller_/status/2108557531811643725",
+      "ready": "complete",
+      "text": "",
+      "cards": 0,
+      "errors": [
+        {
+          "rejection": "Error: ApiError: https://x.com/i/api/graphql/TpQxQtWMTMnIAMPlMGMqNw/Viewer HTTP-429 codes:[1003]"
+        }
+      ],
+      "scripts": [
+        "https://x.com/cdn-cgi/challenge-platform/scripts/jsd/api.js?onload=jsdOnload",
+        "https://abs.twimg.com/responsive-web/client-web/vendor.91087bcde2b17561a.js",
+        "https://abs.twimg.com/responsive-web/client-web/i18n/en.451dca61b5af03daa.js",
+        "https://abs.twimg.com/responsive-web/client-web/main.90238f4de6c97812a.js"
+      ],
+      "resources": [
+        {
+          "name": "https://x.com/cdn-cgi/challenge-platform/scripts/jsd/api.js?onload=jsdOnload",
+          "duration": 912.1000000238419,
+          "transfer": 77112,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.5.9121bfa30b1d67a8a.js",
+          "duration": 4.300000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.LoggedInMain~bundle.Notifications~bundle.Routes~loader.AppModules~loader.Primar.c2ba35d545a37fc0a.js",
+          "duration": 4.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.Grok~bundle.Notifications~bundle.Payments~bundle.Routes~loader.AppModules~loade.a027200bbcfefa5fa.js",
+          "duration": 8.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.GrokAccountLink~bundle.GrokXWeb~bundle.LoggedInMain~bundle.Routes~loader.AppMod.7aa5b128bb16e91fa.js",
+          "duration": 9.200000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.AppShell.74d9eca9d74734d3a.js",
+          "duration": 5.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.16.57b103efa937aa4aa.js",
+          "duration": 24.59999990463257,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.15.0b5484e5a51c7759a.js",
+          "duration": 40.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.0.2fceb6df7ddf333ca.js",
+          "duration": 41.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.22.7fac4cb9aaa17f4ba.js",
+          "duration": 41.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.10.8e81ec265d152e2da.js",
+          "duration": 41.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.25.406b15b29cf66234a.js",
+          "duration": 41.10000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.19.4633dac6546a171ea.js",
+          "duration": 68.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.4.bc198dbaa4e510eda.js",
+          "duration": 67.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.18.d19ef09bb7e46374a.js",
+          "duration": 69,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.9.ab092c53f484c95ba.js",
+          "duration": 68.69999992847443,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.11.a987b210bad5363aa.js",
+          "duration": 68.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.8.e3b174b452dd8c04a.js",
+          "duration": 68.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.12.1d627488059d3bf6a.js",
+          "duration": 67.70000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.23.99b1de242fe2c254a.js",
+          "duration": 73.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.21.bb25ac497c8733a8a.js",
+          "duration": 73,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.28.0c2d0ee6c95004fca.js",
+          "duration": 72.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.7.2871a7444552840aa.js",
+          "duration": 72.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.14.0e00b1f361f5ed72a.js",
+          "duration": 72,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.6.9a1784e1c7c0edeca.js",
+          "duration": 71.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.29.496f51af305ceff1a.js",
+          "duration": 72.80000007152557,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.20.8dabb751d05c33fca.js",
+          "duration": 72.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.2.61a9d70a6b9c826da.js",
+          "duration": 72.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.26.65914f50f1401b88a.js",
+          "duration": 68.80000007152557,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.1.5e51084a1eed95c4a.js",
+          "duration": 68.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AudioSpaceAnalytics~bundle.AudioSpacePeek~bundle.AudioSpaceReport~bundle.AudioSpaceStart~bundle.24b4b6be6c5208efa.js",
+          "duration": 22.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~JetfuelWrapper~bundle.AccountVerification~bundle.AudioSpaceAnalytics~bundle.AudioSpaceDetail~bundle.Au.2a0d8f077f4105dfa.js",
+          "duration": 17.700000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~JetfuelWrapper~bundle.AudioSpaceDetail~bundle.AudioSpaceDiscovery~bundle.AudioSpacebarScreen~bundle.Bi.ff19ecc9d100c593a.js",
+          "duration": 18.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AudioSpacePeek~bundle.AudioSpaceStart~bundle.Birdwatch~bundle.Communities~bundle.Compose~bundle.c216dff392c09189a.js",
+          "duration": 18.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.BadgeViolationsNotification~bundle.BookmarkFolders~bundle.Compose~bundle.ComposeGrokMedia~bundl.5e4724a411e44a88a.js",
+          "duration": 23.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Compose~bundle.HomeTimeline~bundle.LoggedInMain.aba5d7ea482c1dafa.js",
+          "duration": 23.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.LoggedInMain.f4b6317ec38ef414a.js",
+          "duration": 64.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/modules.common.3a8965732ad2118ca.js",
+          "duration": 64.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.27.c63518607de9cc71a.js",
+          "duration": 64.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.24.45cb5772235718fea.js",
+          "duration": 63.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.3.8afb8e12feb35029a.js",
+          "duration": 63.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.13.cbe9bef3601b9235a.js",
+          "duration": 63.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.17.db2c00c041cd4f58a.js",
+          "duration": 63.10000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.BookmarkFolders~bundle.Bookmarks~bundle.Communities~bundle.Conversation~bundle.Explore~bundle.G.2a5a14d70d32e22fa.js",
+          "duration": 21,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Compose~bundle.ComposeGrokMedia~bundle.ComposeMedia~bundle.Delegate~bundle.Grok~bundle.Payments.892c0e4b4845d348a.js",
+          "duration": 21,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Delegate~bundle.GrokXWeb~bundle.Routes~loader.AppModules~loader.PrimaryNav~ondemand.HoverCard.90016fb4a098d298a.js",
+          "duration": 33.700000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Payments~bundle.Routes~bundle.Settings~loader.TweetCurationActionMenu.6ede8662a8f80170a.js",
+          "duration": 33.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Payments~bundle.Routes.47ef70e68e6f3977a.js",
+          "duration": 61.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.Routes.f4fd78906bb956e6a.js",
+          "duration": 65.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/75415.31b444d4107fa6bfa.js",
+          "duration": 59.199999928474426,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.LoggedInApiFilters~bundle.PaymentShared~ondemand.MoneyCorePreload~ondemand.PaymentsWebCore.2a07c6b394759e4aa.js",
+          "duration": 2.6999999284744263,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.LoggedInApiFilters.6793c7155e922d2ca.js",
+          "duration": 3,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.Dropdown.370ab05dd56dd336a.js",
+          "duration": 2.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.s.f06c558b67a60a9da.js",
+          "duration": 2.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.castle.04a1cd25090fc83ba.js",
+          "duration": 5,
+          "transfer": 0,
+          "response": 200
+        }
+      ],
+      "focus": true,
+      "visibility": "visible",
+      "elapsed": 14.087
+    },
+    {
+      "url": "https://x.com/MitchellKeller_/status/2108557531811643725",
+      "ready": "complete",
+      "text": "",
+      "cards": 0,
+      "errors": [
+        {
+          "rejection": "Error: ApiError: https://x.com/i/api/graphql/TpQxQtWMTMnIAMPlMGMqNw/Viewer HTTP-429 codes:[1003]"
+        }
+      ],
+      "scripts": [
+        "https://x.com/cdn-cgi/challenge-platform/scripts/jsd/api.js?onload=jsdOnload",
+        "https://abs.twimg.com/responsive-web/client-web/vendor.91087bcde2b17561a.js",
+        "https://abs.twimg.com/responsive-web/client-web/i18n/en.451dca61b5af03daa.js",
+        "https://abs.twimg.com/responsive-web/client-web/main.90238f4de6c97812a.js"
+      ],
+      "resources": [
+        {
+          "name": "https://x.com/cdn-cgi/challenge-platform/scripts/jsd/api.js?onload=jsdOnload",
+          "duration": 912.1000000238419,
+          "transfer": 77112,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.5.9121bfa30b1d67a8a.js",
+          "duration": 4.300000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.LoggedInMain~bundle.Notifications~bundle.Routes~loader.AppModules~loader.Primar.c2ba35d545a37fc0a.js",
+          "duration": 4.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.Grok~bundle.Notifications~bundle.Payments~bundle.Routes~loader.AppModules~loade.a027200bbcfefa5fa.js",
+          "duration": 8.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.GrokAccountLink~bundle.GrokXWeb~bundle.LoggedInMain~bundle.Routes~loader.AppMod.7aa5b128bb16e91fa.js",
+          "duration": 9.200000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.AppShell.74d9eca9d74734d3a.js",
+          "duration": 5.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.16.57b103efa937aa4aa.js",
+          "duration": 24.59999990463257,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.15.0b5484e5a51c7759a.js",
+          "duration": 40.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.0.2fceb6df7ddf333ca.js",
+          "duration": 41.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.22.7fac4cb9aaa17f4ba.js",
+          "duration": 41.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.10.8e81ec265d152e2da.js",
+          "duration": 41.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.25.406b15b29cf66234a.js",
+          "duration": 41.10000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.19.4633dac6546a171ea.js",
+          "duration": 68.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.4.bc198dbaa4e510eda.js",
+          "duration": 67.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.18.d19ef09bb7e46374a.js",
+          "duration": 69,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.9.ab092c53f484c95ba.js",
+          "duration": 68.69999992847443,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.11.a987b210bad5363aa.js",
+          "duration": 68.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.8.e3b174b452dd8c04a.js",
+          "duration": 68.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.12.1d627488059d3bf6a.js",
+          "duration": 67.70000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.23.99b1de242fe2c254a.js",
+          "duration": 73.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.21.bb25ac497c8733a8a.js",
+          "duration": 73,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.28.0c2d0ee6c95004fca.js",
+          "duration": 72.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.7.2871a7444552840aa.js",
+          "duration": 72.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.14.0e00b1f361f5ed72a.js",
+          "duration": 72,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.6.9a1784e1c7c0edeca.js",
+          "duration": 71.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.29.496f51af305ceff1a.js",
+          "duration": 72.80000007152557,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.20.8dabb751d05c33fca.js",
+          "duration": 72.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.2.61a9d70a6b9c826da.js",
+          "duration": 72.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.26.65914f50f1401b88a.js",
+          "duration": 68.80000007152557,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.1.5e51084a1eed95c4a.js",
+          "duration": 68.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AudioSpaceAnalytics~bundle.AudioSpacePeek~bundle.AudioSpaceReport~bundle.AudioSpaceStart~bundle.24b4b6be6c5208efa.js",
+          "duration": 22.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~JetfuelWrapper~bundle.AccountVerification~bundle.AudioSpaceAnalytics~bundle.AudioSpaceDetail~bundle.Au.2a0d8f077f4105dfa.js",
+          "duration": 17.700000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~JetfuelWrapper~bundle.AudioSpaceDetail~bundle.AudioSpaceDiscovery~bundle.AudioSpacebarScreen~bundle.Bi.ff19ecc9d100c593a.js",
+          "duration": 18.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AudioSpacePeek~bundle.AudioSpaceStart~bundle.Birdwatch~bundle.Communities~bundle.Compose~bundle.c216dff392c09189a.js",
+          "duration": 18.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.BadgeViolationsNotification~bundle.BookmarkFolders~bundle.Compose~bundle.ComposeGrokMedia~bundl.5e4724a411e44a88a.js",
+          "duration": 23.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Compose~bundle.HomeTimeline~bundle.LoggedInMain.aba5d7ea482c1dafa.js",
+          "duration": 23.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.LoggedInMain.f4b6317ec38ef414a.js",
+          "duration": 64.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/modules.common.3a8965732ad2118ca.js",
+          "duration": 64.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.27.c63518607de9cc71a.js",
+          "duration": 64.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.24.45cb5772235718fea.js",
+          "duration": 63.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.3.8afb8e12feb35029a.js",
+          "duration": 63.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.13.cbe9bef3601b9235a.js",
+          "duration": 63.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.17.db2c00c041cd4f58a.js",
+          "duration": 63.10000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.BookmarkFolders~bundle.Bookmarks~bundle.Communities~bundle.Conversation~bundle.Explore~bundle.G.2a5a14d70d32e22fa.js",
+          "duration": 21,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Compose~bundle.ComposeGrokMedia~bundle.ComposeMedia~bundle.Delegate~bundle.Grok~bundle.Payments.892c0e4b4845d348a.js",
+          "duration": 21,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Delegate~bundle.GrokXWeb~bundle.Routes~loader.AppModules~loader.PrimaryNav~ondemand.HoverCard.90016fb4a098d298a.js",
+          "duration": 33.700000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Payments~bundle.Routes~bundle.Settings~loader.TweetCurationActionMenu.6ede8662a8f80170a.js",
+          "duration": 33.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Payments~bundle.Routes.47ef70e68e6f3977a.js",
+          "duration": 61.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.Routes.f4fd78906bb956e6a.js",
+          "duration": 65.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/75415.31b444d4107fa6bfa.js",
+          "duration": 59.199999928474426,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.LoggedInApiFilters~bundle.PaymentShared~ondemand.MoneyCorePreload~ondemand.PaymentsWebCore.2a07c6b394759e4aa.js",
+          "duration": 2.6999999284744263,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.LoggedInApiFilters.6793c7155e922d2ca.js",
+          "duration": 3,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.Dropdown.370ab05dd56dd336a.js",
+          "duration": 2.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.s.f06c558b67a60a9da.js",
+          "duration": 2.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.castle.04a1cd25090fc83ba.js",
+          "duration": 5,
+          "transfer": 0,
+          "response": 200
+        }
+      ],
+      "focus": true,
+      "visibility": "visible",
+      "elapsed": 16.092
+    },
+    {
+      "url": "https://x.com/MitchellKeller_/status/2108557531811643725",
+      "ready": "complete",
+      "text": "",
+      "cards": 0,
+      "errors": [
+        {
+          "rejection": "Error: ApiError: https://x.com/i/api/graphql/TpQxQtWMTMnIAMPlMGMqNw/Viewer HTTP-429 codes:[1003]"
+        }
+      ],
+      "scripts": [
+        "https://x.com/cdn-cgi/challenge-platform/scripts/jsd/api.js?onload=jsdOnload",
+        "https://abs.twimg.com/responsive-web/client-web/vendor.91087bcde2b17561a.js",
+        "https://abs.twimg.com/responsive-web/client-web/i18n/en.451dca61b5af03daa.js",
+        "https://abs.twimg.com/responsive-web/client-web/main.90238f4de6c97812a.js"
+      ],
+      "resources": [
+        {
+          "name": "https://x.com/cdn-cgi/challenge-platform/scripts/jsd/api.js?onload=jsdOnload",
+          "duration": 912.1000000238419,
+          "transfer": 77112,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.5.9121bfa30b1d67a8a.js",
+          "duration": 4.300000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.LoggedInMain~bundle.Notifications~bundle.Routes~loader.AppModules~loader.Primar.c2ba35d545a37fc0a.js",
+          "duration": 4.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.Grok~bundle.Notifications~bundle.Payments~bundle.Routes~loader.AppModules~loade.a027200bbcfefa5fa.js",
+          "duration": 8.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.GrokAccountLink~bundle.GrokXWeb~bundle.LoggedInMain~bundle.Routes~loader.AppMod.7aa5b128bb16e91fa.js",
+          "duration": 9.200000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.AppShell.74d9eca9d74734d3a.js",
+          "duration": 5.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.16.57b103efa937aa4aa.js",
+          "duration": 24.59999990463257,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.15.0b5484e5a51c7759a.js",
+          "duration": 40.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.0.2fceb6df7ddf333ca.js",
+          "duration": 41.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.22.7fac4cb9aaa17f4ba.js",
+          "duration": 41.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.10.8e81ec265d152e2da.js",
+          "duration": 41.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.25.406b15b29cf66234a.js",
+          "duration": 41.10000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.19.4633dac6546a171ea.js",
+          "duration": 68.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.4.bc198dbaa4e510eda.js",
+          "duration": 67.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.18.d19ef09bb7e46374a.js",
+          "duration": 69,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.9.ab092c53f484c95ba.js",
+          "duration": 68.69999992847443,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.11.a987b210bad5363aa.js",
+          "duration": 68.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.8.e3b174b452dd8c04a.js",
+          "duration": 68.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.12.1d627488059d3bf6a.js",
+          "duration": 67.70000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.23.99b1de242fe2c254a.js",
+          "duration": 73.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.21.bb25ac497c8733a8a.js",
+          "duration": 73,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.28.0c2d0ee6c95004fca.js",
+          "duration": 72.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.7.2871a7444552840aa.js",
+          "duration": 72.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.14.0e00b1f361f5ed72a.js",
+          "duration": 72,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.6.9a1784e1c7c0edeca.js",
+          "duration": 71.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.29.496f51af305ceff1a.js",
+          "duration": 72.80000007152557,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.20.8dabb751d05c33fca.js",
+          "duration": 72.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.2.61a9d70a6b9c826da.js",
+          "duration": 72.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.26.65914f50f1401b88a.js",
+          "duration": 68.80000007152557,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.1.5e51084a1eed95c4a.js",
+          "duration": 68.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AudioSpaceAnalytics~bundle.AudioSpacePeek~bundle.AudioSpaceReport~bundle.AudioSpaceStart~bundle.24b4b6be6c5208efa.js",
+          "duration": 22.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~JetfuelWrapper~bundle.AccountVerification~bundle.AudioSpaceAnalytics~bundle.AudioSpaceDetail~bundle.Au.2a0d8f077f4105dfa.js",
+          "duration": 17.700000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~JetfuelWrapper~bundle.AudioSpaceDetail~bundle.AudioSpaceDiscovery~bundle.AudioSpacebarScreen~bundle.Bi.ff19ecc9d100c593a.js",
+          "duration": 18.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AudioSpacePeek~bundle.AudioSpaceStart~bundle.Birdwatch~bundle.Communities~bundle.Compose~bundle.c216dff392c09189a.js",
+          "duration": 18.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.BadgeViolationsNotification~bundle.BookmarkFolders~bundle.Compose~bundle.ComposeGrokMedia~bundl.5e4724a411e44a88a.js",
+          "duration": 23.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Compose~bundle.HomeTimeline~bundle.LoggedInMain.aba5d7ea482c1dafa.js",
+          "duration": 23.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.LoggedInMain.f4b6317ec38ef414a.js",
+          "duration": 64.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/modules.common.3a8965732ad2118ca.js",
+          "duration": 64.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.27.c63518607de9cc71a.js",
+          "duration": 64.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.24.45cb5772235718fea.js",
+          "duration": 63.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.3.8afb8e12feb35029a.js",
+          "duration": 63.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.13.cbe9bef3601b9235a.js",
+          "duration": 63.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.17.db2c00c041cd4f58a.js",
+          "duration": 63.10000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.BookmarkFolders~bundle.Bookmarks~bundle.Communities~bundle.Conversation~bundle.Explore~bundle.G.2a5a14d70d32e22fa.js",
+          "duration": 21,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Compose~bundle.ComposeGrokMedia~bundle.ComposeMedia~bundle.Delegate~bundle.Grok~bundle.Payments.892c0e4b4845d348a.js",
+          "duration": 21,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Delegate~bundle.GrokXWeb~bundle.Routes~loader.AppModules~loader.PrimaryNav~ondemand.HoverCard.90016fb4a098d298a.js",
+          "duration": 33.700000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Payments~bundle.Routes~bundle.Settings~loader.TweetCurationActionMenu.6ede8662a8f80170a.js",
+          "duration": 33.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Payments~bundle.Routes.47ef70e68e6f3977a.js",
+          "duration": 61.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.Routes.f4fd78906bb956e6a.js",
+          "duration": 65.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/75415.31b444d4107fa6bfa.js",
+          "duration": 59.199999928474426,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.LoggedInApiFilters~bundle.PaymentShared~ondemand.MoneyCorePreload~ondemand.PaymentsWebCore.2a07c6b394759e4aa.js",
+          "duration": 2.6999999284744263,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.LoggedInApiFilters.6793c7155e922d2ca.js",
+          "duration": 3,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.Dropdown.370ab05dd56dd336a.js",
+          "duration": 2.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.s.f06c558b67a60a9da.js",
+          "duration": 2.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.castle.04a1cd25090fc83ba.js",
+          "duration": 5,
+          "transfer": 0,
+          "response": 200
+        }
+      ],
+      "focus": true,
+      "visibility": "visible",
+      "elapsed": 18.097
+    },
+    {
+      "url": "https://x.com/MitchellKeller_/status/2108557531811643725",
+      "ready": "complete",
+      "text": "",
+      "cards": 0,
+      "errors": [
+        {
+          "rejection": "Error: ApiError: https://x.com/i/api/graphql/TpQxQtWMTMnIAMPlMGMqNw/Viewer HTTP-429 codes:[1003]"
+        }
+      ],
+      "scripts": [
+        "https://x.com/cdn-cgi/challenge-platform/scripts/jsd/api.js?onload=jsdOnload",
+        "https://abs.twimg.com/responsive-web/client-web/vendor.91087bcde2b17561a.js",
+        "https://abs.twimg.com/responsive-web/client-web/i18n/en.451dca61b5af03daa.js",
+        "https://abs.twimg.com/responsive-web/client-web/main.90238f4de6c97812a.js"
+      ],
+      "resources": [
+        {
+          "name": "https://x.com/cdn-cgi/challenge-platform/scripts/jsd/api.js?onload=jsdOnload",
+          "duration": 912.1000000238419,
+          "transfer": 77112,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.5.9121bfa30b1d67a8a.js",
+          "duration": 4.300000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.LoggedInMain~bundle.Notifications~bundle.Routes~loader.AppModules~loader.Primar.c2ba35d545a37fc0a.js",
+          "duration": 4.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.Grok~bundle.Notifications~bundle.Payments~bundle.Routes~loader.AppModules~loade.a027200bbcfefa5fa.js",
+          "duration": 8.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AppShell~bundle.GrokAccountLink~bundle.GrokXWeb~bundle.LoggedInMain~bundle.Routes~loader.AppMod.7aa5b128bb16e91fa.js",
+          "duration": 9.200000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.AppShell.74d9eca9d74734d3a.js",
+          "duration": 5.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.16.57b103efa937aa4aa.js",
+          "duration": 24.59999990463257,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.15.0b5484e5a51c7759a.js",
+          "duration": 40.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.0.2fceb6df7ddf333ca.js",
+          "duration": 41.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.22.7fac4cb9aaa17f4ba.js",
+          "duration": 41.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.10.8e81ec265d152e2da.js",
+          "duration": 41.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.25.406b15b29cf66234a.js",
+          "duration": 41.10000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.19.4633dac6546a171ea.js",
+          "duration": 68.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.4.bc198dbaa4e510eda.js",
+          "duration": 67.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.18.d19ef09bb7e46374a.js",
+          "duration": 69,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.9.ab092c53f484c95ba.js",
+          "duration": 68.69999992847443,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.11.a987b210bad5363aa.js",
+          "duration": 68.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.8.e3b174b452dd8c04a.js",
+          "duration": 68.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.12.1d627488059d3bf6a.js",
+          "duration": 67.70000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.23.99b1de242fe2c254a.js",
+          "duration": 73.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.21.bb25ac497c8733a8a.js",
+          "duration": 73,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.28.0c2d0ee6c95004fca.js",
+          "duration": 72.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.7.2871a7444552840aa.js",
+          "duration": 72.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.14.0e00b1f361f5ed72a.js",
+          "duration": 72,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.6.9a1784e1c7c0edeca.js",
+          "duration": 71.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.29.496f51af305ceff1a.js",
+          "duration": 72.80000007152557,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.20.8dabb751d05c33fca.js",
+          "duration": 72.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.2.61a9d70a6b9c826da.js",
+          "duration": 72.20000004768372,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.26.65914f50f1401b88a.js",
+          "duration": 68.80000007152557,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.1.5e51084a1eed95c4a.js",
+          "duration": 68.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AudioSpaceAnalytics~bundle.AudioSpacePeek~bundle.AudioSpaceReport~bundle.AudioSpaceStart~bundle.24b4b6be6c5208efa.js",
+          "duration": 22.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~JetfuelWrapper~bundle.AccountVerification~bundle.AudioSpaceAnalytics~bundle.AudioSpaceDetail~bundle.Au.2a0d8f077f4105dfa.js",
+          "duration": 17.700000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~JetfuelWrapper~bundle.AudioSpaceDetail~bundle.AudioSpaceDiscovery~bundle.AudioSpacebarScreen~bundle.Bi.ff19ecc9d100c593a.js",
+          "duration": 18.800000071525574,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.AudioSpacePeek~bundle.AudioSpaceStart~bundle.Birdwatch~bundle.Communities~bundle.Compose~bundle.c216dff392c09189a.js",
+          "duration": 18.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.BadgeViolationsNotification~bundle.BookmarkFolders~bundle.Compose~bundle.ComposeGrokMedia~bundl.5e4724a411e44a88a.js",
+          "duration": 23.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Compose~bundle.HomeTimeline~bundle.LoggedInMain.aba5d7ea482c1dafa.js",
+          "duration": 23.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.LoggedInMain.f4b6317ec38ef414a.js",
+          "duration": 64.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/modules.common.3a8965732ad2118ca.js",
+          "duration": 64.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.27.c63518607de9cc71a.js",
+          "duration": 64.29999995231628,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.24.45cb5772235718fea.js",
+          "duration": 63.89999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.3.8afb8e12feb35029a.js",
+          "duration": 63.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.13.cbe9bef3601b9235a.js",
+          "duration": 63.39999997615814,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/icons.17.db2c00c041cd4f58a.js",
+          "duration": 63.10000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.BookmarkFolders~bundle.Bookmarks~bundle.Communities~bundle.Conversation~bundle.Explore~bundle.G.2a5a14d70d32e22fa.js",
+          "duration": 21,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Compose~bundle.ComposeGrokMedia~bundle.ComposeMedia~bundle.Delegate~bundle.Grok~bundle.Payments.892c0e4b4845d348a.js",
+          "duration": 21,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Delegate~bundle.GrokXWeb~bundle.Routes~loader.AppModules~loader.PrimaryNav~ondemand.HoverCard.90016fb4a098d298a.js",
+          "duration": 33.700000047683716,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Payments~bundle.Routes~bundle.Settings~loader.TweetCurationActionMenu.6ede8662a8f80170a.js",
+          "duration": 33.799999952316284,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.Payments~bundle.Routes.47ef70e68e6f3977a.js",
+          "duration": 61.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.Routes.f4fd78906bb956e6a.js",
+          "duration": 65.60000002384186,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/75415.31b444d4107fa6bfa.js",
+          "duration": 59.199999928474426,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/shared~bundle.LoggedInApiFilters~bundle.PaymentShared~ondemand.MoneyCorePreload~ondemand.PaymentsWebCore.2a07c6b394759e4aa.js",
+          "duration": 2.6999999284744263,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/bundle.LoggedInApiFilters.6793c7155e922d2ca.js",
+          "duration": 3,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.Dropdown.370ab05dd56dd336a.js",
+          "duration": 2.5,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.s.f06c558b67a60a9da.js",
+          "duration": 2.600000023841858,
+          "transfer": 0,
+          "response": 200
+        },
+        {
+          "name": "https://abs.twimg.com/responsive-web/client-web/ondemand.castle.04a1cd25090fc83ba.js",
+          "duration": 5,
+          "transfer": 0,
+          "response": 200
+        }
+      ],
+      "focus": true,
+      "visibility": "visible",
+      "elapsed": 20.104
+    }
+  ]
+}

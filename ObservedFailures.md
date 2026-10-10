@@ -9,23 +9,23 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-003 | Active progress/errors/Stop incomplete | OPEN | Partial | Diagnose Stop ACK |
 | OF-004 | Unexpected manual/scheduled runs | OPEN | Partial | Verify due alarm |
 | OF-005 | X capture completeness unverified | OPEN | Partial | Diagnose blank detail |
-| OF-006 | Queued false-success → OF-040 | Merged | See OF-040 | See OF-040 |
+| OF-006 | Queued false-success â†’ OF-040 | Merged | See OF-040 | See OF-040 |
 | OF-007 | Run now dispatch unverified | OPEN | Partial | Verify Run now |
 | OF-008 | YouTube pipeline incomplete | OPEN | Partial | Audit transcripts |
 | OF-009 | Start backend fails | FIXED (live-verified) | Live scoped | Continue X |
 | OF-011 | Diagnostics state/errors inconsistent | OPEN | Partial | Observe recovery |
-| OF-012 | Evidence gap → OF-005 | Merged | See OF-005 | See OF-005 |
-| OF-016 | Counters disagree → OF-035 | Merged | See OF-035 | See OF-035 |
-| OF-017 | YouTube partial → OF-008 | Merged | See OF-008 | See OF-008 |
-| OF-018 | Thread expansion → OF-005 | Merged | See OF-005 | See OF-005 |
-| OF-019 | Observer gap → OF-005 | Merged | See OF-005 | See OF-005 |
+| OF-012 | Evidence gap â†’ OF-005 | Merged | See OF-005 | See OF-005 |
+| OF-016 | Counters disagree â†’ OF-035 | Merged | See OF-035 | See OF-035 |
+| OF-017 | YouTube partial â†’ OF-008 | Merged | See OF-008 | See OF-008 |
+| OF-018 | Thread expansion â†’ OF-005 | Merged | See OF-005 | See OF-005 |
+| OF-019 | Observer gap â†’ OF-005 | Merged | See OF-005 | See OF-005 |
 | OF-020 | BFCache closes message port | OPEN | Partial | Verify navigation |
 | OF-021 | X receiver absent after reload | OPEN | Partial | Verify reload |
-| OF-022 | Stop target/ACK → OF-003 | Merged | See OF-003 | See OF-003 |
+| OF-022 | Stop target/ACK â†’ OF-003 | Merged | See OF-003 | See OF-003 |
 | OF-023 | Channel Checked Never is stale | OPEN | Partial | Refresh channel |
 | OF-025 | Thread boundary / blank detail | OPEN | Partial | Verify scoped repairs |
 | OF-026 | Policy selection mismatches API | FIXED (live-verified) | Live scoped | Verify policy |
-| OF-027 | Handle alias mismatch → OF-030 | Merged | See OF-030 | See OF-030 |
+| OF-027 | Handle alias mismatch â†’ OF-030 | Merged | See OF-030 | See OF-030 |
 | OF-028 | Library falsely empty/search races | FIXED (live-verified) | Live scoped | Test controls |
 | OF-029 | Thread filter/detail incorrect | FIXED (test-verified) | Tests/source | Open thread |
 | OF-030 | Settings aliases disagree | FIXED (test-verified) | Tests/source | Verify consumers |
@@ -68,9 +68,9 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 ## OF-001 - Core availability and durable startup
 Status: OPEN (live crash recovery verified; remaining gates NOTRUN)
 Hypothesis / established cause: Confirmed startup/configuration defects: old PT72H/no retries; independent short-launcher ownership; native20s versus launcher60s wait; full build deleting native host; null child exit code reported as success. Exact older unexplained disappearances remain unattributed. Windows configured retries did not fire in the observed >2-minute window; explicit managed child recovery replaces reliance on them.
-Evidence: docs/CORE-RELIABILITY-CHECKS-OCT09.md/json. Verified idle1908 termination → logged exit=-1 →15s delay → child8852/ready listener21744, without manual task restart. HTTP391 X/74 YouTube and471/106/0 counters unchanged. Native framed START ready37.609s, invalid origin/action rejected; healthy Background/installer reruns preserve21744.
+Evidence: docs/CORE-RELIABILITY-CHECKS-OCT09.md/json. Verified idle1908 termination â†’ logged exit=-1 â†’15s delay â†’ child8852/ready listener21744, without manual task restart. HTTP391 X/74 YouTube and471/106/0 counters unchanged. Native framed START ready37.609s, invalid origin/action rejected; healthy Background/installer reruns preserve21744.
 Tried: Windows-owned Managed task, unlimited duration/battery-safe settings, retained Process.Handle, explicit exit retry loop, persistent user-local lifecycle/stdout/stderr/.previous logs, prompt Background dispatch, native monotonic120s health check, full build host recreation. All edited scripts parse/native compilation PASS. Guarded stop now waits for verified process exit after one residual-socket false failure; next live stop PASS.
-Verified current shape: actual absent-Core Start/header/receipt PASS64.384s; native-file cmd child crash recovery PASS (22876→6820, no manual start/count changes). CORE-START-UI-SERIAL-RETEST-OCT09.json and CORE-NATIVE-FILE-RECOVERY-OCT09.json.
+Verified current shape: actual absent-Core Start/header/receipt PASS64.384s; native-file cmd child crash recovery PASS (22876â†’6820, no manual start/count changes). CORE-START-UI-SERIAL-RETEST-OCT09.json and CORE-NATIVE-FILE-RECOVERY-OCT09.json.
 Latest delay: deliberate idle maintenance restart launched cmd5948/Core23124 at02:35:38Z; readiness probe exceeded120s, later same PID healthy by02:38:54Z without intervention. Captured stack already idle in Uvicorn: docs/CORE-SLOW-RESTART-OCT10.txt; it does not prove startup cause. Available physical RAM471904KiB is a resource candidate, not a cause.
 Unverified: Reboot/logon, battery transition,72h soak, killed supervisor/hung Core, startup delay cause and native failure UI. Persistent startup errors may retry; inspect lifecycle/logs instead of guessing. Direct-file hidden Python now replaces output-drain pipes.
 Dependencies: Core is sole liveDB owner; never start a duplicate, inspect archive through HTTP. Stop task before deliberate maintenance stop so its recovery loop cannot race maintenance.
@@ -108,21 +108,21 @@ Status: OPEN
 Hypothesis / established cause: Capture/lifecycle gaps; observer profile verified.
 Evidence: F4 false PASS: entered_thread_status:false/thread delta0; expansion misses.
 User-reported: Earlier report unverified.; refs: 00:10,08:38,08:38:16.735714,08:38:29.285216,08:40,08:40:19.875833,09:25:37.500Z,09:25:57.672Z,09:26,09:26:33.457Z,09:27,09:28,2102814245230416280,2102823504680812565,data/x_live_observation_evidence.json,run_20260924_030816_c04a58.
-Tried: V9 interrupted123updates;≥200 NOTPASSED; docs/X-BACKGROUND-V9-RESULT.json; cap220/checkpoint bypass retained.
-Unverified: ≥200 unique timelineitems in one observed run; all blocker classes and final checkpoint-stop behavior OPEN.
+Tried: V9 interrupted123updates;â‰¥200 NOTPASSED; docs/X-BACKGROUND-V9-RESULT.json; cap220/checkpoint bypass retained.
+Unverified: â‰¥200 unique timelineitems in one observed run; all blocker classes and final checkpoint-stop behavior OPEN.
 Latest entry failure: run_f545f3 stopped0items after Notifications never exposed a new-post source within the existing8s entry wait; visible account/shell/Who to follow, no notification cards. Terminal failed/owned-window cleanup verified; no Home fallback. Network or late source mount unproven. Bounded same-profile render probe found the authentic new-post notification by7.524s; no source click/collector acceptance claim. docs/X-NOTIFICATION-SOURCE-PROBE-OCT10.json. This establishes a working source, not the prior delay cause. Entry timeout unchanged; next exact collector/storage retest. docs/X-CAPTURE-OCT09.jsonl.
 Tool-only: V13 timeout/V21 wrong profile; Oct09 premature404 corrected by durable receipt before readback. Run5d52e7 stopped after338polls/45verified roots when an ephemeral DOM Runtime.evaluate timed out8s; Stop acknowledged, active_runs empty, storage ok. Exact live target was not logged, so closure attribution is unproven. An owned temporary-tab closure probe independently reproduced the identical IPC timeout; observer now tolerates it only after Target.getTargets confirms absence, logs live-target failures and bounds DOM reads2s. docs/X-OBSERVER-TARGET-LIFECYCLE-PROBE-OCT09.json. Later9935d0 stopped at16verified roots on exact Session with given id not found.; Stop acknowledged/storage ok. Controlled detached-session/alive-target probe reproduces that exact message: it is not proof of tab closure. Observer now checks actual target absence for every recognized lifecycle variant and stops on live-target session loss; historical broad missing-session ignores removed. docs/X-OBSERVER-SESSION-LOSS-OCT09.json. No200PASS.
 Cause: V14/V18 timeline-only quote control lost;2107985325238960530 saved without quote.
-Tried: V20 quote→2 verified members→HTTP/vectors PASS: docs/X-V20-QUOTED-THREAD-STORAGE.json.
+Tried: V20 quoteâ†’2 verified membersâ†’HTTP/vectors PASS: docs/X-V20-QUOTED-THREAD-STORAGE.json.
 Evidence: Oct09 run_20261009_161637_1ab1c2 requested parent2108196725764825346 with both expect_thread and expect_quoted_thread=true. Committed HTTP parent had quote_tweet_id=null/quote_id=null; its authored thread saved, quoted Cole Gordon thread absent. Observer lacked a combined-thread quote assertion and did not stop at this loss.
 Current cause: Authored-thread early return bypasses quoted resolver; worker canonical member requests drop root quoted-thread intent.
 Tried: Combined authored/quoted-thread regression FAIL-before/PASS-after; canonical member request now retains root quote intent and per-member observed quote controls. Seven worker regressions/build PASS. Observer now requires quote identity plus complete related thread before accepting batch. Live repaired case pending.
-Evidence: Repaired actual collector6780eb committed parent quote2088654122807603502 and complete2-member quoted thread, canonically verified text hashes; window remained minimized. docs/X-MINIMIZED-COMBINED-THREAD-READBACK.json. Scoped case PASS; ≥200/all variants remains OPEN.
+Evidence: Repaired actual collector6780eb committed parent quote2088654122807603502 and complete2-member quoted thread, canonically verified text hashes; window remained minimized. docs/X-MINIMIZED-COMBINED-THREAD-READBACK.json. Scoped case PASS; â‰¥200/all variants remains OPEN.
 Tool-only: Feature run887dab interrupted because detail target closed during observer detach; Core errors=[]/one committed parent. Observer now tolerates only No session/No target races and still checks subsequent native/Core failures; no app success claimed.
 Latest tool-only: ebcee1 stopped18verified roots on targetBC4A4ED6ECF36EF0AC71305CA75E5D03, Mitchell member2108247417636475354, Runtime.evaluate timed out after2s; target presence was checked, so this is not treated as confirmed closure. Stop ACK and Core healthy. Current two-second deadline/DOM-query/render scheduling candidates need an exact-page timing comparison; no collector change or200PASS.
-Tried: Exact member in owned same-profile native800px/focus-emulated tab: trivial read0.327s/full observer DOM0.137s/repeat0.048s. Static DOM cost does not explain active-run timeout; transient browser scheduling/navigation remains a hypothesis. Diagnostic observer now allows5s for target Runtime.evaluate and logs every returned read≥2s; all timeouts remain fatal unless target absence is confirmed. This is an experiment, not a verified product fix. docs/X-MITCHELL-OBSERVER-LATENCY-OCT09.json.
-Next: Observe whether an actual2–5s read occurs under collection to test the transient-latency hypothesis; stop a5s failure. Article/lazy-end/200 still OPEN.
-Dependencies: OF-020,OF-025,OF-040–OF-047
+Tried: Exact member in owned same-profile native800px/focus-emulated tab: trivial read0.327s/full observer DOM0.137s/repeat0.048s. Static DOM cost does not explain active-run timeout; transient browser scheduling/navigation remains a hypothesis. Diagnostic observer now allows5s for target Runtime.evaluate and logs every returned readâ‰¥2s; all timeouts remain fatal unless target absence is confirmed. This is an experiment, not a verified product fix. docs/X-MITCHELL-OBSERVER-LATENCY-OCT09.json.
+Next: Observe whether an actual2â€“5s read occurs under collection to test the transient-latency hypothesis; stop a5s failure. Article/lazy-end/200 still OPEN.
+Dependencies: OF-020,OF-025,OF-040â€“OF-047
 
 ## OF-006 - See OF-040
 
@@ -149,7 +149,7 @@ Dependencies: OF-023
 ## OF-009 - Extension Start backend fails
 Status: FIXED (live-verified for absent-Core start and UI recovery)
 Established cause: Launcher ownership/time budget and missing shared refresh; parallel receipt reads collided on sole DB lock. Fixed Managed task launch, explicit shared refresh, serialized receipt reads.
-Evidence: Actual installed offline Start click 2026-10-10T02:00Z → Starting → sole task-owned Core → header/Diagnostics Connected/current X receipt interrupted matching HTTP after64.384s. docs/CORE-START-UI-SERIAL-RETEST-OCT09.json preserves80 two-second DOM samples and corrects an observer wording predicate; DOM evidence, no video claim. Prior partial clicks retained in CORE-START-UI-OCT09.json and CORE-START-UI-RETEST-OCT09.json.
+Evidence: Actual installed offline Start click 2026-10-10T02:00Z â†’ Starting â†’ sole task-owned Core â†’ header/Diagnostics Connected/current X receipt interrupted matching HTTP after64.384s. docs/CORE-START-UI-SERIAL-RETEST-OCT09.json preserves80 two-second DOM samples and corrects an observer wording predicate; DOM evidence, no video claim. Prior partial clicks retained in CORE-START-UI-OCT09.json and CORE-START-UI-RETEST-OCT09.json.
 Tried: Two UI regressions FAIL-before/PASS-after; full production build PASS; real absent-Core click PASS. Historical paused rows remain correctly paused, not rewritten.
 Not tried: Reboot/logon and other native failure UI cases remain separate gates.
 Next: Continue X; verify startup again only if new evidence contradicts this result.
@@ -197,8 +197,8 @@ Dependencies: X idle
 ## OF-023 - Channel Checked Never after successful Add
 Status: OPEN
 Hypothesis / established cause: Channel UI row stale against successful-check API timestamps.
-Evidence: @MitchellKeller_ Add grew channels3→4; GET last_checked_at/last_full_success_at2026-09-25T01:04:11.320131+05:30 versus UI Checked: Never.; refs: 01:02,01:05,2026-09-25T01:04:18.923044+05:30,2026-09-25T01:04:57.038484+05:30,ASCII,scripts/{id}.
-Tried: Resolution/persistence live verified; aggregate videos60→63/transcripts46→49 not item attribution.
+Evidence: @MitchellKeller_ Add grew channels3â†’4; GET last_checked_at/last_full_success_at2026-09-25T01:04:11.320131+05:30 versus UI Checked: Never.; refs: 01:02,01:05,2026-09-25T01:04:18.923044+05:30,2026-09-25T01:04:57.038484+05:30,ASCII,scripts/{id}.
+Tried: Resolution/persistence live verified; aggregate videos60â†’63/transcripts46â†’49 not item attribution.
 Unverified: Row refresh/channel transcripts NOTRUN.
 Next: Refresh row against channel API.
 Dependencies: OF-008
@@ -213,7 +213,7 @@ Evidence: Next actual run42380e stopped before Yassin on2108565524225405242: rea
 Tried: Empty shell now reports X_PAGE_NOT_MOUNTED. Worker permits exactly one reload of that same owned URL/tab, keeps native rendering, checks cancellation/route, then propagates repeated failure. Ten focused regressions/build PASS including recovery/repeated failure and first-member fail-stop. Live recovery NOTRUN.
 Evidence: 1a23bf stopped at16unique roots/36processed/zero queued when member2108305053131976812 showed X's own Something went wrong. Try reloading. Retry screen; its shell/account mounted but no post. This is a distinct visible mount-error case, not a deleted-post diagnosis. Observer stopped and Core persisted failure.
 Tried: Semantic reload-screen detection now returns X_PAGE_NOT_MOUNTED promptly from preflight/detail, applying existing same-tab one-reload limit. Post prose is excluded. Five focused regressions PASS; live screen recovery pending.
-Evidence: Minimized run_20261009_184058_e8e6a4 stopped at48verified timeline roots on2108243839601475692: complete document/800px viewport/visible+focused, but body innerText/headings/cards empty across steps355–358. Returned legacy No active X account detected / DETAIL_EXTRACTION_FAILED instead of X_PAGE_NOT_MOUNTED, so the one-reload guard was not used. Stop/terminal observed. Blank detection uses body.textContent, which may contain invisible bootstrap text; this is a candidate, not yet the established live cause.
+Evidence: Minimized run_20261009_184058_e8e6a4 stopped at48verified timeline roots on2108243839601475692: complete document/800px viewport/visible+focused, but body innerText/headings/cards empty across steps355â€“358. Returned legacy No active X account detected / DETAIL_EXTRACTION_FAILED instead of X_PAGE_NOT_MOUNTED, so the one-reload guard was not used. Stop/terminal observed. Blank detection uses body.textContent, which may contain invisible bootstrap text; this is a candidate, not yet the established live cause.
 Confirmed: Fresh exact-page probe had visibleText empty but textContent274890chars at2s, then mounted signed-in post by6s. Invisible bootstrap/noscript text defeated the previous empty-body guard. Bootstrap fixture FAIL-before with the identical login error; rendered-text check plus stripped-script/style/noscript test fallback PASS-after.24focused preflight/worker tests PASS. docs/X-BLANK-PREFLIGHT-PROBE-OCT09.json.
 Latest observed: run_20261010_020445_a15cbc failed after11 verified roots/16 exact tweet readbacks on RetentionAdam2108587290528469468. Native minimized viewport remained visible/focused; X rendered Looks like you lost your connection. Please check it and try again. Retry. Existing reload classifier recognizes Something went wrong only; no same-tab recovery occurred. Core stayed healthy and terminal failure/owned-window cleanup completed. Evidence: docs/X-CAPTURE-OCT09.jsonl.
 Tried: Exact lost-connection fixture FAIL-before (generic did not mount tweet), semantic paired Retry/error classification PASS-after; seven focused tests PASS4.11s including post-prose exclusions, content build PASS251ms. No new retry policy; existing single same-owned-tab reload remains bounded.
@@ -223,7 +223,9 @@ Remaining cascading failure: HTTP thread list now excludes recommendation2108672
 Tried: TempDB complete replacement FAIL-before (removed tweet kept old thread ID), partial non-downgrade PASS. Surgical complete-thread UPDATE clears only rows attached to that thread but absent from its nonempty new ID list. Three tests PASS2.171s, preserving text, retained members, unrelated thread and partial semantics.
 Installed proof: run_20261010_024712_190f2a committed three authentic members with complete/source_end/member_detail verification; HTTP removed recommendation now thread_id=null/is_thread_root=false, raw text identical to retained prior response. Actual intentional Stop/terminal and owned-window cleanup observed. Scoped reconciliation PASS; broad200 remains OPEN. docs/X-LATE-RECOMMENDATION-BOUNDARY-OCT09.json.
 Latest: run_b991f7 stopped at29 verified timeline roots/41 exact tweet readbacks on2108557531811643725; readyState complete/native800px/visible+focused, no body/cards/headings for15s. Navigation timings changed during blankness, evidence of same-page reload; observer Stop preceded exhausted second8s preflight. No backend timeout. Cause unknown; do not label logout, rate limit or focus failure. docs/X-BLANK-RELOAD-OBSERVATION-OCT10.json.
-Next: Exact minimized render probe; determine page failure versus premature observer deadline before a repair.
+Independent exact-page probe: a fresh minimized native800px/focus-emulated page remained empty for20s and emitted unhandled ApiError from X Viewer HTTP-429 codes:[1003] at2s. Established cause for this probe is account-bootstrap rate limiting; prior run shares the symptom but did not record network errors, so direct attribution there remains inferential. docs/X-BLANK-RENDER-PROBE-OCT10.json.
+Tried: MAIN/document_start listener relays only exact X Viewer HTTP429 to a boolean DOM signal, no payload retention, network interception, new permissions or requests. Existing guard consumes signal, returns actionable RATE_LIMITED before blank retry. Exact guard fixture FAIL-before timeout,9 scoped tests PASS-after incl origin/error exclusions. Production build/installed actual429 retest pending.
+Next: Verify installed rate-limit failure/terminal/cleanup once; avoid collection until source access recovers, then broad200.
 Dependencies: Matching extension build/Profile5; OF-005,042.
 ## OF-026 - Settings policy shows wrong persisted selection
 Status: FIXED (live-verified)
@@ -239,7 +241,7 @@ Dependencies: X-first order
 ## OF-028 - Library search falsely empty / overlapping responses
 Status: FIXED (live-verified)
 Hypothesis / established cause: Silent errors became empty results; overlapping requests lacked ownership.
-Evidence: UI0 versus Core166/50 at01:32; latest-build live retest at01:48–01:49 showed50cards/166items and matching first IDs.; refs: LIBRARY_REQUEST_FAILED,LIBRARY_RESPONSE_INVALID,SEARCH_FAILED,UNCONFIRMED.
+Evidence: UI0 versus Core166/50 at01:32; latest-build live retest at01:48â€“01:49 showed50cards/166items and matching first IDs.; refs: LIBRARY_REQUEST_FAILED,LIBRARY_RESPONSE_INVALID,SEARCH_FAILED,UNCONFIRMED.
 Tried: Explicit safe load errors and latest-request identity; regressions PASS; Arthur Brooks Search/Enter/All/Tweet scoped live checks.
 Unverified: Other queries and error/race live cases NOTRUN.
 Next: Complete remaining Library controls.
@@ -285,10 +287,10 @@ Dependencies: No active X run
 Status: OPEN
 Established: Blocking synchronous work in async endpoints; status/receipt storage waits; managed output-pipe latency. Neither every historical timeout nor host-pressure contribution is fully attributed.
 Evidence: Temp-owner barriers FAIL-before/PASS-after for ingestion, finish, X reads/controls, Channels/Errors and Diagnostics/export. Five responsiveness methods PASS6.055s after current backend fixes. Idle20 paired reads max status1.235s/health0.028s. Collector status8s timeouts persisted on Normal PID21164 before ingestion and during writes; do not label those daemon exit.
-Latest decisive evidence: run099ca3 live slow-read stack MainThread logging.flush/Uvicorn access log while inference is on a worker. Second sample at DuckDB cursor creation. Paired40k-line probe: native files2.178s/exit7/all lines; PowerShell output pipes still running10.084s/partial stdout. Native-file Managed launch installed through actual Start backend click. Host601–626MB available/8GB and153–2010pages/sec: pressure remains a candidate, not a proven root cause.
+Latest decisive evidence: run099ca3 live slow-read stack MainThread logging.flush/Uvicorn access log while inference is on a worker. Second sample at DuckDB cursor creation. Paired40k-line probe: native files2.178s/exit7/all lines; PowerShell output pipes still running10.084s/partial stdout. Native-file Managed launch installed through actual Start backend click. Host601â€“626MB available/8GB and153â€“2010pages/sec: pressure remains a candidate, not a proven root cause.
 Tried: Synchronous routes execute in worker pool; nonblocking status has explicitly dated verified snapshot or retryable503, receipts503 preserve observer pending batches; task priorityNormal; Managed output directly to native file handles; no duplicate Core/repeated healthy-listener restart. All other retained fixes and detailed measurements: docs/CORE-RELIABILITY-CHECKS-OCT09.md, docs/X-RECEIPT-BUSY-CHECKS-OCT09.md and docs/X-CAPTURE-OCT09.jsonl.
 Latest UI: Serialized receipt reads verified through actual offline Start click: shared header and current X receipt agree with HTTP after64.384s; docs/CORE-START-UI-SERIAL-RETEST-OCT09.json. Two UI tests PASS15.28s and final production build PASS.
-Next: Verify serialized UI receipts and direct-file collector latency with slow-call stacks, then≥200 traversal. Do not extend timeout or attribute cause from an idle post-failure stack.
+Next: Verify serialized UI receipts and direct-file collector latency with slow-call stacks, thenâ‰¥200 traversal. Do not extend timeout or attribute cause from an idle post-failure stack.
 Unverified: Categorical responsiveness under all resource states, full busy UI/long soak, every other subsystem's blocking routes. Exact earlier exits remain separate OF-001.
 Dependencies: Sole liveDB HTTP owner, task/current child identity, matching installed UI. Related OF-001/009/011/005.
 
@@ -297,7 +299,7 @@ Status: FIXED (test-verified)
 Hypothesis / established cause: >=max after increment skipped final post and fabricated overlap.
 Evidence: One-post fixture saved0/falseoverlap; fixed source checks before another acceptance then flushes allowed count.; refs: 18:30,19:51,run_20261007_021830_8cbaeb.
 Tried: Cap/account fixtures/build PASS; cap3 live reached third ordinary tweet after two thread attempts.
-Unverified: Full cap/checkpoint behavior at release and≥200 gate NOTRUN.
+Unverified: Full cap/checkpoint behavior at release andâ‰¥200 gate NOTRUN.
 Next: Restore/verify checkpoint after wide gate.
 Dependencies: cap220/checkpoint bypass
 
@@ -316,14 +318,14 @@ Hypothesis / established cause: Quote/media parent/date bugs; quote-root flag om
 Evidence: 2107471444917809292 quote March27 preceded parent October6; suffix/query URLs persisted..
 Tried: Author-owned canonical parent anchors; unknown date retained; posted_at/flat metrics/quote contract; two regressions/build PASS.
 Unverified: General metadata coverage NOTRUN; scoped cap1 run_20261007_024811_c6796e verified parent2107471444917809292 instant2026-10-06T14:02:02Z and3canonicalURLs (archived PROJECT_NOTES.md d807055).
-Next: Verify quote root flag; V20 false→regression FAIL-before.
+Next: Verify quote root flag; V20 falseâ†’regression FAIL-before.
 Dependencies: Canonical DOM snapshot
 
 ## OF-037 - Legacy structurally empty threads show COMPLETE
 Status: FIXED (test-verified)
 Hypothesis / established cause: Complete rows structurally empty.
 Evidence: Five IDs2102536313010520125,2102814245230416280,2102415689307041933,2102833386947793355,2102107618005426459; four lacked Library text/author..
-Tried: Targeted empty-complete→partial repair preserves text/rows; UI missing-capture feedback; seven Python regressions PASS.
+Tried: Targeted empty-completeâ†’partial repair preserves text/rows; UI missing-capture feedback; seven Python regressions PASS.
 Unverified: All five current API/UI repair readbacks NOTRUN.
 Next: Read five repaired rows over Core.
 Dependencies: Core HTTP only
@@ -343,7 +345,7 @@ Hypothesis / established cause: Library never received Core recovery transition.
 Evidence: After controlled restart header Core Connected while Library OFFLINE/0 without user Search..
 Tried: Connected transition refetch preserving query/filter/latest owner; four Library tests/build PASS.
 Unverified: Live recovery retest NOTRUN.
-Next: Verify offline→online Library recovery.
+Next: Verify offlineâ†’online Library recovery.
 Dependencies: X inactive
 
 ## OF-040 - Queued delivery falsely counted saved / replay counter inflation
@@ -368,7 +370,7 @@ Unverified: Broad article gate; two roots PASS: docs/X-V12-ARTICLE-PIPELINE.json
 Fix: 61d2004 rich-body/Draft/linked records;43tests/build PASS; live10729body/10785parentchars/160blocks,13normalized384vectors each.
 Fix: fbc51bf53tests/quote11368chars: docs/X-QUOTED-ARTICLE-REPAIR-LIVE.json.
 Confirmed: Lazy-tail regression returned only initial95char paragraph complete, missing final source paragraph.
-Fix: Canonical article scrolls in bounded viewport steps and requires4stable bottom/body/height observations without loading. Full-body presence gets≤30s, missing body retains18s deadline; body length alone cannot close capture.
+Fix: Canonical article scrolls in bounded viewport steps and requires4stable bottom/body/height observations without loading. Full-body presence getsâ‰¤30s, missing body retains18s deadline; body length alone cannot close capture.
 Unverified: Live installed lazy article source end/storage and broad article corpus OPEN.
 Tried: Lazy-end regression FAIL-before/PASS-after; missing marker/deleted body/quoted/direct article cases17PASS, stalled-above-bottom rejection PASS with sufficiently long one-paragraph input isolating failed scrolling (large-DOM fixture had hit real5s timeout).18focused cases collectively PASS; production build PASS. Live pending.
 Next: Actual collector article case and HTTP full-body proof.
@@ -377,17 +379,17 @@ Dependencies: OF-003,OF-046; docs/X-ARTICLE-PREVIEW-DOM.json.
 ## OF-042 - Background/minimized X rendering / debugger cancellation
 Status: OPEN
 Hypothesis / established cause: Historical popup placement/notice dismissal proved for their cases. Oct09 normal viewport708px stayed blank, then native focus detached; current cause unknown because handler discarded reason. No claim of user dismissal for this run.
-Evidence: Native focus1→179 frames/7→37ticks versus0frames/3ticks; user confirmed notice dismissal in run_20261007_044751_262b8f canceled both native sessions.; refs: 2107501666916319233,d3d48fe,docs/X-BACKGROUND-CAPTURE.md,run_20261007_044247_649866,src/+/refs/heads/main/chrome/browser/extensions/api/debugger/debugger_api.cc. tests/build.
+Evidence: Native focus1â†’179 frames/7â†’37ticks versus0frames/3ticks; user confirmed notice dismissal in run_20261007_044751_262b8f canceled both native sessions.; refs: 2107501666916319233,d3d48fe,docs/X-BACKGROUND-CAPTURE.md,run_20261007_044247_649866,src/+/refs/heads/main/chrome/browser/extensions/api/debugger/debugger_api.cc. tests/build.
 Tried: V9 original1705396376 preserved; nativefocus tests PASS; minimized thread3members/source-endtrue.
-Unverified: v10 run_20261007_100207_8b3f5d firstdetail2107664952248992183 hidden/zero viewport at10:02:16.948726Z; stopped0items. ≥200 NOTPASSED; no auto-reattach.
+Unverified: v10 run_20261007_100207_8b3f5d firstdetail2107664952248992183 hidden/zero viewport at10:02:16.948726Z; stopped0items. â‰¥200 NOTPASSED; no auto-reattach.
 Fix: Normal owned window plus misplaced-tab guard;44tests/build PASS. Probe normal1705397079 retained detail1705397081, viewport650/cards1; popup1705397072 returned original1705396376; docs/X-DETAIL-WINDOW-PLACEMENT.json.
 Evidence: Repaired-build run_20261009_162500_bc54c0 failed first Mitchell thread with hidden/no-viewport at28s; working window final state=minimized (prior successful probe=maximized). Observer omitted visibility/window-state at failure, so minimized owned window versus lost focus emulation remains unconfirmed.
 Self-audit: actual collector/profile/Core/source unchanged; browser observer only attaches/reads/detaches, no window commands. Prior1ab1c2 working reference. Native detach not reported on this run, unlike ab33c1.
 Prediction: If window minimization caused the hidden guard, next bounded same-case observation will show owned state=minimized at or before hidden; if normal and visibility hidden, that candidate is disproved. Record visibility/viewport/focus/window state; no speculative rendering fix.
-Confirmed: Diagnostic run_20261009_162637_892061 owned1705401014 changed normal→minimized atstep8; observer stopped immediately. Original1705400923 remained minimized. Native visibility emulation alone does not maintain an unminimized window. User confirmed manual minimization; production must support it.
+Confirmed: Diagnostic run_20261009_162637_892061 owned1705401014 changed normalâ†’minimized atstep8; observer stopped immediately. Original1705400923 remained minimized. Native visibility emulation alone does not maintain an unminimized window. User confirmed manual minimization; production must support it.
 Superseded fix: Run-owned window auto-restoration tested24cases/build but conflicts with Oct09 user clarified minimized requirement; removed. Never restore user-minimized windows.
 Working reference: run_20261009_162951_24cc05 exact combined parent/quoted thread committed: parent2108196725764825346 quote2088654122807603502; complete quote members2088654122807603502/2088654475619934278. Window normal; not minimized acceptance.
-Confirmed: Actual minimized run90b6c9 showed timeline visibility=visible/focus=true/height650 but newly created detail visibility=visible/focus=true/height0; guard failed. Atomic new-tab probe reproduced0x0, then native device metrics produced1000x800 and1→3cards/585→1211chars while window stayed minimized. docs/X-MINIMIZED-NEW-TAB-PROBE-OCT09.json.
+Confirmed: Actual minimized run90b6c9 showed timeline visibility=visible/focus=true/height650 but newly created detail visibility=visible/focus=true/height0; guard failed. Atomic new-tab probe reproduced0x0, then native device metrics produced1000x800 and1â†’3cards/585â†’1211chars while window stayed minimized. docs/X-MINIMIZED-NEW-TAB-PROBE-OCT09.json.
 Fix: Native metrics on run-owned X tabs, clear on release; no restore/focus changes or auto-reattach. Official ChromeDevTools protocol Emulation.setDeviceMetricsOverride specifies inner dimensions.
 Evidence: 22focused tests/build PASS. Actual collector6780eb kept owned1705401068 minimized, all observed detail viewports800px, committed3roots plus related verified members; zero errors and owned cleanup. docs/X-MINIMIZED-COMBINED-THREAD-READBACK.json. Scoped minimized case PASS; longer200run pending.
 Next: User-facing expansion text durability; broad minimized run after known feature cases. run_20261009_161022_ab33c1 failed at48s/background rendering disconnected; zero stored/owned cleanup. Compare d02e20 working entry/detail versus blank ab33c1; same context/Core, native permission, load/renderer and network states remain candidates. No blind broad retry.
@@ -419,15 +421,15 @@ Status: FIXED (test-verified)
 Hypothesis / established cause: Four seen-only passes ended above real bottom.
 Evidence: run_20261007_045509_27fdde ended24unique items at y25956.666+826<32090 with11cards.; refs: 0000000228,56:34,run_20261007_050523_a2fb44.
 Tried: b3521c4 requires4unchanged-height bottom observations/no loader; tall-card/stuck-scroll regressions FAIL-before/PASS-after; v7 reached y32000/74records.
-Unverified: Full≥200/source-end acceptance OPEN; historical source_end stop_reason null.
-Next: Verify ≥200 actual timeline items.
+Unverified: Fullâ‰¥200/source-end acceptance OPEN; historical source_end stop_reason null.
+Next: Verify â‰¥200 actual timeline items.
 Dependencies: Checkpoint bypass/cap220; Related OF-005
 
 ## OF-046 - Thread budget expires during bottom settlement
 Status: FIXED (live-verified)
 Hypothesis / established cause: 26passes left only one of three bottom checks.
 Evidence: V7 root2106847718639632443 source_end=false/bottom_checks1 though two members canonically verified; live retake04b8907 source_endtrue/bottom_checks3.; refs: 2107154102635401664,X_PROGRESS.
-Tried: Bounded≤3extra passes only when bottom settlement began; v9 HTTP two-member thread complete/member_detail_verified/source_endtrue/bottom_checks3.
+Tried: Boundedâ‰¤3extra passes only when bottom settlement began; v9 HTTP two-member thread complete/member_detail_verified/source_endtrue/bottom_checks3.
 Unverified: Article root blank completeness FAIL separately OF-041; traversal success is limited to exact target.
 Next: Verify longer late-bottom thread.
 Dependencies: OF-041
@@ -437,10 +439,10 @@ Status: OPEN
 Hypothesis / established cause: Earlier minimized rendering failure remains distinct. Fresh650px viewport failed after5s; next run mounted notification cells after2s and entered timeline around6s. Two-second source search plus unrelated-cell fallback reproduced as defects; historical failure not fully attributed.
 Evidence: run_20261007_085628_73ad77 zero records: Posts heading missing or timeline not reached. Refusing Home fallback.; refs: X_COLLECTION_FAILED,b53a40b,docs/X-COLLECTION-WINDOW-SPEC-AMENDMENT.json.. docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl.
 Tried: Owned normal window/native focus; bounded8s source/heading settlement with cancellation/challenge guards; removed unrelated/loading-cell fallback. Delayed3s notification and unrelated-cell regressions FAIL-before/PASS-after; no-Home deadline test PASS with fake timers; production build PASS.
-Unverified: V9 interrupted123updates; ≥200 NOTPASSED, unique parent count unavailable; no article-body PASS.
-Latest: run_20261009_215624_0bc95f failed on Mitchell2108573726971478122 after4 verified timeline roots/6 tweet readbacks. Native800px page was mounted but showed h2 "Something went wrong, but don’t fret — it’s not your fault." and Refresh, with zero posts. Collector falsely reported logout; terminal failed receipt and owned-tab cleanup preserved in docs/X-CAPTURE-OCT09.jsonl.
+Unverified: V9 interrupted123updates; â‰¥200 NOTPASSED, unique parent count unavailable; no article-body PASS.
+Latest: run_20261009_215624_0bc95f failed on Mitchell2108573726971478122 after4 verified timeline roots/6 tweet readbacks. Native800px page was mounted but showed h2 "Something went wrong, but donâ€™t fret â€” itâ€™s not your fault." and Refresh, with zero posts. Collector falsely reported logout; terminal failed receipt and owned-tab cleanup preserved in docs/X-CAPTURE-OCT09.jsonl.
 Tried: Exact live-heading fixture FAIL-before (reported logout), PASS-after text-based Retry/Refresh + heading detection;25 focused preflight/worker tests PASS, including existing one-reload/persistent-failure cases. Existing bounded owned-tab reload reused, no new retry loop.
-Next: Install content build, verify actual recovery if X error recurs, then resume minimized traversal. ≥200 and article-end gates remain OPEN.
+Next: Install content build, verify actual recovery if X error recurs, then resume minimized traversal. â‰¥200 and article-end gates remain OPEN.
 Dependencies: Run-owned native viewport/focus emulation; minimized collection remains required. Related OF-042
 
 

@@ -31,7 +31,20 @@
         "https://x.com/*",
         "https://twitter.com/*"
       ],
-      "js": ["content_x.js"],
+      "js": [
+        "x_page_errors.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://x.com/*",
+        "https://twitter.com/*"
+      ],
+      "js": [
+        "content_x.js"
+      ],
       "run_at": "document_idle"
     }
   ]
