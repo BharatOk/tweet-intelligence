@@ -1,0 +1,31 @@
+[
+  {
+    "call": "trivial",
+    "seconds": 0.020700199995189905,
+    "exception": null,
+    "items": 1
+  },
+  {
+    "call": "tabs",
+    "seconds": 0.07310500007588416,
+    "exception": null,
+    "items": 15
+  },
+  {
+    "call": "native_targets",
+    "seconds": 0.011322899954393506,
+    "exception": null,
+    "items": 20
+  },
+  {
+    "call": "windows",
+    "seconds": 0.017307200003415346,
+    "exception": null,
+    "items": 2
+  },
+  {
+    "call": "raw_targets",
+    "seconds": 0.008751400047913194,
+    "items": 26
+  }
+]

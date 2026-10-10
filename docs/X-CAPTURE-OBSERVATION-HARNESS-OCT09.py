@@ -51,6 +51,21 @@ def api(path,allow_storage_busy=False):
 
 def emit(data):
     with OUT.open('a',encoding='utf-8') as f:f.write(json.dumps(data,ensure_ascii=True)+'\n')
+def held_read(expr):
+    """Recover a read-only ownership check while retaining this observer's buffers."""
+    global observer_paused
+    for attempt in range(4):
+        try:return ev(expr)
+        except Exception as error:
+            if 'timed out' not in str(error) or not run_id:raise
+            emit({'case':'ownership_read_timeout','run_id':run_id,'attempt':attempt+1,'expression':expr,'error':str(error)})
+            if not observer_paused:
+                acknowledgment=ev('chrome.runtime.sendMessage({type:"PAUSE_RUN",payload:{run_id:'+json.dumps(run_id)+'}})')
+                emit({'case':'ownership_read_pause','run_id':run_id,'ack':acknowledgment})
+                if not acknowledgment.get('ok') or not acknowledgment.get('data',{}).get('collector_pause_acknowledged'):raise
+                observer_paused=True
+            if attempt==3:raise RuntimeError('Four ownership reads failed; collector remains paused, no fifth retry.')
+            time.sleep(2)
 def stop(reason):
     emit({'stop_reason':reason,'at':time.time()})
     return ev('chrome.runtime.sendMessage({type:"CANCEL_RUN",payload:{run_id:'+json.dumps(run_id)+'}})') if run_id else None
@@ -176,8 +191,8 @@ try:
                     stored[record['tweet_id']]={'chars':len(actual),'sha256':hashlib.sha256(actual.encode()).hexdigest()}
                     p.setdefault('readbacks',[]).append({'id':record['tweet_id'],**stored[record['tweet_id']],'exact_delivered_text_match':actual==record.get('clean_text',record.get('raw_text',''))})
                 p.setdefault('commit_receipts',[]).append(key)
-        ownership=ev('Promise.all([chrome.tabs.query({}),chrome.debugger.getTargets()]).then(([tabs,targets])=>({tabs:tabs.filter(t=>!'+json.dumps(list(windows))+'.includes(t.windowId)),targets}))')
-        p['windows']=ev('chrome.windows.getAll().then(ws=>ws.map(w=>({id:w.id,state:w.state,focused:w.focused})))')
+        ownership=held_read('Promise.all([chrome.tabs.query({}),chrome.debugger.getTargets()]).then(([tabs,targets])=>({tabs:tabs.filter(t=>!'+json.dumps(list(windows))+'.includes(t.windowId)),targets}))')
+        p['windows']=held_read('chrome.windows.getAll().then(ws=>ws.map(w=>({id:w.id,state:w.state,focused:w.focused})))')
         if collection_window is None:
             candidates={t['windowId'] for t in ownership['tabs'] if t.get('url','').split('?')[0] in ('https://x.com/notifications','https://x.com/i/timeline')}
             if len(candidates)>1:raise RuntimeError('Ambiguous collection-window ownership; no window was changed.')
