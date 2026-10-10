@@ -82,13 +82,13 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 ## Current state
 
 - X>=200 remains NOTPASSED. Scoped thread/quote/Show more/article and network evidence: docs/X-CAPTURE-OCT09.jsonl, docs/X-REPEATED-OUTAGE-RETEST-OCT10.json. Remaining failures: ObservedFailures.md.
-- Observer cancellation/restart was an execution-method failure. Live collector pause/resume source regressions/typecheck pass; installed verification pending. Method: docs/INDEPENDENT-INVESTIGATION-2026-10-09.md; subordinate code audit: docs/IMPLEMENTATION-AUDIT-2026-10-09.md.
+- Observer cancellation/restart was an execution-method failure. Live collector pause/resume source regressions/typecheck pass; installed observer-loss pause/same-run resume PASS (docs/X-OBSERVER-PAUSE-RESUME-OCT10.json). Method: docs/INDEPENDENT-INVESTIGATION-2026-10-09.md; subordinate code audit: docs/IMPLEMENTATION-AUDIT-2026-10-09.md.
 - Core crash recovery/idempotence and absent-Core Start/header/receipt scoped live PASS; reboot/logon/long soak remain NOTRUN. docs/CORE-RELIABILITY-CHECKS-OCT09.md; do not restart healthy Core for tool failures.
 - JSON vector binding repair retained; logger/transcript defects and other parts parked until X passes. Controls: docs/LIVE-INTERACTION-CHECKS.md; concerns: considerations.md.
 
 ## Current next steps
 
-1. X>=200 remains NOTPASSED. Network retest: docs/X-REPEATED-OUTAGE-RETEST-OCT10.json. Observer cancellation caused repeated early traversal; replace it with acknowledged live pause/resume. Current run_aee316 remains observed on the prior installed build; do not reload it. Quoted-article storage and final checkpoint behavior remain OPEN.
+1. X>=200 remains NOTPASSED. Network retest: docs/X-REPEATED-OUTAGE-RETEST-OCT10.json. Observer cancellation caused repeated early traversal; replace it with acknowledged live pause/resume. Current run_b7a4c1 is observed on the pause build; do not reload it. Quoted-article storage and final checkpoint behavior remain OPEN.
 2. Verify lazy article source end through actual collector/storage; then lifecycle and timeline counts. Natural Show more scoped case: docs/X-SHOW-MORE-LIVE-OCT09.json.
 3. Matching build/Profile5 and Core; feature cases then >=200 observed run; stop first failure, restore/verify checkpoint.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.

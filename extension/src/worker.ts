@@ -567,6 +567,7 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
     }
 
     // Keep collection rendering independent of the user's minimized window and working tabs.
+    await waitForCollectorResume(collector);
     const collectionWindow = await chrome.windows.create({
       url: 'https://x.com/notifications', type: 'normal', focused: false, width: 1000, height: 800,
     });
@@ -590,6 +591,7 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
       return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, collector_stop_acknowledged: true } };
     }
 
+    await waitForCollectorResume(collector);
     const message = {
       type: 'START_X_COLLECTION',
       payload: { run_id: runId, knownCheckpointIds, max_posts_per_run: maxPostsPerRun, expected_account: collector.expectedAccount },
