@@ -27,7 +27,15 @@ it('classifies the live Refresh error heading as a mount failure, not logout', a
   await vi.advanceTimersByTimeAsync(8000);
   expect((await result).error).toContain('X page did not mount;');
 });
-it('does not mistake post prose for the X reload screen', async () => {
-  document.body.innerHTML = '<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><article data-testid="tweet"><span>Something went wrong. Try reloading.</span><button>Retry</button></article>';
+it.each(['Something went wrong. Try reloading.', 'Looks like you lost your connection. Please check it and try again.'])('does not mistake post prose for the X reload screen: %s', async (text) => {
+  document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><article data-testid="tweet"><span>${text}</span><button>Retry</button></article>`;
   expect((await new XContentCoordinator().runPreflight(document)).ok).toBe(true);
+});
+
+it('classifies the live lost-connection Retry screen as a recoverable mount failure', async () => {
+  vi.useFakeTimers();
+  document.body.innerHTML = '<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><main data-testid="primaryColumn"><div>Looks like you lost your connection. Please check it and try again.</div><button>Retry</button></main>';
+  const result = extractXDetailRecord(document, { tweetId: '101', expectThread: false });
+  await vi.advanceTimersByTimeAsync(30000);
+  expect((await result).error).toContain('X page did not mount;');
 });
