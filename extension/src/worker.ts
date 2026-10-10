@@ -1104,7 +1104,8 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
             if (roots.length) {
               const checkpoint:XResumeCheckpoint={run_id,captured_root_ids:roots,
                 seen_tweet_ids:Array.from(new Set([...(previous?.seen_tweet_ids||[]),...ids])),
-                after_tweet_id:roots.at(-1)!,saved_count:(previous?.saved_count||0)+(Number(res.data?.saved)||0)};
+                after_tweet_id:roots.at(-1)!,saved_count:(previous?.saved_count||0)+(Number(res.data?.saved)||0),
+                window_id:batchCollector.windowId,tab_id:batchCollector.tabId,detail_tab_id:batchCollector.detailTabId};
               await chrome.storage.local.set({[`x_resume_${run_id}`]:checkpoint});
               batchCollector.checkpoint=checkpoint;
             }

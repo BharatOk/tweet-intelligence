@@ -71,7 +71,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 - 2026-10-06: Mandatory delegation/main-execution restriction retired; choose method for task. Delegate explicitly requested side tasks.
 - 2026-10-07: Finish X fully before other parts, then integrated tests; avoid subsystem oscillation.
-- 2026-10-07: Require ≥200 unique timelineitems in one observed actual run; saved records/thread members cannot prove this gate.
+- 2026-10-10: Require ≥200 unique timeline roots with live observation; honor user-requested checkpoint continuation without prefix replay. Core-row continuity is a separate scope, not an added volume requirement. Saved records/thread members cannot prove volume.
 - 2026-10-10: Production saved stopping previously scoped PASS; TEMPORARILY lifted for single-row200 acceptance f5f63d. Restore/test after this gate. docs/X-SAVED-CHECKPOINT-STOP-OCT10.json.
 - 2026-10-07: Approved chrome.debugger solely for native focus on X collection tabs; detach on terminal/Stop/failure. Addresses background rendering without production browser-use.
 - 2026-10-09: Owned collection windows/tabs close on terminal/Stop/failure; working tabs stay untouched. Capture must work while minimized; never auto-restore windows.
@@ -81,7 +81,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current state
 
-- Retained220 scoped PASS; fresh single-row200 f5f63d held at43 roots for live-discovered app/popup Pause defect repair; matching checkpoint saved. Core/UI fixes tests/build PASS; installed Resume/continuation next. docs/X-ACCEPTANCE-OCT10.jsonl; checkpoint seed adjacent.
+- Retained220 scoped PASS; f5f63d interrupted by observer fallback at43 roots during UI repair. Checkpoint retained; do not revive history or replay prefix. Prior retained220 includes219 directly observed roots; exact lifecycle retests next. docs/X-ACCEPTANCE-OCT10.jsonl; checkpoint seed adjacent.
 - Same-run pause/resume scoped PASS: docs/X-OBSERVER-PAUSE-RESUME-OCT10.json. Method: docs/INDEPENDENT-INVESTIGATION-2026-10-09.md.
 - Core recovery/absent-Core Start scoped PASS; reboot/logon/soak NOTRUN. docs/CORE-RELIABILITY-CHECKS-OCT09.md. Never restart healthy Core for tool failures.
 - Vector binding repair retained; logger/transcript defects and other parts parked until X passes.

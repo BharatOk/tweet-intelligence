@@ -53,3 +53,8 @@ class TestXPause(unittest.TestCase):
         scheduler.pause_run(self.db,'same-run')
         network=repository.get_run(self.db,'same-run')['coverage']['network_wait']
         self.assertFalse(network['waiting']);self.assertGreaterEqual(network['paused_ms'],10_000)
+    def test_legacy_pause_without_collector_checkpoint_does_not_block_current_run(self):
+        repository.update_run_status(self.db, 'same-run', 'paused', coverage={})
+        self.assertIsNone(repository.get_active_run(self.db, 'x'))
+        self.assertEqual(repository.get_active_runs(self.db), [])
+        self.assertEqual(repository.get_run(self.db, 'same-run')['status'], 'paused')

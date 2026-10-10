@@ -1029,16 +1029,16 @@ def get_active_run(db: Any, source: Optional[str] = None) -> Optional[Dict[str, 
     If source is 'x' or 'youtube', a run with source='all' also matches.
     """
     if source in ("x", "youtube"):
-        query = "SELECT * FROM runs WHERE status IN ('running', 'paused') AND source IN (?, 'all') ORDER BY started_at DESC LIMIT 1"
+        query = "SELECT * FROM runs WHERE (status = 'running' OR (status = 'paused' AND json_exists(coverage, '$.collector_pause'))) AND source IN (?, 'all') ORDER BY started_at DESC LIMIT 1"
         res = _execute(db, query, [source])
     elif source == "all":
-        query = "SELECT * FROM runs WHERE status IN ('running', 'paused') ORDER BY started_at DESC LIMIT 1"
+        query = "SELECT * FROM runs WHERE (status = 'running' OR (status = 'paused' AND json_exists(coverage, '$.collector_pause'))) ORDER BY started_at DESC LIMIT 1"
         res = _execute(db, query)
     elif source is not None:
-        query = "SELECT * FROM runs WHERE status IN ('running', 'paused') AND source = ? ORDER BY started_at DESC LIMIT 1"
+        query = "SELECT * FROM runs WHERE (status = 'running' OR (status = 'paused' AND json_exists(coverage, '$.collector_pause'))) AND source = ? ORDER BY started_at DESC LIMIT 1"
         res = _execute(db, query, [source])
     else:
-        query = "SELECT * FROM runs WHERE status IN ('running', 'paused') ORDER BY started_at DESC LIMIT 1"
+        query = "SELECT * FROM runs WHERE (status = 'running' OR (status = 'paused' AND json_exists(coverage, '$.collector_pause'))) ORDER BY started_at DESC LIMIT 1"
         res = _execute(db, query)
     row = res.fetchone()
     return _row_to_dict(res, row)
@@ -1060,7 +1060,7 @@ def get_last_completed_run(db: Any, source: Optional[str] = None) -> Optional[Di
 
 
 def get_active_runs(db: Any) -> List[Dict[str, Any]]:
-    res = _execute(db, "SELECT * FROM runs WHERE status IN ('running', 'paused') ORDER BY started_at DESC")
+    res = _execute(db, "SELECT * FROM runs WHERE (status = 'running' OR (status = 'paused' AND json_exists(coverage, '$.collector_pause'))) ORDER BY started_at DESC")
     return [_row_to_dict(res, row) for row in res.fetchall()]
 
 

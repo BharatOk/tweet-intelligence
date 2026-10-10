@@ -114,7 +114,7 @@ try:
     checkpoint_path=os.environ.get('TI_X_RESUME_CHECKPOINT')
     checkpoint=json.loads(Path(checkpoint_path).read_text(encoding='utf-8')) if checkpoint_path else None
     active_runs=api('/v1/status')['active_runs']
-    assert not active_runs or checkpoint and all(r['run_id']==checkpoint['run_id'] and r['status']=='paused' for r in active_runs)
+    assert not any(r['status']=='running' for r in active_runs)
     initial=ev('chrome.windows.getAll().then(ws=>ws.map(w=>({id:w.id,state:w.state})))')
     windows={w['id'] for w in initial}
     resumed_prefix=set()
@@ -123,7 +123,7 @@ try:
         assert api('/v1/runs/'+run_id)['status']=='paused','Resume must preserve a paused run, never revive a terminal row.'
         expected=checkpoint['observer_state']['expected'];stored=checkpoint['observer_state']['stored'];seen_features=checkpoint['observer_state']['features']
         resumed_prefix=set(checkpoint['captured_root_ids'])
-        collection_window=checkpoint['window_id'];windows.discard(collection_window)
+        collection_window=checkpoint.get('window_id');windows.discard(collection_window)
         minimized_once=any(w['id']==collection_window and w['state']=='minimized' for w in initial)
         # Journal is the durable observer checkpoint; only the vanished document is replaced.
         emit({'case':'resume_initial','run_id':run_id,'at':time.time(),'checkpoint_path':checkpoint_path,'restored_verified_roots':len(resumed_prefix),'anchor':checkpoint['after_tweet_id'],'windows':initial,'trigger':'RESUME_RUN same Core run; no RUN_NOW; timeline seeks without extracting verified prefix'})
@@ -132,7 +132,17 @@ try:
         bypass=os.environ.get('TI_X_ACCEPTANCE_BYPASS')=='1'
         emit({'case':'initial','at':time.time(),'windows':initial,'source':'installed-X-worker','observation_route':'browser-use pinned app/native scripting DOM;10sdeadline;all reads>=2s logged','trigger':'actual RUN_NOW X worker message; UI button gate not tested','checkpoint_bypass':bypass})
         trigger={'type':'RUN_NOW','payload':{'source':'x'}}
-    ev("window.__caseEvents=window.__caseEvents||[];if(window.__caseListener)chrome.runtime.onMessage.removeListener(window.__caseListener);window.__caseListener=(m)=>{if(['EXTRACT_X_DETAIL','X_BATCH','X_CAPTURE_ERROR'].includes(m.type))window.__caseEvents.push(m);};chrome.runtime.onMessage.addListener(window.__caseListener);window.__caseRun={pending:true};chrome.runtime.sendMessage("+json.dumps(trigger)+",r=>window.__caseRun={pending:false,result:r,error:chrome.runtime.lastError?.message});true")
+    listener="window.__caseEvents=window.__caseEvents||[];if(window.__caseListener)chrome.runtime.onMessage.removeListener(window.__caseListener);window.__caseListener=(m)=>{if(['EXTRACT_X_DETAIL','X_BATCH','X_CAPTURE_ERROR'].includes(m.type))window.__caseEvents.push(m);};chrome.runtime.onMessage.addListener(window.__caseListener);window.__caseRun={pending:true};"
+    if os.environ.get('TI_X_UI_RESUME')=='1':
+        assert checkpoint,'UI Resume must use the preserved checkpoint'
+        ev(listener+'window.__caseOriginalSend=chrome.runtime.sendMessage;chrome.runtime.sendMessage=function(message,...args){const result=window.__caseOriginalSend.call(chrome.runtime,message,...args);if(message.type==="RESUME_RUN")return result.then(r=>{window.__caseRun={pending:false,result:r};return r;});return result;};true')
+        nodes=[n for n in cdp('Accessibility.getFullAXTree',session_id=sid)['nodes'] if n.get('role',{}).get('value')=='button' and n.get('name',{}).get('value')=='Resume']
+        assert len(nodes)==1,'Exactly one live Resume control required'
+        q=cdp('DOM.getBoxModel',session_id=sid,backendNodeId=nodes[0]['backendDOMNodeId'])['model']['content'];x=sum(q[0::2])/4;y=sum(q[1::2])/4
+        emit({'case':'overview_resume_ui_click','run_id':run_id,'before':ev('document.body.innerText')})
+        for event_type in ('mousePressed','mouseReleased'):cdp('Input.dispatchMouseEvent',session_id=sid,type=event_type,x=x,y=y,button='left',clickCount=1)
+    else:
+        ev(listener+"chrome.runtime.sendMessage("+json.dumps(trigger)+",r=>window.__caseRun={pending:false,result:r,error:chrome.runtime.lastError?.message});true")
     start_step=checkpoint['observer_state']['step']+1 if checkpoint else 0
     for step in range(start_step,start_step+1800):
         started=time.time();p={'step':step,'at':started,'pages':[]};fault=None
@@ -142,7 +152,7 @@ try:
             # A rejected request never created a collector; do not cancel its held Core row.
             collector_request_rejected=True
             raise RuntimeError('Collector request rejected: '+json.dumps(state['callback']['result']))
-        core=api('/v1/status');runs=core.get('active_runs',[])
+        core=api('/v1/status');runs=[r for r in core.get('active_runs',[]) if r.get('source')=='x' and (r['run_id']==run_id if run_id else r['status']=='running')]
         if runs:run_id=runs[0]['run_id']
         p['runs']=[{k:r.get(k) for k in ('run_id','status','counts','errors')} for r in runs]
         for event in state['events']:
@@ -318,14 +328,20 @@ except Exception as e:
         try:
             record=api('/v1/runs/'+run_id,allow_storage_busy=True)
             if record and record.get('status') in ('running','paused'):
-                acknowledgment=ev('chrome.runtime.sendMessage({type:"PAUSE_RUN",payload:{run_id:'+json.dumps(run_id)+'}})')
-                emit({'case':'observer_exception_pause','run_id':run_id,'ack':acknowledgment})
-                observer_paused=bool(acknowledgment.get('ok') and acknowledgment.get('data',{}).get('collector_pause_acknowledged'))
-                if not observer_paused:emit({'stop_ack':stop('Observer failed and actual collector pause was rejected: '+str(e))})
+                worker=ev('chrome.runtime.sendMessage({type:"GET_STATUS"})')
+                collector=next((c for c in worker.get('data',{}).get('x_collectors',[]) if c['run_id']==run_id),None)
+                if record['status']=='paused' and (not collector or collector.get('paused')):
+                    observer_paused=True
+                    emit({'case':'already_safely_held','run_id':run_id,'collector':collector})
+                else:
+                    acknowledgment=ev('chrome.runtime.sendMessage({type:"PAUSE_RUN",payload:{run_id:'+json.dumps(run_id)+'}})')
+                    emit({'case':'observer_exception_pause','run_id':run_id,'ack':acknowledgment})
+                    observer_paused=bool(acknowledgment.get('ok') and acknowledgment.get('data',{}).get('collector_pause_acknowledged'))
+                    if not observer_paused and collector:emit({'stop_ack':stop('Actual active collector could not be held: '+str(e))})
         except Exception as second:
             emit({'case':'pause_unavailable','run_id':run_id,'error':str(second)})
-            try:emit({'stop_ack':stop('Observer failed and actual collector could not be held: '+str(e))})
-            except Exception as third:emit({'stop_error':str(third)})
+            # A tool failure cannot prove that a held Core row needs cancellation.
+            # Preserve its history/checkpoint; do not terminalize it on an unknown state.
     if observer_paused:
         emit({'case':'collector_preserved_paused','run_id':run_id,'stored':stored,'expected':expected,'features':seen_features,'collection_window':collection_window})
         checkpoint=ev('chrome.storage.local.get("x_resume_'+run_id+'").then(s=>s["x_resume_'+run_id+'"])')
@@ -341,7 +357,7 @@ finally:
             cdp('Target.detachFromTarget',sessionId=session,_response_timeout=2)
         except Exception as error:
             if target in {t['targetId'] for t in cdp('Target.getTargets')['targetInfos']}:raise
-    ev('chrome.runtime.onMessage.removeListener(window.__caseListener);true')
+    ev('chrome.runtime.onMessage.removeListener(window.__caseListener);if(window.__caseOriginalSend){chrome.runtime.sendMessage=window.__caseOriginalSend;delete window.__caseOriginalSend;}true')
     cdp('Target.detachFromTarget',sessionId=sid)
 
 
