@@ -89,7 +89,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current next steps
 
-1. Viewer429 reblocked X; cooldown expires at stored xRateLimitedUntil, no collection requests meanwhile. Same-document minimized navigation probe PASS; one owned detail tab reuse implemented/tests+build PASS, installed collector/storage NOTRUN. Verify after cooldown; every short post still requires detail verification (BUILD-PLAN193). Current launcher crash recovery and Start UI have passed their scoped checks.
+1. Persistent detail-tab navigation/storage verified across21 roots while minimized; run_dd605c stopped on requested-post navigation wait even though DOM showed that exact post. Inspect mount vs incidental loading guard; fix/retest exact case, then200. Cooldown expired; no source429 in this run. Every short post still requires canonical detail verification (BUILD-PLAN193).
 2. Verify lazy article source end through actual collector/storage; then lifecycle and timeline counts. Natural Show more scoped case: docs/X-SHOW-MORE-LIVE-OCT09.json.
 3. Matching build/Profile5 and Core; feature cases then >=200 observed run; stop first failure, restore/verify checkpoint.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.
