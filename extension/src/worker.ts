@@ -27,44 +27,71 @@ export const BACKEND_NATIVE_HOST_NAME = 'com.sharkoutbound.tweet_intelligence';
 // Detail extraction can spend 8s in account preflight plus 18s mounting a thread; keep 14s for live DOM scheduling.
 const X_DETAIL_RESPONSE_TIMEOUT_MS = 40_000;
 
-type ActiveXCollector = { windowId?: number; tabId?: number; detailTabId?: number; detailBusy?: boolean; expectedAccount?: string; cancelRequested: boolean; focus?: XBackgroundFocus };
+type ActiveXCollector = { windowId?: number; tabId?: number; detailTabId?: number; detailBusy?: boolean; expectedAccount?: string; cancelRequested: boolean; offlineTabs?: Set<number>; networkHeartbeat?: ReturnType<typeof setInterval>; networkWrites?: Promise<void>; lastNetworkWaiting?: boolean; focus?: XBackgroundFocus };
 const activeXCollectors = new Map<string, ActiveXCollector>();
 
-function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
+export function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string,
+  paused: () => boolean = () => false, cancelled: () => boolean = () => false): Promise<T> {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(message)), timeoutMs);
+    let previous = Date.now();
+    let remaining = timeoutMs;
+    let wasPaused = paused();
+    const timer = setInterval(() => {
+      const now = Date.now();
+      const isPaused = paused();
+      if (!wasPaused && !isPaused) remaining -= now - previous;
+      previous = now;
+      wasPaused = isPaused;
+      if (cancelled() || remaining <= 0) {
+        clearInterval(timer);
+        reject(new Error(cancelled() ? 'X collection stopped while waiting.' : message));
+      }
+    }, Math.min(200, timeoutMs));
     promise.then(
-      (value) => { clearTimeout(timer); resolve(value); },
-      (error) => { clearTimeout(timer); reject(error); }
+      value => { clearInterval(timer); resolve(value); },
+      error => { clearInterval(timer); reject(error); }
     );
   });
 }
 
-async function waitForTabComplete(tabId: number, timeoutMs: number): Promise<void> {
+function xNetworkPaused(collector: ActiveXCollector): boolean {
+  return (typeof navigator !== 'undefined' && navigator.onLine === false) || Boolean(collector.offlineTabs?.size);
+}
+
+async function waitForTabComplete(tabId: number, timeoutMs: number, collector?: ActiveXCollector): Promise<void> {
   const current = await chrome.tabs.get(tabId);
   if (current.status === 'complete') return;
-  await new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(() => {
-      cleanup();
-      reject(new Error('The temporary X detail tab did not finish loading within 30 seconds.'));
-    }, timeoutMs);
-    const cleanup = () => {
-      clearTimeout(timer);
-      chrome.tabs.onUpdated.removeListener(onUpdated);
-      chrome.tabs.onRemoved.removeListener(onRemoved);
-    };
-    const onUpdated = (updatedId: number, changeInfo: any) => {
-      if (updatedId === tabId && changeInfo.status === 'complete') { cleanup(); resolve(); }
-    };
-    const onRemoved = (removedId: number) => {
-      if (removedId === tabId) { cleanup(); reject(new Error('The temporary X detail tab closed before loading.')); }
-    };
-    chrome.tabs.onUpdated.addListener(onUpdated);
-    chrome.tabs.onRemoved.addListener(onRemoved);
-    chrome.tabs.get(tabId).then((tab: any) => {
-      if (tab.status === 'complete') { cleanup(); resolve(); }
-    }).catch((error: any) => { cleanup(); reject(error); });
-  });
+  let cleanup = () => {};
+  try {
+    await withTimeout(new Promise<void>((resolve, reject) => {
+      const onUpdated = (updatedId: number, info: any) => {
+        if (updatedId === tabId && info.status === 'complete') resolve();
+      };
+      const onRemoved = (removedId: number) => {
+        if (removedId === tabId) reject(new Error('The temporary X tab closed before loading.'));
+      };
+      cleanup = () => {
+        chrome.tabs.onUpdated.removeListener(onUpdated);
+        chrome.tabs.onRemoved.removeListener(onRemoved);
+      };
+      chrome.tabs.onUpdated.addListener(onUpdated);
+      chrome.tabs.onRemoved.addListener(onRemoved);
+      chrome.tabs.get(tabId).then((tab: any) => { if (tab.status === 'complete') resolve(); }).catch(reject);
+    }), timeoutMs, 'The temporary X tab did not finish loading within its online-time budget.',
+    () => collector ? xNetworkPaused(collector) : typeof navigator !== 'undefined' && navigator.onLine === false,
+    () => collector?.cancelRequested === true);
+  } finally { cleanup(); }
+}
+
+function persistXNetwork(runId: string, collector: ActiveXCollector): void {
+  const waiting = xNetworkPaused(collector);
+  collector.lastNetworkWaiting = waiting;
+  const previous = collector.networkWrites || Promise.resolve();
+  collector.networkWrites = previous.then(async () => {
+    const result = await defaultApiClient.reportXNetwork(runId, waiting);
+    if (!result.ok && !collector.cancelRequested) await cacheEmergencyError({ source: 'worker',
+      timestamp: new Date().toISOString(), message: `Could not persist network waiting for X run ${runId}: ${result.error?.message || 'no acknowledgment'}` });
+  }).catch(() => {});
 }
 
 type XCollectionDispatchApi = {
@@ -457,7 +484,7 @@ if (typeof chrome !== 'undefined' && chrome.alarms?.onAlarm) {
 if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
   chrome.runtime.onMessage.addListener(
     (message: ExtensionMessage<any>, _sender: any, sendResponse: (res: ExtensionResponse<any>) => void) => {
-      handleMessage(message)
+      handleMessage(message, _sender)
         .then((res) => sendResponse(res))
         .catch((err) => {
           sendResponse({
@@ -483,6 +510,9 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
   const timelineCounts: Record<string, number> = {};
   const collector: ActiveXCollector = { cancelRequested: false };
   activeXCollectors.set(runId, collector);
+  collector.networkHeartbeat = setInterval(() => {
+    if (xNetworkPaused(collector) || collector.lastNetworkWaiting === true) persistXNetwork(runId, collector);
+  }, 15_000);
   try {
     if (typeof chrome === 'undefined' || !chrome.tabs) {
       throw new Error('Browser tab access is unavailable; X collection was not dispatched.');
@@ -536,72 +566,23 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
     if (!targetTab.url || !/\/(?:notifications|i\/timeline)(?:[/?#]|$)/.test(targetTab.url)) {
       await chrome.tabs.update(tabId, { url: 'https://x.com/notifications' });
     }
-    const loadedTab = await chrome.tabs.get(tabId);
-    if (loadedTab.status !== 'complete') {
-      await new Promise<void>((resolve, reject) => {
-        const timer = setTimeout(() => {
-          chrome.tabs.onUpdated.removeListener(onUpdated);
-          chrome.tabs.onRemoved.removeListener(onRemoved);
-          reject(new Error('X notifications tab did not finish loading within 60 seconds.'));
-        }, 60_000);
-        const cleanup = () => {
-          clearTimeout(timer);
-          chrome.tabs.onUpdated.removeListener(onUpdated);
-          chrome.tabs.onRemoved.removeListener(onRemoved);
-        };
-        const onUpdated = (updatedId: number, changeInfo: any) => {
-          if (updatedId === tabId && changeInfo.status === 'complete') {
-            cleanup();
-            resolve();
-          }
-        };
-        const onRemoved = (removedId: number) => {
-          if (removedId === tabId) {
-            cleanup();
-            reject(new Error('X tab closed before collection started.'));
-          }
-        };
-        chrome.tabs.onUpdated.addListener(onUpdated);
-        chrome.tabs.onRemoved.addListener(onRemoved);
-        chrome.tabs.get(tabId).then((tab: any) => {
-          if (tab.status === 'complete') {
-            cleanup();
-            resolve();
-          }
-        }).catch((error: any) => {
-          cleanup();
-          reject(new Error(error?.message || 'Could not confirm that the X tab finished loading.'));
-        });
-      });
-    }
+    await Promise.race([waitForTabComplete(tabId, 60_000, collector), collector.focus.failure]);
 
     if (collector.cancelRequested) {
       await updateManualRunStatus('x', runId, 'interrupted');
       return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, collector_stop_acknowledged: true } };
     }
 
-    let collectionTimer: ReturnType<typeof setTimeout> | undefined;
-    let result: any;
-    try {
-      result = await Promise.race([
-        collector.focus.failure,
-        (async () => {
-          const message = {
-            type: 'START_X_COLLECTION',
-            payload: { run_id: runId, knownCheckpointIds, max_posts_per_run: maxPostsPerRun, expected_account: collector.expectedAccount },
-          };
-          return sendXCollectionMessageWithRecovery(chrome, tabId, message, () => collector.cancelRequested);
-        })(),
-        new Promise<never>((_resolve, reject) => {
-          collectionTimer = setTimeout(
-            () => reject(new Error('X content script did not return a result within 30 minutes.')),
-            30 * 60_000
-          );
-        }),
-      ]);
-    } finally {
-      if (collectionTimer) clearTimeout(collectionTimer);
-    }
+    const message = {
+      type: 'START_X_COLLECTION',
+      payload: { run_id: runId, knownCheckpointIds, max_posts_per_run: maxPostsPerRun, expected_account: collector.expectedAccount },
+    };
+    const result = await Promise.race([
+      collector.focus.failure,
+      withTimeout(sendXCollectionMessageWithRecovery(chrome, tabId, message, () => collector.cancelRequested),
+        30 * 60_000, 'X content script did not return a result within 30 online minutes.',
+        () => xNetworkPaused(collector), () => collector.cancelRequested),
+    ]);
 
     if (collector.cancelRequested || result?.cancelled === true) {
       await updateManualRunStatus('x', runId, 'interrupted');
@@ -670,6 +651,7 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
     if (collector.windowId != null) {
       try { await chrome.windows.remove(collector.windowId); } catch { /* Already closed. */ }
     }
+    if (collector.networkHeartbeat) clearInterval(collector.networkHeartbeat);
     activeXCollectors.delete(runId);
   }
 }
@@ -721,8 +703,21 @@ async function updateManualRunStatus(source: string, runId: string, status: stri
   }
 }
 
-export async function handleMessage(message: ExtensionMessage<any>): Promise<ExtensionResponse<any>> {
+export async function handleMessage(message: ExtensionMessage<any>, sender?: any): Promise<ExtensionResponse<any>> {
   switch (message.type) {
+    case 'X_NETWORK_STATE': {
+      const { run_id, offline } = message.payload || {};
+      const collector = activeXCollectors.get(run_id);
+      const tabId = sender?.tab?.id;
+      if (!collector || collector.cancelRequested || !sender?.id || sender.id !== chrome.runtime.id ||
+          tabId == null || ![collector.tabId, collector.detailTabId].includes(tabId) || typeof offline !== 'boolean') {
+        return { ok: false, error: { code: 'UNTRUSTED_NETWORK_STATE', message: 'Network state rejected for an unowned X tab.' } };
+      }
+      collector.offlineTabs ??= new Set();
+      if (offline) collector.offlineTabs.add(tabId); else collector.offlineTabs.delete(tabId);
+      persistXNetwork(run_id, collector);
+      return { ok: true };
+    }
     case 'PING':
       return { ok: true, data: 'PONG' };
 
@@ -735,6 +730,7 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
         ok: true,
         data: {
           core: coreStatus,
+          x_collectors: Array.from(activeXCollectors, ([run_id, collector]) => ({ run_id, waiting_for_network: xNetworkPaused(collector) })),
           outbox_count: outboxCount,
           emergency_error: emergencyError,
           timestamp: Date.now(),
@@ -1084,7 +1080,7 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
           dispatchStage = 'enable_background_rendering';
           await collector.focus.enable(detailTabId);
           dispatchStage = 'wait_for_load';
-          await Promise.race([waitForTabComplete(detailTabId, 30_000), collector.focus.failure]);
+          await Promise.race([waitForTabComplete(detailTabId, 30_000, collector), collector.focus.failure]);
         } else {
           dispatchStage = 'verify_collection_window';
           const tab = await chrome.tabs.get(detailTabId);
@@ -1094,7 +1090,7 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
           dispatchStage = 'navigate_detail';
           const navigation = await withTimeout<ExtensionResponse>(chrome.tabs.sendMessage(detailTabId, {
             type: 'NAVIGATE_X_DETAIL', payload: { run_id, tweet_id, status_url },
-          }), 10_000, 'The reusable X detail tab did not navigate within 10 seconds.');
+          }), 10_000, 'The reusable X detail tab did not navigate within 10 seconds.', () => xNetworkPaused(collector), () => collector.cancelRequested);
           if (!navigation?.ok) {
             // A verified requested URL with no rendered cards uses the existing
             // single blank-shell reload; other navigation failures remain terminal.
@@ -1112,7 +1108,7 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
           try {
             dispatchStage = 'initial_send';
             result = await withTimeout(chrome.tabs.sendMessage(detailTabId, { type: 'EXTRACT_X_DETAIL', payload }), X_DETAIL_RESPONSE_TIMEOUT_MS,
-              'The temporary X detail tab did not finish extraction within 40 seconds.');
+              'The temporary X detail tab did not finish extraction within 40 online seconds.', () => xNetworkPaused(collector), () => collector.cancelRequested);
           } catch (error: any) {
             if (typeof error?.message !== 'string' || !error.message.includes('Receiving end does not exist')) throw error;
             dispatchStage = 'inject_content_script';
@@ -1120,7 +1116,7 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
             if (collector.cancelRequested) throw new Error('X collection stopped before detail extraction started.');
             dispatchStage = 'retry_send';
             result = await withTimeout(chrome.tabs.sendMessage(detailTabId, { type: 'EXTRACT_X_DETAIL', payload }), X_DETAIL_RESPONSE_TIMEOUT_MS,
-              'The temporary X detail tab did not finish extraction within 40 seconds.');
+              'The temporary X detail tab did not finish extraction within 40 online seconds.', () => xNetworkPaused(collector), () => collector.cancelRequested);
           }
         }
         if (collector.cancelRequested) throw new Error('X collection stopped during detail extraction.');
@@ -1129,13 +1125,13 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
         if (result?.ok === false && ['X_PAGE_NOT_MOUNTED', 'X_THREAD_LOADING_STALLED'].includes(result?.error?.code)) {
           dispatchStage = 'reload_source_loading';
           await chrome.tabs.reload(detailTabId);
-          await Promise.race([waitForTabComplete(detailTabId, 30_000), collector.focus.failure]);
+          await Promise.race([waitForTabComplete(detailTabId, 30_000, collector), collector.focus.failure]);
           if (collector.cancelRequested) throw new Error('X collection stopped during source-loading recovery.');
           const reloaded = await chrome.tabs.get(detailTabId);
           if (reloaded.url !== status_url) throw new Error('X source-loading recovery left its requested post.');
           dispatchStage = 'send_after_source_reload';
           result = await withTimeout(chrome.tabs.sendMessage(detailTabId, { type: 'EXTRACT_X_DETAIL', payload }), X_DETAIL_RESPONSE_TIMEOUT_MS,
-            'The temporary X detail tab did not finish extraction within 40 seconds.');
+            'The temporary X detail tab did not finish extraction within 40 online seconds.', () => xNetworkPaused(collector), () => collector.cancelRequested);
         }
         dispatchStage = 'response_validation';
         response = normalizeDetailExtractionResponse(result, {

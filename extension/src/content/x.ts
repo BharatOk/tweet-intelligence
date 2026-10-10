@@ -11,6 +11,7 @@
  */
 
 import { SELECTORS, assertSafeTarget, isProhibitedElement } from './selectors';
+import { bindXNetwork, waitForXNetwork, sleepXOnline, xOnlineNow } from './network';
 import { extractTweet, handleShowMore, findShowMoreControl, normalizeHandle, ExtractedTweet } from './extract';
 import { extractArticle, ExtractedArticle } from './articles';
 import { buildObservedThread, mergeObservedOrder } from './threads';
@@ -458,6 +459,7 @@ function pageReloadError(doc: Document): string | undefined {
 
 /** Reuse the owned X document through the site's ordinary SPA history route. */
 export async function navigateXDetail(doc: Document, statusUrl: string, tweetId: string): Promise<void> {
+  if (!await waitForXNetwork(doc)) throw new Error('X navigation cancelled while waiting for network.');
   const win = doc.defaultView;
   const target = new URL(statusUrl);
   if (!win || !['https://x.com', 'https://twitter.com'].includes(target.origin) ||
@@ -475,6 +477,7 @@ export async function navigateXDetail(doc: Document, statusUrl: string, tweetId:
   }
   win.scrollTo({ top: 0, behavior: 'instant' });
   for (let pass = 0; pass < 32; pass++) {
+    await waitForXNetwork(doc);
     const guard = detectChallengeOrRateLimit(doc);
     if (guard.detected) throw new Error(guard.reason);
     if (win.location.pathname !== target.pathname) throw new Error('X detail navigation left the requested post.');
@@ -482,8 +485,8 @@ export async function navigateXDetail(doc: Document, statusUrl: string, tweetId:
     // The extractor independently settles canonical text and verifies thread/article ends.
     if (Array.from(doc.querySelectorAll(SELECTORS.tweet)).some(card => articleContainsExactStatusId(card, tweetId))) return;
     const reloadError = pageReloadError(doc);
-    if (reloadError) throw new Error(reloadError);
-    await new Promise(resolve => setTimeout(resolve, 250));
+    if (reloadError) throw Object.assign(new Error(reloadError), { code: 'X_PAGE_NOT_MOUNTED' });
+    await sleepXOnline(doc, 250);
   }
   throw Object.assign(new Error(`X detail navigation did not mount requested post ${tweetId} within 8 seconds.`), {
     code: doc.querySelector(SELECTORS.tweet) ? 'DETAIL_NAVIGATION_FAILED' : 'X_PAGE_NOT_MOUNTED',
@@ -495,6 +498,7 @@ export async function extractXDetailRecord(
   options: { tweetId: string; expectThread: boolean; expectArticle?: boolean; expectQuotedThread?: boolean; expectedAccount?: string; cancelled?: () => boolean; articlePreviewFollowed?: boolean }
 ): Promise<{ record?: any; error?: string }> {
   const cancelled = options.cancelled || (() => false);
+  if (!await waitForXNetwork(doc, cancelled)) return { error: 'X collection stopped while waiting for network.' };
   const initialStatusId = doc.defaultView?.location.pathname.match(/\/status\/(\d+)(?:\/|$)/)?.[1];
   const leftRequestedPost = () => Boolean(initialStatusId &&
     doc.defaultView?.location.pathname.match(/\/status\/(\d+)(?:\/|$)/)?.[1] !== options.tweetId);
@@ -502,8 +506,8 @@ export async function extractXDetailRecord(
   // A completed navigation can precede the first rendered viewport.
   // Wait briefly for that evidence; never accept a persistently hidden page.
   for (let pass = 0; pass < 6 && !canObserveXPage(doc); pass++) {
-    if (cancelled()) return { error: 'X collection stopped before its detail viewport mounted.' };
-    await new Promise(resolve => setTimeout(resolve, 500));
+    if (!await waitForXNetwork(doc, cancelled)) return { error: 'X collection stopped before its detail viewport mounted.' };
+    await sleepXOnline(doc, 500, cancelled);
   }
   if (!canObserveXPage(doc)) return { error: X_PAGE_HIDDEN_ERROR };
   const preflight = await new XContentCoordinator(options.expectedAccount).runPreflight(doc, cancelled);
@@ -523,7 +527,7 @@ export async function extractXDetailRecord(
     // If traversal reaches bottom late, finish its already-started settlement.
     // Any new content/loading resets bottomChecks and ends this bounded grace.
     for (let pass = 0; pass < 26 || (bottomChecks > 0 && pass < 29); pass++) {
-      if (cancelled()) return { error: 'X collection stopped during detail extraction.' };
+      if (!await waitForXNetwork(doc, cancelled)) return { error: 'X collection stopped during detail extraction.' };
       if (leftRequestedPost()) return { error: `X detail left requested post ${options.tweetId}; extraction stopped.` };
       if (!canObserveXPage(doc)) return { error: X_PAGE_HIDDEN_ERROR };
       const reloadError = pageReloadError(doc);
@@ -550,7 +554,7 @@ export async function extractXDetailRecord(
         }
         if (!before || !before.author_handle) { parsedEveryCard = false; continue; }
         if (findShowMoreControl(article)) await handleShowMore(article, { cancelled });
-        if (cancelled()) return { error: 'X collection stopped during detail extraction.' };
+        if (!await waitForXNetwork(doc, cancelled)) return { error: 'X collection stopped during detail extraction.' };
         const item = extractTweet(article);
         if (!item || item.tweet_id !== before.tweet_id) { parsedEveryCard = false; continue; }
         observed.set(item.tweet_id, { ...item, article_preview_detected: Boolean(article.querySelector(SELECTORS.articlePreview)),
@@ -583,7 +587,7 @@ export async function extractXDetailRecord(
       previousSignature = signature;
       if (bottomChecks >= 3 && observed.has(options.tweetId)) { sourceEnd = true; break; }
       if (!atBottom) win?.scrollBy({ top: Math.min(650, (win.innerHeight || 800) * 0.8), behavior: 'instant' });
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      await sleepXOnline(doc, 1000, cancelled);
     }
     const finalGuard = detectChallengeOrRateLimit(doc);
     if (finalGuard.detected) return { error: finalGuard.reason };
@@ -604,7 +608,7 @@ export async function extractXDetailRecord(
   let articleSourceEnd = false;
   let previousHeight = -1;
   for (let pass = 0; pass < (previousBody ? 60 : 36); pass++) {
-    if (cancelled()) return { error: 'X collection stopped during detail extraction.' };
+    if (!await waitForXNetwork(doc, cancelled)) return { error: 'X collection stopped during detail extraction.' };
     if (leftRequestedPost()) return { error: `X detail left requested post ${options.tweetId}; extraction stopped.` };
     if (!canObserveXPage(doc)) return { error: X_PAGE_HIDDEN_ERROR };
     const reloadError = pageReloadError(doc);
@@ -638,10 +642,10 @@ export async function extractXDetailRecord(
       if (typeof win.scrollTo === 'function') win.scrollTo({ top: bottom, behavior: 'smooth' });
       else if (typeof win.scrollBy === 'function') win.scrollBy({ top: 700, behavior: 'smooth' });
     }
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await sleepXOnline(doc, 500, cancelled);
   }
 
-  if (cancelled()) return { error: 'X collection stopped during detail extraction.' };
+  if (!await waitForXNetwork(doc, cancelled)) return { error: 'X collection stopped during detail extraction.' };
   if (leftRequestedPost()) return { error: `X detail left requested post ${options.tweetId}; extraction stopped.` };
   const articles = Array.from(doc.querySelectorAll(SELECTORS.tweet));
   const root = articles.find((article) => articleContainsExactStatusId(article, options.tweetId));
@@ -664,7 +668,7 @@ export async function extractXDetailRecord(
     const showMore = findShowMoreControl(article);
     if (showMore) {
       const expansion = await handleShowMore(article, { cancelled });
-      if (cancelled()) return { error: 'X collection stopped during detail extraction.' };
+      if (!await waitForXNetwork(doc, cancelled)) return { error: 'X collection stopped during detail extraction.' };
       if (!expansion.expanded) return { error: `Tweet ${options.tweetId} still has truncated text after opening its detail page.` };
     }
   }
@@ -690,13 +694,13 @@ export async function extractXDetailRecord(
     quotedControl.scrollIntoView?.({ block: 'center' });
     dispatchHumanClick(quotedControl);
     for (let pass = 0; pass < 12; pass++) {
-      if (cancelled()) return { error: 'Stopped while opening a quoted post.' };
+      if (!await waitForXNetwork(doc, cancelled)) return { error: 'Stopped while opening a quoted post.' };
       const path = doc.defaultView?.location.pathname;
       const id = path?.match(/\/status\/(\d+)(?:\/|$)/)?.[1];
       if (id && id !== options.tweetId) return { record: { kind: 'tweet', ...extracted,
         content_state: 'complete', detail_checked_at: checkedAt, quote_tweet_id: id,
         quoted_detail: { tweet_id: id, status_url: `https://x.com${path}`, expect_thread: Boolean(expectThread), expect_article: expectArticle } } };
-      await new Promise(resolve => setTimeout(resolve, 500));
+      await sleepXOnline(doc, 500, cancelled);
     }
     return { error: `Quoted post in ${options.tweetId} did not open.` };
   }
@@ -713,12 +717,12 @@ export async function extractXDetailRecord(
     dispatchHumanClick(link);
     let targetId: string | undefined;
     for (let pass = 0; pass < 12; pass++) {
-      if (cancelled()) return { error: 'X collection stopped while opening an article.' };
+      if (!await waitForXNetwork(doc, cancelled)) return { error: 'X collection stopped while opening an article.' };
       const path = doc.defaultView?.location.pathname;
       targetId = path?.match(/\/(?:status|(?:i\/)?article)\/(\d+)(?:\/|$)/)?.[1];
       if (targetId && (path !== beforePath || doc.querySelector(SELECTORS.articleBody))) break;
       targetId = undefined;
-      await new Promise(resolve => setTimeout(resolve, 500));
+      await sleepXOnline(doc, 500, cancelled);
     }
     if (!targetId) return { error: `Article preview in ${options.tweetId} did not open its full article.` };
     const full = await extractXDetailRecord(doc, { ...options, tweetId: targetId, expectThread: false, articlePreviewFollowed: true });
@@ -914,8 +918,9 @@ export class XContentCoordinator {
   }
 
   async runPreflight(doc: Document = document, isCancelled: () => boolean = () => false): Promise<PreflightResult> {
-    const deadline = Date.now() + ACCOUNT_MOUNT_TIMEOUT_MS;
+    const deadline = xOnlineNow(doc) + ACCOUNT_MOUNT_TIMEOUT_MS;
     while (true) {
+      if (!await waitForXNetwork(doc, isCancelled)) return { ok: false, status: 'READY', error: 'X collection stopped while waiting for network.' };
       if (this.isRateLimited()) {
         return {
           ok: false,
@@ -938,7 +943,7 @@ export class XContentCoordinator {
       if (reloadError) return { ok: false, status: 'NOT_LOGGED_IN', error: reloadError };
 
       const preflight = verifyAccountPreflight(doc, this.expectedAccount);
-      if (preflight.status !== 'NOT_LOGGED_IN' || isCancelled() || Date.now() >= deadline) {
+      if (preflight.status !== 'NOT_LOGGED_IN' || isCancelled() || xOnlineNow(doc) >= deadline) {
         if (!isCancelled() && preflight.status === 'NOT_LOGGED_IN') {
           const bodyCopy = doc.body.cloneNode(true) as HTMLElement;
           bodyCopy.querySelectorAll('script,style,noscript').forEach(el => el.remove());
@@ -949,7 +954,7 @@ export class XContentCoordinator {
         return preflight;
       }
 
-      await new Promise((resolve) => setTimeout(resolve, Math.min(ACCOUNT_MOUNT_POLL_INTERVAL_MS, deadline - Date.now())));
+      await sleepXOnline(doc, Math.min(ACCOUNT_MOUNT_POLL_INTERVAL_MS, deadline - xOnlineNow(doc)), isCancelled);
     }
   }
 
@@ -975,6 +980,7 @@ export class XContentCoordinator {
   }> {
     if (options.expectedAccount) this.expectedAccount = options.expectedAccount;
     this.activeRunId = options.runId;
+    bindXNetwork(doc, options.runId);
     this.cancelledRunId = null;
     let totalSaved = 0;
     let totalFailed = 0;
@@ -1023,9 +1029,10 @@ export class XContentCoordinator {
         this.clearRun(options.runId);
         return cancelledResult();
       }
-      const entryDeadline = Date.now() + 8000;
+      const entryDeadline = xOnlineNow(doc) + 8000;
       let nextClickAt = 0;
-      while (!verifyPostsHeading(doc) && !isCancelled() && Date.now() < entryDeadline) {
+      while (!verifyPostsHeading(doc) && !isCancelled() && xOnlineNow(doc) < entryDeadline) {
+        if (!await waitForXNetwork(doc, isCancelled)) break;
         const challenge = detectChallengeOrRateLimit(doc);
         if (challenge.detected) {
           this.clearRun(options.runId);
@@ -1035,7 +1042,7 @@ export class XContentCoordinator {
         if (Date.now() >= nextClickAt && (win?.location.pathname.includes('/notifications') || !win)) {
           if (navigateToTimelineFromNotifications(doc).ok) nextClickAt = Date.now() + 1500;
         }
-        await new Promise(resolve => setTimeout(resolve, Math.min(250, entryDeadline - Date.now())));
+        await sleepXOnline(doc, Math.min(250, entryDeadline - xOnlineNow(doc)), isCancelled);
       }
     }
 
@@ -1109,6 +1116,7 @@ export class XContentCoordinator {
     for (let scrollIdx = 0; scrollIdx < maxScrolls; scrollIdx++) {
       if (isCancelled()) break;
       if (firstBatchError) break;
+      if (!await waitForXNetwork(doc, isCancelled)) break;
       if (!canObserveXPage(doc)) { totalFailed++; await reportFailure(X_PAGE_HIDDEN_ERROR); break; }
       // Guard: Strictly ensure browser is on /i/timeline with 'Posts' heading (D-139)
       const currentWin = doc.defaultView || (typeof window !== 'undefined' ? window : null);
@@ -1263,7 +1271,7 @@ export class XContentCoordinator {
       const win = doc.defaultView || (typeof window !== 'undefined' ? window : null);
       if (win && typeof win.scrollBy === 'function') {
         win.scrollBy({ top: 800, behavior: 'smooth' });
-        await new Promise((r) => setTimeout(r, 1200));
+        await sleepXOnline(doc, 1200, isCancelled);
         if (isCancelled()) break;
       } else {
         // Headless or test DOM without scroll support: exit after initial extraction
@@ -1319,6 +1327,7 @@ export function initializeContentScript(): XContentCoordinator {
           sendResponse({ ok: false, error: { code: 'DETAIL_SENDER_URL_MISMATCH', message: 'X navigation rejected an untrusted sender or missing run/post identity.' } });
           return false;
         }
+        bindXNetwork(document, run_id);
         navigateXDetail(document, status_url, String(tweet_id))
           .then(() => sendResponse({ ok: true }))
           .catch((error: any) => sendResponse({ ok: false, error: { code: error?.code || 'DETAIL_NAVIGATION_FAILED', message: error.message } }));
@@ -1359,6 +1368,7 @@ export function initializeContentScript(): XContentCoordinator {
           });
           return false;
         }
+        bindXNetwork(document, runId);
         extractXDetailRecord(document, { tweetId, expectThread: Boolean(message.payload?.expect_thread), expectArticle: Boolean(message.payload?.expect_article), expectQuotedThread: Boolean(message.payload?.expect_quoted_thread), expectedAccount: message.payload?.expected_account })
           .then((result) => result.record
             ? sendResponse({ ok: true, data: { record: result.record } })

@@ -27,6 +27,7 @@ Failures → ObservedFailures.md; control/gate evidence → docs/LIVE-INTERACTIO
 - Use current browser-use skill and signed-in Brave Profile5. Assert app and existing X Home share browserContextId; new_tab default can select another profile.
 - Follow ObservedFailures.md protocol. Completion requires written live evidence for every user acceptance criterion.
 - X automation must tolerate future DOM changes: detect expansion controls by user-facing text, not CSS classes/test identifiers; preserve post/quote scope and fail explicitly when identity/completeness cannot be established. See considerations.md.
+- X network outages must pause online-time budgets, preserve the current item/committed archive, resume automatically after reconnection, and keep Stop responsive. Brief and >40s outage live evidence required; never infer source end while offline.
 - Actively observe X; STOP immediately on skipped Show more/Show this thread/article, stuck capture or missing intended action. Fix and verify that case before restarting the broad200run; never continue a known failure to reach an item count.
 - Finish one behavior: reproduce → fix → focused regression/build → exact installed collector/storage → feature cases → broad gate. Documentation/environment diagnosis/fixtures cannot replace live acceptance. One browser operator; compact per-item expected/observed evidence.
 
@@ -89,7 +90,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current next steps
 
-1. Viral authored-end/quote ownership scoped live PASS; quoted article10729chars source-end installed probe PASS, storage OPEN. Run_87bed0 stopped97 roots at2107868190533726282: navigation blank shell bypassed extraction-only recovery. Same bounded one-reload correction96tests PASS; Production build PASS; installed recovery and200 OPEN. docs/X-NAVIGATION-BLANK-RECOVERY-OCT10.json. Current observed run_20261010_135149_be8f48 active; browser-use shell session61843, app1601AA84812C52FDC8ED32831721118E/HomeB2AFE873649F23A1C04E7D819297EE8A. Do not reload during run; stop first failure.
+1. Run_be8f48 terminated after7 verified roots at2108684079751368800: user confirms Wi-Fi outage caused its reload screen. Prior run_87bed0 blank-shell cause remains unknown. Network pause/reconnect/Stop durability is current focus; quoted article storage and >=200 observed roots remain OPEN. No active collector. See OF-025 and docs/X-CAPTURE-OCT09.jsonl.
 2. Verify lazy article source end through actual collector/storage; then lifecycle and timeline counts. Natural Show more scoped case: docs/X-SHOW-MORE-LIVE-OCT09.json.
 3. Matching build/Profile5 and Core; feature cases then >=200 observed run; stop first failure, restore/verify checkpoint.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.

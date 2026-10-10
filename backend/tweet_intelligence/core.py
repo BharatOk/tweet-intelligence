@@ -923,6 +923,21 @@ def create_app(
             )
         return success_response(run)
 
+    @app.post("/v1/runs/{run_id}/x-network")
+    def report_x_network(run_id: str, raw_body: bytes = Depends(verify_bounded_body), db: Any = Depends(get_db)):
+        try:
+            body = json.loads(raw_body.decode("utf-8"))
+        except (ValueError, UnicodeError):
+            return error_response(code="INVALID_JSON", message="Expected UTF-8 JSON.", status_code=400)
+        if not isinstance(body, dict) or type(body.get("waiting")) is not bool:
+            return error_response(code="INVALID_NETWORK_STATE", message="waiting must be a boolean.", status_code=400)
+        outcome = repository.record_x_network_state(db, run_id, body["waiting"], datetime.now(timezone.utc))
+        if outcome != "recorded":
+            return error_response(code="RUN_NOT_FOUND" if outcome == "not_found" else "RUN_NOT_ACTIVE",
+                                  message="Network state requires a running X collector.",
+                                  status_code=404 if outcome == "not_found" else 409)
+        return success_response({"run_id": run_id, "waiting_for_network": body["waiting"]})
+
     @app.post("/v1/runs/{run_id}/capture-errors")
     def report_x_capture_error(run_id: str, raw_body: bytes = Depends(verify_bounded_body), db: Any = Depends(get_db)):
         """Persist observed capture failures while an X run remains active."""

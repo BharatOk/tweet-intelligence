@@ -21,6 +21,7 @@ export type ExtensionMessageType =
   | 'NAVIGATE_X_DETAIL'
   | 'STOP_X_COLLECTION'
   | 'X_CHALLENGE'
+  | 'X_NETWORK_STATE'
   | 'X_STATUS';
 
 export interface XBatchPayload {

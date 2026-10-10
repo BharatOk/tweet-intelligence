@@ -158,3 +158,7 @@ The user's actual goal
 - ✅ Keep conversation membership separate from recommendations using normalized user-facing semantic headings (Discover more / Sourced from across X), rather than author equality alone. Scoped live proof: minimized run_20261009_171306_1a23bf and docs/X-YASSIN-BOUNDARY-READBACK-OCT09.json; unrelated same-author recommendation excluded, both actual authored members verified. This closes the observed boundary defect, not the broader future-DOM or200-item gates.
 
 - ✅ Faster content-script iteration: focused tests run TypeScript directly; `npm --prefix config run build:content` reproduced all13 existing dist hashes exactly, wall time6.84s (bundling276ms). Reload and installed-collector/storage checks remain necessary; full build/type check remains a phase/release gate. Evidence: docs/X-FAST-ITERATION-CHECKS-OCT09.json. Optional watch command is NOTRUN, so automatic/watch iteration has no green tick.
+
+## X network durability
+
+- Brief or longer network loss must pause collection without losing the current item, committed data, or source completeness; automatically resume after connectivity returns. Keep Stop responsive; distinguish offline waiting from an online stall. Exclude offline time from extraction/run deadlines and source-end settlement. Evidence required for a brief outage, an outage longer than40s, repeat outages and offline Stop; no green tick until live verified.

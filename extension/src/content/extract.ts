@@ -3,6 +3,7 @@
  */
 
 import { SELECTORS, assertSafeTarget } from './selectors';
+import { waitForXNetwork, sleepXOnline, xOnlineNow } from './network';
 
 /** Match the user's expansion label, scoped to this post rather than its quote. */
 export function findShowMoreControl(tweetEl: Element): Element | null {
@@ -261,6 +262,8 @@ export async function handleShowMore(
   tweetEl: Element,
   options?: { timeoutMs?: number; cancelled?: () => boolean }
 ): Promise<{ expanded: boolean; content_state: 'complete' | 'partial' }> {
+  const doc = tweetEl.ownerDocument;
+  if (!await waitForXNetwork(doc, options?.cancelled)) return { expanded: false, content_state: 'partial' };
   const button = findShowMoreControl(tweetEl);
   if (!button) {
     return { expanded: false, content_state: 'complete' };
@@ -281,9 +284,10 @@ export async function handleShowMore(
     button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
   }
 
-  const deadline = Date.now() + (options?.timeoutMs ?? 3000);
+  const deadline = xOnlineNow(doc) + (options?.timeoutMs ?? 3000);
   let previousText = '';
   while (true) {
+    if (!await waitForXNetwork(doc, options?.cancelled)) break;
     if (options?.cancelled?.() || !tweetEl.isConnected ||
         (initialId && extractTweet(tweetEl)?.tweet_id !== initialId)) break;
     const text = findOwnTweetText(tweetEl)?.textContent || '';
@@ -291,8 +295,8 @@ export async function handleShowMore(
       if (text === previousText) return { expanded: true, content_state: 'complete' };
       previousText = text;
     } else previousText = '';
-    if (Date.now() >= deadline) break;
-    await new Promise(resolve => setTimeout(resolve, Math.min(100, deadline - Date.now())));
+    if (xOnlineNow(doc) >= deadline) break;
+    await sleepXOnline(doc, Math.min(100, deadline - xOnlineNow(doc)), options?.cancelled);
   }
 
   // Failed expansion or button gone without text growth: keep content_state='partial'

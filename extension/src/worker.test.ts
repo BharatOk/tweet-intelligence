@@ -87,6 +87,25 @@ describe('X run background focus integration', () => {
   });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
+  it('accepts offline state only from its owned content tab and persists reconnection in order', async () => {
+    api.runtime = { id: 'extension-id' };
+    let complete: (result: any) => void = () => {};
+    api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) => message.type === 'START_X_COLLECTION'
+      ? new Promise(resolve => { complete = resolve; }) : { ok: true, data: { stopped: true } });
+    const report = vi.spyOn(defaultApiClient, 'reportXNetwork').mockResolvedValue({ ok: true } as any);
+    const pending = handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
+    await vi.waitFor(() => expect(api.tabs.sendMessage).toHaveBeenCalledWith(42, expect.objectContaining({ type: 'START_X_COLLECTION' })));
+    const message: any = { type: 'X_NETWORK_STATE', payload: { run_id: 'focus-run', offline: true } };
+    expect((await handleMessage(message, { id: 'extension-id', tab: { id: 999 } })).ok).toBe(false);
+    expect((await handleMessage(message, { id: 'other-extension', tab: { id: 42 } })).ok).toBe(false);
+    expect((await handleMessage(message, { id: 'extension-id', tab: { id: 42 } })).ok).toBe(true);
+    expect((await handleMessage({ ...message, payload: { run_id: 'focus-run', offline: false } }, { id: 'extension-id', tab: { id: 42 } })).ok).toBe(true);
+    await vi.waitFor(() => expect(report).toHaveBeenCalledTimes(2));
+    expect(report.mock.calls.map(call => call[1])).toEqual([true, false]);
+    complete({ ok: true, totalSaved: 1, totalTimelineItems: 1 });
+    await pending;
+    expect((await handleMessage(message, { id: 'extension-id', tab: { id: 42 } })).ok).toBe(false);
+  });
   it('owns an unfocused collection window, leaves working tabs alone and closes it afterward', async () => {
     const result = await handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
     expect(result).toMatchObject({ ok: true, data: { counts: { timeline_items_examined: 1 } } });

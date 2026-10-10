@@ -814,6 +814,27 @@ def update_run_status(
     _execute(db, sql, params)
 
 
+def record_x_network_state(db: Any, run_id: str, waiting: bool, now: datetime) -> str:
+    """Retain server-timed offline intervals without changing run status/counters."""
+    with db.transaction():
+        run = get_run(db, run_id)
+        if not run:
+            return "not_found"
+        if run.get("source") != "x" or run.get("status") != "running":
+            return "not_active"
+        coverage = dict(run.get("coverage") or {})
+        network = dict(coverage.get("network_wait") or {})
+        paused_ms = network.get("paused_ms", 0)
+        if network.get("waiting") and not waiting:
+            since = datetime.fromisoformat(network["since"])
+            paused_ms += max(0, (now - since).total_seconds() * 1000)
+        since = network.get("since") if network.get("waiting") and waiting else now.isoformat()
+        coverage["network_wait"] = {"waiting": waiting, "since": since,
+                                    "last_seen": now.isoformat(), "paused_ms": paused_ms}
+        update_run_status(db, run_id, "running", coverage=coverage)
+    return "recorded"
+
+
 def append_run_error(db: Any, run_id: str, error_obj: Dict[str, Any]) -> None:
     """Append a structured error object to the runs.errors JSON array."""
     row = _fetchone(db, "SELECT errors FROM runs WHERE run_id = ?", [run_id])

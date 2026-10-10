@@ -288,6 +288,12 @@ export class ApiClient {
     });
   }
 
+  async reportXNetwork(runId: string, waiting: boolean): Promise<ApiResponse<any>> {
+    return this.request(`/v1/runs/${encodeURIComponent(runId)}/x-network`, {
+      method: 'POST', body: JSON.stringify({ waiting }),
+    });
+  }
+
   async finishXRun(
     runId: string,
     result: { status: 'completed' | 'partial' | 'failed'; counts: { saved: number; failed: number; queued_at_finish?: number }; error?: string }

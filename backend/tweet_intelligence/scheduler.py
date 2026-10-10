@@ -485,6 +485,23 @@ def expire_overdue_x_runs(db: Any, now: Optional[datetime] = None) -> List[str]:
         ).fetchall()
         for (run_id,) in rows:
             run = repository.get_run(db, run_id)
+            network = (run.get('coverage') or {}).get('network_wait') or {}
+            paused_ms = max(0, network.get('paused_ms', 0))
+            if network.get('waiting'):
+                last_seen = datetime.fromisoformat(network['last_seen'])
+                since = datetime.fromisoformat(network['since'])
+                # A live collector renews this every15s. A lost worker cannot
+                # leave an offline exemption forever; retain only observed time.
+                if now - last_seen <= timedelta(seconds=90):
+                    continue
+                paused_ms += max(0, (last_seen - since).total_seconds() * 1000)
+            started = run['started_at']
+            if isinstance(started, str):
+                started = datetime.fromisoformat(started)
+            if started.tzinfo is None:
+                started = started.replace(tzinfo=timezone.utc)
+            if now - started - timedelta(milliseconds=paused_ms) < timedelta(minutes=35):
+                continue
             error = {
                 'source': 'x', 'code': 'X_COLLECTOR_LOST',
                 'message': 'X collection exceeded its 35-minute deadline; the browser collector may have stopped responding.',
