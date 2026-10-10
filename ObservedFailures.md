@@ -4,7 +4,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 
 | ID | Failure (one line) | Status | Verified-to | Next action |
 |---|---|---|---|---|
-| OF-001 | Core availability unreliable | OPEN | Live crash recovery | Verify Start UI/logon |
+| OF-001 | Core availability unreliable | OPEN | Start UI/crash recovery | Observe logon/delay |
 | OF-002 | X stalls without terminal failure | OPEN | Partial | Verify deadline |
 | OF-003 | Active progress/errors/Stop incomplete | OPEN | Partial | Diagnose Stop ACK |
 | OF-004 | Unexpected manual/scheduled runs | OPEN | Partial | Verify due alarm |
@@ -70,9 +70,11 @@ Status: OPEN (live crash recovery verified; remaining gates NOTRUN)
 Hypothesis / established cause: Confirmed startup/configuration defects: old PT72H/no retries; independent short-launcher ownership; native20s versus launcher60s wait; full build deleting native host; null child exit code reported as success. Exact older unexplained disappearances remain unattributed. Windows configured retries did not fire in the observed >2-minute window; explicit managed child recovery replaces reliance on them.
 Evidence: docs/CORE-RELIABILITY-CHECKS-OCT09.md/json. Verified idle1908 termination → logged exit=-1 →15s delay → child8852/ready listener21744, without manual task restart. HTTP391 X/74 YouTube and471/106/0 counters unchanged. Native framed START ready37.609s, invalid origin/action rejected; healthy Background/installer reruns preserve21744.
 Tried: Windows-owned Managed task, unlimited duration/battery-safe settings, retained Process.Handle, explicit exit retry loop, persistent user-local lifecycle/stdout/stderr/.previous logs, prompt Background dispatch, native monotonic120s health check, full build host recreation. All edited scripts parse/native compilation PASS. Guarded stop now waits for verified process exit after one residual-socket false failure; next live stop PASS.
-Unverified: Actual reboot/logon, battery transition,72h soak, killed supervisor/hung live Core, native initiation of an absent task and extension Start button NOTRUN. Persistent startup errors may continue retries; inspect logs instead of repeatedly guessing. Old pythonw logging crash is a separate historical confirmed case; this launcher uses hidden python.exe with redirected streams.
+Verified current shape: actual absent-Core Start/header/receipt PASS64.384s; native-file cmd child crash recovery PASS (22876→6820, no manual start/count changes). CORE-START-UI-SERIAL-RETEST-OCT09.json and CORE-NATIVE-FILE-RECOVERY-OCT09.json.
+Latest delay: deliberate idle maintenance restart launched cmd5948/Core23124 at02:35:38Z; readiness probe exceeded120s, later same PID healthy by02:38:54Z without intervention. Captured stack already idle in Uvicorn: docs/CORE-SLOW-RESTART-OCT10.txt; it does not prove startup cause. Available physical RAM471904KiB is a resource candidate, not a cause.
+Unverified: Reboot/logon, battery transition,72h soak, killed supervisor/hung Core, startup delay cause and native failure UI. Persistent startup errors may retry; inspect lifecycle/logs instead of guessing. Direct-file hidden Python now replaces output-drain pipes.
 Dependencies: Core is sole liveDB owner; never start a duplicate, inspect archive through HTTP. Stop task before deliberate maintenance stop so its recovery loop cannot race maintenance.
-Next: Verify actual extension Start control after the matching browser profile/extension is available; resume X observed run using the healthy managed Core.
+Next: Continue X on healthy23124; if startup delay recurs, sample its live stack during the delay. Do not restart an alive loading child or infer cause from a later idle stack.
 ## OF-002 - X stalls without terminal failure
 Status: OPEN
 Hypothesis / established cause: Orphaned rows lacked terminalization; deadline guard is not stall detection.
