@@ -1,0 +1,325 @@
+{
+  "source": "owned minimized navigation diagnostic only, no collector/storage, no private API requests",
+  "window": {
+    "id": 1705403568,
+    "tab": 1705403569
+  },
+  "samples": [
+    {
+      "stage": "initial",
+      "step": 0,
+      "dom": {
+        "url": "https://x.com/theoutboundhero/status/2108705318800871677",
+        "timeOrigin": 1791604149527.1,
+        "cards": [],
+        "rateLimit": null,
+        "resources": [],
+        "focus": true,
+        "height": 800
+      }
+    },
+    {
+      "stage": "initial",
+      "step": 1,
+      "dom": {
+        "url": "https://x.com/theoutboundhero/status/2108705318800871677",
+        "timeOrigin": 1791604149527.1,
+        "cards": [],
+        "rateLimit": null,
+        "resources": [],
+        "focus": true,
+        "height": 800
+      }
+    },
+    {
+      "stage": "initial",
+      "step": 2,
+      "dom": {
+        "url": "https://x.com/theoutboundhero/status/2108705318800871677",
+        "timeOrigin": 1791604149527.1,
+        "account": "",
+        "profile": "/OverTimeBharat",
+        "cards": [],
+        "rateLimit": null,
+        "resources": [],
+        "focus": true,
+        "height": 800
+      }
+    },
+    {
+      "stage": "initial",
+      "step": 3,
+      "dom": {
+        "url": "https://x.com/theoutboundhero/status/2108705318800871677",
+        "timeOrigin": 1791604149527.1,
+        "account": "",
+        "profile": "/OverTimeBharat",
+        "cards": [
+          {
+            "id": "/theoutboundhero/status/2108705318800871677",
+            "text": "I used to panic every time reply rates dropped on a campaign\n\nNow I check 3 numbers first and usually know what broke\n\nWe send from Outlook accounts"
+          },
+          {
+            "id": "/theoutboundhero/status/2108705330788204588",
+            "text": "Bounce rate up = we burnt the Outlook account. Sent too many emails at once and went over its limits\n\nReply rate down usually means security gateways are quarantining us. That's software bigger companies use to hold suspicious emails until someone manually releases them"
+          },
+          {
+            "id": "/theoutboundhero/status/2108705342427365607",
+            "text": "Reply rate down, then bounces climb = we're getting blocked completely. The gateway flagged us as risky email\n\nEach one needs a different fix"
+          }
+        ],
+        "rateLimit": null,
+        "resources": [],
+        "focus": true,
+        "height": 800
+      }
+    },
+    {
+      "stage": "spa:2108332238353957365",
+      "step": 0,
+      "dom": {
+        "url": "https://x.com/troyaitken_/status/2108332238353957365",
+        "timeOrigin": 1791604149527.1,
+        "account": "",
+        "profile": "/OverTimeBharat",
+        "cards": [],
+        "rateLimit": null,
+        "resources": [],
+        "focus": true,
+        "height": 800
+      }
+    },
+    {
+      "stage": "spa:2108332238353957365",
+      "step": 1,
+      "dom": {
+        "url": "https://x.com/troyaitken_/status/2108332238353957365",
+        "timeOrigin": 1791604149527.1,
+        "account": "",
+        "profile": "/OverTimeBharat",
+        "cards": [
+          {
+            "id": "/troyaitken_/status/2108332238353957365",
+            "text": "Had an extensive conversation with my GTM yday about the importance of a break-up/step 3 email. \n\nPulled up the stats across our client base. \n\nEmail 1 - 50% PR\u2019s\n\nEmail 2 - 15%\n\nEmail 3 - 35%\n\nLove anecdotal ideas. \n\nPeople lie. \n\nNumbers don\u2019t."
+          }
+        ],
+        "rateLimit": null,
+        "resources": [],
+        "focus": true,
+        "height": 800
+      }
+    },
+    {
+      "stage": "spa:2108705330788204588",
+      "step": 0,
+      "dom": {
+        "url": "https://x.com/theoutboundhero/status/2108705330788204588",
+        "timeOrigin": 1791604149527.1,
+        "account": "",
+        "profile": "/OverTimeBharat",
+        "cards": [
+          {
+            "id": "/theoutboundhero/status/2108705330788204588",
+            "text": "Bounce rate up = we burnt the Outlook account. Sent too many emails at once and went over its limits\n\nReply rate down usually means security gateways are quarantining us. That's software bigger companies use to hold suspicious emails until someone manually releases them"
+          }
+        ],
+        "rateLimit": null,
+        "resources": [],
+        "focus": true,
+        "height": 800
+      }
+    }
+  ],
+  "status": "PASS scoped two canonical routes in one mounted minimized document; production collector NOTRUN",
+  "prior_probe": {
+    "source": "one owned minimized diagnostic tab, no collector/storage; ordinary history/popstate candidate",
+    "window": {
+      "id": 1705403564,
+      "tab": 1705403565
+    },
+    "samples": [
+      {
+        "stage": "initial",
+        "step": 0,
+        "dom": {
+          "url": "https://x.com/theoutboundhero/status/2108705318800871677",
+          "timeOrigin": 1791604070850.3,
+          "cards": [],
+          "rateLimit": null,
+          "resources": [],
+          "focus": true,
+          "height": 800
+        }
+      },
+      {
+        "stage": "initial",
+        "step": 1,
+        "dom": {
+          "url": "https://x.com/theoutboundhero/status/2108705318800871677",
+          "timeOrigin": 1791604070850.3,
+          "cards": [],
+          "rateLimit": null,
+          "resources": [],
+          "focus": true,
+          "height": 800
+        }
+      },
+      {
+        "stage": "initial",
+        "step": 2,
+        "dom": {
+          "url": "https://x.com/theoutboundhero/status/2108705318800871677",
+          "timeOrigin": 1791604070850.3,
+          "cards": [],
+          "rateLimit": null,
+          "resources": [
+            {
+              "name": "https://x.com/i/api/graphql/TpQxQtWMTMnIAMPlMGMqNw/Viewer?variables=%7B%22withCommunitiesMemberships%22%3Atrue%7D&features=%7B%22subscriptions_upsells_api_enabled%22%3Afalse%2C%22profile_label_improvements_pcf_label_in_post_enabled%22%3Atrue%2C%22responsive_web_profile_redirect_enabled%22%3Atrue%2C%22rweb_tipjar_consumption_enabled%22%3Afalse%2C%22verified_phone_label_enabled%22%3Atrue%2C%22creator_subscriptions_tweet_preview_api_enabled%22%3Atrue%2C%22responsive_web_graphql_timeline_navigation_enabled%22%3Atrue%7D&fieldToggles=%7B%22isDelegate%22%3Afalse%2C%22withAuxiliaryUserLabels%22%3Atrue%7D",
+              "startTime": 1376.6999999284744,
+              "responseStatus": 200
+            }
+          ],
+          "focus": true,
+          "height": 800
+        }
+      },
+      {
+        "stage": "initial",
+        "step": 3,
+        "dom": {
+          "url": "https://x.com/theoutboundhero/status/2108705318800871677",
+          "timeOrigin": 1791604070850.3,
+          "account": "",
+          "cards": [],
+          "rateLimit": null,
+          "resources": [],
+          "focus": true,
+          "height": 800
+        }
+      },
+      {
+        "stage": "initial",
+        "step": 4,
+        "dom": {
+          "url": "https://x.com/theoutboundhero/status/2108705318800871677",
+          "timeOrigin": 1791604070850.3,
+          "account": "",
+          "cards": [],
+          "rateLimit": null,
+          "resources": [],
+          "focus": true,
+          "height": 800
+        }
+      },
+      {
+        "stage": "initial",
+        "step": 5,
+        "dom": {
+          "url": "https://x.com/theoutboundhero/status/2108705318800871677",
+          "timeOrigin": 1791604070850.3,
+          "account": "",
+          "cards": [
+            {
+              "id": "/theoutboundhero/status/2108705318800871677",
+              "text": "I used to panic every time reply rates dropped on a campaign\n\nNow I check 3 numbers first and usually know what broke\n\nWe send from Outlook accounts"
+            },
+            {
+              "id": "/theoutboundhero/status/2108705330788204588",
+              "text": "Bounce rate up = we burnt the Outlook account. Sent too many emails at once and went over its limits\n\nReply rate down usually means security gateways are quarantining us. That's software bigger companies use to hold suspicious emails until someone manually releases them"
+            },
+            {
+              "id": "/theoutboundhero/status/2108705342427365607",
+              "text": "Reply rate down, then bounces climb = we're getting blocked completely. The gateway flagged us as risky email\n\nEach one needs a different fix"
+            }
+          ],
+          "rateLimit": null,
+          "resources": [],
+          "focus": true,
+          "height": 800
+        }
+      },
+      {
+        "stage": "initial",
+        "step": 6,
+        "dom": {
+          "url": "https://x.com/theoutboundhero/status/2108705318800871677",
+          "timeOrigin": 1791604070850.3,
+          "account": "",
+          "cards": [
+            {
+              "id": "/theoutboundhero/status/2108705318800871677",
+              "text": "I used to panic every time reply rates dropped on a campaign\n\nNow I check 3 numbers first and usually know what broke\n\nWe send from Outlook accounts"
+            },
+            {
+              "id": "/theoutboundhero/status/2108705330788204588",
+              "text": "Bounce rate up = we burnt the Outlook account. Sent too many emails at once and went over its limits\n\nReply rate down usually means security gateways are quarantining us. That's software bigger companies use to hold suspicious emails until someone manually releases them"
+            },
+            {
+              "id": "/theoutboundhero/status/2108705342427365607",
+              "text": "Reply rate down, then bounces climb = we're getting blocked completely. The gateway flagged us as risky email\n\nEach one needs a different fix"
+            }
+          ],
+          "rateLimit": null,
+          "resources": [],
+          "focus": true,
+          "height": 800
+        }
+      },
+      {
+        "stage": "initial",
+        "step": 7,
+        "dom": {
+          "url": "https://x.com/theoutboundhero/status/2108705318800871677",
+          "timeOrigin": 1791604070850.3,
+          "account": "",
+          "cards": [
+            {
+              "id": "/theoutboundhero/status/2108705318800871677",
+              "text": "I used to panic every time reply rates dropped on a campaign\n\nNow I check 3 numbers first and usually know what broke\n\nWe send from Outlook accounts"
+            },
+            {
+              "id": "/theoutboundhero/status/2108705330788204588",
+              "text": "Bounce rate up = we burnt the Outlook account. Sent too many emails at once and went over its limits\n\nReply rate down usually means security gateways are quarantining us. That's software bigger companies use to hold suspicious emails until someone manually releases them"
+            },
+            {
+              "id": "/theoutboundhero/status/2108705342427365607",
+              "text": "Reply rate down, then bounces climb = we're getting blocked completely. The gateway flagged us as risky email\n\nEach one needs a different fix"
+            }
+          ],
+          "rateLimit": null,
+          "resources": [],
+          "focus": true,
+          "height": 800
+        }
+      },
+      {
+        "stage": "initial",
+        "step": 8,
+        "dom": {
+          "url": "https://x.com/theoutboundhero/status/2108705318800871677",
+          "timeOrigin": 1791604070850.3,
+          "account": "",
+          "cards": [
+            {
+              "id": "/theoutboundhero/status/2108705318800871677",
+              "text": "I used to panic every time reply rates dropped on a campaign\n\nNow I check 3 numbers first and usually know what broke\n\nWe send from Outlook accounts"
+            },
+            {
+              "id": "/theoutboundhero/status/2108705330788204588",
+              "text": "Bounce rate up = we burnt the Outlook account. Sent too many emails at once and went over its limits\n\nReply rate down usually means security gateways are quarantining us. That's software bigger companies use to hold suspicious emails until someone manually releases them"
+            },
+            {
+              "id": "/theoutboundhero/status/2108705342427365607",
+              "text": "Reply rate down, then bounces climb = we're getting blocked completely. The gateway flagged us as risky email\n\nEach one needs a different fix"
+            }
+          ],
+          "rateLimit": null,
+          "resources": [],
+          "focus": true,
+          "height": 800
+        }
+      }
+    ],
+    "status": "INCONCLUSIVE: initial probe required switcher text but ignored existing compact-layout own-profile fallback; posts had rendered, not evidence of source block"
+  }
+}

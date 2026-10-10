@@ -66,7 +66,7 @@ describe('X run background focus integration', () => {
       windows: { create: vi.fn().mockResolvedValue({ id: 900, tabs: [{ id: 42, url: 'https://x.com/notifications' }] }), remove: vi.fn().mockResolvedValue(undefined) },
       tabs: {
         query: vi.fn().mockResolvedValue([{ id: 42, url: 'https://x.com/i/timeline', active: false }]),
-        get: vi.fn().mockResolvedValue({ id: 42, status: 'complete', url: 'https://x.com/i/timeline', active: false }),
+        get: vi.fn(async (id: number) => ({ id, windowId: 900, status: 'complete', url: 'https://x.com/i/timeline', active: false })),
         update: vi.fn(), remove: vi.fn().mockResolvedValue(undefined),
         sendMessage: vi.fn(async (_id, message) => message.type === 'START_X_COLLECTION'
           ? { ok: true, totalSaved: 1, totalTimelineItems: 1 }
@@ -116,8 +116,38 @@ describe('X run background focus integration', () => {
       expect(result.ok).toBe(recovered);
       expect(detailCalls).toBe(2);
       expect(api.tabs.reload).toHaveBeenCalledExactlyOnceWith(91);
-      expect(api.tabs.remove).toHaveBeenCalledWith(91);
+      expect(api.tabs.remove).not.toHaveBeenCalledWith(91);
     } finally { await handleMessage({ type: 'CANCEL_RUN', payload: { run_id: 'focus-run' } }); await run; }
+  });
+  it('reuses one detail document, rejects failed navigation, and releases it on Stop', async () => {
+    api.tabs.create = vi.fn().mockResolvedValue({ id: 91, windowId: 900 });
+    let navigationFails = false;
+    api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) => {
+      if (message.type === 'START_X_COLLECTION') return new Promise(() => {});
+      if (message.type === 'NAVIGATE_X_DETAIL') return navigationFails
+        ? { ok: false, error: { message: 'Requested post did not mount' } } : { ok: true };
+      if (message.type === 'EXTRACT_X_DETAIL') return { ok: true, data: { record: {
+        kind: 'tweet', tweet_id: message.payload.tweet_id, content_state: 'complete', clean_text: 'Full body',
+      } } };
+      return { ok: true, data: { stopped: true } };
+    });
+    vi.spyOn(defaultApiClient, 'cancelRun').mockResolvedValue({ ok: true, data: { source: 'x', status: 'interrupted' } } as any);
+    const run = handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
+    await vi.waitFor(() => expect(api.tabs.sendMessage).toHaveBeenCalledWith(42, expect.objectContaining({ type: 'START_X_COLLECTION' })));
+    try {
+      for (const id of ['101', '102']) {
+        expect((await handleMessage({ type: 'EXTRACT_X_DETAIL', payload: { run_id: 'focus-run', tweet_id: id, status_url: `https://x.com/a/status/${id}` } })).ok).toBe(true);
+      }
+      expect(api.tabs.create).toHaveBeenCalledOnce();
+      expect(api.tabs.remove).not.toHaveBeenCalledWith(91);
+      expect(api.debugger.attach.mock.calls.filter(([target]: any) => target.tabId === 91)).toHaveLength(1);
+      navigationFails = true;
+      const failed = await handleMessage({ type: 'EXTRACT_X_DETAIL', payload: { run_id: 'focus-run', tweet_id: '103', status_url: 'https://x.com/a/status/103' } });
+      expect(failed).toMatchObject({ ok: false, error: { technical_context: expect.stringContaining('navigate_detail') } });
+      expect(api.tabs.sendMessage.mock.calls.some(([, m]: any) => m.type === 'EXTRACT_X_DETAIL' && m.payload.tweet_id === '103')).toBe(false);
+    } finally { await handleMessage({ type: 'CANCEL_RUN', payload: { run_id: 'focus-run' } }); await run; }
+    expect(api.tabs.remove).toHaveBeenCalledWith(91);
+    expect(api.debugger.detach).toHaveBeenCalledWith({ tabId: 91 });
   });
   it('retains an observed X429 cooldown across subsequent run requests without opening another source page', async () => {
     let until = 0;
@@ -247,8 +277,9 @@ describe('X run background focus integration', () => {
       expect(result).toMatchObject({ok:false,error:{code:'THREAD_MEMBER_INCOMPLETE',message:expect.stringContaining('Thread 201 member 201')}});
       expect(result.error?.message).toContain(cause);
       expect(api.tabs.sendMessage.mock.calls.some(([,message]:any)=>message.type==='EXTRACT_X_DETAIL'&&message.payload.tweet_id==='202')).toBe(false);
-      expect(api.tabs.remove).toHaveBeenCalledWith(91);
-      expect(api.tabs.remove).toHaveBeenCalledWith(92);
+      expect(api.tabs.create).toHaveBeenCalledOnce();
+      expect(api.tabs.sendMessage).toHaveBeenCalledWith(91, expect.objectContaining({ type: 'NAVIGATE_X_DETAIL' }));
+      expect(api.tabs.remove).not.toHaveBeenCalledWith(91);
     } finally {
       await handleMessage({type:'CANCEL_RUN',payload:{run_id:'focus-run'}});
       await run;

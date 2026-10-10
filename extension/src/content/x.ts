@@ -456,6 +456,33 @@ function pageReloadError(doc: Document): string | undefined {
   return retry && error ? 'X page did not mount; X reports a reload error.' : undefined;
 }
 
+/** Reuse the owned X document through the site's ordinary SPA history route. */
+export async function navigateXDetail(doc: Document, statusUrl: string, tweetId: string): Promise<void> {
+  const win = doc.defaultView;
+  const target = new URL(statusUrl);
+  if (!win || !['https://x.com', 'https://twitter.com'].includes(target.origin) ||
+      target.origin !== win.location.origin ||
+      target.pathname.match(/^\/[^/]+\/status\/(\d+)\/?$/)?.[1] !== String(tweetId)) {
+    throw new Error('X detail navigation rejected an invalid origin or post identity.');
+  }
+  if (win.location.pathname !== target.pathname) {
+    win.history.pushState({}, '', target.pathname);
+    win.dispatchEvent(new win.PopStateEvent('popstate'));
+  }
+  win.scrollTo({ top: 0, behavior: 'instant' });
+  for (let pass = 0; pass < 32; pass++) {
+    const guard = detectChallengeOrRateLimit(doc);
+    if (guard.detected) throw new Error(guard.reason);
+    if (win.location.pathname !== target.pathname) throw new Error('X detail navigation left the requested post.');
+    if (Array.from(doc.querySelectorAll(SELECTORS.tweet)).some(card => articleContainsExactStatusId(card, tweetId)) &&
+        !hasVisibleProgressbar(doc)) return;
+    const reloadError = pageReloadError(doc);
+    if (reloadError) throw new Error(reloadError);
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  throw new Error(`X detail navigation did not mount requested post ${tweetId} within 8 seconds.`);
+}
+
 export async function extractXDetailRecord(
   doc: Document,
   options: { tweetId: string; expectThread: boolean; expectArticle?: boolean; expectQuotedThread?: boolean; expectedAccount?: string; cancelled?: () => boolean; articlePreviewFollowed?: boolean }
@@ -1244,6 +1271,17 @@ export function initializeContentScript(): XContentCoordinator {
       }
     }
     const messageListener = (message: any, sender: any, sendResponse: (res: any) => void) => {
+      if (message?.type === 'NAVIGATE_X_DETAIL') {
+        const { run_id, tweet_id, status_url } = message.payload || {};
+        if (!run_id || !tweet_id || sender?.id !== chrome.runtime.id) {
+          sendResponse({ ok: false, error: { code: 'DETAIL_SENDER_URL_MISMATCH', message: 'X navigation rejected an untrusted sender or missing run/post identity.' } });
+          return false;
+        }
+        navigateXDetail(document, status_url, String(tweet_id))
+          .then(() => sendResponse({ ok: true }))
+          .catch((error: any) => sendResponse({ ok: false, error: { code: 'DETAIL_NAVIGATION_FAILED', message: error.message } }));
+        return true;
+      }
       if (message && message.type === 'EXTRACT_X_DETAIL') {
         const runId = message.payload?.run_id;
         const tweetId = message.payload?.tweet_id;

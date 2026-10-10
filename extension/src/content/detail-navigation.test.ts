@@ -1,0 +1,52 @@
+// @vitest-environment jsdom
+import { JSDOM } from 'jsdom';
+import { afterEach, expect, it, vi } from 'vitest';
+import { navigateXDetail } from './x';
+afterEach(() => vi.useRealTimers());
+function page() {
+  const dom = new JSDOM('<body></body>', { url: 'https://x.com/a/status/101' });
+  dom.window.scrollTo = vi.fn();
+  return dom;
+}
+function card(id: string) {
+  return `<article data-testid="tweet"><div data-testid="User-Name">A @a</div><a href="/a/status/${id}"><time datetime="2026-10-09T00:00:00Z"></time></a><div data-testid="tweetText">Full ${id}</div></article>`;
+}
+it('routes within one document and requires the requested rendered card, not only a changed URL', async () => {
+  vi.useFakeTimers();
+  const dom = page();
+  dom.window.document.body.innerHTML = card('101');
+  let events = 0;
+  dom.window.addEventListener('popstate', () => { events++; setTimeout(() => { dom.window.document.body.innerHTML = card('102'); }, 500); });
+  const pending = navigateXDetail(dom.window.document, 'https://x.com/a/status/102', '102');
+  await vi.advanceTimersByTimeAsync(500);
+  await pending;
+  expect(events).toBe(1);
+  expect(dom.window.location.pathname).toBe('/a/status/102');
+  expect(dom.window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'instant' });
+  dom.window.close();
+});
+it('fails explicitly when SPA route changes but the requested post never mounts', async () => {
+  vi.useFakeTimers();
+  const dom = page();
+  dom.window.document.body.innerHTML = card('101');
+  const check = expect(navigateXDetail(dom.window.document, 'https://x.com/a/status/102', '102')).rejects.toThrow('did not mount requested post 102');
+  await vi.advanceTimersByTimeAsync(8000);
+  await check;
+  dom.window.close();
+});
+it.each(['https://example.com/a/status/102', 'https://twitter.com/a/status/102', 'https://x.com/a/status/999', 'https://x.com/a/status/102/extra'])('rejects unsafe or mismatched routes: %s', async url => {
+  const dom = page();
+  await expect(navigateXDetail(dom.window.document, url, '102')).rejects.toThrow('invalid origin or post identity');
+  expect(dom.window.location.pathname).toBe('/a/status/101');
+  dom.window.close();
+});
+it('rechecks the same canonical post at the top without unnecessary navigation', async () => {
+  const dom = page();
+  dom.window.document.body.innerHTML = card('101');
+  const listener = vi.fn();
+  dom.window.addEventListener('popstate', listener);
+  await navigateXDetail(dom.window.document, 'https://x.com/a/status/101', '101');
+  expect(listener).not.toHaveBeenCalled();
+  expect(dom.window.scrollTo).toHaveBeenCalled();
+  dom.window.close();
+});

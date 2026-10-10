@@ -27,7 +27,7 @@ export const BACKEND_NATIVE_HOST_NAME = 'com.sharkoutbound.tweet_intelligence';
 // Detail extraction can spend 8s in account preflight plus 18s mounting a thread; keep 14s for live DOM scheduling.
 const X_DETAIL_RESPONSE_TIMEOUT_MS = 40_000;
 
-type ActiveXCollector = { windowId?: number; tabId?: number; detailTabId?: number; expectedAccount?: string; cancelRequested: boolean; focus?: XBackgroundFocus };
+type ActiveXCollector = { windowId?: number; tabId?: number; detailTabId?: number; detailBusy?: boolean; expectedAccount?: string; cancelRequested: boolean; focus?: XBackgroundFocus };
 const activeXCollectors = new Map<string, ActiveXCollector>();
 
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
@@ -1060,27 +1060,41 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
       if (typeof chrome === 'undefined' || !chrome.tabs) {
         return { ok: false, error: { code: 'TABS_UNAVAILABLE', message: 'Could not open a temporary X detail tab.' } };
       }
-      if (collector.detailTabId != null) {
+      if (collector.detailBusy) {
         return { ok: false, error: { code: 'DETAIL_TAB_BUSY', message: 'An X detail tab is already active for this run.' } };
       }
 
-      let detailTabId: number | undefined;
+      collector.detailBusy = true;
+      let detailTabId = collector.detailTabId;
       let detailTabUrl: string | undefined;
       let dispatchStage = 'create_tab';
       let response: ExtensionResponse<any>;
       try {
-        const tab = await chrome.tabs.create({ url: status_url, active: true, windowId: collector.windowId });
-        detailTabId = tab?.id;
-        if (detailTabId == null) throw new Error('The browser did not return an ID for the temporary detail tab.');
-        dispatchStage = 'verify_collection_window';
-        if (tab.windowId !== collector.windowId) throw new Error('The browser placed the X detail tab outside its collection window.');
-        collector.detailTabId = detailTabId;
-        if (collector.cancelRequested) throw new Error('X collection stopped before the temporary detail tab loaded.');
-        dispatchStage = 'enable_background_rendering';
         if (!collector.focus) throw new Error('X background rendering session is unavailable.');
-        await collector.focus.enable(detailTabId);
-        dispatchStage = 'wait_for_load';
-        await Promise.race([waitForTabComplete(detailTabId, 30_000), collector.focus.failure]);
+        if (detailTabId == null) {
+          const tab = await chrome.tabs.create({ url: status_url, active: true, windowId: collector.windowId });
+          detailTabId = tab?.id;
+          if (detailTabId == null) throw new Error('The browser did not return an ID for the temporary detail tab.');
+          dispatchStage = 'verify_collection_window';
+          if (tab.windowId !== collector.windowId) throw new Error('The browser placed the X detail tab outside its collection window.');
+          collector.detailTabId = detailTabId;
+          if (collector.cancelRequested) throw new Error('X collection stopped before the temporary detail tab loaded.');
+          dispatchStage = 'enable_background_rendering';
+          await collector.focus.enable(detailTabId);
+          dispatchStage = 'wait_for_load';
+          await Promise.race([waitForTabComplete(detailTabId, 30_000), collector.focus.failure]);
+        } else {
+          dispatchStage = 'verify_collection_window';
+          const tab = await chrome.tabs.get(detailTabId);
+          if (tab.windowId !== collector.windowId || !/^https:\/\/(?:x\.com|twitter\.com)\//.test(tab.url || '')) {
+            throw new Error('The reusable X detail tab left its owned collection window or X origin.');
+          }
+          dispatchStage = 'navigate_detail';
+          const navigation = await withTimeout<ExtensionResponse>(chrome.tabs.sendMessage(detailTabId, {
+            type: 'NAVIGATE_X_DETAIL', payload: { run_id, tweet_id, status_url },
+          }), 10_000, 'The reusable X detail tab did not navigate within 10 seconds.');
+          if (!navigation?.ok) throw new Error(navigation?.error?.message || 'X detail navigation did not verify the requested post.');
+        }
         if (collector.cancelRequested) throw new Error('X collection stopped during detail tab navigation.');
         dispatchStage = 'read_loaded_tab';
         const loadedTab = await chrome.tabs.get(detailTabId);
@@ -1132,9 +1146,10 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
           stage: dispatchStage,
         });
       } finally {
-        if (detailTabId != null) {
-          if (collector.detailTabId === detailTabId) collector.detailTabId = undefined;
-          await collector.focus?.release(detailTabId);
+        collector.detailBusy = false;
+        // Retain the owned detail document until run cleanup. A rejected foreign tab
+        // is never retained, and recursive thread-member checks reuse this same tab.
+        if (detailTabId != null && collector.detailTabId !== detailTabId) {
           try { await chrome.tabs.remove(detailTabId); } catch { /* Already closed. */ }
         }
       }

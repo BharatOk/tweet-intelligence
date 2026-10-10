@@ -76,7 +76,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 - 2026-10-09: Owned collection windows/tabs close on terminal/Stop/failure; working tabs stay untouched. Capture must work while minimized; never auto-restore windows.
 - 2026-10-07: Notice dismissal cancels native sessions; do not suppress or automatically reattach.
 - 2026-10-06: Pin browser-use cdp session_id/_response_timeout reads to ephemeral targets; never substitute unrelated pages.
-- Exact Vitest invocation/fast-build evidence: docs/X-FAST-ITERATION-CHECKS-OCT09.json. Explicit UTF-8 document writes.
+- Tests: node node_modules/vitest/vitest.mjs run --config config/vite.config.ts <file>; npm --prefix config test can fail file loading before collection. Fast build: docs/X-FAST-ITERATION-CHECKS-OCT09.json. Explicit UTF-8 writes.
 
 ## Current state
 
@@ -89,7 +89,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current next steps
 
-1. Viewer429 reblocked X; cooldown expires at stored xRateLimitedUntil, no collection requests meanwhile. Investigate reuse of one owned canonical detail tab without fresh account bootstrap; every short post still requires detail verification (BUILD-PLAN193). Current launcher crash recovery and Start UI have passed their scoped checks.
+1. Viewer429 reblocked X; cooldown expires at stored xRateLimitedUntil, no collection requests meanwhile. Same-document minimized navigation probe PASS; one owned detail tab reuse implemented/tests+build PASS, installed collector/storage NOTRUN. Verify after cooldown; every short post still requires detail verification (BUILD-PLAN193). Current launcher crash recovery and Start UI have passed their scoped checks.
 2. Verify lazy article source end through actual collector/storage; then lifecycle and timeline counts. Natural Show more scoped case: docs/X-SHOW-MORE-LIVE-OCT09.json.
 3. Matching build/Profile5 and Core; feature cases then >=200 observed run; stop first failure, restore/verify checkpoint.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.
