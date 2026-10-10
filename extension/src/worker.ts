@@ -552,8 +552,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint): Promise<E
     if (!checkpoints.ok || !checkpoints.data) {
       throw new Error(checkpoints.error?.message || 'Could not read saved X checkpoints; collection was not started.');
     }
-    // Temporary acceptance traversal bypass; restore after the observed 200-root gate.
-    const knownCheckpointIds: string[] = [];
+    const knownCheckpointIds: string[] = checkpoints.data.checkpoints;
 
     let maxPostsPerRun = 200;
     const settings = await defaultApiClient.getSettings();
@@ -574,7 +573,14 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint): Promise<E
 
     // Keep collection rendering independent of the user's minimized window and working tabs.
     await waitForCollectorResume(collector);
-    const restoredTab = resume?.tab_id != null ? await chrome.tabs.get(resume.tab_id) : undefined;
+    let restoredTab;
+    if (resume?.tab_id != null) {
+      try { restoredTab = await chrome.tabs.get(resume.tab_id); }
+      catch (error: any) {
+        // Browser restarts replace tab IDs; the committed cursor remains valid.
+        if (!/^No tab with id:/.test(error?.message || '')) throw error;
+      }
+    }
     if (restoredTab && (restoredTab.windowId !== resume?.window_id || !/^https:\/\/(?:x\.com|twitter\.com)\//.test(restoredTab.url || ''))) {
       throw new Error('Resume tab does not belong to the selected X collection window.');
     }

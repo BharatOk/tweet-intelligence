@@ -163,6 +163,18 @@ describe('X run background focus integration', () => {
     expect(await handleMessage({type:'RESUME_RUN',payload:{run_id:'broken'}})).toMatchObject({ok:false,error:{code:'COLLECTOR_UNAVAILABLE'}});
     expect(resume).not.toHaveBeenCalled();
   });
+  it('replaces a vanished checkpoint tab without replaying the committed prefix',async()=>{
+    vi.spyOn(defaultApiClient,'getRun').mockResolvedValue({ok:true,data:{source:'x',status:'paused',counts:{saved:2}}} as any);
+    vi.spyOn(defaultApiClient,'resumeRun').mockResolvedValue({ok:true,data:{run_id:'restarted-run',status:'running'}} as any);
+    const checkpoint={run_id:'restarted-run',captured_root_ids:['101','102'],seen_tweet_ids:['101','102','103'],after_tweet_id:'102',tab_id:777,window_id:888};
+    api.storage.local.get.mockImplementation(async(keys:string[])=>keys.includes('x_resume_restarted-run')?{'x_resume_restarted-run':checkpoint}:{});
+    const get=api.tabs.get.getMockImplementation();
+    api.tabs.get.mockImplementation(async(id:number)=>{if(id===777)throw new Error('No tab with id: 777.');return get(id);});
+    expect(await handleMessage({type:'RESUME_RUN',payload:{run_id:'restarted-run'}})).toMatchObject({ok:true});
+    expect(api.windows.create).toHaveBeenCalledTimes(1);
+    expect(defaultApiClient.startRun).not.toHaveBeenCalled();
+    expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION',payload:expect.objectContaining({resume:{seenTweetIds:['101','102','103'],afterTweetId:'102',capturedCount:2,savedCount:2}})}));
+  });
   it('accepts offline state only from its owned content tab and persists reconnection in order', async () => {
     api.runtime = { id: 'extension-id' };
     let complete: (result: any) => void = () => {};

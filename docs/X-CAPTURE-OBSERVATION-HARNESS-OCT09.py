@@ -108,7 +108,7 @@ network_cases=[float(x) for x in os.environ.get('TI_X_NETWORK_FAULT_SECONDS','')
 network_stop=os.environ.get('TI_X_NETWORK_STOP')=='1'
 observer_paused=False;collector_request_rejected=False
 network_phase=0;network_active=None;network_sessions={};network_next_roots=1
-run_id=None;blank_since={};thread_members={};recommendations={};stored={};pending_batches={};expected={};seen_features={};last_progress=time.time();last_signature=None;stopped=False;minimized_once=False;collection_window=None
+run_id=None;step=-1;blank_since={};thread_members={};recommendations={};stored={};pending_batches={};expected={};seen_features={};last_progress=time.time();last_signature=None;stopped=False;minimized_once=False;collection_window=None
 try:
     assert cdp('Target.getTargetInfo',targetId=APP)['targetInfo']['browserContextId']==cdp('Target.getTargetInfo',targetId=HOME)['targetInfo']['browserContextId']
     checkpoint_path=os.environ.get('TI_X_RESUME_CHECKPOINT')
@@ -123,7 +123,9 @@ try:
         assert api('/v1/runs/'+run_id)['status']=='paused','Resume must preserve a paused run, never revive a terminal row.'
         expected=checkpoint['observer_state']['expected'];stored=checkpoint['observer_state']['stored'];seen_features=checkpoint['observer_state']['features']
         resumed_prefix=set(checkpoint['captured_root_ids'])
-        collection_window=checkpoint.get('window_id');windows.discard(collection_window)
+        collection_window=checkpoint.get('window_id')
+        if collection_window not in windows:collection_window=None
+        windows.discard(collection_window)
         minimized_once=any(w['id']==collection_window and w['state']=='minimized' for w in initial)
         # Journal is the durable observer checkpoint; only the vanished document is replaced.
         emit({'case':'resume_initial','run_id':run_id,'at':time.time(),'checkpoint_path':checkpoint_path,'restored_verified_roots':len(resumed_prefix),'anchor':checkpoint['after_tweet_id'],'windows':initial,'trigger':'RESUME_RUN same Core run; no RUN_NOW; timeline seeks without extracting verified prefix'})
@@ -135,7 +137,7 @@ try:
     listener="window.__caseEvents=window.__caseEvents||[];if(window.__caseListener)chrome.runtime.onMessage.removeListener(window.__caseListener);window.__caseListener=(m)=>{if(['EXTRACT_X_DETAIL','X_BATCH','X_CAPTURE_ERROR'].includes(m.type))window.__caseEvents.push(m);};chrome.runtime.onMessage.addListener(window.__caseListener);window.__caseRun={pending:true};"
     if os.environ.get('TI_X_UI_RESUME')=='1':
         assert checkpoint,'UI Resume must use the preserved checkpoint'
-        ev(listener+'window.__caseOriginalSend=chrome.runtime.sendMessage;chrome.runtime.sendMessage=function(message,...args){const result=window.__caseOriginalSend.call(chrome.runtime,message,...args);if(message.type==="RESUME_RUN")return result.then(r=>{window.__caseRun={pending:false,result:r};return r;});return result;};true')
+        ev(listener+'if(window.__caseOriginalSend)chrome.runtime.sendMessage=window.__caseOriginalSend;window.__caseOriginalSend=chrome.runtime.sendMessage;{const original=window.__caseOriginalSend;chrome.runtime.sendMessage=function(message,...args){const result=original.call(chrome.runtime,message,...args);if(message.type==="RESUME_RUN")return result.then(r=>{window.__caseRun={pending:false,result:r};return r;});return result;};}true')
         nodes=[n for n in cdp('Accessibility.getFullAXTree',session_id=sid)['nodes'] if n.get('role',{}).get('value')=='button' and n.get('name',{}).get('value')=='Resume']
         assert len(nodes)==1,'Exactly one live Resume control required'
         q=cdp('DOM.getBoxModel',session_id=sid,backendNodeId=nodes[0]['backendDOMNodeId'])['model']['content'];x=sum(q[0::2])/4;y=sum(q[1::2])/4
@@ -345,7 +347,7 @@ except Exception as e:
     if observer_paused:
         emit({'case':'collector_preserved_paused','run_id':run_id,'stored':stored,'expected':expected,'features':seen_features,'collection_window':collection_window})
         checkpoint=ev('chrome.storage.local.get("x_resume_'+run_id+'").then(s=>s["x_resume_'+run_id+'"])')
-        if checkpoint:
+        if checkpoint and step>=0:
             checkpoint['observer_state']={'step':step,'stored':stored,'expected':expected,'features':seen_features}
             checkpoint['window_id']=collection_window
             Path(os.environ.get('TI_X_PAUSED_CHECKPOINT',str(OUT.with_suffix('.checkpoint.json')))).write_text(json.dumps(checkpoint,ensure_ascii=False),encoding='utf-8')
