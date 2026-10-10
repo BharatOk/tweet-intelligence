@@ -1,0 +1,39 @@
+{
+  "source": "existing same-profile signed-in Home read only; not collector acceptance",
+  "samples": [
+    {
+      "label": "trivial",
+      "seconds": 0.19848639995325357,
+      "value": {
+        "url": "https://x.com/home",
+        "focus": false,
+        "height": 826
+      }
+    },
+    {
+      "label": "observer_dom",
+      "seconds": 0.028502499917522073,
+      "value": {
+        "url": "https://x.com/home",
+        "cards": 5,
+        "bodyChars": 500,
+        "focus": false,
+        "height": 826
+      }
+    },
+    {
+      "label": "trivial_after",
+      "seconds": 0.0029646999901160598,
+      "value": 1
+    }
+  ],
+  "native_read": {
+    "method": "native scripting read through browser-use, unchanged observer DOM",
+    "seconds": 0.03082179999910295,
+    "url": "https://x.com/home",
+    "cards": 5,
+    "bodyChars": 500,
+    "permissions": "existing scripting/X host only",
+    "scope": "read only working reference, not collector gate"
+  }
+}
