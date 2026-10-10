@@ -76,7 +76,7 @@ try:
     windows={w['id'] for w in initial}
     emit({'case':'initial','at':time.time(),'windows':initial,'source':'semantic-expansion-minimized-full-traversal','observation_route':'browser-use pinned app/native scripting DOM; unchanged5sdeadline','trigger':'actual RUN_NOW X worker message; UI button gate not tested','checkpoint_bypass':True})
     ev("window.__caseEvents=[];window.__caseListener=(m)=>{if(['EXTRACT_X_DETAIL','X_BATCH','X_CAPTURE_ERROR'].includes(m.type))window.__caseEvents.push(m);};chrome.runtime.onMessage.addListener(window.__caseListener);window.__caseRun={pending:true};chrome.runtime.sendMessage({type:'RUN_NOW',payload:{source:'x'}},r=>window.__caseRun={pending:false,result:r,error:chrome.runtime.lastError?.message});true")
-    for step in range(900):
+    for step in range(1800):
         started=time.time();p={'step':step,'at':started,'pages':[]};fault=None
         state=ev('({events:window.__caseEvents.splice(0),callback:window.__caseRun})')
         p['callback']=state['callback'];p['events']=[]
