@@ -1030,7 +1030,8 @@ export class XContentCoordinator {
         this.clearRun(options.runId);
         return cancelledResult();
       }
-      const entryDeadline = xOnlineNow(doc) + 8000;
+      // Allow the notification card and its destination to finish mounting.
+      const entryDeadline = xOnlineNow(doc) + 30_000;
       let nextClickAt = 0;
       while (!verifyPostsHeading(doc) && !isCancelled() && xOnlineNow(doc) < entryDeadline) {
         if (!await waitForXNetwork(doc, isCancelled)) break;
