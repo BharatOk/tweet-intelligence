@@ -89,7 +89,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current next steps
 
-1. Persistent minimized detail document verified across21 roots. Subsequent run_ca512b stopped on short-post canonical settlement after5 roots. Parent-text settlement now ignores identified media/reply loaders and reply-count churn; unknown source loaders and thread/article completeness remain guarded.59 focused tests/content build PASS; actual installed run still failed. Exact failure diagnostics identified an unrelated loading cell; cell-scoped fix pending live verification. Verify both failed posts, then200; stop first failure.
+1. Single-post loading cell fix live-verified: short post2108683623679353221 stored with exact readback in minimized run_234de4.60 content tests/build PASS. Run stopped at17 roots when next canonical post did not mount8s; fresh predecessor diagnostic mounted1s. Observer now records source errors/loading metadata to diagnose actual failure; no deadline increase.200 remains OPEN.
 2. Verify lazy article source end through actual collector/storage; then lifecycle and timeline counts. Natural Show more scoped case: docs/X-SHOW-MORE-LIVE-OCT09.json.
 3. Matching build/Profile5 and Core; feature cases then >=200 observed run; stop first failure, restore/verify checkpoint.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.
