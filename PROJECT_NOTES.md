@@ -89,7 +89,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current next steps
 
-1. Short/video/full-article storage and one-root stalled-thread reload live PASS. Viral authored-end installed content-only probe settled three members at first context boundary. It confirmed quote-only members falsely copied nested preview text. Parent ownership/ordinary quote canonical capture corrected;83 extraction/content/worker tests PASS. Production build PASS; install/live worker-storage verification and200 OPEN. Stop first failure.
+1. Short/video/full-article storage, one-root stalled-thread reload and viral authored-end/quote-only ownership now scoped live PASS through actual minimized collector/member checks/durable receipts/exact HTTP readbacks. docs/X-QUOTE-OWNERSHIP-LIVE-OCT10.json. Same run_9a630d continues toward200; gate OPEN. Stop first failure.
 2. Verify lazy article source end through actual collector/storage; then lifecycle and timeline counts. Natural Show more scoped case: docs/X-SHOW-MORE-LIVE-OCT09.json.
 3. Matching build/Profile5 and Core; feature cases then >=200 observed run; stop first failure, restore/verify checkpoint.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.
