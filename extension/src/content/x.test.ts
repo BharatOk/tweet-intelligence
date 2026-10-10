@@ -92,9 +92,10 @@ describe('X content-script receiver recovery after extension reload', () => {
       expect(activeListeners).toHaveLength(1); // Reinjection in the same runtime replaces, rather than duplicates, the listener.
 
       const response = vi.fn();
-      activeListeners[0]({ type: 'START_X_COLLECTION', payload: { run_id: 'run_after_reload' } }, {}, response);
+      const resume={seenTweetIds:['101'],afterTweetId:'101',capturedCount:1,savedCount:1};
+      activeListeners[0]({ type: 'START_X_COLLECTION', payload: { run_id: 'run_after_reload',resume } }, {}, response);
       await vi.waitFor(() => expect(response).toHaveBeenCalledWith({ ok: true, totalSaved: 1, totalFailed: 0 }));
-      expect(staleCoordinator.executeTimelineScrape).toHaveBeenCalledWith(document, expect.objectContaining({ runId: 'run_after_reload' }));
+      expect(staleCoordinator.executeTimelineScrape).toHaveBeenCalledWith(document, expect.objectContaining({ runId: 'run_after_reload',resume }));
     } finally {
       if (priorCoordinator === undefined) delete page.__tweetIntelligenceX;
       else page.__tweetIntelligenceX = priorCoordinator;
@@ -701,5 +702,30 @@ describe('Thread control inside a nested quote',()=>{
     const pending=extractXDetailRecord(document,{tweetId:'201',expectThread:true});
     await vi.advanceTimersByTimeAsync(12_000);
     await expect(pending).resolves.toMatchObject({record:{kind:'tweet',tweet_id:'201',raw_text:'Middle quote commentary',quote_tweet_id:'301',quoted_detail:{tweet_id:'301',expect_thread:true}}});
+  });
+});
+
+describe('X refreshed-document checkpoint recovery',()=>{
+  afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals();});
+  const card=(id:string)=>`<article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/${id}"></a><div data-testid="tweetText">Post ${id}</div></article>`;
+  const setup=()=>{
+    const send=vi.fn((m:any,cb:any)=>m.type==='X_NETWORK_STATE'?Promise.resolve({ok:true}):cb(m.type==='EXTRACT_X_DETAIL'?{ok:true,data:{record:{kind:'tweet',tweet_id:m.payload.tweet_id,content_state:'complete',clean_text:'Canonical'}}}:{ok:true,data:{saved:1}}));
+    vi.stubGlobal('chrome',{runtime:{sendMessage:send}});return send;
+  };
+  it('skips the verified prefix, finds the anchor and opens only the next post',async()=>{
+    document.body.innerHTML='<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>'+card('101')+card('102')+card('103');
+    const send=setup();
+    const result=await new XContentCoordinator().executeTimelineScrape(document,{runId:'resume',maxPostsPerRun:3,resume:{seenTweetIds:['101','102'],afterTweetId:'102',capturedCount:2,savedCount:2}});
+    expect(send.mock.calls.filter(([m])=>m.type==='EXTRACT_X_DETAIL').map(([m])=>m.payload.tweet_id)).toEqual(['103']);
+    expect(result).toMatchObject({ok:true,totalTimelineItems:3,totalSaved:3});
+  });
+  it('fails a missing anchor without extracting any earlier visible post',async()=>{
+    vi.useFakeTimers();
+    document.body.innerHTML='<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>'+card('101');
+    vi.spyOn(window,'scrollBy').mockImplementation(()=>{});const send=setup();
+    const pending=new XContentCoordinator().executeTimelineScrape(document,{runId:'missing',maxPostsPerRun:3,resume:{seenTweetIds:['102'],afterTweetId:'102',capturedCount:1,savedCount:1}});
+    await vi.advanceTimersByTimeAsync(30_000);
+    await expect(pending).resolves.toMatchObject({ok:false,error:expect.stringContaining('resume checkpoint was not found')});
+    expect(send.mock.calls.some(([m])=>m.type==='EXTRACT_X_DETAIL')).toBe(false);
   });
 });

@@ -27,7 +27,9 @@ export const BACKEND_NATIVE_HOST_NAME = 'com.sharkoutbound.tweet_intelligence';
 // Detail extraction can spend 8s in account preflight plus 18s mounting a thread; keep 14s for live DOM scheduling.
 const X_DETAIL_RESPONSE_TIMEOUT_MS = 40_000;
 
-type ActiveXCollector = { windowId?: number; tabId?: number; detailTabId?: number; detailBusy?: boolean; expectedAccount?: string; cancelRequested: boolean; paused?: boolean; stopAcknowledged?: boolean; offlineTabs?: Set<number>; networkHeartbeat?: ReturnType<typeof setInterval>; networkWrites?: Promise<void>; lastNetworkWaiting?: boolean; focus?: XBackgroundFocus };
+type XResumeCheckpoint = {run_id:string; captured_root_ids:string[]; seen_tweet_ids:string[]; after_tweet_id:string; saved_count:number; window_id?:number; tab_id?:number; detail_tab_id?:number};
+
+type ActiveXCollector = { windowId?: number; tabId?: number; detailTabId?: number; detailBusy?: boolean; expectedAccount?: string; cancelRequested: boolean; checkpoint?: XResumeCheckpoint; requestedRootIds?: Set<string>; paused?: boolean; stopAcknowledged?: boolean; offlineTabs?: Set<number>; networkHeartbeat?: ReturnType<typeof setInterval>; networkWrites?: Promise<void>; lastNetworkWaiting?: boolean; focus?: XBackgroundFocus };
 const activeXCollectors = new Map<string, ActiveXCollector>();
 
 export function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string,
@@ -517,7 +519,7 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
   );
 }
 
-async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
+async function collectXRun(runId: string, resume?: XResumeCheckpoint): Promise<ExtensionResponse<any>> {
   if (activeXCollectors.has(runId)) {
     return { ok: true, data: { run_id: runId, status: 'running', coalesced: true } };
   }
@@ -525,7 +527,7 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
   let failed = 0;
   let queued = 0;
   const timelineCounts: Record<string, number> = {};
-  const collector: ActiveXCollector = { cancelRequested: false };
+  const collector: ActiveXCollector = { cancelRequested: false, checkpoint:resume, requestedRootIds:new Set(resume?.captured_root_ids || []) };
   activeXCollectors.set(runId, collector);
   collector.networkHeartbeat = setInterval(() => {
     if (!collector.paused && (xNetworkPaused(collector) || collector.lastNetworkWaiting === true)) persistXNetwork(runId, collector);
@@ -568,7 +570,11 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
 
     // Keep collection rendering independent of the user's minimized window and working tabs.
     await waitForCollectorResume(collector);
-    const collectionWindow = await chrome.windows.create({
+    const restoredTab = resume?.tab_id != null ? await chrome.tabs.get(resume.tab_id) : undefined;
+    if (restoredTab && (restoredTab.windowId !== resume?.window_id || !/^https:\/\/(?:x\.com|twitter\.com)\//.test(restoredTab.url || ''))) {
+      throw new Error('Resume tab does not belong to the selected X collection window.');
+    }
+    const collectionWindow = restoredTab ? {id:restoredTab.windowId,tabs:[restoredTab]} : await chrome.windows.create({
       url: 'https://x.com/notifications', type: 'normal', focused: false, width: 1000, height: 800,
     });
     collector.windowId = collectionWindow.id;
@@ -581,7 +587,7 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
       return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, collector_stop_acknowledged: true } };
     }
     await collector.focus.enable(tabId);
-    if (!targetTab.url || !/\/(?:notifications|i\/timeline)(?:[/?#]|$)/.test(targetTab.url)) {
+    if (resume || !targetTab.url || !/\/(?:notifications|i\/timeline)(?:[/?#]|$)/.test(targetTab.url)) {
       await chrome.tabs.update(tabId, { url: 'https://x.com/notifications' });
     }
     await Promise.race([waitForTabComplete(tabId, 60_000, collector), collector.focus.failure]);
@@ -594,7 +600,7 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
     await waitForCollectorResume(collector);
     const message = {
       type: 'START_X_COLLECTION',
-      payload: { run_id: runId, knownCheckpointIds, max_posts_per_run: maxPostsPerRun, expected_account: collector.expectedAccount },
+      payload: { run_id: runId, knownCheckpointIds, max_posts_per_run: maxPostsPerRun, expected_account: collector.expectedAccount, ...(resume ? {resume:{seenTweetIds:resume.seen_tweet_ids,afterTweetId:resume.after_tweet_id,capturedCount:resume.captured_root_ids.length,savedCount:resume.saved_count}} : {}) },
     };
     const result = await Promise.race([
       collector.focus.failure,
@@ -926,8 +932,27 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
       if (!runId) return {ok:false,error:{code:'BAD_REQUEST',message:'Missing run_id'}};
       const collector = activeXCollectors.get(runId);
       if (!collector) {
-        const run = await defaultApiClient.getRun(runId);
+        let run = await defaultApiClient.getRun(runId);
+        const lookupDeadline = Date.now() + 8000;
+        while (!run.ok && run.error?.code === 'STORAGE_BUSY' && run.error.retryable && Date.now() < lookupDeadline) {
+          await new Promise(resolve => setTimeout(resolve, 500));
+          run = await defaultApiClient.getRun(runId);
+        }
+        if (!run.ok) return run;
         if (run.ok && run.data?.source === 'youtube') return message.type === 'PAUSE_RUN' ? defaultApiClient.pauseRun(runId) : defaultApiClient.resumeRun(runId);
+        if (message.type === 'RESUME_RUN' && run.ok && run.data?.source === 'x' && run.data.status === 'paused') {
+          const key=`x_resume_${runId}`;
+          const checkpoint=(await chrome.storage.local.get([key]))[key] as XResumeCheckpoint | undefined;
+          if (checkpoint && checkpoint.run_id === runId && checkpoint.captured_root_ids?.length > 0 &&
+              checkpoint.captured_root_ids.at(-1) === checkpoint.after_tweet_id &&
+              checkpoint.seen_tweet_ids?.includes(checkpoint.after_tweet_id) &&
+              [...checkpoint.captured_root_ids,...checkpoint.seen_tweet_ids].every(id=>/^\d+$/.test(id))) {
+            const response=await defaultApiClient.resumeRun(runId);
+            if (!response.ok) return response;
+            await updateManualRunStatus('x',runId,'running');
+            return collectXRun(runId,{...checkpoint,saved_count:Number(run.data.counts?.saved)||0});
+          }
+        }
       }
       if (!collector || collector.cancelRequested) {
         return {ok:false,error:{code:'COLLECTOR_UNAVAILABLE',message:'This run has no live collector to pause or resume.'}};
@@ -1068,6 +1093,18 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
       try {
         const res = await defaultApiClient.postBatches({ run_id, records });
         if (res.ok) {
+          if (batchCollector) {
+            const ids=records.filter((r:any)=>r.kind==='tweet').map((r:any)=>String(r.tweet_id));
+            const previous=batchCollector.checkpoint;
+            const roots=Array.from(batchCollector.requestedRootIds || []).filter(id=>previous?.captured_root_ids.includes(id)||ids.includes(id));
+            if (roots.length) {
+              const checkpoint:XResumeCheckpoint={run_id,captured_root_ids:roots,
+                seen_tweet_ids:Array.from(new Set([...(previous?.seen_tweet_ids||[]),...ids])),
+                after_tweet_id:roots.at(-1)!,saved_count:(previous?.saved_count||0)+(Number(res.data?.saved)||0)};
+              await chrome.storage.local.set({[`x_resume_${run_id}`]:checkpoint});
+              batchCollector.checkpoint=checkpoint;
+            }
+          }
           await defaultOutbox.remove(batchId);
           return { ok: true, data: res.data };
         }
@@ -1091,6 +1128,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
       if (!tweet_id || canonicalStatus?.[1] !== String(tweet_id)) {
         return { ok: false, error: { code: 'INVALID_DETAIL_URL', message: 'Could not resolve a stable X status URL for detail extraction.' } };
       }
+      if (sender?.tab?.id === collector.tabId) collector.requestedRootIds?.add(String(tweet_id));
       if (typeof chrome === 'undefined' || !chrome.tabs) {
         return { ok: false, error: { code: 'TABS_UNAVAILABLE', message: 'Could not open a temporary X detail tab.' } };
       }

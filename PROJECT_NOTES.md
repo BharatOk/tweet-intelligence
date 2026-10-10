@@ -72,7 +72,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 - 2026-10-06: Mandatory delegation/main-execution restriction retired; choose method for task. Delegate explicitly requested side tasks.
 - 2026-10-07: Finish X fully before other parts, then integrated tests; avoid subsystem oscillation.
 - 2026-10-07: Require ≥200 unique timelineitems in one observed actual run; saved records/thread members cannot prove this gate.
-- 2026-10-07: cap220/checkpoint bypass temporary for traversal tests; restore/live-verify intended stopping before release.
+- 2026-10-07: cap220/checkpoint bypass for traversal tests; restore/live-verify before release.
 - 2026-10-07: Approved chrome.debugger solely for native focus on X collection tabs; detach on terminal/Stop/failure. Addresses background rendering without production browser-use.
 - 2026-10-09: Owned collection windows/tabs close on terminal/Stop/failure; working tabs stay untouched. Capture must work while minimized; never auto-restore windows.
 - 2026-10-07: Notice dismissal cancels native sessions; do not suppress or automatically reattach.
@@ -88,7 +88,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current next steps
 
-1. X>=200 NOTPASSED. run_b7a4c1 ended after123 verified roots; exact nested quote2107567651065389484→2107527209598722502→Claude thread repaired and installed worker/storage scoped PASS. docs/X-NESTED-QUOTE-STORAGE-OCT10.json. No active run; next broad observed gate uses corrected chain check and same-run pause/resume.
+1. Current continuation run_e10a46 seeks after187 committed roots/anchor2106596937667375510 without extracting the prefix, under live2s observation/minimized window. docs/X-CONTINUATION-CHECKPOINT-OCT10.json. Parent a5b0b6 remains terminal after observer cancellation. Keep combined traversal distinct from single-row200 gate; OF-003.
 2. Quoted/lazy article storage scoped evidence: run_b7a4c1. Verify remaining feature cases/lifecycle. Show more: docs/X-SHOW-MORE-LIVE-OCT09.json.
 3. After>=200, restore/live-verify intended checkpoint stopping. Generic observer-exception handler preservation remains NOTRUN; no release claim from syntax/build.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.

@@ -121,6 +121,36 @@ describe('X run background focus integration', () => {
     expect(await handleMessage({type:'RESUME_RUN',payload:{run_id:'old-run'}})).toMatchObject({ok:false,error:{code:'COLLECTOR_UNAVAILABLE'}});
     expect(resume).not.toHaveBeenCalled();
   });
+  it('preserves a failed run lookup instead of claiming the collector is unavailable',async()=>{
+    const failure={ok:false,error:{code:'CORE_UNAVAILABLE',message:'Core is unavailable',retryable:false}};
+    vi.spyOn(defaultApiClient,'getRun').mockResolvedValue(failure as any);
+    expect(await handleMessage({type:'RESUME_RUN',payload:{run_id:'held-run'}})).toEqual(failure);
+  });
+  it('waits through an explicitly retryable busy receipt before evaluating resume state',async()=>{
+    const lookup=vi.spyOn(defaultApiClient,'getRun').mockResolvedValueOnce({ok:false,error:{code:'STORAGE_BUSY',message:'Busy',retryable:true}} as any)
+      .mockResolvedValue({ok:true,data:{source:'x',status:'interrupted'}} as any);
+    expect(await handleMessage({type:'RESUME_RUN',payload:{run_id:'busy-run'}})).toMatchObject({ok:false,error:{code:'COLLECTOR_UNAVAILABLE'}});
+    expect(lookup).toHaveBeenCalledTimes(2);
+  });
+  it('recovers a paused orphan from its committed checkpoint under the same run ID',async()=>{
+    vi.spyOn(defaultApiClient,'getRun').mockResolvedValue({ok:true,data:{source:'x',status:'paused',counts:{saved:2}}} as any);
+    const resume=vi.spyOn(defaultApiClient,'resumeRun').mockResolvedValue({ok:true,data:{run_id:'resume-run',status:'running'}} as any);
+    const checkpoint={run_id:'resume-run',captured_root_ids:['101','102'],seen_tweet_ids:['101','102'],after_tweet_id:'102'};
+    api.storage.local.get.mockImplementation(async(keys:string[])=>keys.includes('x_resume_resume-run')?{'x_resume_resume-run':checkpoint}:{});
+    api.tabs.sendMessage.mockImplementation(async(_id:number,m:any)=>m.type==='START_X_COLLECTION'?{ok:true,totalSaved:3,totalTimelineItems:3}:{ok:true});
+    const result=await handleMessage({type:'RESUME_RUN',payload:{run_id:'resume-run'}});
+    expect(result).toMatchObject({ok:true,data:{run_id:'resume-run'}});
+    expect(resume).toHaveBeenCalledWith('resume-run');
+    expect(defaultApiClient.startRun).not.toHaveBeenCalled();
+    expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION',payload:expect.objectContaining({run_id:'resume-run',resume:{seenTweetIds:['101','102'],afterTweetId:'102',capturedCount:2,savedCount:2}})}));
+  });
+  it('does not resume a paused orphan whose checkpoint lacks its committed anchor',async()=>{
+    vi.spyOn(defaultApiClient,'getRun').mockResolvedValue({ok:true,data:{source:'x',status:'paused'}} as any);
+    const resume=vi.spyOn(defaultApiClient,'resumeRun');
+    api.storage.local.get.mockResolvedValue({'x_resume_broken':{run_id:'broken',captured_root_ids:['101'],seen_tweet_ids:['101'],after_tweet_id:'999'}});
+    expect(await handleMessage({type:'RESUME_RUN',payload:{run_id:'broken'}})).toMatchObject({ok:false,error:{code:'COLLECTOR_UNAVAILABLE'}});
+    expect(resume).not.toHaveBeenCalled();
+  });
   it('accepts offline state only from its owned content tab and persists reconnection in order', async () => {
     api.runtime = { id: 'extension-id' };
     let complete: (result: any) => void = () => {};

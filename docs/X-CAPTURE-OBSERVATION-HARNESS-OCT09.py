@@ -91,26 +91,48 @@ def native_dom(tab_id):
 
 network_cases=[float(x) for x in os.environ.get('TI_X_NETWORK_FAULT_SECONDS','').split(',') if x]
 network_stop=os.environ.get('TI_X_NETWORK_STOP')=='1'
-observer_paused=False
+observer_paused=False;collector_request_rejected=False
 network_phase=0;network_active=None;network_sessions={};network_next_roots=1
 run_id=None;blank_since={};thread_members={};recommendations={};stored={};pending_batches={};expected={};seen_features={};last_progress=time.time();last_signature=None;stopped=False;minimized_once=False;collection_window=None
 try:
     assert cdp('Target.getTargetInfo',targetId=APP)['targetInfo']['browserContextId']==cdp('Target.getTargetInfo',targetId=HOME)['targetInfo']['browserContextId']
     assert api('/v1/status')['active_runs']==[]
     initial=ev('chrome.windows.getAll().then(ws=>ws.map(w=>({id:w.id,state:w.state})))')
+    checkpoint_path=os.environ.get('TI_X_RESUME_CHECKPOINT')
+    checkpoint=json.loads(Path(checkpoint_path).read_text(encoding='utf-8')) if checkpoint_path else None
     windows={w['id'] for w in initial}
-    emit({'case':'initial','at':time.time(),'windows':initial,'source':'semantic-expansion-minimized-full-traversal','observation_route':'browser-use pinned app/native scripting DOM;10sdeadline;all reads>=2s logged','trigger':'actual RUN_NOW X worker message; UI button gate not tested','checkpoint_bypass':True})
-    ev("window.__caseEvents=[];window.__caseListener=(m)=>{if(['EXTRACT_X_DETAIL','X_BATCH','X_CAPTURE_ERROR'].includes(m.type))window.__caseEvents.push(m);};chrome.runtime.onMessage.addListener(window.__caseListener);window.__caseRun={pending:true};chrome.runtime.sendMessage({type:'RUN_NOW',payload:{source:'x'}},r=>window.__caseRun={pending:false,result:r,error:chrome.runtime.lastError?.message});true")
-    for step in range(1800):
+    resumed_prefix=set()
+    if checkpoint:
+        run_id=checkpoint['run_id']
+        assert api('/v1/runs/'+run_id)['status']=='paused','Resume must preserve a paused run, never revive a terminal row.'
+        expected=checkpoint['observer_state']['expected'];stored=checkpoint['observer_state']['stored'];seen_features=checkpoint['observer_state']['features']
+        resumed_prefix=set(checkpoint['captured_root_ids'])
+        collection_window=checkpoint['window_id'];windows.discard(collection_window)
+        minimized_once=any(w['id']==collection_window and w['state']=='minimized' for w in initial)
+        # Journal is the durable observer checkpoint; only the vanished document is replaced.
+        emit({'case':'resume_initial','run_id':run_id,'at':time.time(),'checkpoint_path':checkpoint_path,'restored_verified_roots':len(resumed_prefix),'anchor':checkpoint['after_tweet_id'],'windows':initial,'trigger':'RESUME_RUN same Core run; no RUN_NOW; timeline seeks without extracting verified prefix'})
+        trigger={ 'type':'RESUME_RUN','payload':{'run_id':run_id} }
+    else:
+        emit({'case':'initial','at':time.time(),'windows':initial,'source':'semantic-expansion-minimized-full-traversal','observation_route':'browser-use pinned app/native scripting DOM;10sdeadline;all reads>=2s logged','trigger':'actual RUN_NOW X worker message; UI button gate not tested','checkpoint_bypass':True})
+        trigger={'type':'RUN_NOW','payload':{'source':'x'}}
+    ev("window.__caseEvents=window.__caseEvents||[];if(window.__caseListener)chrome.runtime.onMessage.removeListener(window.__caseListener);window.__caseListener=(m)=>{if(['EXTRACT_X_DETAIL','X_BATCH','X_CAPTURE_ERROR'].includes(m.type))window.__caseEvents.push(m);};chrome.runtime.onMessage.addListener(window.__caseListener);window.__caseRun={pending:true};chrome.runtime.sendMessage("+json.dumps(trigger)+",r=>window.__caseRun={pending:false,result:r,error:chrome.runtime.lastError?.message});true")
+    start_step=checkpoint['observer_state']['step']+1 if checkpoint else 0
+    for step in range(start_step,start_step+1800):
         started=time.time();p={'step':step,'at':started,'pages':[]};fault=None
         state=ev('({events:window.__caseEvents.splice(0),callback:window.__caseRun})')
         p['callback']=state['callback'];p['events']=[]
+        if state['callback'].get('pending') is False and state['callback'].get('result',{}).get('ok') is False:
+            # A rejected request never created a collector; do not cancel its held Core row.
+            collector_request_rejected=True
+            raise RuntimeError('Collector request rejected: '+json.dumps(state['callback']['result']))
         core=api('/v1/status');runs=core.get('active_runs',[])
         if runs:run_id=runs[0]['run_id']
         p['runs']=[{k:r.get(k) for k in ('run_id','status','counts','errors')} for r in runs]
         for event in state['events']:
             data=event.get('payload',{});run_id=run_id or data.get('run_id')
-            if event['type']=='EXTRACT_X_DETAIL':expected[data['tweet_id']]=data;p['events'].append(event)
+            if event['type']=='EXTRACT_X_DETAIL':
+                if data['tweet_id'] in resumed_prefix:fault='Resumed collector re-extracted a verified timeline root: '+data['tweet_id']
+                expected[data['tweet_id']]=data;p['events'].append(event)
             if event['type']=='X_CAPTURE_ERROR':fault='Capture error: '+data.get('message','');p['events'].append(event)
             if event['type']=='X_BATCH':
                 records=data.get('records',[])
@@ -169,10 +191,8 @@ try:
             if target.get('tabId') in owned and target.get('url','').startswith('https://x.com/'):
                 try:dom=native_dom(target['tabId'])
                 except Exception as e:
-                    vanished = False
-                    lifecycle_error = any(message in str(e) for message in ('Runtime.evaluate timed out', 'No session with given id', 'Session with given id not found.', 'No target with given id', 'No tab with id:'))
-                    if lifecycle_error:
-                        vanished = target['id'] not in {t['targetId'] for t in cdp('Target.getTargets', _response_timeout=2)['targetInfos']}
+                    # Navigation/closure can return several error messages; inspect identity, not wording.
+                    vanished = target['id'] not in {t['targetId'] for t in cdp('Target.getTargets', _response_timeout=2)['targetInfos']}
                     if vanished:
                         p.setdefault('closed_during_read',[]).append({'target':target['id'],'url':target.get('url'),'error':str(e),'confirmed_absent':vanished});continue
                     emit({'case':'failed_browser_read','target':target['id'],'url':target.get('url'),'error':str(e)})
@@ -184,17 +204,24 @@ try:
                         observer_paused=True
                     # Keep this Python observer's root/receipt/feature state and the collector's cursor.
                     # Retry page reads only while collection is held; never issue another RUN_NOW.
-                    while True:
+                    for attempt in range(4):
                         time.sleep(2)
                         try:
                             dom=native_dom(target['tabId'])
                             emit({'case':'observer_read_recovered','run_id':run_id,'target':target['id'],'dom':dom,'core':api('/v1/runs/'+run_id,allow_storage_busy=True)})
                             break
                         except Exception as retry_error:
+                            if target['id'] not in {t['targetId'] for t in cdp('Target.getTargets', _response_timeout=2)['targetInfos']}:
+                                p.setdefault('closed_during_read',[]).append({'target':target['id'],'confirmed_absent':True,'error':str(retry_error)})
+                                dom=None
+                                break
                             emit({'case':'observer_waiting_while_paused','run_id':run_id,'error':str(retry_error)})
                             record=api('/v1/runs/'+run_id,allow_storage_busy=True)
                             if record and record.get('status') not in ('running','paused'):
                                 raise RuntimeError('Collector ended while observation was paused.')
+                    else:
+                        raise RuntimeError('Four reads failed; collector remains paused, no fifth retry.')
+                    if dom is None:continue
                 dom['tab_id']=target['tabId'];dom['target_id']=target['id']
                 p['pages'].append(dom)
                 root=dom['url'].split('/status/')[-1].split('?')[0] if '/status/' in dom['url'] else None
@@ -252,19 +279,23 @@ try:
         if any(r.get('errors') for r in runs):fault=fault or 'Core error: '+json.dumps([r.get('errors') for r in runs])
         if any(page.get('online') is False for page in p['pages']):
             last_progress=time.time();p['network_wait_observed']=True
+        elif (api('/v1/runs/'+run_id,allow_storage_busy=True) or {}).get('status')=='paused':
+            last_progress=time.time();p['collector_held']=True
         elif time.time()-last_progress>45:fault=fault or 'No observed progress for45seconds'
         emit(p);print(json.dumps({'step':step,'run_id':run_id,'pages':[(x['url'],x['y'],len(x['cards'])) for x in p['pages']],'stored_count':len(stored),'committed_timeline_roots':len(set(stored)&set(expected)),'fault':fault}),flush=True)
-        if (fault or len(set(stored)&set(expected))>=220) and not stopped:
-            stopped=True;emit({'stop_ack':stop(fault or '220root observed traversal complete')})
-        if state['callback'].get('pending') is False and not runs:
+        if fault:
+            raise RuntimeError(fault)  # The exception handler holds the actual collector; it never resets traversal.
+        if len(set(stored)&set(expected))>=220 and not stopped:
+            stopped=True;emit({'stop_ack':stop('220root observed traversal complete')})
+        if state['callback'].get('pending') is False and not runs and (api('/v1/runs/'+run_id,allow_storage_busy=True) or {}).get('status') in ('success','partial','failed','interrupted'):
             emit({'case':'terminal','at':time.time(),'callback':state['callback'],'core_run':api('/v1/runs/'+run_id) if run_id else None,'stored':stored,'expected':expected,'features':seen_features,'windows':ev('chrome.windows.getAll().then(ws=>ws.map(w=>({id:w.id,state:w.state})))')});break
         time.sleep(max(.1,2-(time.time()-started)))
-    else:emit({'stop_ack':stop('Observed traversal deadline;200gate not passed unless stored root count and terminal evidence establish it')})
+    else:raise RuntimeError('Observation deadline; preserve collector paused for continuation.')
 except Exception as e:
     emit({'case':'observer_failure','error':str(e),'run_id':run_id,'stored':stored,'expected':expected,'features':seen_features})
     # Any observer exception, including API/analysis errors, first holds the real run.
     # Do not discard traversal merely because the observer Python process is ending.
-    if not observer_paused and run_id:
+    if not observer_paused and run_id and not collector_request_rejected:
         try:
             record=api('/v1/runs/'+run_id,allow_storage_busy=True)
             if record and record.get('status') in ('running','paused'):

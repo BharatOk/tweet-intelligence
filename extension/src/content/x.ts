@@ -974,6 +974,7 @@ export class XContentCoordinator {
       knownCheckpointIds?: string[];
       maxPostsPerRun?: number;
       expectedAccount?: string;
+      resume?: {seenTweetIds:string[];afterTweetId:string;capturedCount:number;savedCount:number};
       onBatchSaved?: (batch: any[]) => void;
     }
   ): Promise<{
@@ -991,11 +992,11 @@ export class XContentCoordinator {
     this.activeRunId = options.runId;
     bindXNetwork(doc, options.runId);
     this.cancelledRunId = null;
-    let totalSaved = 0;
+    let totalSaved = options.resume?.savedCount || 0;
     let totalFailed = 0;
     let totalQueued = 0;
     let hitOverlap = false;
-    let totalCollected = 0;
+    let totalCollected = options.resume?.capturedCount || 0;
     const isCancelled = () => this.cancelledRunId === options.runId;
     const cancelledResult = () => ({
       ok: false,
@@ -1091,7 +1092,8 @@ export class XContentCoordinator {
 
     // 4. Continuous Scrolling, Thread/Article Extraction & Overlap Checkpoint Loop
     const knownCheckpointSet = new Set(options.knownCheckpointIds || []);
-    const seenTweetIds = new Set<string>();
+    const seenTweetIds = new Set<string>(options.resume?.seenTweetIds || []);
+    let seekingResume = Boolean(options.resume?.afterTweetId);
     let firstBatchError: string | undefined;
     let errorReportingFailed = false;
     const reportFailure = async (message: string, itemId?: string, code = 'X_CAPTURE_FAILED') => {
@@ -1121,7 +1123,7 @@ export class XContentCoordinator {
     const isTestEnv =
       (typeof process !== 'undefined' && (process.env as any)?.NODE_ENV === 'test') ||
       (typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent || ''));
-    const maxScrolls = Math.max(60, maxPostsPerRun); // Do not cap a 220-item run at 60 viewports.
+    const maxScrolls = Math.max(60, maxPostsPerRun) + (options.resume?.seenTweetIds.length || 0); // Do not cap a 220-item run at 60 viewports.
 
     for (let scrollIdx = 0; scrollIdx < maxScrolls; scrollIdx++) {
       if (isCancelled()) break;
@@ -1156,7 +1158,17 @@ export class XContentCoordinator {
         break;
       }
 
-      const tweetEls = Array.from(doc.querySelectorAll(SELECTORS.tweet));
+      let tweetEls = Array.from(doc.querySelectorAll(SELECTORS.tweet));
+      if (seekingResume) {
+        const anchorIndex=tweetEls.findIndex(el=>extractTweet(el)?.tweet_id===options.resume!.afterTweetId);
+        if (anchorIndex >= 0) { seekingResume=false;tweetEls=tweetEls.slice(anchorIndex+1); }
+        else {
+          // Restoring a refreshed viewport must never re-extract the verified prefix.
+          currentWin?.scrollBy({top:800,behavior:'smooth'});
+          await sleepXOnline(doc,350,isCancelled);
+          continue;
+        }
+      }
       const newTweetEls = tweetEls.filter((el) => {
         const item = extractTweet(el);
         return !item || !seenTweetIds.has(item.tweet_id);
@@ -1296,6 +1308,7 @@ export class XContentCoordinator {
       return cancelledResult();
     }
 
+    if (seekingResume && !firstBatchError) {totalFailed++;await reportFailure('Saved X resume checkpoint was not found; no earlier post was re-extracted.');}
     if (!isTestEnv && !hitOverlap && totalCollected < maxPostsPerRun && !sourceEndObserved && !firstBatchError) {
       totalFailed++;
       await reportFailure('X timeline traversal ended before its source end could be verified. Retry; collection may be stalled.');
@@ -1405,7 +1418,7 @@ export function initializeContentScript(): XContentCoordinator {
         const knownCheckpointIds = message.payload?.knownCheckpointIds || [];
         const maxPostsPerRun = message.payload?.max_posts_per_run ?? message.payload?.maxPostsPerRun ?? 200;
         coordinator
-          .executeTimelineScrape(document, { runId, knownCheckpointIds, maxPostsPerRun, expectedAccount: message.payload?.expected_account })
+          .executeTimelineScrape(document, { runId, knownCheckpointIds, maxPostsPerRun, expectedAccount: message.payload?.expected_account, resume:message.payload?.resume })
           .then((res) => sendResponse(res))
           .catch((err) => {
             coordinator.clearRun(runId);

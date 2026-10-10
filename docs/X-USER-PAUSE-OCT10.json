@@ -1,0 +1,69 @@
+{
+  "ack": {
+    "ok": true,
+    "data": {
+      "run_id": "run_20261010_171829_a5b0b6",
+      "source": "x",
+      "trigger": "manual",
+      "relevant_date": "2026-10-10",
+      "status": "paused",
+      "started_at": "2026-10-10T13:18:29.947889-04:00",
+      "finished_at": null,
+      "coverage": {
+        "network_wait": {
+          "waiting": false,
+          "since": "2026-10-10T17:45:04.706997+00:00",
+          "last_seen": "2026-10-10T17:45:04.706997+00:00",
+          "paused_ms": 0
+        },
+        "collector_pause": {
+          "since": "2026-10-10T17:45:04.706997+00:00"
+        }
+      },
+      "errors": [],
+      "counts": {
+        "records_processed": 375,
+        "saved": 25,
+        "updated": 350
+      },
+      "stop_reason": null,
+      "retry_after": null,
+      "collector_pause_acknowledged": true
+    }
+  },
+  "windows": [
+    {
+      "id": 1705403796,
+      "state": "minimized",
+      "focused": false
+    },
+    {
+      "id": 1705404248,
+      "state": "minimized",
+      "focused": false
+    }
+  ],
+  "tabs": [
+    {
+      "id": 1705404249,
+      "windowId": 1705404248,
+      "url": "https://x.com/i/timeline"
+    },
+    {
+      "id": 1705404250,
+      "windowId": 1705404248,
+      "url": "https://x.com/coldemailchris/status/2106112818944864448"
+    }
+  ],
+  "observer": {
+    "pid": 18648,
+    "parent_cli_pid": 22244,
+    "pty_session": 65954,
+    "state": "suspended after acknowledged actual collector pause; Python stack/cursor/expected/readbacks preserved",
+    "suspended_at": "2026-10-10T17:45:46.350939+00:00",
+    "resume": "Verify PID18648 still Python child of browser-use22244; NtResumeProcess ONLY this observer, then RESUME_RUN same run after verifying paused DOM. Never RUN_NOW/reload/close.",
+    "current_state": "Original observer process is absent on continuation; restored durable journal checkpoint instead. No old observer is resumed."
+  },
+  "verified_timeline_roots": 186,
+  "resume_checkpoint": "docs/X-RESUME-CHECKPOINT-OCT10.json"
+}
