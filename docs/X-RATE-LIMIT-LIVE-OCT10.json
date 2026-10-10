@@ -1,0 +1,53 @@
+{
+  "case": "terminal",
+  "at": 1791601543.232428,
+  "callback": {
+    "pending": false,
+    "result": {
+      "ok": false,
+      "error": {
+        "code": "X_COLLECTION_FAILED",
+        "message": "RATE_LIMITED: X account request returned HTTP 429; collection stopped. Wait for X to lift its rate limit before retrying."
+      }
+    }
+  },
+  "core_run": {
+    "run_id": "run_20261010_030537_324c0f",
+    "source": "x",
+    "trigger": "manual",
+    "relevant_date": "2026-10-09",
+    "status": "failed",
+    "started_at": "2026-10-09T23:05:37.199281-04:00",
+    "finished_at": "2026-10-09T23:05:42.041281-04:00",
+    "coverage": {},
+    "errors": [
+      {
+        "source": "x",
+        "code": "MANUAL_RUN_FAILED",
+        "message": "RATE_LIMITED: X account request returned HTTP 429; collection stopped. Wait for X to lift its rate limit before retrying.",
+        "action": "Review the run error and retry if appropriate.",
+        "technical_context": "",
+        "retryable": false,
+        "resolved": false
+      }
+    ],
+    "counts": {
+      "saved": 0,
+      "failed": 0,
+      "queued_at_finish": 0,
+      "updated": 0,
+      "records_processed": 0
+    },
+    "stop_reason": "RATE_LIMITED: X account request returned HTTP 429; collection stopped. Wait for X to lift its rate limit before retrying.",
+    "retry_after": null
+  },
+  "stored": {},
+  "expected": {},
+  "features": {},
+  "windows": [
+    {
+      "id": 1705402807,
+      "state": "minimized"
+    }
+  ]
+}
