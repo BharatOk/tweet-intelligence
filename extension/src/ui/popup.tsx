@@ -113,19 +113,23 @@ export const PopupApp: React.FC = () => {
     }
   };
 
-  const handlePauseRun = async () => {
-    if (status?.active_run?.run_id) {
-      await defaultApiClient.pauseRun(status.active_run.run_id);
+  const handleRunControl = async (type: 'PAUSE_RUN' | 'RESUME_RUN') => {
+    const runId = status?.active_run?.run_id;
+    if (!runId) return;
+    setRunError(null);
+    try {
+      if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
+        throw new Error('The extension worker is unavailable. Reload the extension and try again.');
+      }
+      const response = await chrome.runtime.sendMessage({ type, payload: { run_id: runId } });
+      if (!response?.ok) throw new Error(response?.error?.message || 'The collector did not acknowledge this action.');
       await fetchStatus();
+    } catch (error: any) {
+      setRunError(error?.message || 'Could not change the run state.');
     }
   };
-
-  const handleResumeRun = async () => {
-    if (status?.active_run?.run_id) {
-      await defaultApiClient.resumeRun(status.active_run.run_id);
-      await fetchStatus();
-    }
-  };
+  const handlePauseRun = () => handleRunControl('PAUSE_RUN');
+  const handleResumeRun = () => handleRunControl('RESUME_RUN');
 
   const handleRetrySourceError = async (source: string, itemUrl?: string) => {
     await defaultApiClient.retryError(source, itemUrl);

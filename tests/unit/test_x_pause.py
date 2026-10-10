@@ -38,6 +38,16 @@ class TestXPause(unittest.TestCase):
             self.assertEqual(self.client.post('/v1/runs/same-run/pause').status_code,409)
             self.assertEqual(self.client.post('/v1/runs/same-run/resume').status_code,409)
             self.assertEqual(repository.get_run(self.db,'same-run')['status'],state)
+    def test_paused_run_remains_visible_and_coalesces_manual_requests(self):
+        scheduler.pause_run(self.db, 'same-run')
+        status=self.client.get('/v1/status').json()['data']
+        self.assertEqual(status['active_run']['run_id'], 'same-run')
+        self.assertEqual(status['active_run']['status'], 'paused')
+        self.assertEqual(status['sources']['x']['status'], 'paused')
+        response=self.client.post('/v1/runs', json={'scope':'x','trigger':'manual'}).json()['data']
+        self.assertEqual(response['run_id'], 'same-run')
+        self.assertEqual(response['status'], 'paused')
+        self.assertEqual(self.db.fetchone('SELECT count(*) FROM runs')[0], 1)
     def test_network_interval_closes_before_manual_pause(self):
         repository.record_x_network_state(self.db,'same-run',True,datetime.now(timezone.utc)-timedelta(seconds=10))
         scheduler.pause_run(self.db,'same-run')

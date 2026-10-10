@@ -1,0 +1,43 @@
+{
+  "scope": "actual Overview Pause UI click",
+  "before": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 10, 2026, 04:23 PM\nAttention needed — 142 items were not saved.\nLast attempted: Oct 10, 2026, 04:14 PM\nLast complete: Oct 10, 2026, 04:06 PM\n572\nNew saved\n142\nNeed attention\n0\nPending\nPause\nView progress\nX (Twitter)\nRUNNING\nItems captured: 487\nCoverage: Never\nLast complete: Oct 10, 2026, 04:06 PM\nYouTube Channels\nREADY\nItems captured: 74\nCoverage: Never\nLast complete: Oct 6, 2026, 10:48 PM",
+  "after": {
+    "text": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 10, 2026, 04:23 PM\nAttention needed — 142 items were not saved.\nLast attempted: Oct 10, 2026, 04:14 PM\nLast complete: Oct 10, 2026, 04:06 PM\n572\nNew saved\n142\nNeed attention\n0\nPending\nRun now\nX (Twitter)\nREADY\nItems captured: 487\nCoverage: Never\nLast complete: Oct 10, 2026, 04:06 PM\nYouTube Channels\nREADY\nItems captured: 74\nCoverage: Never\nLast complete: Oct 6, 2026, 10:48 PM",
+    "buttons": [
+      {
+        "name": "Overview",
+        "disabled": false
+      },
+      {
+        "name": "Channels",
+        "disabled": false
+      },
+      {
+        "name": "Library",
+        "disabled": false
+      },
+      {
+        "name": "Settings",
+        "disabled": false
+      },
+      {
+        "name": "Diagnostics",
+        "disabled": false
+      },
+      {
+        "name": "Run now",
+        "disabled": false
+      }
+    ]
+  },
+  "core": {
+    "run_id": "run_20261010_201448_f5f63d",
+    "status": "paused",
+    "counts": {
+      "records_processed": 74,
+      "saved": 0,
+      "updated": 74
+    },
+    "errors": []
+  }
+}

@@ -521,7 +521,7 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
 
 async function collectXRun(runId: string, resume?: XResumeCheckpoint): Promise<ExtensionResponse<any>> {
   if (activeXCollectors.has(runId)) {
-    return { ok: true, data: { run_id: runId, status: 'running', coalesced: true } };
+    return { ok: true, data: { run_id: runId, status: activeXCollectors.get(runId)?.paused ? 'paused' : 'running', coalesced: true } };
   }
   let saved = 0;
   let failed = 0;

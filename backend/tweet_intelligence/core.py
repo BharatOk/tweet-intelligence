@@ -707,8 +707,10 @@ def create_app(
                 logger.exception("Failed to inspect database state for /v1/status")
                 storage_ok = False
 
-        x_active = any(r.get("source") in ("x", "all") for r in active_runs_list)
-        yt_active = any(r.get("source") in ("youtube", "all") for r in active_runs_list)
+        source_states = {}
+        for source in ("x", "youtube"):
+            states = {r.get("status") for r in active_runs_list if r.get("source") in (source, "all")}
+            source_states[source] = "running" if "running" in states else "paused" if "paused" in states else "idle"
 
         now_dt = datetime.now(timezone.utc)
         schedule_settings = settings.get('schedule') or {}
@@ -757,8 +759,8 @@ def create_app(
                 "timestamp": now_dt.isoformat(),
                 "core_available": True,
                 "storage_state": "ok" if storage_ok else "degraded",
-                "x_state": "running" if x_active else "idle",
-                "youtube_state": "running" if yt_active else "idle",
+                "x_state": source_states["x"],
+                "youtube_state": source_states["youtube"],
                 "active_runs": active_runs_list,
                 "active_run": active_run_obj,
                 "db": {
@@ -767,7 +769,7 @@ def create_app(
                 },
                 "sources": {
                     "x": {
-                        "status": "running" if x_active else "idle",
+                        "status": source_states["x"],
                         "last_attempted_at": x_attempted_at,
                         "last_completed_at": x_completed_at,
                         "items_count": table_counts.get("tweets", 0),
@@ -775,7 +777,7 @@ def create_app(
                         "errors": [e for r in active_runs_list if r.get("source") == "x" for e in (r.get("errors") or []) if not e.get("resolved")],
                     },
                     "youtube": {
-                        "status": "running" if yt_active else "idle",
+                        "status": source_states["youtube"],
                         "last_attempted_at": yt_attempted_at,
                         "last_completed_at": yt_completed_at,
                         "items_count": table_counts.get("transcripts", 0),

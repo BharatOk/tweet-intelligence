@@ -81,7 +81,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current state
 
-- Retained220 scoped PASS; fresh single-row200 acceptance f5f63d resumed SAME collector after generic observer timeout; actual pause/resume/owned tabs preserved. docs/X-ACCEPTANCE-OCT10.jsonl; checkpoint seed adjacent.
+- Retained220 scoped PASS; fresh single-row200 f5f63d held at43 roots for live-discovered app/popup Pause defect repair; matching checkpoint saved. Core/UI fixes tests/build PASS; installed Resume/continuation next. docs/X-ACCEPTANCE-OCT10.jsonl; checkpoint seed adjacent.
 - Same-run pause/resume scoped PASS: docs/X-OBSERVER-PAUSE-RESUME-OCT10.json. Method: docs/INDEPENDENT-INVESTIGATION-2026-10-09.md.
 - Core recovery/absent-Core Start scoped PASS; reboot/logon/soak NOTRUN. docs/CORE-RELIABILITY-CHECKS-OCT09.md. Never restart healthy Core for tool failures.
 - Vector binding repair retained; logger/transcript defects and other parts parked until X passes.

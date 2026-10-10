@@ -111,10 +111,11 @@ network_phase=0;network_active=None;network_sessions={};network_next_roots=1
 run_id=None;blank_since={};thread_members={};recommendations={};stored={};pending_batches={};expected={};seen_features={};last_progress=time.time();last_signature=None;stopped=False;minimized_once=False;collection_window=None
 try:
     assert cdp('Target.getTargetInfo',targetId=APP)['targetInfo']['browserContextId']==cdp('Target.getTargetInfo',targetId=HOME)['targetInfo']['browserContextId']
-    assert api('/v1/status')['active_runs']==[]
-    initial=ev('chrome.windows.getAll().then(ws=>ws.map(w=>({id:w.id,state:w.state})))')
     checkpoint_path=os.environ.get('TI_X_RESUME_CHECKPOINT')
     checkpoint=json.loads(Path(checkpoint_path).read_text(encoding='utf-8')) if checkpoint_path else None
+    active_runs=api('/v1/status')['active_runs']
+    assert not active_runs or checkpoint and all(r['run_id']==checkpoint['run_id'] and r['status']=='paused' for r in active_runs)
+    initial=ev('chrome.windows.getAll().then(ws=>ws.map(w=>({id:w.id,state:w.state})))')
     windows={w['id'] for w in initial}
     resumed_prefix=set()
     if checkpoint:
