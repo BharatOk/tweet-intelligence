@@ -70,6 +70,7 @@ def native_dom(tab_id):
 
 network_cases=[float(x) for x in os.environ.get('TI_X_NETWORK_FAULT_SECONDS','').split(',') if x]
 network_stop=os.environ.get('TI_X_NETWORK_STOP')=='1'
+observer_paused=False
 network_phase=0;network_active=None;network_sessions={};network_next_roots=1
 run_id=None;blank_since={};thread_members={};recommendations={};stored={};pending_batches={};expected={};seen_features={};last_progress=time.time();last_signature=None;stopped=False;minimized_once=False;collection_window=None
 try:
@@ -154,7 +155,25 @@ try:
                     if vanished:
                         p.setdefault('closed_during_read',[]).append({'target':target['id'],'url':target.get('url'),'error':str(e),'confirmed_absent':vanished});continue
                     emit({'case':'failed_browser_read','target':target['id'],'url':target.get('url'),'error':str(e)})
-                    raise
+                    if not observer_paused:
+                        acknowledgment=ev('chrome.runtime.sendMessage({type:"PAUSE_RUN",payload:{run_id:'+json.dumps(run_id)+'}})')
+                        emit({'case':'observer_pause','run_id':run_id,'ack':acknowledgment})
+                        if not acknowledgment.get('ok') or not acknowledgment.get('data',{}).get('collector_pause_acknowledged'):
+                            raise RuntimeError('Cannot preserve an unobserved run without an acknowledged collector pause.')
+                        observer_paused=True
+                    # Keep this Python observer's root/receipt/feature state and the collector's cursor.
+                    # Retry page reads only while collection is held; never issue another RUN_NOW.
+                    while True:
+                        time.sleep(2)
+                        try:
+                            dom=native_dom(target['tabId'])
+                            emit({'case':'observer_read_recovered','run_id':run_id,'target':target['id']})
+                            break
+                        except Exception as retry_error:
+                            emit({'case':'observer_waiting_while_paused','run_id':run_id,'error':str(retry_error)})
+                            record=api('/v1/runs/'+run_id,allow_storage_busy=True)
+                            if record and record.get('status') not in ('running','paused'):
+                                raise RuntimeError('Collector ended while observation was paused.')
                 dom['tab_id']=target['tabId'];dom['target_id']=target['id']
                 p['pages'].append(dom)
                 root=dom['url'].split('/status/')[-1].split('?')[0] if '/status/' in dom['url'] else None
@@ -172,6 +191,13 @@ try:
                     for card in dom['cards']:
                         identity=(card.get('id') or '').split('/status/')[-1].split('?')[0]
                         if identity:seen_features[identity]={k:seen_features.get(identity,{}).get(k,False) or card.get(k,False) for k in ('showMore','article','thread')}
+        if observer_paused:
+            acknowledgment=ev('chrome.runtime.sendMessage({type:"RESUME_RUN",payload:{run_id:'+json.dumps(run_id)+'}})')
+            emit({'case':'observer_resume','run_id':run_id,'ack':acknowledgment,'same_run':True})
+            if not acknowledgment.get('ok') or not acknowledgment.get('data',{}).get('collector_pause_acknowledged'):
+                raise RuntimeError('Collector remains held because resume was not acknowledged.')
+            observer_paused=False
+            last_progress=time.time()
         # Diagnostic-only network faults on owned pages. Production uses no Network domain.
         if network_phase < len(network_cases) and network_active is None and len(set(stored)&set(expected)) >= network_next_roots and any('/status/' in page['url'] and page['url'].split('/status/')[-1].split('?')[0] not in stored for page in p['pages']):
             network_active={'started_at':time.time(),'seconds':network_cases[network_phase],'phase':network_phase,
@@ -215,8 +241,11 @@ try:
     else:emit({'stop_ack':stop('Observed traversal deadline;200gate not passed unless stored root count and terminal evidence establish it')})
 except Exception as e:
     emit({'case':'observer_failure','error':str(e),'run_id':run_id,'stored':stored,'expected':expected,'features':seen_features})
-    try:emit({'stop_ack':stop('Observer failed: '+str(e))})
-    except Exception as second:emit({'stop_error':str(second)})
+    if observer_paused:
+        emit({'case':'collector_preserved_paused','run_id':run_id,'stored':stored,'expected':expected,'features':seen_features,'collection_window':collection_window})
+    else:
+        try:emit({'stop_ack':stop('Observer failed without acknowledged pause: '+str(e))})
+        except Exception as second:emit({'stop_error':str(second)})
     raise
 finally:
     for session,target in network_sessions.items():

@@ -27,7 +27,7 @@ export const BACKEND_NATIVE_HOST_NAME = 'com.sharkoutbound.tweet_intelligence';
 // Detail extraction can spend 8s in account preflight plus 18s mounting a thread; keep 14s for live DOM scheduling.
 const X_DETAIL_RESPONSE_TIMEOUT_MS = 40_000;
 
-type ActiveXCollector = { windowId?: number; tabId?: number; detailTabId?: number; detailBusy?: boolean; expectedAccount?: string; cancelRequested: boolean; stopAcknowledged?: boolean; offlineTabs?: Set<number>; networkHeartbeat?: ReturnType<typeof setInterval>; networkWrites?: Promise<void>; lastNetworkWaiting?: boolean; focus?: XBackgroundFocus };
+type ActiveXCollector = { windowId?: number; tabId?: number; detailTabId?: number; detailBusy?: boolean; expectedAccount?: string; cancelRequested: boolean; paused?: boolean; stopAcknowledged?: boolean; offlineTabs?: Set<number>; networkHeartbeat?: ReturnType<typeof setInterval>; networkWrites?: Promise<void>; lastNetworkWaiting?: boolean; focus?: XBackgroundFocus };
 const activeXCollectors = new Map<string, ActiveXCollector>();
 
 export function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string,
@@ -58,6 +58,23 @@ function xNetworkPaused(collector: ActiveXCollector): boolean {
   return (typeof navigator !== 'undefined' && navigator.onLine === false) || Boolean(collector.offlineTabs?.size);
 }
 
+function xCollectorPaused(collector: ActiveXCollector): boolean {
+  return collector.paused === true || xNetworkPaused(collector);
+}
+async function waitForCollectorResume(collector: ActiveXCollector): Promise<void> {
+  while (collector.paused && !collector.cancelRequested) await new Promise(resolve => setTimeout(resolve, 100));
+  if (collector.cancelRequested) throw new Error('X collection stopped while paused.');
+}
+async function setCollectorPaused(runId: string, collector: ActiveXCollector, paused: boolean): Promise<void> {
+  collector.paused = paused;
+  const tabs = [collector.tabId, collector.detailTabId].filter((id): id is number => id != null);
+  const replies = await Promise.all(tabs.map(id => chrome.tabs.sendMessage(id, {
+    type:'SET_X_COLLECTION_PAUSED', payload:{run_id:runId, paused},
+  })));
+  if (replies.some(reply => reply?.ok !== true || reply?.data?.paused !== paused))
+    throw new Error('The live X collector did not acknowledge its pause state.');
+}
+
 async function waitForTabComplete(tabId: number, timeoutMs: number, collector?: ActiveXCollector): Promise<void> {
   const current = await chrome.tabs.get(tabId);
   if (current.status === 'complete') return;
@@ -78,7 +95,7 @@ async function waitForTabComplete(tabId: number, timeoutMs: number, collector?: 
       chrome.tabs.onRemoved.addListener(onRemoved);
       chrome.tabs.get(tabId).then((tab: any) => { if (tab.status === 'complete') resolve(); }).catch(reject);
     }), timeoutMs, 'The temporary X tab did not finish loading within its online-time budget.',
-    () => collector ? xNetworkPaused(collector) : typeof navigator !== 'undefined' && navigator.onLine === false,
+    () => collector ? xCollectorPaused(collector) : typeof navigator !== 'undefined' && navigator.onLine === false,
     () => collector?.cancelRequested === true);
   } finally { cleanup(); }
 }
@@ -511,7 +528,7 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
   const collector: ActiveXCollector = { cancelRequested: false };
   activeXCollectors.set(runId, collector);
   collector.networkHeartbeat = setInterval(() => {
-    if (xNetworkPaused(collector) || collector.lastNetworkWaiting === true) persistXNetwork(runId, collector);
+    if (!collector.paused && (xNetworkPaused(collector) || collector.lastNetworkWaiting === true)) persistXNetwork(runId, collector);
   }, 15_000);
   try {
     if (typeof chrome === 'undefined' || !chrome.tabs) {
@@ -581,7 +598,7 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
       collector.focus.failure,
       withTimeout(sendXCollectionMessageWithRecovery(chrome, tabId, message, () => collector.cancelRequested),
         30 * 60_000, 'X content script did not return a result within 30 online minutes.',
-        () => xNetworkPaused(collector), () => collector.cancelRequested),
+        () => xCollectorPaused(collector), () => collector.cancelRequested),
     ]);
 
     if (collector.cancelRequested || result?.cancelled === true) {
@@ -589,6 +606,7 @@ async function collectXRun(runId: string): Promise<ExtensionResponse<any>> {
       return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, collector_stop_acknowledged: true } };
     }
 
+    await waitForCollectorResume(collector);
     if (Number.isInteger(result?.totalTimelineItems) && result.totalTimelineItems >= 0) {
       timelineCounts.timeline_items_examined = result.totalTimelineItems;
     }
@@ -715,7 +733,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
       }
       collector.offlineTabs ??= new Set();
       if (offline) collector.offlineTabs.add(tabId); else collector.offlineTabs.delete(tabId);
-      persistXNetwork(run_id, collector);
+      if (!collector.paused) persistXNetwork(run_id, collector);
       return { ok: true };
     }
     case 'PING':
@@ -730,7 +748,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
         ok: true,
         data: {
           core: coreStatus,
-          x_collectors: Array.from(activeXCollectors, ([run_id, collector]) => ({ run_id, waiting_for_network: xNetworkPaused(collector) })),
+          x_collectors: Array.from(activeXCollectors, ([run_id, collector]) => ({ run_id, waiting_for_network: xNetworkPaused(collector), paused: collector.paused === true })),
           outbox_count: outboxCount,
           emergency_error: emergencyError,
           timestamp: Date.now(),
@@ -900,16 +918,30 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
       return runRes;
     }
 
-    case 'PAUSE_RUN': {
-      const runId = message.payload?.run_id;
-      if (!runId) return { ok: false, error: { code: 'BAD_REQUEST', message: 'Missing run_id' } };
-      return defaultApiClient.pauseRun(runId);
-    }
-
+    case 'PAUSE_RUN':
     case 'RESUME_RUN': {
       const runId = message.payload?.run_id;
-      if (!runId) return { ok: false, error: { code: 'BAD_REQUEST', message: 'Missing run_id' } };
-      return defaultApiClient.resumeRun(runId);
+      if (!runId) return {ok:false,error:{code:'BAD_REQUEST',message:'Missing run_id'}};
+      const collector = activeXCollectors.get(runId);
+      if (!collector) {
+        const run = await defaultApiClient.getRun(runId);
+        if (run.ok && run.data?.source === 'youtube') return message.type === 'PAUSE_RUN' ? defaultApiClient.pauseRun(runId) : defaultApiClient.resumeRun(runId);
+      }
+      if (!collector || collector.cancelRequested) {
+        return {ok:false,error:{code:'COLLECTOR_UNAVAILABLE',message:'This run has no live collector to pause or resume.'}};
+      }
+      const paused = message.type === 'PAUSE_RUN';
+      try {
+        if (paused) await setCollectorPaused(runId, collector, true);
+        const response = await (paused ? defaultApiClient.pauseRun(runId) : defaultApiClient.resumeRun(runId));
+        if (!response.ok) return response; // Keep collection safely held if persistence fails.
+        if (!paused) { await setCollectorPaused(runId, collector, false); persistXNetwork(runId, collector); }
+        await updateManualRunStatus('x',runId,paused ? 'paused' : 'running');
+        return {...response,data:{...response.data,collector_pause_acknowledged:true}};
+      } catch (error:any) {
+        await setCollectorPaused(runId, collector, true).catch(() => {});
+        return {ok:false,error:{code:'COLLECTOR_PAUSE_FAILED',message:error.message}};
+      }
     }
 
     case 'CANCEL_RUN': {
@@ -1028,6 +1060,8 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
       if (activeXCollectors.get(run_id)?.cancelRequested || activeXCollectors.get(run_id)?.focus?.error) {
         return { ok: false, error: { code: 'RUN_CANCELLED', message: 'X batch rejected because this run was stopped.' } };
       }
+      const batchCollector = activeXCollectors.get(run_id);
+      if (batchCollector) await waitForCollectorResume(batchCollector);
       const batchId = await defaultOutbox.add({ run_id, source: 'x', items: records });
       try {
         const res = await defaultApiClient.postBatches({ run_id, records });
@@ -1062,6 +1096,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
         return { ok: false, error: { code: 'DETAIL_TAB_BUSY', message: 'An X detail tab is already active for this run.' } };
       }
 
+      await waitForCollectorResume(collector);
       collector.detailBusy = true;
       let detailTabId = collector.detailTabId;
       let detailTabUrl: string | undefined;
@@ -1091,7 +1126,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
           dispatchStage = 'navigate_detail';
           const navigation = await withTimeout<ExtensionResponse>(chrome.tabs.sendMessage(detailTabId, {
             type: 'NAVIGATE_X_DETAIL', payload: { run_id, tweet_id, status_url },
-          }), 10_000, 'The reusable X detail tab did not navigate within 10 seconds.', () => xNetworkPaused(collector), () => collector.cancelRequested);
+          }), 10_000, 'The reusable X detail tab did not navigate within 10 seconds.', () => xCollectorPaused(collector), () => collector.cancelRequested);
           if (!navigation?.ok) {
             // A verified requested URL with no rendered cards uses the existing
             // single blank-shell reload; other navigation failures remain terminal.
@@ -1101,6 +1136,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
           }
         }
         if (collector.cancelRequested) throw new Error('X collection stopped during detail tab navigation.');
+        await waitForCollectorResume(collector);
         dispatchStage = 'read_loaded_tab';
         const loadedTab = await chrome.tabs.get(detailTabId);
         detailTabUrl = loadedTab?.url;
@@ -1109,7 +1145,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
           try {
             dispatchStage = 'initial_send';
             result = await withTimeout(chrome.tabs.sendMessage(detailTabId, { type: 'EXTRACT_X_DETAIL', payload }), X_DETAIL_RESPONSE_TIMEOUT_MS,
-              'The temporary X detail tab did not finish extraction within 40 online seconds.', () => xNetworkPaused(collector), () => collector.cancelRequested);
+              'The temporary X detail tab did not finish extraction within 40 online seconds.', () => xCollectorPaused(collector), () => collector.cancelRequested);
           } catch (error: any) {
             if (typeof error?.message !== 'string' || !error.message.includes('Receiving end does not exist')) throw error;
             dispatchStage = 'inject_content_script';
@@ -1117,7 +1153,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
             if (collector.cancelRequested) throw new Error('X collection stopped before detail extraction started.');
             dispatchStage = 'retry_send';
             result = await withTimeout(chrome.tabs.sendMessage(detailTabId, { type: 'EXTRACT_X_DETAIL', payload }), X_DETAIL_RESPONSE_TIMEOUT_MS,
-              'The temporary X detail tab did not finish extraction within 40 online seconds.', () => xNetworkPaused(collector), () => collector.cancelRequested);
+              'The temporary X detail tab did not finish extraction within 40 online seconds.', () => xCollectorPaused(collector), () => collector.cancelRequested);
           }
         }
         if (collector.cancelRequested) throw new Error('X collection stopped during detail extraction.');
@@ -1132,8 +1168,9 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
           if (reloaded.url !== status_url) throw new Error('X source-loading recovery left its requested post.');
           dispatchStage = 'send_after_source_reload';
           result = await withTimeout(chrome.tabs.sendMessage(detailTabId, { type: 'EXTRACT_X_DETAIL', payload }), X_DETAIL_RESPONSE_TIMEOUT_MS,
-            'The temporary X detail tab did not finish extraction within 40 online seconds.', () => xNetworkPaused(collector), () => collector.cancelRequested);
+            'The temporary X detail tab did not finish extraction within 40 online seconds.', () => xCollectorPaused(collector), () => collector.cancelRequested);
         }
+        await waitForCollectorResume(collector);
         dispatchStage = 'response_validation';
         response = normalizeDetailExtractionResponse(result, {
           statusUrl: status_url,

@@ -428,29 +428,51 @@ def execute_manual_run(db: Any, config: Any, source: str) -> Dict[str, Any]:
     return {"run": run_record, "coalesced": False, "run_id": run_id}
 
 
-def pause_run(db: Any, run_id: str) -> Dict[str, Any]:
-    """Pause an active run and checkpoint the database."""
-    run = repository.get_run(db, run_id)
-    if not run:
-        raise RunNotFoundError(f"Run '{run_id}' not found.")
+class RunStateError(Exception):
+    """Requested transition cannot preserve this run's state."""
 
-    repository.update_run_status(db, run_id, status="paused")
-    if hasattr(db, "checkpoint"):
-        try:
-            db.checkpoint()
-        except Exception:
-            pass
-    return repository.get_run(db, run_id)  # type: ignore
+
+def pause_run(db: Any, run_id: str) -> Dict[str, Any]:
+    """Pause an active run, retaining its original start and coverage."""
+    with db.transaction():
+        run = repository.get_run(db, run_id)
+        if not run:
+            raise RunNotFoundError(f"Run '{run_id}' not found.")
+        if run['status'] == 'paused':
+            return run
+        if run['status'] != 'running':
+            raise RunStateError('Only a running run can be paused.')
+        now = datetime.now(timezone.utc)
+        if run['source'] == 'x':
+            repository.record_x_network_state(db, run_id, False, now)
+            run = repository.get_run(db, run_id)
+        coverage = dict(run.get('coverage') or {})
+        pause = dict(coverage.get('collector_pause') or {})
+        pause['since'] = now.isoformat()
+        coverage['collector_pause'] = pause
+        repository.update_run_status(db, run_id, status='paused', coverage=coverage)
+        return repository.get_run(db, run_id)
 
 
 def resume_run(db: Any, run_id: str) -> Dict[str, Any]:
-    """Resume a paused run."""
-    run = repository.get_run(db, run_id)
-    if not run:
-        raise RunNotFoundError(f"Run '{run_id}' not found.")
-
-    repository.update_run_status(db, run_id, status="running")
-    return repository.get_run(db, run_id)  # type: ignore
+    """Resume the same paused run without charging pause time to its deadline."""
+    with db.transaction():
+        run = repository.get_run(db, run_id)
+        if not run:
+            raise RunNotFoundError(f"Run '{run_id}' not found.")
+        if run['status'] == 'running':
+            return run
+        if run['status'] != 'paused':
+            raise RunStateError('Only a paused run can be resumed.')
+        coverage = dict(run.get('coverage') or {})
+        pause = dict(coverage.get('collector_pause') or {})
+        since = pause.pop('since', None)
+        if since:
+            elapsed = (datetime.now(timezone.utc) - datetime.fromisoformat(since)).total_seconds() * 1000
+            pause['paused_ms'] = pause.get('paused_ms', 0) + max(0, elapsed)
+        coverage['collector_pause'] = pause
+        repository.update_run_status(db, run_id, status='running', coverage=coverage)
+        return repository.get_run(db, run_id)
 
 
 def cancel_run(db: Any, run_id: str) -> Dict[str, Any]:
@@ -486,7 +508,7 @@ def expire_overdue_x_runs(db: Any, now: Optional[datetime] = None) -> List[str]:
         for (run_id,) in rows:
             run = repository.get_run(db, run_id)
             network = (run.get('coverage') or {}).get('network_wait') or {}
-            paused_ms = max(0, network.get('paused_ms', 0))
+            paused_ms = max(0, network.get('paused_ms', 0)) + max(0, (run.get('coverage') or {}).get('collector_pause', {}).get('paused_ms', 0))
             if network.get('waiting'):
                 last_seen = datetime.fromisoformat(network['last_seen'])
                 since = datetime.fromisoformat(network['since'])

@@ -973,6 +973,8 @@ def create_app(
         try:
             updated = sched.pause_run(run_id, db=db)
             return success_response(updated)
+        except scheduler.RunStateError as error:
+            return error_response(code="RUN_NOT_ACTIVE", message=str(error), status_code=409)
         except scheduler.RunNotFoundError:
             return error_response(
                 code="RUN_NOT_FOUND",
@@ -987,6 +989,8 @@ def create_app(
         try:
             updated = sched.resume_run(run_id, db=db)
             return success_response(updated)
+        except scheduler.RunStateError as error:
+            return error_response(code="RUN_NOT_ACTIVE", message=str(error), status_code=409)
         except scheduler.RunNotFoundError:
             return error_response(
                 code="RUN_NOT_FOUND",

@@ -87,6 +87,40 @@ describe('X run background focus integration', () => {
   });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
+  it('pauses the live collector, holds the next detail and resumes the same run', async () => {
+    let complete: (value:any)=>void=()=>{};
+    api.tabs.sendMessage.mockImplementation(async (_id:number,message:any)=>{
+      if(message.type==='START_X_COLLECTION')return new Promise(resolve=>{complete=resolve;});
+      if(message.type==='SET_X_COLLECTION_PAUSED')return {ok:true,data:{paused:message.payload.paused}};
+      return {ok:true,data:{stopped:true}};
+    });
+    vi.spyOn(defaultApiClient,'pauseRun').mockResolvedValue({ok:true,data:{run_id:'focus-run',status:'paused'}} as any);
+    vi.spyOn(defaultApiClient,'resumeRun').mockResolvedValue({ok:true,data:{run_id:'focus-run',status:'running'}} as any);
+    vi.spyOn(defaultApiClient,'reportXNetwork').mockResolvedValue({ok:true} as any);
+    api.tabs.create=vi.fn().mockResolvedValue({id:91,windowId:900});
+    const run=handleMessage({type:'RUN_NOW',payload:{source:'x'}});
+    await vi.waitFor(()=>expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION'})));
+    expect(await handleMessage({type:'PAUSE_RUN',payload:{run_id:'focus-run'}})).toMatchObject({ok:true,data:{collector_pause_acknowledged:true}});
+    const detail=handleMessage({type:'EXTRACT_X_DETAIL',payload:{run_id:'focus-run',tweet_id:'101',status_url:'https://x.com/a/status/101'}});
+    await new Promise(resolve=>setTimeout(resolve,200));
+    expect(api.tabs.create).not.toHaveBeenCalled();
+    expect(api.windows.remove).not.toHaveBeenCalled();
+    expect(api.tabs.remove).not.toHaveBeenCalled();
+    api.tabs.get.mockImplementation(async(id:number)=>({id,windowId:900,status:'complete',url:'https://x.com/a/status/101'}));
+    api.tabs.sendMessage.mockImplementation(async (_id:number,message:any)=>message.type==='EXTRACT_X_DETAIL'
+      ? {ok:true,data:{record:{kind:'tweet',tweet_id:'101',content_state:'complete',clean_text:'Full'}}}
+      : message.type==='SET_X_COLLECTION_PAUSED'? {ok:true,data:{paused:message.payload.paused}} : {ok:true});
+    expect(await handleMessage({type:'RESUME_RUN',payload:{run_id:'focus-run'}})).toMatchObject({ok:true,data:{collector_pause_acknowledged:true}});
+    expect((await detail).ok).toBe(true);
+    complete({ok:true,totalSaved:1,totalTimelineItems:1});await run;
+    expect(defaultApiClient.startRun).toHaveBeenCalledTimes(1);
+  });
+  it('rejects Resume without a live collector instead of reviving an old run',async()=>{
+    vi.spyOn(defaultApiClient,'getRun').mockResolvedValue({ok:true,data:{source:'x',status:'interrupted'}} as any);
+    const resume=vi.spyOn(defaultApiClient,'resumeRun');
+    expect(await handleMessage({type:'RESUME_RUN',payload:{run_id:'old-run'}})).toMatchObject({ok:false,error:{code:'COLLECTOR_UNAVAILABLE'}});
+    expect(resume).not.toHaveBeenCalled();
+  });
   it('accepts offline state only from its owned content tab and persists reconnection in order', async () => {
     api.runtime = { id: 'extension-id' };
     let complete: (result: any) => void = () => {};

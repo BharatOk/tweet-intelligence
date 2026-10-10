@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { JSDOM } from 'jsdom';
 import { afterEach, expect, it, vi } from 'vitest';
-import { bindXNetwork, sleepXOnline, waitForXNetwork, xOnlineNow, recoverXNetworkOperation } from './network';
+import { bindXNetwork, sleepXOnline, waitForXNetwork, xOnlineNow, setXCollectionPaused, recoverXNetworkOperation } from './network';
 import { navigateXDetail, XContentCoordinator } from './x';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -135,5 +135,27 @@ it('navigation and account mounting wait for connectivity instead of expiring of
   await pending;
   expect(done).toBe(true);
   expect((await new XContentCoordinator().runPreflight(doc)).ok).toBe(true);
+  dom.window.close();
+});
+
+it('pause retains the document, counts overlapping offline time once and resumes the same wait', async () => {
+  vi.useFakeTimers();
+  const {dom,doc,setOnline}=page();
+  const started=xOnlineNow(doc);
+  let done=false;
+  const pending=sleepXOnline(doc,1000).then(()=>{done=true;});
+  await vi.advanceTimersByTimeAsync(200);
+  setXCollectionPaused(doc,true);
+  await vi.advanceTimersByTimeAsync(600_000);
+  setOnline(false);
+  setXCollectionPaused(doc,false);
+  await vi.advanceTimersByTimeAsync(600_000);
+  expect(done).toBe(false);
+  expect(xOnlineNow(doc)-started).toBe(200);
+  expect(dom.window.location.pathname).toBe('/a/status/101');
+  setOnline(true);
+  await vi.advanceTimersByTimeAsync(800);
+  await pending;
+  expect(done).toBe(true);
   dom.window.close();
 });

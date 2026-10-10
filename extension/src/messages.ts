@@ -19,6 +19,7 @@ export type ExtensionMessageType =
   | 'X_CAPTURE_ERROR'
   | 'EXTRACT_X_DETAIL'
   | 'NAVIGATE_X_DETAIL'
+  | 'SET_X_COLLECTION_PAUSED'
   | 'STOP_X_COLLECTION'
   | 'X_CHALLENGE'
   | 'X_NETWORK_STATE'

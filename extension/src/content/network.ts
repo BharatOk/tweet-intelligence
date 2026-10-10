@@ -1,7 +1,7 @@
 /** Online-time budgets: an outage pauses observation, never establishes source end. */
 import { assertSafeTarget } from './selectors';
 
-type NetworkState = { runId?: string; offlineAt?: number; pausedMs: number; recover: boolean; revision: number };
+type NetworkState = { runId?: string; offlineAt?: number; pausedMs: number; recover: boolean; revision: number; paused?: boolean; holdAt?: number; heldMs?: number };
 const states = new WeakMap<Document, NetworkState>();
 
 export function bindXNetwork(doc: Document, runId?: string): void {
@@ -20,6 +20,7 @@ export function bindXNetwork(doc: Document, runId?: string): void {
         current.pausedMs += Date.now() - current.offlineAt;
         current.offlineAt = undefined;
       }
+      xOnlineNow(doc);
       doc.documentElement.setAttribute('data-ti-network', offline ? 'offline' : 'online');
       if (current.runId && typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
         void chrome.runtime.sendMessage({ type: 'X_NETWORK_STATE', payload: {
@@ -58,15 +59,30 @@ export async function recoverXNetworkOperation<T>(doc: Document, operation: () =
   }
 }
 
+/** Pause only collection work, preserving the document and its traversal state. */
+export function setXCollectionPaused(doc: Document, paused: boolean): void {
+  bindXNetwork(doc);
+  states.get(doc)!.paused = paused;
+  doc.documentElement.setAttribute('data-ti-paused', String(paused));
+  xOnlineNow(doc);
+}
+
 export function xOnlineNow(doc: Document): number {
   bindXNetwork(doc);
   const state = states.get(doc)!;
-  return (state.offlineAt ?? Date.now()) - state.pausedMs;
+  const now = Date.now();
+  const held = state.paused || doc.defaultView?.navigator.onLine === false;
+  if (held && state.holdAt === undefined) state.holdAt = now;
+  if (!held && state.holdAt !== undefined) {
+    state.heldMs = (state.heldMs || 0) + now - state.holdAt;
+    state.holdAt = undefined;
+  }
+  return (state.holdAt ?? now) - (state.heldMs || 0);
 }
 
 export async function waitForXNetwork(doc: Document, cancelled: () => boolean = () => false): Promise<boolean> {
   bindXNetwork(doc);
-  while (doc.defaultView?.navigator.onLine === false) {
+  while (doc.defaultView?.navigator.onLine === false || states.get(doc)!.paused) {
     if (cancelled()) return false;
     await new Promise(resolve => setTimeout(resolve, 200));
   }

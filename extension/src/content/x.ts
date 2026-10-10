@@ -11,7 +11,7 @@
  */
 
 import { SELECTORS, assertSafeTarget, isProhibitedElement } from './selectors';
-import { bindXNetwork, waitForXNetwork, sleepXOnline, xOnlineNow, recoverXNetworkOperation } from './network';
+import { bindXNetwork, waitForXNetwork, sleepXOnline, xOnlineNow, setXCollectionPaused, recoverXNetworkOperation } from './network';
 import { extractTweet, handleShowMore, findShowMoreControl, normalizeHandle, ExtractedTweet } from './extract';
 import { extractArticle, ExtractedArticle } from './articles';
 import { buildObservedThread, mergeObservedOrder } from './threads';
@@ -1178,6 +1178,7 @@ export class XContentCoordinator {
 
         for (const tweetEl of newTweetEls) {
           if (isCancelled() || firstBatchError) break;
+          if (!await waitForXNetwork(doc, isCancelled)) break;
           const extracted = extractTweet(tweetEl);
           if (!extracted) {
             totalFailed++;
@@ -1238,6 +1239,7 @@ export class XContentCoordinator {
             delete detail.record.article;
             delete detail.record.related_records;
             newRecords.push(detail.record);
+            if (!await waitForXNetwork(doc, isCancelled)) break;
             await flushRecords();
             if (totalQueued > 0) break;
             continue;
@@ -1408,6 +1410,17 @@ export function initializeContentScript(): XContentCoordinator {
             });
           });
         return true; // Keep message channel open for async response
+      }
+      if (message?.type === 'SET_X_COLLECTION_PAUSED') {
+        const { run_id, paused } = message.payload || {};
+        if (!run_id || typeof paused !== 'boolean' || sender?.id !== chrome.runtime.id) {
+          sendResponse({ok:false, error:{code:'UNTRUSTED_PAUSE', message:'Untrusted collection pause.'}});
+          return false;
+        }
+        bindXNetwork(document, run_id);
+        setXCollectionPaused(document, paused);
+        sendResponse({ok:true, data:{run_id, paused}});
+        return false;
       }
       if (message && message.type === 'STOP_X_COLLECTION') {
         const runId = message.payload?.run_id;

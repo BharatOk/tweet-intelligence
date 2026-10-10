@@ -43,7 +43,7 @@ Change: use one compact case matrix including sibling cases of a reported failur
 
 After a narrow fixture or isolated page passed, I paid browser setup, navigation, attachment, storage and observation costs again. The first few items did not establish readiness for 200 diverse items. That requirement is a final breadth gate, not the immediate retest for every patch.
 
-Change: failing regression → fix → targeted regression/build → exact case through the installed collector and storage → remaining known feature cases → 200-item gate. Stop at the first real failure.
+Change: failing regression → fix → targeted regression/build → exact case through the installed collector and storage → remaining known feature cases → 200-item gate. Pause at loss of observation and retain the same collector/cursor; recover observation and resume without replaying earlier tweets. Confirmed capture failure must hold the exact case for repair. Cancel only when retaining that run is unsafe or impossible. Observer timeouts previously cancelled/restarted traversal (including86 verified roots), wasting repeated work; this was an execution-method error.
 
 ### 4. Data volume confused with effective observation
 

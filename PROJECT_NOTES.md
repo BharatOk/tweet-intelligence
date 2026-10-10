@@ -28,7 +28,7 @@ Failures → ObservedFailures.md; control/gate evidence → docs/LIVE-INTERACTIO
 - Follow ObservedFailures.md protocol. Completion requires written live evidence for every user acceptance criterion.
 - X automation must tolerate future DOM changes: detect expansion controls by user-facing text, not CSS classes/test identifiers; preserve post/quote scope and fail explicitly when identity/completeness cannot be established. See considerations.md.
 - X network outages must pause online-time budgets, preserve the current item/committed archive, resume automatically after reconnection, and keep Stop responsive. Brief and >40s outage live evidence required; never infer source end while offline.
-- Actively observe X; STOP immediately on skipped Show more/Show this thread/article, stuck capture or missing intended action. Fix and verify that case before restarting the broad200run; never continue a known failure to reach an item count.
+- Actively observe X. Observation/tool access failure: pause the actual collector, preserve tabs/current item/seen IDs/deadlines, recover observation, then resume the SAME run; never restart from the top by default. Confirmed capture failure: hold and fix the exact case before proceeding; Stop only when the run cannot safely be retained.
 - Finish one behavior: reproduce → fix → focused regression/build → exact installed collector/storage → feature cases → broad gate. Documentation/environment diagnosis/fixtures cannot replace live acceptance. One browser operator; compact per-item expected/observed evidence.
 
 ## Project goal and acceptance requirements
@@ -81,16 +81,14 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current state
 
-- Execution-method critique: docs/INDEPENDENT-INVESTIGATION-2026-10-09.md. Subordinate code findings: docs/IMPLEMENTATION-AUDIT-2026-10-09.md; old reports are scoped claims, not release passes.
-- X lifecycle test evidence: docs/X-FIRST-FAILURE-OWNERSHIP-CHECKS.md; Python baseline failures: implementation audit. No200PASS.
-- Core crash recovery/idempotence live verified; single Managed owner,15s exit retry, persistent logs, unlimited duration and Normal task priority. Evidence: docs/CORE-RELIABILITY-CHECKS-OCT09.md. Installed absent-Core Start/header/receipt recovery PASS; reboot/logon remains NOTRUN (OF-001).
-- Scoped minimized thread/quote/Show more cases verified; article-end/200 OPEN. Late-heading recommendation/member list and removed tweet association reconciliation live-verified (OF-025). Core startup/UI and direct-file crash recovery PASS; collector long-run responsiveness still OPEN (OF-033/005); Viewer429 guard/cooldown/reload persistence live-verified; expiry test-verified (OF-025). docs/X-CAPTURE-OCT09.jsonl.
-- JSON vector binding repair retained. Logger/transcript false-success defects: implementation audit.
-- Other parts parked. Failures: ObservedFailures.md; controls: docs/LIVE-INTERACTION-CHECKS.md; concerns: considerations.md.
+- X>=200 remains NOTPASSED. Scoped thread/quote/Show more/article and network evidence: docs/X-CAPTURE-OCT09.jsonl, docs/X-REPEATED-OUTAGE-RETEST-OCT10.json. Remaining failures: ObservedFailures.md.
+- Observer cancellation/restart was an execution-method failure. Live collector pause/resume source regressions/typecheck pass; installed verification pending. Method: docs/INDEPENDENT-INVESTIGATION-2026-10-09.md; subordinate code audit: docs/IMPLEMENTATION-AUDIT-2026-10-09.md.
+- Core crash recovery/idempotence and absent-Core Start/header/receipt scoped live PASS; reboot/logon/long soak remain NOTRUN. docs/CORE-RELIABILITY-CHECKS-OCT09.md; do not restart healthy Core for tool failures.
+- JSON vector binding repair retained; logger/transcript defects and other parts parked until X passes. Controls: docs/LIVE-INTERACTION-CHECKS.md; concerns: considerations.md.
 
 ## Current next steps
 
-1. Run_be8f48 terminated after7 verified roots at2108684079751368800: user confirms Wi-Fi outage caused its reload screen. Prior run_87bed0 blank-shell cause remains unknown. Network60s/repeated outage + same-item storage + Stop handshake scoped live PASS (docs/X-NETWORK-LIVE-OCT10.json); Stop callback retest live PASS; Installed repeated-outage/Stop retest PASS (docs/X-REPEATED-OUTAGE-RETEST-OCT10.json); >=200 verification current focus; quoted article storage and >=200 observed roots remain OPEN. Run_77a7e8 stopped77 verified roots at2107915360708210908: Detailed trace shows repeated real offline intervals overlapping recovery; initial online-only summary withdrawn. No active run. User confirms another ten-minute Wi-Fi outage. Repair only waiting/resuming the same item across repeated outages; docs/X-ONLINE-RELOAD-FAILURE-OCT10.json. See OF-025 and docs/X-CAPTURE-OCT09.jsonl.
+1. X>=200 remains NOTPASSED. Network retest: docs/X-REPEATED-OUTAGE-RETEST-OCT10.json. Observer cancellation caused repeated early traversal; replace it with acknowledged live pause/resume. Current run_aee316 remains observed on the prior installed build; do not reload it. Quoted-article storage and final checkpoint behavior remain OPEN.
 2. Verify lazy article source end through actual collector/storage; then lifecycle and timeline counts. Natural Show more scoped case: docs/X-SHOW-MORE-LIVE-OCT09.json.
 3. Matching build/Profile5 and Core; feature cases then >=200 observed run; stop first failure, restore/verify checkpoint.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.
