@@ -83,13 +83,13 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 - Execution-method critique: docs/INDEPENDENT-INVESTIGATION-2026-10-09.md. Subordinate code findings: docs/IMPLEMENTATION-AUDIT-2026-10-09.md; old reports are scoped claims, not release passes.
 - X lifecycle test evidence: docs/X-FIRST-FAILURE-OWNERSHIP-CHECKS.md; Python baseline failures: implementation audit. No200PASS.
 - Core crash recovery/idempotence live verified; single Managed owner,15s exit retry, persistent logs, unlimited duration and Normal task priority. Evidence: docs/CORE-RELIABILITY-CHECKS-OCT09.md. Installed absent-Core Start/header/receipt recovery PASS; reboot/logon remains NOTRUN (OF-001).
-- Scoped minimized thread/quote/Show more cases verified; article-end/200 OPEN. Late-heading recommendation/member list and removed tweet association reconciliation live-verified (OF-025). Core startup/UI and direct-file crash recovery PASS; collector long-run responsiveness still OPEN (OF-033/005); Viewer429 guard live-verified; persistent cooldown test-verified (OF-025). docs/X-CAPTURE-OCT09.jsonl.
+- Scoped minimized thread/quote/Show more cases verified; article-end/200 OPEN. Late-heading recommendation/member list and removed tweet association reconciliation live-verified (OF-025). Core startup/UI and direct-file crash recovery PASS; collector long-run responsiveness still OPEN (OF-033/005); Viewer429 guard/cooldown/reload persistence live-verified; expiry test-verified (OF-025). docs/X-CAPTURE-OCT09.jsonl.
 - JSON vector binding repair retained. Logger/transcript false-success defects: implementation audit.
 - Other parts parked. Failures: ObservedFailures.md; controls: docs/LIVE-INTERACTION-CHECKS.md; concerns: considerations.md.
 
 ## Current next steps
 
-1. X source recovered; resume minimized traversal, stop first failure. Browser-use native scripting observation replaces per-sample page-session attach/detach; timeout cause unproven (OF-005). Current launcher crash recovery and Start UI have passed their scoped checks.
+1. Viewer429 reblocked X; cooldown expires at stored xRateLimitedUntil, no collection requests meanwhile. Investigate reuse of one owned canonical detail tab without fresh account bootstrap; every short post still requires detail verification (BUILD-PLAN193). Current launcher crash recovery and Start UI have passed their scoped checks.
 2. Verify lazy article source end through actual collector/storage; then lifecycle and timeline counts. Natural Show more scoped case: docs/X-SHOW-MORE-LIVE-OCT09.json.
 3. Matching build/Profile5 and Core; feature cases then >=200 observed run; stop first failure, restore/verify checkpoint.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.

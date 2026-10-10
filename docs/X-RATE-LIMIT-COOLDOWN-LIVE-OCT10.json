@@ -1,0 +1,58 @@
+{
+  "before": {
+    "windows": [
+      {
+        "id": 1705402807,
+        "state": "minimized"
+      }
+    ],
+    "state": {
+      "xRateLimitedUntil": 1791607209667
+    }
+  },
+  "response": {
+    "ok": false,
+    "error": {
+      "code": "X_COLLECTION_FAILED",
+      "message": "X rate-limit cooldown is active until 10/10/2026, 12:40:09 AM; no X page was opened."
+    }
+  },
+  "elapsed_seconds": 0.5853340999456123,
+  "after": [
+    {
+      "id": 1705402807,
+      "state": "minimized"
+    }
+  ],
+  "no_new_window": true,
+  "core_active_runs": [],
+  "scope": "Actual subsequent RUN_NOW after observed Viewer429; no X request/window; worker reloading persistence still NOTRUN",
+  "after_extension_reload": {
+    "before": {
+      "windows": [
+        {
+          "id": 1705402807,
+          "state": "minimized"
+        }
+      ],
+      "state": {
+        "xRateLimitedUntil": 1791607209667
+      }
+    },
+    "result": {
+      "ok": false,
+      "error": {
+        "code": "X_COLLECTION_FAILED",
+        "message": "X rate-limit cooldown is active until 10/10/2026, 12:40:09 AM; no X page was opened."
+      }
+    },
+    "elapsed_seconds": 0.6271742000244558,
+    "after_windows": [
+      {
+        "id": 1705402807,
+        "state": "minimized"
+      }
+    ],
+    "scope": "PASS existing observed cooldown persists extension reload; no new collection window"
+  }
+}

@@ -49,5 +49,47 @@
       "id": 1705402807,
       "state": "minimized"
     }
-  ]
+  ],
+  "subsequent_member_rate_limit": {
+    "run_id": "run_20261010_033230_75f40f",
+    "status": "failed",
+    "counts": {
+      "saved": 0,
+      "failed": 1,
+      "queued_at_finish": 0,
+      "timeline_items_examined": 36,
+      "records_processed": 62,
+      "updated": 62
+    },
+    "errors": [
+      {
+        "source": "x",
+        "code": "X_CAPTURE_FAILED",
+        "message": "Thread 2108241580364644575 member 2108245379980345762 could not be verified: DETAIL_EXTRACTION_FAILED: RATE_LIMITED: X account request returned HTTP 429; collection stopped. Wait for X to lift its rate limit before retrying. [detail_code=THREAD_MEMBER_INCOMPLETE; detail_context={\"stage\":\"content_response\",\"status_url\":\"https://x.com/yassin_baum/status/2108245379980345762\",\"tab_url\":\"https://x.com/yassin_baum/status/2108245379980345762\",\"expect_thread\":false,\"response_type\":\"object\",\"response_keys\":[\"ok\",\"error\"],\"response_ok\":false,\"response_error_code\":\"DETAIL_EXTRACTION_FAILED\"}]",
+        "stage": "capture",
+        "timestamp": "2026-10-10T03:40:09.648380+00:00",
+        "resolved": false,
+        "retryable": true,
+        "action": "Review this capture failure and retry the X run.",
+        "item_id": "2108241580364644575"
+      },
+      {
+        "source": "x",
+        "code": "MANUAL_RUN_FAILED",
+        "message": "Thread 2108241580364644575 member 2108245379980345762 could not be verified: DETAIL_EXTRACTION_FAILED: RATE_LIMITED: X account request returned HTTP 429; collection stopped. Wait for X to lift its rate limit before retrying. [detail_code=THREAD_MEMBER_INCOMPLETE; detail_context={\"stage\":\"content_response\",\"status_url\":\"https://x.com/yassin_baum/status/2108245379980345762\",\"tab_url\":\"https://x.com/yassin_baum/status/2108245379980345762\",\"expect_thread\":false,\"response_type\":\"object\",\"response_keys\":[\"ok\",\"error\"],\"response_ok\":false,\"response_error_code\":\"DETAIL_EXTRACTION_FAILED\"}]",
+        "action": "Review the run error and retry if appropriate.",
+        "technical_context": "",
+        "retryable": false,
+        "resolved": false
+      }
+    ],
+    "verified_timeline_roots": 35,
+    "verified_readbacks": 53,
+    "windows": [
+      {
+        "id": 1705402807,
+        "state": "minimized"
+      }
+    ]
+  }
 }

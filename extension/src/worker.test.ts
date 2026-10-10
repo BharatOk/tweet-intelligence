@@ -131,6 +131,13 @@ describe('X run background focus integration', () => {
     expect(second).toMatchObject({ ok: false, error: { message: expect.stringContaining('rate-limit cooldown') } });
     expect(api.windows.create).toHaveBeenCalledTimes(1);
     expect(finish).toHaveBeenCalledTimes(2);
+    vi.spyOn(Date, 'now').mockReturnValue(until + 1);
+    api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) =>
+      message.type === 'START_X_COLLECTION' ? { ok: true, totalSaved: 1, totalTimelineItems: 1 } : { ok: true });
+    const expired = await handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
+    expect(expired.ok).toBe(true);
+    expect(api.windows.create).toHaveBeenCalledTimes(2);
+
   });
 
   it('rejects and removes a detail tab placed in a working window before dispatch', async () => {
