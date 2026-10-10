@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from backend.tweet_intelligence.db_owner import DatabaseOwner
 from backend.tweet_intelligence.repository import (
@@ -38,6 +39,14 @@ from backend.tweet_intelligence.repository import (
 
 
 class TestRepository(unittest.TestCase):
+    def test_embedding_error_preserves_source_and_logs_original_failure(self):
+        with patch('backend.tweet_intelligence.search.generate_content_embeddings', side_effect=RuntimeError('model unavailable')):
+            with self.assertLogs('backend.tweet_intelligence.repository', level='WARNING') as logs:
+                row = upsert_tweet(self.owner, {'tweet_id': 'embedding_failure', 'raw_text': 'Preserve full source despite model outage.'})
+        self.assertEqual(row['raw_text'], 'Preserve full source despite model outage.')
+        self.assertIsNone(row['embeddings'])
+        self.assertIn('model unavailable', logs.output[0])
+
     def setUp(self):
         self.temp_dir = Path(tempfile.mkdtemp(prefix="test_ti_repo_"))
         self.db_path = self.temp_dir / "test.duckdb"

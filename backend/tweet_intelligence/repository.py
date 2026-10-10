@@ -8,7 +8,10 @@ SHA-256 transcript content hashing, author alias updates, and run/error lifecycl
 from datetime import date, datetime, timezone
 import hashlib
 import json
+import logging
 from typing import Any, Dict, List, Optional, Union
+
+logger = logging.getLogger(__name__)
 
 # Helper functions to interface with either DatabaseOwner or duckdb.DuckDBPyConnection
 

@@ -46,7 +46,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-045 | Timeline exhausts prematurely | FIXED (test-verified) | Tests/source | Verify 200items |
 | OF-046 | Thread bottom settlement expires | FIXED (live-verified) | Live scoped | Verify long thread |
 | OF-047 | Minimized notifications entry fails | OPEN | Partial | Verify window entry |
-| OF-048 | Embedding failure logger crashes | OPEN | Reproduced | Define logger |
+| OF-048 | Embedding failure logger crashes | FIXED (test-verified) | Temp-DB error path | Verify live degraded state |
 
 ## Mandatory update protocol
 
@@ -453,10 +453,10 @@ Dependencies: Run-owned native viewport/focus emulation; minimized collection re
 
 
 ## OF-048 - Embedding failure logging raises NameError
-Status: OPEN
-Hypothesis / established cause: repository._auto_embed calls undefined logger when model errors.
-Evidence: Temp-DB mocked model error: NameError/logger is not defined; session outputs/independent-probes.json.
-Tried: Independent reproduction only. Python baseline157tests:7failures/1error; stale contracts/mocks described in audit.
-Unverified: Model unavailable/backfill/degraded behavior NOTRUN.
-Next: Define logger/verify model-error path as X dependency; full embedding gate later.
-Dependencies: OF-033,038; do not claim vectors complete from error suppression
+Status: FIXED (test-verified; installed degraded-model path NOTRUN)
+Established cause: repository._auto_embed referenced undefined logger when model generation failed.
+Evidence: New temp-DB test reproduced original RuntimeError followed by NameError; after defining the module logger the same test passes, original error is logged, full source survives and vectors remain NULL.
+Tried: Added logging.getLogger(__name__) only; test_repository.test_embedding_error_preserves_source_and_logs_original_failure PASS. No live Core restart for this dependency-only source repair.
+Unverified: Installed unavailable-model/degraded UI and backfill recovery; do not claim vectors complete from graceful persistence.
+Next: Verify live model failure visibility during embedding phase after X.
+Dependencies: OF-033,038; production Core HTTP only.
