@@ -200,6 +200,29 @@ describe('X run background focus integration', () => {
     await handleMessage({ type: 'CANCEL_RUN', payload: { run_id: 'focus-run' } });
     await run;
   });
+  it.each([true,false])('uses one recovery for a blank page detected during reusable navigation (recovered=%s)', async recovered => {
+    api.tabs.create=vi.fn().mockResolvedValue({id:91,windowId:900});
+    api.tabs.reload=vi.fn().mockResolvedValue(undefined);
+    let current='101';
+    api.tabs.get.mockImplementation(async (id:number)=>({id,windowId:900,status:'complete',url:id===91?'https://x.com/a/status/'+current:'https://x.com/i/timeline'}));
+    api.tabs.sendMessage.mockImplementation(async (_id:number,message:any)=>{
+      if(message.type==='START_X_COLLECTION')return new Promise(()=>{});
+      if(message.type==='NAVIGATE_X_DETAIL') {current='102';return {ok:false,error:{code:'X_PAGE_NOT_MOUNTED',message:'Requested route stayed blank'}};}
+      if(message.type!=='EXTRACT_X_DETAIL')return {ok:true,data:{stopped:true}};
+      if(message.payload.tweet_id==='102'&&!recovered)return {ok:false,error:{code:'X_PAGE_NOT_MOUNTED',message:'Still blank after reload'}};
+      return {ok:true,data:{record:{kind:'tweet',tweet_id:message.payload.tweet_id,content_state:'complete',clean_text:'Full body'}}};
+    });
+    vi.spyOn(defaultApiClient,'cancelRun').mockResolvedValue({ok:true,data:{source:'x',status:'interrupted'}} as any);
+    const run=handleMessage({type:'RUN_NOW',payload:{source:'x'}});
+    await vi.waitFor(()=>expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION'})));
+    try {
+      expect((await handleMessage({type:'EXTRACT_X_DETAIL',payload:{run_id:'focus-run',tweet_id:'101',status_url:'https://x.com/a/status/101',expect_thread:false}})).ok).toBe(true);
+      const result=await handleMessage({type:'EXTRACT_X_DETAIL',payload:{run_id:'focus-run',tweet_id:'102',status_url:'https://x.com/a/status/102',expect_thread:false}});
+      expect(api.tabs.reload).toHaveBeenCalledTimes(1);
+      expect(result.ok).toBe(recovered);
+      if(!recovered)expect(result.error?.code).toBe('X_PAGE_NOT_MOUNTED');
+    } finally {await handleMessage({type:'CANCEL_RUN',payload:{run_id:'focus-run'}});await run;}
+  });
   it('preserves quoted-thread intent while verifying an authored thread root', async () => {
     let nextId = 91;
     api.tabs.create = vi.fn(async () => ({ id: nextId++, windowId: 900 }));

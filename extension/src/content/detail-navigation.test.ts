@@ -82,3 +82,14 @@ it('carries the native post-route state and a distinct history key through popst
   expect(states[0].key).not.toBe(states[1].key);
   dom.window.close();
 });
+
+it('classifies only a blank requested route as recoverable, not stale foreign cards', async () => {
+  vi.useFakeTimers();
+  for(const blank of [true,false]) {
+    const dom=page();dom.window.document.body.innerHTML=blank?'':card('101');
+    const error=navigateXDetail(dom.window.document,'https://x.com/a/status/102','102').catch(e=>e);
+    await vi.advanceTimersByTimeAsync(8000);
+    expect((await error).code).toBe(blank?'X_PAGE_NOT_MOUNTED':'DETAIL_NAVIGATION_FAILED');
+    dom.window.close();
+  }
+});

@@ -89,7 +89,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current next steps
 
-1. Short/video/full-article storage, one-root stalled-thread reload and viral authored-end/quote-only ownership now scoped live PASS through actual minimized collector/member checks/durable receipts/exact HTTP readbacks. docs/X-QUOTE-OWNERSHIP-LIVE-OCT10.json. Run_9a630d stopped107 verified roots at2107664952248992183: article/quoted-thread control mismatch. Quoted article has no tweetText; control/intent correction84tests+content build PASS. Installed exact article10729chars/source-end probe PASS; actual worker/storage and200 OPEN. Observer allows60min for220 roots plus canonical member/article work; production timeouts unchanged.
+1. Viral authored-end/quote ownership scoped live PASS; quoted article10729chars source-end installed probe PASS, storage OPEN. Run_87bed0 stopped97 roots at2107868190533726282: navigation blank shell bypassed extraction-only recovery. Same bounded one-reload correction96tests PASS; Production build PASS; installed recovery and200 OPEN. docs/X-NAVIGATION-BLANK-RECOVERY-OCT10.json. Stop first failure.
 2. Verify lazy article source end through actual collector/storage; then lifecycle and timeline counts. Natural Show more scoped case: docs/X-SHOW-MORE-LIVE-OCT09.json.
 3. Matching build/Profile5 and Core; feature cases then >=200 observed run; stop first failure, restore/verify checkpoint.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.

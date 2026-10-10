@@ -485,7 +485,9 @@ export async function navigateXDetail(doc: Document, statusUrl: string, tweetId:
     if (reloadError) throw new Error(reloadError);
     await new Promise(resolve => setTimeout(resolve, 250));
   }
-  throw new Error(`X detail navigation did not mount requested post ${tweetId} within 8 seconds.`);
+  throw Object.assign(new Error(`X detail navigation did not mount requested post ${tweetId} within 8 seconds.`), {
+    code: doc.querySelector(SELECTORS.tweet) ? 'DETAIL_NAVIGATION_FAILED' : 'X_PAGE_NOT_MOUNTED',
+  });
 }
 
 export async function extractXDetailRecord(
@@ -1319,7 +1321,7 @@ export function initializeContentScript(): XContentCoordinator {
         }
         navigateXDetail(document, status_url, String(tweet_id))
           .then(() => sendResponse({ ok: true }))
-          .catch((error: any) => sendResponse({ ok: false, error: { code: 'DETAIL_NAVIGATION_FAILED', message: error.message } }));
+          .catch((error: any) => sendResponse({ ok: false, error: { code: error?.code || 'DETAIL_NAVIGATION_FAILED', message: error.message } }));
         return true;
       }
       if (message && message.type === 'EXTRACT_X_DETAIL') {

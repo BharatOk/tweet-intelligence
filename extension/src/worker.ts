@@ -1070,6 +1070,7 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
       let detailTabUrl: string | undefined;
       let dispatchStage = 'create_tab';
       let response: ExtensionResponse<any>;
+      let result: any;
       try {
         if (!collector.focus) throw new Error('X background rendering session is unavailable.');
         if (detailTabId == null) {
@@ -1094,26 +1095,33 @@ export async function handleMessage(message: ExtensionMessage<any>): Promise<Ext
           const navigation = await withTimeout<ExtensionResponse>(chrome.tabs.sendMessage(detailTabId, {
             type: 'NAVIGATE_X_DETAIL', payload: { run_id, tweet_id, status_url },
           }), 10_000, 'The reusable X detail tab did not navigate within 10 seconds.');
-          if (!navigation?.ok) throw new Error(navigation?.error?.message || 'X detail navigation did not verify the requested post.');
+          if (!navigation?.ok) {
+            // A verified requested URL with no rendered cards uses the existing
+            // single blank-shell reload; other navigation failures remain terminal.
+            const routed = await chrome.tabs.get(detailTabId);
+            if (navigation?.error?.code === 'X_PAGE_NOT_MOUNTED' && routed.url === status_url) result = navigation;
+            else throw new Error(navigation?.error?.message || 'X detail navigation did not verify the requested post.');
+          }
         }
         if (collector.cancelRequested) throw new Error('X collection stopped during detail tab navigation.');
         dispatchStage = 'read_loaded_tab';
         const loadedTab = await chrome.tabs.get(detailTabId);
         detailTabUrl = loadedTab?.url;
         const payload = { run_id, tweet_id, expect_thread: Boolean(expect_thread), expect_article: Boolean(message.payload?.expect_article), expect_quoted_thread: Boolean(message.payload?.expect_quoted_thread), expected_account: collector.expectedAccount };
-        let result: any;
-        try {
-          dispatchStage = 'initial_send';
-          result = await withTimeout(chrome.tabs.sendMessage(detailTabId, { type: 'EXTRACT_X_DETAIL', payload }), X_DETAIL_RESPONSE_TIMEOUT_MS,
-            'The temporary X detail tab did not finish extraction within 40 seconds.');
-        } catch (error: any) {
-          if (typeof error?.message !== 'string' || !error.message.includes('Receiving end does not exist')) throw error;
-          dispatchStage = 'inject_content_script';
-          await chrome.scripting.executeScript({ target: { tabId: detailTabId }, files: ['content_x.js'] });
-          if (collector.cancelRequested) throw new Error('X collection stopped before detail extraction started.');
-          dispatchStage = 'retry_send';
-          result = await withTimeout(chrome.tabs.sendMessage(detailTabId, { type: 'EXTRACT_X_DETAIL', payload }), X_DETAIL_RESPONSE_TIMEOUT_MS,
-            'The temporary X detail tab did not finish extraction within 40 seconds.');
+        if (!result) {
+          try {
+            dispatchStage = 'initial_send';
+            result = await withTimeout(chrome.tabs.sendMessage(detailTabId, { type: 'EXTRACT_X_DETAIL', payload }), X_DETAIL_RESPONSE_TIMEOUT_MS,
+              'The temporary X detail tab did not finish extraction within 40 seconds.');
+          } catch (error: any) {
+            if (typeof error?.message !== 'string' || !error.message.includes('Receiving end does not exist')) throw error;
+            dispatchStage = 'inject_content_script';
+            await chrome.scripting.executeScript({ target: { tabId: detailTabId }, files: ['content_x.js'] });
+            if (collector.cancelRequested) throw new Error('X collection stopped before detail extraction started.');
+            dispatchStage = 'retry_send';
+            result = await withTimeout(chrome.tabs.sendMessage(detailTabId, { type: 'EXTRACT_X_DETAIL', payload }), X_DETAIL_RESPONSE_TIMEOUT_MS,
+              'The temporary X detail tab did not finish extraction within 40 seconds.');
+          }
         }
         if (collector.cancelRequested) throw new Error('X collection stopped during detail extraction.');
         // Recover a blank shell or explicitly stalled thread loader once on this owned tab.
