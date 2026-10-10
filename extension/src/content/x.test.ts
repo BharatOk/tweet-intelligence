@@ -691,3 +691,15 @@ describe('quoted article without tweetText', () => {
     await expect(pending).resolves.toMatchObject({record:{tweet_id:'101',raw_text:'Full course announcement',quote_tweet_id:'201',quoted_detail:{tweet_id:'201',expect_thread:false,expect_article:true}}});
   });
 });
+
+describe('Thread control inside a nested quote',()=>{
+  afterEach(()=>{vi.useRealTimers();window.history.replaceState({},'', '/');});
+  it('follows the nested quote only after a single authored prefix ends at third-party context',async()=>{
+    vi.useFakeTimers();window.history.replaceState({},'', '/b/status/201');
+    document.body.innerHTML='<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><article data-testid="tweet"><div data-testid="User-Name">B @b</div><div data-testid="tweetText">Middle quote commentary</div><a href="/b/status/201"><time></time></a><div role="link"><div data-testid="User-Name">C @c</div><div data-testid="tweetText">Nested thread preview</div></div></article><article data-testid="tweet"><div data-testid="User-Name">Guest @guest</div><div data-testid="tweetText">Unrelated reply</div><a href="/guest/status/901"><time></time></a></article>';
+    document.querySelector('[role="link"]')!.addEventListener('click',()=>window.history.pushState({},'', '/c/status/301'));
+    const pending=extractXDetailRecord(document,{tweetId:'201',expectThread:true});
+    await vi.advanceTimersByTimeAsync(12_000);
+    await expect(pending).resolves.toMatchObject({record:{kind:'tweet',tweet_id:'201',raw_text:'Middle quote commentary',quote_tweet_id:'301',quoted_detail:{tweet_id:'301',expect_thread:true}}});
+  });
+});

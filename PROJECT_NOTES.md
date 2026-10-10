@@ -25,11 +25,11 @@ Failures → ObservedFailures.md; control/gate evidence → docs/LIVE-INTERACTIO
 - Commit every repository file change; inspect status and stage only intended edits.
 - A shell tool session ID means the command is still running. Wait for its exit before any dependent edit/build/reload/interaction; verify prerequisites directly.
 - Use current browser-use skill and signed-in Brave Profile5. Assert app and existing X Home share browserContextId; new_tab default can select another profile.
-- Follow ObservedFailures.md protocol. Completion requires written live evidence for every user acceptance criterion.
+- Follow ObservedFailures.md protocol. Written live evidence required for all acceptance criteria.
 - X automation must tolerate future DOM changes: detect expansion controls by user-facing text, not CSS classes/test identifiers; preserve post/quote scope and fail explicitly when identity/completeness cannot be established. See considerations.md.
 - X network outages must pause online-time budgets, preserve the current item/committed archive, resume automatically after reconnection, and keep Stop responsive. Brief and >40s outage live evidence required; never infer source end while offline.
 - Actively observe X. Observation/tool access failure: pause the actual collector, preserve tabs/current item/seen IDs/deadlines, recover observation, then resume the SAME run; never restart from the top by default. Confirmed capture failure: hold and fix the exact case before proceeding; Stop only when the run cannot safely be retained.
-- Finish one behavior: reproduce → fix → focused regression/build → exact installed collector/storage → feature cases → broad gate. Documentation/environment diagnosis/fixtures cannot replace live acceptance. One browser operator; compact per-item expected/observed evidence.
+- Finish one behavior: reproduce → fix → focused regression/build → exact installed collector/storage → feature cases → broad gate. Documentation/environment diagnosis/fixtures cannot replace live acceptance. One browser operator; per-item evidence.
 
 ## Project goal and acceptance requirements
 
@@ -59,11 +59,11 @@ Build a reliable local archive and retrieval system for followed-account X posts
 | Browser documentation | `C:\Users\mohit\.agents\skills\browser-use\SKILL.md` |
 | Handoff documents | [project brief](<C:/Users/mohit/Documents/Codex/2026-09-22/all-right-in-another-codex-conversation/outputs/project-brief.md>), [session intelligence](<C:/Users/mohit/Documents/Codex/2026-09-22/all-right-in-another-codex-conversation/outputs/session-intelligence.md>) |
 
-Startup: scripts/start.ps1 -Background requests the fixed task; Managed owns one child, retries15s after exit. Maintenance: stop task → identity-guarded scripts/stop.ps1 → confirm child gone → start once. Logs: %LOCALAPPDATA%\TweetIntelligence\core.lifecycle.jsonl, core.stdout/stderr.log (+ .previous). Readiness is /health; model-loading delay is not an outage.
+Startup: scripts/start.ps1 -Background requests fixed task; Managed owns one child/retries15s. Maintenance: stop task → identity-guarded stop → confirm child gone → start once. Readiness /health; loading is not an outage. Details: docs/CORE-RELIABILITY-CHECKS-OCT09.md.
 
 Only Core owns production DuckDB. Inspect HTTP; tests use temp/in-memory DBs. No second DB owner/daemon. DatabaseLockError wraps all DuckDB I/O failures: verify cause; do not infer lock/permissions.
 
-FastMCP later used SSE `/sse`, original plan stdio; verify current contracts before change. Before interaction verify extension ID `jfifbdkieikenoclifikagoibdekehpf`, Brave Profile5 and signed-in `@OverTimeBharat`.
+FastMCP later used SSE `/sse`, original plan stdio; verify current contracts before change. Verify extension `jfifbdkieikenoclifikagoibdekehpf`, Brave Profile5, `@OverTimeBharat`.
 
 Fast X iteration: source tests → `npm --prefix config run build:content` → reload → installed collector/storage. Full build for UI/worker/type-checking/release; never reload active runs. Equivalence: docs/X-FAST-ITERATION-CHECKS-OCT09.json; watch:content NOTRUN/no auto reload.
 
@@ -82,13 +82,13 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 ## Current state
 
 - X>=200 remains NOTPASSED. Scoped thread/quote/Show more/article and network evidence: docs/X-CAPTURE-OCT09.jsonl, docs/X-REPEATED-OUTAGE-RETEST-OCT10.json. Remaining failures: ObservedFailures.md.
-- Observer cancellation/restart was an execution-method failure. Live collector pause/resume source regressions/typecheck pass; installed observer-loss pause/same-run resume PASS (docs/X-OBSERVER-PAUSE-RESUME-OCT10.json). Method: docs/INDEPENDENT-INVESTIGATION-2026-10-09.md; subordinate code audit: docs/IMPLEMENTATION-AUDIT-2026-10-09.md.
-- Core crash recovery/idempotence and absent-Core Start/header/receipt scoped live PASS; reboot/logon/long soak remain NOTRUN. docs/CORE-RELIABILITY-CHECKS-OCT09.md; do not restart healthy Core for tool failures.
-- JSON vector binding repair retained; logger/transcript defects and other parts parked until X passes. Controls: docs/LIVE-INTERACTION-CHECKS.md; concerns: considerations.md.
+- Observer cancellation/restart wasted traversal. Installed same-run pause/resume PASS: docs/X-OBSERVER-PAUSE-RESUME-OCT10.json. Method: docs/INDEPENDENT-INVESTIGATION-2026-10-09.md.
+- Core recovery/absent-Core Start scoped PASS; reboot/logon/soak NOTRUN. docs/CORE-RELIABILITY-CHECKS-OCT09.md. Never restart healthy Core for tool failures.
+- Vector binding repair retained; logger/transcript defects and other parts parked until X passes.
 
 ## Current next steps
 
-1. X>=200 remains NOTPASSED. Network retest: docs/X-REPEATED-OUTAGE-RETEST-OCT10.json. Observer cancellation caused repeated early traversal; replace it with acknowledged live pause/resume. Current run_b7a4c1 is observed on the pause build; do not reload it. Quoted-article storage and final checkpoint behavior remain OPEN.
-2. Verify lazy article source end through actual collector/storage; then lifecycle and timeline counts. Natural Show more scoped case: docs/X-SHOW-MORE-LIVE-OCT09.json.
-3. Matching build/Profile5 and Core; feature cases then >=200 observed run; stop first failure, restore/verify checkpoint.
+1. X>=200 NOTPASSED. run_b7a4c1 ended after123 verified roots; exact nested quote2107567651065389484→2107527209598722502→Claude thread repaired and installed worker/storage scoped PASS. docs/X-NESTED-QUOTE-STORAGE-OCT10.json. No active run; next broad observed gate uses corrected chain check and same-run pause/resume.
+2. Quoted/lazy article storage scoped evidence: run_b7a4c1. Verify remaining feature cases/lifecycle. Show more: docs/X-SHOW-MORE-LIVE-OCT09.json.
+3. After>=200, restore/live-verify intended checkpoint stopping. Generic observer-exception handler preservation remains NOTRUN; no release claim from syntax/build.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.

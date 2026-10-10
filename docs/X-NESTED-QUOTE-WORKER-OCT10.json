@@ -1,0 +1,40 @@
+{
+  "scope": "Installed recursive worker -> canonical content extraction -> outbox/Core -> HTTP readback, exact Dean/Khushi/Claude nested quote. Timeline content is held; exact EXTRACT is dispatched via existing worker message. NOT UI or200 gate.",
+  "owned_window": 1705404242,
+  "timeline_tab": 1705404243,
+  "run_id": "run_20261010_170857_bd36af",
+  "samples": [],
+  "setup_failure": "Initial pre-START targeted entry injection returned no value and was not installed; actual collector was immediately paused, then resumed with timeline-only hold. No pre-START override is used.",
+  "status": "FAIL",
+  "error": "{'exceptionId': 1, 'text': 'Uncaught', 'lineNumber': 0, 'columnNumber': 603, 'scriptId': '24', 'exception': {'type': 'object', 'subtype': 'error', 'className': 'SyntaxError', 'description': 'SyntaxError: missing ) after argument list', 'objectId': '7115079268132398598.1.2'}}",
+  "stop": {
+    "ok": true,
+    "data": {
+      "run_id": "run_20261010_170857_bd36af",
+      "source": "x",
+      "trigger": "manual",
+      "relevant_date": "2026-10-10",
+      "status": "interrupted",
+      "started_at": "2026-10-10T13:08:57.512264-04:00",
+      "finished_at": "2026-10-10T13:10:26.885965-04:00",
+      "coverage": {
+        "network_wait": {
+          "waiting": false,
+          "since": "2026-10-10T17:09:46.710731+00:00",
+          "last_seen": "2026-10-10T17:09:46.710731+00:00",
+          "paused_ms": 0
+        },
+        "collector_pause": {
+          "paused_ms": 34377.987
+        }
+      },
+      "errors": [],
+      "counts": {},
+      "stop_reason": "user_cancelled",
+      "retry_after": null,
+      "backend_cancelled": true,
+      "collector_stop_acknowledged": true,
+      "collector_status": "stop_acknowledged"
+    }
+  }
+}

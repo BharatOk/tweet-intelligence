@@ -59,9 +59,15 @@ export function normalizeDetailExtractionResponse(
   if (response?.ok === true && response.data?.record) {
     const record = response.data.record;
     const requestedId = context.statusUrl.match(/\/status\/(\d+)/)?.[1];
+    const nestedThread = record.kind === 'tweet' && record.tweet_id === requestedId && record.content_state === 'complete' &&
+      record.quote_tweet_id && (record.quoted_detail?.expect_thread === true &&
+        record.quoted_detail.tweet_id === record.quote_tweet_id &&
+        record.quoted_detail.status_url?.match(/\/status\/(\d+)(?:[/?#]|$)/)?.[1] === record.quote_tweet_id ||
+        record.related_records?.some((child:any) => child.kind === 'thread' && child.coverage_state === 'complete' &&
+          child.coverage?.member_detail_verified === true && child.tweet_ids?.includes(record.quote_tweet_id)));
     const valid = context.expectThread
-      ? record.kind === 'thread' && Array.isArray(record.members) &&
-        record.members.some((member: any) => member.tweet_id === requestedId)
+      ? nestedThread || (record.kind === 'thread' && Array.isArray(record.members) &&
+        record.members.some((member: any) => member.tweet_id === requestedId))
       : record.kind === 'tweet' && record.tweet_id === requestedId;
     if (valid) return { ok: true, data: { record } };
   }

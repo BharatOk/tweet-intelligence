@@ -1,0 +1,192 @@
+{
+  "scope": "PASS installed canonical recursive worker extraction and exact HTTP storage readback. Timeline was held; terminal collector was interrupted by a diagnostic script error before X_BATCH, so this delivery uses the retained worker response through installed outbox/Core path after interruption. NOT broad timeline, continuous observation, UI or200 gate.",
+  "source_run": "run_20261010_170857_bd36af",
+  "batch": {
+    "ok": true,
+    "data": {
+      "accepted": 5,
+      "saved": 4,
+      "updated": 1,
+      "run_id": "run_20261010_170857_bd36af"
+    }
+  },
+  "checks": [
+    {
+      "kind": "tweet",
+      "id": "2107527209598722502",
+      "raw_clean_quote_exact": true,
+      "chars": 37,
+      "sha256": "f946c23c90af5d85c5347135aee06f0259ca0a4d6ed61dfff2c040b3a1282368",
+      "quote_tweet_id": "2107522596845822135"
+    },
+    {
+      "kind": "tweet",
+      "id": "2107522596845822135",
+      "raw_clean_quote_exact": true,
+      "chars": 255,
+      "sha256": "88c26e5d8dc7d41af6a2d67305514bdd71feab3243728cd1ddf3d5c532b8cac7",
+      "quote_tweet_id": null
+    },
+    {
+      "kind": "tweet",
+      "id": "2107522599530139767",
+      "raw_clean_quote_exact": true,
+      "chars": 230,
+      "sha256": "f37d6b487abba1192f85271a626bc6a8aff7c5bb354f445bfcee62ad727063f8",
+      "quote_tweet_id": null
+    },
+    {
+      "kind": "tweet",
+      "id": "2107567651065389484",
+      "raw_clean_quote_exact": true,
+      "chars": 17,
+      "sha256": "0af375051850f6bd1155901f87ae979aa92ce8e5196063623539ed81c70721dc",
+      "quote_tweet_id": "2107527209598722502"
+    },
+    {
+      "kind": "thread",
+      "id": "2107522596845822135",
+      "exact_members_order_ids_coverage_match": true,
+      "source_end_observed": true,
+      "member_detail_verified": true
+    }
+  ],
+  "thread": {
+    "thread_id": "2107522596845822135",
+    "root_tweet_id": "2107522596845822135",
+    "tweet_ids": [
+      "2107522596845822135",
+      "2107522599530139767"
+    ],
+    "members": [
+      {
+        "tweet_id": "2107522596845822135",
+        "url": "https://x.com/claudeai/status/2107522596845822135",
+        "author_handle": "@claudeai",
+        "author_name": "Claude",
+        "raw_text": "Claude now works inside Google Docs, Sheets, and Slides, and those files also open inside Claude.\n\nIn Google Workspace, Claude sits in a sidebar next to your file, reads what you have open, and edits it in place. You can approve each edit before it lands.",
+        "clean_text": "Claude now works inside Google Docs, Sheets, and Slides, and those files also open inside Claude. In Google Workspace, Claude sits in a sidebar next to your file, reads what you have open, and edits it in place. You can approve each edit before it lands.",
+        "timestamp": "2026-10-06T17:25:17.000Z",
+        "posted_at": "2026-10-06T17:25:17.000Z",
+        "likes": 54327,
+        "replies": 841,
+        "reposts": 6340,
+        "metrics": {
+          "likes": 54327,
+          "replies": 841,
+          "reposts": 6340
+        },
+        "media": [
+          "blob:https://x.com/decf4fa5-1fbb-4f6e-b620-3256e582191d"
+        ],
+        "hashtags": [],
+        "links": [],
+        "article_links": [],
+        "content_state": "complete",
+        "text": "Claude now works inside Google Docs, Sheets, and Slides, and those files also open inside Claude. In Google Workspace, Claude sits in a sidebar next to your file, reads what you have open, and edits it in place. You can approve each edit before it lands.",
+        "ordinal": 0,
+        "parent_tweet_id": null,
+        "relation": "same_author_reply",
+        "verification": "observed",
+        "kind": "tweet",
+        "detail_checked_at": "2026-10-10T17:10:16.818Z"
+      },
+      {
+        "tweet_id": "2107522599530139767",
+        "url": "https://x.com/claudeai/status/2107522599530139767",
+        "author_handle": "@claudeai",
+        "author_name": "Claude",
+        "raw_text": "In Claude, paste a Google file link or ask for a new doc, sheet, or deck, and it opens beside the chat for you and Claude to edit together. Access follows your Google sharing permissions.\n\nIn beta on all paid plans. Give it a try:",
+        "clean_text": "In Claude, paste a Google file link or ask for a new doc, sheet, or deck, and it opens beside the chat for you and Claude to edit together. Access follows your Google sharing permissions. In beta on all paid plans. Give it a try:",
+        "timestamp": "2026-10-06T17:25:18.000Z",
+        "posted_at": "2026-10-06T17:25:18.000Z",
+        "likes": 1578,
+        "replies": 17,
+        "reposts": 68,
+        "metrics": {
+          "likes": 1578,
+          "replies": 17,
+          "reposts": 68
+        },
+        "media": [],
+        "hashtags": [],
+        "links": [
+          "https://t.co/2PehYZKjTm"
+        ],
+        "article_links": [],
+        "content_state": "complete",
+        "text": "In Claude, paste a Google file link or ask for a new doc, sheet, or deck, and it opens beside the chat for you and Claude to edit together. Access follows your Google sharing permissions. In beta on all paid plans. Give it a try:",
+        "ordinal": 1,
+        "parent_tweet_id": null,
+        "relation": "same_author_reply",
+        "verification": "observed",
+        "kind": "tweet",
+        "detail_checked_at": "2026-10-10T17:10:19.370Z"
+      }
+    ],
+    "coverage_state": "complete",
+    "coverage": {
+      "source_end_observed": true,
+      "member_detail_verified": true,
+      "bottom_checks": 3,
+      "unresolved_continuation": false,
+      "consistent_order": true,
+      "parsed_every_card": true,
+      "verification_revision": 2,
+      "context_boundary_tweet_id": "2107551187696599066",
+      "reason": "Authored prefix retained across viewport traversal, settled at source bottom, and each member verified on its canonical page."
+    },
+    "updated_at": "2026-10-10T13:11:33.219400-04:00"
+  },
+  "core_run": {
+    "run_id": "run_20261010_170857_bd36af",
+    "source": "x",
+    "trigger": "manual",
+    "relevant_date": "2026-10-10",
+    "status": "interrupted",
+    "started_at": "2026-10-10T13:08:57.512264-04:00",
+    "finished_at": "2026-10-10T13:10:26.885965-04:00",
+    "coverage": {
+      "network_wait": {
+        "waiting": false,
+        "since": "2026-10-10T17:09:46.710731+00:00",
+        "last_seen": "2026-10-10T17:09:46.710731+00:00",
+        "paused_ms": 0
+      },
+      "collector_pause": {
+        "paused_ms": 34377.987
+      },
+      "x_batch_receipts": {
+        "383535f6b49b0dcd2fda9645df58cb4142caab84cc2131efeb4fe47b12b304bb": {
+          "accepted": 5,
+          "saved": 4,
+          "updated": 1,
+          "run_id": "run_20261010_170857_bd36af",
+          "timing_ms": {
+            "embedding": 289.6158000221476,
+            "database_lock_wait": 0.01810002140700817,
+            "record_writes": 372.6236999500543
+          }
+        }
+      }
+    },
+    "errors": [],
+    "counts": {
+      "records_processed": 5,
+      "saved": 4,
+      "updated": 1
+    },
+    "stop_reason": "user_cancelled",
+    "retry_after": null
+  },
+  "storage_state": "ok",
+  "observer_chain_check": {
+    "chain": [
+      "2107527209598722502",
+      "2107522596845822135"
+    ],
+    "thread": "2107522596845822135",
+    "wrong_identity_rejected": true,
+    "cycle_rejected": true
+  }
+}

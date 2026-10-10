@@ -1,0 +1,279 @@
+{
+  "scope": "Installed minimized content handler, not worker/storage gate.",
+  "result": {
+    "pending": false,
+    "result": {
+      "ok": true,
+      "data": {
+        "record": {
+          "kind": "tweet",
+          "tweet_id": "2107527209598722502",
+          "url": "https://x.com/khushiirl/status/2107527209598722502",
+          "author_handle": "@khushiirl",
+          "author_name": "Khushi",
+          "raw_text": "Anthropic with entry-level employees:",
+          "clean_text": "Anthropic with entry-level employees:",
+          "timestamp": "2026-10-06T17:43:37.000Z",
+          "posted_at": "2026-10-06T17:43:37.000Z",
+          "likes": 30686,
+          "replies": 81,
+          "reposts": 1160,
+          "quote_tweet_id": "2107522596845822135",
+          "metrics": {
+            "likes": 30686,
+            "replies": 81,
+            "reposts": 1160
+          },
+          "media": [
+            "blob:https://x.com/fb9aa288-0171-48e7-a26e-a7292fda32f3",
+            "blob:https://x.com/e007f3cd-305d-40e6-95da-7e447faff0f8"
+          ],
+          "hashtags": [],
+          "links": [],
+          "article_links": [],
+          "content_state": "complete",
+          "detail_checked_at": "2026-10-10T17:02:46.119Z",
+          "quoted_detail": {
+            "tweet_id": "2107522596845822135",
+            "status_url": "https://x.com/claudeai/status/2107522596845822135",
+            "expect_thread": true,
+            "expect_article": false
+          }
+        }
+      }
+    }
+  },
+  "nested_thread_result": {
+    "pending": false,
+    "result": {
+      "ok": true,
+      "data": {
+        "record": {
+          "kind": "thread",
+          "thread_id": "2107522596845822135",
+          "root_tweet_id": "2107522596845822135",
+          "author_handle": "@claudeai",
+          "author_name": "Claude",
+          "tweet_ids": [
+            "2107522596845822135",
+            "2107522599530139767"
+          ],
+          "members": [
+            {
+              "tweet_id": "2107522596845822135",
+              "url": "https://x.com/claudeai/status/2107522596845822135",
+              "author_handle": "@claudeai",
+              "author_name": "Claude",
+              "raw_text": "Claude now works inside Google Docs, Sheets, and Slides, and those files also open inside Claude.\n\nIn Google Workspace, Claude sits in a sidebar next to your file, reads what you have open, and edits it in place. You can approve each edit before it lands.",
+              "clean_text": "Claude now works inside Google Docs, Sheets, and Slides, and those files also open inside Claude. In Google Workspace, Claude sits in a sidebar next to your file, reads what you have open, and edits it in place. You can approve each edit before it lands.",
+              "timestamp": "2026-10-06T17:25:17.000Z",
+              "posted_at": "2026-10-06T17:25:17.000Z",
+              "likes": 54327,
+              "replies": 841,
+              "reposts": 6340,
+              "metrics": {
+                "likes": 54327,
+                "replies": 841,
+                "reposts": 6340
+              },
+              "media": [
+                "https://pbs.twimg.com/amplify_video_thumb/2107518306873745408/img/OcDkn0VlfuIqRfRS?format=jpg&name=900x900"
+              ],
+              "hashtags": [],
+              "links": [],
+              "article_links": [],
+              "content_state": "complete",
+              "article_preview_detected": false,
+              "quoted_thread_detected": false,
+              "text": "Claude now works inside Google Docs, Sheets, and Slides, and those files also open inside Claude. In Google Workspace, Claude sits in a sidebar next to your file, reads what you have open, and edits it in place. You can approve each edit before it lands.",
+              "ordinal": 0,
+              "parent_tweet_id": null,
+              "relation": "same_author_reply",
+              "verification": "observed"
+            },
+            {
+              "tweet_id": "2107522599530139767",
+              "url": "https://x.com/claudeai/status/2107522599530139767",
+              "author_handle": "@claudeai",
+              "author_name": "Claude",
+              "raw_text": "In Claude, paste a Google file link or ask for a new doc, sheet, or deck, and it opens beside the chat for you and Claude to edit together. Access follows your Google sharing permissions.\n\nIn beta on all paid plans. Give it a try:",
+              "clean_text": "In Claude, paste a Google file link or ask for a new doc, sheet, or deck, and it opens beside the chat for you and Claude to edit together. Access follows your Google sharing permissions. In beta on all paid plans. Give it a try:",
+              "timestamp": "2026-10-06T17:25:18.000Z",
+              "posted_at": "2026-10-06T17:25:18.000Z",
+              "likes": 1578,
+              "replies": 17,
+              "reposts": 68,
+              "metrics": {
+                "likes": 1578,
+                "replies": 17,
+                "reposts": 68
+              },
+              "media": [],
+              "hashtags": [],
+              "links": [
+                "https://t.co/2PehYZKjTm"
+              ],
+              "article_links": [],
+              "content_state": "complete",
+              "article_preview_detected": false,
+              "quoted_thread_detected": false,
+              "text": "In Claude, paste a Google file link or ask for a new doc, sheet, or deck, and it opens beside the chat for you and Claude to edit together. Access follows your Google sharing permissions. In beta on all paid plans. Give it a try:",
+              "ordinal": 1,
+              "parent_tweet_id": null,
+              "relation": "same_author_reply",
+              "verification": "observed"
+            }
+          ],
+          "context_replies": [
+            {
+              "tweet_id": "2107551187696599066",
+              "url": "https://x.com/vishalsingh2972/status/2107551187696599066",
+              "author_handle": "@vishalsingh2972",
+              "author_name": "Vishal Singh",
+              "raw_text": "Claude did Gemini dirty lol ",
+              "clean_text": "Claude did Gemini dirty lol",
+              "timestamp": "2026-10-06T19:18:54.000Z",
+              "posted_at": "2026-10-06T19:18:54.000Z",
+              "likes": 6105,
+              "replies": 15,
+              "reposts": 142,
+              "metrics": {
+                "likes": 6105,
+                "replies": 15,
+                "reposts": 142
+              },
+              "media": [
+                "https://pbs.twimg.com/media/HT-Glk_a8AAdYTK?format=jpg&name=900x900"
+              ],
+              "hashtags": [],
+              "links": [],
+              "article_links": [],
+              "content_state": "complete",
+              "article_preview_detected": false,
+              "quoted_thread_detected": false
+            },
+            {
+              "tweet_id": "2107527970852315391",
+              "url": "https://x.com/mrfokki/status/2107527970852315391",
+              "author_handle": "@mrfokki",
+              "author_name": "Felis",
+              "raw_text": "claude just moved into gemini\u2019s apartment and started rearranging the furniture",
+              "clean_text": "claude just moved into gemini\u2019s apartment and started rearranging the furniture",
+              "timestamp": "2026-10-06T17:46:38.000Z",
+              "posted_at": "2026-10-06T17:46:38.000Z",
+              "likes": 1587,
+              "replies": 4,
+              "reposts": 42,
+              "metrics": {
+                "likes": 1587,
+                "replies": 4,
+                "reposts": 42
+              },
+              "media": [],
+              "hashtags": [],
+              "links": [],
+              "article_links": [],
+              "content_state": "complete",
+              "article_preview_detected": false,
+              "quoted_thread_detected": false
+            },
+            {
+              "tweet_id": "2107588095021387811",
+              "url": "https://x.com/TheLunarSurfer/status/2107588095021387811",
+              "author_handle": "@TheLunarSurfer",
+              "author_name": "Lunar Surfer",
+              "raw_text": "Gemini watching Claude and Google Docs",
+              "clean_text": "Gemini watching Claude and Google Docs",
+              "timestamp": "2026-10-06T21:45:33.000Z",
+              "posted_at": "2026-10-06T21:45:33.000Z",
+              "likes": 214,
+              "replies": 1,
+              "reposts": 2,
+              "metrics": {
+                "likes": 214,
+                "replies": 1,
+                "reposts": 2
+              },
+              "media": [
+                "https://pbs.twimg.com/media/HT-oMaiWQAEPdWz?format=jpg&name=900x900"
+              ],
+              "hashtags": [],
+              "links": [],
+              "article_links": [],
+              "content_state": "complete",
+              "article_preview_detected": false,
+              "quoted_thread_detected": false
+            },
+            {
+              "tweet_id": "2107528823483077096",
+              "url": "https://x.com/devops_nk/status/2107528823483077096",
+              "author_handle": "@devops_nk",
+              "author_name": "Nandkishor",
+              "raw_text": "Justice for Gemini",
+              "clean_text": "Justice for Gemini",
+              "timestamp": "2026-10-06T17:50:02.000Z",
+              "posted_at": "2026-10-06T17:50:02.000Z",
+              "likes": 23,
+              "replies": 0,
+              "reposts": 0,
+              "quote_tweet_id": "2107527872168759628",
+              "metrics": {
+                "likes": 23,
+                "replies": 0,
+                "reposts": 0
+              },
+              "quote_id": "2107527872168759628",
+              "media": [
+                "https://pbs.twimg.com/media/HT9xaWSbAAA2Gq2?format=jpg&name=900x900"
+              ],
+              "hashtags": [],
+              "links": [],
+              "article_links": [],
+              "content_state": "complete",
+              "article_preview_detected": false,
+              "quoted_thread_detected": false
+            },
+            {
+              "tweet_id": "2107649331683905974",
+              "url": "https://x.com/iamandy1987/status/2107649331683905974",
+              "author_handle": "@iamandy1987",
+              "author_name": "storyspinner",
+              "raw_text": "",
+              "clean_text": "",
+              "timestamp": "2026-10-07T01:48:53.000Z",
+              "posted_at": "2026-10-07T01:48:53.000Z",
+              "likes": 405,
+              "replies": 1,
+              "reposts": 10,
+              "metrics": {
+                "likes": 405,
+                "replies": 1,
+                "reposts": 10
+              },
+              "media": [
+                "https://pbs.twimg.com/media/HT_f5Rqb0AAEnnp?format=jpg&name=900x900"
+              ],
+              "hashtags": [],
+              "links": [],
+              "article_links": [],
+              "content_state": "complete",
+              "article_preview_detected": false,
+              "quoted_thread_detected": false
+            }
+          ],
+          "coverage_state": "partial",
+          "coverage": {
+            "source_end_observed": true,
+            "member_detail_verified": false,
+            "bottom_checks": 3,
+            "unresolved_continuation": false,
+            "consistent_order": true,
+            "parsed_every_card": true,
+            "verification_revision": 2,
+            "context_boundary_tweet_id": "2107551187696599066"
+          }
+        }
+      }
+    }
+  }
+}

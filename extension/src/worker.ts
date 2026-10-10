@@ -1207,7 +1207,10 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
         const requiresThread = parent.quoted_detail.expect_thread === true;
         const completeThread = quoted?.kind === 'thread' && quoted.coverage_state === 'complete';
         const completeTweet = quoted?.kind === 'tweet' && quoted.content_state === 'complete';
-        if (!completeThread && (requiresThread || !completeTweet)) {
+        const completeNestedThread = completeTweet && quoted.quote_tweet_id && quoted.related_records?.some((record:any) =>
+          record.kind === 'thread' && record.coverage_state === 'complete' && record.coverage?.member_detail_verified === true &&
+          record.tweet_ids?.includes(quoted.quote_tweet_id));
+        if (!completeThread && ((!completeNestedThread && requiresThread) || !completeTweet)) {
           return { ok: false, error: { code: requiresThread ? 'QUOTED_THREAD_INCOMPLETE' : 'QUOTED_POST_INCOMPLETE',
             message: detail.error?.message || `Quoted post ${parent.quote_tweet_id} could not be fully verified.`,
             technical_context: detail.error?.technical_context } };

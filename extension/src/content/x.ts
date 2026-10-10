@@ -596,6 +596,14 @@ export async function extractXDetailRecord(
     }
     const record = buildObservedThread(observedOrder.map(id => observed.get(id)!), options.tweetId, sourceEnd && consistentOrder && parsedEveryCard);
     if (!record) return { error: `X detail page did not mount tweet ${options.tweetId}.` };
+    // A visible thread control can belong to a quote nested inside this single post.
+    // Follow that quote chain only after the own authored prefix has a verified end.
+    const canonicalRoot = Array.from(doc.querySelectorAll(SELECTORS.tweet)).find(card => articleContainsExactStatusId(card, options.tweetId));
+    const nestedQuote = canonicalRoot && Array.from(canonicalRoot.querySelectorAll('[role="link"]')).some(el =>
+      el.querySelector(SELECTORS.userName) && el.querySelector(SELECTORS.tweetText));
+    if (sourceEnd && consistentOrder && parsedEveryCard && !unresolved && record.members.length === 1 && nestedQuote) {
+      return extractXDetailRecord(doc, {...options, expectThread:false, expectQuotedThread:true});
+    }
     record.coverage = { ...record.coverage, ...{ bottom_checks: bottomChecks, unresolved_continuation: unresolved,
       consistent_order: consistentOrder, parsed_every_card: parsedEveryCard, verification_revision: 2, context_boundary_tweet_id: contextBoundaryId || null } };
     return { record };

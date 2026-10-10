@@ -55,6 +55,22 @@ def stop(reason):
     emit({'stop_reason':reason,'at':time.time()})
     return ev('chrome.runtime.sendMessage({type:"CANCEL_RUN",payload:{run_id:'+json.dumps(run_id)+'}})') if run_id else None
 DOM=r'''(()=>{if(!window.__tiObservedErrors){window.__tiObservedErrors=[];window.addEventListener('unhandledrejection',e=>window.__tiObservedErrors.push({at:Date.now(),name:e.reason?.name,message:String(e.reason?.message||e.reason).slice(0,800),status:e.reason?.status}));}if(!window.__tiObservedClickListener){window.__tiObservedClicks=[];window.__tiObservedClickListener=e=>{const t=e.target instanceof Element?e.target:null;if(!t)return;const c=t.closest('button,a,[role="button"],[role="link"]')||t;const text=(c.textContent||'').replace(/\s+/g,' ').trim();const article=t.closest('article[data-testid="tweet"]');if(/^(show more|show this thread|show thread|retry|refresh)$/i.test(text)||c.querySelector('[data-testid="article-cover-image"]')||(c.getAttribute('href')||'').includes('/article/'))window.__tiObservedClicks.push({at:Date.now(),text:text.slice(0,200),href:c.getAttribute('href'),post:[...article?.querySelectorAll('a[href]')||[]].find(a=>a.querySelector('time'))?.getAttribute('href')});};document.addEventListener('click',window.__tiObservedClickListener,true);}const primary=document.querySelector('[data-testid="primaryColumn"]')||document.body;const boundary=[...primary.querySelectorAll('h1,h2,h3,[role="heading"]')].find(e=>/^(discover more|sourced from across x)$/i.test((e.textContent||'').replace(/\s+/g,' ').trim()));const recommendationIds=boundary?[...primary.querySelectorAll('article[data-testid="tweet"]')].filter(e=>Boolean(boundary.compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING)).map(e=>[...e.querySelectorAll('a[href]')].find(a=>a.querySelector('time'))?.getAttribute('href')?.split('/status/')[1]?.split('?')[0]).filter(Boolean):[];return ({paused:document.documentElement.getAttribute("data-ti-paused"),retryControls:[...primary.querySelectorAll('button,a,[role="button"]')].filter(e=>!e.closest('article[data-testid="tweet"]')&&/^(retry|refresh)$/i.test(e.textContent.trim())).map(e=>e.textContent.trim()),online:navigator.onLine,networkState:document.documentElement.getAttribute("data-ti-network"),sourceErrors:window.__tiObservedErrors.slice(-5),loading:[...document.querySelectorAll('[role="progressbar"]')].filter(e=>{const s=getComputedStyle(e);return e.getClientRects().length&&s.display!=="none"&&s.visibility!=="hidden"&&s.opacity!=="0"}).map(e=>({label:e.getAttribute("aria-label"),ancestors:[e,...function*(p){while(p){yield p;p=p.parentElement}}(e.parentElement)].map(p=>p.getAttribute("data-testid")).filter(Boolean).slice(0,8)})),recommendationIds,clicks:window.__tiObservedClicks.splice(0),url:location.href,timeOrigin:performance.timeOrigin,readyState:document.readyState,nav:performance.getEntriesByType("navigation").map(e=>({responseStart:e.responseStart,responseEnd:e.responseEnd,domInteractive:e.domInteractive,domComplete:e.domComplete})),visibility:document.visibilityState,focus:document.hasFocus(),v:innerHeight,y:Math.round(scrollY),headings:[...document.querySelectorAll("h2,[role=heading]")].map(e=>e.textContent),notificationCells:[...document.querySelectorAll("[data-testid=cellInnerDiv]")].map(e=>e.innerText.slice(0,700)).slice(0,12),bodyText:document.body.innerText.slice(0,500),cards:[...document.querySelectorAll('article[data-testid=tweet]')].map(a=>({id:[...a.querySelectorAll('a[href]')].find(e=>e.querySelector('time'))?.getAttribute('href'),chars:a.querySelector('[data-testid=tweetText]')?.textContent.length,showMore:[...a.querySelectorAll('button,a,[role=button],span')].some(e=>/^show more$/i.test(e.textContent.replace(/\s+/g,' ').trim())),article:!!a.querySelector('[data-testid=article-cover-image],a[href*="/article/"]:not([href*="/media/"])'),thread:[...a.querySelectorAll('span')].some(e=>/^show (this )?thread$/i.test(e.textContent.trim())),bodyChars:a.querySelector('[data-testid=longformRichTextComponent]')?.textContent.length})),articleBodyChars:document.querySelector('[data-testid=longformRichTextComponent]')?.textContent.length,alerts:[...document.querySelectorAll('[role=alert]')].map(e=>e.innerText)})})()'''
+def verified_quote_chain(records, quote_id):
+    # Thread membership may sit behind several canonically verified quoted posts.
+    tweets={r.get('tweet_id'):r for r in records if r.get('kind')=='tweet'}
+    chain=[]
+    while quote_id and quote_id not in chain:
+        chain.append(quote_id)
+        thread=next((r for r in records if r.get('kind')=='thread' and
+                     r.get('coverage_state')=='complete' and
+                     r.get('coverage',{}).get('member_detail_verified') is True and
+                     quote_id in r.get('tweet_ids',[])),None)
+        if thread:return {'chain':chain,'thread':thread['thread_id'],'members':thread['tweet_ids']}
+        quoted=tweets.get(quote_id,{})
+        if quoted.get('content_state')!='complete':return None
+        quote_id=quoted.get('quote_tweet_id')
+    return None
+
 observer_fault_injected=False
 def native_dom(tab_id):
     global observer_fault_injected
@@ -110,9 +126,9 @@ try:
                         if excluded:fault='Thread contains observed recommendation: '+root+' '+','.join(sorted(excluded))
                     if kind=='tweet' and expected.get(identity,{}).get('expect_quoted_thread'):
                         quote_id=r.get('quote_tweet_id') or r.get('quote_id')
-                        threads=[t for t in records if t.get('kind')=='thread' and t.get('coverage_state')=='complete' and quote_id in t.get('tweet_ids',[])]
-                        if not quote_id or not threads:fault='Required quoted thread missing from delivered parent: '+identity
-                        else:p.setdefault('quote_checks',[]).append({'parent':identity,'quote':quote_id,'thread':threads[0]['thread_id'],'members':threads[0]['tweet_ids']})
+                        chain=verified_quote_chain(records,quote_id)
+                        if not chain:fault='Required quoted thread missing from delivered parent: '+identity
+                        else:p.setdefault('quote_checks',[]).append({'parent':identity,'quote':quote_id,**chain})
                     if kind=='tweet' and seen_features.get(identity,{}).get('article') and not any(a.get('kind')=='article' for a in records):fault='Observed article not delivered: '+identity
         if core.get('storage_busy'):
             p['storage_busy']={'status_observed_at':core.get('status_observed_at'),'activity':core.get('x_batch_activity')}
@@ -246,11 +262,22 @@ try:
     else:emit({'stop_ack':stop('Observed traversal deadline;200gate not passed unless stored root count and terminal evidence establish it')})
 except Exception as e:
     emit({'case':'observer_failure','error':str(e),'run_id':run_id,'stored':stored,'expected':expected,'features':seen_features})
+    # Any observer exception, including API/analysis errors, first holds the real run.
+    # Do not discard traversal merely because the observer Python process is ending.
+    if not observer_paused and run_id:
+        try:
+            record=api('/v1/runs/'+run_id,allow_storage_busy=True)
+            if record and record.get('status') in ('running','paused'):
+                acknowledgment=ev('chrome.runtime.sendMessage({type:"PAUSE_RUN",payload:{run_id:'+json.dumps(run_id)+'}})')
+                emit({'case':'observer_exception_pause','run_id':run_id,'ack':acknowledgment})
+                observer_paused=bool(acknowledgment.get('ok') and acknowledgment.get('data',{}).get('collector_pause_acknowledged'))
+                if not observer_paused:emit({'stop_ack':stop('Observer failed and actual collector pause was rejected: '+str(e))})
+        except Exception as second:
+            emit({'case':'pause_unavailable','run_id':run_id,'error':str(second)})
+            try:emit({'stop_ack':stop('Observer failed and actual collector could not be held: '+str(e))})
+            except Exception as third:emit({'stop_error':str(third)})
     if observer_paused:
         emit({'case':'collector_preserved_paused','run_id':run_id,'stored':stored,'expected':expected,'features':seen_features,'collection_window':collection_window})
-    else:
-        try:emit({'stop_ack':stop('Observer failed without acknowledged pause: '+str(e))})
-        except Exception as second:emit({'stop_error':str(second)})
     raise
 finally:
     for session,target in network_sessions.items():

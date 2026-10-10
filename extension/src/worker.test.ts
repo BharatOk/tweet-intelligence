@@ -341,6 +341,27 @@ describe('X run background focus integration', () => {
       } else expect(result).toMatchObject({ok:false,error:{code:'QUOTED_POST_INCOMPLETE'}});
     } finally {await handleMessage({type:'CANCEL_RUN',payload:{run_id:'focus-run'}});await run;}
   });
+  it.each([true,false])('requires an identity-matched verified nested thread (valid=%s)', async(valid)=>{
+    let currentUrl='https://x.com/a/status/101';
+    api.tabs.create=vi.fn().mockResolvedValue({id:91,windowId:900});
+    api.tabs.get.mockImplementation(async(id:number)=>({id,windowId:900,status:'complete',url:currentUrl}));
+    api.tabs.sendMessage.mockImplementation(async(_id:number,message:any)=>{
+      if(message.type==='START_X_COLLECTION')return new Promise(()=>{});
+      if(message.type==='NAVIGATE_X_DETAIL'){currentUrl=message.payload.status_url;return {ok:true};}
+      if(message.type!=='EXTRACT_X_DETAIL')return {ok:true,data:{stopped:true}};
+      if(message.payload.tweet_id==='101')return {ok:true,data:{record:{kind:'tweet',tweet_id:'101',content_state:'complete',quote_tweet_id:'201',quoted_detail:{tweet_id:'201',status_url:'https://x.com/a/status/201',expect_thread:true}}}};
+      return {ok:true,data:{record:{kind:'tweet',tweet_id:'201',content_state:'complete',quote_tweet_id:'301',related_records:[{kind:'thread',thread_id:'301',tweet_ids:valid?['301','302']:['999'],coverage_state:'complete',coverage:{member_detail_verified:true}}]}}};
+    });
+    vi.spyOn(defaultApiClient,'cancelRun').mockResolvedValue({ok:true,data:{source:'x',status:'interrupted'}} as any);
+    const run=handleMessage({type:'RUN_NOW',payload:{source:'x'}});
+    await vi.waitFor(()=>expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION'})));
+    try {
+      const result=await handleMessage({type:'EXTRACT_X_DETAIL',payload:{run_id:'focus-run',tweet_id:'101',status_url:'https://x.com/a/status/101'}});
+      expect(result.ok).toBe(valid);
+      if(valid)expect(result.data.record.related_records.map((r:any)=>r.kind)).toEqual(['tweet','thread']);
+      else expect(result.error?.code).toBe('QUOTED_THREAD_INCOMPLETE');
+    } finally {await handleMessage({type:'CANCEL_RUN',payload:{run_id:'focus-run'}});await run;}
+  });
   it.each([true,false])('verifies quoted thread members before returning its parent (member complete=%s)', async (memberComplete) => {
     let nextId=91;
     api.tabs.create=vi.fn(async () => ({id:nextId++,windowId:900}));

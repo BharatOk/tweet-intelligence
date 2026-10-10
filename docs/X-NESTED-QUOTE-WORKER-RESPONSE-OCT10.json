@@ -1,0 +1,341 @@
+{
+  "resume": {
+    "ok": true,
+    "data": {
+      "run_id": "run_20261010_170857_bd36af",
+      "source": "x",
+      "trigger": "manual",
+      "relevant_date": "2026-10-10",
+      "status": "running",
+      "started_at": "2026-10-10T13:08:57.512264-04:00",
+      "finished_at": null,
+      "coverage": {
+        "network_wait": {
+          "waiting": false,
+          "since": "2026-10-10T17:09:12.317422+00:00",
+          "last_seen": "2026-10-10T17:09:12.317422+00:00",
+          "paused_ms": 0
+        },
+        "collector_pause": {
+          "paused_ms": 34377.987
+        }
+      },
+      "errors": [],
+      "counts": {},
+      "stop_reason": null,
+      "retry_after": null,
+      "collector_pause_acknowledged": true
+    }
+  },
+  "timelineHold": {
+    "ok": true,
+    "data": {
+      "run_id": "run_20261010_170857_bd36af",
+      "paused": true
+    }
+  },
+  "pending": false,
+  "events": [],
+  "detail": {
+    "ok": true,
+    "data": {
+      "record": {
+        "kind": "tweet",
+        "tweet_id": "2107567651065389484",
+        "url": "https://x.com/DeanFiacco/status/2107567651065389484",
+        "author_handle": "@DeanFiacco",
+        "author_name": "Dean Fiacco",
+        "raw_text": "This is too good ",
+        "clean_text": "This is too good",
+        "timestamp": "2026-10-06T20:24:19.000Z",
+        "posted_at": "2026-10-06T20:24:19.000Z",
+        "likes": 1,
+        "replies": 0,
+        "reposts": 0,
+        "quote_tweet_id": "2107527209598722502",
+        "metrics": {
+          "likes": 1,
+          "replies": 0,
+          "reposts": 0
+        },
+        "media": [
+          "blob:https://x.com/f954715a-1cd9-4e63-beed-27d1aa96f21a"
+        ],
+        "hashtags": [],
+        "links": [],
+        "article_links": [],
+        "content_state": "complete",
+        "detail_checked_at": "2026-10-10T17:10:03.705Z",
+        "related_records": [
+          {
+            "kind": "tweet",
+            "tweet_id": "2107527209598722502",
+            "url": "https://x.com/khushiirl/status/2107527209598722502",
+            "author_handle": "@khushiirl",
+            "author_name": "Khushi",
+            "raw_text": "Anthropic with entry-level employees:",
+            "clean_text": "Anthropic with entry-level employees:",
+            "timestamp": "2026-10-06T17:43:37.000Z",
+            "posted_at": "2026-10-06T17:43:37.000Z",
+            "likes": 30686,
+            "replies": 81,
+            "reposts": 1160,
+            "quote_tweet_id": "2107522596845822135",
+            "metrics": {
+              "likes": 30686,
+              "replies": 81,
+              "reposts": 1160
+            },
+            "media": [
+              "blob:https://x.com/4e2cdb01-6fe5-4d65-a7b3-7ca08835eeb1",
+              "blob:https://x.com/4ae92438-01d5-4ae2-8262-4129b213a886"
+            ],
+            "hashtags": [],
+            "links": [],
+            "article_links": [],
+            "content_state": "complete",
+            "detail_checked_at": "2026-10-10T17:10:09.333Z"
+          },
+          {
+            "kind": "thread",
+            "thread_id": "2107522596845822135",
+            "root_tweet_id": "2107522596845822135",
+            "author_handle": "@claudeai",
+            "author_name": "Claude",
+            "tweet_ids": [
+              "2107522596845822135",
+              "2107522599530139767"
+            ],
+            "members": [
+              {
+                "tweet_id": "2107522596845822135",
+                "url": "https://x.com/claudeai/status/2107522596845822135",
+                "author_handle": "@claudeai",
+                "author_name": "Claude",
+                "raw_text": "Claude now works inside Google Docs, Sheets, and Slides, and those files also open inside Claude.\n\nIn Google Workspace, Claude sits in a sidebar next to your file, reads what you have open, and edits it in place. You can approve each edit before it lands.",
+                "clean_text": "Claude now works inside Google Docs, Sheets, and Slides, and those files also open inside Claude. In Google Workspace, Claude sits in a sidebar next to your file, reads what you have open, and edits it in place. You can approve each edit before it lands.",
+                "timestamp": "2026-10-06T17:25:17.000Z",
+                "posted_at": "2026-10-06T17:25:17.000Z",
+                "likes": 54327,
+                "replies": 841,
+                "reposts": 6340,
+                "metrics": {
+                  "likes": 54327,
+                  "replies": 841,
+                  "reposts": 6340
+                },
+                "media": [
+                  "blob:https://x.com/decf4fa5-1fbb-4f6e-b620-3256e582191d"
+                ],
+                "hashtags": [],
+                "links": [],
+                "article_links": [],
+                "content_state": "complete",
+                "text": "Claude now works inside Google Docs, Sheets, and Slides, and those files also open inside Claude. In Google Workspace, Claude sits in a sidebar next to your file, reads what you have open, and edits it in place. You can approve each edit before it lands.",
+                "ordinal": 0,
+                "parent_tweet_id": null,
+                "relation": "same_author_reply",
+                "verification": "observed",
+                "kind": "tweet",
+                "detail_checked_at": "2026-10-10T17:10:16.818Z"
+              },
+              {
+                "tweet_id": "2107522599530139767",
+                "url": "https://x.com/claudeai/status/2107522599530139767",
+                "author_handle": "@claudeai",
+                "author_name": "Claude",
+                "raw_text": "In Claude, paste a Google file link or ask for a new doc, sheet, or deck, and it opens beside the chat for you and Claude to edit together. Access follows your Google sharing permissions.\n\nIn beta on all paid plans. Give it a try:",
+                "clean_text": "In Claude, paste a Google file link or ask for a new doc, sheet, or deck, and it opens beside the chat for you and Claude to edit together. Access follows your Google sharing permissions. In beta on all paid plans. Give it a try:",
+                "timestamp": "2026-10-06T17:25:18.000Z",
+                "posted_at": "2026-10-06T17:25:18.000Z",
+                "likes": 1578,
+                "replies": 17,
+                "reposts": 68,
+                "metrics": {
+                  "likes": 1578,
+                  "replies": 17,
+                  "reposts": 68
+                },
+                "media": [],
+                "hashtags": [],
+                "links": [
+                  "https://t.co/2PehYZKjTm"
+                ],
+                "article_links": [],
+                "content_state": "complete",
+                "text": "In Claude, paste a Google file link or ask for a new doc, sheet, or deck, and it opens beside the chat for you and Claude to edit together. Access follows your Google sharing permissions. In beta on all paid plans. Give it a try:",
+                "ordinal": 1,
+                "parent_tweet_id": null,
+                "relation": "same_author_reply",
+                "verification": "observed",
+                "kind": "tweet",
+                "detail_checked_at": "2026-10-10T17:10:19.370Z"
+              }
+            ],
+            "context_replies": [
+              {
+                "tweet_id": "2107551187696599066",
+                "url": "https://x.com/vishalsingh2972/status/2107551187696599066",
+                "author_handle": "@vishalsingh2972",
+                "author_name": "Vishal Singh",
+                "raw_text": "Claude did Gemini dirty lol ",
+                "clean_text": "Claude did Gemini dirty lol",
+                "timestamp": "2026-10-06T19:18:54.000Z",
+                "posted_at": "2026-10-06T19:18:54.000Z",
+                "likes": 6105,
+                "replies": 15,
+                "reposts": 142,
+                "metrics": {
+                  "likes": 6105,
+                  "replies": 15,
+                  "reposts": 142
+                },
+                "media": [
+                  "https://pbs.twimg.com/media/HT-Glk_a8AAdYTK?format=jpg&name=small"
+                ],
+                "hashtags": [],
+                "links": [],
+                "article_links": [],
+                "content_state": "complete",
+                "article_preview_detected": false,
+                "quoted_thread_detected": false
+              },
+              {
+                "tweet_id": "2107527970852315391",
+                "url": "https://x.com/mrfokki/status/2107527970852315391",
+                "author_handle": "@mrfokki",
+                "author_name": "Felis",
+                "raw_text": "claude just moved into gemini’s apartment and started rearranging the furniture",
+                "clean_text": "claude just moved into gemini’s apartment and started rearranging the furniture",
+                "timestamp": "2026-10-06T17:46:38.000Z",
+                "posted_at": "2026-10-06T17:46:38.000Z",
+                "likes": 1587,
+                "replies": 4,
+                "reposts": 42,
+                "metrics": {
+                  "likes": 1587,
+                  "replies": 4,
+                  "reposts": 42
+                },
+                "media": [],
+                "hashtags": [],
+                "links": [],
+                "article_links": [],
+                "content_state": "complete",
+                "article_preview_detected": false,
+                "quoted_thread_detected": false
+              },
+              {
+                "tweet_id": "2107588095021387811",
+                "url": "https://x.com/TheLunarSurfer/status/2107588095021387811",
+                "author_handle": "@TheLunarSurfer",
+                "author_name": "Lunar Surfer",
+                "raw_text": "Gemini watching Claude and Google Docs",
+                "clean_text": "Gemini watching Claude and Google Docs",
+                "timestamp": "2026-10-06T21:45:33.000Z",
+                "posted_at": "2026-10-06T21:45:33.000Z",
+                "likes": 214,
+                "replies": 1,
+                "reposts": 2,
+                "metrics": {
+                  "likes": 214,
+                  "replies": 1,
+                  "reposts": 2
+                },
+                "media": [
+                  "https://pbs.twimg.com/media/HT-oMaiWQAEPdWz?format=jpg&name=small"
+                ],
+                "hashtags": [],
+                "links": [],
+                "article_links": [],
+                "content_state": "complete",
+                "article_preview_detected": false,
+                "quoted_thread_detected": false
+              }
+            ],
+            "coverage_state": "complete",
+            "coverage": {
+              "source_end_observed": true,
+              "member_detail_verified": true,
+              "bottom_checks": 3,
+              "unresolved_continuation": false,
+              "consistent_order": true,
+              "parsed_every_card": true,
+              "verification_revision": 2,
+              "context_boundary_tweet_id": "2107551187696599066",
+              "reason": "Authored prefix retained across viewport traversal, settled at source bottom, and each member verified on its canonical page."
+            }
+          },
+          {
+            "kind": "tweet",
+            "tweet_id": "2107522596845822135",
+            "url": "https://x.com/claudeai/status/2107522596845822135",
+            "author_handle": "@claudeai",
+            "author_name": "Claude",
+            "raw_text": "Claude now works inside Google Docs, Sheets, and Slides, and those files also open inside Claude.\n\nIn Google Workspace, Claude sits in a sidebar next to your file, reads what you have open, and edits it in place. You can approve each edit before it lands.",
+            "clean_text": "Claude now works inside Google Docs, Sheets, and Slides, and those files also open inside Claude. In Google Workspace, Claude sits in a sidebar next to your file, reads what you have open, and edits it in place. You can approve each edit before it lands.",
+            "timestamp": "2026-10-06T17:25:17.000Z",
+            "posted_at": "2026-10-06T17:25:17.000Z",
+            "likes": 54327,
+            "replies": 841,
+            "reposts": 6340,
+            "metrics": {
+              "likes": 54327,
+              "replies": 841,
+              "reposts": 6340
+            },
+            "media": [
+              "blob:https://x.com/decf4fa5-1fbb-4f6e-b620-3256e582191d"
+            ],
+            "hashtags": [],
+            "links": [],
+            "article_links": [],
+            "content_state": "complete",
+            "text": "Claude now works inside Google Docs, Sheets, and Slides, and those files also open inside Claude. In Google Workspace, Claude sits in a sidebar next to your file, reads what you have open, and edits it in place. You can approve each edit before it lands.",
+            "ordinal": 0,
+            "parent_tweet_id": null,
+            "relation": "same_author_reply",
+            "verification": "observed",
+            "detail_checked_at": "2026-10-10T17:10:16.818Z",
+            "thread_id": "2107522596845822135",
+            "is_thread_root": true
+          },
+          {
+            "kind": "tweet",
+            "tweet_id": "2107522599530139767",
+            "url": "https://x.com/claudeai/status/2107522599530139767",
+            "author_handle": "@claudeai",
+            "author_name": "Claude",
+            "raw_text": "In Claude, paste a Google file link or ask for a new doc, sheet, or deck, and it opens beside the chat for you and Claude to edit together. Access follows your Google sharing permissions.\n\nIn beta on all paid plans. Give it a try:",
+            "clean_text": "In Claude, paste a Google file link or ask for a new doc, sheet, or deck, and it opens beside the chat for you and Claude to edit together. Access follows your Google sharing permissions. In beta on all paid plans. Give it a try:",
+            "timestamp": "2026-10-06T17:25:18.000Z",
+            "posted_at": "2026-10-06T17:25:18.000Z",
+            "likes": 1578,
+            "replies": 17,
+            "reposts": 68,
+            "metrics": {
+              "likes": 1578,
+              "replies": 17,
+              "reposts": 68
+            },
+            "media": [],
+            "hashtags": [],
+            "links": [
+              "https://t.co/2PehYZKjTm"
+            ],
+            "article_links": [],
+            "content_state": "complete",
+            "text": "In Claude, paste a Google file link or ask for a new doc, sheet, or deck, and it opens beside the chat for you and Claude to edit together. Access follows your Google sharing permissions. In beta on all paid plans. Give it a try:",
+            "ordinal": 1,
+            "parent_tweet_id": null,
+            "relation": "same_author_reply",
+            "verification": "observed",
+            "detail_checked_at": "2026-10-10T17:10:19.370Z",
+            "thread_id": "2107522596845822135",
+            "is_thread_root": false
+          }
+        ]
+      }
+    }
+  }
+}
