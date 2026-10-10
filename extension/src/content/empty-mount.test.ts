@@ -22,7 +22,7 @@ it('detects the visible X reload screen immediately instead of waiting for missi
 });
 it('classifies the live Refresh error heading as a mount failure, not logout', async () => {
   vi.useFakeTimers();
-  document.body.innerHTML = '<h2>Something went wrong, but donâ€™t fret â€” itâ€™s not your fault.</h2><button>Refresh</button>';
+  document.body.innerHTML = '<h2>Something went wrong, but don’t fret — it’s not your fault.</h2><button>Refresh</button>';
   const result = new XContentCoordinator().runPreflight(document);
   await vi.advanceTimersByTimeAsync(8000);
   expect((await result).error).toContain('X page did not mount;');
