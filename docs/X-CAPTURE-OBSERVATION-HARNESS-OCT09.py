@@ -2,7 +2,7 @@ import json,time,urllib.request,urllib.error,hashlib,os,threading,subprocess
 from pathlib import Path
 APP=os.environ['TI_X_APP_TARGET']
 HOME=os.environ['TI_X_HOME_TARGET']
-OUT=Path(r'C:\Users\mohit\OneDrive\Documents\Gemini CLI\docs\X-CAPTURE-OCT09.jsonl')
+OUT=Path(os.environ.get('TI_X_OBSERVER_OUTPUT',r'C:\Users\mohit\OneDrive\Documents\Gemini CLI\docs\X-CAPTURE-OCT09.jsonl'))
 sid=cdp('Target.attachToTarget',targetId=APP,flatten=True)['sessionId']
 def ev(expr,target=None):
     ds=sid if target is None else cdp('Target.attachToTarget',targetId=target,flatten=True,_response_timeout=2)['sessionId']
@@ -113,7 +113,8 @@ try:
         emit({'case':'resume_initial','run_id':run_id,'at':time.time(),'checkpoint_path':checkpoint_path,'restored_verified_roots':len(resumed_prefix),'anchor':checkpoint['after_tweet_id'],'windows':initial,'trigger':'RESUME_RUN same Core run; no RUN_NOW; timeline seeks without extracting verified prefix'})
         trigger={ 'type':'RESUME_RUN','payload':{'run_id':run_id} }
     else:
-        emit({'case':'initial','at':time.time(),'windows':initial,'source':'production-X-run-saved-checkpoint-enabled','observation_route':'browser-use pinned app/native scripting DOM;10sdeadline;all reads>=2s logged','trigger':'actual RUN_NOW X worker message; UI button gate not tested','checkpoint_bypass':False})
+        bypass=os.environ.get('TI_X_ACCEPTANCE_BYPASS')=='1'
+        emit({'case':'initial','at':time.time(),'windows':initial,'source':'installed-X-worker','observation_route':'browser-use pinned app/native scripting DOM;10sdeadline;all reads>=2s logged','trigger':'actual RUN_NOW X worker message; UI button gate not tested','checkpoint_bypass':bypass})
         trigger={'type':'RUN_NOW','payload':{'source':'x'}}
     ev("window.__caseEvents=window.__caseEvents||[];if(window.__caseListener)chrome.runtime.onMessage.removeListener(window.__caseListener);window.__caseListener=(m)=>{if(['EXTRACT_X_DETAIL','X_BATCH','X_CAPTURE_ERROR'].includes(m.type))window.__caseEvents.push(m);};chrome.runtime.onMessage.addListener(window.__caseListener);window.__caseRun={pending:true};chrome.runtime.sendMessage("+json.dumps(trigger)+",r=>window.__caseRun={pending:false,result:r,error:chrome.runtime.lastError?.message});true")
     start_step=checkpoint['observer_state']['step']+1 if checkpoint else 0
@@ -283,6 +284,8 @@ try:
             last_progress=time.time();p['collector_held']=True
         elif time.time()-last_progress>45:fault=fault or 'No observed progress for45seconds'
         emit(p);print(json.dumps({'step':step,'run_id':run_id,'pages':[(x['url'],x['y'],len(x['cards'])) for x in p['pages']],'stored_count':len(stored),'committed_timeline_roots':len(set(stored)&set(expected)),'fault':fault}),flush=True)
+        if os.environ.get('TI_X_GENERIC_OBSERVER_FAULT')=='1' and len(set(stored)&set(expected))>=2:
+            raise RuntimeError('Controlled general observer exception after verified commits.')
         if fault:
             raise RuntimeError(fault)  # The exception handler holds the actual collector; it never resets traversal.
         if len(set(stored)&set(expected))>=220 and not stopped:
@@ -309,6 +312,11 @@ except Exception as e:
             except Exception as third:emit({'stop_error':str(third)})
     if observer_paused:
         emit({'case':'collector_preserved_paused','run_id':run_id,'stored':stored,'expected':expected,'features':seen_features,'collection_window':collection_window})
+        checkpoint=ev('chrome.storage.local.get("x_resume_'+run_id+'").then(s=>s["x_resume_'+run_id+'"])')
+        if checkpoint:
+            checkpoint['observer_state']={'step':step,'stored':stored,'expected':expected,'features':seen_features}
+            checkpoint['window_id']=collection_window
+            Path(os.environ.get('TI_X_PAUSED_CHECKPOINT',str(OUT.with_suffix('.checkpoint.json')))).write_text(json.dumps(checkpoint,ensure_ascii=False),encoding='utf-8')
     raise
 finally:
     for session,target in network_sessions.items():
