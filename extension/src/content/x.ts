@@ -466,8 +466,12 @@ export async function navigateXDetail(doc: Document, statusUrl: string, tweetId:
     throw new Error('X detail navigation rejected an invalid origin or post identity.');
   }
   if (win.location.pathname !== target.pathname) {
-    win.history.pushState({}, '', target.pathname);
-    win.dispatchEvent(new win.PopStateEvent('popstate'));
+    // Match the state carried by X's own canonical-post link navigation.
+    const state = { key: win.crypto.randomUUID(), state: {
+      contextTweetId: String(tweetId), fromApp: true, previousPath: win.location.pathname,
+    } };
+    win.history.pushState(state, '', target.pathname);
+    win.dispatchEvent(new win.PopStateEvent('popstate', { state }));
   }
   win.scrollTo({ top: 0, behavior: 'instant' });
   for (let pass = 0; pass < 32; pass++) {

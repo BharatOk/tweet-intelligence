@@ -89,7 +89,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current next steps
 
-1. Single-post loading cell fix live-verified: short post2108683623679353221 stored with exact readback in minimized run_234de4.60 content tests/build PASS. Run stopped at17 roots when next canonical post did not mount8s; fresh predecessor diagnostic mounted1s. Observer now records source errors/loading metadata to diagnose actual failure; no deadline increase.200 remains OPEN.
+1. Single-post loading cell fix live-verified; both short/video failures stored in minimized run_f23634. Run stopped after44 complete roots on DeanFiacco partial thread; direct minimized diagnostic mounted both members. Native link history state differs from helper empty/null state; scoped correction matches observed state,34 navigation/worker tests and content build PASS. Actual correction verification/200 OPEN; stop first failure.
 2. Verify lazy article source end through actual collector/storage; then lifecycle and timeline counts. Natural Show more scoped case: docs/X-SHOW-MORE-LIVE-OCT09.json.
 3. Matching build/Profile5 and Core; feature cases then >=200 observed run; stop first failure, restore/verify checkpoint.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.

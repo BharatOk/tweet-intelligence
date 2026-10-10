@@ -67,3 +67,18 @@ it('accepts the requested mounted post while unrelated page content is still loa
   expect(result).toBe('accepted');
   dom.window.close();
 });
+
+it('carries the native post-route state and a distinct history key through popstate', async () => {
+  const dom = page();
+  const states: any[] = [];
+  dom.window.addEventListener('popstate', event => {
+    states.push(event.state);
+    dom.window.document.body.innerHTML = card(dom.window.location.pathname.split('/').pop()!);
+  });
+  await navigateXDetail(dom.window.document, 'https://x.com/a/status/102', '102');
+  await navigateXDetail(dom.window.document, 'https://x.com/a/status/103', '103');
+  expect(states[0]).toMatchObject({ key: expect.any(String), state: { contextTweetId: '102', fromApp: true, previousPath: '/a/status/101' } });
+  expect(states[1]).toMatchObject({ key: expect.any(String), state: { contextTweetId: '103', fromApp: true, previousPath: '/a/status/102' } });
+  expect(states[0].key).not.toBe(states[1].key);
+  dom.window.close();
+});
