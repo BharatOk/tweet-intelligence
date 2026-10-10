@@ -655,3 +655,15 @@ describe('ordinary quoted post capture', () => {
     await expect(pending).resolves.toMatchObject({record:{tweet_id:'101',raw_text:'',clean_text:'',quote_tweet_id:'201',quoted_detail:{tweet_id:'201',expect_thread:thread}}});
   });
 });
+
+describe('quoted article without tweetText', () => {
+  afterEach(()=>{vi.useRealTimers();window.history.replaceState({},'', '/');});
+  it('opens its actual quote control and requires the full article body', async () => {
+    vi.useFakeTimers();window.history.replaceState({},'', '/a/status/101');
+    document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><article data-testid="tweet"><div data-testid="User-Name">Author @a</div><div data-testid="tweetText">Full course announcement</div><div role="link"><div data-testid="User-Name">Author @a</div><img data-testid="article-cover-image"><div>Article title and preview...</div></div><a href="/a/status/101"><time></time></a></article>`;
+    document.querySelector('[role="link"]')!.addEventListener('click',()=>window.history.pushState({},'', '/a/status/201'));
+    const pending=extractXDetailRecord(document,{tweetId:'101',expectThread:false,expectArticle:true,expectQuotedThread:true});
+    await vi.advanceTimersByTimeAsync(5000);
+    await expect(pending).resolves.toMatchObject({record:{tweet_id:'101',raw_text:'Full course announcement',quote_tweet_id:'201',quoted_detail:{tweet_id:'201',expect_thread:false,expect_article:true}}});
+  });
+});

@@ -678,11 +678,12 @@ export async function extractXDetailRecord(
   // Open the embedded post itself; previews are not the parent's prose.
   // Preserve a thread requirement only when its control/collection intent says so.
   const quotedControl = Array.from(root.querySelectorAll('[role="link"]')).find(el =>
-    el.querySelector(SELECTORS.userName) && el.querySelector(SELECTORS.tweetText)) as HTMLElement | undefined;
+    el.querySelector(SELECTORS.userName) && (el.querySelector(SELECTORS.tweetText) || el.querySelector(SELECTORS.articlePreview))) as HTMLElement | undefined;
   if (options.expectQuotedThread && !quotedControl) return { error: `Quoted thread in ${options.tweetId} has no verified opening control.` };
   if (quotedControl) {
-    const expectThread = options.expectQuotedThread || Array.from(quotedControl.querySelectorAll('span')).some(span =>
-      /^(show this thread|show thread)$/i.test((span.textContent || '').replace(/\s+/g, ' ').trim()));
+    const expectArticle = Boolean(quotedControl.querySelector(SELECTORS.articlePreview));
+    const expectThread = !expectArticle && (options.expectQuotedThread || Array.from(quotedControl.querySelectorAll('span')).some(span =>
+      /^(show this thread|show thread)$/i.test((span.textContent || '').replace(/\s+/g, ' ').trim())));
     assertSafeTarget(quotedControl);
     quotedControl.scrollIntoView?.({ block: 'center' });
     dispatchHumanClick(quotedControl);
@@ -692,7 +693,7 @@ export async function extractXDetailRecord(
       const id = path?.match(/\/status\/(\d+)(?:\/|$)/)?.[1];
       if (id && id !== options.tweetId) return { record: { kind: 'tweet', ...extracted,
         content_state: 'complete', detail_checked_at: checkedAt, quote_tweet_id: id,
-        quoted_detail: { tweet_id: id, status_url: `https://x.com${path}`, expect_thread: Boolean(expectThread) } } };
+        quoted_detail: { tweet_id: id, status_url: `https://x.com${path}`, expect_thread: Boolean(expectThread), expect_article: expectArticle } } };
       await new Promise(resolve => setTimeout(resolve, 500));
     }
     return { error: `Quoted post in ${options.tweetId} did not open.` };
@@ -1195,7 +1196,7 @@ export class XContentCoordinator {
           }) as HTMLElement | null;
 
           if (!isCancelled()) {
-            const detail = await requestXDetailRecord(options.runId, extracted, Boolean(showThreadBtn), Boolean(tweetEl.querySelector(SELECTORS.articlePreview)), threadButtons.some(el => /^(show this thread|show thread)$/i.test((el.textContent || '').replace(/\s+/g, ' ').trim()) && Boolean(el.closest('[role="link"]')?.querySelector(SELECTORS.userName))));
+            const detail = await requestXDetailRecord(options.runId, extracted, Boolean(showThreadBtn), Boolean(tweetEl.querySelector(SELECTORS.articlePreview)), threadButtons.some(el => /^(show this thread|show thread)$/i.test((el.textContent || '').replace(/\s+/g, ' ').trim()) && Boolean(el.closest('[role="link"]')?.querySelector(SELECTORS.userName)) && !el.closest('[role="link"]')?.querySelector(SELECTORS.articlePreview)));
             if (isCancelled()) break;
             if (!detail.ok || !detail.record) {
               totalFailed++;
