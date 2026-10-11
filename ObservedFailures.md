@@ -187,6 +187,8 @@ Installed public acquisition PASS:89d5a8 actual Confirm Add completed2/0. Manual
 Natural live block: be338f partial26completed/1failed, archive124→134tracks; blocked o3gbXDjNWyI preserved pending remainder, video retry_after10:43:35EDT/retry_attempts1. Core/receipt show partial, not success. Run error retry_after=null/retryable=false hid the actual one-hour deadline. Source status now overlays persisted run cooldown for BLOCKED; Overview shows deadline/disabled Retry until eligible, Diagnostics shows run deadline. 30temp-DB run-control tests/7UI tests PASS. Actual early Retry HTTP409 returns exact10:43:35deadline and all video fields unchanged; no fetch. Installed deadline UI gate pending.
 Next: Verify actual natural cooldown UI/early-retry rejection without another caption fetch.
 
+Current scoped evidence: already-active144345 retry observed8→28completed/1new IpBlocked(7OLVwZeMCfY), terminalpartial; current Overview correctly disables Retry until11:53AM. Launch provenance not retained in this artifact, so no new launch-click PASS. docs/YOUTUBE-RETRY-ACTIVE-OCT11.json.27new tracks plus3new X parents pass exact SHA/cues/span/model384-normalized vector audits,0failures: docs/EMBEDDING-RETRY-DELTA-OCT11.json.
+
 ## OF-009 - Extension Start backend fails
 Status: FIXED (live-verified for absent-Core start and UI recovery)
 Established cause: Launcher ownership/time budget and missing shared refresh; parallel receipt reads collided on sole DB lock. Fixed Managed task launch, explicit shared refresh, serialized receipt reads.
