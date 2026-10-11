@@ -237,6 +237,7 @@ class TestScheduler(unittest.TestCase):
         """A stale cancel attempt must preserve a concurrently completed terminal state."""
         run_id = "run_finish_cancel_race"
         repository.create_run(self.owner, run_id=run_id, source="x", trigger="manual")
+        repository.update_run_status(self.owner, run_id, status="running", counts={"saved": 1, "updated": 0, "records_processed": 1})
         finished_at = datetime.now(timezone.utc)
         outcome, _ = repository.finish_manual_run(
             self.owner,
@@ -251,7 +252,7 @@ class TestScheduler(unittest.TestCase):
 
         self.assertEqual(cancelled["status"], "success")
         self.assertEqual(cancelled["finished_at"], finished_at)
-        self.assertEqual(cancelled["counts"], {"saved": 1})
+        self.assertEqual(cancelled["counts"], {"saved": 1, "updated": 0, "records_processed": 1})
 
     # ------------------------------------------------------------------
     # 5. Timezone & DST Schedule Evaluator
