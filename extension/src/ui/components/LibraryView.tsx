@@ -200,7 +200,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
           />
         </div>
 
-        <button type="submit" className="btn btn-primary">
+        <button type="submit" className="btn btn-primary" disabled={isLoading}>
           Search
         </button>
       </form>
@@ -212,6 +212,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
           <button
             key={kind}
             type="button"
+            disabled={isLoading}
             className={`btn ${selectedKind === kind ? 'btn-primary' : 'btn-secondary'}`}
             style={{ minHeight: '30px', padding: '4px 12px', fontSize: '12px', textTransform: 'capitalize' }}
             onClick={() => { setSelectedKind(kind); setPageOffset(0); }}

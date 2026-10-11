@@ -4524,5 +4524,391 @@
       "tweet"
     ],
     "total": 674
+  },
+  "installed_search_delivery": [
+    {
+      "verb": "GET",
+      "search_elapsed_s": 10.893932400038466,
+      "response_bytes": 46264,
+      "total": 37,
+      "largest_excerpt_chars": 280,
+      "concurrent_health": [
+        {
+          "elapsed_s": 0.002751799998804927,
+          "ready": true
+        },
+        {
+          "elapsed_s": 1.062303000013344,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.17650599998887628,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.530089300009422,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.267881799954921,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.5505508000496775,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.14894950005691499,
+          "ready": true
+        },
+        {
+          "elapsed_s": 1.5006961999461055,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.1767031999770552,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.5166238000383601,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.17909640003927052,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.004483999917283654,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.021321399952284992,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.04375319997780025,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.2343383999541402,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.22525539994239807,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.19634319993201643,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.08688630000688136,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.038109199958853424,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.27741249999962747,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.30426969996187836,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.14177760004531592,
+          "ready": true
+        }
+      ]
+    },
+    {
+      "verb": "POST",
+      "search_elapsed_s": 7.080759099917486,
+      "response_bytes": 46264,
+      "total": 37,
+      "largest_excerpt_chars": 280,
+      "concurrent_health": [
+        {
+          "elapsed_s": 0.007521799998357892,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.004849500022828579,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.40946270001586527,
+          "ready": true
+        },
+        {
+          "elapsed_s": 1.04945199994836,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.1939763999544084,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.7841464999364689,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.07449639996048063,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.019762399955652654,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.03426230000331998,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.025900400010868907,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.26153889996930957,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.2971706000389531,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.18268840003293008,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.6099746000254527,
+          "ready": true
+        },
+        {
+          "elapsed_s": 0.3219401000533253,
+          "ready": true
+        }
+      ]
+    }
+  ],
+  "installed_video_detail": {
+    "body": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSearch\nAll\nTweet\nThread\nArticle\nVideo\n47 items\nDHH: Future of Programming, AI, Ruby on Rails, Productivity & Parenting | Lex Fridman Podcast #474\nInvalid date\n\nor maybe what's the funnest one to drive? - The greatest car for me of all time is the Pagani Zonda. - [Lex] Okay, I'm looking this up, Pagani Zonda.\u2026\n\nPENDING\nUnread media\nView full \u2192\nSundar Pichai: CEO of Google and Alphabet | Lex Fridman Podcast #471\nInvalid date\n\nAnd so something tells me, as humanity, we always rise collectively to drive that frontier forward. So I expect it to be no different in the future.\u2026\n\nPENDING\nUnread media\nView full \u2192\nInfinity, Paradoxes, G\u00f6del Incompleteness & the Mathematical Multiverse | Lex Fridman Podcast #488\nInvalid date\n\ntrain cars... ...and each train car has infinitely many seats. And so we have an infinity of infinities of the train passengers together with the cur\u2026\n\nPENDING\nUnread media\nView full \u2192\nState of AI in 2026: LLMs, Coding, Scaling Laws, China, Agents, GPUs, AGI | Lex Fridman Podcast #490\nJan 31, 2026, 05:33 PM\n\n's obviously AI generated. I'm sorry. It might\u2014it might be really good information there, but I'm just like, \"Nah, not for me.\" - I think eventually\u2026\n\nPENDING\nUnread media\nView full \u2192\nDHH: Future of Programming, AI, Agentic Engineering, Vibe Coding & Linux | Lex Fridman Podcast #501\nAug 26, 2026, 05:44 PM\n\n- There are decades where nothing happens and weeks where decades happen. And we have seen decades of progress happen in the last nine months. If you\u2026\n\nPENDING\nUnread media\nView full \u2192\nPsychiatry, Insane Asylums, Mental Illness, ECT, Lobotomies, Freud & Jung | Lex Fridman Podcast #502\nSep 16, 2026, 08:34 PM\n\n- And if you're listening to these words and you're right now in this moment of your life where you yourself are suffering, please know we're with yo\u2026\n\nCOMPLETE\nView full \u2192\nDemis Hassabis: Future of AI, Simulating Reality, Physics and Video Games | Lex Fridman Podcast #475\nInvalid date\n\ntoday. - Well, thank you very much, Lex. - Thanks for listening to this conversation with Demis Hassabis. To support this podcast, please check out o\u2026\n\nPENDING\nUnread media\nView full \u2192\nRobert Rodriguez: Sin City, Desperado, El Mariachi, Alita, and Filmmaking | Lex Fridman Podcast #465\nInvalid date\n\nnumber of people, including me, to be more creative in whatever pursuit you take on in life and have fun doing it. This is the Lex Freedman podcast.\u2026\n\nPENDING\nUnread media\nView full \u2192\nKhabib vs Lex: Training with Khabib | FULL EXCLUSIVE FOOTAGE\nFeb 25, 2026, 05:36 PM\n\nclub, okay? [Khabib] Let's go. Let's go, Lex. Let\u2019s go, Lex! Now you understand? [Lex] Yeah. [Khabib] Squeeze with legs. Now, for example, you move.\u2026\n\nPENDING\nUnread media\nView full \u2192\nPaul Rosolie: Uncontacted Tribes in the Amazon Jungle | Lex Fridman Podcast #489\nSep 18, 2026, 10:35 PM\n\nthe road. This is a single-lane road through the jungle; there's nowhere else you can go, and men with guns come and stick the pistols in through the\u2026\n\nCOMPLETE\nView full \u2192\nJeff Kaplan: World of Warcraft, Overwatch, Blizzard, and Future of Gaming | Lex Fridman Podcast #493\nMar 11, 2026, 04:21 PM\n\nstories of just the goofy shit. Like, I remember... 'Cause the controls are a little awkward in Red Dead for a PC player who's playing on console. Li\u2026\n\nPENDING\nUnread media\nView full \u2192\nFFmpeg: The Incredible Technology Behind Video on the Internet | Lex Fridman Podcast #496\nMay 6, 2026, 06:03 PM\n\n, and you need to optimize, and this is where value is going to be. Especially because, like, doing AI is going to help do the programming of, like,\u2026\n\nPENDING\nUnread media\nView full \u2192\nKhabib Nurmagomedov: Dagestan, MMA, UFC, Islam, Conor, Fedor & Football | Lex Fridman Podcast #500\nAug 12, 2026, 08:57 AM\n\n'd rest up. And yet I kept thinking that something was missing. Like, I know that I have a start, a competition coming up in like forty or thirty day\u2026\n\nPENDING\nUnread media\nView full \u2192\nJensen Huang: NVIDIA - The $4 Trillion Company & the AI Revolution | Lex Fridman Podcast #494\nMar 23, 2026, 12:24 PM\n\nwe degrade gracefully and things like that? And so we could, we could do a... What about software? How do you think about software and redundancy and\u2026\n\nPENDING\nUnread media\nView full \u2192\nGary Gallagher: American Civil War, Slavery, Lincoln, Grant & Lee | Lex Fridman Podcast #499\nJul 28, 2026, 04:02 PM\n\ncrisis, he does his duty, and when the crisis is over, he is Cincinnatus. He goes back to his farm when this is over with, because the point is, he'd\u2026\n\nPENDING\nUnread media\nView full \u2192\nPavel Durov: Telegram, Freedom, Censorship, Money, Power & Human Nature | Lex Fridman Podcast #482\nInvalid date\n\nall, from the Kafkaesque situation he's in the midst of in France, to the rollercoaster of his life and career, to his philosophy on technology, free\u2026\n\nPENDING\nUnread media\nView full \u2192\nJulia Shaw: Criminal Psychology of Murder, Serial Killers, Memory & Sex | Lex Fridman Podcast #483\nInvalid date\n\nimmediate health effects. And this is what was being pumped out of these cars at wildly high rates, 40 times the legal rates in some cases, and they\u2026\n\nPENDING\nUnread media\nView full \u2192\nRick Beato: Greatest Guitarists of All Time, History & Future of Music | Lex Fridman Podcast #492\nFeb 28, 2026, 10:37 PM\n\nthe car. She's like, \"Can you separate the tracks?\" I said, \"Yeah, I have them separated back home.\" \"Okay, I want to go down to hear it.\" So, we go\u2026\n\nPENDING\nUnread media\nView full \u2192\nNorman Ohler: Hitler, Nazis, Drugs, WW2, Blitzkrieg, LSD, MKUltra & CIA | Lex Fridman Podcast #481\nInvalid date\n\nworst trip I've ever had. - You got scared? - ...it was so strong. I was totally scared. I didn't know what it was. I I suddenly... I walked. I said\u2026\n\nPENDING\nUnread media\nView full \u2192\nOpenClaw: The Viral AI Agent that Broke the Internet - Peter Steinberger | Lex Fridman Podcast #491\nFeb 11, 2026, 10:07 PM\n\nis truly inspiring. He spent 13 years building PSPDF Kit, which is a software used on a billion devices. He sold it, and for a brief time, fell out o\u2026\n\nPENDING\nUnread media\nView full \u2192\nLex trains w/ Khabib Nurmagomedov | Exclusive Footage at UFC PI\nMar 3, 2026, 07:30 AM\n\nLet's go. Booking, he's going to win. Just be quiet and go to the mats. You touch wrong leg. That? Let's go this way. Dude, this right here, this pre\u2026\n\nCOMPLETE\nView full \u2192\nScott Horton: The Case Against War and the Military Industrial Complex | Lex Fridman Podcast #478\nInvalid date\n\nand more than almost any other career I think cab drivers really have that wisdom I don't know what it is about cab drivers but they really get it be\u2026\n\nPENDING\nUnread media\nView full \u2192\nNeuroscience of Emotions & Tools for Improving Emotion Regulation | Dr. Ralph Adolphs\nAug 17, 2026, 08:00 AM\n\ndo for so many years and such at such a high level and I'm so grateful that you're writing yet another book. Um, if it's not out yet, we can't put a\u2026\n\nCOMPLETE\nView full \u2192\nMichael Levin: Hidden Reality of Alien Intelligence & Biological Life | Lex Fridman Podcast #486\nInvalid date\n\nto give you two pieces of evidence that suggest that there is a goal. One piece of evidence is that if you try to block these things from the outcome\u2026\n\nPENDING\nUnread media\nView full \u2192\nDavid Kirtley: Nuclear Fusion, Plasma Physics, and the Future of Energy | Lex Fridman Podcast #485\nInvalid date\n\nand engineering details in this episode, which was fun and fascinating. I think it's important to remember that for all of human history, we've been\u2026\n\nPENDING\nUnread media\nView full \u2192\nKeyu Jin: China's Economy, Tariffs, Trade, Trump, Communism & Capitalism | Lex Fridman Podcast #477\nInvalid date\n\na pleasure. - Thanks for listening to this conversation with Keyu Jin. To support this podcast, please look at our sponsors in the description and co\u2026\n\nPENDING\nUnread media\nView full \u2192\nBiggest Mysteries in Physics: Antimatter, Dark Energy & ToE - Don Lincoln | Lex Fridman Podcast #497\nMay 29, 2026, 12:18 PM\n\nknow? Musician, they just keep practicing because it is who they are. - Mm-hmm. Well, I'm glad there's people like you at a place I admire, like Ferm\u2026\n\nPENDING\nUnread media\nView full \u2192\nVikings, Ragnar, Berserkers, Valhalla & the Warriors of the Viking Age | Lex Fridman Podcast #495\nApr 9, 2026, 01:35 PM\n\nyou know? We name our satellites, our football teams, you know, our cruise ships. There's this like, there's this romantic hook- ... of a people who\u2026\n\nPENDING\nUnread media\nView full \u2192\nBest Tools for Gut Health & Weight Loss | Dr. Chris Thompson\nSep 21, 2026, 08:00 AM\n\nroad models it's phenomenal because we did these trials where you randomize mice to get saggotide high dose simaglletide much higher than you get for\u2026\n\nCOMPLETE\nView full \u2192\nThe Art of True Happiness | Dr. Arthur Brooks\nSep 14, 2026, 08:00 AM\n\nis activity. The lyic system >> and and that the treadmill means that the the lyic system resets because emotions are not there to give you a nice da\u2026\n\nCOMPLETE\nView full \u2192\nHow to Accelerate Learning & Improve Education | Joe Liemandt\nAug 31, 2026, 08:00 AM\n\nof friends and build something, right? And build something significant. And back to what we do in these afternoons is our afternoons are the builder\u2026\n\nCOMPLETE\nView full \u2192\nEssentials: Optimal Protocols to Build Strength & Grow Muscles | Dr. Andy Galpin\nSep 24, 2026, 08:00 AM\n\nrise, that's great. You can actually then stimulate the same amount of hypertrophy and either do it with less weight or do it with less repetitions.\u2026\n\nCOMPLETE\nView full \u2192\nEssentials: How to Assess & Improve All Aspects of Your Fitness | Dr. Andy Galpin\nSep 17, 2026, 08:00 AM\n\nre going to get limited by that thing. And so what you want to do is move that up to just sufficient or concerning, right? and get it away from that.\u2026\n\nCOMPLETE\nView full \u2192\nClaude Code Course For GTM Engineers - 100x Leverage in 3 hours\nInvalid date\n\nonly other change I'm going to get to make is I'm going to say I would like to actually look at all the signal companies and distill all the job titl\u2026\n\nCOMPLETE\nView full \u2192\nBrutally Ranking 27 Outbound Offers\nSep 21, 2026, 10:15 AM\n\nBison when Taylor Heron did the benchmark of sequencers. Huge impact for people to see just raw four million emails sent. Email Bison wins by like a\u2026\n\nCOMPLETE\nView full \u2192\nBringing Extinct Species Back to Life | Dr. Beth Shapiro\nOct 5, 2026, 08:00 AM\n\n't already subscribed to our neural network newsletter, the neural network newsletter is a zerocost monthly newsletter that includes podcast summarie\u2026\n\nCOMPLETE\nView full \u2192\nI found the best FREE claude code skill for marketing\nInvalid date\n\nto see how people are thinking about Claude Code. I've been deep into it for uh I mean, I guess like eight months now. So, once you start getting dee\u2026\n\nCOMPLETE\nView full \u2192\nBuilding an Autonomous Lead Gen System With Claude Code (LIVE)\nSep 4, 2026, 08:30 AM\n\nthen we're gonna walk through every single step that it takes to build out this campaign directly inside of Claude Code. And it's going to go from fa\u2026\n\nCOMPLETE\nView full \u2192\nI Booked 2230+ Calls In 2025, Here Is Exactly What Works\nInvalid date\n\nwhen it's not working. You must tap into your own unique taste and perspective. And you must pull from call transcripts if you have them. These are w\u2026\n\nCOMPLETE\nView full \u2192\nHow to Improve Motivation & Overcome Procrastination | Dr. Masud Husain\nAug 24, 2026, 08:00 AM\n\n? >> Yeah. So that's what they will say is that the motivation signal has suddenly ramped up to a level where it engages the action system. So it's a\u2026\n\nCOMPLETE\nView full \u2192\nIran War Debate: Nuclear Weapons, Trump, Peace, Power & the Middle East | Lex Fridman Podcast #473\nInvalid date\n\n- If we wanna avoid wars, we have to have serious deterrence because our enemies need to understand, we will use selective, focused, overwhelming mil\u2026\n\nPENDING\nUnread media\nView full \u2192\nTerence Tao: Hardest Problems in Mathematics, Physics & the Future of AI | Lex Fridman Podcast #472\nInvalid date\n\n- The following is a conversation with Terence Tao, widely considered to be one of the greatest mathematicians in history, often referred to as the M\u2026\n\nPENDING\nUnread media\nView full \u2192\nJack Weatherford: Genghis Khan and the Mongol Empire | Lex Fridman Podcast #476\nInvalid date\n\n- The following is a conversation with Jack Weatherford, anthropologist and historian, specializing in Genghis Khan and the Mongol Empire. He has wri\u2026\n\nPENDING\nUnread media\nView full \u2192\nThe Rise and Fall of the Roman Empire and the Byzantine Empire | Lex Fridman Podcast #498\nJun 30, 2026, 05:16 PM\n\n- We're talking about a society that was right in the middle of one of the main corridors of empire building and new religions in the world. This is\u2026\n\nPENDING\nUnread media\nView full \u2192\nDeciphering Secrets of Ancient Civilizations, Noah's Ark, and Flood Myths | Lex Fridman Podcast #487\nInvalid date\n\n- The following is a conversation with Irving Finkel, who is a scholar of ancient languages. He's a curator at the British Museum for over 45 years,\u2026\n\nPENDING\nUnread media\nView full \u2192\nDave Hone: T-Rex, Dinosaurs, Extinction, Evolution, and Jurassic Park | Lex Fridman Podcast #480\nInvalid date\n\n- T. rex is definitely weird, even compared to all the other giant tyrannosaurs that are very closely related to it, because it is by far, ludicrousl\u2026\n\nPENDING\nUnread media\nView full \u2192\nHigh salaries for AI engineers: The talent war in AI\nInvalid date\n\nWhat do you think about Meta buying up talent with huge salaries and and the heating up of this battle for talent? >> You know, there's a strategy th\u2026\n\nPENDING\nUnread media\nView full \u2192\nPrevious\n1\u201347 of 47\nNext\nLex trains w/ Khabib Nurmagomedov | Exclusive Footage at UFC PI\nCapture State:\nCOMPLETE\nOriginal source\nAuthor: @lexfridman\n@lexfridman\nCollected: Oct 11, 2026, 03:41 AM\nTranscript: en \u00b7 Auto-generated\nTRANSCRIPT CUES (49)\n0:00\nAll right, we're training with Khabib\n0:01\ntoday. One of the greatest fighters of\n0:03\nall time,\n0:04\na great human being. It's honestly\n0:06\nunbelievable that I have the honor to be\n0:08\nable to train with these guys today. I\n0:10\ntrained\n0:11\nwith the team yesterday as well. Feel a\n0:13\nbit beat up.\n0:15\nI actually before this texted George,\n0:17\nGSP,\n0:18\nasking if he has any advice. I told him\n0:20\nI'm training with Khabib.\n0:22\nHe said uh\n0:24\n\"If you die, you die.\"\n0:26\nUh thank you very much for that advice,\n0:27\nGeorge. I love you, brother.\n0:29\nYou can tell on these mats there's been\n0:31\nchampion after champion after champion.\n0:33\nYou can feel the history. I'm going to\n0:35\ndo a podcast with Khabib tomorrow, so\n0:37\nthis is epic. I'm uh\n0:39\nI'm the luckiest kid in the world, so.\n0:42\nAll right, now we're going to get back\n0:43\nto training. Let's go.\n0:45\nBooking, he's going to win. Just be\n0:47\nquiet and go to the mats.\n1:01\nYou touch wrong leg.\n1:03\nThat?\n1:10\nLet's go this way.\n1:21\nDude, this right here, this pressure is\n1:22\ninsane.\n1:29\nWrong leg.\n1:31\nNow we begin. Hey, this club, okay?\n1:38\nNice.\n1:41\nI'm lucky to be with you.\n1:44\nStop it.\n1:45\nHello.\n1:58\nGood job.\n2:08\n>> Let's go, Alex.\n2:09\nLet's go, Alex.\n2:18\nI don't need to do nothing. You have to\n2:21\nYou have to spend your energy to get up.\n2:27\nI'm just saying, make you work.\n2:29\nI make you work.\n2:49\nWe're going to give you sample. Thank\n2:51\nyou, brother. Thank you. You did a good\n2:52\njob.\n2:53\nDownstairs, come on.\nClose",
+    "links": [
+      {
+        "text": "0:00",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=0s"
+      },
+      {
+        "text": "0:01",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=1s"
+      },
+      {
+        "text": "0:03",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=3s"
+      },
+      {
+        "text": "0:04",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=4s"
+      },
+      {
+        "text": "0:06",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=6s"
+      },
+      {
+        "text": "0:08",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=8s"
+      },
+      {
+        "text": "0:10",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=10s"
+      },
+      {
+        "text": "0:11",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=11s"
+      },
+      {
+        "text": "0:13",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=13s"
+      },
+      {
+        "text": "0:15",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=15s"
+      },
+      {
+        "text": "0:17",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=17s"
+      },
+      {
+        "text": "0:18",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=18s"
+      },
+      {
+        "text": "0:20",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=20s"
+      },
+      {
+        "text": "0:22",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=22s"
+      },
+      {
+        "text": "0:24",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=24s"
+      },
+      {
+        "text": "0:26",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=26s"
+      },
+      {
+        "text": "0:27",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=27s"
+      },
+      {
+        "text": "0:29",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=29s"
+      },
+      {
+        "text": "0:31",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=31s"
+      },
+      {
+        "text": "0:33",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=33s"
+      },
+      {
+        "text": "0:35",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=35s"
+      },
+      {
+        "text": "0:37",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=37s"
+      },
+      {
+        "text": "0:39",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=39s"
+      },
+      {
+        "text": "0:42",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=42s"
+      },
+      {
+        "text": "0:43",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=43s"
+      },
+      {
+        "text": "0:45",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=45s"
+      },
+      {
+        "text": "0:47",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=47s"
+      },
+      {
+        "text": "1:01",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=61s"
+      },
+      {
+        "text": "1:03",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=63s"
+      },
+      {
+        "text": "1:10",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=70s"
+      },
+      {
+        "text": "1:21",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=81s"
+      },
+      {
+        "text": "1:22",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=82s"
+      },
+      {
+        "text": "1:29",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=89s"
+      },
+      {
+        "text": "1:31",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=91s"
+      },
+      {
+        "text": "1:38",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=98s"
+      },
+      {
+        "text": "1:41",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=101s"
+      },
+      {
+        "text": "1:44",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=104s"
+      },
+      {
+        "text": "1:45",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=105s"
+      },
+      {
+        "text": "1:58",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=118s"
+      },
+      {
+        "text": "2:08",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=128s"
+      },
+      {
+        "text": "2:09",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=129s"
+      },
+      {
+        "text": "2:18",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=138s"
+      },
+      {
+        "text": "2:21",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=141s"
+      },
+      {
+        "text": "2:27",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=147s"
+      },
+      {
+        "text": "2:29",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=149s"
+      },
+      {
+        "text": "2:49",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=169s"
+      },
+      {
+        "text": "2:51",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=171s"
+      },
+      {
+        "text": "2:52",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=172s"
+      },
+      {
+        "text": "2:53",
+        "href": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=173s"
+      }
+    ],
+    "time": 1791707279.9473348,
+    "verification": {
+      "all49_texts_in_order": true,
+      "all49_timestamp_hrefs_match_source": true,
+      "last_timestamp_clicked_target": {
+        "targetId": "D5230DF2E664D924FA62923169C1076D",
+        "type": "page",
+        "title": "youtube.com/watch?v=SHlrUAkkWI0&t=173s",
+        "url": "https://www.youtube.com/watch?v=SHlrUAkkWI0&t=173s",
+        "attached": false,
+        "openerId": "0ECAC03029DDE4F387C5B4F833D7CF30",
+        "canAccessOpener": false,
+        "openerFrameId": "0ECAC03029DDE4F387C5B4F833D7CF30",
+        "browserContextId": "3E6046D810F42C42429B0C0760206BC2"
+      }
+    },
+    "footer_close": true
   }
 }

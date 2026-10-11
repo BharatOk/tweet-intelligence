@@ -427,7 +427,7 @@ export class ApiClient {
     return this.request<{ items: StoredItem[]; results?: StoredItem[]; total: number; degraded?: boolean }>('/v1/search', {
       method: 'POST',
       body: JSON.stringify(params),
-    });
+    }, 30000); // The installed cold-model query took 11s; ordinary API reads remain bounded at 8s.
   }
 
   async getTweet(tweetId: string): Promise<ApiResponse<StoredItem>> {
