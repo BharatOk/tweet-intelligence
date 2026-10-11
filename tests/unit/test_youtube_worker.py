@@ -278,6 +278,16 @@ class TestYouTubeWorkerAndTranscripts(unittest.TestCase):
         self.assertIn(res["status"], ("unavailable", "failed"))
         self.assertIn("content_sha256", res)
 
+    def test_cancel_during_fetch_terminates_child_without_waiting_full_timeout(self):
+        with patch('subprocess.Popen') as popen:
+            proc=popen.return_value
+            proc.communicate.side_effect=[subprocess.TimeoutExpired(cmd=['python'],timeout=.5),(b'',b'')]
+            with patch('backend.tweet_intelligence.youtube_worker.time.monotonic',return_value=100):
+                result=youtube_worker.fetch_video_transcript('cancelled_video',timeout=120,should_cancel=MagicMock(side_effect=[False,True]))
+        self.assertEqual(result['status'],'cancelled')
+        proc.kill.assert_called_once()
+        self.assertEqual(proc.communicate.call_args_list[0].kwargs['timeout'],.5)
+
     def test_fetch_video_transcript_strict_timeout_termination(self):
         """Gate 15: Coordinator terminates child process and returns timeout status when limit exceeded."""
         # Test timeout by passing timeout=0.001 to simulate immediate timeout on subprocess

@@ -261,6 +261,12 @@ async def lifespan(app: FastAPI):
             pass
 
 
+def _youtube_cooldown(db: Any) -> Optional[datetime]:
+    row = db.execute("SELECT MAX(retry_after) FROM runs WHERE source='youtube' AND retry_after > ?",
+                     [datetime.now(timezone.utc)]).fetchone()
+    return row[0] if row else None
+
+
 def run_youtube_pipeline(
     db: Any,
     run_id: Optional[str] = None,
@@ -373,6 +379,16 @@ def run_youtube_pipeline(
         )
         pending_videos.extend(res.fetchall())
 
+    cooldown = _youtube_cooldown(db)
+    if pending_videos and cooldown:
+        if run_id:
+            repository.append_run_error(db, run_id, {
+                'source':'youtube', 'code':'YOUTUBE_SOURCE_COOLDOWN',
+                'message':f'YouTube transcript fetching is paused until {cooldown.isoformat()} after a source block.',
+                'resolved':False, 'retryable':True, 'retry_after':cooldown.isoformat(),
+            })
+        pending_videos = []
+
     for v_row in pending_videos:
         if not can_continue():
             break
@@ -412,7 +428,13 @@ def run_youtube_pipeline(
         )
 
         # Run isolated subprocess worker with strict timeout
-        res_data = youtube_worker.fetch_video_transcript(vid_id, languages=langs, timeout=timeout_per_video)
+        def fetch_cancelled() -> bool:
+            run_stopped = run_id and (repository.get_run(db, run_id) or {}).get('status') not in ('running', 'paused')
+            return bool(run_stopped or not (repository.get_channel(db, c_id) or {}).get('enabled'))
+
+        res_data = youtube_worker.fetch_video_transcript(
+            vid_id, languages=langs, timeout=timeout_per_video, should_cancel=fetch_cancelled,
+        )
         if not can_continue() or not (repository.get_channel(db, c_id) or {}).get("enabled"):
             repository._execute(db, "UPDATE videos SET transcript_status = 'pending' WHERE video_id = ? AND transcript_status = 'fetching'", [vid_id])
             if not can_continue():
@@ -508,6 +530,17 @@ def run_youtube_pipeline(
             # A source-wide block is not a per-video absence. Retain the remaining
             # queue instead of issuing the same rejected request for every video.
             if st == "blocked":
+                if run_id:
+                    with db.transaction():
+                        run = repository.get_run(db, run_id) or {}
+                        if run.get('status') in ('running', 'paused'):
+                            retry_after = datetime.now(timezone.utc) + timedelta(hours=1)
+                            today = scheduler.get_today_date_in_tz(config.load_settings().get('schedule', {}).get('timezone', 'America/New_York'))
+                            attempts = db.execute("SELECT COUNT(*) FROM runs WHERE source='youtube' AND retry_after IS NOT NULL AND relevant_date=?",[today]).fetchone()[0]
+                            if attempts >= 2:
+                                local = scheduler.get_current_time_in_tz(config.load_settings().get('schedule', {}).get('timezone', 'America/New_York'))
+                                retry_after = (local + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+                            repository.update_run_status(db, run_id, status=run['status'], retry_after=retry_after)
                 break
 
     return {
@@ -790,8 +823,8 @@ def create_app(
                 "source": r.get("source"),
                 "status": r.get("status"),
                 "created_at": r.get("started_at"),
-                "items_total": counts.get("records_processed", 0),
-                "items_saved": counts.get("saved", 0),
+                "items_total": counts.get("transcripts_completed", 0) + counts.get("transcripts_failed", 0) if r.get("source") == "youtube" else counts.get("records_processed", 0),
+                "items_saved": counts.get("transcripts_completed", 0) if r.get("source") == "youtube" else counts.get("saved", 0),
                 "items_updated": counts.get("updated", 0),
                 "items_failed": len(r.get("errors", [])),
             }
@@ -2317,7 +2350,19 @@ def create_app(
             )
 
         if source == "youtube":
-            run_request = get_scheduler().execute_manual_run(source="youtube", db=db)
+            cooldown = _youtube_cooldown(db)
+            if cooldown:
+                return error_response('YOUTUBE_SOURCE_COOLDOWN', f'YouTube retry is paused until {cooldown.isoformat()}.',
+                                      retryable=True, action='Retry after the source cooldown.', status_code=409,
+                                      details={'retry_after':cooldown.isoformat()})
+            with db.transaction():
+                # An explicit Retry makes failed source work eligible again;
+                # complete parents and an in-flight fetching row stay untouched.
+                if item_url:
+                    repository._execute(db, "UPDATE videos SET transcript_status='pending', transcript_error=NULL WHERE url=? AND transcript_status NOT IN ('complete','fetching') AND channel_id IN (SELECT channel_id FROM youtube_channels WHERE enabled)", [item_url])
+                else:
+                    repository._execute(db, "UPDATE videos SET transcript_status='pending', transcript_error=NULL WHERE transcript_status NOT IN ('complete','fetching') AND channel_id IN (SELECT channel_id FROM youtube_channels WHERE enabled)")
+                run_request = get_scheduler().execute_manual_run(source="youtube", db=db)
             if not run_request["coalesced"]:
                 # Source retry processes its durable enabled queue; successful
                 # commits resolve prior item errors, never the click itself.

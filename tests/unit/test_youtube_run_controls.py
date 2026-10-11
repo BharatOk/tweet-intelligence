@@ -221,6 +221,39 @@ class YouTubeRunControls(unittest.TestCase):
         self.assertFalse(discover.call_args.kwargs['policy']['include_live'])
         fetch.assert_not_called()
 
+    def test_explicit_retry_requeues_failed_item_without_touching_complete(self):
+        self.db.execute("UPDATE videos SET transcript_status='blocked' WHERE video_id='first'")
+        self.db.execute("UPDATE videos SET transcript_status='complete' WHERE video_id='second'")
+        with tempfile.TemporaryDirectory() as directory:
+            client=TestClient(core.create_app(db_owner=self.db,staging_dir=directory))
+            with patch.object(core,'_run_manual_youtube_pipeline'):
+                response=client.post('/v1/errors/retry',json={'source':'youtube','item_url':'https://youtube.com/watch?v=first'})
+        self.assertEqual(response.status_code,200)
+        self.assertEqual(repository.get_video(self.db,'first')['transcript_status'],'pending')
+        self.assertEqual(repository.get_video(self.db,'second')['transcript_status'],'complete')
+
+    def test_source_block_persists_cooldown_and_rejects_early_retry(self):
+        repository.create_run(self.db,run_id='run_cooldown',source='youtube',trigger='manual')
+        with patch.object(core.rss,'sync_channel_feed',return_value={'gap_detected':False}), patch.object(core.youtube_worker,'fetch_video_transcript',return_value={'status':'blocked','error':'429 source block'}):
+            core._run_manual_youtube_pipeline(self.db,'run_cooldown')
+        self.assertIsNotNone(repository.get_run(self.db,'run_cooldown')['retry_after'])
+        with tempfile.TemporaryDirectory() as directory:
+            client=TestClient(core.create_app(db_owner=self.db,staging_dir=directory))
+            with patch.object(core,'_run_manual_youtube_pipeline') as task:
+                response=client.post('/v1/errors/retry',json={'source':'youtube'})
+        self.assertEqual(response.status_code,409)
+        self.assertEqual(response.json()['error']['code'],'YOUTUBE_SOURCE_COOLDOWN')
+        task.assert_not_called()
+
+    def test_youtube_status_active_summary_uses_transcript_counts(self):
+        repository.create_run(self.db,run_id='run_summary',source='youtube',trigger='manual')
+        repository.update_manual_youtube_progress(self.db,'run_summary',{'transcripts_completed':3,'transcripts_failed':1})
+        with tempfile.TemporaryDirectory() as directory:
+            client=TestClient(core.create_app(db_owner=self.db,staging_dir=directory))
+            summary=client.get('/v1/status').json()['data']['active_run']
+        self.assertEqual(summary['items_saved'],3)
+        self.assertEqual(summary['items_total'],4)
+
     def test_owned_core_starts_its_schedule_runner(self):
         with tempfile.TemporaryDirectory() as directory:
             app = core.create_app(db_owner=self.db, staging_dir=directory)

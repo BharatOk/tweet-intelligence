@@ -484,7 +484,7 @@ def complete_youtube_run(db: Any, run_id: str, pipeline: Any, **kwargs) -> Dict[
                 coverage['youtube_channels'] = queue
                 errors = [error for error in (run.get('errors') or []) if not error.get('resolved', False)]
                 pending = [cid for cid in queue.get('requested', []) if cid not in queue['processed']]
-                blocked = any(error.get('code') == 'BLOCKED' for error in errors)
+                blocked = any(error.get('code') in ('BLOCKED','YOUTUBE_SOURCE_COOLDOWN') for error in errors)
                 repository.update_run_status(db, run_id, status=run['status'], counts=summary, coverage=coverage)
                 if pending and not blocked:
                     kwargs['channel_ids'] = pending

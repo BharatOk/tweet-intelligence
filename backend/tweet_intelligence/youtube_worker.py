@@ -25,7 +25,8 @@ import re
 import subprocess
 import sys
 import tempfile
-from typing import Any, Dict, List, Optional
+import time
+from typing import Any, Callable, Dict, List, Optional
 
 # Gate 16 Strict Isolation Check:
 # DO NOT import DuckDB or any DuckDB-related modules in this file!
@@ -306,6 +307,7 @@ def fetch_video_transcript(
     video_id: str,
     languages: Optional[List[str]] = None,
     timeout: int = 120,
+    should_cancel: Optional[Callable[[], bool]] = None,
 ) -> Dict[str, Any]:
     """Coordinator function to fetch a video transcript in an isolated subprocess.
 
@@ -340,26 +342,35 @@ def fetch_video_transcript(
         env=env,
     )
 
-    try:
-        stdout, stderr = proc.communicate(timeout=timeout)
-    except subprocess.TimeoutExpired:
+    deadline = time.monotonic() + timeout
+    stop_status = None
+    while True:
+        remaining = deadline - time.monotonic()
+        if should_cancel and should_cancel():
+            stop_status = 'cancelled'
+            break
+        if remaining <= 0:
+            stop_status = 'timeout'
+            break
         try:
-            proc.kill()
-        except Exception:
-            pass
+            stdout, stderr = proc.communicate(timeout=min(0.5, remaining))
+            break
+        except subprocess.TimeoutExpired:
+            if remaining <= 0.5:
+                stop_status = 'timeout'
+                break
+    if stop_status:
+        proc.kill()
         try:
             proc.communicate(timeout=5)
-        except Exception:
+        except subprocess.TimeoutExpired:
             pass
         if os.path.exists(out_path):
-            try:
-                os.remove(out_path)
-            except OSError:
-                pass
+            os.remove(out_path)
         return {
-            "video_id": video_id,
-            "status": "timeout",
-            "error": f"Transcript fetch timed out after {timeout} seconds",
+            'video_id':video_id, 'status':stop_status,
+            'error':('Transcript fetch cancelled' if stop_status == 'cancelled'
+                     else f'Transcript fetch timed out after {timeout} seconds'),
         }
 
     # If worker finished, read the staged JSON
