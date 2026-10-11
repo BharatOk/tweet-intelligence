@@ -1,6 +1,6 @@
 # Tweet Intelligence - Project Instructions and Notes
 
-Last updated: 2026-10-10. Read at session start and after context compaction.
+Last updated: 2026-10-11. Read at session start and after context compaction.
 
 ## How to maintain this file
 
@@ -88,6 +88,6 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current next steps
 
-1. YouTube: Installed b9c744 Add Mitchell→Pause→Add Lex→Resume drains one durable queue, partial19complete/1IpBlocked at fetch_cues. Mitchell45/45 full parents/cues/hash/count/end and normalized384-vector audits PASS. Source fixes aggregate queued progress and discover/prove Shorts/streams with saved-policy consumers; install/live verify next. Source cooldown/retry, cancellation, seven-day new bootstrap, restart-during-fetch/reboot and other caption states remain open. OF-008; docs/YOUTUBE-QUEUE-LIVE-OCT10.json; docs/YOUTUBE-45-PARENT-AUDIT-OCT10.json.
+1. YouTube: Mitchell45/45 parents/cues/hash/end and384-vector audit PASS; durable Add queue drains Mitchell/Lex. f3846b live Retry synced4 channels without RSS errors; actual Stop during an isolated fetch interrupted and reset pending, child exited. Canonical fallback/Short kind now live verified; new Short transcript and policy exclusion remain open. Channel last_full_success_at corrected to mean settled transcript batch, not discovery. Source cooldown/retry, bootstrap, language and restart gates open. OF-008; docs/YOUTUBE-POLICY-LIVE-OCT10.json; docs/YOUTUBE-45-PARENT-AUDIT-OCT10.json. Temporary live-test cap2 must restore45 after bounded checks.
 2. Verify all content embeddings and retrieval, then remaining controls/integration. Preserve X checkpoints; do not replay200 prefix. Scoped219 observed roots and final production stopping evidence remain valid.
 3. Close remaining X exceptional lifecycle/DOM gates from docs/X-CONTENT-ACCEPTANCE.md during release verification; no whole-X/release claim.

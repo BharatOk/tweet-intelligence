@@ -329,6 +329,7 @@ def run_youtube_pipeline(
         if not can_continue():
             break
         cid = chan["channel_id"]
+        repository._execute(db, "UPDATE youtube_channels SET status='running', last_attempt_at=? WHERE channel_id=?", [datetime.now(timezone.utc),cid])
         try:
             feed_res = rss.sync_channel_feed(db, cid, max_videos=max_videos_per_channel,
                                              bootstrap_days=bootstrap_days, policy=channel_policy)
@@ -553,6 +554,29 @@ def run_youtube_pipeline(
                                 retry_after = (local + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
                             repository.update_run_status(db, run_id, status=run['status'], retry_after=retry_after)
                 break
+
+    # Discovery proves a checked feed, not completed transcript ingestion.
+    # Publish channel completion only after its selected batch has settled.
+    with db.transaction():
+        current_run = repository.get_run(db, run_id) if run_id else None
+        stopped = bool(current_run and current_run.get('status') != 'running')
+        synced = {result.get('channel_id') for result in feed_results}
+        errors = (current_run or {}).get('errors') or []
+        for channel in target_channels:
+            cid = channel['channel_id']
+            latest = repository.get_channel(db, cid) or {}
+            selected = [row[0] for row in pending_videos if row[1] == cid]
+            unsettled = [vid for vid in selected if (repository.get_video(db, vid) or {}).get('transcript_status') != 'complete']
+            channel_errors = [err for err in errors if err.get('item_id') == cid or err.get('item_id') in selected]
+            deferred_live = repository._execute(db, "SELECT COUNT(*) FROM videos WHERE channel_id=? AND content_kind='live_pending' AND transcript_status!='complete'", [cid]).fetchone()[0]
+            full_success = cid in synced and not (stopped or unsettled or channel_errors or cooldown or deferred_live or cid in gaps_detected) and latest.get('enabled')
+            status = 'paused' if stopped or not latest.get('enabled') else ('idle' if full_success else 'partial')
+            if full_success:
+                repository._execute(db, "UPDATE youtube_channels SET status=?,last_full_success_at=?,last_error=NULL WHERE channel_id=?", [status,datetime.now(timezone.utc),cid])
+                repository.resolve_matching_errors(db,item_id=cid,source='youtube')
+            else:
+                message = channel_errors[-1].get('message') if channel_errors else (latest.get('last_error') or ('Transcript work remains pending.' if unsettled or cooldown or deferred_live else None))
+                repository._execute(db, "UPDATE youtube_channels SET status=?,last_error=? WHERE channel_id=?", [status,message,cid])
 
     return {
         "channels_synced": len(feed_results),

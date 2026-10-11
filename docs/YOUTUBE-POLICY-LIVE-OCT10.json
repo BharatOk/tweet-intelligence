@@ -281,7 +281,7 @@
     "time": 1791685557.648422
   },
   {
-    "diagnostics": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nYouTube · run_20261011_022557_e252b6\nStatus: running\nCounts: channels_synced: 0 · gaps_detected: · transcripts_completed: 0 · transcripts_failed: 0\nChannel UCSHZKyawb77ixDdsGog4iWA feed sync failed: RSS channel discovery identity mismatch.\nStop this run\nX · run_20261011_005258_5efdec\nStatus: success\nCounts: saved: 5 · failed: 0 · timeline_items_examined: 6 · records_processed: 7 · updated: 2\nYouTube · run_20261007_024811_282bca\nStatus: success\nCounts: channels_synced: 4 · gaps_detected: · transcripts_completed: 0 · transcripts_failed: 0\nCore API (127.0.0.1:3010)\nConnected\nDuckDB Storage\nConnected\ndata/tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nAll batches committed to core\nFree Disk Space\nN/A\nData dir: data/\nLast Verified Backup\nNever\nRecent Error Logs\nRSS_SYNC_FAILED\nTime unavailable\nChannel UCSHZKyawb77ixDdsGog4iWA feed sync failed: RSS channel discovery identity mismatch.\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=o3gbXDjNWyI! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nRSS_SYNC_FAILED\nTime unavailable\nChannel UCuAXFkgsw1L7xaCfnd5JJOw feed sync failed: RSS channel discovery identity mismatch.\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=s_tkMm5U9aY! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=s_tkMm5U9aY! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!"
+    "diagnostics": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nYouTube \u00b7 run_20261011_022557_e252b6\nStatus: running\nCounts: channels_synced: 0 \u00b7 gaps_detected: \u00b7 transcripts_completed: 0 \u00b7 transcripts_failed: 0\nChannel UCSHZKyawb77ixDdsGog4iWA feed sync failed: RSS channel discovery identity mismatch.\nStop this run\nX \u00b7 run_20261011_005258_5efdec\nStatus: success\nCounts: saved: 5 \u00b7 failed: 0 \u00b7 timeline_items_examined: 6 \u00b7 records_processed: 7 \u00b7 updated: 2\nYouTube \u00b7 run_20261007_024811_282bca\nStatus: success\nCounts: channels_synced: 4 \u00b7 gaps_detected: \u00b7 transcripts_completed: 0 \u00b7 transcripts_failed: 0\nCore API (127.0.0.1:3010)\nConnected\nDuckDB Storage\nConnected\ndata/tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nAll batches committed to core\nFree Disk Space\nN/A\nData dir: data/\nLast Verified Backup\nNever\nRecent Error Logs\nRSS_SYNC_FAILED\nTime unavailable\nChannel UCSHZKyawb77ixDdsGog4iWA feed sync failed: RSS channel discovery identity mismatch.\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=o3gbXDjNWyI! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nRSS_SYNC_FAILED\nTime unavailable\nChannel UCuAXFkgsw1L7xaCfnd5JJOw feed sync failed: RSS channel discovery identity mismatch.\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=s_tkMm5U9aY! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=s_tkMm5U9aY! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!"
   },
   {
     "stop_during_fetch": "NOTRUN: run ended before click",
@@ -681,6 +681,1172 @@
       },
       "stop_reason": null,
       "retry_after": null
+    }
+  },
+  {
+    "stop_during_fetch_click": {
+      "time": "2026-10-11T06:18:12.639395+00:00",
+      "status": {
+        "service": "tweet-intelligence-core",
+        "version": "0.1.0",
+        "timestamp": "2026-10-11T06:18:11.931205+00:00",
+        "core_available": true,
+        "storage_state": "ok",
+        "x_state": "idle",
+        "youtube_state": "running",
+        "active_runs": [
+          {
+            "run_id": "run_20261011_061730_f3846b",
+            "source": "youtube",
+            "trigger": "manual",
+            "relevant_date": "2026-10-11",
+            "status": "running",
+            "started_at": "2026-10-11T02:17:30.919885-04:00",
+            "finished_at": null,
+            "coverage": {},
+            "errors": [],
+            "counts": {
+              "channels_synced": 4,
+              "gaps_detected": [],
+              "transcripts_completed": 2,
+              "transcripts_failed": 0
+            },
+            "stop_reason": null,
+            "retry_after": null
+          }
+        ],
+        "active_run": {
+          "run_id": "run_20261011_061730_f3846b",
+          "source": "youtube",
+          "status": "running",
+          "created_at": "2026-10-11T02:17:30.919885-04:00",
+          "items_total": 2,
+          "items_saved": 2,
+          "items_updated": 0,
+          "items_failed": 0
+        },
+        "db": {
+          "status": "connected",
+          "path": "data/tweet_intelligence.duckdb"
+        },
+        "sources": {
+          "x": {
+            "status": "idle",
+            "last_attempted_at": "2026-10-10T20:52:58.300881-04:00",
+            "last_completed_at": "2026-10-10T20:53:47.882666-04:00",
+            "items_count": 492,
+            "coverage_until": null,
+            "errors": []
+          },
+          "youtube": {
+            "status": "running",
+            "last_attempted_at": "2026-10-11T02:17:30.919885-04:00",
+            "last_completed_at": "2026-10-10T21:16:45.705960-04:00",
+            "items_count": 114,
+            "coverage_until": null,
+            "errors": []
+          }
+        },
+        "counters": {
+          "new_saved": 617,
+          "need_attention": 163,
+          "pending": 0
+        },
+        "schedule": {
+          "daily_run_time": "07:00",
+          "next_due_time": "2026-10-11T07:00:00-04:00",
+          "next_due_times": {
+            "x": "2026-10-11T07:00:00-04:00",
+            "youtube": "2026-10-11T09:30:00-04:00"
+          },
+          "time_zone": "America/New_York"
+        },
+        "accounts": {
+          "expected_x_handle": "@OverTimeBharat",
+          "detected_x_handle": "@OverTimeBharat",
+          "is_matched": true
+        },
+        "x_last_attempt_at": "2026-10-10T20:52:58.300881-04:00",
+        "x_last_complete_at": "2026-10-10T20:53:47.882666-04:00",
+        "youtube_last_attempt_at": "2026-10-11T02:17:30.919885-04:00",
+        "youtube_last_complete_at": "2026-10-10T21:16:45.705960-04:00",
+        "next_due_time": "2026-10-11T07:00:00-04:00",
+        "x_batch_activity": null,
+        "pending_outbox_count": 0,
+        "unresolved_error_count": 163
+      },
+      "workers": "[{\"ProcessId\":8412,\"CommandLine\":\"\\\"C:\\\\Users\\\\mohit\\\\OneDrive\\\\Documents\\\\Gemini CLI\\\\.venv\\\\Scripts\\\\python.exe\\\" -m tweet_intelligence.youtube_worker HsLgZzgpz9Y [\\\\\\\"en\\\\\\\"] C:\\\\Users\\\\mohit\\\\AppData\\\\Local\\\\Temp\\\\tmpu07y52_s.json\"},{\"ProcessId\":16260,\"CommandLine\":\"\\\"C:\\\\Users\\\\mohit\\\\OneDrive\\\\Documents\\\\Gemini CLI\\\\.venv\\\\Scripts\\\\python.exe\\\" -m tweet_intelligence.youtube_worker HsLgZzgpz9Y [\\\\\\\"en\\\\\\\"] C:\\\\Users\\\\mohit\\\\AppData\\\\Local\\\\Temp\\\\tmpu07y52_s.json\"}]"
+    }
+  },
+  {
+    "stop_during_fetch_after": {
+      "/v1/runs/run_20261011_061730_f3846b": {
+        "ok": true,
+        "data": {
+          "run_id": "run_20261011_061730_f3846b",
+          "source": "youtube",
+          "trigger": "manual",
+          "relevant_date": "2026-10-11",
+          "status": "interrupted",
+          "started_at": "2026-10-11T02:17:30.919885-04:00",
+          "finished_at": "2026-10-11T02:18:12.703915-04:00",
+          "coverage": {},
+          "errors": [],
+          "counts": {
+            "channels_synced": 4,
+            "gaps_detected": [],
+            "transcripts_completed": 3,
+            "transcripts_failed": 0
+          },
+          "stop_reason": "user_cancelled",
+          "retry_after": null
+        }
+      },
+      "/v1/channels/UCSHZKyawb77ixDdsGog4iWA/videos": {
+        "ok": true,
+        "data": {
+          "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+          "items": [
+            {
+              "video_id": "Z-FRe5AKmCU",
+              "title": "Paul Rosolie: Uncontacted Tribes in the Amazon Jungle | Lex Fridman Podcast #489",
+              "url": "https://www.youtube.com/watch?v=Z-FRe5AKmCU",
+              "published_at": "2026-09-18T22:35:01.774513-04:00",
+              "transcript_status": "complete",
+              "transcript_error": null,
+              "transcripts": [
+                {
+                  "language": "en",
+                  "is_generated": false,
+                  "content_sha256": "d1d134f2df2f37404fa8f6aab9f17dcc7b6094cea58d405c7be6a3c67451e6b3",
+                  "fetched_at": "2026-09-18T22:35:08.815167-04:00",
+                  "source_cue_count": 2806,
+                  "cue_count": 2806,
+                  "last_cue_end_ms": 11173332,
+                  "content_state": "complete",
+                  "completion_error": null,
+                  "has_parent_text": true,
+                  "parent_text_chars": 175543,
+                  "has_cues": true,
+                  "chunk_count": 230,
+                  "has_embeddings": true,
+                  "embedding_count": 230,
+                  "embedding_dimensions": 384,
+                  "chunks_match_embeddings": true,
+                  "model_name": "all-MiniLM-L6-v2"
+                }
+              ]
+            },
+            {
+              "video_id": "s7d2d8FhevU",
+              "title": "Psychiatry, Insane Asylums, Mental Illness, ECT, Lobotomies, Freud & Jung | Lex Fridman Podcast #502",
+              "url": "https://www.youtube.com/watch?v=s7d2d8FhevU",
+              "published_at": "2026-09-16T20:34:47-04:00",
+              "transcript_status": "complete",
+              "transcript_error": null,
+              "transcripts": [
+                {
+                  "language": "en",
+                  "is_generated": false,
+                  "content_sha256": "fc16b209ebb002c725237b259e892572ae25e2c1a83ad1447e92a7c0e5065327",
+                  "fetched_at": "2026-09-18T22:35:49.201659-04:00",
+                  "source_cue_count": 2858,
+                  "cue_count": 2858,
+                  "last_cue_end_ms": 13004148,
+                  "content_state": "complete",
+                  "completion_error": null,
+                  "has_parent_text": true,
+                  "parent_text_chars": 169961,
+                  "has_cues": true,
+                  "chunk_count": 197,
+                  "has_embeddings": true,
+                  "embedding_count": 197,
+                  "embedding_dimensions": 384,
+                  "chunks_match_embeddings": true,
+                  "model_name": "all-MiniLM-L6-v2"
+                }
+              ]
+            },
+            {
+              "video_id": "NYFGCESmikA",
+              "title": "DHH: Future of Programming, AI, Agentic Engineering, Vibe Coding & Linux | Lex Fridman Podcast #501",
+              "url": "https://www.youtube.com/watch?v=NYFGCESmikA",
+              "published_at": "2026-08-26T17:44:41-04:00",
+              "transcript_status": "complete",
+              "transcript_error": null,
+              "transcripts": [
+                {
+                  "language": "en",
+                  "is_generated": false,
+                  "content_sha256": "c7d189e4967759348991d4aa4406e6f6a79c09e24d61448c51a0e1731bb3d420",
+                  "fetched_at": "2026-09-18T22:35:46.279150-04:00",
+                  "source_cue_count": 4773,
+                  "cue_count": 4773,
+                  "last_cue_end_ms": 18940172,
+                  "content_state": "complete",
+                  "completion_error": null,
+                  "has_parent_text": true,
+                  "parent_text_chars": 289911,
+                  "has_cues": true,
+                  "chunk_count": 371,
+                  "has_embeddings": true,
+                  "embedding_count": 371,
+                  "embedding_dimensions": 384,
+                  "chunks_match_embeddings": true,
+                  "model_name": "all-MiniLM-L6-v2"
+                }
+              ]
+            },
+            {
+              "video_id": "l6USUAIKJls",
+              "title": "Khabib Nurmagomedov: Dagestan, MMA, UFC, Islam, Conor, Fedor & Football | Lex Fridman Podcast #500",
+              "url": "https://www.youtube.com/watch?v=l6USUAIKJls",
+              "published_at": "2026-08-12T08:57:24-04:00",
+              "transcript_status": "complete",
+              "transcript_error": null,
+              "transcripts": [
+                {
+                  "language": "en",
+                  "is_generated": false,
+                  "content_sha256": "440b56c05728752dd1539bf1dde3895e0e0adc75d2139f8114572731549f88c8",
+                  "fetched_at": "2026-09-18T22:35:41.794270-04:00",
+                  "source_cue_count": 2700,
+                  "cue_count": 2700,
+                  "last_cue_end_ms": 11567272,
+                  "content_state": "complete",
+                  "completion_error": null,
+                  "has_parent_text": true,
+                  "parent_text_chars": 160703,
+                  "has_cues": true,
+                  "chunk_count": 202,
+                  "has_embeddings": true,
+                  "embedding_count": 202,
+                  "embedding_dimensions": 384,
+                  "chunks_match_embeddings": true,
+                  "model_name": "all-MiniLM-L6-v2"
+                }
+              ]
+            },
+            {
+              "video_id": "XyXBwO5jYpw",
+              "title": "Gary Gallagher: American Civil War, Slavery, Lincoln, Grant & Lee | Lex Fridman Podcast #499",
+              "url": "https://www.youtube.com/watch?v=XyXBwO5jYpw",
+              "published_at": "2026-07-28T16:02:11-04:00",
+              "transcript_status": "complete",
+              "transcript_error": null,
+              "transcripts": [
+                {
+                  "language": "en",
+                  "is_generated": false,
+                  "content_sha256": "5566bb99cb6311d5f1aa24e5072855ff5632b85acbd83419831c9ed938b64b6f",
+                  "fetched_at": "2026-09-18T22:35:38.941599-04:00",
+                  "source_cue_count": 3473,
+                  "cue_count": 3473,
+                  "last_cue_end_ms": 13566798,
+                  "content_state": "complete",
+                  "completion_error": null,
+                  "has_parent_text": true,
+                  "parent_text_chars": 219742,
+                  "has_cues": true,
+                  "chunk_count": 268,
+                  "has_embeddings": true,
+                  "embedding_count": 268,
+                  "embedding_dimensions": 384,
+                  "chunks_match_embeddings": true,
+                  "model_name": "all-MiniLM-L6-v2"
+                }
+              ]
+            },
+            {
+              "video_id": "pv1TUJSEM2k",
+              "title": "The Rise and Fall of the Roman Empire and the Byzantine Empire | Lex Fridman Podcast #498",
+              "url": "https://www.youtube.com/watch?v=pv1TUJSEM2k",
+              "published_at": "2026-06-30T17:16:13-04:00",
+              "transcript_status": "complete",
+              "transcript_error": null,
+              "transcripts": [
+                {
+                  "language": "en",
+                  "is_generated": false,
+                  "content_sha256": "33813e684b3a797bfac930baafaafe2de77d35749f6d882ab651f7d9d54fd31d",
+                  "fetched_at": "2026-09-18T22:35:33.971951-04:00",
+                  "source_cue_count": 3524,
+                  "cue_count": 3524,
+                  "last_cue_end_ms": 13895812,
+                  "content_state": "complete",
+                  "completion_error": null,
+                  "has_parent_text": true,
+                  "parent_text_chars": 212122,
+                  "has_cues": true,
+                  "chunk_count": 262,
+                  "has_embeddings": true,
+                  "embedding_count": 262,
+                  "embedding_dimensions": 384,
+                  "chunks_match_embeddings": true,
+                  "model_name": "all-MiniLM-L6-v2"
+                }
+              ]
+            },
+            {
+              "video_id": "1M3Vdl6DRkU",
+              "title": "Biggest Mysteries in Physics: Antimatter, Dark Energy & ToE - Don Lincoln | Lex Fridman Podcast #497",
+              "url": "https://www.youtube.com/watch?v=1M3Vdl6DRkU",
+              "published_at": "2026-05-29T12:18:31-04:00",
+              "transcript_status": "complete",
+              "transcript_error": null,
+              "transcripts": [
+                {
+                  "language": "en",
+                  "is_generated": false,
+                  "content_sha256": "bd0cae9b59f4e8aa077c42d2172d7433af3d10a9c465f5dbbcc56d9559e70629",
+                  "fetched_at": "2026-09-18T22:35:27.791458-04:00",
+                  "source_cue_count": 2552,
+                  "cue_count": 2552,
+                  "last_cue_end_ms": 10411514,
+                  "content_state": "complete",
+                  "completion_error": null,
+                  "has_parent_text": true,
+                  "parent_text_chars": 155336,
+                  "has_cues": true,
+                  "chunk_count": 191,
+                  "has_embeddings": true,
+                  "embedding_count": 191,
+                  "embedding_dimensions": 384,
+                  "chunks_match_embeddings": true,
+                  "model_name": "all-MiniLM-L6-v2"
+                }
+              ]
+            },
+            {
+              "video_id": "nepKKz-MzFM",
+              "title": "FFmpeg: The Incredible Technology Behind Video on the Internet | Lex Fridman Podcast #496",
+              "url": "https://www.youtube.com/watch?v=nepKKz-MzFM",
+              "published_at": "2026-05-06T18:03:16-04:00",
+              "transcript_status": "complete",
+              "transcript_error": null,
+              "transcripts": [
+                {
+                  "language": "en",
+                  "is_generated": false,
+                  "content_sha256": "c3e4a6270f138ae5e9582e535344081c6d5fe4fc225e19a4072c1e3146b7595c",
+                  "fetched_at": "2026-09-18T22:35:30.457044-04:00",
+                  "source_cue_count": 4045,
+                  "cue_count": 4045,
+                  "last_cue_end_ms": 15491250,
+                  "content_state": "complete",
+                  "completion_error": null,
+                  "has_parent_text": true,
+                  "parent_text_chars": 245392,
+                  "has_cues": true,
+                  "chunk_count": 319,
+                  "has_embeddings": true,
+                  "embedding_count": 319,
+                  "embedding_dimensions": 384,
+                  "chunks_match_embeddings": true,
+                  "model_name": "all-MiniLM-L6-v2"
+                }
+              ]
+            },
+            {
+              "video_id": "iKx3gAODybU",
+              "title": "Vikings, Ragnar, Berserkers, Valhalla & the Warriors of the Viking Age | Lex Fridman Podcast #495",
+              "url": "https://www.youtube.com/watch?v=iKx3gAODybU",
+              "published_at": "2026-04-09T13:35:20-04:00",
+              "transcript_status": "complete",
+              "transcript_error": null,
+              "transcripts": [
+                {
+                  "language": "en",
+                  "is_generated": false,
+                  "content_sha256": "3f1564e39cc16e1331ad2fec4f72c7568ae7532e3e5c87162a93554e535776c5",
+                  "fetched_at": "2026-09-18T22:35:25.034011-04:00",
+                  "source_cue_count": 1848,
+                  "cue_count": 1848,
+                  "last_cue_end_ms": 7399626,
+                  "content_state": "complete",
+                  "completion_error": null,
+                  "has_parent_text": true,
+                  "parent_text_chars": 110399,
+                  "has_cues": true,
+                  "chunk_count": 140,
+                  "has_embeddings": true,
+                  "embedding_count": 140,
+                  "embedding_dimensions": 384,
+                  "chunks_match_embeddings": true,
+                  "model_name": "all-MiniLM-L6-v2"
+                }
+              ]
+            },
+            {
+              "video_id": "vif8NQcjVf0",
+              "title": "Jensen Huang: NVIDIA - The $4 Trillion Company & the AI Revolution | Lex Fridman Podcast #494",
+              "url": "https://www.youtube.com/watch?v=vif8NQcjVf0",
+              "published_at": "2026-03-23T12:24:14-04:00",
+              "transcript_status": "complete",
+              "transcript_error": null,
+              "transcripts": [
+                {
+                  "language": "en",
+                  "is_generated": false,
+                  "content_sha256": "a9df7b647db43ec365b3677dcf5c412fb057b66e7abb42aa5f8b937e2ffb445f",
+                  "fetched_at": "2026-09-18T22:35:21.895390-04:00",
+                  "source_cue_count": 2110,
+                  "cue_count": 2110,
+                  "last_cue_end_ms": 8754892,
+                  "content_state": "complete",
+                  "completion_error": null,
+                  "has_parent_text": true,
+                  "parent_text_chars": 128567,
+                  "has_cues": true,
+                  "chunk_count": 162,
+                  "has_embeddings": true,
+                  "embedding_count": 162,
+                  "embedding_dimensions": 384,
+                  "chunks_match_embeddings": true,
+                  "model_name": "all-MiniLM-L6-v2"
+                }
+              ]
+            },
+            {
+              "video_id": "H9rF1CSSh-w",
+              "title": "Jeff Kaplan: World of Warcraft, Overwatch, Blizzard, and Future of Gaming | Lex Fridman Podcast #493",
+              "url": "https://www.youtube.com/watch?v=H9rF1CSSh-w",
+              "published_at": "2026-03-11T16:21:39-04:00",
+              "transcript_status": "complete",
+              "transcript_error": null,
+              "transcripts": [
+                {
+                  "language": "en",
+                  "is_generated": false,
+                  "content_sha256": "a953b2d3723ba9f3c6bd3fc2abe230c711d0575eb04fa39790a2f939e0991505",
+                  "fetched_at": "2026-09-18T22:35:16.320807-04:00",
+                  "source_cue_count": 4290,
+                  "cue_count": 4290,
+                  "last_cue_end_ms": 18602834,
+                  "content_state": "complete",
+                  "completion_error": null,
+                  "has_parent_text": true,
+                  "parent_text_chars": 253052,
+                  "has_cues": true,
+                  "chunk_count": 330,
+                  "has_embeddings": true,
+                  "embedding_count": 330,
+                  "embedding_dimensions": 384,
+                  "chunks_match_embeddings": true,
+                  "model_name": "all-MiniLM-L6-v2"
+                }
+              ]
+            },
+            {
+              "video_id": "SHlrUAkkWI0",
+              "title": "Lex trains w/ Khabib Nurmagomedov | Exclusive Footage at UFC PI",
+              "url": "https://www.youtube.com/watch?v=SHlrUAkkWI0",
+              "published_at": "2026-03-03T07:30:21-05:00",
+              "transcript_status": "complete",
+              "transcript_error": null,
+              "transcripts": [
+                {
+                  "language": "en",
+                  "is_generated": true,
+                  "content_sha256": "626bb347936f965b366d5ce6465c314f16227bd4244f5f67d89e3275cfd5a34f",
+                  "fetched_at": "2026-09-24T22:16:38.543229-04:00",
+                  "source_cue_count": 49,
+                  "cue_count": 49,
+                  "last_cue_end_ms": 176959,
+                  "content_state": "complete",
+                  "completion_error": null,
+                  "has_parent_text": true,
+                  "parent_text_chars": 1283,
+                  "has_cues": true,
+                  "chunk_count": 2,
+                  "has_embeddings": true,
+                  "embedding_count": 2,
+                  "embedding_dimensions": 384,
+                  "chunks_match_embeddings": true,
+                  "model_name": "all-MiniLM-L6-v2"
+                }
+              ]
+            },
+            {
+              "video_id": "1SJiTwbSI58",
+              "title": "Rick Beato: Greatest Guitarists of All Time, History & Future of Music | Lex Fridman Podcast #492",
+              "url": "https://www.youtube.com/watch?v=1SJiTwbSI58",
+              "published_at": "2026-02-28T22:37:44-05:00",
+              "transcript_status": "complete",
+              "transcript_error": null,
+              "transcripts": [
+                {
+                  "language": "en",
+                  "is_generated": false,
+                  "content_sha256": "8680f12a0a1a081acf3e79898c79ea2c2184c792277189c25cc720d4f962eb62",
+                  "fetched_at": "2026-09-18T22:35:19.069516-04:00",
+                  "source_cue_count": 2416,
+                  "cue_count": 2416,
+                  "last_cue_end_ms": 9218732,
+                  "content_state": "complete",
+                  "completion_error": null,
+                  "has_parent_text": true,
+                  "parent_text_chars": 141701,
+                  "has_cues": true,
+                  "chunk_count": 192,
+                  "has_embeddings": true,
+                  "embedding_count": 192,
+                  "embedding_dimensions": 384,
+                  "chunks_match_embeddings": true,
+                  "model_name": "all-MiniLM-L6-v2"
+                }
+              ]
+            },
+            {
+              "video_id": "KGVpKPNUdzA",
+              "title": "Khabib vs Lex: Training with Khabib | FULL EXCLUSIVE FOOTAGE",
+              "url": "https://www.youtube.com/watch?v=KGVpKPNUdzA",
+              "published_at": "2026-02-25T17:36:32-05:00",
+              "transcript_status": "complete",
+              "transcript_error": null,
+              "transcripts": [
+                {
+                  "language": "en",
+                  "is_generated": false,
+                  "content_sha256": "3e8dec1cb1b6180f72985913888572b232554196edb2d551b48e51513a5c19ba",
+                  "fetched_at": "2026-09-18T22:35:13.639544-04:00",
+                  "source_cue_count": 271,
+                  "cue_count": 271,
+                  "last_cue_end_ms": 1327213,
+                  "content_state": "complete",
+                  "completion_error": null,
+                  "has_parent_text": true,
+                  "parent_text_chars": 8595,
+                  "has_cues": true,
+                  "chunk_count": 14,
+                  "has_embeddings": true,
+                  "embedding_count": 14,
+                  "embedding_dimensions": 384,
+                  "chunks_match_embeddings": true,
+                  "model_name": "all-MiniLM-L6-v2"
+                }
+              ]
+            },
+            {
+              "video_id": "YFjfBk8HI5o",
+              "title": "OpenClaw: The Viral AI Agent that Broke the Internet - Peter Steinberger | Lex Fridman Podcast #491",
+              "url": "https://www.youtube.com/watch?v=YFjfBk8HI5o",
+              "published_at": "2026-02-11T22:07:03-05:00",
+              "transcript_status": "complete",
+              "transcript_error": null,
+              "transcripts": [
+                {
+                  "language": "en",
+                  "is_generated": false,
+                  "content_sha256": "3c4cc1e9eb5870d7c70f594f4e6255cd24ca17c76345badd736051fdb03214a3",
+                  "fetched_at": "2026-09-18T22:35:11.626458-04:00",
+                  "source_cue_count": 2879,
+                  "cue_count": 2879,
+                  "last_cue_end_ms": 11742886,
+                  "content_state": "complete",
+                  "completion_error": null,
+                  "has_parent_text": true,
+                  "parent_text_chars": 166130,
+                  "has_cues": true,
+                  "chunk_count": 225,
+                  "has_embeddings": true,
+                  "embedding_count": 225,
+                  "embedding_dimensions": 384,
+                  "chunks_match_embeddings": true,
+                  "model_name": "all-MiniLM-L6-v2"
+                }
+              ]
+            },
+            {
+              "video_id": "EV7WhVT270Q",
+              "title": "State of AI in 2026: LLMs, Coding, Scaling Laws, China, Agents, GPUs, AGI | Lex Fridman Podcast #490",
+              "url": "https://www.youtube.com/watch?v=EV7WhVT270Q",
+              "published_at": "2026-01-31T17:33:33-05:00",
+              "transcript_status": "complete",
+              "transcript_error": null,
+              "transcripts": [
+                {
+                  "language": "en",
+                  "is_generated": false,
+                  "content_sha256": "dc45384378c7441640b1b0bf7336f690833e08bb6429f8da13c344a05660d97c",
+                  "fetched_at": "2026-09-18T22:35:05.785711-04:00",
+                  "source_cue_count": 4088,
+                  "cue_count": 4088,
+                  "last_cue_end_ms": 15904302,
+                  "content_state": "complete",
+                  "completion_error": null,
+                  "has_parent_text": true,
+                  "parent_text_chars": 260965,
+                  "has_cues": true,
+                  "chunk_count": 317,
+                  "has_embeddings": true,
+                  "embedding_count": 317,
+                  "embedding_dimensions": 384,
+                  "chunks_match_embeddings": true,
+                  "model_name": "all-MiniLM-L6-v2"
+                }
+              ]
+            },
+            {
+              "video_id": "-HzgcbRXUK8",
+              "title": "Demis Hassabis: Future of AI, Simulating Reality, Physics and Video Games | Lex Fridman Podcast #475",
+              "url": "https://www.youtube.com/watch?v=-HzgcbRXUK8",
+              "published_at": null,
+              "transcript_status": "pending",
+              "transcript_error": null,
+              "transcripts": []
+            },
+            {
+              "video_id": "-Qm1_On71Oo",
+              "title": "Dave Hone: T-Rex, Dinosaurs, Extinction, Evolution, and Jurassic Park | Lex Fridman Podcast #480",
+              "url": "https://www.youtube.com/watch?v=-Qm1_On71Oo",
+              "published_at": null,
+              "transcript_status": "complete",
+              "transcript_error": null,
+              "transcripts": [
+                {
+                  "language": "en",
+                  "is_generated": false,
+                  "content_sha256": "ae5597bc57d841e3d3149c802c8ffcd454429b2047e4bbf961d11494638a59ee",
+                  "fetched_at": "2026-10-11T02:18:11.827720-04:00",
+                  "source_cue_count": 3539,
+                  "cue_count": 3539,
+                  "last_cue_end_ms": 12980078,
+                  "content_state": "complete",
+                  "completion_error": null,
+                  "has_parent_text": true,
+                  "parent_text_chars": 222789,
+                  "has_cues": true,
+                  "chunk_count": 286,
+                  "has_embeddings": true,
+                  "embedding_count": 286,
+                  "embedding_dimensions": 384,
+                  "chunks_match_embeddings": true,
+                  "model_name": "all-MiniLM-L6-v2"
+                }
+              ]
+            },
+            {
+              "video_id": "14OPT6CcsH4",
+              "title": "Infinity, Paradoxes, G\u00f6del Incompleteness & the Mathematical Multiverse | Lex Fridman Podcast #488",
+              "url": "https://www.youtube.com/watch?v=14OPT6CcsH4",
+              "published_at": null,
+              "transcript_status": "complete",
+              "transcript_error": null,
+              "transcripts": [
+                {
+                  "language": "en",
+                  "is_generated": false,
+                  "content_sha256": "9ae32442cb232c42e967dd5604be4d0194731dabfc459178493ee696610ad42d",
+                  "fetched_at": "2026-10-10T22:05:41.303074-04:00",
+                  "source_cue_count": 3487,
+                  "cue_count": 3487,
+                  "last_cue_end_ms": 13927580,
+                  "content_state": "complete",
+                  "completion_error": null,
+                  "has_parent_text": true,
+                  "parent_text_chars": 215707,
+                  "has_cues": true,
+                  "chunk_count": 257,
+                  "has_embeddings": true,
+                  "embedding_count": 257,
+                  "embedding_dimensions": 384,
+                  "chunks_match_embeddings": true,
+                  "model_name": "all-MiniLM-L6-v2"
+                }
+              ]
+            },
+            {
+              "video_id": "1V0bJfqEaa4",
+              "title": "Dave Smith: Israel, Hamas, Ukraine, Russia, Conspiracies & Antisemitism | Lex Fridman Podcast #464",
+              "url": "https://www.youtube.com/watch?v=1V0bJfqEaa4",
+              "published_at": null,
+              "transcript_status": "pending",
+              "transcript_error": null,
+              "transcripts": []
+            },
+            {
+              "video_id": "3W5FWUN5w2Q",
+              "title": "Jeffrey Wasserstrom: China, Xi Jinping, Trade War, Taiwan, Hong Kong, Mao | Lex Fridman Podcast #466",
+              "url": "https://www.youtube.com/watch?v=3W5FWUN5w2Q",
+              "published_at": null,
+              "transcript_status": "pending",
+              "transcript_error": null,
+              "transcripts": []
+            },
+            {
+              "video_id": "477qF6QNSvc",
+              "title": "Tim Sweeney: Fortnite, Unreal Engine, and the Future of Gaming | Lex Fridman Podcast #467",
+              "url": "https://www.youtube.com/watch?v=477qF6QNSvc",
+              "published_at": null,
+              "transcript_status": "pending",
+              "transcript_error": null,
+              "transcripts": []
+            },
+            {
+              "video_id": "4OyB3hFb2AA",
+              "title": "Oliver Anthony: Country Music, Blue-Collar America, Fame, Money, and Pain | Lex Fridman Podcast #469",
+              "url": "https://www.youtube.com/watch?v=4OyB3hFb2AA",
+              "published_at": null,
+              "transcript_status": "pending",
+              "transcript_error": null,
+              "transcripts": []
+            },
+            {
+              "video_id": "7OLVwZeMCfY",
+              "title": "Julia Shaw: Criminal Psychology of Murder, Serial Killers, Memory & Sex | Lex Fridman Podcast #483",
+              "url": "https://www.youtube.com/watch?v=7OLVwZeMCfY",
+              "published_at": null,
+              "transcript_status": "complete",
+              "transcript_error": null,
+              "transcripts": [
+                {
+                  "language": "en",
+                  "is_generated": false,
+                  "content_sha256": "ddf798bd503926bdb3a8d23791d1e8f061af8461bee49e5b7b8047182c9372d4",
+                  "fetched_at": "2026-10-10T22:26:17.775237-04:00",
+                  "source_cue_count": 2545,
+                  "cue_count": 2545,
+                  "last_cue_end_ms": 9716978,
+                  "content_state": "complete",
+                  "completion_error": null,
+                  "has_parent_text": true,
+                  "parent_text_chars": 168112,
+                  "has_cues": true,
+                  "chunk_count": 203,
+                  "has_embeddings": true,
+                  "embedding_count": 203,
+                  "embedding_dimensions": 384,
+                  "chunks_match_embeddings": true,
+                  "model_name": "all-MiniLM-L6-v2"
+                }
+              ]
+            },
+            {
+              "video_id": "9V6tWC4CdFQ",
+              "title": "Sundar Pichai: CEO of Google and Alphabet | Lex Fridman Podcast #471",
+              "url": "https://www.youtube.com/watch?v=9V6tWC4CdFQ",
+              "published_at": null,
+              "transcript_status": "pending",
+              "transcript_error": null,
+              "transcripts": []
+            },
+            {
+              "video_id": "A6m4iJIw_84",
+              "title": "Janna Levin: Black Holes, Wormholes, Aliens, Paradoxes & Extra Dimensions | Lex Fridman Podcast #468",
+              "url": "https://www.youtube.com/watch?v=A6m4iJIw_84",
+              "published_at": null,
+              "transcript_status": "pending",
+              "transcript_error": null,
+              "transcripts": []
+            },
+            {
+              "video_id": "DTPSeeKokdo",
+              "title": "Ezra Klein and Derek Thompson: Politics, Trump, AOC, Elon & DOGE | Lex Fridman Podcast #462",
+              "url": "https://www.youtube.com/watch?v=DTPSeeKokdo",
+              "published_at": null,
+              "transcript_status": "pending",
+              "transcript_error": null,
+              "transcripts": []
+            },
+            {
+              "video_id": "HUkBz-cdB-k",
+              "title": "Terence Tao: Hardest Problems in Mathematics, Physics & the Future of AI | Lex Fridman Podcast #472",
+              "url": "https://www.youtube.com/watch?v=HUkBz-cdB-k",
+              "published_at": null,
+              "transcript_status": "pending",
+              "transcript_error": null,
+              "transcripts": []
+            },
+            {
+              "video_id": "HsLgZzgpz9Y",
+              "title": "Dave Plummer: Programming, Autism, and Old-School Microsoft Stories | Lex Fridman Podcast #479",
+              "url": "https://www.youtube.com/watch?v=HsLgZzgpz9Y",
+              "published_at": null,
+              "transcript_status": "pending",
+              "transcript_error": null,
+              "transcripts": []
+            },
+            {
+              "video_id": "HvI42TyE5Ww",
+              "title": "Douglas Murray: Putin, Zelenskyy, Trump, Israel, Netanyahu, Hamas & Gaza | Lex Fridman Podcast #463",
+              "url": "https://www.youtube.com/watch?v=HvI42TyE5Ww",
+              "published_at": null,
+              "transcript_status": "pending",
+              "transcript_error": null,
+              "transcripts": []
+            },
+            {
+              "video_id": "Qp0rCU49lMs",
+              "title": "Michael Levin: Hidden Reality of Alien Intelligence & Biological Life | Lex Fridman Podcast #486",
+              "url": "https://www.youtube.com/watch?v=Qp0rCU49lMs",
+              "published_at": null,
+              "transcript_status": "complete",
+              "transcript_error": null,
+              "transcripts": [
+                {
+                  "language": "en",
+                  "is_generated": false,
+                  "content_sha256": "d21a1adbcefa946975152997955880379d0b2675183dc5e22f0aa4383091e8d6",
+                  "fetched_at": "2026-10-10T22:06:15.388489-04:00",
+                  "source_cue_count": 3071,
+                  "cue_count": 3071,
+                  "last_cue_end_ms": 11879753,
+                  "content_state": "complete",
+                  "completion_error": null,
+                  "has_parent_text": true,
+                  "parent_text_chars": 209614,
+                  "has_cues": true,
+                  "chunk_count": 259,
+                  "has_embeddings": true,
+                  "embedding_count": 259,
+                  "embedding_dimensions": 384,
+                  "chunks_match_embeddings": true,
+                  "model_name": "all-MiniLM-L6-v2"
+                }
+              ]
+            },
+            {
+              "video_id": "SvKv7D4pBjE",
+              "title": "Norman Ohler: Hitler, Nazis, Drugs, WW2, Blitzkrieg, LSD, MKUltra & CIA | Lex Fridman Podcast #481",
+              "url": "https://www.youtube.com/watch?v=SvKv7D4pBjE",
+              "published_at": null,
+              "transcript_status": "complete",
+              "transcript_error": null,
+              "transcripts": [
+                {
+                  "language": "en",
+                  "is_generated": false,
+                  "content_sha256": "3ee5dfb6c180ca52b627b98460bbbb69fa343b130d37651cd39c5a6257c953fc",
+                  "fetched_at": "2026-10-10T22:28:43.094377-04:00",
+                  "source_cue_count": 3994,
+                  "cue_count": 3994,
+                  "last_cue_end_ms": 15939150,
+                  "content_state": "complete",
+                  "completion_error": null,
+                  "has_parent_text": true,
+                  "parent_text_chars": 242469,
+                  "has_cues": true,
+                  "chunk_count": 311,
+                  "has_embeddings": true,
+                  "embedding_count": 311,
+                  "embedding_dimensions": 384,
+                  "chunks_match_embeddings": true,
+                  "model_name": "all-MiniLM-L6-v2"
+                }
+              ]
+            },
+            {
+              "video_id": "U1H1Ob7jk8Q",
+              "title": "Jack Weatherford: Genghis Khan and the Mongol Empire | Lex Fridman Podcast #476",
+              "url": "https://www.youtube.com/watch?v=U1H1Ob7jk8Q",
+              "published_at": null,
+              "transcript_status": "pending",
+              "transcript_error": null,
+              "transcripts": []
+            },
+            {
+              "video_id": "ZPUtA3W-7_I",
+              "title": "Narendra Modi: Prime Minister of India - Power, Democracy, War & Peace | Lex Fridman Podcast #460",
+              "url": "https://www.youtube.com/watch?v=ZPUtA3W-7_I",
+              "published_at": null,
+              "transcript_status": "pending",
+              "transcript_error": null,
+              "transcripts": []
+            },
+            {
+              "video_id": "_1f-o0nqpEI",
+              "title": "DeepSeek, China, OpenAI, NVIDIA, xAI, TSMC, Stargate, and AI Megaclusters | Lex Fridman Podcast #459",
+              "url": "https://www.youtube.com/watch?v=_1f-o0nqpEI",
+              "published_at": null,
+              "transcript_status": "pending",
+              "transcript_error": null,
+              "transcripts": []
+            },
+            {
+              "video_id": "_bBRVNkAfkQ",
+              "title": "Deciphering Secrets of Ancient Civilizations, Noah's Ark, and Flood Myths | Lex Fridman Podcast #487",
+              "url": "https://www.youtube.com/watch?v=_bBRVNkAfkQ",
+              "published_at": null,
+              "transcript_status": "complete",
+              "transcript_error": null,
+              "transcripts": [
+                {
+                  "language": "en",
+                  "is_generated": false,
+                  "content_sha256": "dca52b35a3aeef6a005146bfc915d48bc70a2fab0ec77aa43c598ccff474b14a",
+                  "fetched_at": "2026-10-10T22:26:06.669210-04:00",
+                  "source_cue_count": 1807,
+                  "cue_count": 1807,
+                  "last_cue_end_ms": 7503648,
+                  "content_state": "complete",
+                  "completion_error": null,
+                  "has_parent_text": true,
+                  "parent_text_chars": 114158,
+                  "has_cues": true,
+                  "chunk_count": 141,
+                  "has_embeddings": true,
+                  "embedding_count": 141,
+                  "embedding_dimensions": 384,
+                  "chunks_match_embeddings": true,
+                  "model_name": "all-MiniLM-L6-v2"
+                }
+              ]
+            },
+            {
+              "video_id": "cp1lprZUQcE",
+              "title": "James Holland: World War II, Hitler, Churchill, Stalin & Biggest Battles | Lex Fridman Podcast #470",
+              "url": "https://www.youtube.com/watch?v=cp1lprZUQcE",
+              "published_at": null,
+              "transcript_status": "pending",
+              "transcript_error": null,
+              "transcripts": []
+            },
+            {
+              "video_id": "gtmJi8LbAts",
+              "title": "Iran War Debate: Nuclear Weapons, Trump, Peace, Power & the Middle East | Lex Fridman Podcast #473",
+              "url": "https://www.youtube.com/watch?v=gtmJi8LbAts",
+              "published_at": null,
+              "transcript_status": "pending",
+              "transcript_error": null,
+              "transcripts": []
+            },
+            {
+              "video_id": "jdCKiEJpwf4",
+              "title": "Scott Horton: The Case Against War and the Military Industrial Complex | Lex Fridman Podcast #478",
+              "url": "https://www.youtube.com/watch?v=jdCKiEJpwf4",
+              "published_at": null,
+              "transcript_status": "pending",
+              "transcript_error": null,
+              "transcripts": []
+            },
+            {
+              "video_id": "m_CFCyc2Shs",
+              "title": "David Kirtley: Nuclear Fusion, Plasma Physics, and the Future of Energy | Lex Fridman Podcast #485",
+              "url": "https://www.youtube.com/watch?v=m_CFCyc2Shs",
+              "published_at": null,
+              "transcript_status": "complete",
+              "transcript_error": null,
+              "transcripts": [
+                {
+                  "language": "en",
+                  "is_generated": false,
+                  "content_sha256": "581f01f2e083e7d3348781a4bbdc7da4cba0007cb4e34ded376142eba5ea3cb8",
+                  "fetched_at": "2026-10-10T22:06:27.995627-04:00",
+                  "source_cue_count": 2379,
+                  "cue_count": 2379,
+                  "last_cue_end_ms": 9409646,
+                  "content_state": "complete",
+                  "completion_error": null,
+                  "has_parent_text": true,
+                  "parent_text_chars": 153342,
+                  "has_cues": true,
+                  "chunk_count": 181,
+                  "has_embeddings": true,
+                  "embedding_count": 181,
+                  "embedding_dimensions": 384,
+                  "chunks_match_embeddings": true,
+                  "model_name": "all-MiniLM-L6-v2"
+                }
+              ]
+            },
+            {
+              "video_id": "o3gbXDjNWyI",
+              "title": "Dan Houser: GTA, Red Dead Redemption, Rockstar, Absurd & Future of Gaming | Lex Fridman Podcast #484",
+              "url": "https://www.youtube.com/watch?v=o3gbXDjNWyI",
+              "published_at": null,
+              "transcript_status": "pending",
+              "transcript_error": null,
+              "transcripts": []
+            },
+            {
+              "video_id": "qjPH9njnaVU",
+              "title": "Pavel Durov: Telegram, Freedom, Censorship, Money, Power & Human Nature | Lex Fridman Podcast #482",
+              "url": "https://www.youtube.com/watch?v=qjPH9njnaVU",
+              "published_at": null,
+              "transcript_status": "complete",
+              "transcript_error": null,
+              "transcripts": [
+                {
+                  "language": "en",
+                  "is_generated": false,
+                  "content_sha256": "320b1a9468fac98a0c52d7314ecbc70edd55fdf9c563ea857e79674817cb0590",
+                  "fetched_at": "2026-10-10T22:28:23.643627-04:00",
+                  "source_cue_count": 3327,
+                  "cue_count": 3327,
+                  "last_cue_end_ms": 16438400,
+                  "content_state": "complete",
+                  "completion_error": null,
+                  "has_parent_text": true,
+                  "parent_text_chars": 196333,
+                  "has_cues": true,
+                  "chunk_count": 229,
+                  "has_embeddings": true,
+                  "embedding_count": 229,
+                  "embedding_dimensions": 384,
+                  "chunks_match_embeddings": true,
+                  "model_name": "all-MiniLM-L6-v2"
+                }
+              ]
+            },
+            {
+              "video_id": "tNZnLkRBYA8",
+              "title": "ThePrimeagen: Programming, AI, ADHD, Productivity, Addiction, and God | Lex Fridman Podcast #461",
+              "url": "https://www.youtube.com/watch?v=tNZnLkRBYA8",
+              "published_at": null,
+              "transcript_status": "pending",
+              "transcript_error": null,
+              "transcripts": []
+            },
+            {
+              "video_id": "vagyIcmIGOQ",
+              "title": "DHH: Future of Programming, AI, Ruby on Rails, Productivity & Parenting | Lex Fridman Podcast #474",
+              "url": "https://www.youtube.com/watch?v=vagyIcmIGOQ",
+              "published_at": null,
+              "transcript_status": "pending",
+              "transcript_error": null,
+              "transcripts": []
+            },
+            {
+              "video_id": "xJoT3bJyHuA",
+              "title": "Robert Rodriguez: Sin City, Desperado, El Mariachi, Alita, and Filmmaking | Lex Fridman Podcast #465",
+              "url": "https://www.youtube.com/watch?v=xJoT3bJyHuA",
+              "published_at": null,
+              "transcript_status": "complete",
+              "transcript_error": null,
+              "transcripts": [
+                {
+                  "language": "en",
+                  "is_generated": true,
+                  "content_sha256": "820563717e1766e92fa589017e5894f113f558f59df99ba9af0df67006741406",
+                  "fetched_at": "2026-10-10T22:05:58.987333-04:00",
+                  "source_cue_count": 6352,
+                  "cue_count": 6352,
+                  "last_cue_end_ms": 12536359,
+                  "content_state": "complete",
+                  "completion_error": null,
+                  "has_parent_text": true,
+                  "parent_text_chars": 241437,
+                  "has_cues": true,
+                  "chunk_count": 320,
+                  "has_embeddings": true,
+                  "embedding_count": 320,
+                  "embedding_dimensions": 384,
+                  "chunks_match_embeddings": true,
+                  "model_name": "all-MiniLM-L6-v2"
+                }
+              ]
+            },
+            {
+              "video_id": "y3yAVZk3tyA",
+              "title": "Keyu Jin: China's Economy, Tariffs, Trade, Trump, Communism & Capitalism | Lex Fridman Podcast #477",
+              "url": "https://www.youtube.com/watch?v=y3yAVZk3tyA",
+              "published_at": null,
+              "transcript_status": "pending",
+              "transcript_error": null,
+              "transcripts": []
+            }
+          ],
+          "total": 46,
+          "limit": 50,
+          "offset": 0
+        }
+      },
+      "/v1/channels": {
+        "ok": true,
+        "data": [
+          {
+            "channel_id": "UC2D2CMWXMOVWx7giW1n3LIg",
+            "author_id": "youtube:UC2D2CMWXMOVWx7giW1n3LIg",
+            "handle": "@hubermanlab",
+            "name": "Andrew Huberman",
+            "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg",
+            "enabled": true,
+            "preferred_languages": [
+              "en"
+            ],
+            "include_shorts": true,
+            "include_live": true,
+            "include_archived_live": true,
+            "status": "idle",
+            "rss_etag": null,
+            "rss_last_modified": null,
+            "last_attempt_at": null,
+            "last_full_success_at": "2026-10-11T02:17:33.780865-04:00",
+            "last_checked_at": "2026-10-11T02:17:33.780865-04:00",
+            "last_error": null,
+            "title": "Andrew Huberman"
+          },
+          {
+            "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+            "author_id": "youtube:UCSHZKyawb77ixDdsGog4iWA",
+            "handle": "@lexfridman",
+            "name": "Lex Fridman",
+            "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA",
+            "enabled": true,
+            "preferred_languages": [
+              "en"
+            ],
+            "include_shorts": true,
+            "include_live": true,
+            "include_archived_live": true,
+            "status": "idle",
+            "rss_etag": null,
+            "rss_last_modified": null,
+            "last_attempt_at": "2026-10-10T22:28:06.477440-04:00",
+            "last_full_success_at": "2026-10-11T02:17:37.032374-04:00",
+            "last_checked_at": "2026-10-11T02:17:37.032374-04:00",
+            "last_error": null,
+            "title": "Lex Fridman"
+          },
+          {
+            "channel_id": "UCCGG9j6abrpdKNgKlMBh6Ag",
+            "author_id": "youtube:UCCGG9j6abrpdKNgKlMBh6Ag",
+            "handle": "@MitchellKeller_",
+            "name": "Mitchell Keller",
+            "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCCGG9j6abrpdKNgKlMBh6Ag",
+            "enabled": true,
+            "preferred_languages": [
+              "en"
+            ],
+            "include_shorts": true,
+            "include_live": true,
+            "include_archived_live": true,
+            "status": "idle",
+            "rss_etag": null,
+            "rss_last_modified": null,
+            "last_attempt_at": null,
+            "last_full_success_at": "2026-10-11T02:17:40.390451-04:00",
+            "last_checked_at": "2026-10-11T02:17:40.390451-04:00",
+            "last_error": null,
+            "title": "Mitchell Keller"
+          },
+          {
+            "channel_id": "UCuAXFkgsw1L7xaCfnd5JJOw",
+            "author_id": "youtube:UCuAXFkgsw1L7xaCfnd5JJOw",
+            "handle": "@RickAstleyYT",
+            "name": "Rick Astley",
+            "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCuAXFkgsw1L7xaCfnd5JJOw",
+            "enabled": true,
+            "preferred_languages": [
+              "en"
+            ],
+            "include_shorts": true,
+            "include_live": true,
+            "include_archived_live": true,
+            "status": "idle",
+            "rss_etag": null,
+            "rss_last_modified": null,
+            "last_attempt_at": "2026-10-10T21:42:19.106848-04:00",
+            "last_full_success_at": "2026-10-11T02:17:43.568554-04:00",
+            "last_checked_at": "2026-10-11T02:17:43.568554-04:00",
+            "last_error": null,
+            "title": "Rick Astley"
+          }
+        ]
+      },
+      "remaining_workers": "",
+      "time": "2026-10-11T06:18:22.416741+00:00"
     }
   }
 ]

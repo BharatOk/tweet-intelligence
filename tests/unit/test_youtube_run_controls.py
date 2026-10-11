@@ -20,6 +20,38 @@ class YouTubeRunControls(unittest.TestCase):
     def tearDown(self):
         self.db.close()
 
+    def test_discovery_does_not_claim_transcript_completion(self):
+        from backend.tweet_intelligence import rss
+        self.db.execute("UPDATE youtube_channels SET last_checked_at=CURRENT_TIMESTAMP WHERE channel_id='UC_test'")
+        xml='<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015"><yt:channelId>UC_test</yt:channelId></feed>'
+        rss.sync_channel_feed(self.db, 'UC_test', xml_content=xml)
+        channel=repository.get_channel(self.db,'UC_test')
+        self.assertIsNotNone(channel['last_checked_at'])
+        self.assertIsNone(channel['last_full_success_at'])
+
+    def test_channel_status_tracks_fetch_and_failure_without_full_success(self):
+        repository.create_run(self.db,run_id='channel_failure',source='youtube',trigger='manual')
+        def fetch(*args,**kwargs):
+            self.assertEqual(repository.get_channel(self.db,'UC_test')['status'],'running')
+            return {'status':'failed','error':'source unavailable'}
+        with patch.object(core.rss,'sync_channel_feed',return_value={'channel_id':'UC_test','gap_detected':False}),patch.object(core.youtube_worker,'fetch_video_transcript',side_effect=fetch):
+            core.run_youtube_pipeline(self.db,run_id='channel_failure')
+        channel=repository.get_channel(self.db,'UC_test')
+        self.assertEqual(channel['status'],'partial')
+        self.assertIsNone(channel['last_full_success_at'])
+
+    def test_success_timestamp_only_after_valid_selected_transcripts(self):
+        from backend.tweet_intelligence import transcripts
+        repository.create_run(self.db,run_id='channel_success',source='youtube',trigger='manual')
+        def fetch(vid,**kwargs):
+            self.assertIsNone(repository.get_channel(self.db,'UC_test')['last_full_success_at'])
+            return dict(transcripts.build_transcript_payload(vid,'en',False,[{'text':'Actual fixture cues','start':0.0,'duration':1.0}]),status='complete')
+        with patch.object(core.rss,'sync_channel_feed',return_value={'channel_id':'UC_test','gap_detected':False}),patch.object(core.youtube_worker,'fetch_video_transcript',side_effect=fetch):
+            core.run_youtube_pipeline(self.db,run_id='channel_success')
+        channel=repository.get_channel(self.db,'UC_test')
+        self.assertEqual(channel['status'],'idle')
+        self.assertIsNotNone(channel['last_full_success_at'])
+
     def test_disabled_channel_never_discovered_or_fetched(self):
         channels.soft_remove_channel(self.db, 'UC_test')
         with patch.object(core.rss, 'sync_channel_feed') as discover, patch.object(core.youtube_worker, 'fetch_video_transcript', return_value={'status':'failed','error':'should not be called'}) as fetch:

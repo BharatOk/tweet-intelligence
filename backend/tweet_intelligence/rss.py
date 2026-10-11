@@ -415,7 +415,7 @@ def sync_channel_feed(
     res = repository._execute(db, "SELECT video_id FROM videos WHERE channel_id = ?", [channel_id])
     known_ids: Set[str] = {row[0] for row in res.fetchall() if row and row[0]}
 
-    # Only an actual RSS404 permits channel-page discovery.
+    # A 404 or mismatched feed may use independently verified channel grids.
     try:
         feed_xml = xml_content
         if feed_xml is None:
@@ -503,7 +503,6 @@ def sync_channel_feed(
     # Update channel timestamps
     channel_update = dict(channel)
     channel_update["last_checked_at"] = now
-    channel_update["last_full_success_at"] = now
     channel_update["last_error"] = None
     repository.upsert_channel(db, channel_update)
     repository._execute(db, "UPDATE youtube_channels SET last_error = NULL WHERE channel_id = ?", [channel_id])
