@@ -296,6 +296,10 @@ class YouTubeRunControls(unittest.TestCase):
         with patch.object(core.rss,'sync_channel_feed',return_value={'gap_detected':False}), patch.object(core.youtube_worker,'fetch_video_transcript',return_value={'status':'blocked','error':'429 source block'}):
             core._run_manual_youtube_pipeline(self.db,'run_cooldown')
         self.assertIsNotNone(repository.get_run(self.db,'run_cooldown')['retry_after'])
+        status_client=TestClient(core.create_app(db_owner=self.db))
+        error=status_client.get('/v1/status').json()['data']['sources']['youtube']['errors'][0]
+        self.assertEqual(error['retry_after'],repository.get_run(self.db,'run_cooldown')['retry_after'].isoformat())
+        self.assertTrue(error['retryable'])
         with tempfile.TemporaryDirectory() as directory:
             client=TestClient(core.create_app(db_owner=self.db,staging_dir=directory))
             with patch.object(core,'_run_manual_youtube_pipeline') as task:

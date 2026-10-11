@@ -19,6 +19,7 @@ export interface SourceData {
     message: string;
     action?: string;
     retryable?: boolean;
+    retry_after?: string | null;
     item_url?: string;
   }>;
 }
@@ -145,6 +146,7 @@ export const SourceCard: React.FC<SourceCardProps> = ({
                   <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
                     {err.message}
                   </span>
+                  {err.retry_after && <span>Retry available after {formatFriendlyDate(err.retry_after)}</span>}
                   {err.action && (
                     <span style={{ color: 'var(--text-secondary)', fontSize: '11px' }}>
                       {err.action}
@@ -158,7 +160,7 @@ export const SourceCard: React.FC<SourceCardProps> = ({
                     className="btn btn-secondary"
                     style={{ minHeight: '28px', padding: '2px 8px', fontSize: '11px' }}
                     onClick={() => onRetryError(sourceName, err.item_url)}
-                    disabled={isRetrying}
+                    disabled={isRetrying || Boolean(err.retry_after && Date.parse(err.retry_after) > Date.now())}
                     aria-label={`Retry ${title} error`}
                   >
                     <RefreshCw size={12} className={isRetrying ? 'spin' : ''} />

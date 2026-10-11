@@ -180,7 +180,8 @@ Established discovery defects: RSS lacked conditional validators/timeouts/redire
 Tried discovery repair: canonical feed requests now use conditional validators,5s connect/20s read and≤3same-host HTTPS redirects;404 validators are discarded and valid empty/304 checks preserve archive. Global false policies remain run-only and no longer rewrite channel flags.91 existing combined Python tests PASS;3 new RSS methods and expanded language validation separately PASS after correcting test placement/fixtures. Installed request/policy evidence pending.
 Public API repair: installed1.2.4 fetch implementation/signature verified directly. Acquisition now uses public fetch(languages=ordered preferences); list is used only after NoTranscriptFound for public availability evidence. Exceptions import through public exports. New fetch-path regression FAIL-before/PASS-after;17 worker regressions PASS. RSS/policy repair installed; only Lex test-leaked false flags restored via Core API.
 Installed public acquisition PASS:89d5a8 actual Confirm Add completed2/0. Manual Z-FRe5AKmCU175543chars/2806cues/230vectors and generated Short SHlrUAkkWI01283chars/49cues/2vectors have matching parent hashes/counts and finite unit-norm384vectors. Actual Settings cap45 restored; policy flags retained. Natural304/redirect and archived-live/new-caption failure examples remain NOTRUN; all197 videos across4approved channels contain no identified stream or new caption-failure target.
-Next: Audit all retained embeddings/retrieval; exceptional source cases remain explicit release gates.
+Natural live block: be338f partial26completed/1failed, archive124→134tracks; blocked o3gbXDjNWyI preserved pending remainder, video retry_after10:43:35EDT/retry_attempts1. Core/receipt show partial, not success. Run error retry_after=null/retryable=false hid the actual one-hour deadline. Source status now overlays persisted run cooldown for BLOCKED; Overview shows deadline/disabled Retry until eligible, Diagnostics shows run deadline. 30temp-DB run-control tests/7UI tests PASS. Actual early Retry HTTP409 returns exact10:43:35deadline and all video fields unchanged; no fetch. Installed deadline UI gate pending.
+Next: Verify actual natural cooldown UI/early-retry rejection without another caption fetch.
 
 ## OF-009 - Extension Start backend fails
 Status: FIXED (live-verified for absent-Core start and UI recovery)
@@ -198,11 +199,12 @@ Evidence: 56 unresolved errors/5 API items versus empty UI; live retest after735
 Tried: Mapping and honest timestamp fallback FIXED(live-verified); export5813bytes parsed with same5 errors.
 Unverified: Occurrence times unavailable; lifecycle polling NOTRUN.
 Evidence current: Installed825fa1 failed1/0completed for requested zz on PXC_PYeB6F8; Overview exposes the actual error, but Diagnostics displays old282bca success0. docs/YOUTUBE-LANGUAGES-LIVE-OCT11.json.
-Tried current: Core diagnostics now exposes latest attempts per source; UI prefers those over stale tracked IDs, polls until unmounted, and Check Status refreshes receipts. Regression FAIL-before/PASS-after;4 UI/6 Python tests and production build PASS. Installed actual same Video/Lex trains search now displays Unknown date, never Invalid date. docs/SEMANTIC-LIVE-OCT11.json.
+Tried current: Core diagnostics now exposes latest attempts per source; UI prefers those over stale tracked IDs, polls until unmounted, and Check Status refreshes receipts. Regression FAIL-before/PASS-after;4 UI/6 Python tests and production build PASS. Installed retest recorded below.
 Installed latest receipts PASS: Check Status displays8e0bf5 success1/0; automatic queue12c385 displayed running/progress then terminal, replacing older tracked rows. Restart exposed a separate stale metric: header Connected while Diagnostics Core Offline/Storage Unknown until Check Status. Its initial metrics fetch has no connection recovery consumer.
 Tried recovery: new recovery-transition regression FAIL-before/PASS-after;5 UI tests/full build PASS. Installed transition retest pending.
 Live recovery PASS: held mounted view showed offline during managed install, then header/Core metric/Storage and latest receipts recovered without Check Status/remount. docs/YOUTUBE-LANGUAGES-LIVE-OCT11.json metrics_recovery_settled.
-Next: Verify remaining Diagnostics export/storage metrics in final controls phase.
+Installed metrics/export PASS: actual Backup/read-only verified copy/receipt, disk5.07GB, exact verification timestamp; actual exported JSON parsed from browser download history; target-only offline Check Status shows DB/disk/backup Unavailable and unblock recovers while Core ready. docs/DIAGNOSTICS-BACKUP-OCT11.json.
+Next: Remaining release exceptional Diagnostics/error/start gates.
 Dependencies: X must be idle
 
 Current metrics cause: Diagnostics reads status.storage fields absent from Core response, so free disk is N/A and backup falsely Never. It also retains DB Connected while Core offline and announces download success before observing completion. Source confirmed.
@@ -532,7 +534,7 @@ Status: FIXED (live scoped)
 Observed: Actual Video search Lex trains shows Invalid date for several stored records, including DHH podcast474 and Sundar Pichai471.
 Evidence: Installed browser DOM captured during Library test; formatFriendlyDate returns Invalid date for values Date cannot parse.
 Established cause: Core search returns date=unknown with no published_at for both records. No known date exists in the response; formatter exposes Invalid date instead of an honest unknown state.
-Tried: Surgical formatter change returns Unknown date for unparseable values; no source date invention/data mutation. Installed retest pending.
+Tried: Surgical formatter change returns Unknown date for unparseable values; no source date invention/data mutation. Actual same legacy Video/Lex trains search shows Unknown date and no Invalid date; docs/SEMANTIC-LIVE-OCT11.json.
 Next: None for this display defect; original unknown source dates remain preserved.
 Dependencies: Library detail/pagination gate first.
 
@@ -543,14 +545,15 @@ Evidence: Direct source inspection of both entry points and ChannelsTab handlers
 Tried: Both app/popup response.ok guards and visible retry errors; ChannelsTab catches toggle/removal errors, disables overlapping toggle requests and preserves removal dialog on failure.5focused UI tests/full build PASS. Installed app Andrew Huberman exact-channel network block: toggle error visible/enabled unchanged; Stop Tracking error visible/dialog retained; unblock+same confirmation accepted/disabled; actual toggle restores enabled. docs/CHANNEL-CONTROLS-OCT11.json.
 Installed popup.html owned-tab rejection PASS: toggle does not change state; remove dialog retained on rejection; Cancel closes; all four channel fields unchanged. Toolbar opening NOTRUN.
 Unverified: Actual source Retry rejection/cooldown.
-Next: Verify popup uses same installed rejection behavior and actual source Retry error feedback.
+Next: Verify actual source Retry error feedback after cooldown; installed app/popup channel rejection complete.
 Dependencies: Existing four channels/data must be preserved; use browser-local network fault for live rejection.
 
 ## OF-053 - Backup pruning and error reporting
-Status: OPEN (source repair; installed gate pending)
+Status: FIXED (installed normal backup/receipt scope; exceptional release gates pending)
 Established cause: copy2 preserves source mtime; newly verified copy could sort older than retained backups and be pruned. Core exception tuple names nonexistent maintenance.DiskSpaceError, masking actual failure. Settings expects path while Core returns backup_file.
 Evidence: Source inspection and new future-mtime retained-backup regression; explicit simulated InsufficientDiskSpaceError endpoint test.
 Tried: Exclude just-verified final copy from pruning; persist atomic last_verified_backup.json only after verified finalize; Diagnostics reports retained matching-size receipt; correct typed API/path and catch MaintenanceError.19temp-DB tests PASS,6UI regressions/full build PASS; final receipt-OSError guard compile PASS.
-Unverified: Installed create-backup/receipt/UI/read-only backup verification, release low-disk/corruption/prune cases.
-Next: Run temp-DB tests, install idle Core once, click actual Backup and compare stored receipt/Diagnostics.
+Installed scope PASS: actual Create Backup Now→returned exact backup path; retained receipt matches Diagnostics; independent readonly COPY verification all8tables/runs query; X494/YouTube134counts unchanged. docs/DIAGNOSTICS-BACKUP-OCT11.json.
+Unverified: Release low-disk/corruption/prune exceptional cases.
+Next: Remaining release backup exceptional gates; preserve current verified copy.
 Dependencies: Sole live DB owner; tests never open production archive; protected backups retained.

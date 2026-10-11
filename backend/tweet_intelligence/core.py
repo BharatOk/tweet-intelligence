@@ -834,7 +834,11 @@ def create_app(
         for source, latest in (("x", latest_x_attempt), ("youtube", latest_yt_attempt)):
             active = [r for r in active_runs_list if r.get("source") in (source, "all")]
             reports = active or ([latest] if latest else [])
-            source_errors[source] = [e for r in reports for e in (r.get("errors") or []) if not e.get("resolved")]
+            source_errors[source] = [
+                {**e, 'retry_after': r['retry_after'].isoformat() if isinstance(r['retry_after'], datetime) else r['retry_after'], 'retryable': True}
+                if source == 'youtube' and e.get('code') == 'BLOCKED' and r.get('retry_after') else e
+                for r in reports for e in (r.get("errors") or []) if not e.get("resolved")
+            ]
             states = {r.get("status") for r in active}
             if "running" in states:
                 source_states[source] = "running"

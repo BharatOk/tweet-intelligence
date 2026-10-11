@@ -455,3 +455,7 @@ PASS installed app Andrew Huberman Toggle/Remove/Stop Tracking: target-only chan
 ## October11 scheduled failure bounded retest
 
 Scheduledb3e7f2 failed hidden/viewport guard for2109238589360058576 before observation; cause NOTCONFIRMED. Same exact installed extractor passed minimized1000x800, visible/focus true. Actual production605549 observed2newroots, savedcheckpoint3examined, success0failures/ownedcleanup; exact failedroot fullraw/clean782chars matchesprobe. Evidence: X-EXACT-MINIMIZED-DETAIL-OCT11.json, X-SCHEDULED-RETEST-OCT11.jsonl, X-SCHEDULED-RETEST-READBACK-OCT11.json. New hiddenerror records visibility/dimensions/path/focus; no whole-background reliability claim.
+
+## October11 installed Diagnostics and backup controls
+
+PASS Create Backup Now: full verified copy/atomic receipt/actual returned path; independent readonly COPY opens8tables and runs count; archive494X/134tracks unchanged. PASS Check Status reads5.07GB and exact backup timestamp. PASS Export diagnostics actual completed browser download parsed JSON/sanitized Core report. PASS target-only blocked Core calls: DB/disk/backup Unavailable then unblock Check Status restores; actual Core remains ready. Evidence: DIAGNOSTICS-BACKUP-OCT11.json. Natural YouTube IP block partial26completed/1failed preserves134tracks; live early Retry409 rejects until10:43:35EDT with video unchanged. Exceptional lowdisk/corruption/pruning/logon/model-outage gates remain NOTRUN.
