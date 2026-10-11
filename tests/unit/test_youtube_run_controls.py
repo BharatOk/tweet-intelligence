@@ -139,6 +139,10 @@ class YouTubeRunControls(unittest.TestCase):
         self.assertEqual(repository.get_channel(self.db,'UC_new_language')['preferred_languages'], ['es','en'])
         self.assertEqual(repository.get_channel(self.db,'UC_test')['preferred_languages'], ['en'])
 
+    def test_channel_toggle_reports_paused_then_idle(self):
+        self.assertEqual(channels.update_channel(self.db, 'UC_test', enabled=False)['status'], 'paused')
+        self.assertEqual(channels.update_channel(self.db, 'UC_test', enabled=True)['status'], 'idle')
+
     def test_owned_core_starts_its_schedule_runner(self):
         with tempfile.TemporaryDirectory() as directory:
             app = core.create_app(db_owner=self.db, staging_dir=directory)

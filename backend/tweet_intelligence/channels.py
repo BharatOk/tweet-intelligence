@@ -340,6 +340,8 @@ def update_channel(
     update_data = dict(existing)
     if enabled is not None:
         update_data["enabled"] = bool(enabled)
+        if status is None:
+            update_data["status"] = "idle" if enabled else "paused"
     if preferred_languages is not None:
         update_data["preferred_languages"] = preferred_languages
     if status is not None:
