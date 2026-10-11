@@ -1,0 +1,31 @@
+{
+  "scope": "temporary/in-memory backend unit tests; not live acceptance",
+  "before": {
+    "tests": 256,
+    "failures": 12,
+    "errors": 2,
+    "log": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-22\\all-right-in-another-codex-conversation\\backend-regression-oct11.log"
+  },
+  "actual_product_fix": "OF-059 initial batch storage failure now retains structured retryable envelope and fallback error log",
+  "test_repairs": [
+    "receipt replay returns original commit receipt without recount",
+    "finish counts owned by committed progress rather than client claims",
+    "mock RSS/pipeline accepts current policy/limit arguments",
+    "transcript fixture includes identity, full ordered cues and matching SHA",
+    "watchdog configured with a real temporary ConfigManager",
+    "cancel race seeded with committed progress to test preservation"
+  ],
+  "invocation": "python -m unittest discover -s tests/unit -v from repo; no PYTHONPATH override",
+  "environment_cause": "PYTHONPATH=backend loaded repository under both tweet_intelligence and backend.tweet_intelligence; scheduler mocks missed its calls. No responsiveness production edit made.",
+  "after": {
+    "tests": 256,
+    "result": "PASS",
+    "seconds": 56.316,
+    "log": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-22\\all-right-in-another-codex-conversation\\backend-regression-final-oct11.log"
+  },
+  "live_core_after_install": {
+    "ready": true,
+    "pid": 17124
+  },
+  "remaining": "Installed storage fault/outbox and release gates remain separate."
+}

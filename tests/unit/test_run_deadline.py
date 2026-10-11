@@ -7,6 +7,7 @@ import threading
 import time
 from backend.tweet_intelligence import scheduler, repository
 from backend.tweet_intelligence.db_owner import DatabaseOwner
+from backend.tweet_intelligence.config import ConfigManager
 
 class TestRunDeadline(unittest.TestCase):
     def setUp(self):
@@ -44,7 +45,7 @@ class TestRunDeadline(unittest.TestCase):
     def test_watchdog_recovers_while_youtube_scheduler_is_busy(self):
         repository.create_run(self.owner, run_id='orphan', source='x', trigger='scheduled')
         self.owner.execute('UPDATE runs SET started_at = ? WHERE run_id = ?', [datetime.now(timezone.utc) - timedelta(minutes=36), 'orphan'])
-        manager = scheduler.SchedulerManager(db_owner=self.owner, config=object())
+        manager = scheduler.SchedulerManager(db_owner=self.owner, config=ConfigManager(Path(self.folder.name) / "settings.json"))
         busy = threading.Event()
         release = threading.Event()
         def blocked_youtube(_pipeline):

@@ -9,6 +9,7 @@ Tests:
 """
 
 import base64
+import hashlib
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -482,8 +483,10 @@ class TestApiCore(unittest.TestCase):
         self.assertEqual(resp2.status_code, 200)
         data2 = resp2.json()["data"]
         self.assertEqual(data2["accepted"], 3)
-        self.assertEqual(data2["saved"], 0)
-        self.assertEqual(data2["updated"], 3)
+        self.assertTrue(data2["replayed"])
+        self.assertEqual(data2["saved"], 3)
+        self.assertEqual(data2["updated"], 0)
+        self.assertEqual(repository.get_run(self.db, "run_batch_test")["counts"], counts)
 
     # ------------------------------------------------------------------
     # Outbox & DB Commit Failure Protocol (Gate 6)
@@ -654,7 +657,7 @@ class TestApiCore(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         run_id = response.json()["data"]["run_id"]
-        pipeline.assert_called_once_with(self.db, run_id=run_id)
+        pipeline.assert_called_once_with(self.db, run_id=run_id, max_videos_per_channel=50, channel_ids=None, video_ids=None)
         run = repository.get_run(self.db, run_id)
         self.assertEqual(run["status"], "success")
         self.assertIsNotNone(run["finished_at"])
@@ -692,7 +695,7 @@ class TestApiCore(unittest.TestCase):
         self.assertIn("worker crashed", failed_run["errors"][-1]["message"])
         self.assertEqual(failed_run["counts"], {})
 
-        def cancel_while_running(db, run_id):
+        def cancel_while_running(db, run_id, **kwargs):
             repository.cancel_active_run(db, run_id, datetime.now(timezone.utc))
             return {
                 "channels_synced": 1,
@@ -729,11 +732,13 @@ class TestApiCore(unittest.TestCase):
         repository.create_run(self.db, run_id=run_id, source="youtube", trigger="manual", status="running")
         completed_result = {
             "status": "complete",
+            "video_id": "vid_committed_first",
+            "content_sha256": hashlib.sha256(b"Committed transcript").hexdigest(),
             "language": "en",
             "is_generated": False,
             "text": "Committed transcript",
-            "cues": [],
-            "raw_cues": [],
+            "cues": [{"text": "Committed transcript", "start_ms": 0, "duration_ms": 1000, "end_ms": 1000}],
+            "raw_cues": [{"text": "Committed transcript", "start": 0, "duration": 1}],
             "source_cue_count": 1,
             "last_cue_end_ms": 1000,
         }
@@ -814,7 +819,7 @@ class TestApiCore(unittest.TestCase):
         expected_video_ids = {f"{channel_id}_video_{index}" for index in (1, 2)}
         self.cfg.update_settings({"max_videos_per_channel": 2})
 
-        def seed_channel_feed(_db, synced_channel_id):
+        def seed_channel_feed(_db, synced_channel_id, **kwargs):
             self.assertEqual(synced_channel_id, channel_id)
             for index in range(3):
                 video_id = f"{channel_id}_video_{index}"
@@ -872,7 +877,7 @@ class TestApiCore(unittest.TestCase):
         first_data = first.json()["data"]
         self.assertEqual(first_data["status"], "success")
         self.assertIsNotNone(first_data["finished_at"])
-        self.assertEqual(first_data["counts"], payload["counts"])
+        self.assertEqual(first_data["counts"], {"records_processed": 0, "saved": 0, "updated": 0, "failed": 3})
         self.assertIsNone(first_data["stop_reason"])
         self.assertFalse(first_data["idempotent"])
 
@@ -914,7 +919,7 @@ class TestApiCore(unittest.TestCase):
         first_data = first.json()["data"]
         self.assertEqual(first_data["status"], "failed")
         self.assertIsNotNone(first_data["finished_at"])
-        self.assertEqual(first_data["counts"], failed_payload["counts"])
+        self.assertEqual(first_data["counts"], {"records_processed": 0, "saved": 0, "updated": 0, "failed": 2})
         self.assertEqual(first_data["stop_reason"], failed_payload["error"]["message"])
         self.assertEqual(first_data["errors"][0]["code"], "X_CAPTURE_FAILED")
         self.assertFalse(first_data["idempotent"])
@@ -1073,7 +1078,7 @@ class TestApiCore(unittest.TestCase):
         retry = self.client.post("/v1/runs/run_manual_finish_atomic_failure/finish", json=payload)
         self.assertEqual(retry.status_code, 200)
         self.assertEqual(retry.json()["data"]["status"], "failed")
-        self.assertEqual(retry.json()["data"]["counts"], payload["counts"])
+        self.assertEqual(retry.json()["data"]["counts"], {"records_processed": 0, "saved": 0, "updated": 0, "failed": 2})
         self.assertEqual(len(retry.json()["data"]["errors"]), 1)
 
     # ------------------------------------------------------------------
