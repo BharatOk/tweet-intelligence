@@ -10,6 +10,7 @@ import { ApiClient, SettingsDoc } from '../../api';
 
 interface SettingsViewProps {
   api: ApiClient;
+  coreConnected?: boolean;
 }
 
 function normalizeSettings(raw: any): SettingsDoc {
@@ -53,10 +54,12 @@ function isValidScheduleTime(value: string): boolean {
   return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
 }
 
-export const SettingsView: React.FC<SettingsViewProps> = ({ api }) => {
+export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected = true }) => {
   const [settings, setSettings] = useState<SettingsDoc | null>(null);
   const [originalSettings, setOriginalSettings] = useState<SettingsDoc | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadRetry, setLoadRetry] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [isBackingUp, setIsBackingUp] = useState(false);
@@ -66,23 +69,36 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api }) => {
     isValidScheduleTime(settings.schedule.youtube_time);
 
   useEffect(() => {
+    if (settings) return; // Keep unsaved edits through a connection transition.
+    if (!coreConnected && loadRetry === 0) {
+      setIsLoading(false);
+      setLoadError('Core is offline. Settings will load when it reconnects.');
+      return;
+    }
     let mounted = true;
+    setIsLoading(true);
+    setLoadError(null);
     api.getSettings().then((res: any) => {
       if (!mounted) return;
       if (res.ok && res.data) {
         const norm = normalizeSettings(res.data);
         setSettings(norm);
         setOriginalSettings(JSON.parse(JSON.stringify(norm)));
+      } else {
+        setLoadError(res.error?.message || 'Could not load settings. Retry when Core is available.');
       }
       setIsLoading(false);
-    }).catch(() => {
-      if (mounted) setIsLoading(false);
+    }).catch((err) => {
+      if (mounted) {
+        setLoadError(err?.message || 'Could not reach Core.');
+        setIsLoading(false);
+      }
     });
 
     return () => {
       mounted = false;
     };
-  }, [api]);
+  }, [api, coreConnected, loadRetry]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -156,12 +172,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api }) => {
     }
   };
 
-  if (isLoading || !settings) {
+  if (isLoading) {
     return (
       <div className="ti-card" style={{ textAlign: 'center', padding: '32px 16px', color: 'var(--text-muted)' }}>
         Loading configuration...
       </div>
     );
+  }
+
+  if (!settings) {
+    return <div className="ti-card" role="alert">
+      <p>{loadError || 'Could not load settings.'}</p>
+      <button type="button" onClick={() => setLoadRetry((count) => count + 1)}>Retry settings</button>
+    </div>;
   }
 
   return (

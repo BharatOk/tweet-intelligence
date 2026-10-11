@@ -361,6 +361,7 @@ Status: FIXED (test-verified)
 Hypothesis / established cause: Library never received Core recovery transition.
 Evidence: After controlled restart header Core Connected while Library OFFLINE/0 without user Search..
 Tried: Connected transition refetch preserving query/filter/latest owner; four Library tests/build PASS.
+Settings recovery: Actual installed Settings remained "Loading configuration..." with Core Connected after managed restart. Established cause: failed initial fetch leaves settings=NULL and null renders loading indefinitely; no reconnect consumer. Two regressions FAIL-before. Source now exposes Retry settings and reloads absent configuration on Core recovery while preserving already-loaded unsaved edits.
 Unverified: Live recovery retest NOTRUN.
 Next: Verify offline→online Library recovery.
 Dependencies: X inactive

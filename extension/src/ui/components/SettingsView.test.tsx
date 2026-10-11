@@ -16,6 +16,31 @@ describe('SettingsView background policy', () => {
     container = undefined;
   });
 
+  it('shows failed loading with Retry and recovers when Core returns', async () => {
+    const api = {getSettings:vi.fn().mockResolvedValueOnce({ok:false,error:{message:'Core unavailable'}}).mockResolvedValue({ok:true,data:{}})} as any;
+    container=document.createElement('div');document.body.append(container);root=createRoot(container);
+    (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+    await act(async()=>root?.render(<SettingsView api={api}/>));
+    expect(container.textContent).toContain('Core unavailable');
+    expect(container.textContent).not.toContain('Loading configuration...');
+    const retry=[...container.querySelectorAll('button')].find(b=>b.textContent==='Retry settings');
+    await act(async()=>retry?.click());
+    expect(container.querySelector('form')).not.toBeNull();
+    expect(api.getSettings).toHaveBeenCalledTimes(2);
+  });
+
+  it('loads settings on Core recovery without leaving an offline spinner', async () => {
+    const api={getSettings:vi.fn(async()=>({ok:true,data:{}}))} as any;
+    container=document.createElement('div');document.body.append(container);root=createRoot(container);
+    (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+    await act(async()=>root?.render(<SettingsView api={api} coreConnected={false}/>));
+    expect(api.getSettings).not.toHaveBeenCalled();
+    expect(container.textContent).toContain('Core is offline');
+    await act(async()=>root?.render(<SettingsView api={api} coreConnected={true}/>));
+    expect(container.querySelector('form')).not.toBeNull();
+    expect(api.getSettings).toHaveBeenCalledOnce();
+  });
+
   it('loads and saves visible_on_demand without changing the persisted policy', async () => {
     const settings = {
       schedule: { automatic_enabled: true, x_time: '07:00', youtube_time: '09:30', timezone: 'America/New_York' },

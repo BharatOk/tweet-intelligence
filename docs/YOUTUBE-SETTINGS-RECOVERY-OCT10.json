@@ -1,0 +1,11 @@
+{
+  "before": {
+    "time": 1791685147.997664,
+    "body": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nLoading configuration..."
+  },
+  "tests": {
+    "before": "2 failures reproduced settings error spinner and missing Core recovery",
+    "after": "5 SettingsView tests PASS",
+    "build": "pending process completion"
+  }
+}
