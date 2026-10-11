@@ -471,3 +471,7 @@ The original inventory is historical. Later dated evidence supersedes its status
 - Natural BLOCKED YouTube run be338f: Overview and Diagnostics display10:43AM deadline; actual AX Retry disabled before deadline. Core early retry rejects409 without a fetch. After-deadline UI retry NOTRUN.
 
 Exact UI bodies, Core responses and the failed-before case: docs/SETTINGS-LIVE-OCT11.json and docs/DIAGNOSTICS-BACKUP-OCT11.json.
+
+## Current installed MCP scope - Oct11
+
+All nine tools discovered and invoked through real Core SSE; article9102char/full transcript1283char/ordered3-member thread match HTTP parents. Formatter repair retested all nine outputs, actual recent pages0/3 disjoint, canonical article URL equals stored ID lookup. No second archive owner. docs/MCP-LIVE-OCT11.json. Other MCP release scopes remain open.
