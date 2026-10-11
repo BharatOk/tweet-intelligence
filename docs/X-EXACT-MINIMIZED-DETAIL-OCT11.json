@@ -1,0 +1,93 @@
+{
+  "result": {
+    "type": "object",
+    "value": {
+      "samples": [
+        {
+          "elapsed": 0,
+          "windowState": "minimized",
+          "value": {
+            "type": "string",
+            "value": "{\"url\":\"https://x.com/coldemailchris/status/2109238589360058576\",\"visibility\":\"visible\",\"width\":1000,\"height\":800,\"focus\":true,\"ready\":\"interactive\",\"cards\":0,\"text\":\"\"}"
+          }
+        },
+        {
+          "elapsed": 1000,
+          "windowState": "minimized",
+          "value": {
+            "type": "string",
+            "value": "{\"url\":\"https://x.com/coldemailchris/status/2109238589360058576\",\"visibility\":\"visible\",\"width\":1000,\"height\":800,\"focus\":true,\"ready\":\"interactive\",\"cards\":0,\"text\":\"\"}"
+          }
+        },
+        {
+          "elapsed": 2000,
+          "windowState": "minimized",
+          "value": {
+            "type": "string",
+            "value": "{\"url\":\"https://x.com/coldemailchris/status/2109238589360058576\",\"visibility\":\"visible\",\"width\":1000,\"height\":800,\"focus\":true,\"ready\":\"interactive\",\"cards\":0,\"text\":\"\"}"
+          }
+        },
+        {
+          "elapsed": 3000,
+          "windowState": "minimized",
+          "value": {
+            "type": "string",
+            "value": "{\"url\":\"https://x.com/coldemailchris/status/2109238589360058576\",\"visibility\":\"visible\",\"width\":1000,\"height\":800,\"focus\":true,\"ready\":\"interactive\",\"cards\":0,\"text\":\"To view keyboard shortcuts, press question mark\\nView keyboard shortcuts\"}"
+          }
+        },
+        {
+          "elapsed": 4000,
+          "windowState": "minimized",
+          "value": {
+            "type": "string",
+            "value": "{\"url\":\"https://x.com/coldemailchris/status/2109238589360058576\",\"visibility\":\"visible\",\"width\":1000,\"height\":800,\"focus\":true,\"ready\":\"interactive\",\"cards\":0,\"text\":\"To view keyboard shortcuts, press question mark\\nView keyboard shortcuts\"}"
+          }
+        },
+        {
+          "elapsed": 5000,
+          "windowState": "minimized",
+          "value": {
+            "type": "string",
+            "value": "{\"url\":\"https://x.com/coldemailchris/status/2109238589360058576\",\"visibility\":\"visible\",\"width\":1000,\"height\":800,\"focus\":true,\"ready\":\"complete\",\"cards\":1,\"text\":\"To view keyboard shortcuts, press question mark\\nView keyboard shortcuts\\nPost\\nSee new posts\\nConversation\\nChristian\\n@coldemailchris\\nSearch \\\"I sent cold emails\\\" on YouTube.\\n\\nHalf the cold email niche uses the same title, mine included.\\n\\nEveryone copies the title because it's proven, then makes a completely different video.\\n\\nThe same thing is true inside the emails.\\n\\nOur best campaigns run on 5 structures we've reused across hundreds of companies:\\n\\n> lead magnet + case study\\n> one-line free offer\\n> direct offer + guarantee\\n> pain point + solution\\n> observed issue + quick fix\\n\\nWhat changes is everything inside them: the market, pain, proof and the offer.\\n\\nOne campaign using that same structure with the prospect's project & location in it hit a 14.5% reply rate.\\n\\nThe generic version of the identical script sat at 1 to 3%.\\n\\nSteal the shape of an email that works, then fill it with facts about the person reading it.\\n7:04 AM \u00b7 Oct 11, 2026\\n\u00b7\\n1,141\\n Views\\n5\\n21\\n21\\nRelevant\\nRelevant people\\nChristi\"}"
+          }
+        }
+      ],
+      "source": "https://x.com/coldemailchris/status/2109238589360058576",
+      "windowId": 1705405844,
+      "tabId": 1705405845,
+      "extraction": {
+        "ok": true,
+        "data": {
+          "record": {
+            "kind": "tweet",
+            "tweet_id": "2109238589360058576",
+            "url": "https://x.com/coldemailchris/status/2109238589360058576",
+            "author_handle": "@coldemailchris",
+            "author_name": "Christian",
+            "raw_text": "Search \"I sent cold emails\" on YouTube.\n\nHalf the cold email niche uses the same title, mine included.\n\nEveryone copies the title because it's proven, then makes a completely different video.\n\nThe same thing is true inside the emails.\n\nOur best campaigns run on 5 structures we've reused across hundreds of companies:\n\n> lead magnet + case study\n> one-line free offer\n> direct offer + guarantee\n> pain point + solution\n> observed issue + quick fix\n\nWhat changes is everything inside them: the market, pain, proof and the offer.\n\nOne campaign using that same structure with the prospect's project & location in it hit a 14.5% reply rate.\n\nThe generic version of the identical script sat at 1 to 3%.\n\nSteal the shape of an email that works, then fill it with facts about the person reading it.",
+            "clean_text": "Search \"I sent cold emails\" on YouTube. Half the cold email niche uses the same title, mine included. Everyone copies the title because it's proven, then makes a completely different video. The same thing is true inside the emails. Our best campaigns run on 5 structures we've reused across hundreds of companies: > lead magnet + case study > one-line free offer > direct offer + guarantee > pain point + solution > observed issue + quick fix What changes is everything inside them: the market, pain, proof and the offer. One campaign using that same structure with the prospect's project & location in it hit a 14.5% reply rate. The generic version of the identical script sat at 1 to 3%. Steal the shape of an email that works, then fill it with facts about the person reading it.",
+            "timestamp": "2026-10-11T11:04:02.000Z",
+            "posted_at": "2026-10-11T11:04:02.000Z",
+            "likes": 21,
+            "replies": 5,
+            "reposts": 0,
+            "metrics": {
+              "likes": 21,
+              "replies": 5,
+              "reposts": 0
+            },
+            "media": [
+              "https://pbs.twimg.com/media/HUWFUaCa4AA5wpW?format=jpg&name=small"
+            ],
+            "hashtags": [],
+            "links": [],
+            "article_links": [],
+            "content_state": "complete",
+            "detail_checked_at": "2026-10-11T13:43:15.649Z"
+          }
+        }
+      },
+      "finalWindow": "minimized"
+    }
+  }
+}

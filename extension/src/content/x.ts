@@ -447,6 +447,12 @@ function canObserveXPage(doc: Document): boolean {
 }
 
 const X_PAGE_HIDDEN_ERROR = 'X capture failed because native background rendering did not provide a visible page and rendered viewport.';
+function hiddenPageError(doc: Document): string {
+  const win = doc.defaultView;
+  return `${X_PAGE_HIDDEN_ERROR} ${JSON.stringify({visibility: doc.visibilityState,
+    width: win?.innerWidth, height: win?.innerHeight, focused: doc.hasFocus(),
+    ready: doc.readyState, path: win?.location.pathname, cards: doc.querySelectorAll(SELECTORS.tweet).length})}`;
+}
 
 function pageReloadError(doc: Document): string | undefined {
   const primary = doc.querySelector('[data-testid="primaryColumn"]') || doc.body;
@@ -509,7 +515,7 @@ export async function extractXDetailRecord(
     if (!await waitForXNetwork(doc, cancelled)) return { error: 'X collection stopped before its detail viewport mounted.' };
     await sleepXOnline(doc, 500, cancelled);
   }
-  if (!canObserveXPage(doc)) return { error: X_PAGE_HIDDEN_ERROR };
+  if (!canObserveXPage(doc)) return { error: hiddenPageError(doc) };
   const preflight = await new XContentCoordinator(options.expectedAccount).runPreflight(doc, cancelled);
   if (!preflight.ok) return { error: preflight.error || 'The temporary X detail tab is not signed in to the expected account.' };
   if (options.expectThread) {
@@ -529,7 +535,7 @@ export async function extractXDetailRecord(
     for (let pass = 0; pass < 26 || (bottomChecks > 0 && pass < 29); pass++) {
       if (!await waitForXNetwork(doc, cancelled)) return { error: 'X collection stopped during detail extraction.' };
       if (leftRequestedPost()) return { error: `X detail left requested post ${options.tweetId}; extraction stopped.` };
-      if (!canObserveXPage(doc)) return { error: X_PAGE_HIDDEN_ERROR };
+      if (!canObserveXPage(doc)) return { error: hiddenPageError(doc) };
       const reloadError = pageReloadError(doc);
       if (reloadError) return { error: reloadError };
       const guard = detectChallengeOrRateLimit(doc);
@@ -618,7 +624,7 @@ export async function extractXDetailRecord(
   for (let pass = 0; pass < (previousBody ? 60 : 36); pass++) {
     if (!await waitForXNetwork(doc, cancelled)) return { error: 'X collection stopped during detail extraction.' };
     if (leftRequestedPost()) return { error: `X detail left requested post ${options.tweetId}; extraction stopped.` };
-    if (!canObserveXPage(doc)) return { error: X_PAGE_HIDDEN_ERROR };
+    if (!canObserveXPage(doc)) return { error: hiddenPageError(doc) };
     const reloadError = pageReloadError(doc);
     if (reloadError) return { error: reloadError };
     const articles = Array.from(doc.querySelectorAll(SELECTORS.tweet));
@@ -1129,7 +1135,7 @@ export class XContentCoordinator {
       if (isCancelled()) break;
       if (firstBatchError) break;
       if (!await waitForXNetwork(doc, isCancelled)) break;
-      if (!canObserveXPage(doc)) { totalFailed++; await reportFailure(X_PAGE_HIDDEN_ERROR); break; }
+      if (!canObserveXPage(doc)) { totalFailed++; await reportFailure(hiddenPageError(doc)); break; }
       // Guard: Strictly ensure browser is on /i/timeline with 'Posts' heading (D-139)
       const currentWin = doc.defaultView || (typeof window !== 'undefined' ? window : null);
       if (
