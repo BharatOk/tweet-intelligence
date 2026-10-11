@@ -427,3 +427,15 @@ Code-derived inventory for later live checks. Each control is a separate row. Co
 
 - UI-044/UI-045: actual Mitchell Remove opens correctly named confirmation; Cancel closes it and HTTP tracking remains enabled. PASS scoped. docs/YOUTUBE-CHANNEL-CONTROLS-OCT10.json.
 - YouTube service persistence:4 channel records,45 Mitchell video/artifact summaries and settings exactly unchanged across managed Core restart. PASS idle service scope; reboot/logon and paused/fetching restart remain NOTRUN. docs/YOUTUBE-PERSISTENCE-OCT10.json.
+
+## October11 channel language and durable caption recovery
+
+| Control / gate | Status | Evidence and remaining scope |
+|---|---|---|
+| Save languages: Andrew Huberman | PASS unchanged en | Actual click, confirmation, HTTP row and no new run. YOUTUBE-LANGUAGES-LIVE-OCT11.json controls[0]. |
+| Save languages: Lex Fridman | PASS persistence/ordered changes | Actual en/es then en; old parents retained; later staged source resumed. Same artifact. |
+| Save languages: Mitchell Keller | PASS unchanged en | Actual click and persisted row; controls[2]. |
+| Save languages: Rick Astley | PASS changed preference/error/recovery | zz reached825fa1; one NO_MATCHING_LANGUAGE/no automatic retry. Restore en/re-add8e0bf5: PXC_PYeB6F8 full2102chars/114cues/3vectors; error resolved. |
+| Add/Confirm Add capped1 | PASS selected batch limit | Actual Rick/Lex confirmation starts source jobs; terminal one selected parent; production cap45 restored through Settings. |
+| Paused source output survives Core owner restart | PASS controlled source gate | Real s7d2d8FhevU worker stage169961chars/2858cues, HTTP Pause before commit,30088f interrupted/system_restart retained. Automatic12c385 reuses exact stage,197vectors/success1/0, removes candidate only after full readback. This is not UI Pause or machine reboot evidence. |
+| Diagnostics Check Status/latest receipt | PASS installed latest-source scope | Actual click displays latest8e0bf5; subsequent12c385 replaces prior tracked rows. Mounted metric recovery after restart remained stale and is repaired/test-verified pending installation. |

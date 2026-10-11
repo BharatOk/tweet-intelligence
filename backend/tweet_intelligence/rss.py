@@ -15,6 +15,8 @@ import json
 import re
 import urllib.error
 import urllib.request
+import urllib.parse
+import requests
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional, Set, Union
@@ -36,6 +38,37 @@ NAMESPACES = {
     "yt": YT_NS,
     "media": MEDIA_NS,
 }
+
+
+def fetch_channel_feed(channel: Dict[str, Any]) -> tuple[Optional[bytes], Dict[str, Any], int]:
+    """Fetch the canonical feed with validators and bounded exact-host redirects."""
+    url = 'https://www.youtube.com/feeds/videos.xml?' + urllib.parse.urlencode({'channel_id':channel['channel_id']})
+    headers = {'User-Agent':'TweetIntelligenceRSS/1.0'}
+    for field, header in [('rss_etag','If-None-Match'),('rss_last_modified','If-Modified-Since')]:
+        if channel.get(field): headers[header] = channel[field]
+    for attempt in range(4):
+        response = requests.get(url, headers=headers, timeout=(5,20), allow_redirects=False)
+        try:
+            if response.status_code in (301,302,303,307,308):
+                target = urllib.parse.urljoin(url,response.headers.get('Location',''))
+                parsed = urllib.parse.urlparse(target)
+                if attempt == 3 or parsed.scheme != 'https' or parsed.hostname != 'www.youtube.com' or parsed.port not in (None,443) or parsed.username or parsed.password:
+                    raise ValueError('RSS redirect is outside the canonical HTTPS host or exceeds three redirects.')
+                if not response.headers.get('Location'):
+                    raise ValueError('RSS redirect has no destination.')
+                url = target
+                continue
+            validators = {field:response.headers.get(header) for field,header in
+                          [('rss_etag','ETag'),('rss_last_modified','Last-Modified')]}
+            if response.status_code == 404:
+                return None, {}, 404
+            if response.status_code == 304:
+                return None, validators, response.status_code
+            response.raise_for_status()
+            return response.content, validators, response.status_code
+        finally:
+            response.close()
+    raise ValueError('RSS redirect limit exceeded.')
 
 
 def _parse_iso_datetime(dt_str: Optional[str]) -> Optional[datetime]:
@@ -83,6 +116,8 @@ def _parse_entry(
 
     if not channel_id:
         raise ValueError(f"Missing channelId in RSS entry for video {video_id}.")
+    if feed_channel_id and channel_id != feed_channel_id:
+        raise ValueError(f"RSS entry {video_id} belongs to another channel.")
 
     # title
     title_elem = entry_elem.find("atom:title", NAMESPACES)
@@ -404,6 +439,7 @@ def sync_channel_feed(
     if not channel:
         raise ValueError(f"Channel '{channel_id}' not found in database.")
 
+    stored_channel = dict(channel)
     channel = dict(channel)
     for key in ('include_shorts', 'include_live', 'include_archived_live'):
         channel[key] = bool(channel.get(key, True) and (policy or {}).get(key, True))
@@ -418,18 +454,18 @@ def sync_channel_feed(
     # A 404 or mismatched feed may use independently verified channel grids.
     try:
         feed_xml = xml_content
+        validators = {}
         if feed_xml is None:
             try:
                 if http_fetcher is not None:
                     feed_xml = http_fetcher(rss_url)
                 else:
-                    req = urllib.request.Request(
-                        rss_url,
-                        headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) TweetIntelligenceRSS/1.0"},
-                    )
-                    with urllib.request.urlopen(req, timeout=15) as resp:
-                        feed_xml = resp.read()
-                if feed_xml is None:
+                    feed_xml, validators, response_status = fetch_channel_feed(stored_channel)
+                    if response_status == 304:
+                        repository.upsert_channel(db,dict(stored_channel,**validators,last_checked_at=datetime.now(timezone.utc)))
+                        repository._execute(db,'UPDATE youtube_channels SET last_error=NULL WHERE channel_id=?',[channel_id])
+                        return {'channel_id':channel_id,'gap_detected':False,'videos_found':0,'videos':[],'not_modified':True}
+                if feed_xml is None and (http_fetcher is not None):
                     raise ValueError("RSS request returned no content.")
             except urllib.error.HTTPError as exc:
                 if exc.code != 404:
@@ -443,13 +479,14 @@ def sync_channel_feed(
                 # Discard the entire mismatched feed. A separately verified
                 # canonical grid can still establish this channel's source.
                 logger.warning('Discarding RSS identity mismatch: expected=%s observed=%s', channel_id, parsed['channel_id'])
+                validators = {}  # Never cache validators from another channel's feed.
                 parsed = discover_channel_surfaces(channel, known_ids, max_videos)
                 if is_new:
                     cutoff = datetime.now(timezone.utc) - timedelta(days=bootstrap_days)
                     for item in parsed['entries']:
                         item['published_at'] = video_publication_date(item['video_id'], channel_id)
                     parsed['entries'] = [item for item in parsed['entries'] if item['published_at'] >= cutoff]
-            elif xml_content is None and http_fetcher is None:
+            elif xml_content is None and http_fetcher is None and parsed['entries']:
                 all_kinds = dict(channel, include_shorts=True, include_live=True, include_archived_live=True)
                 grid = discover_channel_surfaces(all_kinds, known_ids, max_videos)
                 source_entries = {item['video_id']:item for item in grid['entries']}
@@ -501,7 +538,7 @@ def sync_channel_feed(
         upserted_videos.append(upserted)
 
     # Update channel timestamps
-    channel_update = dict(channel)
+    channel_update = dict(stored_channel, **validators)
     channel_update["last_checked_at"] = now
     channel_update["last_error"] = None
     repository.upsert_channel(db, channel_update)

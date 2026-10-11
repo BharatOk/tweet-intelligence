@@ -11,7 +11,7 @@ import os
 import shutil
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import patch, MagicMock
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -454,10 +454,9 @@ class TestYouTubeRSSAndChannels(unittest.TestCase):
             [{'text':'Staged transcript text from subprocess worker','start':0.0,'duration':1.0}],
         ), status='complete')
 
-        with unittest.mock.patch("backend.tweet_intelligence.rss.urllib.request.urlopen") as mock_url:
-            mock_resp = unittest.mock.MagicMock()
-            mock_resp.read.return_value = sample_xml.encode("utf-8")
-            mock_resp.__enter__.return_value = mock_resp
+        with unittest.mock.patch("backend.tweet_intelligence.rss.requests.get") as mock_url:
+            mock_resp = unittest.mock.MagicMock(status_code=200,headers={})
+            mock_resp.content = sample_xml.encode("utf-8")
             mock_url.return_value = mock_resp
             self.grid_patch = patch("backend.tweet_intelligence.rss.discover_channel_surfaces", return_value={"entries":[],"gap_detected":False})
             self.grid_patch.start()
@@ -556,6 +555,42 @@ class TestYouTubeRSSAndChannels(unittest.TestCase):
         self.assertEqual(len(tracks), 1)
         self.assertEqual(tracks[0]["language"], "es")
         self.assertEqual(tracks[0]["text"], "Spanish text")
+
+
+    def test_conditional_feed_preserves_channel_policy_and_304_does_not_erase_archive(self):
+        cid='UC_x5XG1OV2P6uZZ5FSM9Ttw';channels.add_channel(self.db,cid)
+        response=MagicMock(status_code=200,headers={'ETag':'"source-etag"','Last-Modified':'Mon, 05 Oct 2026 12:00:00 GMT'})
+        response.content=f'<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015"><yt:channelId>{cid}</yt:channelId></feed>'.encode()
+        with patch.object(rss.requests,'get',return_value=response) as request,patch.object(rss,'discover_channel_surfaces') as grid:
+            rss.sync_channel_feed(self.db,cid,policy={'include_shorts':False,'include_live':False})
+        grid.assert_not_called()
+        row=repository.get_channel(self.db,cid)
+        self.assertTrue(row['include_shorts']);self.assertTrue(row['include_live']);self.assertEqual(row['rss_etag'],'"source-etag"')
+        self.assertEqual(request.call_args.kwargs['timeout'],(5,20));self.assertFalse(request.call_args.kwargs['allow_redirects'])
+        repository.upsert_video(self.db,{'video_id':'existing','channel_id':cid,'title':'Retained','url':'https://www.youtube.com/watch?v=existing','transcript_status':'complete'})
+        response=MagicMock(status_code=304,headers={})
+        with patch.object(rss.requests,'get',return_value=response) as request,patch.object(rss,'discover_channel_surfaces') as grid:
+            result=rss.sync_channel_feed(self.db,cid)
+        self.assertTrue(result['not_modified']);grid.assert_not_called()
+        self.assertEqual(request.call_args.kwargs['headers']['If-None-Match'],'"source-etag"')
+        self.assertEqual(repository.get_video(self.db,'existing')['transcript_status'],'complete')
+
+    def test_feed_redirects_cannot_reach_other_hosts_http_credentials_or_unbounded_chains(self):
+        for url in ['https://evil.example/feed','http://www.youtube.com/feed','https://user:pass@www.youtube.com/feed','https://www.youtube.com:444/feed']:
+            with self.subTest(url=url),patch.object(rss.requests,'get',return_value=MagicMock(status_code=302,headers={'Location':url})) as request:
+                with self.assertRaises(ValueError):rss.fetch_channel_feed({'channel_id':'UC_test','rss_url':'http://127.0.0.1/private'})
+                self.assertEqual(request.call_count,1)
+                self.assertTrue(request.call_args.args[0].startswith('https://www.youtube.com/feeds/videos.xml?'))
+        with patch.object(rss.requests,'get',return_value=MagicMock(status_code=302,headers={'Location':'/feeds/videos.xml?channel_id=UC_test'})) as request:
+            with self.assertRaises(ValueError):rss.fetch_channel_feed({'channel_id':'UC_test'})
+            self.assertEqual(request.call_count,4)
+
+    def test_missing_feed_does_not_cache_a_404_validator(self):
+        response=MagicMock(status_code=404,headers={'ETag':'"missing-feed"'})
+        with patch.object(rss.requests,'get',return_value=response):
+            content,validators,status=rss.fetch_channel_feed({'channel_id':'UC_test'})
+        self.assertIsNone(content);self.assertEqual(status,404);self.assertEqual(validators,{})
+        response.close.assert_called_once()
 
 
 if __name__ == "__main__":

@@ -2043,6 +2043,10 @@ def create_app(
         handle = body.get("handle")
         rss_url = body.get("rss_url")
         preferred_languages = body.get("preferred_languages")
+        if preferred_languages is not None and (not isinstance(preferred_languages,list) or not preferred_languages or any(not isinstance(code,str) or not re.fullmatch(r'[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})*',code) for code in preferred_languages)):
+            return error_response('INVALID_LANGUAGES','Enter a nonempty list of language codes such as en or en-US.',status_code=400)
+        if 'enabled' in body and type(body['enabled']) is not bool:
+            return error_response('INVALID_ENABLED','Channel enabled must be true or false.',status_code=400)
 
         if not channel_id and input_str:
             try:
@@ -2144,8 +2148,9 @@ def create_app(
         languages=body.get('preferred_languages')
         if languages is not None and (not isinstance(languages,list) or not languages or any(not isinstance(code,str) or not re.fullmatch(r'[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})*',code) for code in languages)):
             return error_response('INVALID_LANGUAGES','Enter a nonempty list of language codes such as en or en-US.',status_code=400)
-        if 'enabled' in body and type(body['enabled']) is not bool:
-            return error_response('INVALID_ENABLED','Channel enabled must be true or false.',status_code=400)
+        for field in ('enabled','include_shorts','include_live','include_archived_live'):
+            if field in body and type(body[field]) is not bool:
+                return error_response('INVALID_ENABLED',f'Channel {field} must be true or false.',status_code=400)
         previous=repository.get_channel(db,channel_id)
         try:
             updated = channels.update_channel(
@@ -2154,6 +2159,9 @@ def create_app(
                 enabled=body.get("enabled"),
                 preferred_languages=body.get("preferred_languages"),
                 status=body.get("status"),
+                include_shorts=body.get('include_shorts'),
+                include_live=body.get('include_live'),
+                include_archived_live=body.get('include_archived_live'),
             )
             if languages is not None and previous and languages!=previous.get('preferred_languages'):
                 # Existing tracks remain whole and searchable while the next

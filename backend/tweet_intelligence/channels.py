@@ -331,6 +331,9 @@ def update_channel(
     enabled: Optional[bool] = None,
     preferred_languages: Optional[List[str]] = None,
     status: Optional[str] = None,
+    include_shorts: Optional[bool] = None,
+    include_live: Optional[bool] = None,
+    include_archived_live: Optional[bool] = None,
 ) -> Dict[str, Any]:
     """Update channel configuration and status."""
     existing = repository.get_channel(db, channel_id)
@@ -346,6 +349,9 @@ def update_channel(
         update_data["preferred_languages"] = preferred_languages
     if status is not None:
         update_data["status"] = status
+    for field, value in [('include_shorts',include_shorts),('include_live',include_live),('include_archived_live',include_archived_live)]:
+        if value is not None:
+            update_data[field] = value
 
     return repository.upsert_channel(db, update_data)
 

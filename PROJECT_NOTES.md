@@ -88,6 +88,6 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current next steps
 
-1. YouTube: Mitchell45/45 full parents/cues/hash/end/vector audit PASS. New Short and false Shorts/live policies live PASS; production cap45/bothtrue restored. Source retry budgets, preserved staging/readback acknowledgement and channel language controls repaired;56 focused Python+2 staging regressions/5 UI/API tests PASS. Install/restart recovery and language controls next. Source cooldown, captions unavailable and archived-live gates open. OF-008; docs/YOUTUBE-POLICY-LIVE-OCT10.json; docs/YOUTUBE-SHORT-PARENT-OCT11.json.
+1. YouTube: Mitchell45 parents audit, Short/full long transcripts, language change/error/recovery and staged paused-owner restart live PASS.12c385 reused169961chars/2858cues/197vectors after restart;124 retained tracks; production45/bothtrue/en restored. Diagnostics latest receipts live verified; metric recovery regression repaired. Conditional RSS/security and policy leakage repaired/tested, installation next; restore Lex include flags through Core API. Captions unavailable, archived-live and cooldown gates remain open. OF-008/011; docs/YOUTUBE-LANGUAGES-LIVE-OCT11.json.
 2. Verify all content embeddings and retrieval, then remaining controls/integration. Preserve X checkpoints; do not replay200 prefix. Scoped219 observed roots and final production stopping evidence remain valid.
 3. Close remaining X exceptional lifecycle/DOM gates from docs/X-CONTENT-ACCEPTANCE.md during release verification; no whole-X/release claim.

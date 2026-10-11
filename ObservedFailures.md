@@ -169,7 +169,10 @@ Retry source repair: persisted per-video/per-channel retry counts and deadlines 
 Staging source repair: isolated candidates now live under configured data/staging/youtube; failed/uncommitted candidates retain24h, cancellation removes only owned temp output. Core compares full parent/hash/raw+normalized cues/count/end after storage before acknowledgement removes candidate. 56 focused Python tests plus2 malformed-stage/launcher-error regressions PASS; installed recovery gate pending.
 Language repair: Add no longer overrides saved defaults with English. Per-channel ordered language controls validate codes; changing preferences retains full old parents and queues the new preference, including an in-flight fetch race.5 API/component tests PASS; installed controls pending.
 Live language scope: All4 Save languages controls preserve en with confirmation/no automatic run. Rick changed to zz;825fa1 fetch requested zz and failed1 NO_MATCHING_LANGUAGE/no automatic retry. English restore/re-add8e0bf5 completed the same PXC_PYeB6F8,2102chars/114cues/3normalized384vectors and resolved old error.4channels/123tracks survived source install. docs/YOUTUBE-LANGUAGES-LIVE-OCT11.json.
-Next: Verify staged owner-restart recovery and latest Diagnostics receipts.
+Live staged recovery: Actual Add30088f paused after real worker stage creation; valid169961char/2858cue s7d2d8FhevU retained before commit. Controlled Core restart preserved interrupted/system_restart history; scheduler12c385 reused full matching candidate, committed197vectors/success1/0 and removed candidate after readback. Production cap45 restored.
+Discovery gaps: conditional RSS validators/timeouts/redirect restrictions remain unimplemented. Confirmed policy leakage: global false flags are merged into the channel row and upserted, making Shorts/live exclusions sticky after global restore; Lex remains false despite globaltrue.
+Tried discovery repair: canonical feed requests now use conditional validators,5s connect/20s read and≤3same-host HTTPS redirects;404 validators are discarded and valid empty/304 checks preserve archive. Global false policies remain run-only and no longer rewrite channel flags.91 existing combined Python tests PASS;3 new RSS methods and expanded language validation separately PASS after correcting test placement/fixtures. Installed request/policy evidence pending.
+Next: Install RSS repair, restore only Lex flags changed by the policy test, verify installed request/recovery, then archived-live/caption error gates.
 
 ## OF-009 - Extension Start backend fails
 Status: FIXED (live-verified for absent-Core start and UI recovery)
@@ -188,7 +191,9 @@ Tried: Mapping and honest timestamp fallback FIXED(live-verified); export5813byt
 Unverified: Occurrence times unavailable; lifecycle polling NOTRUN.
 Evidence current: Installed825fa1 failed1/0completed for requested zz on PXC_PYeB6F8; Overview exposes the actual error, but Diagnostics displays old282bca success0. docs/YOUTUBE-LANGUAGES-LIVE-OCT11.json.
 Tried current: Core diagnostics now exposes latest attempts per source; UI prefers those over stale tracked IDs, polls until unmounted, and Check Status refreshes receipts. Regression FAIL-before/PASS-after;4 UI/6 Python tests and production build PASS. Installed retest pending.
-Next: Verify installed latest failed/successful Add receipts.
+Installed latest receipts PASS: Check Status displays8e0bf5 success1/0; automatic queue12c385 displayed running/progress then terminal, replacing older tracked rows. Restart exposed a separate stale metric: header Connected while Diagnostics Core Offline/Storage Unknown until Check Status. Its initial metrics fetch has no connection recovery consumer.
+Tried recovery: new recovery-transition regression FAIL-before/PASS-after;5 UI tests/full build PASS. Installed transition retest pending.
+Next: Verify mounted Diagnostics automatically recovers after installing RSS repair.
 Dependencies: X must be idle
 
 ## OF-012 - See OF-005

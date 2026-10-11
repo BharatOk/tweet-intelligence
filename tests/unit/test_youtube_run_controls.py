@@ -60,7 +60,10 @@ class YouTubeRunControls(unittest.TestCase):
             client=TestClient(core.create_app(db_owner=self.db,staging_dir=directory))
             for languages in [[],[''],['English'],'en']:
                 self.assertEqual(client.patch('/v1/channels/UC_test',json={'preferred_languages':languages}).status_code,400)
+                self.assertEqual(client.post('/v1/channels',json={'channel_id':'UC_invalid','preferred_languages':languages}).status_code,400)
             self.assertEqual(client.patch('/v1/channels/UC_test',json={'enabled':'false'}).status_code,400)
+            self.assertEqual(client.patch('/v1/channels/UC_test',json={'include_shorts':'false'}).status_code,400)
+            self.assertEqual(client.patch('/v1/channels/UC_test',json={'include_shorts':True,'include_live':True}).status_code,200)
             self.assertEqual(client.patch('/v1/channels/UC_test',json={'preferred_languages':['es','en']}).status_code,200)
         self.assertEqual(repository.get_channel(self.db,'UC_test')['preferred_languages'],['es','en'])
         self.assertEqual(repository.get_transcript(self.db,'first','en',False)['text'],'Existing English parent')

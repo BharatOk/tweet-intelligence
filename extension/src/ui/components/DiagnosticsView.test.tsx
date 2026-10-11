@@ -5,6 +5,20 @@ import { expect, it, vi } from 'vitest';
 import { DiagnosticsView, mergeDiagnosticRunRows } from './DiagnosticsView';
 vi.mock('../../outbox', () => ({ defaultOutbox: { count: async () => 0 } }));
 
+it('refreshes offline metrics when the parent Core connection recovers',async()=>{
+  let online=false;
+  const api={getStatus:async()=>online?{ok:true,data:{db:{status:'connected'}}}:{ok:false},getErrors:async()=>({ok:true,data:{items:[]}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[]}})} as any;
+  const container=document.createElement('div');const root=createRoot(container);
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+  try{
+    await act(async()=>root.render(<DiagnosticsView {...{coreConnected:false} as any} api={api} runs={{}}/>));
+    expect(container.textContent).toContain('Offline');online=true;
+    await act(async()=>root.render(<DiagnosticsView {...{coreConnected:true} as any} api={api} runs={{}}/>));
+    expect(container.textContent).not.toContain('Offline');
+    expect(container.textContent).toContain('connected');
+  }finally{act(()=>root.unmount());}
+});
+
 it('shows the latest completed Add-channel attempt instead of stale tracked success and keeps polling', async () => {
   const getDiagnostics=vi.fn(async()=>({ok:true,data:{active_runs:[],latest_runs:[{run_id:'new_add',source:'youtube',status:'failed'}]}}));
   const api={getDiagnostics,getStatus:async()=>({ok:true,data:{}}),getErrors:async()=>({ok:true,data:{items:[]}}),

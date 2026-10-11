@@ -14,6 +14,7 @@ interface DiagnosticsViewProps {
   api: ApiClient;
   runs: Record<string, { run_id: string; status?: string }>;
   onCoreReady?: () => Promise<void>;
+  coreConnected?: boolean;
 }
 
 export interface DiagnosticRunRow {
@@ -47,7 +48,7 @@ export function formatErrorTimestamp(timestamp: string | null | undefined): stri
   return timestamp ? formatFriendlyDate(timestamp) : 'Time unavailable';
 }
 
-export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onCoreReady }) => {
+export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onCoreReady, coreConnected }) => {
   const [status, setStatus] = useState<SystemStatusData | null>(null);
   const [outboxCount, setOutboxCount] = useState<number>(0);
   const [recentErrors, setRecentErrors] = useState<any[]>([]);
@@ -157,7 +158,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
 
   useEffect(() => {
     runDiagnosticsCheck();
-  }, []);
+  }, [coreConnected]);
 
   const handleStartBackend = async () => {
     setIsStartingBackend(true);
