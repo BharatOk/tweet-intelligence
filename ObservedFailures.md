@@ -68,6 +68,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-063 | Document dialog leaves keyboard focus behind | FIXED | Installed wrap/restore PASS | Broader accessibility separate |
 | OF-064 | Channel dialogs leave keyboard focus behind | FIXED | Installed trap/restore PASS | Pending-operation scope separate |
 | OF-065 | Model outage recapture loses vectors or retains stale spans | PARTIAL | Five focused tests PASS | Installed failure gate |
+| OF-066 | X successful capture hides missing embedding vectors | OPEN | Actual one-root fault run falsely succeeds | Persist index error and repair |
 
 ## Mandatory update protocol
 
@@ -352,6 +353,7 @@ Evidence: Temp-owner barriers FAIL-before/PASS-after for ingestion, finish, X re
 Latest decisive evidence: run099ca3 live slow-read stack MainThread logging.flush/Uvicorn access log while inference is on a worker. Second sample at DuckDB cursor creation. Paired40k-line probe: native files2.178s/exit7/all lines; PowerShell output pipes still running10.084s/partial stdout. Native-file Managed launch installed through actual Start backend click. Host601–626MB available/8GB and153–2010pages/sec: pressure remains a candidate, not a proven root cause.
 Tried: Synchronous routes execute in worker pool; nonblocking status has explicitly dated verified snapshot or retryable503, receipts503 preserve observer pending batches; task priorityNormal; Managed output directly to native file handles; no duplicate Core/repeated healthy-listener restart. All other retained fixes and detailed measurements: docs/CORE-RELIABILITY-CHECKS-OCT09.md, docs/X-RECEIPT-BUSY-CHECKS-OCT09.md and docs/X-CAPTURE-OCT09.jsonl.
 Latest UI: Serialized receipt reads verified through actual offline Start click: shared header and current X receipt agree with HTTP after64.384s; docs/CORE-START-UI-SERIAL-RETEST-OCT09.json. Two UI tests PASS15.28s and final production build PASS.
+Latest observed: During25fade RSS discovery, Diagnostics/run GET twice503; cached status/health remained available. Observer paused same X018dd9 with actual collector ACK, then Resume completed1root. No daemon exit or network/lock cause inferred. MODEL-INGEST-LIVE-OCT11.json.
 Next: Verify serialized UI receipts and direct-file collector latency with slow-call stacks, then≥200 traversal. Do not extend timeout or attribute cause from an idle post-failure stack.
 Unverified: Categorical responsiveness under all resource states, full busy UI/long soak, every other subsystem's blocking routes. Exact earlier exits remain separate OF-001.
 Dependencies: Sole liveDB HTTP owner, task/current child identity, matching installed UI. Related OF-001/009/011/005.
@@ -688,3 +690,13 @@ Next: focused keyboard regression, build/reload without active runs, exact live 
 - Dependencies: Protect complete-source non-downgrade rule; retain vectors only for matching source and transcript timing.
 - Next action: Install during idle, verify real query encoder outage/recovery, then ingestion scope.
 - Related: OF-060.
+
+## OF-066 - Successful X receipt hides missing semantic indexing
+- Status: OPEN; installed product failure.
+- Hypothesis / established cause: Core preserves full source on encoder error, but batch ingest does not persist an embedding error. Finish accepts success despite missing vectors. Parent completeness and semantic readiness are distinct.
+- Evidence: docs/MODEL-INGEST-LIVE-OCT11.json; actual UI Run now, observer503 held SAME 018dd9 with collector_pause_acknowledged=true, actual Resume. One new root2109392115067240728 stored full151char clean text with embeddings=[]; terminal success/saved1/failed0/errors[] despite two controlled encode exceptions. Original user tabs retained; owned targets cleaned up.
+- Tried / results: Real parent survived outage; remove flag and actual Core backfill200 repaired exactly1tweet,0other changes/errors. Full source identical; vectors now present. Actual Settings restores220. This discovers missing error/status reporting, not another vector overwrite.
+- Not yet tried: Durable per-item indexing error, terminal partial guard, backfill error resolution and installed rerun.
+- Dependencies: Sole Core owner; restore max_posts_per_run220 after bounded test; remove session fault flag/recover real model. YouTube25fade correctly failed cooldown with0transcripts after discovery, not a cooldown bypass.
+- Next action: Recover real parent vectors through Core, then implement durable embedding failure and truthful terminal state.
+- Related: OF-060/065/033.

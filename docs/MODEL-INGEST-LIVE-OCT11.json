@@ -169,5 +169,1122 @@
       "max_videos_per_channel": 45
     }
   },
-  "settings_ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSettings & Configuration\nSave Settings\nSettings saved successfully.\nDaily Ingestion Schedule\nX Collection Time\nYouTube Collection Time\nTime Zone\nX Account Binding\nExpected X Handle\nAccount Mismatch Policy\nStrict Match (Block collection on mismatch)\nWarn Only (Allow collection but alert)\nVisible on demand\nMax Posts Per Run\nYouTube Channel Defaults\nAuto-Discovery Window (Days)\nPreferred Languages (comma-separated)\nMax Videos Per Channel Sync\nInclude YouTube Shorts\nInclude Archived Live Streams\nStorage & Maintenance\nData Directory (Read-only)\nDatabase Backups\nSafe snapshot verification before pruning old copies\nCreate Backup Now"
+  "settings_ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSettings & Configuration\nSave Settings\nSettings saved successfully.\nDaily Ingestion Schedule\nX Collection Time\nYouTube Collection Time\nTime Zone\nX Account Binding\nExpected X Handle\nAccount Mismatch Policy\nStrict Match (Block collection on mismatch)\nWarn Only (Allow collection but alert)\nVisible on demand\nMax Posts Per Run\nYouTube Channel Defaults\nAuto-Discovery Window (Days)\nPreferred Languages (comma-separated)\nMax Videos Per Channel Sync\nInclude YouTube Shorts\nInclude Archived Live Streams\nStorage & Maintenance\nData Directory (Read-only)\nDatabase Backups\nSafe snapshot verification before pruning old copies\nCreate Backup Now",
+  "observations": [
+    {
+      "at": 1791755383.596805,
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 571 issues need review.\nLast attempted: Oct 11, 2026, 12:56 PM\nLast complete: Oct 11, 2026, 12:56 PM\n675\nNew saved\n571\nNeed attention\n0\nPending\nStarting run...\nView progress\nX (Twitter)\nREADY\nItems captured: 503\nCoverage: Unknown\nLast complete: Oct 11, 2026, 12:56 PM\nYouTube Channels\nREADY\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 03:28 PM",
+      "run": {
+        "ok": true,
+        "data": {
+          "run_id": "run_20261011_214943_018dd9",
+          "source": "x",
+          "trigger": "manual",
+          "relevant_date": "2026-10-11",
+          "status": "running",
+          "started_at": "2026-10-11T17:49:43.476909-04:00",
+          "finished_at": null,
+          "coverage": {},
+          "errors": [],
+          "counts": {},
+          "stop_reason": null,
+          "retry_after": null
+        }
+      },
+      "tabs": [
+        {
+          "target": {
+            "targetId": "9CF4BEE5376A34FD680E7504990192B6",
+            "type": "page",
+            "title": "",
+            "url": "https://x.com/notifications",
+            "attached": true,
+            "canAccessOpener": false,
+            "browserContextId": "417DC02F6F55DE65776FDE07C2FC0705"
+          },
+          "dom": {
+            "result": {
+              "type": "object",
+              "value": {
+                "url": "about:blank",
+                "visibility": "visible",
+                "focus": false,
+                "width": 1000,
+                "height": 800,
+                "text": "",
+                "tweetIds": []
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": 1791755385.9134803,
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 571 issues need review.\nLast attempted: Oct 11, 2026, 12:56 PM\nLast complete: Oct 11, 2026, 12:56 PM\n675\nNew saved\n571\nNeed attention\n0\nPending\nStarting run...\nView progress\nX (Twitter)\nREADY\nItems captured: 503\nCoverage: Unknown\nLast complete: Oct 11, 2026, 12:56 PM\nYouTube Channels\nREADY\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 03:28 PM",
+      "run": {
+        "ok": true,
+        "data": {
+          "run_id": "run_20261011_214943_018dd9",
+          "source": "x",
+          "trigger": "manual",
+          "relevant_date": "2026-10-11",
+          "status": "running",
+          "started_at": "2026-10-11T17:49:43.476909-04:00",
+          "finished_at": null,
+          "coverage": {},
+          "errors": [],
+          "counts": {},
+          "stop_reason": null,
+          "retry_after": null
+        }
+      },
+      "tabs": [
+        {
+          "target": {
+            "targetId": "9CF4BEE5376A34FD680E7504990192B6",
+            "type": "page",
+            "title": "X",
+            "url": "https://x.com/notifications",
+            "attached": true,
+            "canAccessOpener": false,
+            "browserContextId": "417DC02F6F55DE65776FDE07C2FC0705"
+          },
+          "dom": {
+            "result": {
+              "type": "object",
+              "value": {
+                "url": "https://x.com/notifications",
+                "visibility": "visible",
+                "focus": true,
+                "width": 1000,
+                "height": 800,
+                "text": "",
+                "tweetIds": []
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": 1791755510.5029962,
+      "run": {
+        "ok": true,
+        "data": {
+          "run_id": "run_20261011_214943_018dd9",
+          "source": "x",
+          "trigger": "manual",
+          "relevant_date": "2026-10-11",
+          "status": "paused",
+          "started_at": "2026-10-11T17:49:43.476909-04:00",
+          "finished_at": null,
+          "coverage": {
+            "network_wait": {
+              "waiting": false,
+              "since": "2026-10-11T21:49:50.247459+00:00",
+              "last_seen": "2026-10-11T21:49:50.247459+00:00",
+              "paused_ms": 0
+            },
+            "collector_pause": {
+              "since": "2026-10-11T21:49:50.247459+00:00"
+            }
+          },
+          "errors": [],
+          "counts": {},
+          "stop_reason": null,
+          "retry_after": null
+        }
+      },
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 572 issues need review.\nLast attempted: Oct 11, 2026, 05:49 PM\nLast complete: Oct 11, 2026, 12:56 PM\n675\nNew saved\n572\nNeed attention\n0\nPending\nResume\nX (Twitter)\nPAUSED\nItems captured: 503\nCoverage: Unknown\nLast complete: Oct 11, 2026, 12:56 PM\nYouTube Channels\nERROR\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 03:28 PM\nErrors (1):\nYouTube transcript fetching is paused until 2026-10-12T00:00:00-04:00 after a source block.\nRetry available after Oct 12, 2026, 12:00 AM\nRetry",
+      "tabs": [
+        {
+          "target": {
+            "targetId": "9CF4BEE5376A34FD680E7504990192B6",
+            "type": "page",
+            "title": "Notifications / X",
+            "url": "https://x.com/notifications",
+            "attached": true,
+            "canAccessOpener": false,
+            "browserContextId": "417DC02F6F55DE65776FDE07C2FC0705"
+          },
+          "dom": {
+            "result": {
+              "type": "object",
+              "value": {
+                "url": "https://x.com/notifications",
+                "visibility": "visible",
+                "focus": true,
+                "width": 1000,
+                "height": 800,
+                "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nNotifications\nAll\nMentions\nSee new posts\nNotifications\nNew post notifications for \nNick Abraham\n and 6 others\u00b7\n35m\nSabo\n@MrColdEmail\n\u00b7\nOct 9\nReplying to \n@OverTimeBharat\nDM'd\n5\nSabo\n liked your reply\u00b7\nOct 9\nINBOX\nAdam Rehm\n liked your reply\u00b7\nOct 2\nGpt is retarded compared to claude\nDr. Escobedo\n liked your reply\u00b7\nSep 26\ndallas probably\nMitchell Keller\n liked your reply\u00b7\nSep 21\nThis is good. although, i wouldn't use any chinese model because they are stealing from american companies.\nMitchell Keller\n@MitchellKeller_\n\u00b7\nSep 21\nReplying to \n@OverTimeBharat\nmodel at the end is optional can absolutely replace that with muse spark from fb\n77\nJack | Cold Email\n@jn_jackk\n\u00b7\nSep 5\nReplying to \n@OverTimeBharat\nsent\n165\nTermsheetinator\n liked your reply\u00b7\nAug 22\n9\nTermsheetinator\n@termsheetinator\n\u00b7\nAug 22\nReplying to \n@OverTimeBharat\nSent\n28\nWill Allred \n@WillAllred117\n\u00b7\nAug 5\nReplying to \n@OverTimeBharat\nlol - ultimate self own\n1\n22\nWill Allred \n liked your reply\u00b7\nAug 5\nSelf Harm\nKaruna\n liked your post\u00b7\nMay 7\nRomance.\n\nI think romance was invented by poor men.\n\nthey didn't have money, so they had to 'have something' that enticed women.\n\nRich men don't need romance.\n\nthe 'money' and 'hard work' is romantic enough."
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": 1791755512.5364237,
+      "run": {
+        "ok": true,
+        "data": {
+          "run_id": "run_20261011_214943_018dd9",
+          "source": "x",
+          "trigger": "manual",
+          "relevant_date": "2026-10-11",
+          "status": "running",
+          "started_at": "2026-10-11T17:49:43.476909-04:00",
+          "finished_at": null,
+          "coverage": {
+            "network_wait": {
+              "waiting": false,
+              "since": "2026-10-11T21:51:50.529152+00:00",
+              "last_seen": "2026-10-11T21:51:50.529152+00:00",
+              "paused_ms": 0
+            },
+            "collector_pause": {
+              "paused_ms": 120261.594
+            }
+          },
+          "errors": [],
+          "counts": {},
+          "stop_reason": null,
+          "retry_after": null
+        }
+      },
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nSaving content \u2014 displayed counters are from the last verified storage read.\nLast attempted: Oct 11, 2026, 05:49 PM\nLast complete: Oct 11, 2026, 12:56 PM\n675\nNew saved\n572\nNeed attention\n0\nPending\nResume\nX (Twitter)\nPAUSED\nItems captured: 503\nCoverage: Unknown\nLast complete: Oct 11, 2026, 12:56 PM\nYouTube Channels\nERROR\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 03:28 PM\nErrors (1):\nYouTube transcript fetching is paused until 2026-10-12T00:00:00-04:00 after a source block.\nRetry available after Oct 12, 2026, 12:00 AM\nRetry",
+      "tabs": [
+        {
+          "target": {
+            "targetId": "9CF4BEE5376A34FD680E7504990192B6",
+            "type": "page",
+            "title": "Posts / X",
+            "url": "https://x.com/i/timeline",
+            "attached": true,
+            "canAccessOpener": false,
+            "browserContextId": "417DC02F6F55DE65776FDE07C2FC0705"
+          },
+          "dom": {
+            "result": {
+              "type": "object",
+              "value": {
+                "url": "https://x.com/i/timeline",
+                "visibility": "visible",
+                "focus": true,
+                "width": 1000,
+                "height": 800,
+                "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPosts\nSee new posts\nPosts\nNick Abraham\n@NickAbraham12\n\u00b7\n37m\nAaron Ross helped create the outbound process that helped add $100 million in recurring revenue at Salesforce.\n\nMy favorites from his outbound playbook:\n4\nMitchell Keller\n@MitchellKeller_\n\u00b7\n39m\nI've just entered the AI scares me phase.\n\nGood news is I'm one of the lucky few getting disturbing leverage.\nQuote\nAndrej Karpathy\n@karpathy\n\u00b7\n2h\nDusting off this tweet from April because this gap in shared understanding of LLM capability is *widening*. It's now less \"two groups of people speaking past each other\" and more a sharp funnel.\n\n- Napkin math somewhere around 6B people (~75% of the population) have barely come\u2026\n2\nSpencer\n@theoutboundhero\n\u00b7\n49m\nYou probably already know this, but it's fundamentals\n\nIf you send cold email at volume, your accounts WILL become unhealthy. That's why you use secondary domains and email accounts in the first place\n\nWe used to drop the ball on replacing them. Take my word for it, don't\n2\nChristian reposted\nWill Breton\n@bretonwill\n\u00b7\n2h\n Article\nHow To Actually Build An Offer That Works With Cold Outbound\nIn my last role I was managing 3.5M+ cold emails a month.\nAt Pipeline Tech we've sent 10M+ cold emails for 100+ B2B companies, and booked 30,000+ leads off them.\nWhen a campaign stalls, the first thing I'd check used to be the list.\nScratch that.\nIt's the offer.\nA good enough offer gets replies off a mediocre list, and even off infra that's seen better days (I wouldn't recommend testing that).\nOne of our clients right now is getting a positive reply for every sub-100 emails, and the offer is doing almost all of the work.\nThis is how we build offers, what makes one a no-brainer, and how to test it before you spend a month on copy.\n \nThe offer decides your ceiling:\n \nCopy is where everyone starts and it's the last thing I'd touch.\nThe order we work in:\n1. The offer \n2. The targeting \n3. The copy\nA strong offer to the right people works fine with average copy.\nThe 4 tiers.\nThe way we think about it at Pipeline is prospects-to-lead (PTL): how many prospects it takes to get 1 positive reply.\nDifficult offer - 1 positive per 1,000-10,000 prospects (SEO, cyber security, recruiting) \nDecent offer - 1 per 500-1,000 (email marketing, ad creative) \nGood offer - 1 per 200-500 (TikTok Shop, SaaS w/ proven product-market fit) \nIncredible offer - 1 per 25-200 (blue ocean, one of a kind)\nAnything under 500 is extremely solid.\nThe goal is to get it as close to 1 as you can.\nSame scripts, same infra, completely different numbers, purely because of the offer.\nWhat that means for your rules.\nThe weaker the offer, the more strictly you HAVE to follow every cold email rule.\nAn incredible offer can break half of them and still book.\n \nWhat makes an offer a no-brainer:\nThe biggest thing is whether saying yes feels like a free win for the prospect.\n3 pieces get you there.\n1. Something free up front.\nHormozi has an example in $100M Money Models: \n2 gyms, 1 with a free front-end offer and 1 without.\nThe gym with the free offer got 9X more leads at the same close rate (this is Hormozi's example, not ours).\nWe saw the same thing on our own content: \n20-30 leads a month went to a consistent 100+ once a free offer went on it, and the close rate stayed the same.\nFree feels cheap to some founders.\nRich people still want free stuff, it just has to be the right stuff.\n2. Less risk for them.\nA free trial, a guarantee, or a pilot they can walk away from.\nEvery bit of risk you take off the table makes the yes easier.\n3. Proof they believe.\nA case study from a company like theirs, at their level, in their industry.\n\"We did this for X\" works when X is someone they recognize or someone just like them.\nPut the proof in the PS, so the body stays about them.\nWhere the proof goes.\nA PS like this does the job:\n\"PS - we booked Eden Studio 53 meetings in 50 days.\"\nIt's specific, it's checkable, and it sits after the offer, so the body stays about them.\nFor enterprise buyers, the proof has to be specialized.\nA generic \"we've worked with companies like yours\" adds nothing.\n \nThe free offers that work:\nThese are the front-end offers we've seen work across accounts:\nA free audit of something they care about A free sample of the actual work A free mock-up of their finished product A free list of 50 accounts that fit their ICP A free campaign, built and launched for them A short case study doc or video A sub 5 minute demo video A free month or free credits\nShorter and easier to digest wins.\nThe 3 CTA types we lean on.\nThe audit - a number does the selling The teardown - useful even if they never reply The sample - they see the result before they pay\n\"Got 15 minutes?\" kills reply rates.\n\"Want the audit? It's free\" earns the meeting.\nTo be fair, the CTA with the best reply rate is ALWAYS the one that books the most calls downstream, so check both before you crown a winner.\nA demo video CTA at 1 lead per 250 can lose to a direct call CTA at 1 per 1,000 if the intent behind those calls is higher.\n \nWhat an incredible offer looks like:\n \nThe mock-up shape.\nThe client I mentioned at the top is a branded cups manufacturer.\nThe offer shape is a free mock-up of the prospect's own branding on the product, plus time w/ a designer.\nThe same shape works anywhere a business has never seen its brand on something.\nA signage company showing a shop its new storefront sign before they've paid anything is the same play.\nIt's an easy yes, because the prospect gets something they've never had, for free, w/ zero effort on their side.\nAfter about a week live: \n~160 positive replies, and a positive for every sub-100 emails.\nWe're just printing for this guy.\nThe sample shape.\nFor Eden Studio, we led w/ a concise offer tied to faster, lower-cost landscape design, plus a project-specific sample.\nThat ran across 41,150 emails and 32,577 dials.\n53 meetings booked in 50 days for them.\nBoth offers do the same thing: they show the prospect the result before asking for anything.\nBuilding yours, piece by piece:\nPiece 1: start from what they want.\nSell the outcome, then deliver the mechanism.\n\"We build AI agents for your business\" is one of the worst-converting pitches out there right now.\nLocal owners want more jobs booked and more 5-star reviews (the AI is just how you get them there).\nLead with what they want, sell what they need.\nPiece 2: pick the smallest free piece that proves it.\nWhat's the 1 thing you could give away that shows them the outcome is real?\nFor an agency, it's an audit or a sample.\nFor software, it's a short demo or free credits.\nFor a product, it's a mock-up or a sample.\nPiece 3: take the risk off.\nDecide what happens if it doesn't work for them.\nA trial, a guarantee, or a small paid pilot.\nPiece 4: attach proof at their level.\nPick the case study closest to their industry and size.\nPiece 5: say it in 2 lines.\nIf the offer needs a paragraph to explain, it's not ready.\nA prospect should understand what they get and why it's free in under 10 seconds.\n3 offers written this way:\nAgency: \"We took a lending company from 1 SQL a day to 6+. Want a free audit of your outbound?\" \nSaaS: \"Want 50 accounts in your market that match your best customers? Free, no call needed.\" \nSignage: \"Want to see your storefront w/ a new sign before you spend anything? We'll mock it up free.\"\nEach one is 1 outcome, 1 free piece, and an easy yes.\nWhere AI fits.\nI'm building a campaign builder that looks at every client's winning variants and drafts a first offer for a new client from the best ones.\nThe piece I'm adding: only pull winners from clients similar to the one we're building for, so an agency offer starts from other agency offers.\nThe AI drafts.\nA person still decides which offer is the no-brainer.\n \nTesting the offer:\n \nPTL is the scoreboard.\nTrack prospects-to-lead for every offer you test.\nRun 2-3 offers to the same segment at the same time, w/ the same copy structure, so the offer is the only thing changing.\nKill anything sitting over 1,000.\nScale anything under 500.\nHow to tell it's the offer.\nOpens are healthy, bounces are low, and replies are still flat.\nThe replies you do get are \"not interested\" or \"who are you\".\nPTL sits over 1,000 across every segment you've tried.\nWhen all 3 show up together, the infra and the list are fine, and the offer is the problem.\nThen test the segments.\nThe same offer can land completely differently w/ 2 segments of the same market.\nOnce 1 offer wins, run it against new segments before you write new offers.\nThen make sure the yes turns into a meeting.\nA great offer gets the positive reply.\nSpeed books the meeting.\nOn accounts where replies go out in under 5 minutes, positive reply to meeting booked goes from around 20% to around 80%.\nTake over a day and you've already lost the lead.\nCheck the offer first.\n \n- Will\nIf you want an in-house GTM team running this full system in a full outbound service that contacts your entire market every 90 days,\nDM me \"OFFER or book a call @ cal.link/chris-article\nWe have booked 30,000+ meetings and generated $70M in pipeline across 100+ B2B companies....\n2\n5\nNick Abraham reposted\nNick Abraham\n@NickAbraham12\n\u00b7\n7h\nmarked \"warm\" in CRM\n34\n11\n635"
+              }
+            }
+          }
+        },
+        {
+          "target": {
+            "targetId": "84B0D31A6CC7BA99CB3ECD3EF3261077",
+            "type": "page",
+            "title": "x.com/NickAbraham12/status/2109392115067240728",
+            "url": "https://x.com/NickAbraham12/status/2109392115067240728",
+            "attached": true,
+            "canAccessOpener": false,
+            "browserContextId": "417DC02F6F55DE65776FDE07C2FC0705"
+          },
+          "dom": {
+            "result": {
+              "type": "object",
+              "value": {
+                "url": "https://x.com/NickAbraham12/status/2109392115067240728",
+                "visibility": "visible",
+                "focus": false,
+                "width": 1000,
+                "height": 800,
+                "text": ""
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": 1791755514.6224854,
+      "run": {
+        "ok": true,
+        "data": {
+          "run_id": "run_20261011_214943_018dd9",
+          "source": "x",
+          "trigger": "manual",
+          "relevant_date": "2026-10-11",
+          "status": "running",
+          "started_at": "2026-10-11T17:49:43.476909-04:00",
+          "finished_at": null,
+          "coverage": {
+            "network_wait": {
+              "waiting": false,
+              "since": "2026-10-11T21:51:53.652626+00:00",
+              "last_seen": "2026-10-11T21:51:53.652626+00:00",
+              "paused_ms": 0
+            },
+            "collector_pause": {
+              "paused_ms": 120261.594
+            }
+          },
+          "errors": [],
+          "counts": {},
+          "stop_reason": null,
+          "retry_after": null
+        }
+      },
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 572 issues need review.\nLast attempted: Oct 11, 2026, 05:49 PM\nLast complete: Oct 11, 2026, 12:56 PM\n675\nNew saved\n572\nNeed attention\n0\nPending\nPause\nView progress\nX (Twitter)\nRUNNING\nItems captured: 503\nCoverage: Unknown\nLast complete: Oct 11, 2026, 12:56 PM\nYouTube Channels\nERROR\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 03:28 PM\nErrors (1):\nYouTube transcript fetching is paused until 2026-10-12T00:00:00-04:00 after a source block.\nRetry available after Oct 12, 2026, 12:00 AM\nRetry",
+      "tabs": [
+        {
+          "target": {
+            "targetId": "9CF4BEE5376A34FD680E7504990192B6",
+            "type": "page",
+            "title": "Posts / X",
+            "url": "https://x.com/i/timeline",
+            "attached": true,
+            "canAccessOpener": false,
+            "browserContextId": "417DC02F6F55DE65776FDE07C2FC0705"
+          },
+          "dom": {
+            "result": {
+              "type": "object",
+              "value": {
+                "url": "https://x.com/i/timeline",
+                "visibility": "visible",
+                "focus": true,
+                "width": 1000,
+                "height": 800,
+                "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPosts\nSee new posts\nPosts\nNick Abraham\n@NickAbraham12\n\u00b7\n37m\nAaron Ross helped create the outbound process that helped add $100 million in recurring revenue at Salesforce.\n\nMy favorites from his outbound playbook:\n4\nMitchell Keller\n@MitchellKeller_\n\u00b7\n39m\nI've just entered the AI scares me phase.\n\nGood news is I'm one of the lucky few getting disturbing leverage.\nQuote\nAndrej Karpathy\n@karpathy\n\u00b7\n2h\nDusting off this tweet from April because this gap in shared understanding of LLM capability is *widening*. It's now less \"two groups of people speaking past each other\" and more a sharp funnel.\n\n- Napkin math somewhere around 6B people (~75% of the population) have barely come\u2026\n2\nSpencer\n@theoutboundhero\n\u00b7\n49m\nYou probably already know this, but it's fundamentals\n\nIf you send cold email at volume, your accounts WILL become unhealthy. That's why you use secondary domains and email accounts in the first place\n\nWe used to drop the ball on replacing them. Take my word for it, don't\n2\nChristian reposted\nWill Breton\n@bretonwill\n\u00b7\n2h\n Article\nHow To Actually Build An Offer That Works With Cold Outbound\nIn my last role I was managing 3.5M+ cold emails a month.\nAt Pipeline Tech we've sent 10M+ cold emails for 100+ B2B companies, and booked 30,000+ leads off them.\nWhen a campaign stalls, the first thing I'd check used to be the list.\nScratch that.\nIt's the offer.\nA good enough offer gets replies off a mediocre list, and even off infra that's seen better days (I wouldn't recommend testing that).\nOne of our clients right now is getting a positive reply for every sub-100 emails, and the offer is doing almost all of the work.\nThis is how we build offers, what makes one a no-brainer, and how to test it before you spend a month on copy.\n \nThe offer decides your ceiling:\n \nCopy is where everyone starts and it's the last thing I'd touch.\nThe order we work in:\n1. The offer \n2. The targeting \n3. The copy\nA strong offer to the right people works fine with average copy.\nThe 4 tiers.\nThe way we think about it at Pipeline is prospects-to-lead (PTL): how many prospects it takes to get 1 positive reply.\nDifficult offer - 1 positive per 1,000-10,000 prospects (SEO, cyber security, recruiting) \nDecent offer - 1 per 500-1,000 (email marketing, ad creative) \nGood offer - 1 per 200-500 (TikTok Shop, SaaS w/ proven product-market fit) \nIncredible offer - 1 per 25-200 (blue ocean, one of a kind)\nAnything under 500 is extremely solid.\nThe goal is to get it as close to 1 as you can.\nSame scripts, same infra, completely different numbers, purely because of the offer.\nWhat that means for your rules.\nThe weaker the offer, the more strictly you HAVE to follow every cold email rule.\nAn incredible offer can break half of them and still book.\n \nWhat makes an offer a no-brainer:\nThe biggest thing is whether saying yes feels like a free win for the prospect.\n3 pieces get you there.\n1. Something free up front.\nHormozi has an example in $100M Money Models: \n2 gyms, 1 with a free front-end offer and 1 without.\nThe gym with the free offer got 9X more leads at the same close rate (this is Hormozi's example, not ours).\nWe saw the same thing on our own content: \n20-30 leads a month went to a consistent 100+ once a free offer went on it, and the close rate stayed the same.\nFree feels cheap to some founders.\nRich people still want free stuff, it just has to be the right stuff.\n2. Less risk for them.\nA free trial, a guarantee, or a pilot they can walk away from.\nEvery bit of risk you take off the table makes the yes easier.\n3. Proof they believe.\nA case study from a company like theirs, at their level, in their industry.\n\"We did this for X\" works when X is someone they recognize or someone just like them.\nPut the proof in the PS, so the body stays about them.\nWhere the proof goes.\nA PS like this does the job:\n\"PS - we booked Eden Studio 53 meetings in 50 days.\"\nIt's specific, it's checkable, and it sits after the offer, so the body stays about them.\nFor enterprise buyers, the proof has to be specialized.\nA generic \"we've worked with companies like yours\" adds nothing.\n \nThe free offers that work:\nThese are the front-end offers we've seen work across accounts:\nA free audit of something they care about A free sample of the actual work A free mock-up of their finished product A free list of 50 accounts that fit their ICP A free campaign, built and launched for them A short case study doc or video A sub 5 minute demo video A free month or free credits\nShorter and easier to digest wins.\nThe 3 CTA types we lean on.\nThe audit - a number does the selling The teardown - useful even if they never reply The sample - they see the result before they pay\n\"Got 15 minutes?\" kills reply rates.\n\"Want the audit? It's free\" earns the meeting.\nTo be fair, the CTA with the best reply rate is ALWAYS the one that books the most calls downstream, so check both before you crown a winner.\nA demo video CTA at 1 lead per 250 can lose to a direct call CTA at 1 per 1,000 if the intent behind those calls is higher.\n \nWhat an incredible offer looks like:\n \nThe mock-up shape.\nThe client I mentioned at the top is a branded cups manufacturer.\nThe offer shape is a free mock-up of the prospect's own branding on the product, plus time w/ a designer.\nThe same shape works anywhere a business has never seen its brand on something.\nA signage company showing a shop its new storefront sign before they've paid anything is the same play.\nIt's an easy yes, because the prospect gets something they've never had, for free, w/ zero effort on their side.\nAfter about a week live: \n~160 positive replies, and a positive for every sub-100 emails.\nWe're just printing for this guy.\nThe sample shape.\nFor Eden Studio, we led w/ a concise offer tied to faster, lower-cost landscape design, plus a project-specific sample.\nThat ran across 41,150 emails and 32,577 dials.\n53 meetings booked in 50 days for them.\nBoth offers do the same thing: they show the prospect the result before asking for anything.\nBuilding yours, piece by piece:\nPiece 1: start from what they want.\nSell the outcome, then deliver the mechanism.\n\"We build AI agents for your business\" is one of the worst-converting pitches out there right now.\nLocal owners want more jobs booked and more 5-star reviews (the AI is just how you get them there).\nLead with what they want, sell what they need.\nPiece 2: pick the smallest free piece that proves it.\nWhat's the 1 thing you could give away that shows them the outcome is real?\nFor an agency, it's an audit or a sample.\nFor software, it's a short demo or free credits.\nFor a product, it's a mock-up or a sample.\nPiece 3: take the risk off.\nDecide what happens if it doesn't work for them.\nA trial, a guarantee, or a small paid pilot.\nPiece 4: attach proof at their level.\nPick the case study closest to their industry and size.\nPiece 5: say it in 2 lines.\nIf the offer needs a paragraph to explain, it's not ready.\nA prospect should understand what they get and why it's free in under 10 seconds.\n3 offers written this way:\nAgency: \"We took a lending company from 1 SQL a day to 6+. Want a free audit of your outbound?\" \nSaaS: \"Want 50 accounts in your market that match your best customers? Free, no call needed.\" \nSignage: \"Want to see your storefront w/ a new sign before you spend anything? We'll mock it up free.\"\nEach one is 1 outcome, 1 free piece, and an easy yes.\nWhere AI fits.\nI'm building a campaign builder that looks at every client's winning variants and drafts a first offer for a new client from the best ones.\nThe piece I'm adding: only pull winners from clients similar to the one we're building for, so an agency offer starts from other agency offers.\nThe AI drafts.\nA person still decides which offer is the no-brainer.\n \nTesting the offer:\n \nPTL is the scoreboard.\nTrack prospects-to-lead for every offer you test.\nRun 2-3 offers to the same segment at the same time, w/ the same copy structure, so the offer is the only thing changing.\nKill anything sitting over 1,000.\nScale anything under 500.\nHow to tell it's the offer.\nOpens are healthy, bounces are low, and replies are still flat.\nThe replies you do get are \"not interested\" or \"who are you\".\nPTL sits over 1,000 across every segment you've tried.\nWhen all 3 show up together, the infra and the list are fine, and the offer is the problem.\nThen test the segments.\nThe same offer can land completely differently w/ 2 segments of the same market.\nOnce 1 offer wins, run it against new segments before you write new offers.\nThen make sure the yes turns into a meeting.\nA great offer gets the positive reply.\nSpeed books the meeting.\nOn accounts where replies go out in under 5 minutes, positive reply to meeting booked goes from around 20% to around 80%.\nTake over a day and you've already lost the lead.\nCheck the offer first.\n \n- Will\nIf you want an in-house GTM team running this full system in a full outbound service that contacts your entire market every 90 days,\nDM me \"OFFER or book a call @ cal.link/chris-article\nWe have booked 30,000+ meetings and generated $70M in pipeline across 100+ B2B companies....\n2\n5\nNick Abraham reposted\nNick Abraham\n@NickAbraham12\n\u00b7\n7h\nmarked \"warm\" in CRM\n34\n11\n635\nAlex Heiden\n@alexh459\n\u00b7\n5h\nLil Sunday morning training session \n\nServe +1 combo\n0:05\n0:08\n1\n12\nShow this thread\nSpencer\n@theoutboundhero\n\u00b7\n5h\nThis year I let our client acquisition drift to about 25% below where we started the year\n\nI was the main point of contact for every client and went reactive trying to keep what we had\n\nHere's what happened and what I did to fix it:\n1\nShow this thread"
+              }
+            }
+          }
+        },
+        {
+          "target": {
+            "targetId": "84B0D31A6CC7BA99CB3ECD3EF3261077",
+            "type": "page",
+            "title": "Nick Abraham on X: \"Aaron Ross helped create the outbound process that helped add $100 million in recurring revenue at Salesforce. My favorites from his outbound playbook: https://t.co/zo9gOQppnv\" / X",
+            "url": "https://x.com/NickAbraham12/status/2109392115067240728",
+            "attached": true,
+            "canAccessOpener": false,
+            "browserContextId": "417DC02F6F55DE65776FDE07C2FC0705"
+          },
+          "dom": {
+            "result": {
+              "type": "object",
+              "value": {
+                "url": "https://x.com/NickAbraham12/status/2109392115067240728",
+                "visibility": "visible",
+                "focus": true,
+                "width": 1000,
+                "height": 800,
+                "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPost\nSee new posts\nConversation\nRelevant people\nNick Abraham\n@NickAbraham12\nFollowing\nSaaS + Agency Growth | Growing \nhttp://\nLeadbird.io, \nhttp://\nCleverly.co & a couple others | 1000+ Active Clients & 5,000+ Users\nTerms\n \u00b7\nPrivacy\n \u00b7\nCookies\n \u00b7\nAccessibility\n \u00b7\nAds Info\n \u00b7\nMore\n\u00a9 2026 X Corp."
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": 1791755516.7133577,
+      "run": {
+        "ok": true,
+        "data": {
+          "run_id": "run_20261011_214943_018dd9",
+          "source": "x",
+          "trigger": "manual",
+          "relevant_date": "2026-10-11",
+          "status": "running",
+          "started_at": "2026-10-11T17:49:43.476909-04:00",
+          "finished_at": null,
+          "coverage": {
+            "network_wait": {
+              "waiting": false,
+              "since": "2026-10-11T21:51:53.652626+00:00",
+              "last_seen": "2026-10-11T21:51:53.652626+00:00",
+              "paused_ms": 0
+            },
+            "collector_pause": {
+              "paused_ms": 120261.594
+            }
+          },
+          "errors": [],
+          "counts": {},
+          "stop_reason": null,
+          "retry_after": null
+        }
+      },
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 572 issues need review.\nLast attempted: Oct 11, 2026, 05:49 PM\nLast complete: Oct 11, 2026, 12:56 PM\n675\nNew saved\n572\nNeed attention\n0\nPending\nPause\nView progress\nX (Twitter)\nRUNNING\nItems captured: 503\nCoverage: Unknown\nLast complete: Oct 11, 2026, 12:56 PM\nYouTube Channels\nERROR\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 03:28 PM\nErrors (1):\nYouTube transcript fetching is paused until 2026-10-12T00:00:00-04:00 after a source block.\nRetry available after Oct 12, 2026, 12:00 AM\nRetry",
+      "tabs": [
+        {
+          "target": {
+            "targetId": "9CF4BEE5376A34FD680E7504990192B6",
+            "type": "page",
+            "title": "Posts / X",
+            "url": "https://x.com/i/timeline",
+            "attached": true,
+            "canAccessOpener": false,
+            "browserContextId": "417DC02F6F55DE65776FDE07C2FC0705"
+          },
+          "dom": {
+            "result": {
+              "type": "object",
+              "value": {
+                "url": "https://x.com/i/timeline",
+                "visibility": "visible",
+                "focus": true,
+                "width": 1000,
+                "height": 800,
+                "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPosts\nSee new posts\nPosts\nNick Abraham\n@NickAbraham12\n\u00b7\n37m\nAaron Ross helped create the outbound process that helped add $100 million in recurring revenue at Salesforce.\n\nMy favorites from his outbound playbook:\n4\nMitchell Keller\n@MitchellKeller_\n\u00b7\n39m\nI've just entered the AI scares me phase.\n\nGood news is I'm one of the lucky few getting disturbing leverage.\nQuote\nAndrej Karpathy\n@karpathy\n\u00b7\n2h\nDusting off this tweet from April because this gap in shared understanding of LLM capability is *widening*. It's now less \"two groups of people speaking past each other\" and more a sharp funnel.\n\n- Napkin math somewhere around 6B people (~75% of the population) have barely come\u2026\n2\nSpencer\n@theoutboundhero\n\u00b7\n49m\nYou probably already know this, but it's fundamentals\n\nIf you send cold email at volume, your accounts WILL become unhealthy. That's why you use secondary domains and email accounts in the first place\n\nWe used to drop the ball on replacing them. Take my word for it, don't\n2\nChristian reposted\nWill Breton\n@bretonwill\n\u00b7\n2h\n Article\nHow To Actually Build An Offer That Works With Cold Outbound\nIn my last role I was managing 3.5M+ cold emails a month.\nAt Pipeline Tech we've sent 10M+ cold emails for 100+ B2B companies, and booked 30,000+ leads off them.\nWhen a campaign stalls, the first thing I'd check used to be the list.\nScratch that.\nIt's the offer.\nA good enough offer gets replies off a mediocre list, and even off infra that's seen better days (I wouldn't recommend testing that).\nOne of our clients right now is getting a positive reply for every sub-100 emails, and the offer is doing almost all of the work.\nThis is how we build offers, what makes one a no-brainer, and how to test it before you spend a month on copy.\n \nThe offer decides your ceiling:\n \nCopy is where everyone starts and it's the last thing I'd touch.\nThe order we work in:\n1. The offer \n2. The targeting \n3. The copy\nA strong offer to the right people works fine with average copy.\nThe 4 tiers.\nThe way we think about it at Pipeline is prospects-to-lead (PTL): how many prospects it takes to get 1 positive reply.\nDifficult offer - 1 positive per 1,000-10,000 prospects (SEO, cyber security, recruiting) \nDecent offer - 1 per 500-1,000 (email marketing, ad creative) \nGood offer - 1 per 200-500 (TikTok Shop, SaaS w/ proven product-market fit) \nIncredible offer - 1 per 25-200 (blue ocean, one of a kind)\nAnything under 500 is extremely solid.\nThe goal is to get it as close to 1 as you can.\nSame scripts, same infra, completely different numbers, purely because of the offer.\nWhat that means for your rules.\nThe weaker the offer, the more strictly you HAVE to follow every cold email rule.\nAn incredible offer can break half of them and still book.\n \nWhat makes an offer a no-brainer:\nThe biggest thing is whether saying yes feels like a free win for the prospect.\n3 pieces get you there.\n1. Something free up front.\nHormozi has an example in $100M Money Models: \n2 gyms, 1 with a free front-end offer and 1 without.\nThe gym with the free offer got 9X more leads at the same close rate (this is Hormozi's example, not ours).\nWe saw the same thing on our own content: \n20-30 leads a month went to a consistent 100+ once a free offer went on it, and the close rate stayed the same.\nFree feels cheap to some founders.\nRich people still want free stuff, it just has to be the right stuff.\n2. Less risk for them.\nA free trial, a guarantee, or a pilot they can walk away from.\nEvery bit of risk you take off the table makes the yes easier.\n3. Proof they believe.\nA case study from a company like theirs, at their level, in their industry.\n\"We did this for X\" works when X is someone they recognize or someone just like them.\nPut the proof in the PS, so the body stays about them.\nWhere the proof goes.\nA PS like this does the job:\n\"PS - we booked Eden Studio 53 meetings in 50 days.\"\nIt's specific, it's checkable, and it sits after the offer, so the body stays about them.\nFor enterprise buyers, the proof has to be specialized.\nA generic \"we've worked with companies like yours\" adds nothing.\n \nThe free offers that work:\nThese are the front-end offers we've seen work across accounts:\nA free audit of something they care about A free sample of the actual work A free mock-up of their finished product A free list of 50 accounts that fit their ICP A free campaign, built and launched for them A short case study doc or video A sub 5 minute demo video A free month or free credits\nShorter and easier to digest wins.\nThe 3 CTA types we lean on.\nThe audit - a number does the selling The teardown - useful even if they never reply The sample - they see the result before they pay\n\"Got 15 minutes?\" kills reply rates.\n\"Want the audit? It's free\" earns the meeting.\nTo be fair, the CTA with the best reply rate is ALWAYS the one that books the most calls downstream, so check both before you crown a winner.\nA demo video CTA at 1 lead per 250 can lose to a direct call CTA at 1 per 1,000 if the intent behind those calls is higher.\n \nWhat an incredible offer looks like:\n \nThe mock-up shape.\nThe client I mentioned at the top is a branded cups manufacturer.\nThe offer shape is a free mock-up of the prospect's own branding on the product, plus time w/ a designer.\nThe same shape works anywhere a business has never seen its brand on something.\nA signage company showing a shop its new storefront sign before they've paid anything is the same play.\nIt's an easy yes, because the prospect gets something they've never had, for free, w/ zero effort on their side.\nAfter about a week live: \n~160 positive replies, and a positive for every sub-100 emails.\nWe're just printing for this guy.\nThe sample shape.\nFor Eden Studio, we led w/ a concise offer tied to faster, lower-cost landscape design, plus a project-specific sample.\nThat ran across 41,150 emails and 32,577 dials.\n53 meetings booked in 50 days for them.\nBoth offers do the same thing: they show the prospect the result before asking for anything.\nBuilding yours, piece by piece:\nPiece 1: start from what they want.\nSell the outcome, then deliver the mechanism.\n\"We build AI agents for your business\" is one of the worst-converting pitches out there right now.\nLocal owners want more jobs booked and more 5-star reviews (the AI is just how you get them there).\nLead with what they want, sell what they need.\nPiece 2: pick the smallest free piece that proves it.\nWhat's the 1 thing you could give away that shows them the outcome is real?\nFor an agency, it's an audit or a sample.\nFor software, it's a short demo or free credits.\nFor a product, it's a mock-up or a sample.\nPiece 3: take the risk off.\nDecide what happens if it doesn't work for them.\nA trial, a guarantee, or a small paid pilot.\nPiece 4: attach proof at their level.\nPick the case study closest to their industry and size.\nPiece 5: say it in 2 lines.\nIf the offer needs a paragraph to explain, it's not ready.\nA prospect should understand what they get and why it's free in under 10 seconds.\n3 offers written this way:\nAgency: \"We took a lending company from 1 SQL a day to 6+. Want a free audit of your outbound?\" \nSaaS: \"Want 50 accounts in your market that match your best customers? Free, no call needed.\" \nSignage: \"Want to see your storefront w/ a new sign before you spend anything? We'll mock it up free.\"\nEach one is 1 outcome, 1 free piece, and an easy yes.\nWhere AI fits.\nI'm building a campaign builder that looks at every client's winning variants and drafts a first offer for a new client from the best ones.\nThe piece I'm adding: only pull winners from clients similar to the one we're building for, so an agency offer starts from other agency offers.\nThe AI drafts.\nA person still decides which offer is the no-brainer.\n \nTesting the offer:\n \nPTL is the scoreboard.\nTrack prospects-to-lead for every offer you test.\nRun 2-3 offers to the same segment at the same time, w/ the same copy structure, so the offer is the only thing changing.\nKill anything sitting over 1,000.\nScale anything under 500.\nHow to tell it's the offer.\nOpens are healthy, bounces are low, and replies are still flat.\nThe replies you do get are \"not interested\" or \"who are you\".\nPTL sits over 1,000 across every segment you've tried.\nWhen all 3 show up together, the infra and the list are fine, and the offer is the problem.\nThen test the segments.\nThe same offer can land completely differently w/ 2 segments of the same market.\nOnce 1 offer wins, run it against new segments before you write new offers.\nThen make sure the yes turns into a meeting.\nA great offer gets the positive reply.\nSpeed books the meeting.\nOn accounts where replies go out in under 5 minutes, positive reply to meeting booked goes from around 20% to around 80%.\nTake over a day and you've already lost the lead.\nCheck the offer first.\n \n- Will\nIf you want an in-house GTM team running this full system in a full outbound service that contacts your entire market every 90 days,\nDM me \"OFFER or book a call @ cal.link/chris-article\nWe have booked 30,000+ meetings and generated $70M in pipeline across 100+ B2B companies....\n2\n5\nNick Abraham reposted\nNick Abraham\n@NickAbraham12\n\u00b7\n7h\nmarked \"warm\" in CRM\n34\n11\n635\nAlex Heiden\n@alexh459\n\u00b7\n5h\nLil Sunday morning training session \n\nServe +1 combo\n0:05\n0:08\n1\n12\nShow this thread\nSpencer\n@theoutboundhero\n\u00b7\n5h\nThis year I let our client acquisition drift to about 25% below where we started the year\n\nI was the main point of contact for every client and went reactive trying to keep what we had\n\nHere's what happened and what I did to fix it:\n1\nShow this thread"
+              }
+            }
+          }
+        },
+        {
+          "target": {
+            "targetId": "84B0D31A6CC7BA99CB3ECD3EF3261077",
+            "type": "page",
+            "title": "Nick Abraham on X: \"Aaron Ross helped create the outbound process that helped add $100 million in recurring revenue at Salesforce. My favorites from his outbound playbook: https://t.co/zo9gOQppnv\" / X",
+            "url": "https://x.com/NickAbraham12/status/2109392115067240728",
+            "attached": true,
+            "canAccessOpener": false,
+            "browserContextId": "417DC02F6F55DE65776FDE07C2FC0705"
+          },
+          "dom": {
+            "result": {
+              "type": "object",
+              "value": {
+                "url": "https://x.com/NickAbraham12/status/2109392115067240728",
+                "visibility": "visible",
+                "focus": true,
+                "width": 1000,
+                "height": 800,
+                "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPost\nSee new posts\nConversation\nNick Abraham\n@NickAbraham12\nAaron Ross helped create the outbound process that helped add $100 million in recurring revenue at Salesforce.\n\nMy favorites from his outbound playbook:\n5:14 PM \u00b7 Oct 11, 2026\n\u00b7\n488\n Views\n4\n8\nPost your reply\n\n\nReply"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": 1791755518.7421653,
+      "run": {
+        "ok": true,
+        "data": {
+          "run_id": "run_20261011_214943_018dd9",
+          "source": "x",
+          "trigger": "manual",
+          "relevant_date": "2026-10-11",
+          "status": "success",
+          "started_at": "2026-10-11T17:49:43.476909-04:00",
+          "finished_at": "2026-10-11T17:51:57.482722-04:00",
+          "coverage": {
+            "network_wait": {
+              "waiting": false,
+              "since": "2026-10-11T21:51:53.652626+00:00",
+              "last_seen": "2026-10-11T21:51:53.652626+00:00",
+              "paused_ms": 0
+            },
+            "collector_pause": {
+              "paused_ms": 120261.594
+            },
+            "x_batch_receipts": {
+              "376ee956988f2a653973679f530f66fa0ca8d698d2bee5749c0ac397ea232969": {
+                "accepted": 1,
+                "saved": 1,
+                "updated": 0,
+                "run_id": "run_20261011_214943_018dd9",
+                "timing_ms": {
+                  "embedding": 31.421500000078595,
+                  "database_lock_wait": 0.02009999980145949,
+                  "record_writes": 140.6048000001192
+                }
+              }
+            }
+          },
+          "errors": [],
+          "counts": {
+            "saved": 1,
+            "failed": 0,
+            "timeline_items_examined": 1,
+            "records_processed": 1,
+            "updated": 0
+          },
+          "stop_reason": null,
+          "retry_after": null
+        }
+      },
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 572 issues need review.\nLast attempted: Oct 11, 2026, 05:49 PM\nLast complete: Oct 11, 2026, 05:51 PM\n676\nNew saved\n572\nNeed attention\n0\nPending\nRun now\nX (Twitter)\nREADY\nItems captured: 504\nCoverage: Unknown\nLast complete: Oct 11, 2026, 05:51 PM\nYouTube Channels\nERROR\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 03:28 PM\nErrors (1):\nYouTube transcript fetching is paused until 2026-10-12T00:00:00-04:00 after a source block.\nRetry available after Oct 12, 2026, 12:00 AM\nRetry",
+      "tabs": []
+    }
+  ],
+  "before_click": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 571 issues need review.\nLast attempted: Oct 11, 2026, 12:56 PM\nLast complete: Oct 11, 2026, 12:56 PM\n675\nNew saved\n571\nNeed attention\n0\nPending\nRun now\nX (Twitter)\nREADY\nItems captured: 503\nCoverage: Unknown\nLast complete: Oct 11, 2026, 12:56 PM\nYouTube Channels\nREADY\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 03:28 PM",
+  "clicked_at": 1791755383.404803,
+  "observer_pause": {
+    "result": {
+      "type": "object",
+      "value": {
+        "ok": true,
+        "data": {
+          "run_id": "run_20261011_214943_018dd9",
+          "source": "x",
+          "trigger": "manual",
+          "relevant_date": "2026-10-11",
+          "status": "paused",
+          "started_at": "2026-10-11T17:49:43.476909-04:00",
+          "finished_at": null,
+          "coverage": {
+            "network_wait": {
+              "waiting": false,
+              "since": "2026-10-11T21:49:50.247459+00:00",
+              "last_seen": "2026-10-11T21:49:50.247459+00:00",
+              "paused_ms": 0
+            },
+            "collector_pause": {
+              "since": "2026-10-11T21:49:50.247459+00:00"
+            }
+          },
+          "errors": [],
+          "counts": {},
+          "stop_reason": null,
+          "retry_after": null,
+          "collector_pause_acknowledged": true
+        }
+      }
+    }
+  },
+  "youtube_terminal": {
+    "ok": true,
+    "data": {
+      "run_id": "run_20261011_214943_25fade",
+      "source": "youtube",
+      "trigger": "manual",
+      "relevant_date": "2026-10-11",
+      "status": "failed",
+      "started_at": "2026-10-11T17:49:43.420726-04:00",
+      "finished_at": "2026-10-11T17:50:06.470570-04:00",
+      "coverage": {
+        "youtube_channels": {
+          "processed": [
+            "UC2D2CMWXMOVWx7giW1n3LIg",
+            "UCSHZKyawb77ixDdsGog4iWA",
+            "UCCGG9j6abrpdKNgKlMBh6Ag",
+            "UCuAXFkgsw1L7xaCfnd5JJOw"
+          ]
+        }
+      },
+      "errors": [
+        {
+          "source": "youtube",
+          "code": "YOUTUBE_SOURCE_COOLDOWN",
+          "message": "YouTube transcript fetching is paused until 2026-10-12T00:00:00-04:00 after a source block.",
+          "resolved": false,
+          "retryable": true,
+          "retry_after": "2026-10-12T00:00:00-04:00"
+        }
+      ],
+      "counts": {
+        "channels_synced": 4,
+        "transcripts_completed": 0,
+        "transcripts_failed": 0,
+        "gaps_detected": []
+      },
+      "stop_reason": null,
+      "retry_after": null
+    }
+  },
+  "resume_clicked_at": 1791755510.49254,
+  "terminal": {
+    "ok": true,
+    "data": {
+      "run_id": "run_20261011_214943_018dd9",
+      "source": "x",
+      "trigger": "manual",
+      "relevant_date": "2026-10-11",
+      "status": "success",
+      "started_at": "2026-10-11T17:49:43.476909-04:00",
+      "finished_at": "2026-10-11T17:51:57.482722-04:00",
+      "coverage": {
+        "network_wait": {
+          "waiting": false,
+          "since": "2026-10-11T21:51:53.652626+00:00",
+          "last_seen": "2026-10-11T21:51:53.652626+00:00",
+          "paused_ms": 0
+        },
+        "collector_pause": {
+          "paused_ms": 120261.594
+        },
+        "x_batch_receipts": {
+          "376ee956988f2a653973679f530f66fa0ca8d698d2bee5749c0ac397ea232969": {
+            "accepted": 1,
+            "saved": 1,
+            "updated": 0,
+            "run_id": "run_20261011_214943_018dd9",
+            "timing_ms": {
+              "embedding": 31.421500000078595,
+              "database_lock_wait": 0.02009999980145949,
+              "record_writes": 140.6048000001192
+            }
+          }
+        }
+      },
+      "errors": [],
+      "counts": {
+        "saved": 1,
+        "failed": 0,
+        "timeline_items_examined": 1,
+        "records_processed": 1,
+        "updated": 0
+      },
+      "stop_reason": null,
+      "retry_after": null
+    }
+  },
+  "captured_parents": {
+    "2109392115067240728": {
+      "ok": true,
+      "data": {
+        "tweet_id": "2109392115067240728",
+        "url": "https://x.com/NickAbraham12/status/2109392115067240728",
+        "author_id": "author_nickabraham12",
+        "author_handle": "@NickAbraham12",
+        "author_name": "Nick Abraham",
+        "raw_text": "Aaron Ross helped create the outbound process that helped add $100 million in recurring revenue at Salesforce.\n\nMy favorites from his outbound playbook:",
+        "clean_text": "Aaron Ross helped create the outbound process that helped add $100 million in recurring revenue at Salesforce. My favorites from his outbound playbook:",
+        "posted_at": "2026-10-11T17:14:05-04:00",
+        "collected_at": "2026-10-11T17:51:57.356307-04:00",
+        "likes": 4,
+        "replies": 0,
+        "reposts": 0,
+        "show_more_clicked": false,
+        "detail_checked_at": "2026-10-11T17:51:57.251000-04:00",
+        "thread_id": null,
+        "is_thread_root": false,
+        "reply_to_tweet_id": null,
+        "quote_tweet_id": null,
+        "conversation_id": null,
+        "hashtags": [],
+        "links": [],
+        "media": [
+          "https://pbs.twimg.com/media/HUYQ8ufXYAAvwkN?format=png&name=small"
+        ],
+        "article_links": [],
+        "observed_occurrences": [],
+        "content_state": "complete",
+        "content_error": null,
+        "embeddings": [],
+        "chunk_spans": [
+          {
+            "chunk_index": 0,
+            "start_token": 0,
+            "end_token": 30,
+            "start_char": 0,
+            "end_char": 151,
+            "text": "Aaron Ross helped create the outbound process that helped add $100 million in recurring revenue at Salesforce. My favorites from his outbound playbook:"
+          }
+        ],
+        "model_name": "all-MiniLM-L6-v2"
+      }
+    }
+  },
+  "model_fault_terminal_problem": "Actual successful1saved/0failed/errors[] receipt despite unavailable encoder and new parent without vectors; semantic completeness missing and not reported.",
+  "recovered_backfill": {
+    "ok": true,
+    "data": {
+      "tweets_backfilled": 1,
+      "articles_backfilled": 0,
+      "transcripts_backfilled": 0,
+      "total_backfilled": 1,
+      "empty_parents_cleared": 0,
+      "errors": []
+    }
+  },
+  "recovered_parent": {
+    "ok": true,
+    "data": {
+      "tweet_id": "2109392115067240728",
+      "url": "https://x.com/NickAbraham12/status/2109392115067240728",
+      "author_id": "author_nickabraham12",
+      "author_handle": "@NickAbraham12",
+      "author_name": "Nick Abraham",
+      "raw_text": "Aaron Ross helped create the outbound process that helped add $100 million in recurring revenue at Salesforce.\n\nMy favorites from his outbound playbook:",
+      "clean_text": "Aaron Ross helped create the outbound process that helped add $100 million in recurring revenue at Salesforce. My favorites from his outbound playbook:",
+      "posted_at": "2026-10-11T17:14:05-04:00",
+      "collected_at": "2026-10-11T17:51:57.356307-04:00",
+      "likes": 4,
+      "replies": 0,
+      "reposts": 0,
+      "show_more_clicked": false,
+      "detail_checked_at": "2026-10-11T17:51:57.251000-04:00",
+      "thread_id": null,
+      "is_thread_root": false,
+      "reply_to_tweet_id": null,
+      "quote_tweet_id": null,
+      "conversation_id": null,
+      "hashtags": [],
+      "links": [],
+      "media": [
+        "https://pbs.twimg.com/media/HUYQ8ufXYAAvwkN?format=png&name=small"
+      ],
+      "article_links": [],
+      "observed_occurrences": [],
+      "content_state": "complete",
+      "content_error": null,
+      "embeddings": [
+        [
+          -0.06620708107948303,
+          -0.010569027625024319,
+          -0.06967608630657196,
+          -0.06287960708141327,
+          -0.018568892031908035,
+          0.01638495922088623,
+          0.0688023641705513,
+          0.0749857947230339,
+          0.027201982215046883,
+          0.050446197390556335,
+          -0.06172240152955055,
+          0.21697787940502167,
+          -0.013200337067246437,
+          -0.009868885390460491,
+          -0.0033350607845932245,
+          0.01841604709625244,
+          0.011826513335108757,
+          -0.014597952365875244,
+          -0.02026541158556938,
+          -0.11638869345188141,
+          0.008039268665015697,
+          -0.0005454871570691466,
+          -0.02651786059141159,
+          -0.0456506721675396,
+          0.004884905647486448,
+          -0.01374720223248005,
+          -0.017901437357068062,
+          -0.0026242216117680073,
+          0.051358968019485474,
+          -0.06380346417427063,
+          0.03645169362425804,
+          0.07858449220657349,
+          0.012546812184154987,
+          -0.006411991082131863,
+          -0.028449811041355133,
+          0.0035221613943576813,
+          0.06464235484600067,
+          0.05642544478178024,
+          -0.021679773926734924,
+          -0.031090570613741875,
+          0.09606058150529861,
+          0.025526799261569977,
+          -0.017012041062116623,
+          0.057227566838264465,
+          -0.051422733813524246,
+          -0.08692263811826706,
+          -0.02393803745508194,
+          0.006325107999145985,
+          0.07502490282058716,
+          0.07253088057041168,
+          -0.009784332476556301,
+          -0.020244497805833817,
+          0.03039192408323288,
+          -0.03252550587058067,
+          -0.01439585629850626,
+          0.07518962770700455,
+          0.007275274023413658,
+          -0.014874715358018875,
+          -0.0557246096432209,
+          -0.031532105058431625,
+          -0.0029159486293792725,
+          -0.09227041155099869,
+          -0.045493222773075104,
+          -0.0018567724619060755,
+          -0.08519318699836731,
+          0.021355094388127327,
+          -0.06258971244096756,
+          0.04451679438352585,
+          -0.10970064252614975,
+          -0.04139958322048187,
+          0.02792053483426571,
+          0.04550575464963913,
+          -0.0546986423432827,
+          -0.0435548797249794,
+          0.05377325788140297,
+          0.036265671253204346,
+          0.044235847890377045,
+          -0.014169208705425262,
+          -0.024272950366139412,
+          0.017991892993450165,
+          0.035363923758268356,
+          -0.0037663390394300222,
+          -0.08109299838542938,
+          0.01569104753434658,
+          -0.07495971024036407,
+          -0.0035236324183642864,
+          0.02918201871216297,
+          -0.024021141231060028,
+          0.09958748519420624,
+          0.041822124272584915,
+          0.027546295896172523,
+          0.032041024416685104,
+          0.061164211481809616,
+          -0.045665837824344635,
+          -0.14404769241809845,
+          0.005926297511905432,
+          -0.008316515013575554,
+          -0.09831435978412628,
+          0.006033578421920538,
+          0.030754249542951584,
+          0.01548265852034092,
+          0.024893347173929214,
+          0.09857715666294098,
+          -0.10964179784059525,
+          0.02191847935318947,
+          -0.05034196376800537,
+          0.02569461055099964,
+          0.010602795518934727,
+          0.050210461020469666,
+          0.056558363139629364,
+          -0.025576120242476463,
+          0.0027331672608852386,
+          0.06972985714673996,
+          0.038616251200437546,
+          0.032915227115154266,
+          0.01058068498969078,
+          -0.04593091458082199,
+          0.04623426869511604,
+          0.05913646146655083,
+          -0.08148135989904404,
+          0.07670115679502487,
+          0.11320798844099045,
+          -0.012038319371640682,
+          0.008651715703308582,
+          -0.110103078186512,
+          0.012327760457992554,
+          -0.010867808014154434,
+          3.701164268063939e-34,
+          -0.0717821791768074,
+          0.050903480499982834,
+          0.06385836005210876,
+          -0.012528941035270691,
+          0.03533577546477318,
+          0.009859752841293812,
+          -0.011543311178684235,
+          0.032811488956213,
+          -0.042805444449186325,
+          0.035874899476766586,
+          -0.06464504450559616,
+          0.09770792722702026,
+          0.014870675280690193,
+          0.06551484018564224,
+          -0.040643565356731415,
+          -0.04763372987508774,
+          -0.04357706010341644,
+          0.024326419457793236,
+          0.06905201822519302,
+          0.006359099876135588,
+          0.04948895797133446,
+          -0.021409356966614723,
+          0.04038230702280998,
+          0.03746108338236809,
+          0.04272204637527466,
+          0.00761483795940876,
+          -0.03396914154291153,
+          -0.0342586413025856,
+          0.17591387033462524,
+          0.00963432714343071,
+          0.05861710384488106,
+          0.05954563617706299,
+          -0.025642579421401024,
+          -0.03048716112971306,
+          -0.0033051150385290384,
+          0.03432106971740723,
+          -0.039777450263500214,
+          -0.09059608727693558,
+          0.048455860465765,
+          -0.02313315123319626,
+          -0.05676977336406708,
+          0.028604542836546898,
+          -0.03327536955475807,
+          0.03100535273551941,
+          -0.11850864440202713,
+          -0.00984076876193285,
+          0.02786712720990181,
+          0.027494287118315697,
+          0.10694608837366104,
+          -0.031714387238025665,
+          -0.09914012253284454,
+          0.021045394241809845,
+          -0.028492165729403496,
+          -0.03717666491866112,
+          -0.07869373261928558,
+          -0.03387933596968651,
+          -0.04400249570608139,
+          -0.033021826297044754,
+          0.043919637799263,
+          0.018997672945261,
+          0.01772408001124859,
+          -0.0009221725049428642,
+          0.015788991004228592,
+          0.10675636678934097,
+          -0.09101083874702454,
+          0.0007383233751170337,
+          0.06763465702533722,
+          -0.03887574002146721,
+          0.02145654894411564,
+          0.06350462883710861,
+          -0.038431935012340546,
+          -0.030339425429701805,
+          -0.0014209531946107745,
+          -0.06590507924556732,
+          -0.03622417151927948,
+          -0.0588805191218853,
+          -0.026492338627576828,
+          -0.0013991264859214425,
+          -0.021159997209906578,
+          -0.00010399735037935898,
+          -0.03339646756649017,
+          -0.023572668433189392,
+          0.08488711714744568,
+          0.012932142242789268,
+          0.05876409262418747,
+          0.031094277277588844,
+          0.029057838022708893,
+          0.04735761880874634,
+          -0.029108211398124695,
+          0.030502989888191223,
+          -0.05841290205717087,
+          -0.019348839297890663,
+          0.0025115832686424255,
+          0.057627227157354355,
+          -0.022048326209187508,
+          -2.7195205069647628e-33,
+          -0.08620642870664597,
+          -0.005351201165467501,
+          0.03353622928261757,
+          -0.043883584439754486,
+          0.0665917918086052,
+          -0.009697763249278069,
+          -0.018479010090231895,
+          0.024717500433325768,
+          0.05688435956835747,
+          -0.012949983589351177,
+          -0.0852576419711113,
+          0.052338723093271255,
+          0.016232065856456757,
+          0.016281576827168465,
+          -0.06852169334888458,
+          -0.09803707152605057,
+          0.009710905142128468,
+          8.036974031710997e-05,
+          -0.02486676722764969,
+          -0.07199499756097794,
+          0.02107175812125206,
+          0.03985585644841194,
+          0.042030517011880875,
+          -0.009251304902136326,
+          0.03254932910203934,
+          -0.03237533196806908,
+          -0.026417987421154976,
+          0.04841966554522514,
+          -0.14848293364048004,
+          0.06475021690130234,
+          -0.013525509275496006,
+          0.0606798455119133,
+          -0.02292051911354065,
+          -0.0011497311061248183,
+          -0.07678034156560898,
+          0.039138585329055786,
+          -0.005250416696071625,
+          0.019421670585870743,
+          0.003420314285904169,
+          -0.05040465295314789,
+          0.09096530079841614,
+          0.004368045832961798,
+          0.023684468120336533,
+          0.009422129020094872,
+          -0.04454449191689491,
+          0.007235274650156498,
+          -0.10318583995103836,
+          0.00851142406463623,
+          -0.047641996294260025,
+          0.023805195465683937,
+          -0.1354968249797821,
+          0.032065872102975845,
+          -0.02712562307715416,
+          0.011307217180728912,
+          -0.021726280450820923,
+          0.10075544565916061,
+          0.06193030625581741,
+          0.017098987475037575,
+          0.034406889230012894,
+          0.023783961310982704,
+          -0.11110812425613403,
+          -0.004685443826019764,
+          0.008859904482960701,
+          -0.016153426840901375,
+          0.020375138148665428,
+          -0.03012963756918907,
+          0.08144576102495193,
+          -0.06402921676635742,
+          -0.047077726572752,
+          -0.07860586047172546,
+          -0.02063506469130516,
+          0.06379386782646179,
+          -0.03174218907952309,
+          0.037084486335515976,
+          -0.08209627866744995,
+          0.11044875532388687,
+          -0.08603822439908981,
+          -0.11100573092699051,
+          -0.06792599707841873,
+          -0.00058457360137254,
+          -0.0292770117521286,
+          -0.01190032996237278,
+          -0.016700981184840202,
+          0.04361524432897568,
+          0.015141946263611317,
+          -0.0002493610663805157,
+          0.023031601682305336,
+          -0.04788302257657051,
+          -0.0031747883185744286,
+          0.057120125740766525,
+          -0.013903167098760605,
+          -0.04119445011019707,
+          -0.05051226168870926,
+          -0.013432803563773632,
+          0.018741339445114136,
+          -2.7326926499426918e-08,
+          -0.02644001692533493,
+          0.06584712862968445,
+          0.04691494628787041,
+          0.0058240145444869995,
+          0.024087222293019295,
+          -0.009860374964773655,
+          0.045106191188097,
+          0.10999992489814758,
+          -0.02437199093401432,
+          0.0092175817117095,
+          -0.00844499096274376,
+          -0.020233875140547752,
+          -0.005221643950790167,
+          0.10341771692037582,
+          0.048785947263240814,
+          -0.04609762132167816,
+          0.04827803745865822,
+          0.018855098634958267,
+          -0.06880395114421844,
+          -0.025339830666780472,
+          0.005944066680967808,
+          0.055441927164793015,
+          0.03310570493340492,
+          -0.004792104009538889,
+          0.039269644767045975,
+          -0.018766231834888458,
+          -0.031008083373308182,
+          0.018383590504527092,
+          0.009485965594649315,
+          -0.017571426928043365,
+          0.022669635713100433,
+          0.012512771412730217,
+          -0.017653658986091614,
+          -0.007579731289297342,
+          0.06498807668685913,
+          0.012865937314927578,
+          -0.010933848097920418,
+          0.027368880808353424,
+          -0.022822411730885506,
+          -0.006443987134844065,
+          0.0003368665056768805,
+          0.07118071615695953,
+          -0.012740730307996273,
+          -0.0002985460450872779,
+          -0.03360198065638542,
+          0.02441731095314026,
+          -0.14093108475208282,
+          0.0019755244720727205,
+          0.023827770724892616,
+          -0.013881758786737919,
+          0.06479272991418839,
+          0.005821538623422384,
+          0.01588074490427971,
+          -0.04738588258624077,
+          0.07623228430747986,
+          -0.09517037123441696,
+          -0.0871209129691124,
+          0.01571839489042759,
+          -0.06987962126731873,
+          0.02900630794465542,
+          -0.04831860959529877,
+          -0.03465467691421509,
+          0.012334814295172691,
+          0.0012161729391664267
+        ]
+      ],
+      "chunk_spans": [
+        {
+          "chunk_index": 0,
+          "start_token": 0,
+          "end_token": 30,
+          "start_char": 0,
+          "end_char": 151,
+          "text": "Aaron Ross helped create the outbound process that helped add $100 million in recurring revenue at Salesforce. My favorites from his outbound playbook:"
+        }
+      ],
+      "model_name": "all-MiniLM-L6-v2"
+    }
+  },
+  "restored_settings": {
+    "ok": true,
+    "data": {
+      "schedule": {
+        "x_time": "07:00",
+        "youtube_time": "09:30",
+        "timezone": "America/New_York",
+        "automatic_enabled": true,
+        "enabled": true,
+        "local_hour": 7,
+        "local_minute": 0,
+        "time_zone": "America/New_York"
+      },
+      "x": {
+        "expected_account": "@OverTimeBharat",
+        "background_policy": "visible_on_demand",
+        "last_automatic_date": "2026-10-11",
+        "max_posts_per_run": 220,
+        "detected_account": "@OverTimeBharat"
+      },
+      "youtube": {
+        "last_automatic_date": "2026-10-11",
+        "default_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "max_videos_per_channel": 45
+      },
+      "storage": {
+        "data_dir": "data",
+        "max_backups": 7,
+        "backup_retention_days": 7
+      },
+      "accounts": {
+        "expected_x_handle": "@OverTimeBharat",
+        "background_policy": "visible_on_demand",
+        "max_posts_per_run": 220
+      },
+      "channels": {
+        "auto_discovery_days": 7,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "max_videos_per_channel": 45
+      },
+      "max_posts_per_run": 220,
+      "max_videos_per_channel": 45
+    }
+  },
+  "source_chars": 151,
+  "restored_settings_ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSettings & Configuration\nSave Settings\nSettings saved successfully.\nDaily Ingestion Schedule\nX Collection Time\nYouTube Collection Time\nTime Zone\nX Account Binding\nExpected X Handle\nAccount Mismatch Policy\nStrict Match (Block collection on mismatch)\nWarn Only (Allow collection but alert)\nVisible on demand\nMax Posts Per Run\nYouTube Channel Defaults\nAuto-Discovery Window (Days)\nPreferred Languages (comma-separated)\nMax Videos Per Channel Sync\nInclude YouTube Shorts\nInclude Archived Live Streams\nStorage & Maintenance\nData Directory (Read-only)\nDatabase Backups\nSafe snapshot verification before pruning old copies\nCreate Backup Now"
 }
