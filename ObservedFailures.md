@@ -58,6 +58,11 @@ Current-state ledger of app failures. Exists so failure observations survive con
 
 | OF-055 | MCP handles show duplicate @ prefix | FIXED (live scoped) | All9 actual tools | Remaining MCP gates |
 
+| OF-056 | Settings fields lack accessible names | FIXED (live scoped) | Installed AX/read-only | None |
+| OF-057 | Malformed search pagination returns500 | FIXED (live scoped) | Eight installed400cases | None |
+| OF-058 | Invented account/match and stale blocker | FIXED (live scoped) | Real X/app/popup | Lifecycle gates |
+| OF-059 | Initial batch read bypasses failure envelope | FIXED (test scoped) | Temp owner failure/retry | Installed failure gate |
+
 ## Mandatory update protocol
 
 Purpose, kept in the file header: this ledger exists so failure observations survive context compaction. No app-related failure, however small, should ever need to be re-diagnosed from scratch.
@@ -607,3 +612,12 @@ Evidence: docs/ACCOUNT-MISMATCH-LIVE-OCT11.json before; docs/ACCOUNT-REPORTING-R
 Unverified: Account switching/sign-out during an ongoing collector remains a separate lifecycle gate.
 Test limitation: ACCOUNT-RUN-LIVE/HOLD/OBSERVATION artifacts used an older extension in another context; observer missed a reused tab. That run was interrupted and is not evidence for the latest fix. Never select a worker by URL alone or assume collector tabs are newly created.
 Next: Observe remaining exact X failure/lifecycle cases with target/context and installed version pinned.
+
+## OF-059 - Batch initial storage failure bypasses outbox failure envelope
+Status: FIXED (focused temporary-DB regression; installed fault gate open)
+Established cause: ingest_batch initial get_run executes outside the existing exception handler; FailingDB raises to TestClient instead of structured500 DB_COMMIT_FAILED.
+Evidence: backend-regression-oct11.log in Codex session; test_outbox_failure_does_not_acknowledge errors before repair. Full backend suite256tests:12failures/2errors, remaining failures need individual classification.
+Tried: extend existing batch failure boundary to run read and preparation. Existing failure regression ERROR-before/PASS-after; structured500/retryable/outbox action and fallback errors.log preserved. No new retry mechanism.
+Unverified: focused after-fix result, installed response and outbox preservation/recovery.
+Dependencies: Core sole production DB owner; reproduce I/O faults only with temporary/test owner.
+Next: focused regression then installed live safe failure/recovery verification.
