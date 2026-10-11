@@ -655,13 +655,16 @@ class SchedulerManager:
             return run_id
         except Exception as exc:
             logger.error(f"YouTube scheduled pipeline execution error: {exc}")
-            repository.update_run_status(
-                target_db,
-                run_id=run_id,
-                status="failed",
-                stop_reason=str(exc),
-                finished_at=datetime.now(timezone.utc),
-            )
+            with target_db.transaction():
+                run = repository.get_run(target_db, run_id) or {}
+                if run.get("status") == "running":
+                    repository.update_run_status(
+                        target_db,
+                        run_id=run_id,
+                        status="failed",
+                        stop_reason=str(exc),
+                        finished_at=datetime.now(timezone.utc),
+                    )
             return run_id
 
     def start_background_runner(

@@ -88,6 +88,6 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current next steps
 
-1. YouTube: install corrected discovery, exercise approved @MitchellKeller_ Add trigger, verify full parents/cues/chunks and persistent settings through HTTP. Discovery regressions20PASS; exact-date bootstrap and fallback pagination remain open (OF-008).
+1. YouTube: Add tracked run13c7e9 success/8recovered,30 full parent/chunk/vector audits PASS (one older generated snapshot differs from current source). Discovery reaches45 distinct cards; scheduler installed. Scheduled418329 blocked15 requests, safely interrupted/archive retained. Install first-blocked halt/cancel guard (32testsPASS), then bounded source check and remaining lifecycle/preferences/persistence gates. OF-008; docs/YOUTUBE-CHANNEL-SOURCE-AUDIT-OCT10.json.
 2. Verify all content embeddings and retrieval, then remaining controls/integration. Preserve X checkpoints; do not replay200 prefix. Scoped219 observed roots and final production stopping evidence remain valid.
 3. Close remaining X exceptional lifecycle/DOM gates from docs/X-CONTENT-ACCEPTANCE.md during release verification; no whole-X/release claim.

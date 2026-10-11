@@ -486,6 +486,11 @@ def run_youtube_pipeline(
                     },
                 )
 
+            # A source-wide block is not a per-video absence. Retain the remaining
+            # queue instead of issuing the same rejected request for every video.
+            if st == "blocked":
+                break
+
     return {
         "channels_synced": len(feed_results),
         "gaps_detected": gaps_detected,

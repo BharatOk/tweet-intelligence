@@ -65,6 +65,31 @@ class YouTubeRunControls(unittest.TestCase):
         self.assertEqual(run['status'], 'partial')
         self.assertEqual(run['counts']['transcripts_completed'], 1)
 
+    def test_blocked_source_stops_batch_and_preserves_remaining_pending(self):
+        repository.create_run(self.db, run_id='run_blocked', source='youtube', trigger='manual')
+        with patch.object(core.rss, 'sync_channel_feed', return_value={'gap_detected': False}), patch.object(core.youtube_worker, 'fetch_video_transcript', return_value={'status':'blocked', 'error':'source rejected this request'}) as worker:
+            result = core.run_youtube_pipeline(self.db, run_id='run_blocked')
+        self.assertEqual(worker.call_count, 1)
+        self.assertEqual(result['transcripts_failed'], 1)
+        statuses = sorted(repository.get_video(self.db, v)['transcript_status'] for v in ('first','second'))
+        self.assertEqual(statuses, ['blocked', 'pending'])
+        errors = repository.get_run(self.db, 'run_blocked')['errors']
+        self.assertEqual(len(errors), 1)
+        self.assertEqual(errors[0]['code'], 'BLOCKED')
+
+    def test_scheduled_exception_cannot_overwrite_cancelled_run(self):
+        def prepare(*args, **kwargs):
+            repository.create_run(self.db, run_id='run_exception', source='youtube', trigger='scheduled')
+            return 'run_exception'
+        def pipeline(*args, **kwargs):
+            scheduler.cancel_run(self.db, 'run_exception')
+            raise RuntimeError('late source error after cancellation')
+        with tempfile.TemporaryDirectory() as directory:
+            manager = scheduler.SchedulerManager(self.db, ConfigManager(directory+'/settings.json'))
+            with patch.object(manager, 'is_source_due', return_value=True), patch.object(manager, 'prepare_automatic_attempt', side_effect=prepare):
+                manager.trigger_scheduled_youtube_if_due(pipeline)
+        self.assertEqual(repository.get_run(self.db, 'run_exception')['status'], 'interrupted')
+
     def test_owned_core_starts_its_schedule_runner(self):
         with tempfile.TemporaryDirectory() as directory:
             app = core.create_app(db_owner=self.db, staging_dir=directory)
