@@ -66,7 +66,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-061 | Channel re-enable hides unresolved error status | FIXED | Installed four-channel retest PASS | During-fetch scope separate |
 | OF-062 | Required author alias edit path absent | FIXED | Installed edits and MCP PASS | Broader release gates separate |
 | OF-063 | Document dialog leaves keyboard focus behind | FIXED | Installed wrap/restore PASS | Broader accessibility separate |
-| OF-064 | Channel dialogs leave keyboard focus behind | PARTIAL | Installed preview focus outside | Installed repair retest |
+| OF-064 | Channel dialogs leave keyboard focus behind | FIXED | Installed trap/restore PASS | Pending-operation scope separate |
 
 ## Mandatory update protocol
 
@@ -667,11 +667,11 @@ Unverified: broad contrast/screen-reader/mobile popup accessibility review remai
 Next: focused keyboard regression, build/reload without active runs, exact live before/after.
 
 ## OF-064 - Channel dialog keyboard focus escapes to underlying controls
-- Status: PARTIAL; product failure.
-- Hypothesis / established cause: ChannelAddModal and removal dialog omit initial focus, keyboard trapping and Escape handling. Actual installed preview had active BODY outside dialog; Library fix does not cover these components.
-- Evidence: docs/CHANNEL-INPUT-LIVE-OCT11.json modal_focus_before; installed app-tUeHxlGl on approved Mitchell canonical preview. Channel records unchanged.
-- Tried / results: Validation, blocked resolve retry, Close/Cancel passed. Added shared focus hook for the two channel dialogs; nine focused regressions and full production build PASS. Installed initial/trap/polling checks PASS; Escape exposed native disabled-input blur before async preview mounts. Capture opener before disabling, rather than reading BODY at mount. Installed return-focus retest pending. First link test clicked whitespace at the center of a wrapped inline anchor (DOM elementFromPoint confirms parent DIV), a tool targeting issue, not a product link failure.
-- Not yet tried: Installed initial focus, Tab/ShiftTab, Escape/opener restore and pending-operation Escape guard.
-- Dependencies: Build and idle extension reload; preserve saved channels/transcripts.
-- Next action: Focused regression then actual installed keyboard verification.
-- Related: OF-063 (document dialog fixed separately).
+- Status: FIXED for installed preview/removal focus scope; product failure.
+- Hypothesis / established cause: Channel dialogs omitted focus trapping/Escape. Native disabling blurs the channel input before async preview mounts; reading activeElement at mount captured BODY. Capture opener before resolution; shared hook traps navigation and restores it.
+- Evidence: docs/CHANNEL-INPUT-LIVE-OCT11.json records initial outside focus, first repair trapping PASS but return-focus FAIL, final installed app-DxLth7mt initial/trap/polling/Escape/input restore PASS. Removal Cancel/Confirm wrapping/Escape/exact opener restore PASS. Original four channel rows unchanged.
+- Tried / results: Nine component tests and full build PASS. Installed native tests passed; no source mutation/fetch. Canonical link opens exact channel after clicking a real inline fragment; rectangle center hit wrapped-link whitespace. Repeated resolution later failed visibly; cause unconfirmed, original data preserved.
+- Not yet tried: Native pending-operation Escape guard (fixture PASS); broader screen-reader review.
+- Dependencies: YouTube availability for repeated preview resolution; no automatic source retry added.
+- Next action: Close pending-operation scope during a required future add/remove test, without redundant source calls.
+- Related: OF-063 (document dialog fixed separately), OF-008 (source availability).
