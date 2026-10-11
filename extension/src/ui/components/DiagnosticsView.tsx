@@ -63,6 +63,26 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
   const [activeRuns, setActiveRuns] = useState<DiagnosticActiveRun[]>([]);
   const [latestRuns, setLatestRuns] = useState<DiagnosticActiveRun[]>([]);
   const [refreshEpoch, setRefreshEpoch] = useState(0);
+  const [isIndexing, setIsIndexing] = useState(false);
+  const [indexingMessage, setIndexingMessage] = useState<string | null>(null);
+
+  const retryMissingEmbeddings = async () => {
+    setIsIndexing(true);
+    setIndexingMessage(null);
+    try {
+      const result = await api.retryMissingEmbeddings();
+      if (!result.ok || !result.data) throw new Error(result.error?.message || 'Could not retry indexing.');
+      const errors = result.data.errors || [];
+      setIndexingMessage(`Indexed ${result.data.total_backfilled} saved items.${errors.length ? ` Still unavailable: ${errors.join('; ')}` : ' No indexing failures reported.'}`);
+      await runDiagnosticsCheck();
+      setRefreshEpoch(epoch => epoch + 1);
+      await onCoreReady?.();
+    } catch (error: any) {
+      setIndexingMessage(error?.message || 'Could not retry indexing. Saved source text is preserved.');
+    } finally {
+      setIsIndexing(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -380,6 +400,11 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
       {/* Error Log Summary */}
       <div className="ti-card" style={{ gap: '10px' }}>
         <h3 style={{ fontSize: '14px', fontWeight: 600 }}>Recent Error Logs</h3>
+        <button type="button" className="btn btn-secondary" disabled={!isCoreOnline || isIndexing}
+          onClick={() => void retryMissingEmbeddings()}>
+          {isIndexing ? 'Retrying indexing…' : 'Retry missing embeddings'}
+        </button>
+        {indexingMessage && <div role="status">{indexingMessage}</div>}
         {recentErrors.length === 0 ? (
           <div style={{ fontSize: '12px', color: 'var(--text-muted)', padding: '8px 0' }}>
             No recent errors logged in runs.errors.

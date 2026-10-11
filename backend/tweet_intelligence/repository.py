@@ -879,6 +879,10 @@ def finish_manual_run(
         conn.execute("BEGIN TRANSACTION")
         try:
             run = get_run(db, run_id)
+            unresolved = [entry for entry in (run or {}).get('errors', []) if not entry.get('resolved', False)]
+            if status == 'success' and unresolved:
+                status = 'partial'
+                stop_reason = stop_reason or unresolved[0].get('message') or 'Unresolved run errors require review.'
             if not run:
                 outcome = ("not_found", None)
             elif run.get("status") in ("success", "partial", "failed"):
@@ -1091,6 +1095,7 @@ def resolve_matching_errors(
     item_url: Optional[str] = None,
     item_id: Optional[str] = None,
     source: Optional[str] = None,
+    error_code: Optional[str] = None,
 ) -> int:
     """Resolve error entries in runs.errors that match a successfully committed item.
 
@@ -1121,6 +1126,8 @@ def resolve_matching_errors(
             if not isinstance(err, dict):
                 continue
             if err.get("resolved", False):
+                continue
+            if error_code and err.get('code') != error_code:
                 continue
 
             match = False

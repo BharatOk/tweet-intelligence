@@ -1,0 +1,44 @@
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
+from fastapi.testclient import TestClient
+from backend.tweet_intelligence import repository, search
+from backend.tweet_intelligence.config import ConfigManager
+from backend.tweet_intelligence.db_owner import DatabaseOwner
+
+
+class IndexingFailureStatus(unittest.TestCase):
+    def test_committed_source_without_vectors_is_partial_and_backfill_resolves_only_index_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);db=DatabaseOwner(root/'test.duckdb');db.init_schema()
+            try:
+                with patch.object(search,'get_default_engine',return_value=Mock(degraded=True)), patch.object(search,'generate_content_embeddings',return_value=([], [], 'all-MiniLM-L6-v2')):
+                    from backend.tweet_intelligence.core import create_app
+                    app=create_app(db_owner=db,config_manager=ConfigManager(root/'settings.json'),staging_dir=root/'staging',errors_log_path=root/'errors.log',backup_dir=root/'backups')
+                    with TestClient(app) as client:
+                        repository.create_run(db,run_id='indexing',source='x',trigger='manual')
+                        payload={'run_id':'indexing','records':[{'kind':'tweet','tweet_id':'123','raw_text':'Full preserved source.'}]}
+                        self.assertTrue(client.post('/v1/x/batches',json=payload).json()['ok'])
+                        row=repository.get_tweet(db,'123');self.assertEqual(row['raw_text'],'Full preserved source.')
+                        self.assertFalse(row['embeddings'])
+                        errors=repository.get_run(db,'indexing')['errors']
+                        self.assertEqual([e['code'] for e in errors],['EMBEDDING_FAILED'])
+                        self.assertFalse(errors[0]['resolved'])
+                        # Lost ACK repeats the original durable receipt, not an error or count.
+                        client.post('/v1/x/batches',json=payload)
+                        self.assertEqual(len(repository.get_run(db,'indexing')['errors']),1)
+                        finish=client.post('/v1/runs/indexing/finish',json={'status':'completed','counts':{'saved':1,'failed':0}}).json()
+                        self.assertEqual(finish['data']['status'],'partial')
+                        self.assertEqual(finish['data']['counts']['saved'],1)
+                        repository.append_run_error(db,'indexing',{'code':'CAPTURE_FAILED','item_id':'123','resolved':False})
+                        vectors=[[1.0]+[0.0]*383];spans=[{'text':row['raw_text'],'start_char':0,'end_char':len(row['raw_text'])}]
+                        with patch.object(search,'generate_content_embeddings',return_value=(vectors,spans,'all-MiniLM-L6-v2')):
+                            result=client.post('/v1/maintenance/backfill-embeddings').json()
+                        self.assertEqual(result['data']['tweets_backfilled'],1)
+                        final=repository.get_run(db,'indexing')
+                        self.assertTrue(final['errors'][0]['resolved'])
+                        self.assertFalse(final['errors'][1]['resolved'])
+                        self.assertEqual(final['status'],'partial') # Preserve the actual historical outcome.
+                        self.assertEqual(repository.get_tweet(db,'123')['raw_text'],row['raw_text'])
+            finally:db.close()

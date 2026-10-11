@@ -653,6 +653,11 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint): Promise<E
       await updateManualRunStatus('x', runId, 'failed', message);
       return { ok: false, error: { code: 'RUN_FINISH_FAILED', message } };
     }
+    if (finish.data?.status !== 'success') {
+      const message = finish.data?.stop_reason || 'Source saved with unresolved processing errors. Review Diagnostics.';
+      await updateManualRunStatus('x', runId, 'partial', message);
+      return { ok: false, data: finish.data, error: { code: 'X_PROCESSING_INCOMPLETE', message } };
+    }
     await updateManualRunStatus('x', runId, 'completed');
     return { ok: true, data: { run_id: runId, status: 'completed', counts: { saved, failed, ...timelineCounts } } };
   } catch (error: any) {

@@ -84,10 +84,16 @@ describe('X run background focus integration', () => {
     vi.spyOn(defaultApiClient, 'startRun').mockResolvedValue({ ok: true, data: { run_id: 'focus-run', status: 'running' } } as any);
     vi.spyOn(defaultApiClient, 'getXCheckpoints').mockResolvedValue({ok:true,data:{checkpoints:[],total:0}});
     vi.spyOn(defaultApiClient, 'getSettings').mockResolvedValue({ ok: true, data: { x: { expected_account: '@OverTimeBharat', max_posts_per_run: 220 } } } as any);
-    finish = vi.spyOn(defaultApiClient, 'finishXRun').mockResolvedValue({ ok: true } as any);
+    finish = vi.spyOn(defaultApiClient, 'finishXRun').mockResolvedValue({ ok: true, data: {status: 'success'} } as any);
   });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
+  it('reports a Core partial receipt instead of declaring completed capture successful', async () => {
+    finish.mockResolvedValue({ok:true,data:{status:'partial',stop_reason:'Full source saved, but semantic indexing is unavailable for this item.'}});
+    const result=await handleMessage({type:'RUN_NOW',payload:{source:'x'}});
+    expect(result).toMatchObject({ok:false,error:{code:'X_PROCESSING_INCOMPLETE'},data:{status:'partial'}});
+    expect(api.windows.remove).toHaveBeenCalledWith(900);
+  });
   it('dispatches stored checkpoint IDs rather than bypassing production stopping',async()=>{
     vi.mocked(defaultApiClient.getXCheckpoints).mockResolvedValue({ok:true,data:{checkpoints:['101'],total:1}});
     await handleMessage({type:'RUN_NOW',payload:{source:'x'}});

@@ -105,3 +105,18 @@ it('uses real diagnostic metrics and does not report stale connected storage off
   expect(container.textContent).toContain('Unavailable');expect(container.textContent).not.toContain('connected');
  }finally{act(()=>root.unmount());}
 });
+
+it('keeps indexing failures visible and permits recovery without recollecting source',async()=>{
+ const retryMissingEmbeddings=vi.fn().mockResolvedValueOnce({ok:true,data:{total_backfilled:0,errors:['Tweet 101: model unavailable']}})
+   .mockResolvedValueOnce({ok:true,data:{total_backfilled:1,errors:[]}});
+ const onCoreReady=vi.fn(async()=>{});
+ const api={retryMissingEmbeddings,getStatus:async()=>({ok:true,data:{}}),getErrors:async()=>({ok:true,data:{items:[]}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[]}})} as any;
+ const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+ try{
+  await act(async()=>root.render(<DiagnosticsView api={api} runs={{}} onCoreReady={onCoreReady}/>));
+  const button=[...container.querySelectorAll('button')].find(b=>b.textContent==='Retry missing embeddings')!;
+  await act(async()=>button.click());expect(container.textContent).toContain('Still unavailable: Tweet 101: model unavailable');
+  await act(async()=>button.click());expect(container.textContent).toContain('Indexed 1 saved items. No indexing failures reported.');
+  expect(onCoreReady).toHaveBeenCalledTimes(2);
+ }finally{act(()=>root.unmount());}
+});

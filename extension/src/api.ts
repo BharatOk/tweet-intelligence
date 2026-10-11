@@ -273,6 +273,10 @@ export class ApiClient {
     return this.request<DiagnosticsData>('/v1/diagnostics');
   }
 
+  async retryMissingEmbeddings(): Promise<ApiResponse<{ total_backfilled: number; errors: string[] }>> {
+    return this.request('/v1/maintenance/backfill-embeddings', { method: 'POST' }, 120000);
+  }
+
   async startRun(
     source: 'all' | 'x' | 'youtube' = 'all',
     trigger: 'manual' | 'scheduled' | 'resume' = 'manual'
