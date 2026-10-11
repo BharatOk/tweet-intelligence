@@ -516,4 +516,4 @@ CHANNEL-INPUT-LIVE-OCT11.json: actual invalid video/foreign-host/malformed/dupli
 | UI-028 | App Run now index failure | Actual b2a3d4 collector observed every2s after acknowledged hold/Resume; one new root/two tweet parents/one article stored. Terminal PARTIAL and explicit errors, owned cleanup; historical status remains partial after repair. | PASS scoped |
 | UI-011/UI-035 | Source-card Retry for embedding failures | Source routes now reuse indexing backfill; fixture6PASS/build PASS. Live error-card shortcut pending; no live claim. | NOTRUN for new shortcut |
 
-Historical repaired errors in Diagnostics now label Resolved (8tests PASS); installed label retest pending. This does not close transcript model-loss, every source exception, resource-soak or the whole release gate.
+Historical repaired errors in Diagnostics label Resolved in installed app-S5SBuFkh (8tests PASS); exact live DOM in INDEXING-RECOVERY-LIVE-OCT11.json. This does not close transcript model-loss, every source exception, resource-soak or the whole release gate.
