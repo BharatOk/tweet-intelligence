@@ -548,7 +548,8 @@ Established cause: app.tsx and popup.tsx toggle/delete/retry await ApiResponse b
 Evidence: Direct source inspection of both entry points and ChannelsTab handlers.
 Tried: Both app/popup response.ok guards and visible retry errors; ChannelsTab catches toggle/removal errors, disables overlapping toggle requests and preserves removal dialog on failure.5focused UI tests/full build PASS. Installed app Andrew Huberman exact-channel network block: toggle error visible/enabled unchanged; Stop Tracking error visible/dialog retained; unblock+same confirmation accepted/disabled; actual toggle restores enabled. docs/CHANNEL-CONTROLS-OCT11.json.
 Installed popup.html owned-tab rejection PASS: toggle does not change state; remove dialog retained on rejection; Cancel closes; all four channel fields unchanged. Toolbar opening NOTRUN.
-Unverified: Actual source Retry rejection/cooldown.
+Installed additional failure: Popup Confirm Add with exact channel POST blocked retains preview, but its only alert is outside the active dialog behind the backdrop. Core/channel state unchanged; docs/POPUP-NAVIGATION-OCT11.json.
+Unverified: Actual source Retry rejection/cooldown; in-dialog add failure retest pending. ChannelsTab now catches failed/throwing add and retains dialog with its own alert; app/popup propagate API message; Close is disabled during an outstanding write. Six focused tests/full build PASS.
 Next: Verify actual source Retry error feedback after cooldown; installed app/popup channel rejection complete.
 Dependencies: Existing four channels/data must be preserved; use browser-local network fault for live rejection.
 

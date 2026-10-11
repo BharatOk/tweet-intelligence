@@ -34,6 +34,7 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
   const [isResolving, setIsResolving] = useState(false);
   const [resolvedChannel, setResolvedChannel] = useState<ChannelResolveResponse | null>(null);
   const [isAdding, setIsAdding] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
   const [languageDrafts,setLanguageDrafts]=useState<Record<string,string>>({});
   const [languageMessages,setLanguageMessages]=useState<Record<string,string>>({});
   const [savingLanguage,setSavingLanguage]=useState<string|null>(null);
@@ -77,6 +78,7 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
     try {
       const res = await onResolveChannel(validation.normalizedInput!);
       if (res) {
+        setAddError(null);
         setResolvedChannel(res);
       } else {
         setInputError('Could not resolve channel. Check the handle or connection.');
@@ -91,6 +93,7 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
   const handleConfirmAdd = async () => {
     if (!resolvedChannel) return;
     setIsAdding(true);
+    setAddError(null);
     try {
       const ok = await onAddChannel(resolvedChannel.channel_id, {
         name: resolvedChannel.title,
@@ -101,8 +104,10 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
         setResolvedChannel(null);
         setInputValue('');
       } else {
-        setInputError('Failed to save channel to database');
+        setAddError('Failed to save channel to database. Retry when Core is available.');
       }
+    } catch (error: any) {
+      setAddError(error?.message || 'Could not add this channel. Retry when Core is available.');
     } finally {
       setIsAdding(false);
     }
@@ -297,6 +302,7 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
         <ChannelAddModal
           channel={resolvedChannel}
           isAdding={isAdding}
+          error={addError}
           onConfirm={handleConfirmAdd}
           onCancel={() => setResolvedChannel(null)}
         />

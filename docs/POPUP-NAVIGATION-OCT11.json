@@ -1,0 +1,68 @@
+{
+  "scope": "popup.html owned tab; toolbar opening not performed",
+  "actions": [
+    {
+      "control": "UI-002 Channels",
+      "body": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 09:37 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 02:59 AM\nPartial\nCore active\u2022Refreshed: 10:16:24 AM\nOpen library \u2192"
+    },
+    {
+      "control": "UI-001 Overview",
+      "body": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 395 items were not saved.\nLast attempted: Oct 11, 2026, 09:45 AM\nLast complete: Oct 11, 2026, 09:45 AM\n639\nNew saved\n395\nNeed attention\n0\nPending\nRun now\nX (Twitter)\nREADY\nItems captured: 494\nCoverage: Never\nLast complete: Oct 11, 2026, 09:45 AM\nYouTube Channels\nPARTIAL\nItems captured: 134\nCoverage: Never\nLast complete: Oct 11, 2026, 03:42 AM\nErrors (1):\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=o3gbXDjNWyI! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nRetry available after Oct 11, 2026, 10:43 AM\nRetry\nCore active\u2022Refreshed: 10:16:24 AM\nOpen library \u2192"
+    },
+    {
+      "control": "Settings",
+      "created": {
+        "id": 1705405864,
+        "url": "chrome-extension://jfifbdkieikenoclifikagoibdekehpf/app.html#/settings"
+      },
+      "body": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSettings & Configuration\nSave Settings\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nDaily Ingestion Schedule\nX Collection Time\nYouTube Collection Time\nTime Zone\nX Account Binding\nExpected X Handle\nAccount Mismatch Policy\nStrict Match (Block collection on mismatch)\nWarn Only (Allow collection but alert)\nVisible on demand\nMax Posts Per Run\nYouTube Channel Defaults\nAuto-Discovery Window (Days)\nPreferred Languages (comma-separated)\nMax Videos Per Channel Sync\nInclude YouTube Shorts\nInclude Archived Live Streams\nStorage & Maintenance\nData Directory (Read-only)\nDatabase Backups\nSafe snapshot verification before pruning old copies\nCreate Backup Now"
+    },
+    {
+      "control": "Open full library",
+      "created": {
+        "id": 1705405866,
+        "url": "chrome-extension://jfifbdkieikenoclifikagoibdekehpf/app.html#/library"
+      },
+      "body": "TI\nTweet Intelligence\nCore Connected\nSearch\nAll\nTweet\nThread\nArticle\nVideo\n0 items\nLoading library items...\nPrevious\n0 of 0\nNext"
+    },
+    {
+      "input": "https://youtube.com/watch?v=SHlrUAkkWI0",
+      "body": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nPaste a channel link, not a video link\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 09:37 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 02:59 AM\nPartial\nCore active\u2022Refreshed: 10:17:24 AM\nOpen library \u2192"
+    },
+    {
+      "input": "https://user:pass@youtube.com/@MitchellKeller_",
+      "body": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nURL credentials are not permitted.\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 09:37 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 02:59 AM\nPartial\nCore active\u2022Refreshed: 10:17:24 AM\nOpen library \u2192"
+    },
+    {
+      "input": "bad handle!",
+      "body": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nInvalid channel handle format.\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 09:37 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 02:59 AM\nPartial\nCore active\u2022Refreshed: 10:17:24 AM\nOpen library \u2192"
+    },
+    {
+      "input": "@MitchellKeller_",
+      "body": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nAlready added\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 09:37 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 02:59 AM\nPartial\nCore active\u2022Refreshed: 10:17:24 AM\nOpen library \u2192"
+    },
+    {
+      "action": "Resolve alternate canonical channel URL",
+      "body": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 09:37 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 02:59 AM\nPartial\nCore active\u2022Refreshed: 10:17:24 AM\nOpen library \u2192"
+    },
+    {
+      "action": "UI-015 exact pointer source-link diagnostic",
+      "new_targets": [],
+      "popup_body": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 09:37 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 02:59 AM\nPartial\nConfirm Channel Addition\nM\nMitchell Keller\n@MitchellKeller_\nChannel ID: UCCGG9j6abrpdKNgKlMBh6Ag\nVerified at: Oct 11, 2026, 10:18 AM\nCanonical URL: https://www.youtube.com/channel/UCCGG9j6abrpdKNgKlMBh6Ag\n\nAdding this channel will immediately initiate a 7-day bootstrap discovery for recent videos.\n\nCancel\nConfirm Add\nCore active\u2022Refreshed: 10:19:24 AM\nOpen library \u2192"
+    },
+    {
+      "action": "UI-018 rejected Confirm Add",
+      "observation": {
+        "body": "TI\nTweet Intelligence\nStale (>15s)\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nFailed to save channel to database\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 09:37 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 02:59 AM\nPartial\nConfirm Channel Addition\nM\nMitchell Keller\n@MitchellKeller_\nChannel ID: UCCGG9j6abrpdKNgKlMBh6Ag\nVerified at: Oct 11, 2026, 10:18 AM\nCanonical URL: https://www.youtube.com/channel/UCCGG9j6abrpdKNgKlMBh6Ag\n\nAdding this channel will immediately initiate a 7-day bootstrap discovery for recent videos.\n\nCancel\nConfirm Add\nOffline\u2022Refreshed: 10:19:24 AM\nOpen library \u2192",
+        "dialog": "Confirm Channel Addition\nM\nMitchell Keller\n@MitchellKeller_\nChannel ID: UCCGG9j6abrpdKNgKlMBh6Ag\nVerified at: Oct 11, 2026, 10:18 AM\nCanonical URL: https://www.youtube.com/channel/UCCGG9j6abrpdKNgKlMBh6Ag\n\nAdding this channel will immediately initiate a 7-day bootstrap discovery for recent videos.\n\nCancel\nConfirm Add",
+        "alerts": [
+          {
+            "text": "Failed to save channel to database",
+            "inDialog": false
+          }
+        ]
+      }
+    }
+  ],
+  "channels_unchanged": true
+}

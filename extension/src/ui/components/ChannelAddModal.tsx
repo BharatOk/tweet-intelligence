@@ -11,6 +11,7 @@ import { formatFriendlyDate } from '../state';
 interface ChannelAddModalProps {
   channel: ChannelResolveResponse;
   isAdding: boolean;
+  error?: string | null;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -18,6 +19,7 @@ interface ChannelAddModalProps {
 export const ChannelAddModal: React.FC<ChannelAddModalProps> = ({
   channel,
   isAdding,
+  error,
   onConfirm,
   onCancel,
 }) => {
@@ -38,6 +40,7 @@ export const ChannelAddModal: React.FC<ChannelAddModalProps> = ({
             className="icon-btn"
             onClick={onCancel}
             aria-label="Close modal"
+            disabled={isAdding}
           >
             <X size={16} />
           </button>
@@ -123,6 +126,7 @@ export const ChannelAddModal: React.FC<ChannelAddModalProps> = ({
           </p>
         </div>
 
+        {error && <div role="alert" style={{padding: '0 16px', color: '#FCA5A5'}}>{error}</div>}
         <div className="modal-footer">
           <button
             type="button"

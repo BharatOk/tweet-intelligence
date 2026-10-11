@@ -209,7 +209,7 @@ export const FullApp: React.FC = () => {
       await fetchChannels();
       return true;
     }
-    return false;
+    throw new Error(res.error?.message || 'Could not add this channel.');
   };
 
   const handleToggleChannel = async (channelId: string, enabled: boolean) => {

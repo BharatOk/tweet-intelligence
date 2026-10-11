@@ -6,12 +6,12 @@ import {ChannelsTab} from './ChannelsTab';
 
 let root: Root;
 let container: HTMLDivElement;
-async function render(save: ReturnType<typeof vi.fn>, toggle=vi.fn(), remove=vi.fn()) {
+async function render(save: ReturnType<typeof vi.fn>, toggle=vi.fn(), remove=vi.fn(), add=vi.fn()) {
   container=document.createElement('div');document.body.append(container);
   root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
   await act(async()=>root.render(<ChannelsTab
     channels={[{channel_id:'UC_test',title:'Test channel',name:'Test channel',preferred_languages:['en'],enabled:true} as any]}
-    isLoading={false} onResolveChannel={vi.fn()} onAddChannel={vi.fn()}
+    isLoading={false} onResolveChannel={vi.fn().mockResolvedValue({channel_id:'UC_new',title:'New channel',canonical_url:'https://www.youtube.com/channel/UC_new'})} onAddChannel={add}
     onToggleChannel={toggle} onDeleteChannel={remove} onUpdateLanguages={save}/>));
 }
 async function saveDraft(value:string) {
@@ -67,4 +67,22 @@ it('keeps removal confirmation open after rejection and allows retry',async()=>{
  await act(async()=>confirm().click());
  expect(container.querySelector('[role="dialog"]')).toBeNull();
  expect(remove).toHaveBeenCalledTimes(2);
+});
+
+it('shows failed addition inside the retained dialog and permits retry',async()=>{
+ const add=vi.fn().mockRejectedValueOnce(new Error('Storage unavailable')).mockResolvedValueOnce(true);
+ await render(vi.fn(),vi.fn(),vi.fn(),add);
+ const input=container.querySelector<HTMLInputElement>('#channel-input')!;
+ await act(async()=>{
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(input,'@new_channel');
+  input.dispatchEvent(new Event('input',{bubbles:true}));
+ });
+ await act(async()=>Array.from(container.querySelectorAll('button')).find(b=>b.textContent==='Add')!.click());
+ const confirm=()=>Array.from(container.querySelectorAll('button')).find(b=>b.textContent==='Confirm Add')!;
+ await act(async()=>confirm().click());
+ expect(container.querySelector('[role="dialog"] [role="alert"]')!.textContent).toBe('Storage unavailable');
+ expect(confirm().disabled).toBe(false);
+ await act(async()=>confirm().click());
+ expect(container.querySelector('[role="dialog"]')).toBeNull();
+ expect(add).toHaveBeenCalledTimes(2);
 });
