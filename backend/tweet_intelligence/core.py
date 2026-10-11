@@ -279,7 +279,7 @@ def run_youtube_pipeline(
     if max_videos_per_channel is None:
         max_videos_per_channel = _configured_max_videos_per_channel(config)
     bootstrap_days = int(config.load_settings().get("channels", {}).get("auto_discovery_days", 7))
-    if channel_ids:
+    if channel_ids is not None:
         target_channels = []
         for cid in channel_ids:
             c = repository.get_channel(db, cid)
@@ -505,25 +505,9 @@ def _run_manual_youtube_pipeline(
 ) -> None:
     """Run one already-created manual YouTube run and persist its terminal result."""
     try:
-        summary = run_youtube_pipeline(
-            db, run_id=run_id, max_videos_per_channel=max_videos_per_channel,
-            channel_ids=channel_ids,
-        )
-        failed = int(summary.get("transcripts_failed", 0) or 0)
-        has_gaps = bool(summary.get("gaps_detected"))
-        run = repository.get_run(db, run_id) or {}
-        has_unresolved_errors = any(
-            isinstance(item, dict) and not item.get("resolved", False)
-            for item in (run.get("errors") or [])
-        )
-        completed = int(summary.get("transcripts_completed", 0) or 0)
-        terminal_status = ("partial" if completed else "failed") if failed or has_gaps or has_unresolved_errors else "success"
-        repository.finish_manual_youtube_run(
-            db,
-            run_id,
-            status=terminal_status,
-            finished_at=datetime.now(timezone.utc),
-            counts=summary,
+        scheduler.complete_youtube_run(
+            db, run_id, run_youtube_pipeline,
+            max_videos_per_channel=max_videos_per_channel, channel_ids=channel_ids,
         )
     except Exception as exc:
         logger.exception("Manual YouTube run %s failed", run_id)
@@ -1987,7 +1971,9 @@ def create_app(
             )
             # Automatic YouTube Ingestion: trigger immediate background sync of videos and transcripts
             if record.get("enabled"):
-                run_request = get_scheduler().execute_manual_run(source="youtube", db=db)
+                with db.transaction():
+                    run_request = get_scheduler().execute_manual_run(source="youtube", db=db)
+                    scheduler.queue_youtube_channel(db, run_request["run_id"], channel_id)
                 if not run_request["coalesced"]:
                     background_tasks.add_task(
                         _run_manual_youtube_pipeline, db, run_request["run_id"],

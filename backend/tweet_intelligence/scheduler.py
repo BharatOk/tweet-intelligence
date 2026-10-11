@@ -411,26 +411,90 @@ def execute_manual_run(db: Any, config: Any, source: str) -> Dict[str, Any]:
     if source not in ("x", "youtube", "all"):
         raise ValueError(f"Invalid source '{source}': expected 'x', 'youtube', or 'all'")
 
-    # Coalescing check
-    active = repository.get_active_run(db, source if source != "all" else None)
-    if active:
-        logger.info(f"Manual run request for '{source}' coalesced with active run {active['run_id']}")
-        return {"run": active, "coalesced": True, "run_id": active["run_id"]}
+    with db.transaction():
+        # Coalescing check
+        active = repository.get_active_run(db, source if source != "all" else None)
+        if active:
+            logger.info(f"Manual run request for '{source}' coalesced with active run {active['run_id']}")
+            return {"run": active, "coalesced": True, "run_id": active["run_id"]}
 
-    settings = config.load_settings()
-    tz_name = settings.get("schedule", {}).get("timezone", "America/New_York")
-    today = get_today_date_in_tz(tz_name)
+        settings = config.load_settings()
+        tz_name = settings.get("schedule", {}).get("timezone", "America/New_York")
+        today = get_today_date_in_tz(tz_name)
 
-    run_id = f"run_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
-    run_record = repository.create_run(
-        db=db,
-        run_id=run_id,
-        source=source,
-        trigger="manual",
-        relevant_date=today,
-        status="running",
-    )
-    return {"run": run_record, "coalesced": False, "run_id": run_id}
+        run_id = f"run_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
+        run_record = repository.create_run(
+            db=db,
+            run_id=run_id,
+            source=source,
+            trigger="manual",
+            relevant_date=today,
+            status="running",
+        )
+        return {"run": run_record, "coalesced": False, "run_id": run_id}
+
+def queue_youtube_channel(db: Any, run_id: str, channel_id: str) -> None:
+    """Persist an Add request with the active job, including paused jobs."""
+    with db.transaction():
+        run = repository.get_run(db, run_id)
+        if not run or run['status'] not in ('running', 'paused'):
+            raise InvalidRunStateError('Cannot queue a channel on a terminal run.')
+        coverage = dict(run.get('coverage') or {})
+        queue = dict(coverage.get('youtube_channels') or {})
+        requested = list(queue.get('requested') or [])
+        if channel_id not in requested:
+            requested.append(channel_id)
+        queue['requested'] = requested
+        queue.setdefault('processed', [])
+        coverage['youtube_channels'] = queue
+        repository.update_run_status(db, run_id, status=run['status'], coverage=coverage)
+
+
+def complete_youtube_run(db: Any, run_id: str, pipeline: Any, **kwargs) -> Dict[str, Any]:
+    """Drain persisted channel requests before atomically finalizing the job.
+
+    The owner lock serializes Add against the final queue check. Requests arriving
+    after finalization create a new job instead of disappearing into this one.
+    Source blocks retain unprocessed requests without repeatedly hitting YouTube.
+    """
+    summary = {'channels_synced':0, 'transcripts_completed':0, 'transcripts_failed':0, 'gaps_detected':[]}
+    selected = kwargs.get('channel_ids')
+    processed = list(selected) if selected is not None else [
+        row['channel_id'] for row in repository.list_channels(db, enabled_only=True)
+    ]
+    while True:
+        result = pipeline(db, run_id=run_id, **kwargs)
+        for key in ('channels_synced', 'transcripts_completed', 'transcripts_failed'):
+            summary[key] += int(result.get(key, result.get('transcripts_committed', 0) if key == 'transcripts_completed' else 0) or 0)
+        if result.get('errors'):
+            summary.setdefault('errors', []).extend(result['errors'])
+        summary['gaps_detected'] = list(dict.fromkeys(summary['gaps_detected'] + result.get('gaps_detected', [])))
+        while True:
+            while (repository.get_run(db, run_id) or {}).get('status') == 'paused':
+                time_module.sleep(0.25)
+            with db.transaction():
+                run = repository.get_run(db, run_id) or {}
+                if run.get('status') == 'paused':
+                    continue
+                if run.get('status') != 'running':
+                    return summary
+                coverage = dict(run.get('coverage') or {})
+                queue = dict(coverage.get('youtube_channels') or {})
+                queue['processed'] = list(dict.fromkeys((queue.get('processed') or []) + processed))
+                coverage['youtube_channels'] = queue
+                errors = [error for error in (run.get('errors') or []) if not error.get('resolved', False)]
+                pending = [cid for cid in queue.get('requested', []) if cid not in queue['processed']]
+                blocked = any(error.get('code') == 'BLOCKED' for error in errors)
+                repository.update_run_status(db, run_id, status=run['status'], counts=summary, coverage=coverage)
+                if pending and not blocked:
+                    kwargs['channel_ids'] = pending
+                    processed = pending
+                    break
+                has_errors = bool(errors or summary.get('errors') or summary['transcripts_failed'] or summary['gaps_detected'])
+                status = ('partial' if summary['transcripts_completed'] else 'failed') if has_errors else 'success'
+                repository.update_run_status(db, run_id, status=status,
+                                             finished_at=datetime.now(timezone.utc), counts=summary)
+                return summary
 
 
 class RunStateError(Exception):
@@ -642,21 +706,7 @@ class SchedulerManager:
 
         logger.info(f"Triggering scheduled YouTube attempt with run_id {run_id}")
         try:
-            res = youtube_pipeline_func(target_db, run_id=run_id)
-            # Consume the coordinator's actual result and persisted feed errors.
-            with target_db.transaction():
-                run = repository.get_run(target_db, run_id) or {}
-                if run.get("status") != "running":
-                    return run_id
-                completed = res.get("transcripts_completed", res.get("transcripts_committed", 0))
-                has_errors = res.get("errors") or res.get("gaps_detected") or res.get("transcripts_failed") or any(
-                    not e.get("resolved", False) for e in (run.get("errors") or [])
-                )
-                status = ("partial" if completed else "failed") if has_errors else "success"
-                repository.update_run_status(
-                    target_db, run_id=run_id, status=status,
-                    finished_at=datetime.now(timezone.utc), counts=res,
-                )
+            complete_youtube_run(target_db, run_id, youtube_pipeline_func)
             return run_id
         except Exception as exc:
             logger.error(f"YouTube scheduled pipeline execution error: {exc}")

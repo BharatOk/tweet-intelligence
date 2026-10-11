@@ -143,6 +143,48 @@ class YouTubeRunControls(unittest.TestCase):
         self.assertEqual(channels.update_channel(self.db, 'UC_test', enabled=False)['status'], 'paused')
         self.assertEqual(channels.update_channel(self.db, 'UC_test', enabled=True)['status'], 'idle')
 
+    def test_add_different_channel_is_persisted_on_coalesced_run(self):
+        with tempfile.TemporaryDirectory() as directory:
+            client = TestClient(core.create_app(db_owner=self.db, staging_dir=directory))
+            with patch.object(core, '_run_manual_youtube_pipeline') as task:
+                client.post('/v1/channels', json={'channel_id':'UC_test'})
+                active = repository.get_active_run(self.db, 'youtube')
+                client.post('/v1/channels', json={'channel_id':'UC_second'})
+                client.post('/v1/channels', json={'channel_id':'UC_second'})
+            task.assert_called_once()
+        queue = repository.get_run(self.db, active['run_id'])['coverage']['youtube_channels']
+        self.assertEqual(queue['requested'], ['UC_test', 'UC_second'])
+
+    def test_channel_added_during_fetch_is_drained_before_terminal(self):
+        repository.create_run(self.db, run_id='run_queue', source='youtube', trigger='manual')
+        scheduler.queue_youtube_channel(self.db, 'run_queue', 'UC_test')
+        calls = []
+        def pipeline(db, run_id, channel_ids=None, **kwargs):
+            calls.append(channel_ids)
+            if len(calls) == 1:
+                scheduler.queue_youtube_channel(db, run_id, 'UC_second')
+            return {'channels_synced':1, 'transcripts_completed':1, 'transcripts_failed':0, 'gaps_detected':[]}
+        result = scheduler.complete_youtube_run(self.db, 'run_queue', pipeline, channel_ids=['UC_test'])
+        self.assertEqual(calls, [['UC_test'], ['UC_second']])
+        self.assertEqual(result['transcripts_completed'], 2)
+        run = repository.get_run(self.db, 'run_queue')
+        self.assertEqual(run['status'], 'success')
+        self.assertEqual(run['coverage']['youtube_channels']['processed'], ['UC_test', 'UC_second'])
+
+    def test_blocked_queue_does_not_dispatch_next_channel(self):
+        repository.create_run(self.db, run_id='run_queue_block', source='youtube', trigger='manual')
+        scheduler.queue_youtube_channel(self.db, 'run_queue_block', 'UC_test')
+        def pipeline(db, run_id, **kwargs):
+            scheduler.queue_youtube_channel(db, run_id, 'UC_second')
+            repository.append_run_error(db, run_id, {'code':'BLOCKED','resolved':False})
+            return {'transcripts_completed':0, 'transcripts_failed':1}
+        with patch.object(core, 'run_youtube_pipeline', side_effect=pipeline) as work:
+            core._run_manual_youtube_pipeline(self.db, 'run_queue_block', channel_ids=['UC_test'])
+        work.assert_called_once()
+        run = repository.get_run(self.db, 'run_queue_block')
+        self.assertEqual(run['status'], 'failed')
+        self.assertIn('UC_second', run['coverage']['youtube_channels']['requested'])
+
     def test_owned_core_starts_its_schedule_runner(self):
         with tempfile.TemporaryDirectory() as directory:
             app = core.create_app(db_owner=self.db, staging_dir=directory)

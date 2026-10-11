@@ -1,0 +1,17 @@
+# YouTube coalesced Add queue
+
+## Reproduction
+
+`test_add_different_channel_is_persisted_on_coalesced_run` failed before repair with `KeyError: youtube_channels`: Add A, then B, then repeated B created only one job but retained no B request.
+
+## Verified scope
+
+- PASS temporary database: Add A/B/B dispatches one worker and persists requested `[UC_test, UC_second]` once each.
+- PASS temporary database: a B request arriving during A pipeline drains before terminalization; aggregate completed count 2 and processed IDs A/B.
+- PASS temporary database: BLOCKED A stops dispatch; B request remains in durable run coverage instead of source retry flooding.
+- PASS: all 17 focused `test_youtube_run_controls` tests, including cancellation, schedule failure, Pause recovery, language inheritance, Retry dispatch and checkbox status.
+- Owner lock serializes Add/coalescence/queue against the final queue check. No lock is held during source fetching.
+
+## Gates remaining
+
+NOTRUN installed concurrent Add controls, actual queued channel source commits, queued request readback across a service restart. Existing interrupted run coverage remains available; restart marks its old worker interrupted, not successful. This is not automatic reconstruction of a paused worker.
