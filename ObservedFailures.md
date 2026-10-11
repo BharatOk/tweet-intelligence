@@ -591,3 +591,10 @@ Established cause: separate visible label and input/select lack htmlFor/id assoc
 Evidence: docs/SETTINGS-ACCESSIBILITY-LIVE-OCT11.json before.
 Fix: link ten existing labels to their controls with stable IDs; same values and persistence path. Full build PASS; installed AX labels and native readonly edit rejection PASS, persisted settings unchanged.
 Next: None for field-label association; full accessibility release review remains separate.
+
+## OF-057 - Malformed search pagination reported as server failure
+Status: FIXED (installed invalid pagination scope)
+Established cause: POST search converts limit/offset with int outside validation guard. Actual limit=nope returned500 INTERNAL_SERVER_ERROR/retryable=true; unchanged retained source.
+Fix: catch malformed numeric pagination before search; return400 INVALID_PAGINATION. Existing numeric normalization/clamping remains.
+Evidence: Eight invalid limit/offset inputs fail before/pass after in one focused temp-DB regression. Idle managed install, actual8HTTPcases400 INVALID_PAGINATION plus valid query1result PASS; Core ready. docs/SEARCH-PAGINATION-LIVE-OCT11.json.
+Next: None for malformed pagination.

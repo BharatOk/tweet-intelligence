@@ -66,6 +66,14 @@ class TestApiCore(unittest.TestCase):
     # Health and Status
     # ------------------------------------------------------------------
 
+    def test_search_rejects_malformed_pagination(self):
+        for field in ('limit', 'offset'):
+            for value in ('nope', None, [], {}):
+                with self.subTest(field=field, value=value):
+                    response = self.client.post('/v1/search', json={'query': '', field: value})
+                    self.assertEqual(response.status_code, 400)
+                    self.assertEqual(response.json()['error']['code'], 'INVALID_PAGINATION')
+
     def test_health_check(self):
         """GET /health returns 200 and standard success envelope."""
         resp = self.client.get("/health")

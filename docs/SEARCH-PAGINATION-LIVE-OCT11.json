@@ -1,0 +1,171 @@
+{
+  "health": {
+    "ok": true,
+    "data": {
+      "product": "Tweet Intelligence",
+      "version": "0.1.0",
+      "ready": true,
+      "message": "OK"
+    }
+  },
+  "before_observation": {
+    "limit": "nope",
+    "status": 500,
+    "code": "INTERNAL_SERVER_ERROR"
+  },
+  "cases": [
+    {
+      "field": "limit",
+      "value": "nope",
+      "status": 400,
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_PAGINATION",
+          "message": "Limit and offset must be integers.",
+          "retryable": false,
+          "action": ""
+        }
+      }
+    },
+    {
+      "field": "limit",
+      "value": null,
+      "status": 400,
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_PAGINATION",
+          "message": "Limit and offset must be integers.",
+          "retryable": false,
+          "action": ""
+        }
+      }
+    },
+    {
+      "field": "limit",
+      "value": [],
+      "status": 400,
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_PAGINATION",
+          "message": "Limit and offset must be integers.",
+          "retryable": false,
+          "action": ""
+        }
+      }
+    },
+    {
+      "field": "limit",
+      "value": {},
+      "status": 400,
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_PAGINATION",
+          "message": "Limit and offset must be integers.",
+          "retryable": false,
+          "action": ""
+        }
+      }
+    },
+    {
+      "field": "offset",
+      "value": "nope",
+      "status": 400,
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_PAGINATION",
+          "message": "Limit and offset must be integers.",
+          "retryable": false,
+          "action": ""
+        }
+      }
+    },
+    {
+      "field": "offset",
+      "value": null,
+      "status": 400,
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_PAGINATION",
+          "message": "Limit and offset must be integers.",
+          "retryable": false,
+          "action": ""
+        }
+      }
+    },
+    {
+      "field": "offset",
+      "value": [],
+      "status": 400,
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_PAGINATION",
+          "message": "Limit and offset must be integers.",
+          "retryable": false,
+          "action": ""
+        }
+      }
+    },
+    {
+      "field": "offset",
+      "value": {},
+      "status": 400,
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_PAGINATION",
+          "message": "Limit and offset must be integers.",
+          "retryable": false,
+          "action": ""
+        }
+      }
+    }
+  ],
+  "valid_query": {
+    "ok": true,
+    "data": {
+      "items": [
+        {
+          "id": "2109286638610153716",
+          "canonical_id": "2109286638610153716",
+          "kind": "tweet",
+          "url": "https://x.com/MitchellKeller_/status/2109286638610153716",
+          "date": "2026-10-11T10:14:57-04:00",
+          "author": "@MitchellKeller_",
+          "capture_status": "complete",
+          "thread_nodes": null,
+          "coverage_state": null,
+          "clean_text": "Stream on delay Pass frames through ocr for secret detection Auto blur before hits stream Markets too small but good open-source tool for a vid platform to market?",
+          "language": null,
+          "is_generated": null,
+          "title": "",
+          "matched_spans": [
+            "Stream on delay Pass frames through ocr for secret detection Auto blur before hits stream Markets too small but good open-source tool for a vid platform to market?"
+          ],
+          "unread_media": true,
+          "coverage_warnings": [],
+          "rank_components": {
+            "semantic_rank": null,
+            "keyword_rank": null,
+            "fused_score": 1.0,
+            "normalized_fusion": 1.0,
+            "recency_decay": null,
+            "final_score": 1.0
+          },
+          "final_score": 1.0
+        }
+      ],
+      "total": 497,
+      "limit": 1,
+      "offset": 0,
+      "degraded": false,
+      "query": ""
+    }
+  }
+}

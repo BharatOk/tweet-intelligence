@@ -2665,8 +2665,15 @@ def create_app(
         kind = body.get("kind")
         author = body.get("author")
         historical = bool(body.get("historical", False))
-        limit = int(body.get("limit", 50))
-        offset = int(body.get("offset", 0))
+        try:
+            limit = int(body.get("limit", 50))
+            offset = int(body.get("offset", 0))
+        except (ValueError, TypeError):
+            return error_response(
+                code="INVALID_PAGINATION",
+                message="Limit and offset must be integers.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
 
         engine = getattr(app.state, "embedding_engine", None)
 
