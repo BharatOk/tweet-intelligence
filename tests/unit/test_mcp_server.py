@@ -37,6 +37,7 @@ from backend.tweet_intelligence.mcp_server import (
     get_claude_desktop_config_snippet,
     merge_claude_desktop_config,
     get_sse_app,
+    _format_item,
 )
 from backend.tweet_intelligence.core import create_app
 
@@ -340,6 +341,18 @@ class TestMCPServerSSE(unittest.TestCase):
         self.assertIn("AMBIGUOUS_AUTHOR", res_ambig)
         self.assertIn("sam_special", res_ambig)
         self.assertIn("sam_specials", res_ambig)
+
+    def test_display_handles_with_stored_at_prefix(self):
+        self.db.execute("UPDATE tweets SET author_handle='@sama' WHERE author_id='a_sama'")
+        self.db.execute("UPDATE articles SET author_handle='@karpathy'")
+        self.db.execute("UPDATE youtube_channels SET handle='@AndrejKarpathy'")
+        outputs = [get_thread('th_100'), get_article('art_deepdive'),
+                   get_recent_tweets(), get_tweets_by_author('sama'),
+                   get_video_transcript('vid_tokenizer'), get_channel_videos('@AndrejKarpathy'),
+                   _format_item({'author': '@sama', 'id': 't_1'})]
+        for output in outputs:
+            with self.subTest(output=output[:80]):
+                self.assertNotIn('@@', output)
 
     def test_limit_and_offset_pagination(self):
         """Verify LIMIT and OFFSET pagination divides and pages items cleanly."""

@@ -1,0 +1,162 @@
+{
+  "http_shapes": {
+    "thread": [
+      "thread_id",
+      "root_tweet_id",
+      "tweet_ids",
+      "members",
+      "coverage_state",
+      "coverage",
+      "updated_at"
+    ],
+    "article": [
+      "article_id",
+      "url",
+      "linked_tweet_id",
+      "author_id",
+      "title",
+      "author_handle",
+      "author_name",
+      "raw_text",
+      "text",
+      "blocks",
+      "preview_text",
+      "published_at",
+      "collected_at",
+      "full_body_checked_at",
+      "content_state",
+      "content_error",
+      "embeddings",
+      "chunk_spans",
+      "model_name"
+    ],
+    "transcript": [
+      "video_id",
+      "language",
+      "is_generated",
+      "content_sha256",
+      "text",
+      "cues",
+      "raw_cues",
+      "fetched_at",
+      "source_cue_count",
+      "last_cue_end_ms",
+      "content_state",
+      "completion_error",
+      "model_name"
+    ]
+  },
+  "calls": {
+    "get_thread": {
+      "args": {
+        "thread_id": "2108705318800871677"
+      },
+      "elapsed_seconds": 0.07672640006057918,
+      "is_error": false,
+      "text": "=== Thread: 2108705318800871677 | Coverage: [complete] | Total Tweets: 3 ===\n\n[Tweet] #1 | ID: 2108705318800871677 | @@theoutboundhero | Date: 2026-10-09T19:45:00-04:00 | Status: [complete]\nURL: https://x.com/theoutboundhero/status/2108705318800871677\nI used to panic every time reply rates dropped on a campaign Now I check 3 numbers first and usually know what broke We send from Outlook accounts\n---\n[Tweet] #2 | ID: 2108705330788204588 | @@theoutboundhero | Date: 2026-10-09T19:45:03-04:00 | Status: [complete]\nURL: https://x.com/theoutboundhero/status/2108705330788204588\nBounce rate up = we burnt the Outlook account. Sent too many emails at once and went over its limits Reply rate down usually means security gateways are quarantining us. That's software bigger companies use to hold suspicious emails until someone manually releases them\n---\n[Tweet] #3 | ID: 2108705342427365607 | @@theoutboundhero | Date: 2026-10-09T19:45:06-04:00 | Status: [complete]\nURL: https://x.com/theoutboundhero/status/2108705342427365607\nReply rate down, then bounces climb = we're getting blocked completely. The gateway flagged us as risky email Each one needs a different fix\n---"
+    },
+    "get_article": {
+      "args": {
+        "article_id_or_url": "2108794970085744940"
+      },
+      "elapsed_seconds": 0.010898400098085403,
+      "is_error": false,
+      "text": "[Article] The Full Guide To Using Claude Code + Clay In Outbound | ID: 2108794970085744940 | Author: @@coldemailchris | Date: 2026-10-10T01:41:15-04:00 | Status: [complete]\nURL: https://x.com/i/article/2108794970085744940\nLinked Tweet: 2108794970085744940\n\nOur outbound has produced $70M+ in pipeline across 100+ B2B companies, from 10M+ emails and 700k+ cold calls.\n\nThe way we build lists has changed more in the last year than in the 5 before it.\n\nClaude Code now does a big share of the research we used to pay enrichment tools for.\n\nClay still runs everything a prospect ever sees.\n\nPut together, you get richer lists, sharper messages, and a much smaller credit bill.\n\nCRAFT is one of them: $4M in pipeline, including meetings at Nvidia, Cisco, and Cognizant.\n\nThis is the full setup:\n\nWhat each tool does, how the data moves between them, and the rules that keep it safe to run at volume.\n\nWhere the money goes in a normal stack:\n\nA standard outbound build runs in 4 stages.\n\nPull companies from a database\n\nEnrich them with extra data\n\nWrite the messages\n\nLaunch the campaign\n\nEvery stage burns credits.\n\nScraping a website costs credits.\n\nFinding a pricing page costs credits.\n\nChecking whether a company has a demo button costs credits.\n\nAnd next campaign, you pay for the same research again.\n\nMost of that research is reading a public website and answering a simple question about it.\n\nClaude Code can do that work with open source tools, for a fraction of the cost.\n\nThe split: who does what:\n\nThink of Claude Code as the research analyst, and Clay as the operations manager.\n\nClay handles:\n\nThe starting company list\n\nContact finding and email waterfalls\n\nQA and logic on every row\n\nHuman review before sending\n\nPushing campaigns to the sending tool\n\nClaude Code handles:\n\nScraping company websites\n\nFinding pricing and demo pages\n\nCounting open sales and marketing roles\n\nSpotting the tech a site runs on\n\nReading and classifying website copy\n\nPulling data from public sources\n\nClaude Code is Anthropic's coding agent, and it runs in your terminal.\n\nYou describe the research you want in plain English, and it writes and runs the scripts to get it.\n\nThe rule we follow: AI gathers the data, and Clay runs anything customer-facing.\n\nClaude is great at collecting information.\n\nClay gives you the guardrails, the logic, and the predictable outputs you need before a message reaches a real person.\n\nThe build, step by step:\n\nStep 1: Build the company list in Clay.\n\nClay's company search and enrichment is still one of the best starting points there is.\n\nPull your ICP by industry, size, location, and any firmographic filters that matter.\n\nExport the list with each company's domain.\n\nStep 2: Send Claude Code through every website.\n\nGive Claude Code the list of domains and tell it what to find.\n\nA prompt we'd use:\n\n\"For each domain in companies.csv, visit the homepage, pricing page, careers page, and about page. Record: whether there's a pricing page and the lowest listed price, whether there's a 'book a demo' button, the number of open sales and marketing roles on the careers page, the main tools detected in the site's code, and a 1-sentence summary of what the company sells and who to. If anything isn't clearly on the page, write 'not found'. Save the results to research.csv, 1 row per domain.\"\n\nClaude Code will write the scraper, run it, and handle sites that fail.\n\nIt uses open source libraries for the scraping, so the cost is mostly your Claude subscription and a little server time.\n\nStep 3: Classify with Claude.\n\nRaw website text becomes useful once it's sorted.\n\nA second prompt turns it into fields you can filter on:\n\n\"For each row in research.csv, read the company summary and website copy. Classify: business model (SaaS, services, marketplace, ecommerce, other), main buyer (SMB, mid-market, enterprise), pricing model (per seat, usage, flat, custom), and whether they sell through a sales team. Add a confidence score from 1 to 5 for each field.\"\n\nAnything scored below 4 gets a human check.\n\nStep 4: Store everything in your own database.\n\nPush the results into a database like Supabase.\n\nThis is a big part of the savings.\n\nYou own the research now, so the next campaign starts from data you already have.\n\nRe-run the scripts every couple of months to keep it fresh.\n\nWhat the table looks like.\n\n1 row per company, keyed on the domain.\n\nDomain and company name\n\nPricing model and lowest price\n\nDemo button, yes or no\n\nOpen sales and marketing roles\n\nTools detected\n\nBusiness model and main buyer\n\nConfidence scores\n\nThe date it was last checked\n\nThe date column matters, since it tells you which rows are due a refresh.\n\nStep 5: Bring it back into Clay.\n\nImport the research into your Clay table, matched on domain.\n\nGetting the data back in.\n\nThe simplest route is a CSV import into the Clay table.\n\nAt volume, send it through a webhook, so new research lands in Clay as soon as it's ready.\n\nFrom here, Clay runs the production work.\n\nFinding the right contacts\n\nThe email waterfall: Prospeo first, then fallbacks\n\nVerifying every email\n\nWriting the message lines from the research\n\nQA checks on every row\n\nPushing approved leads to EmailBison\n\nEvery row a prospect will see goes through Clay's logic and a human review first.\n\nWhat the research unlocks:\n\nThe best campaigns run on the best context.\n\nA job title tells you who to email.\n\nThe research tells you what to say.\n\nSignals Claude Code can pull from a website:\n\nPricing model and price point\n\nA demo button, meaning a sales-led motion\n\nOpen sales roles, meaning growth\n\nOpen marketing roles, meaning a push for pipeline\n\nThe tools they run\n\nHow they describe their product\n\nWho they say they sell to\n\nPutting it on a schedule.\n\nOnce the scripts work, an automation tool like n8n can run them on a timer.\n\nA weekly run checks every account in the database for changes, like new sales roles or a new pricing page.\n\nAccounts that change move up the call list that week.\n\nThat turns a one-off list into a live feed of buying signals.\n\nTurning it into a score.\n\nGive each signal points based on what predicts a buyer for your offer.\n\nA company hiring 3 SDRs with a demo button and per-seat pricing scores high for an outbound agency.\n\nA company with self-serve pricing and zero sales roles scores low.\n\nCall and email the highest scores first.\n\nWhat scored research looks like at scale.\n\nFor Eden Studio, we mapped 69,204 accounts and enriched each one with 19 data points.\n\nEvery account got an intent score, and the highest-scoring accounts got called first.\n\nThey booked 53 meetings in 50 days.\n\nTurning it into message lines.\n\nUse the research to write 1 relevant line per company, about their market or their situation.\n\n\"Saw you're hiring 3 SDRs at [company]\" is specific, true, and easy to check.\n\nA message built from the research:\n\n\"Saw [company] is hiring 3 SDRs. We built CRAFT $4M in pipeline from outbound. Worth seeing how?\"\n\n1 checkable fact, 1 result, and 1 small question.\n\nWe've measured the difference: across 1,160 campaigns, adding the prospect's project and location lifted one script to 14.5% replies, with the plain version at 1 to 3%.\n\nThat's context: a checkable fact about their business.\n\nIt earns attention, and it stays honest about how well you know them.\n\nThe rules that keep it safe:\n\nForce \"not found\".\n\nA model that guesses will invent things.\n\nEvery prompt tells Claude to write \"not found\" when the answer isn't clearly on the page.\n\nCheck a sample before every run.\n\nPull 50 random rows and check them by hand against the real websites.\n\nIf more than a couple are wrong, fix the prompt before running the full list.\n\nRespect the sites you scrape.\n\nKeep the request rate low, follow each site's robots file, and stick to public business information.\n\nKeep humans on anything customer-facing.\n\nClaude can draft the message lines.\n\nA person approves the final copy before any campaign goes live.\n\nFollow the rules where you send.\n\nCAN-SPAM in the US, GDPR in Europe, and CASL in Canada all apply to how you use the list.\n\nThe cost math:\n\nThe savings come from cutting paid enrichment for work that's really just reading websites.\n\nWhat Claude Code covers:\n\nWebsite scraping\n\nPricing extraction\n\nDemo and CTA detection\n\nTech detection\n\nContent classification\n\nWhat you still pay for:\n\nClay, from $185 a month on the Launch plan, or $495 on Growth\n\nContact data and email finding, like Prospeo\n\nEmail verification\n\nYour sending setup\n\nClay also stopped charging for failed lookups in its 2026 pricing change, which helps the waterfall costs too.\n\nAnd every company you research once stays in your database for the next campaign.\n\nThe bottom line.\n\nLet Claude Code gather the data.\n\nLet Clay run the campaign.\n\n- Christian\n\nIf you want an in-house GTM team running this exact claude code + clay system in a full outbound service that contacts your entire market every 90 days,\n\nDM me \"CLAY\" or book a call @ cal.link/chris-article\n\n30,000+ meetings booked and $70M in pipeline across 100+ B2B companies.\n\nOR, If you're running GTM/outbound yourself, we teach a ton of stuff about GTM and outbound in our community. (Like this article but better)\n\n50+ modules, 3 live calls a week, and direct access to the operators running this at scale.\n\nAll going over exactly how to make money/scale with GTM and outbound\n\nJoin up @ gtmu.io"
+    },
+    "get_video_transcript": {
+      "args": {
+        "video_id": "SHlrUAkkWI0"
+      },
+      "elapsed_seconds": 0.011628700071014464,
+      "is_error": false,
+      "text": "[YouTube] Title: Lex trains w/ Khabib Nurmagomedov | Exclusive Footage at UFC PI | Video ID: SHlrUAkkWI0 | Channel: Lex Fridman (@@lexfridman) | Date: 2026-03-03T07:30:21-05:00 | Status: [complete]\nURL: https://www.youtube.com/watch?v=SHlrUAkkWI0\nTrack: Language=en, Auto-generated=True, State=[complete]\n\nAll right, we're training with Khabib today. One of the greatest fighters of all time, a great human being. It's honestly unbelievable that I have the honor to be able to train with these guys today. I trained with the team yesterday as well. Feel a bit beat up. I actually before this texted George, GSP, asking if he has any advice. I told him I'm training with Khabib. He said uh \"If you die, you die.\" Uh thank you very much for that advice, George. I love you, brother. You can tell on these mats there's been champion after champion after champion. You can feel the history. I'm going to do a podcast with Khabib tomorrow, so this is epic. I'm uh I'm the luckiest kid in the world, so. All right, now we're going to get back to training. Let's go. Booking, he's going to win. Just be quiet and go to the mats. You touch wrong leg. That? Let's go this way. Dude, this right here, this pressure is insane. Wrong leg. Now we begin. Hey, this club, okay? Nice. I'm lucky to be with you. Stop it. Hello. Good job. >> Let's go, Alex. Let's go, Alex. I don't need to do nothing. You have to You have to spend your energy to get up. I'm just saying, make you work. I make you work. We're going to give you sample. Thank you, brother. Thank you. You did a good job. Downstairs, come on."
+    },
+    "get_recent_tweets": {
+      "args": {
+        "days": 30,
+        "limit": 3
+      },
+      "elapsed_seconds": 0.012201300007291138,
+      "is_error": false,
+      "text": "=== Recent Tweets (Last 30 days, total 362, showing 3, offset 0) ===\n\n[Tweet] ID: 2109238589360058576 | Author: @@coldemailchris | Date: 2026-10-11T07:04:02-04:00 | Status: [complete]\nURL: https://x.com/coldemailchris/status/2109238589360058576\nSearch \"I sent cold emails\" on YouTube. Half the cold email niche uses the same title, mine included. Everyone copies the title because it's proven, then makes a completely different video. The same thing is true inside the emails. Our best campaigns run on 5 structures we've reused across hundreds of companies: > lead magnet + case study > one-line free offer > direct offer + guarantee > pain point + solution > observed issue + quick fix What changes is everything inside them: the market, pain, proof and the offer. One campaign using that same structure with the prospect's project & location in it hit a 14.5% reply rate. The generic version of the identical script sat at 1 to 3%. Steal the shape of an email that works, then fill it with facts about the person reading it.\nNotice: This item contains media not transcribed/read.\n---\n[Tweet] ID: 2109104520295039383 | Author: @@ENowoslawski | Date: 2026-10-10T22:11:17-04:00 | Status: [complete]\nURL: https://x.com/ENowoslawski/status/2109104520295039383\nWith Giorgio from the kiln as my witness, I got the record pull ups at fleet week\nNotice: This item contains media not transcribed/read.\n---\n[Tweet] ID: 2109078276102823974 | Author: @@theoutboundhero | Date: 2026-10-10T20:27:00-04:00 | Status: [complete]\nURL: https://x.com/theoutboundhero/status/2109078276102823974\nVideo testimonials got my agency off the ground. I put them in our emails, ads, YouTube, and website Then I got overwhelmed and stopped asking. Clients who were getting great results never got asked, and some are gone now At any level, check in and ask when it makes sense\n---"
+    },
+    "get_tweets_by_author": {
+      "args": {
+        "author": "coldemailchris",
+        "limit": 3
+      },
+      "elapsed_seconds": 0.01681629999075085,
+      "is_error": false,
+      "text": "=== Tweets by Author 'coldemailchris' (Found 53, showing 3, offset 0) ===\n\n[Tweet] ID: 2109238589360058576 | Author: @@coldemailchris | Date: 2026-10-11T07:04:02-04:00 | Status: [complete]\nURL: https://x.com/coldemailchris/status/2109238589360058576\nSearch \"I sent cold emails\" on YouTube. Half the cold email niche uses the same title, mine included. Everyone copies the title because it's proven, then makes a completely different video. The same thing is true inside the emails. Our best campaigns run on 5 structures we've reused across hundreds of companies: > lead magnet + case study > one-line free offer > direct offer + guarantee > pain point + solution > observed issue + quick fix What changes is everything inside them: the market, pain, proof and the offer. One campaign using that same structure with the prospect's project & location in it hit a 14.5% reply rate. The generic version of the identical script sat at 1 to 3%. Steal the shape of an email that works, then fill it with facts about the person reading it.\nNotice: This item contains media not transcribed/read.\n---\n[Tweet] ID: 2109072003558948984 | Author: @@coldemailchris | Date: 2026-10-10T20:02:04-04:00 | Status: [complete]\nURL: https://x.com/coldemailchris/status/2109072003558948984\nPOV: You just leaked the Claude Code + Clay playbook that outbound agencies were gatekeeping\nNotice: This item contains media not transcribed/read.\n---\n[Tweet] ID: 2108966289708655056 | Author: @@coldemailchris | Date: 2026-10-10T13:02:00-04:00 | Status: [complete]\nURL: https://x.com/coldemailchris/status/2108966289708655056\nIf you're running outbound in house Here's the checklist I'd work through in 2026 (Save this one) STRATEGY > Pull your last 20 sales call transcripts > Sybill(.)ai or Fireflies(.)ai > List what closed-won accounts had in common > Write down who you'd turn away too > Count your market before picking a motion > Apollo(.)io free search > Under 10k contacts, run ABM instead > Start with one segment & one offer OFFER > Find a yes that costs them nothing > A free sample, a pilot or a playbook > Skip the free audit from a stranger > Check one offer fits the whole segment DATA > Search by keyword, never industry filters > Apollo(.)io > Pull local businesses zip code by zip code > Serper(.)dev > Scrape association & licence directories > Instant Data Scraper (Chrome) > Build lookalikes off your best customers > Ocean(.)io > Grab info@ emails for local businesses QUALIFY + ENRICH > Summarise every company's site with AI > Claygent in Clay(.)com > Score against your ICP, cut under 80% > Only then go and find the emails > Run 3 to 4 email finders in a row > Prospeo(.)io + Icypeas(.)com > Verify every single address > MillionVerifier(.)com > Re-check catch-all domains > BounceBan > Find 3 to 5 contacts per account INFRASTRUCTURE > Buy .com domains, no hyphens or numbers > Porkbun(.)com > Keep your main domain out of it > 2 to 3 inboxes per Google domain > ScaledMail(.)com > Warm every inbox for 2 to 3 weeks > Run every sequence from one place > EmailBison(.)com > Keep a reserve batch of warm inboxes DELIVERABILITY > Pull the MX record for every contact > Split Google & Microsoft into 2 campaigns > Turn open tracking off > Plain text, no links in the first email > Swap unsubscribe links for an opt-out word > Test inbox placement every week > EmailGuard > Keep bounce rate under 1% COPY > Under 65 words, readable in 5 seconds > 1 to 3 word subject, all lowercase > One message per segment > Spintax every sentence > Proof from their industry or none at all > End on a soft question > Launch 15 to 30 variants at once > 1,000 sends each before you judge one > Draft & score variants with AI > Claude(.)ai CALLING > Run a parallel dialer > Salesfinity(.)ai > Enrich direct dials, skip switchboards > Call every positive reply the same day > Log connect times, dial in the best hours > Under 9% connects means the list is wrong LINKEDIN > Work the same list as your emails > HeyReach(.)io > Connect with everyone who books a call > Sequence the people liking your posts > Trigify(.)io REPLIES > Catch every reply the second it lands > n8n(.)io > Tag the intent with AI > Post positives in Slack with an owner > Answer inside 5 minutes > Keep a template for every reply type > Log every \"we have a vendor\" & renewal date MEETINGS > Offer a specific time instead of a link > Book inside 2 days > Send a 60 second intro video > Remind at 24 hours, 4 hours & 1 hour > Record every call > Sybill(.)ai > Sync everything into the CRM > OutboundSync(.)com + HubSpot TRACKING > Contacts per interested reply, by segment > Interested rate over reply rate > Time to first response, every week > Show rate, aim for 75%+ > Re-enrich the whole list monthly > Contact the full market every 90 days You don't need every tool on here to start Start with one segment, a verifier & 10 warm inboxes\n---"
+    },
+    "get_channel_videos": {
+      "args": {
+        "channel": "MitchellKeller_",
+        "days": 365,
+        "limit": 3
+      },
+      "elapsed_seconds": 0.018017000053077936,
+      "is_error": false,
+      "text": "=== Videos for Channel 'Mitchell Keller' (@@MitchellKeller_) (Last 365 days, total 16, showing 3, offset 0) ===\n\n[YouTube] Title: End to End Walkthrough of My Agent-Driven GTM Workflow (Live Build) | Video ID: 29jk1glg72w | Date: 2026-10-06T22:02:59.042839-04:00 | Status: [complete]\nURL: https://www.youtube.com/watch?v=29jk1glg72w\n---\n[YouTube] Title: I Locked 3 GTM Experts In A Room Until They Agreed (5 Questions) | Video ID: oYQQH4NtpCc | Date: 2026-09-24T10:15:31-04:00 | Status: [complete]\nURL: https://www.youtube.com/watch?v=oYQQH4NtpCc\n---\n[YouTube] Title: Brutally Ranking 27 Outbound Offers | Video ID: KsZo0G0Vx_U | Date: 2026-09-21T10:15:36-04:00 | Status: [complete]\nURL: https://www.youtube.com/watch?v=KsZo0G0Vx_U\n---"
+    },
+    "search_tweets": {
+      "args": {
+        "query": "cold outbound",
+        "limit": 3
+      },
+      "elapsed_seconds": 0.2063320999732241,
+      "is_error": false,
+      "text": "=== Search Tweets Results for 'cold outbound' (Found 128, showing 3, offset 0) ===\n\n[Tweet] ID: 2107425386133180532 | Author: @@coldemailchris | Date: 2026-10-06T06:59:00-04:00 | Status: [complete]\nURL: https://x.com/coldemailchris/status/2107425386133180532\nSpeed is literally everything in cold outbound. Velocify found that contacting a lead within 1 minute lifts conversions by 391%. In our system, every positive reply goes straight to Slack, to the person who owns that lead. They pick up the phone and call straight away. Around 9 i\n[Score: 0.971768 | Semantic Rank: 3 | Keyword Rank: 2]\n---\n[Tweet] ID: 2108149820120813907 | Author: @@coldemailchris | Date: 2026-10-08T06:57:39-04:00 | Status: [complete]\nURL: https://x.com/coldemailchris/status/2108149820120813907\nA SaaS client of ours started cold outbound to build pipeline & accidentally pushed dozens of search phrases onto page one of Google. > marketing automation, six figure annual subscriptions on 3 year terms > zero outbound before us, this was their first ever motion > most of thei\n[Score: 0.949887 | Semantic Rank: 6 | Keyword Rank: 1]\nNotice: This item contains media not transcribed/read.\n---\n[Tweet] ID: 2106061667935334753 | Author: @@harsh_biz | Date: 2026-10-02T12:40:05-04:00 | Status: [complete]\nURL: https://x.com/harsh_biz/status/2106061667935334753\n(No auto-replies counted) Outbound works like a charm right now, as long as you: Have a real offer Mention why you're reaching out to them specifically Get access to great data Spend time writing copy that sounds like a business owner who knows their service is worth paying for T\n[Score: 0.948993 | Semantic Rank: 1 | Keyword Rank: 13]\nNotice: This item contains media not transcribed/read.\n---"
+    },
+    "search_youtube_transcripts": {
+      "args": {
+        "query": "outbound workflow",
+        "limit": 3
+      },
+      "elapsed_seconds": 1.8254637999925762,
+      "is_error": false,
+      "text": "=== YouTube Transcript Results for 'outbound workflow' (Found 56, showing 3, offset 0) ===\n\n[YouTube] ID: zmZi70uM668 | Author: @@MitchellKeller_ | Date: unknown | Status: [complete]\nURL: https://www.youtube.com/watch?v=zmZi70uM668\nTitle: Claude Code Course For GTM Engineers - 100x Leverage in 3 hours\nown workflows directly from Cloud Code through Trigger Dev. But we can get into that a little bit later. This is a video that you can skip around, okay? But the first thing we need to do, if you're already set up, skip this and and get into the thick of things. But to get set up,\n[Score: 0.98871 | Semantic Rank: 2 | Keyword Rank: 1]\n---\n[YouTube] ID: OzUaKotnohY | Author: @@MitchellKeller_ | Date: 2026-09-04T08:30:06-04:00 | Status: [complete]\nURL: https://www.youtube.com/watch?v=OzUaKotnohY\nTitle: Building an Autonomous Lead Gen System With Claude Code (LIVE)\ntwo of the automated types of workflows that you can build using TriggerDev and Claude Code or Codex, and you can grab them below to be able to run yourself. And if you need anyone to manage outbound for you, you can book a call below as well. We have an entire team that will dep\n[Score: 0.962507 | Semantic Rank: 1 | Keyword Rank: 4]\n---\n[YouTube] ID: dfGQv3xGFp8 | Author: @@MitchellKeller_ | Date: unknown | Status: [complete]\nURL: https://www.youtube.com/watch?v=dfGQv3xGFp8\nTitle: Book Event Meetings Before You Arrive With Cold Email\nabout things like Cloudflare because as long as you're scraping from like a more residential device, you're typically going to be able to overcome blocking. So, this would be what I would uh I would recommend. I think Puppeteer is actually the one here. There we go. Perfect. Pupp\n[Score: 0.918352 | Semantic Rank: 5 | Keyword Rank: 10]\n---"
+    },
+    "search_all": {
+      "args": {
+        "query": "outbound workflow",
+        "limit": 3
+      },
+      "elapsed_seconds": 1.8994135999819264,
+      "is_error": false,
+      "text": "=== Universal Search Results for 'outbound workflow' (Found 128, showing 3, offset 0) ===\n\n[YouTube] ID: OzUaKotnohY | Author: @@MitchellKeller_ | Date: 2026-09-04T08:30:06-04:00 | Status: [complete]\nURL: https://www.youtube.com/watch?v=OzUaKotnohY\nTitle: Building an Autonomous Lead Gen System With Claude Code (LIVE)\ntwo of the automated types of workflows that you can build using TriggerDev and Claude Code or Codex, and you can grab them below to be able to run yourself. And if you need anyone to manage outbound for you, you can book a call below as well. We have an entire team that will dep\n[Score: 0.962507 | Semantic Rank: 1 | Keyword Rank: 4]\n---\n[YouTube] ID: zmZi70uM668 | Author: @@MitchellKeller_ | Date: unknown | Status: [complete]\nURL: https://www.youtube.com/watch?v=zmZi70uM668\nTitle: Claude Code Course For GTM Engineers - 100x Leverage in 3 hours\nown workflows directly from Cloud Code through Trigger Dev. But we can get into that a little bit later. This is a video that you can skip around, okay? But the first thing we need to do, if you're already set up, skip this and and get into the thick of things. But to get set up,\n[Score: 0.927941 | Semantic Rank: 8 | Keyword Rank: 1]\n---\n[Tweet] ID: 2106112818944864448 | Author: @@coldemailchris | Date: 2026-10-02T16:03:20-04:00 | Status: [complete]\nURL: https://x.com/coldemailchris/status/2106112818944864448\nHow We Used Outbound To Generate $70M+ In Pipeline (FULL COURSE) $70M+ in pipeline. Behind it is 10M+ emails sent cold, 700k+ calls dialled, and 30k+ leads produced, for more than 100 B2B clients. This is the exact system we run for every client, step by step... What the system i\n[Score: 0.919192 | Semantic Rank: 2 | Keyword Rank: 20]\nNotice: This item contains media not transcribed/read.\n---"
+    }
+  },
+  "health_before": {
+    "product": "Tweet Intelligence",
+    "version": "0.1.0",
+    "ready": true,
+    "message": "OK"
+  },
+  "client_failures": [
+    "Incorrect transcript URL returned no data; corrected from Core route",
+    "Installed MCP SDK uses is_error, not isError; corrected client only"
+  ],
+  "tools": [
+    "search_tweets",
+    "get_thread",
+    "get_article",
+    "get_recent_tweets",
+    "get_tweets_by_author",
+    "search_youtube_transcripts",
+    "get_video_transcript",
+    "get_channel_videos",
+    "search_all"
+  ],
+  "article_full_text_match": true,
+  "transcript_full_text_match": true,
+  "thread_order_match": true,
+  "health_after": {
+    "product": "Tweet Intelligence",
+    "version": "0.1.0",
+    "ready": true,
+    "message": "OK"
+  },
+  "tools_all_nine_invoked": true,
+  "duplicate_handle_failure": true
+}

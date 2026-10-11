@@ -113,7 +113,7 @@ def _format_item(item: Dict[str, Any]) -> str:
         tag = "[YouTube]"
 
     canonical_id = item.get("canonical_id") or item.get("id") or "unknown"
-    author = item.get("author") or "unknown"
+    author = (item.get("author") or "unknown").lstrip("@")
     date_str = item.get("date") or "unknown date"
     capture_status = item.get("capture_status") or "complete"
     url = item.get("url") or ""
@@ -248,7 +248,7 @@ def get_thread(thread_id: str) -> str:
             except Exception:
                 pass
 
-        header = f"[Tweet] #{idx+1} | ID: {t_id} | @{handle or name or 'unknown'} | Date: {date_str} | Status: [{state}]"
+        header = f"[Tweet] #{idx+1} | ID: {t_id} | @{(handle or name or 'unknown').lstrip('@')} | Date: {date_str} | Status: [{state}]"
         if url:
             header += f"\nURL: {url}"
 
@@ -298,7 +298,7 @@ def get_article(article_id_or_url: str) -> str:
     )
 
     output = [
-        f"[Article] {title or 'Untitled'} | ID: {a_id} | Author: @{handle or name or 'unknown'} | Date: {date_str} | Status: [{state}]",
+        f"[Article] {title or 'Untitled'} | ID: {a_id} | Author: @{(handle or name or 'unknown').lstrip('@')} | Date: {date_str} | Status: [{state}]",
         f"URL: {url}",
     ]
     if t_id:
@@ -367,7 +367,7 @@ def get_recent_tweets(days: int = 7, limit: int = 50, offset: int = 0) -> str:
             except Exception:
                 pass
 
-        header = f"[Tweet] ID: {t_id} | Author: @{handle or name or 'unknown'} | Date: {date_str} | Status: [{state}]"
+        header = f"[Tweet] ID: {t_id} | Author: @{(handle or name or 'unknown').lstrip('@')} | Date: {date_str} | Status: [{state}]"
         if url:
             header += f"\nURL: {url}"
 
@@ -443,7 +443,7 @@ def get_tweets_by_author(
             except Exception:
                 pass
 
-        header = f"[Tweet] ID: {t_id} | Author: @{handle or name or 'unknown'} | Date: {date_str} | Status: [{state}]"
+        header = f"[Tweet] ID: {t_id} | Author: @{(handle or name or 'unknown').lstrip('@')} | Date: {date_str} | Status: [{state}]"
         if url:
             header += f"\nURL: {url}"
 
@@ -544,7 +544,7 @@ def get_video_transcript(video_id: str) -> str:
     ).fetchone()
 
     output = [
-        f"[YouTube] Title: {title} | Video ID: {vid} | Channel: {c_name} (@{c_handle or ''}) | Date: {date_str} | Status: [{t_status}]",
+        f"[YouTube] Title: {title} | Video ID: {vid} | Channel: {c_name} (@{(c_handle or '').lstrip('@')}) | Date: {date_str} | Status: [{t_status}]",
         f"URL: {url}",
     ]
 
@@ -622,7 +622,7 @@ def get_channel_videos(
         return f"No videos found for channel '{name}' in the last {days} days."
 
     output = [
-        f"=== Videos for Channel '{name}' (@{handle or ''}) (Last {days} days, total {total}, showing {len(rows)}, offset {offset}) ===",
+        f"=== Videos for Channel '{name}' (@{(handle or '').lstrip('@')}) (Last {days} days, total {total}, showing {len(rows)}, offset {offset}) ===",
         "",
     ]
 
