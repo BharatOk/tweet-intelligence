@@ -47,3 +47,14 @@ class TestSearchBoundaries(unittest.TestCase):
         self.assertEqual([(x['kind'], x['date']) for x in result['items']], [('thread', 'unknown')])
         dated = search.search_content(self.db, '', kind='all', days=7, engine=self.engine, allow_empty=True)
         self.assertEqual(dated['total'], 0)
+
+    def test_search_excerpt_does_not_replace_full_parent_or_merge_distinct_kinds(self):
+        text = 'Canonical phrase ' + 'source ' * 500
+        self.add('same', text, .3)
+        repository.upsert_article(self.db, {'article_id': 'same', 'text': text, 'embeddings': [[1.0] + [0.0] * 383],
+            'chunk_spans': [{'text': text, 'start_char': 0, 'end_char': len(text)}]})
+        result = search.search_content(self.db, 'Canonical phrase', kind='all', engine=self.engine)
+        self.assertEqual({x['kind'] for x in result['items']}, {'tweet', 'article'})
+        self.assertTrue(all(len(x['clean_text']) <= 280 for x in result['items']))
+        self.assertEqual(repository.get_tweet(self.db, 'same')['raw_text'], text)
+        self.assertEqual(repository.get_article(self.db, 'same')['text'], text)

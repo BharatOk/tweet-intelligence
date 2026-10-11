@@ -1,0 +1,47 @@
+// @vitest-environment jsdom
+import React, {act} from 'react';
+import {createRoot, Root} from 'react-dom/client';
+import {afterEach, expect, it, vi} from 'vitest';
+import {LibraryView} from './LibraryView';
+
+let root: Root; let container: HTMLDivElement;
+async function render(api: any) {
+  container = document.createElement('div'); document.body.append(container);
+  root = createRoot(container); (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  await act(async () => root.render(<LibraryView api={api}/>));
+}
+afterEach(() => {if (root) act(() => root.unmount()); container?.remove();});
+
+it('loads the exact stored transcript track and exposes real timestamp links', async () => {
+  const api = {search: vi.fn(async () => ({ok:true, data:{total:1, items:[{id:'video1',kind:'youtube',title:'Video title',clean_text:'Search excerpt',url:'https://www.youtube.com/watch?v=video1',language:'en',is_generated:false}]}})),
+    getTranscript: vi.fn(async () => ({ok:true,data:{text:'Full source parent',language:'en',is_generated:false,content_state:'complete',cues:[{text:'First source cue',start_ms:1200,end_ms:2300},{text:'Final source cue',start_ms:6100,end_ms:8200}]}}))};
+  await render(api);
+  await act(async () => container.querySelector<HTMLElement>('[role=button]')!.click());
+  expect(api.getTranscript).toHaveBeenCalledWith('video1','en',false,false);
+  const modal = container.querySelector('[role=dialog]')!;
+  expect(modal.textContent).toContain('TRANSCRIPT CUES (2)');
+  expect(modal.textContent).toContain('Final source cue');
+  expect(modal.textContent).toContain('Transcript: en · Manual');
+  expect([...modal.querySelectorAll('a')].map(a=>a.href)).toContain('https://www.youtube.com/watch?v=video1&t=6s');
+});
+
+it('fetches the full article parent instead of reusing its search excerpt', async () => {
+  const api = {search: vi.fn(async () => ({ok:true,data:{total:1,items:[{id:'article1',kind:'article',clean_text:'Short excerpt'}]}})),
+    getArticle: vi.fn(async () => ({ok:true,data:{text:'Complete parent ending',blocks:[{type:'paragraph',text:'Complete parent ending'}],content_state:'complete'}}))};
+  await render(api);
+  await act(async () => container.querySelector<HTMLElement>('[role=button]')!.click());
+  expect(api.getArticle).toHaveBeenCalledWith('article1');
+  expect(container.querySelector('[role=dialog]')!.textContent).toContain('Complete parent ending');
+});
+
+it('pages beyond the first50 documents and labels degraded keyword retrieval', async () => {
+  const search = vi.fn(async ({offset}: any) => ({ok:true,data:{total:101,degraded:true,items:Array.from({length:50},(_,i)=>({id:String(offset+i),kind:'tweet',clean_text:`Source ${offset+i}`}))}}));
+  await render({search});
+  expect(container.textContent).toContain('Semantic model unavailable');
+  expect(container.querySelector<HTMLButtonElement>('[aria-label="Previous page"]')!.disabled).toBe(true);
+  await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Next page"]')!.click());
+  expect(search.mock.calls.at(-1)![0].offset).toBe(50);
+  expect(container.textContent).toContain('51–100 of 101');
+  await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Previous page"]')!.click());
+  expect(search.mock.calls.at(-1)![0].offset).toBe(0);
+});

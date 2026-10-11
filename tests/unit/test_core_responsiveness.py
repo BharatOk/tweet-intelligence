@@ -11,6 +11,29 @@ from backend.tweet_intelligence.db_owner import DatabaseOwner
 
 
 class TestCoreResponsiveness(unittest.TestCase):
+    def test_health_responds_while_search_computation_is_blocked(self):
+        for verb in ('GET', 'POST'):
+            with self.subTest(verb=verb), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder); owner = DatabaseOwner(root / 'test.duckdb'); owner.init_schema()
+                entered, release, healthy = threading.Event(), threading.Event(), threading.Event()
+                def slow_search(*args, **kwargs):
+                    entered.set(); release.wait(3)
+                    return {'items': [], 'total': 0}
+                try:
+                    with patch.object(search, 'get_default_engine', return_value=Mock()):
+                        from backend.tweet_intelligence.core import create_app
+                        app = create_app(db_owner=owner, config_manager=ConfigManager(root / 'settings.json'))
+                    with TestClient(app) as client, patch.object(search, 'search_content', side_effect=slow_search):
+                        worker = threading.Thread(target=lambda: client.request(verb, '/v1/search', **({'json': {'query': 'probe'}} if verb == 'POST' else {})))
+                        health = threading.Thread(target=lambda: healthy.set() if client.get('/health').status_code == 200 else None)
+                        try:
+                            worker.start(); self.assertTrue(entered.wait(2)); health.start()
+                            self.assertTrue(healthy.wait(.5), 'Search blocked the health endpoint')
+                        finally:
+                            release.set(); worker.join(3); health.join(3)
+                finally:
+                    owner.close()
+
     def test_run_receipt_reports_busy_then_returns_verified_record(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -58,6 +81,9 @@ class TestCoreResponsiveness(unittest.TestCase):
                  ('/v1/runs/missing/cancel', 'get_run'), ('/v1/runs/missing/pause', 'get_run'),
                  ('/v1/runs/missing/resume', 'get_run'),
                  ('/v1/channels', 'list_channels'), ('/v1/errors', 'list_errors'),
+                 ('/v1/videos/missing', 'get_video'),
+                 ('/v1/transcripts/missing?language=en&is_generated=true', 'get_transcript'),
+                 ('/v1/channels/missing/videos', 'get_channel'),
                  ('/v1/diagnostics', 'collect_diagnostic_report'), ('/v1/diagnostics/export', 'collect_diagnostic_report')]
         for path, method in cases:
             with self.subTest(path=path), tempfile.TemporaryDirectory() as folder:

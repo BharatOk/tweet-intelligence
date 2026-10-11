@@ -373,7 +373,7 @@ Evidence: Actual paraphrase rank1 keyword_rank=null degraded=false; Antarctic gl
 Tried: Same-model member vectors/matched offsets/incompatible-model guards; isolated positive/orthogonal negative PASS.
 Evidence current: Installed full archive X negative query returned100 tweets/6articles/21threads, maximum cosine0.1478/0.146526/0.114098 despite no keyword match. Returned snippets are unrelated cold-email material. YouTube corpus contains biology/geology-related captions, so the same query is not a valid whole-corpus absence assertion. docs/SEMANTIC-LIVE-OCT11.json.
 Tried current: Conservative cosine floor0.20 excludes measured X noise while retaining observed paraphrases≥0.27; lexical fallback remains independent. All now includes stored threads; unknown source dates are excluded by explicit date filters rather than using archive update times. Whole-word phrase matching no longer matches cat inside category.20 focused source/search/degraded/backfill tests plus3 boundary tests PASS; installed gate pending.
-Next: Install and verify positives/negatives/all/date boundaries through actual Library plus exact API evidence.
+Installed scoped PASS: actual Tweet/Thread/Article filters+Search show zero matches for Antarctic query. Actual4kind positive filters show pure semantic visible results with keyword_rank=null/degraded=false. docs/SEMANTIC-LIVE-OCT11.json installed_checks. All includes47stored threads. Remaining full detail/performance gates are OF-050; natural YouTube negatives are corpus-sensitive, not assumed empty.
 Dependencies: X-first order; no guessed threshold
 
 ## OF-039 - Library remains OFFLINE after Core recovery
@@ -503,3 +503,12 @@ Additional repair: Nonempty [] vectors after degraded generation are now backfil
 Unverified: Actual model-loss/recovery gate; semantic negatives remain OF-038.
 Next: Continue installed retrieval gates; do not re-run broad storage audit without a new risk.
 Dependencies: Sole Core owner; no direct live database access.
+
+## OF-050 - Library detail and large-search delivery
+Status: OPEN (source/UI regressions pass; installed retest pending)
+Established cause: Non-thread View full reused search data without fetching the stored parent, so transcript cues and article blocks never reached the modal. Search returned full parents and performed blocking model/DB work in async HTTP handlers. Library had no controls beyond first50; same-ID different kinds shared React keys.
+Evidence: Live Library stayed Loading/Core Stale during video search; Core remained healthy/listening and its health request took5.55s. Source inspection proves synchronous search inside async endpoint and missing transcript-detail call. Direct parent/49cue artifact is retained for SHlrUAkkWI0. Whole-project shutdown was not attempted.
+Tried: Search excerpts only; full parent detail fetched on click with exact language/generated metadata. Transcript UI requests omit vector payload but retain full text/raw/normalized cues; timestamps use source milliseconds. Namespaced kind/ID keys and dedup preserve distinct sources. Previous/Next50 controls and explicit degraded keyword warning added. Search uses worker thread; video/transcript/list reads and backfill use sync routes.23 API/search/responsiveness tests plus expanded15-route wait check PASS;3 Library regressions PASS after correcting fixture timestamp suffix. First build exposed missing degraded DTO type, corrected; final full TypeScript/Vite/content/native-host build PASS.
+Unverified: Installed cue links/fullarticle/pagination/concurrent health/performance; natural model outage remains NOTRUN.
+Next: Install idle Core/build, reload only app document, test exact49cue Short including last timestamp plus article/thread parent and page51.
+Dependencies: No active run; retained archive must remain unchanged.

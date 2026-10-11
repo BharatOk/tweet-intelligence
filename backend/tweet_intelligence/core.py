@@ -8,6 +8,7 @@ and provides durable fallback error logging.
 """
 
 import base64
+import asyncio
 from contextlib import asynccontextmanager, nullcontext
 from datetime import datetime, timezone, timedelta
 import hashlib
@@ -2210,7 +2211,7 @@ def create_app(
         return success_response(summary)
 
     @app.get("/v1/videos/{video_id}")
-    async def get_video(video_id: str, db: Any = Depends(get_db)):
+    def get_video(video_id: str, db: Any = Depends(get_db)):
         """Retrieve stored video."""
         video = repository.get_video(db, video_id)
         if not video:
@@ -2222,7 +2223,7 @@ def create_app(
         return success_response(video)
 
     @app.get("/v1/channels/{channel_id}/videos")
-    async def get_channel_videos(
+    def get_channel_videos(
         channel_id: str,
         limit: int = Query(50, ge=1, le=100),
         offset: int = Query(0, ge=0),
@@ -2323,13 +2324,17 @@ def create_app(
         return success_response({"channel_id": channel_id, "items": items, "total": total, "limit": limit, "offset": offset})
 
     @app.get("/v1/transcripts/{video_id}")
-    async def get_transcript(
+    def get_transcript(
         video_id: str,
         language: Optional[str] = Query(None, description="Transcript language code"),
         is_generated: Optional[bool] = Query(None, description="Whether transcript is auto-generated"),
+        include_embeddings: bool = Query(True),
         db: Any = Depends(get_db),
     ):
         """Retrieve stored transcript(s). If language and is_generated provided, returns single track; else returns all retained tracks."""
+        def project(track):
+            return track if include_embeddings else {key: value for key, value in track.items() if key not in ('embeddings', 'chunk_spans')}
+
         if language is not None and is_generated is not None:
             transcript = repository.get_transcript(
                 db, video_id, language=language, is_generated=is_generated
@@ -2340,7 +2345,7 @@ def create_app(
                     message=f"Transcript for video '{video_id}' with language='{language}' and is_generated={is_generated} not found.",
                     status_code=status.HTTP_404_NOT_FOUND,
                 )
-            return success_response(transcript)
+            return success_response(project(transcript))
 
         if language is not None:
             res = db.execute(
@@ -2366,7 +2371,7 @@ def create_app(
                 status_code=status.HTTP_404_NOT_FOUND,
             )
         tracks = [repository._row_to_dict(cols, r) for r in rows]
-        return success_response(tracks)
+        return success_response([project(track) for track in tracks])
 
     # ------------------------------------------------------------------
     # Errors and Retry
@@ -2660,7 +2665,7 @@ def create_app(
         engine = getattr(app.state, "embedding_engine", None)
 
         try:
-            result = search.search_content(
+            result = await asyncio.to_thread(search.search_content,
                 db,
                 query=query,
                 kind=kind,
@@ -2696,7 +2701,7 @@ def create_app(
         return success_response(result)
 
     @app.get("/v1/search")
-    async def search_get_endpoint(
+    def search_get_endpoint(
         query: str = Query(""),
         kind: Optional[str] = Query(None),
         author: Optional[str] = Query(None),
@@ -2760,7 +2765,7 @@ def create_app(
         return success_response(result)
 
     @app.post("/v1/maintenance/backfill-embeddings")
-    async def backfill_embeddings_endpoint(
+    def backfill_embeddings_endpoint(
         db: Any = Depends(get_db),
     ):
         """Compute and persist 384-dimensional vector embeddings for all DuckDB rows with embeddings IS NULL."""

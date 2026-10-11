@@ -156,6 +156,8 @@ export interface StoredItem {
     duration_seconds: number;
     text: string;
   }>;
+  transcript_language?: string;
+  transcript_is_generated?: boolean;
 }
 
 export interface SearchParams {
@@ -421,8 +423,8 @@ export class ApiClient {
     });
   }
 
-  async search(params: SearchParams): Promise<ApiResponse<{ results: StoredItem[]; total: number }>> {
-    return this.request<{ results: StoredItem[]; total: number }>('/v1/search', {
+  async search(params: SearchParams): Promise<ApiResponse<{ items: StoredItem[]; results?: StoredItem[]; total: number; degraded?: boolean }>> {
+    return this.request<{ items: StoredItem[]; results?: StoredItem[]; total: number; degraded?: boolean }>('/v1/search', {
       method: 'POST',
       body: JSON.stringify(params),
     });
@@ -447,12 +449,14 @@ export class ApiClient {
   async getTranscript(
     videoId: string,
     language?: string,
-    isGenerated?: boolean
+    isGenerated?: boolean,
+    includeEmbeddings: boolean = true
   ): Promise<ApiResponse<any>> {
     let q = '';
     const parts = [];
     if (language) parts.push(`language=${encodeURIComponent(language)}`);
     if (isGenerated !== undefined) parts.push(`is_generated=${isGenerated}`);
+    if (!includeEmbeddings) parts.push('include_embeddings=false');
     if (parts.length > 0) q = `?${parts.join('&')}`;
     return this.request<any>(`/v1/transcripts/${videoId}${q}`);
   }

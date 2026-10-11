@@ -169,6 +169,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
           </div>
 
           {/* Content Views */}
+          {item.kind === 'video' && item.transcript_language && <div>Transcript: {item.transcript_language} · {item.transcript_is_generated ? 'Auto-generated' : 'Manual'}</div>}
           {/* Thread Hierarchy Tree */}
           {item.kind === 'thread' && item.thread_nodes && item.thread_nodes.length > 0 ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '8px' }}>
@@ -176,7 +177,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                 THREAD SEQUENCE ({item.thread_nodes.length} TWEETS)
               </h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', borderLeft: '2px solid var(--border-strong)', paddingLeft: '12px' }}>
-                {item.thread_nodes
+                {[...item.thread_nodes]
                   .sort((a: any, b: any) => a.ordinal - b.ordinal)
                   .map((node: any) => (
                     <div

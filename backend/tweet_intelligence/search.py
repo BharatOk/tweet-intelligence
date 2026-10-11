@@ -659,14 +659,14 @@ def search_content(
         sql = """
         SELECT t.video_id, v.url, y.author_id, y.handle, y.name,
                v.title, t.text, v.published_at, t.content_state,
-               t.embeddings, t.chunk_spans, v.transcript_status
+               t.embeddings, t.chunk_spans, v.transcript_status, t.language, t.is_generated
         FROM transcripts t
         JOIN videos v ON t.video_id = v.video_id
         JOIN youtube_channels y ON v.channel_id = y.channel_id
         """
         rows = db.execute(sql).fetchall()
         for r in rows:
-            v_id, url, a_id, handle, name, title, txt, pub, state, embs, spans, t_status = r
+            v_id, url, a_id, handle, name, title, txt, pub, state, embs, spans, t_status, language, is_generated = r
             if author_id and a_id != author_id:
                 continue
             if cutoff_dt and (pub is None or pub < cutoff_dt):
@@ -692,6 +692,8 @@ def search_content(
                 "author": handle or name or "YouTube",
                 "author_id": a_id,
                 "title": title or "",
+                "language": language,
+                "is_generated": is_generated,
                 "clean_text": txt or "",
                 "raw_text": txt or "",
                 "search_text": f"{title or ''} {txt or ''}",
@@ -726,7 +728,9 @@ def search_content(
                 "capture_status": item["capture_status"],
                 "thread_nodes": item.get("thread_nodes"),
                 "coverage_state": item.get("coverage_state"),
-                "clean_text": item.get("clean_text", ""),
+                "clean_text": snippet,
+                "language": item.get("language"),
+                "is_generated": item.get("is_generated"),
                 "title": item.get("title", ""),
                 "matched_spans": [snippet] if snippet else [],
                 "unread_media": item["unread_media"],
@@ -915,7 +919,9 @@ def search_content(
             "capture_status": item["capture_status"],
             "thread_nodes": item.get("thread_nodes"),
             "coverage_state": item.get("coverage_state"),
-            "clean_text": item.get("clean_text", ""),
+            "clean_text": matched_spans[0] if matched_spans else "",
+            "language": item.get("language"),
+            "is_generated": item.get("is_generated"),
             "title": item.get("title", ""),
             "matched_spans": matched_spans,
             "unread_media": item["unread_media"],
@@ -938,7 +944,7 @@ def search_content(
     # Deduplicate by canonical item ID
     deduped: Dict[str, Dict[str, Any]] = {}
     for r in fused_results:
-        cid = r["canonical_id"]
+        cid = (r["kind"], r["canonical_id"])
         if cid not in deduped or r["final_score"] > deduped[cid]["final_score"]:
             deduped[cid] = r
 

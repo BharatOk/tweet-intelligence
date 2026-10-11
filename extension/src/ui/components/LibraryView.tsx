@@ -23,14 +23,47 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
   const [isLoading, setIsLoading] = useState(false);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<StoredItem | null>(null);
+  const [pageOffset, setPageOffset] = useState(0);
+  const [degraded, setDegraded] = useState(false);
   const latestRequestId = useRef(0);
+  const latestDetailRequestId = useRef(0);
 
   const openItem = async (item: StoredItem) => {
+    const detailRequestId = ++latestDetailRequestId.current;
     if (item.kind !== 'thread') {
-      setSelectedItem(item);
+      try {
+        const response = item.kind === 'video'
+          ? await api.getTranscript(item.id, item.transcript_language, item.transcript_is_generated, false)
+          : item.kind === 'article' ? await api.getArticle(item.id) : await api.getTweet(item.id);
+        if (detailRequestId !== latestDetailRequestId.current) return;
+        if (!response.ok || !response.data) {
+          setErrorCode(response.error?.code || 'DOCUMENT_DETAIL_FAILED'); return;
+        }
+        const detail: any = Array.isArray(response.data) ? response.data[0] : response.data;
+        if (!detail) throw new Error('Missing stored parent');
+        const array = (value: any): any[] => {
+          const parsed = typeof value === 'string' ? JSON.parse(value) : value;
+          return Array.isArray(parsed) ? parsed : [];
+        };
+        setSelectedItem({...item,
+          content_text: detail.clean_text || detail.text || detail.raw_text || '',
+          source_url: detail.url || item.source_url,
+          collected_at: detail.collected_at || detail.fetched_at || item.collected_at,
+          content_state: detail.content_state || item.content_state,
+          transcript_language: detail.language,
+          transcript_is_generated: detail.is_generated,
+          article_blocks: array(detail.blocks).map((block, index) => ({id: block.id || String(index), block_type: block.block_type || block.type, content: block.content ?? block.text ?? ''})),
+          cues: array(detail.cues).map((cue, index) => ({id: `${item.id}:${index}`, text: cue.text,
+            start_seconds: cue.start_ms !== undefined ? cue.start_ms / 1000 : cue.start,
+            duration_seconds: cue.end_ms !== undefined ? (cue.end_ms - cue.start_ms) / 1000 : cue.duration})),
+        });
+      } catch {
+        if (detailRequestId === latestDetailRequestId.current) setErrorCode('DOCUMENT_DETAIL_FAILED');
+      }
       return;
     }
     const response = await api.getThread(item.id);
+    if (detailRequestId !== latestDetailRequestId.current) return;
     if (!response.ok || !response.data) {
       setErrorCode(response.error?.code || 'THREAD_DETAIL_FAILED');
       return;
@@ -59,7 +92,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
     });
   };
 
-  const fetchResults = async () => {
+  const fetchResults = async (offset = pageOffset) => {
     const requestId = ++latestRequestId.current;
     setIsLoading(true);
     setErrorCode(null);
@@ -69,6 +102,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
         query: query.trim(),
         kind: selectedKind,
         limit: 50,
+        offset,
       });
 
       if (requestId !== latestRequestId.current) return;
@@ -95,9 +129,12 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
           thread_nodes: item.thread_nodes,
           thread_coverage_state: item.coverage_state || 'unknown',
           has_unread_media: Boolean(item.has_unread_media || item.unread_media),
+          transcript_language: item.language,
+          transcript_is_generated: item.is_generated,
         }));
         setResults(normalized);
         setTotalCount(res.data.total ?? normalized.length);
+        setDegraded(Boolean(res.data.degraded));
       } else {
         setResults([]);
         setTotalCount(0);
@@ -116,11 +153,12 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
 
   useEffect(() => {
     fetchResults();
-  }, [selectedKind, coreConnected]);
+  }, [selectedKind, coreConnected, pageOffset]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    fetchResults();
+    setPageOffset(0);
+    if (pageOffset === 0) fetchResults(0);
   };
 
   const getKindIcon = (kind: string) => {
@@ -176,7 +214,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
             type="button"
             className={`btn ${selectedKind === kind ? 'btn-primary' : 'btn-secondary'}`}
             style={{ minHeight: '30px', padding: '4px 12px', fontSize: '12px', textTransform: 'capitalize' }}
-            onClick={() => setSelectedKind(kind)}
+            onClick={() => { setSelectedKind(kind); setPageOffset(0); }}
           >
             {kind}
           </button>
@@ -186,6 +224,8 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
           {totalCount} items
         </span>
       </div>
+
+      {degraded && <div role="status">Semantic model unavailable. Showing keyword-only results.</div>}
 
       {/* Cards List */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -204,7 +244,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
         ) : (
           results.map((item) => (
             <div
-              key={item.id}
+              key={`${item.kind}:${item.id}`}
               className="ti-card"
               style={{ cursor: 'pointer', transition: 'background 120ms ease' }}
               onClick={() => { void openItem(item); }}
@@ -251,11 +291,17 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
         )}
       </div>
 
+      <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
+        <button type="button" className="btn btn-secondary" aria-label="Previous page" disabled={isLoading || pageOffset === 0} onClick={() => setPageOffset(Math.max(0, pageOffset - 50))}>Previous</button>
+        <span>{results.length ? `${pageOffset + 1}–${pageOffset + results.length} of ${totalCount}` : `0 of ${totalCount}`}</span>
+        <button type="button" className="btn btn-secondary" aria-label="Next page" disabled={isLoading || !results.length || pageOffset + results.length >= totalCount} onClick={() => setPageOffset(pageOffset + 50)}>Next</button>
+      </div>
+
       {/* Detail Modal */}
       {selectedItem && (
         <DocumentDetailModal
           item={selectedItem}
-          onClose={() => setSelectedItem(null)}
+          onClose={() => { latestDetailRequestId.current++; setSelectedItem(null); }}
         />
       )}
     </div>
