@@ -45,3 +45,22 @@ it('pages beyond the first50 documents and labels degraded keyword retrieval', a
   await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Previous page"]')!.click());
   expect(search.mock.calls.at(-1)![0].offset).toBe(0);
 });
+
+it('keeps keyboard focus in the document and returns it to the opener', async () => {
+  const api = {search: vi.fn(async () => ({ok:true,data:{total:1,items:[{id:'focus1',kind:'tweet',clean_text:'Focus source'}]}})),
+    getTweet: vi.fn(async () => ({ok:true,data:{clean_text:'Full focus source',content_state:'complete'}}))};
+  await render(api);
+  const opener = container.querySelector<HTMLElement>('[role=button]')!; opener.focus();
+  await act(async () => opener.click());
+  const dialog = container.querySelector<HTMLElement>('[role=dialog]')!;
+  const first = dialog.querySelector<HTMLButtonElement>('[aria-label="Close document modal"]')!;
+  const buttons = dialog.querySelectorAll<HTMLButtonElement>('button'); const last = buttons[buttons.length-1];
+  expect(document.activeElement).toBe(first);
+  await act(async () => window.dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',shiftKey:true,cancelable:true})));
+  expect(document.activeElement).toBe(last);
+  await act(async () => window.dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',cancelable:true})));
+  expect(document.activeElement).toBe(first);
+  await act(async () => window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',cancelable:true})));
+  expect(container.querySelector('[role=dialog]')).toBeNull();
+  expect(document.activeElement).toBe(opener);
+});

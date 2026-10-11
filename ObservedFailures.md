@@ -65,6 +65,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-060 | Runtime model encoding aborts keyword search | PARTIAL | Focused query/content/MCP PASS | Installed recovery |
 | OF-061 | Channel re-enable hides unresolved error status | FIXED | Installed four-channel retest PASS | During-fetch scope separate |
 | OF-062 | Required author alias edit path absent | FIXED | Installed edits and MCP PASS | Broader release gates separate |
+| OF-063 | Document dialog leaves keyboard focus behind | OPEN | Installed Tab moves background cards | Trap/restore then live retest |
 
 ## Mandatory update protocol
 
@@ -654,3 +655,11 @@ Evidence:41 focused API tests PASS (identity/timestamps unchanged, Unicode/dedup
 Evidence: docs/AUTHOR-ALIASES-LIVE-OCT11.json. Installed two existing author edits: target-only save rejection preserves aliases/input; retry persists; unsaved Cancel and modal reload preserve state; HTTP ambiguity400 and real SSE candidate/exact/unique-alias retrieval PASS. Both full original author rows restored. Load Retry/overlength validation follow-up is recorded in same artifact.
 Unverified: host-assistant synthesis remains a separate release gate.
 Next: live edit two existing authors, verify exact/candidate behavior, restore originals.
+
+## OF-063 - Library document dialog leaves keyboard focus on background cards
+Status: OPEN (installed keyboard reproduction)
+Established cause: modal Escape listener exists but opening never focuses the dialog and Tab is unrestricted.
+Evidence: docs/LIBRARY-FOCUS-LIVE-OCT11.json before_fix: focused alexh459 underlying card on open; actual Tab moves to theoutboundhero underlying card, both inDialog=false.
+Fix: focus Close on open, wrap Tab/ShiftTab across enabled dialog controls, Escape closes, cleanup returns focus to opener. Stabilize Library close callback so status polling cannot reset dialog focus.
+Unverified: production build and installed keyboard wrap/restore/dynamic alias editor.
+Next: focused keyboard regression, build/reload without active runs, exact live before/after.

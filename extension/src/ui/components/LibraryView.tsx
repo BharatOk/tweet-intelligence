@@ -4,7 +4,7 @@
  * and opens DocumentDetailModal.
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Search, Filter, MessageSquare, FileText, Video } from 'lucide-react';
 import { StoredItem, ApiClient } from '../../api';
 import { truncateSnippet, formatFriendlyDate } from '../state';
@@ -27,6 +27,8 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
   const [degraded, setDegraded] = useState(false);
   const latestRequestId = useRef(0);
   const latestDetailRequestId = useRef(0);
+
+  const closeItem = useCallback(() => { latestDetailRequestId.current++; setSelectedItem(null); }, []);
 
   const openItem = async (item: StoredItem) => {
     const detailRequestId = ++latestDetailRequestId.current;
@@ -304,7 +306,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
         <DocumentDetailModal
           item={selectedItem}
           api={api}
-          onClose={() => { latestDetailRequestId.current++; setSelectedItem(null); }}
+          onClose={closeItem}
         />
       )}
     </div>

@@ -5,7 +5,7 @@
  * original source link, capture state banner, and unread media notice.
  */
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { X, ExternalLink, AlertCircle, FileText, Video, MessageSquare } from 'lucide-react';
 import { StoredItem, ApiClient } from '../../api';
 import { AuthorAliasesEditor } from './AuthorAliasesEditor';
@@ -26,16 +26,31 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
   onClose,
   api,
 }) => {
-  // Close on Escape key
+  const dialogRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    const previousFocus = document.activeElement as HTMLElement | null;
+    dialogRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
+        e.preventDefault(); onClose(); return;
+      }
+      if (e.key !== 'Tab') return;
+      const controls = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex="0"]'
+      ) || []);
+      const first = controls[0], last = controls[controls.length - 1];
+      if (!first) { e.preventDefault(); return; }
+      const outside = !dialogRef.current?.contains(document.activeElement);
+      if (outside || (e.shiftKey ? document.activeElement === first : document.activeElement === last)) {
+        e.preventDefault(); (e.shiftKey ? last : first).focus();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      if (previousFocus?.isConnected) previousFocus.focus();
+    };
+  }, [onClose, item.id]);
 
   const getCaptureStateBadgeClass = (state: string) => {
     switch (state) {
@@ -68,6 +83,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
 
   return (
     <div
+      ref={dialogRef}
       className="modal-backdrop"
       role="dialog"
       aria-modal="true"
