@@ -516,7 +516,8 @@ def _run_manual_youtube_pipeline(
             isinstance(item, dict) and not item.get("resolved", False)
             for item in (run.get("errors") or [])
         )
-        terminal_status = "partial" if failed or has_gaps or has_unresolved_errors else "success"
+        completed = int(summary.get("transcripts_completed", 0) or 0)
+        terminal_status = ("partial" if completed else "failed") if failed or has_gaps or has_unresolved_errors else "success"
         repository.finish_manual_youtube_run(
             db,
             run_id,
@@ -735,9 +736,22 @@ def create_app(
                 storage_ok = False
 
         source_states = {}
-        for source in ("x", "youtube"):
-            states = {r.get("status") for r in active_runs_list if r.get("source") in (source, "all")}
-            source_states[source] = "running" if "running" in states else "paused" if "paused" in states else "idle"
+        source_errors = {}
+        for source, latest in (("x", latest_x_attempt), ("youtube", latest_yt_attempt)):
+            active = [r for r in active_runs_list if r.get("source") in (source, "all")]
+            reports = active or ([latest] if latest else [])
+            source_errors[source] = [e for r in reports for e in (r.get("errors") or []) if not e.get("resolved")]
+            states = {r.get("status") for r in active}
+            if "running" in states:
+                source_states[source] = "running"
+            elif "paused" in states:
+                source_states[source] = "paused"
+            elif latest and latest.get("status") == "partial":
+                source_states[source] = "partial"
+            elif source_errors[source] or (latest and latest.get("status") == "failed"):
+                source_states[source] = "error"
+            else:
+                source_states[source] = "idle"
 
         now_dt = datetime.now(timezone.utc)
         schedule_settings = settings.get('schedule') or {}
@@ -801,7 +815,7 @@ def create_app(
                         "last_completed_at": x_completed_at,
                         "items_count": table_counts.get("tweets", 0),
                         "coverage_until": None,
-                        "errors": [e for r in active_runs_list if r.get("source") == "x" for e in (r.get("errors") or []) if not e.get("resolved")],
+                        "errors": source_errors["x"],
                     },
                     "youtube": {
                         "status": source_states["youtube"],
@@ -809,7 +823,7 @@ def create_app(
                         "last_completed_at": yt_completed_at,
                         "items_count": table_counts.get("transcripts", 0),
                         "coverage_until": None,
-                        "errors": [],
+                        "errors": source_errors["youtube"],
                     },
                 },
                 "counters": {

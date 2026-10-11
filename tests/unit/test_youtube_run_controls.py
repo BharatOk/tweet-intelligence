@@ -90,6 +90,22 @@ class YouTubeRunControls(unittest.TestCase):
                 manager.trigger_scheduled_youtube_if_due(pipeline)
         self.assertEqual(repository.get_run(self.db, 'run_exception')['status'], 'interrupted')
 
+    def test_manual_zero_success_is_failed_not_partial(self):
+        repository.create_run(self.db, run_id='run_zero', source='youtube', trigger='manual')
+        with patch.object(core, 'run_youtube_pipeline', return_value={'transcripts_completed':0, 'transcripts_failed':1}):
+            core._run_manual_youtube_pipeline(self.db, 'run_zero')
+        self.assertEqual(repository.get_run(self.db, 'run_zero')['status'], 'failed')
+
+    def test_terminal_youtube_error_stays_visible_in_status(self):
+        repository.create_run(self.db, run_id='run_visible', source='youtube', trigger='manual')
+        repository.append_run_error(self.db, 'run_visible', {'code':'BLOCKED','source':'youtube','message':'source block','resolved':False})
+        repository.update_run_status(self.db, run_id='run_visible', status='failed')
+        with tempfile.TemporaryDirectory() as directory:
+            client = TestClient(core.create_app(db_owner=self.db, staging_dir=directory))
+            status = client.get('/v1/status').json()['data']
+        self.assertEqual(status['sources']['youtube']['status'], 'error')
+        self.assertEqual(status['sources']['youtube']['errors'][0]['code'], 'BLOCKED')
+
     def test_owned_core_starts_its_schedule_runner(self):
         with tempfile.TemporaryDirectory() as directory:
             app = core.create_app(db_owner=self.db, staging_dir=directory)
