@@ -168,7 +168,8 @@ Live exclusion: b97b9c false Shorts/archived-live policies committed4 regular pa
 Retry source repair: persisted per-video/per-channel retry counts and deadlines use existing scheduler, transient1/10/60min, captions6/24/72h, RSS1/5/15min, max3. Temp archive reopen preserves claims without consuming daily date or another retry; disabled/active/cooldown guards PASS. Exact video scope filters before cap. Manual URL aliases and durable queued active Retry implemented; installed gates remain NOTRUN.
 Staging source repair: isolated candidates now live under configured data/staging/youtube; failed/uncommitted candidates retain24h, cancellation removes only owned temp output. Core compares full parent/hash/raw+normalized cues/count/end after storage before acknowledgement removes candidate. 56 focused Python tests plus2 malformed-stage/launcher-error regressions PASS; installed recovery gate pending.
 Language repair: Add no longer overrides saved defaults with English. Per-channel ordered language controls validate codes; changing preferences retains full old parents and queues the new preference, including an in-flight fetch race.5 API/component tests PASS; installed controls pending.
-Next: Verify retry/staging installation and actual channel-language controls.
+Live language scope: All4 Save languages controls preserve en with confirmation/no automatic run. Rick changed to zz;825fa1 fetch requested zz and failed1 NO_MATCHING_LANGUAGE/no automatic retry. English restore/re-add8e0bf5 completed the same PXC_PYeB6F8,2102chars/114cues/3normalized384vectors and resolved old error.4channels/123tracks survived source install. docs/YOUTUBE-LANGUAGES-LIVE-OCT11.json.
+Next: Verify staged owner-restart recovery and latest Diagnostics receipts.
 
 ## OF-009 - Extension Start backend fails
 Status: FIXED (live-verified for absent-Core start and UI recovery)
@@ -181,11 +182,13 @@ Dependencies: Exact fixed per-user native origin/task; Related OF-001/033.
 
 ## OF-011 - Diagnostics stale connection and errors display
 Status: OPEN
-Hypothesis / established cause: Wrong items mapping/missing-time fallback fixed; stale-state lifecycle open.
+Hypothesis / established cause: Wrong items mapping/missing-time fallback fixed. Confirmed latest-run gap: Diagnostics merges active rows with old extension-tracked IDs; completed Add/retry jobs are absent, and polling stops once old tracked rows are terminal.
 Evidence: 56 unresolved errors/5 API items versus empty UI; live retest after735258a displayed5 matching rows;27ae86d showed Time unavailable.; refs: 00:50,00:51,01:10,01:14,08:26,08:30,09:56:07,1790311823115,2026-09-24T08:24:16.612306+05:30,2026-09-25T04:50:23.115Z,CAPTIONS_DISABLED,MANUAL_RUN_FAILED,NO_MATCHING_LANGUAGE,src/api.test.ts. Exact: /v1/errors; ApiClient.getErrors; db.status=error.
 Tried: Mapping and honest timestamp fallback FIXED(live-verified); export5813bytes parsed with same5 errors.
 Unverified: Occurrence times unavailable; lifecycle polling NOTRUN.
-Next: Observe natural connection recovery.
+Evidence current: Installed825fa1 failed1/0completed for requested zz on PXC_PYeB6F8; Overview exposes the actual error, but Diagnostics displays old282bca success0. docs/YOUTUBE-LANGUAGES-LIVE-OCT11.json.
+Tried current: Core diagnostics now exposes latest attempts per source; UI prefers those over stale tracked IDs, polls until unmounted, and Check Status refreshes receipts. Regression FAIL-before/PASS-after;4 UI/6 Python tests and production build PASS. Installed retest pending.
+Next: Verify installed latest failed/successful Add receipts.
 Dependencies: X must be idle
 
 ## OF-012 - See OF-005

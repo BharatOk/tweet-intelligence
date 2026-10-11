@@ -54,6 +54,18 @@ class TestDiagnostics(unittest.TestCase):
         self.assertEqual([r['run_id'] for r in report['active_runs']], ['held'])
         self.assertEqual(self.db.execute("SELECT status FROM runs WHERE run_id='legacy'").fetchone()[0], 'paused')
 
+    def test_latest_attempt_reports_failed_channel_job_after_terminalization(self):
+        from datetime import timedelta
+        now=datetime.now(timezone.utc)
+        for run_id,source,state,started in [('old','youtube','success',now-timedelta(hours=1)),('channel_add','youtube','failed',now),('x_latest','x','success',now)]:
+            self.db.execute('INSERT INTO runs (run_id,source,trigger,relevant_date,status,started_at,finished_at) VALUES (?,?,?,?,?,?,?)',
+                            [run_id,source,'manual',now.date(),state,started,now])
+        report=collect_diagnostic_report(db_owner=self.db,data_dir=self.temp_path,errors_log_path=self.errors_log,staging_dir=self.staging_dir)
+        self.assertEqual({row['run_id'] for row in report['latest_runs']},{'channel_add','x_latest'})
+        self.assertEqual(next(row for row in report['latest_runs'] if row['source']=='youtube')['status'],'failed')
+        self.assertEqual(report['active_runs'],[])
+        self.assertTrue(export_diagnostics(report,self.temp_path).is_file())
+
     def test_collect_diagnostic_report_structure(self):
         """Diagnostic report contains all required sections and 8 DuckDB tables."""
         # Insert a sample active run and an error into runs

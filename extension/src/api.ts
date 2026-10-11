@@ -88,6 +88,7 @@ export interface DiagnosticActiveRun {
 
 export interface DiagnosticsData {
   active_runs: DiagnosticActiveRun[];
+  latest_runs?: DiagnosticActiveRun[];
   [key: string]: unknown;
 }
 

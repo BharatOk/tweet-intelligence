@@ -25,14 +25,18 @@ export interface DiagnosticRunRow {
 
 export function mergeDiagnosticRunRows(
   activeRuns: DiagnosticActiveRun[],
-  trackedRuns: Record<string, { run_id: string; status?: string }>
+  trackedRuns: Record<string, { run_id: string; status?: string }>,
+  latestRuns: DiagnosticActiveRun[] = []
 ): DiagnosticRunRow[] {
   const rows = new Map<string, DiagnosticRunRow>();
   for (const run of activeRuns) {
     rows.set(run.run_id, { run_id: run.run_id, source: run.source, active: run.status === 'running' || run.status === 'paused' });
   }
+  for (const run of latestRuns) {
+    if (!rows.has(run.run_id)) rows.set(run.run_id, {run_id: run.run_id, source: run.source, active: false, trackedStatus: run.status});
+  }
   for (const [source, run] of Object.entries(trackedRuns)) {
-    if (!rows.has(run.run_id)) {
+    if (!rows.has(run.run_id) && !latestRuns.some(latest => latest.source === source || latest.source === 'all')) {
       rows.set(run.run_id, { run_id: run.run_id, source, active: false, trackedStatus: run.status });
     }
   }
@@ -55,6 +59,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
   const [runDetails, setRunDetails] = useState<Record<string, any>>({});
   const [runMessage, setRunMessage] = useState<string | null>(null);
   const [activeRuns, setActiveRuns] = useState<DiagnosticActiveRun[]>([]);
+  const [latestRuns, setLatestRuns] = useState<DiagnosticActiveRun[]>([]);
   const [refreshEpoch, setRefreshEpoch] = useState(0);
 
   useEffect(() => {
@@ -69,7 +74,9 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
         if (!active) return;
         const currentActiveRuns = diagnostics.ok && diagnostics.data?.active_runs || [];
         setActiveRuns(currentActiveRuns);
-        const rows = mergeDiagnosticRunRows(currentActiveRuns, runs);
+        const currentLatestRuns = diagnostics.ok && diagnostics.data?.latest_runs || [];
+        setLatestRuns(currentLatestRuns);
+        const rows = mergeDiagnosticRunRows(currentActiveRuns, runs, currentLatestRuns);
         const results: Array<readonly [string, Awaited<ReturnType<ApiClient['getRun']>>]> = [];
         for (const run of rows) {
           results.push([run.run_id, await api.getRun(run.run_id)] as const);
@@ -84,10 +91,6 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
           }
           return next;
         });
-        const terminal = new Set(['success', 'partial', 'failed', 'completed', 'interrupted', 'cancelled']);
-        if (rows.length > 0 && rows.every((run) => !run.active) && results.every(([, result]) => result.ok && result.data && terminal.has(result.data.status))) {
-          if (timer !== undefined) window.clearInterval(timer);
-        }
       } finally {
         refreshing = false;
       }
@@ -243,7 +246,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
           <button
             type="button"
             className="btn btn-secondary"
-            onClick={runDiagnosticsCheck}
+            onClick={() => { void runDiagnosticsCheck(); setRefreshEpoch(epoch => epoch + 1); }}
             disabled={isChecking}
           >
             <RefreshCw size={14} className={isChecking ? 'spin' : ''} />
@@ -267,11 +270,11 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
         </div>
       )}
 
-      {(activeRuns.length > 0 || Object.keys(runs).length > 0) && (
+      {(activeRuns.length > 0 || latestRuns.length > 0 || Object.keys(runs).length > 0) && (
         <section className="ti-card" aria-label="Latest manual run progress">
           <h3 style={{ fontSize: '14px', fontWeight: 600 }}>Run progress</h3>
           {runMessage && <div role="status">{runMessage}</div>}
-          {mergeDiagnosticRunRows(activeRuns, runs).map((tracked) => {
+          {mergeDiagnosticRunRows(activeRuns, runs, latestRuns).map((tracked) => {
             const run = runDetails[tracked.run_id] || {};
             const counts = run.counts || {};
             const statusValue = run.status || tracked.trackedStatus || 'starting';

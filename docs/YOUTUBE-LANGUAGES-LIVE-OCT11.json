@@ -1,0 +1,4145 @@
+{
+  "at": 1791701707.652427,
+  "target": "0ECAC03029DDE4F387C5B4F833D7CF30",
+  "before": {
+    "ok": true,
+    "data": [
+      {
+        "channel_id": "UC2D2CMWXMOVWx7giW1n3LIg",
+        "author_id": "youtube:UC2D2CMWXMOVWx7giW1n3LIg",
+        "handle": "@hubermanlab",
+        "name": "Andrew Huberman",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "idle",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": null,
+        "last_full_success_at": "2026-10-11T02:17:33.780865-04:00",
+        "last_checked_at": "2026-10-11T02:17:33.780865-04:00",
+        "last_error": null,
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Andrew Huberman"
+      },
+      {
+        "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+        "author_id": "youtube:UCSHZKyawb77ixDdsGog4iWA",
+        "handle": "@lexfridman",
+        "name": "Lex Fridman",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": false,
+        "include_live": false,
+        "include_archived_live": true,
+        "status": "idle",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-11T02:27:08.847797-04:00",
+        "last_full_success_at": "2026-10-11T02:29:19.806915-04:00",
+        "last_checked_at": "2026-10-11T02:27:10.534505-04:00",
+        "last_error": null,
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Lex Fridman"
+      },
+      {
+        "channel_id": "UCCGG9j6abrpdKNgKlMBh6Ag",
+        "author_id": "youtube:UCCGG9j6abrpdKNgKlMBh6Ag",
+        "handle": "@MitchellKeller_",
+        "name": "Mitchell Keller",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCCGG9j6abrpdKNgKlMBh6Ag",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "idle",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": null,
+        "last_full_success_at": "2026-10-11T02:17:40.390451-04:00",
+        "last_checked_at": "2026-10-11T02:17:40.390451-04:00",
+        "last_error": null,
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Mitchell Keller"
+      },
+      {
+        "channel_id": "UCuAXFkgsw1L7xaCfnd5JJOw",
+        "author_id": "youtube:UCuAXFkgsw1L7xaCfnd5JJOw",
+        "handle": "@RickAstleyYT",
+        "name": "Rick Astley",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCuAXFkgsw1L7xaCfnd5JJOw",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "idle",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-10T21:42:19.106848-04:00",
+        "last_full_success_at": "2026-10-11T02:17:43.568554-04:00",
+        "last_checked_at": "2026-10-11T02:17:43.568554-04:00",
+        "last_error": null,
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Rick Astley"
+      }
+    ]
+  },
+  "controls": [
+    {
+      "control": "Save languages for Andrew Huberman",
+      "clicked": true,
+      "channel": {
+        "channel_id": "UC2D2CMWXMOVWx7giW1n3LIg",
+        "author_id": "youtube:UC2D2CMWXMOVWx7giW1n3LIg",
+        "handle": "@hubermanlab",
+        "name": "Andrew Huberman",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "idle",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": null,
+        "last_full_success_at": "2026-10-11T02:17:33.780865-04:00",
+        "last_checked_at": "2026-10-11T02:17:33.780865-04:00",
+        "last_error": null,
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Andrew Huberman"
+      },
+      "body": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nSave languages\nSaved. Applies to the next channel run.\nIdle\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 02:27 AM\nSave languages\nIdle\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nSave languages\nIdle\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nSave languages\nIdle",
+      "active_runs": []
+    },
+    {
+      "control": "Save languages for Lex Fridman",
+      "clicked": true,
+      "channel": {
+        "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+        "author_id": "youtube:UCSHZKyawb77ixDdsGog4iWA",
+        "handle": "@lexfridman",
+        "name": "Lex Fridman",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": false,
+        "include_live": false,
+        "include_archived_live": true,
+        "status": "idle",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-11T02:27:08.847797-04:00",
+        "last_full_success_at": "2026-10-11T02:29:19.806915-04:00",
+        "last_checked_at": "2026-10-11T02:27:10.534505-04:00",
+        "last_error": null,
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Lex Fridman"
+      },
+      "body": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nSave languages\nSaved. Applies to the next channel run.\nIdle\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 02:27 AM\nSave languages\nSaved. Applies to the next channel run.\nIdle\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nSave languages\nIdle\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nSave languages\nIdle",
+      "active_runs": []
+    },
+    {
+      "control": "Save languages for Mitchell Keller",
+      "clicked": true,
+      "channel": {
+        "channel_id": "UCCGG9j6abrpdKNgKlMBh6Ag",
+        "author_id": "youtube:UCCGG9j6abrpdKNgKlMBh6Ag",
+        "handle": "@MitchellKeller_",
+        "name": "Mitchell Keller",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCCGG9j6abrpdKNgKlMBh6Ag",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "idle",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": null,
+        "last_full_success_at": "2026-10-11T02:17:40.390451-04:00",
+        "last_checked_at": "2026-10-11T02:17:40.390451-04:00",
+        "last_error": null,
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Mitchell Keller"
+      },
+      "body": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nSave languages\nSaved. Applies to the next channel run.\nIdle\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 02:27 AM\nSave languages\nSaved. Applies to the next channel run.\nIdle\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nSave languages\nSaved. Applies to the next channel run.\nIdle\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nSave languages\nIdle",
+      "active_runs": []
+    },
+    {
+      "control": "Save languages for Rick Astley",
+      "clicked": true,
+      "channel": {
+        "channel_id": "UCuAXFkgsw1L7xaCfnd5JJOw",
+        "author_id": "youtube:UCuAXFkgsw1L7xaCfnd5JJOw",
+        "handle": "@RickAstleyYT",
+        "name": "Rick Astley",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCuAXFkgsw1L7xaCfnd5JJOw",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "idle",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-10T21:42:19.106848-04:00",
+        "last_full_success_at": "2026-10-11T02:17:43.568554-04:00",
+        "last_checked_at": "2026-10-11T02:17:43.568554-04:00",
+        "last_error": null,
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Rick Astley"
+      },
+      "body": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nSave languages\nSaved. Applies to the next channel run.\nIdle\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 02:27 AM\nSave languages\nSaved. Applies to the next channel run.\nIdle\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nSave languages\nSaved. Applies to the next channel run.\nIdle\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nSave languages\nSaved. Applies to the next channel run.\nIdle",
+      "active_runs": []
+    }
+  ],
+  "after": {
+    "ok": true,
+    "data": [
+      {
+        "channel_id": "UC2D2CMWXMOVWx7giW1n3LIg",
+        "author_id": "youtube:UC2D2CMWXMOVWx7giW1n3LIg",
+        "handle": "@hubermanlab",
+        "name": "Andrew Huberman",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "idle",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": null,
+        "last_full_success_at": "2026-10-11T02:17:33.780865-04:00",
+        "last_checked_at": "2026-10-11T02:17:33.780865-04:00",
+        "last_error": null,
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Andrew Huberman"
+      },
+      {
+        "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+        "author_id": "youtube:UCSHZKyawb77ixDdsGog4iWA",
+        "handle": "@lexfridman",
+        "name": "Lex Fridman",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": false,
+        "include_live": false,
+        "include_archived_live": true,
+        "status": "idle",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-11T02:27:08.847797-04:00",
+        "last_full_success_at": "2026-10-11T02:29:19.806915-04:00",
+        "last_checked_at": "2026-10-11T02:27:10.534505-04:00",
+        "last_error": null,
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Lex Fridman"
+      },
+      {
+        "channel_id": "UCCGG9j6abrpdKNgKlMBh6Ag",
+        "author_id": "youtube:UCCGG9j6abrpdKNgKlMBh6Ag",
+        "handle": "@MitchellKeller_",
+        "name": "Mitchell Keller",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCCGG9j6abrpdKNgKlMBh6Ag",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "idle",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": null,
+        "last_full_success_at": "2026-10-11T02:17:40.390451-04:00",
+        "last_checked_at": "2026-10-11T02:17:40.390451-04:00",
+        "last_error": null,
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Mitchell Keller"
+      },
+      {
+        "channel_id": "UCuAXFkgsw1L7xaCfnd5JJOw",
+        "author_id": "youtube:UCuAXFkgsw1L7xaCfnd5JJOw",
+        "handle": "@RickAstleyYT",
+        "name": "Rick Astley",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCuAXFkgsw1L7xaCfnd5JJOw",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "idle",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-10T21:42:19.106848-04:00",
+        "last_full_success_at": "2026-10-11T02:17:43.568554-04:00",
+        "last_checked_at": "2026-10-11T02:17:43.568554-04:00",
+        "last_error": null,
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Rick Astley"
+      }
+    ]
+  },
+  "changed_language": {
+    "body": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nSave languages\nSaved. Applies to the next channel run.\nIdle\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 02:27 AM\nSave languages\nSaved. Applies to the next channel run.\nIdle\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nSave languages\nSaved. Applies to the next channel run.\nIdle\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nSave languages\nSaved. Applies to the next channel run.\nIdle",
+    "channels": {
+      "ok": true,
+      "data": [
+        {
+          "channel_id": "UC2D2CMWXMOVWx7giW1n3LIg",
+          "author_id": "youtube:UC2D2CMWXMOVWx7giW1n3LIg",
+          "handle": "@hubermanlab",
+          "name": "Andrew Huberman",
+          "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg",
+          "enabled": true,
+          "preferred_languages": [
+            "en"
+          ],
+          "include_shorts": true,
+          "include_live": true,
+          "include_archived_live": true,
+          "status": "idle",
+          "rss_etag": null,
+          "rss_last_modified": null,
+          "last_attempt_at": null,
+          "last_full_success_at": "2026-10-11T02:17:33.780865-04:00",
+          "last_checked_at": "2026-10-11T02:17:33.780865-04:00",
+          "last_error": null,
+          "retry_attempts": 0,
+          "retry_after": null,
+          "title": "Andrew Huberman"
+        },
+        {
+          "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+          "author_id": "youtube:UCSHZKyawb77ixDdsGog4iWA",
+          "handle": "@lexfridman",
+          "name": "Lex Fridman",
+          "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA",
+          "enabled": true,
+          "preferred_languages": [
+            "en"
+          ],
+          "include_shorts": false,
+          "include_live": false,
+          "include_archived_live": true,
+          "status": "idle",
+          "rss_etag": null,
+          "rss_last_modified": null,
+          "last_attempt_at": "2026-10-11T02:27:08.847797-04:00",
+          "last_full_success_at": "2026-10-11T02:29:19.806915-04:00",
+          "last_checked_at": "2026-10-11T02:27:10.534505-04:00",
+          "last_error": null,
+          "retry_attempts": 0,
+          "retry_after": null,
+          "title": "Lex Fridman"
+        },
+        {
+          "channel_id": "UCCGG9j6abrpdKNgKlMBh6Ag",
+          "author_id": "youtube:UCCGG9j6abrpdKNgKlMBh6Ag",
+          "handle": "@MitchellKeller_",
+          "name": "Mitchell Keller",
+          "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCCGG9j6abrpdKNgKlMBh6Ag",
+          "enabled": true,
+          "preferred_languages": [
+            "en"
+          ],
+          "include_shorts": true,
+          "include_live": true,
+          "include_archived_live": true,
+          "status": "idle",
+          "rss_etag": null,
+          "rss_last_modified": null,
+          "last_attempt_at": null,
+          "last_full_success_at": "2026-10-11T02:17:40.390451-04:00",
+          "last_checked_at": "2026-10-11T02:17:40.390451-04:00",
+          "last_error": null,
+          "retry_attempts": 0,
+          "retry_after": null,
+          "title": "Mitchell Keller"
+        },
+        {
+          "channel_id": "UCuAXFkgsw1L7xaCfnd5JJOw",
+          "author_id": "youtube:UCuAXFkgsw1L7xaCfnd5JJOw",
+          "handle": "@RickAstleyYT",
+          "name": "Rick Astley",
+          "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCuAXFkgsw1L7xaCfnd5JJOw",
+          "enabled": true,
+          "preferred_languages": [
+            "zz"
+          ],
+          "include_shorts": true,
+          "include_live": true,
+          "include_archived_live": true,
+          "status": "idle",
+          "rss_etag": null,
+          "rss_last_modified": null,
+          "last_attempt_at": "2026-10-10T21:42:19.106848-04:00",
+          "last_full_success_at": "2026-10-11T02:17:43.568554-04:00",
+          "last_checked_at": "2026-10-11T02:17:43.568554-04:00",
+          "last_error": null,
+          "retry_attempts": 0,
+          "retry_after": null,
+          "title": "Rick Astley"
+        }
+      ]
+    },
+    "status": {
+      "ok": true,
+      "data": {
+        "service": "tweet-intelligence-core",
+        "version": "0.1.0",
+        "timestamp": "2026-10-11T06:56:00.340098+00:00",
+        "core_available": true,
+        "storage_state": "ok",
+        "x_state": "idle",
+        "youtube_state": "idle",
+        "active_runs": [],
+        "active_run": null,
+        "db": {
+          "status": "connected",
+          "path": "data/tweet_intelligence.duckdb"
+        },
+        "sources": {
+          "x": {
+            "status": "idle",
+            "last_attempted_at": "2026-10-10T20:52:58.300881-04:00",
+            "last_completed_at": "2026-10-10T20:53:47.882666-04:00",
+            "items_count": 492,
+            "coverage_until": null,
+            "errors": []
+          },
+          "youtube": {
+            "status": "idle",
+            "last_attempted_at": "2026-10-11T02:27:08.782837-04:00",
+            "last_completed_at": "2026-10-11T02:29:19.951580-04:00",
+            "items_count": 123,
+            "coverage_until": null,
+            "errors": []
+          }
+        },
+        "counters": {
+          "new_saved": 626,
+          "need_attention": 161,
+          "pending": 0
+        },
+        "schedule": {
+          "daily_run_time": "07:00",
+          "next_due_time": "2026-10-11T07:00:00-04:00",
+          "next_due_times": {
+            "x": "2026-10-11T07:00:00-04:00",
+            "youtube": "2026-10-11T09:30:00-04:00"
+          },
+          "time_zone": "America/New_York"
+        },
+        "accounts": {
+          "expected_x_handle": "@OverTimeBharat",
+          "detected_x_handle": "@OverTimeBharat",
+          "is_matched": true
+        },
+        "x_last_attempt_at": "2026-10-10T20:52:58.300881-04:00",
+        "x_last_complete_at": "2026-10-10T20:53:47.882666-04:00",
+        "youtube_last_attempt_at": "2026-10-11T02:27:08.782837-04:00",
+        "youtube_last_complete_at": "2026-10-11T02:29:19.951580-04:00",
+        "next_due_time": "2026-10-11T07:00:00-04:00",
+        "x_batch_activity": null,
+        "pending_outbox_count": 0,
+        "unresolved_error_count": 161
+      }
+    }
+  },
+  "language_run_start": {
+    "body": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nYouTube \u00b7 run_20261011_065651_825fa1\nStatus: running\nCounts: channels_synced: 0 \u00b7 gaps_detected: \u00b7 transcripts_completed: 0 \u00b7 transcripts_failed: 0\nStop this run\nX \u00b7 run_20261011_005258_5efdec\nStatus: success\nCounts: saved: 5 \u00b7 failed: 0 \u00b7 timeline_items_examined: 6 \u00b7 records_processed: 7 \u00b7 updated: 2\nYouTube \u00b7 run_20261007_024811_282bca\nStatus: success\nCounts: channels_synced: 4 \u00b7 gaps_detected: \u00b7 transcripts_completed: 0 \u00b7 transcripts_failed: 0\nCore API (127.0.0.1:3010)\nConnected\nDuckDB Storage\nConnected\ndata/tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nAll batches committed to core\nFree Disk Space\nN/A\nData dir: data/\nLast Verified Backup\nNever\nRecent Error Logs\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=o3gbXDjNWyI! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nRSS_SYNC_FAILED\nTime unavailable\nChannel UCuAXFkgsw1L7xaCfnd5JJOw feed sync failed: RSS channel discovery identity mismatch.\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=s_tkMm5U9aY! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=s_tkMm5U9aY! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=xKvlK7OqZso! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+    "status": {
+      "ok": true,
+      "data": {
+        "service": "tweet-intelligence-core",
+        "version": "0.1.0",
+        "timestamp": "2026-10-11T06:56:53.491911+00:00",
+        "core_available": true,
+        "storage_state": "ok",
+        "x_state": "idle",
+        "youtube_state": "running",
+        "active_runs": [
+          {
+            "run_id": "run_20261011_065651_825fa1",
+            "source": "youtube",
+            "trigger": "manual",
+            "relevant_date": "2026-10-11",
+            "status": "running",
+            "started_at": "2026-10-11T02:56:51.910589-04:00",
+            "finished_at": null,
+            "coverage": {
+              "youtube_channels": {
+                "requested": [
+                  "UCuAXFkgsw1L7xaCfnd5JJOw"
+                ],
+                "processed": []
+              }
+            },
+            "errors": [],
+            "counts": {
+              "channels_synced": 0,
+              "gaps_detected": [],
+              "transcripts_completed": 0,
+              "transcripts_failed": 0
+            },
+            "stop_reason": null,
+            "retry_after": null
+          }
+        ],
+        "active_run": {
+          "run_id": "run_20261011_065651_825fa1",
+          "source": "youtube",
+          "status": "running",
+          "created_at": "2026-10-11T02:56:51.910589-04:00",
+          "items_total": 0,
+          "items_saved": 0,
+          "items_updated": 0,
+          "items_failed": 0
+        },
+        "db": {
+          "status": "connected",
+          "path": "data/tweet_intelligence.duckdb"
+        },
+        "sources": {
+          "x": {
+            "status": "idle",
+            "last_attempted_at": "2026-10-10T20:52:58.300881-04:00",
+            "last_completed_at": "2026-10-10T20:53:47.882666-04:00",
+            "items_count": 492,
+            "coverage_until": null,
+            "errors": []
+          },
+          "youtube": {
+            "status": "running",
+            "last_attempted_at": "2026-10-11T02:56:51.910589-04:00",
+            "last_completed_at": "2026-10-11T02:29:19.951580-04:00",
+            "items_count": 123,
+            "coverage_until": null,
+            "errors": []
+          }
+        },
+        "counters": {
+          "new_saved": 626,
+          "need_attention": 161,
+          "pending": 0
+        },
+        "schedule": {
+          "daily_run_time": "07:00",
+          "next_due_time": "2026-10-11T07:00:00-04:00",
+          "next_due_times": {
+            "x": "2026-10-11T07:00:00-04:00",
+            "youtube": "2026-10-11T09:30:00-04:00"
+          },
+          "time_zone": "America/New_York"
+        },
+        "accounts": {
+          "expected_x_handle": "@OverTimeBharat",
+          "detected_x_handle": "@OverTimeBharat",
+          "is_matched": true
+        },
+        "x_last_attempt_at": "2026-10-10T20:52:58.300881-04:00",
+        "x_last_complete_at": "2026-10-10T20:53:47.882666-04:00",
+        "youtube_last_attempt_at": "2026-10-11T02:56:51.910589-04:00",
+        "youtube_last_complete_at": "2026-10-11T02:29:19.951580-04:00",
+        "next_due_time": "2026-10-11T07:00:00-04:00",
+        "x_batch_activity": null,
+        "pending_outbox_count": 0,
+        "unresolved_error_count": 161
+      }
+    },
+    "settings": {
+      "ok": true,
+      "data": {
+        "schedule": {
+          "x_time": "07:00",
+          "youtube_time": "09:30",
+          "timezone": "America/New_York",
+          "automatic_enabled": true,
+          "enabled": true,
+          "local_hour": 7,
+          "local_minute": 0,
+          "time_zone": "America/New_York"
+        },
+        "x": {
+          "expected_account": "@OverTimeBharat",
+          "background_policy": "visible_on_demand",
+          "last_automatic_date": "2026-10-10",
+          "max_posts_per_run": 220
+        },
+        "youtube": {
+          "last_automatic_date": "2026-10-10",
+          "default_languages": [
+            "en"
+          ],
+          "include_shorts": true,
+          "include_live": true,
+          "include_archived_live": true,
+          "max_videos_per_channel": 1
+        },
+        "storage": {
+          "data_dir": "data",
+          "max_backups": 7,
+          "backup_retention_days": 7
+        },
+        "accounts": {
+          "expected_x_handle": "@OverTimeBharat",
+          "background_policy": "visible_on_demand",
+          "max_posts_per_run": 220
+        },
+        "channels": {
+          "auto_discovery_days": 7,
+          "preferred_languages": [
+            "en"
+          ],
+          "include_shorts": true,
+          "include_live": true,
+          "max_videos_per_channel": 1
+        },
+        "max_posts_per_run": 220,
+        "max_videos_per_channel": 1
+      }
+    }
+  },
+  "missing_language_result": {
+    "run": {
+      "run_id": "run_20261011_065651_825fa1",
+      "source": "youtube",
+      "trigger": "manual",
+      "relevant_date": "2026-10-11",
+      "status": "failed",
+      "started_at": "2026-10-11T02:56:51.910589-04:00",
+      "finished_at": "2026-10-11T02:57:02.124703-04:00",
+      "coverage": {
+        "youtube_channels": {
+          "requested": [
+            "UCuAXFkgsw1L7xaCfnd5JJOw"
+          ],
+          "processed": [
+            "UCuAXFkgsw1L7xaCfnd5JJOw"
+          ]
+        }
+      },
+      "errors": [
+        {
+          "source": "youtube",
+          "code": "NO_MATCHING_LANGUAGE",
+          "stage": "fetch_transcript",
+          "technical_context": "",
+          "message": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=PXC_PYeB6F8! This is most likely caused by:\n\nNo transcripts were found for any of the requested language codes: ['zz']\n\nFor this video (PXC_PYeB6F8) transcripts are available in the following languages:\n\n(MANUALLY CREATED)\nNone\n\n(GENERATED)\n - en (\"English (auto-generated)\")[TRANSLATABLE]\n\n(TRANSLATION LANGUAGES)\n - ar (\"Arabic\")\n - zh-Hant (\"Chinese (Traditional)\")\n - nl (\"Dutch\")\n - fr (\"French\")\n - de (\"German\")\n - hi (\"Hindi\")\n - id (\"Indonesian\")\n - it (\"Italian\")\n - ja (\"Japanese\")\n - ko (\"Korean\")\n - pt (\"Portuguese\")\n - ru (\"Russian\")\n - es (\"Spanish\")\n - th (\"Thai\")\n - uk (\"Ukrainian\")\n - vi (\"Vietnamese\")\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+          "item_id": "PXC_PYeB6F8",
+          "item_url": "https://www.youtube.com/watch?v=PXC_PYeB6F8",
+          "retry_after": null,
+          "retryable": false,
+          "resolved": false
+        }
+      ],
+      "counts": {
+        "channels_synced": 1,
+        "transcripts_completed": 0,
+        "transcripts_failed": 1,
+        "gaps_detected": []
+      },
+      "stop_reason": null,
+      "retry_after": null
+    },
+    "video": {
+      "ok": true,
+      "data": {
+        "video_id": "PXC_PYeB6F8",
+        "channel_id": "UCuAXFkgsw1L7xaCfnd5JJOw",
+        "url": "https://www.youtube.com/watch?v=PXC_PYeB6F8",
+        "title": "Rick Astley - Angels On My Side (Live at The O2, London, April 2026)",
+        "description": "Taken from Rick Astley\u2019s sold-out Reflections Tour, this live performance of \u201cAngels On My Side\u201d was recorded at London\u2019s O2 Arena in April 2026.\n\nOriginally featured on Rick\u2019s chart-topping album 50, this live version of \"Angels On My Side\" is now included on the 10th Anniversary Deluxe Edition of 50, celebrating a decade since the album\u2019s release.\n\n50 (10th Anniversary Deluxe Edition) is out now via BMG.\n\nBuy/Stream: https://rickastley.lnk.to/50Anniversary\n\nSubscribe to the official Rick Astley YouTube channel: https://RickAstley.lnk.to/YTSubID \n\nFollow Rick Astley:\nFacebook: https://RickAstley.lnk.to/FBFollowID  \nTwitter: https://RickAstley.lnk.to/TwitterID  \nInstagram: https://RickAstley.lnk.to/InstagramID \nWebsite: https://RickAstley.lnk.to/storeID \nTikTok: https://RickAstley.lnk.to/TikTokID\n\nListen to Rick Astley:\nSpotify: https://RickAstley.lnk.to/SpotifyID \nApple Music: https://RickAstley.lnk.to/AppleMusicID \nAmazon Music: https://RickAstley.lnk.to/AmazonMusicID \nDeezer: https://RickAstley.lnk.to/DeezerID \n\n#RickAstley",
+        "duration_ms": null,
+        "published_at": "2026-06-26T12:00:07-04:00",
+        "discovered_at": "2026-09-18T22:38:27.378225-04:00",
+        "transcript_status": "no_matching_language",
+        "transcript_error": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=PXC_PYeB6F8! This is most likely caused by:\n\nNo transcripts were found for any of the requested language codes: ['zz']\n\nFor this video (PXC_PYeB6F8) transcripts are available in the following languages:\n\n(MANUALLY CREATED)\nNone\n\n(GENERATED)\n - en (\"English (auto-generated)\")[TRANSLATABLE]\n\n(TRANSLATION LANGUAGES)\n - ar (\"Arabic\")\n - zh-Hant (\"Chinese (Traditional)\")\n - nl (\"Dutch\")\n - fr (\"French\")\n - de (\"German\")\n - hi (\"Hindi\")\n - id (\"Indonesian\")\n - it (\"Italian\")\n - ja (\"Japanese\")\n - ko (\"Korean\")\n - pt (\"Portuguese\")\n - ru (\"Russian\")\n - es (\"Spanish\")\n - th (\"Thai\")\n - uk (\"Ukrainian\")\n - vi (\"Vietnamese\")\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+        "last_attempt_at": "2026-10-11T02:57:02.063153-04:00",
+        "last_complete_at": "2026-09-23T23:11:00.884077-04:00",
+        "content_kind": null,
+        "retry_attempts": 0,
+        "retry_after": null
+      }
+    },
+    "diagnostics_body": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nX \u00b7 run_20261011_005258_5efdec\nStatus: success\nCounts: saved: 5 \u00b7 failed: 0 \u00b7 timeline_items_examined: 6 \u00b7 records_processed: 7 \u00b7 updated: 2\nYouTube \u00b7 run_20261007_024811_282bca\nStatus: success\nCounts: channels_synced: 4 \u00b7 gaps_detected: \u00b7 transcripts_completed: 0 \u00b7 transcripts_failed: 0\nCore API (127.0.0.1:3010)\nConnected\nDuckDB Storage\nConnected\ndata/tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nAll batches committed to core\nFree Disk Space\nN/A\nData dir: data/\nLast Verified Backup\nNever\nRecent Error Logs\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=o3gbXDjNWyI! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nRSS_SYNC_FAILED\nTime unavailable\nChannel UCuAXFkgsw1L7xaCfnd5JJOw feed sync failed: RSS channel discovery identity mismatch.\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=s_tkMm5U9aY! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=s_tkMm5U9aY! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=xKvlK7OqZso! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+    "diagnostics_api": {
+      "ok": true,
+      "data": {
+        "timestamp": "2026-10-11T06:57:31.710609+00:00",
+        "environment": {
+          "os": "Windows-11-10.0.26300-SP0",
+          "system": "Windows",
+          "release": "11",
+          "architecture": "64bit",
+          "python_version": "3.14.3",
+          "python_executable": "C:\\Users\\mohit\\OneDrive\\Documents\\Gemini CLI\\.venv\\Scripts\\python.exe",
+          "virtual_env": true,
+          "venv_path": "C:\\Users\\mohit\\OneDrive\\Documents\\Gemini CLI\\.venv",
+          "cwd": "C:\\Users\\mohit\\OneDrive\\Documents\\Gemini CLI"
+        },
+        "disk_space": {
+          "target_dir": "C:\\Users\\mohit\\OneDrive\\Documents\\Gemini CLI\\data",
+          "total_bytes": 156398972928,
+          "used_bytes": 145898508288,
+          "free_bytes": 10500464640,
+          "free_mb": 10014.02,
+          "free_gb": 9.78,
+          "status": "ok"
+        },
+        "port_3010": {
+          "host": "127.0.0.1",
+          "port": 3010,
+          "is_listening": true,
+          "status": "listening"
+        },
+        "duckdb_tables": {
+          "articles": 11,
+          "authors": "[REDACTED]",
+          "runs": 197,
+          "threads": 47,
+          "transcripts": 123,
+          "tweets": 492,
+          "videos": 197,
+          "youtube_channels": 4
+        },
+        "active_runs": [],
+        "recent_errors": {
+          "from_runs": [
+            {
+              "run_id": "run_20261011_065651_825fa1",
+              "source": "youtube",
+              "relevant_date": "2026-10-11",
+              "errors": [
+                {
+                  "source": "youtube",
+                  "code": "NO_MATCHING_LANGUAGE",
+                  "stage": "fetch_transcript",
+                  "technical_context": "",
+                  "message": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=PXC_PYeB6F8! This is most likely caused by:\n\nNo transcripts were found for any of the requested language codes: ['zz']\n\nFor this video (PXC_PYeB6F8) transcripts are available in the following languages:\n\n(MANUALLY CREATED)\nNone\n\n(GENERATED)\n - en (\"English (auto-generated)\")[TRANSLATABLE]\n\n(TRANSLATION LANGUAGES)\n - ar (\"Arabic\")\n - zh-Hant (\"Chinese (Traditional)\")\n - nl (\"Dutch\")\n - fr (\"French\")\n - de (\"German\")\n - hi (\"Hindi\")\n - id (\"Indonesian\")\n - it (\"Italian\")\n - ja (\"Japanese\")\n - ko (\"Korean\")\n - pt (\"Portuguese\")\n - ru (\"Russian\")\n - es (\"Spanish\")\n - th (\"Thai\")\n - uk (\"Ukrainian\")\n - vi (\"Vietnamese\")\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+                  "item_id": "PXC_PYeB6F8",
+                  "item_url": "https://www.youtube.com/watch?v=PXC_PYeB6F8",
+                  "retry_after": null,
+                  "retryable": false,
+                  "resolved": false
+                }
+              ],
+              "finished_at": "2026-10-11 02:57:02.124703-04:00"
+            },
+            {
+              "run_id": "run_20261011_022806_75bde3",
+              "source": "youtube",
+              "relevant_date": "2026-10-10",
+              "errors": [
+                {
+                  "source": "youtube",
+                  "code": "RSS_SYNC_FAILED",
+                  "message": "Channel UCSHZKyawb77ixDdsGog4iWA feed sync failed: RSS channel discovery identity mismatch.",
+                  "item_id": "UCSHZKyawb77ixDdsGog4iWA",
+                  "resolved": true,
+                  "resolved_at": "2026-10-11T06:23:22.513185+00:00"
+                }
+              ],
+              "finished_at": "2026-10-10 22:28:43.511314-04:00"
+            },
+            {
+              "run_id": "run_20261011_022557_e252b6",
+              "source": "youtube",
+              "relevant_date": "2026-10-10",
+              "errors": [
+                {
+                  "source": "youtube",
+                  "code": "RSS_SYNC_FAILED",
+                  "message": "Channel UCSHZKyawb77ixDdsGog4iWA feed sync failed: RSS channel discovery identity mismatch.",
+                  "item_id": "UCSHZKyawb77ixDdsGog4iWA",
+                  "resolved": true,
+                  "resolved_at": "2026-10-11T06:23:22.513185+00:00"
+                }
+              ],
+              "finished_at": "2026-10-10 22:26:18.007323-04:00"
+            },
+            {
+              "run_id": "run_20261011_020412_b9c744",
+              "source": "youtube",
+              "relevant_date": "2026-10-10",
+              "errors": [
+                {
+                  "source": "youtube",
+                  "code": "BLOCKED",
+                  "stage": "fetch_cues",
+                  "technical_context": "IpBlocked",
+                  "message": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=o3gbXDjNWyI! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube.\n\nWays to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception).\n\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+                  "item_id": "o3gbXDjNWyI",
+                  "resolved": false
+                }
+              ],
+              "finished_at": "2026-10-10 22:06:30.919127-04:00"
+            },
+            {
+              "run_id": "run_20260924_181246_bdd092",
+              "source": "youtube",
+              "relevant_date": "2026-09-24",
+              "errors": [
+                {
+                  "source": "youtube",
+                  "code": "FAILED",
+                  "message": "(\"Connection broken: ConnectionAbortedError(10053, 'An established connection was aborted by the software in your host machine', None, 10053, None)\", ConnectionAbortedError(10053, 'An established connection was aborted by the software in your host machine', None, 10053, None))",
+                  "item_id": "JjI4o2w6D5A",
+                  "resolved": false
+                },
+                {
+                  "source": "youtube",
+                  "code": "FAILED",
+                  "message": "HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /watch?v=GdbjNGtWPe4 (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))",
+                  "item_id": "GdbjNGtWPe4",
+                  "resolved": false
+                },
+                {
+                  "source": "youtube",
+                  "code": "FAILED",
+                  "message": "HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /watch?v=YJi5uH8YHG8 (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))",
+                  "item_id": "YJi5uH8YHG8",
+                  "resolved": false
+                },
+                {
+                  "source": "youtube",
+                  "code": "FAILED",
+                  "message": "HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /watch?v=WmXE7IfqXQ8 (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))",
+                  "item_id": "WmXE7IfqXQ8",
+                  "resolved": false
+                },
+                {
+                  "source": "youtube",
+                  "code": "FAILED",
+                  "message": "HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /watch?v=S069PVmKXZ4 (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))",
+                  "item_id": "S069PVmKXZ4",
+                  "resolved": false
+                },
+                {
+                  "source": "youtube",
+                  "code": "FAILED",
+                  "message": "HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /watch?v=jbHtuMS-7m0 (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))",
+                  "item_id": "jbHtuMS-7m0",
+                  "resolved": false
+                },
+                {
+                  "source": "youtube",
+                  "code": "FAILED",
+                  "message": "HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /watch?v=QVpvmDYrnPo (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))",
+                  "item_id": "QVpvmDYrnPo",
+                  "resolved": false
+                },
+                {
+                  "source": "youtube",
+                  "code": "FAILED",
+                  "message": "HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /watch?v=qB6u-nqQ67w (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))",
+                  "item_id": "qB6u-nqQ67w",
+                  "resolved": false
+                },
+                {
+                  "source": "youtube",
+                  "code": "FAILED",
+                  "message": "HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /watch?v=Jtnz8GsmWCI (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))",
+                  "item_id": "Jtnz8GsmWCI",
+                  "resolved": false
+                },
+                {
+                  "source": "youtube",
+                  "code": "FAILED",
+                  "message": "HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /watch?v=SHlrUAkkWI0 (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))",
+                  "item_id": "SHlrUAkkWI0",
+                  "resolved": false
+                }
+              ],
+              "finished_at": "2026-10-10 21:47:51.619727-04:00"
+            },
+            {
+              "run_id": "run_20261011_014141_2ff084",
+              "source": "youtube",
+              "relevant_date": "2026-10-10",
+              "errors": [
+                {
+                  "source": "youtube",
+                  "code": "RSS_SYNC_FAILED",
+                  "message": "Channel UCuAXFkgsw1L7xaCfnd5JJOw feed sync failed: RSS channel discovery identity mismatch.",
+                  "item_id": "UCuAXFkgsw1L7xaCfnd5JJOw",
+                  "resolved": false
+                },
+                {
+                  "source": "youtube",
+                  "code": "BLOCKED",
+                  "message": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=s_tkMm5U9aY! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube.\n\nWays to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception).\n\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+                  "item_id": "s_tkMm5U9aY",
+                  "resolved": false
+                }
+              ],
+              "finished_at": "2026-10-10 21:42:21.741921-04:00"
+            },
+            {
+              "run_id": "run_20261011_013701_e9b889",
+              "source": "youtube",
+              "relevant_date": "2026-10-10",
+              "errors": [
+                {
+                  "source": "youtube",
+                  "code": "BLOCKED",
+                  "message": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=rmJ4QZSxVaU! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube.\n\nWays to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception).\n\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+                  "item_id": "rmJ4QZSxVaU",
+                  "resolved": true,
+                  "resolved_at": "2026-10-11T02:04:18.612292+00:00"
+                }
+              ],
+              "finished_at": "2026-10-10 21:37:06.082588-04:00"
+            },
+            {
+              "run_id": "run_20261011_012650_418329",
+              "source": "youtube",
+              "relevant_date": "2026-10-10",
+              "errors": [
+                {
+                  "source": "youtube",
+                  "code": "BLOCKED",
+                  "message": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=s_tkMm5U9aY! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube.\n\nWays to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception).\n\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+                  "item_id": "s_tkMm5U9aY",
+                  "resolved": false
+                },
+                {
+                  "source": "youtube",
+                  "code": "BLOCKED",
+                  "message": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=xKvlK7OqZso! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube.\n\nWays to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception).\n\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+                  "item_id": "xKvlK7OqZso",
+                  "resolved": false
+                },
+                {
+                  "source": "youtube",
+                  "code": "BLOCKED",
+                  "message": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=N5AQFYtqx8Q! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube.\n\nWays to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception).\n\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+                  "item_id": "N5AQFYtqx8Q",
+                  "resolved": false
+                },
+                {
+                  "source": "youtube",
+                  "code": "BLOCKED",
+                  "message": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=RqMWvhvt0DQ! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube.\n\nWays to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception).\n\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+                  "item_id": "RqMWvhvt0DQ",
+                  "resolved": false
+                },
+                {
+                  "source": "youtube",
+                  "code": "BLOCKED",
+                  "message": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=lxDf8uEypJU! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube.\n\nWays to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception).\n\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+                  "item_id": "lxDf8uEypJU",
+                  "resolved": false
+                },
+                {
+                  "source": "youtube",
+                  "code": "BLOCKED",
+                  "message": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=ssP31IenzYA! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube.\n\nWays to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception).\n\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+                  "item_id": "ssP31IenzYA",
+                  "resolved": false
+                },
+                {
+                  "source": "youtube",
+                  "code": "BLOCKED",
+                  "message": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=LQI8tl8S2PE! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube.\n\nWays to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception).\n\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+                  "item_id": "LQI8tl8S2PE",
+                  "resolved": false
+                },
+                {
+                  "source": "youtube",
+                  "code": "BLOCKED",
+                  "message": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=bPd9NnOzx78! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube.\n\nWays to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception).\n\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+                  "item_id": "bPd9NnOzx78",
+                  "resolved": false
+                },
+                {
+                  "source": "youtube",
+                  "code": "BLOCKED",
+                  "message": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=UTB5gAkjevk! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube.\n\nWays to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception).\n\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+                  "item_id": "UTB5gAkjevk",
+                  "resolved": false
+                },
+                {
+                  "source": "youtube",
+                  "code": "BLOCKED",
+                  "message": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=EIhilBpn8Ow! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube.\n\nWays to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception).\n\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+                  "item_id": "EIhilBpn8Ow",
+                  "resolved": false
+                },
+                {
+                  "source": "youtube",
+                  "code": "BLOCKED",
+                  "message": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=AtU3EvMzZDY! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube.\n\nWays to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception).\n\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+                  "item_id": "AtU3EvMzZDY",
+                  "resolved": false
+                },
+                {
+                  "source": "youtube",
+                  "code": "BLOCKED",
+                  "message": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=n_qKxNcMvtM! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube.\n\nWays to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception).\n\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+                  "item_id": "n_qKxNcMvtM",
+                  "resolved": false
+                },
+                {
+                  "source": "youtube",
+                  "code": "BLOCKED",
+                  "message": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=O-groYMqrQw! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube.\n\nWays to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception).\n\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+                  "item_id": "O-groYMqrQw",
+                  "resolved": false
+                },
+                {
+                  "source": "youtube",
+                  "code": "BLOCKED",
+                  "message": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=Zz8chJwh3S4! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube.\n\nWays to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception).\n\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+                  "item_id": "Zz8chJwh3S4",
+                  "resolved": false
+                },
+                {
+                  "source": "youtube",
+                  "code": "BLOCKED",
+                  "message": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=WWe4up63hb4! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube.\n\nWays to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception).\n\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+                  "item_id": "WWe4up63hb4",
+                  "resolved": false
+                }
+              ],
+              "finished_at": "2026-10-10 21:30:23.137854-04:00"
+            },
+            {
+              "run_id": "run_20261010_204040_b1a4d6",
+              "source": "x",
+              "relevant_date": "2026-10-10",
+              "errors": [
+                {
+                  "source": "x",
+                  "code": "MANUAL_RUN_FAILED",
+                  "message": "No tab with id: 1705404412.",
+                  "action": "Review the run error and retry if appropriate.",
+                  "technical_context": "",
+                  "retryable": false,
+                  "resolved": false
+                }
+              ],
+              "finished_at": "2026-10-10 16:48:58.367683-04:00"
+            },
+            {
+              "run_id": "run_20261010_194805_e10a46",
+              "source": "x",
+              "relevant_date": "2026-10-10",
+              "errors": [
+                {
+                  "source": "x",
+                  "code": "X_CAPTURE_FAILED",
+                  "message": "Saved X resume checkpoint was not found; no earlier post was re-extracted.",
+                  "stage": "capture",
+                  "timestamp": "2026-10-10T19:51:50.602311+00:00",
+                  "resolved": false,
+                  "retryable": true,
+                  "action": "Review this capture failure and retry the X run."
+                },
+                {
+                  "source": "x",
+                  "code": "MANUAL_RUN_FAILED",
+                  "message": "Saved X resume checkpoint was not found; no earlier post was re-extracted.",
+                  "action": "Review the run error and retry if appropriate.",
+                  "technical_context": "",
+                  "retryable": false,
+                  "resolved": false
+                }
+              ],
+              "finished_at": "2026-10-10 15:51:50.641220-04:00"
+            },
+            {
+              "run_id": "run_20261010_163459_b7a4c1",
+              "source": "x",
+              "relevant_date": "2026-10-10",
+              "errors": [
+                {
+                  "source": "x",
+                  "code": "X_CAPTURE_FAILED",
+                  "message": "Quoted post 2107527209598722502 could not be fully verified. [detail_code=QUOTED_THREAD_INCOMPLETE]",
+                  "stage": "capture",
+                  "timestamp": "2026-10-10T16:53:06.845858+00:00",
+                  "resolved": false,
+                  "retryable": true,
+                  "action": "Review this capture failure and retry the X run.",
+                  "item_id": "2107567651065389484"
+                },
+                {
+                  "source": "x",
+                  "code": "MANUAL_RUN_FAILED",
+                  "message": "Quoted post 2107527209598722502 could not be fully verified. [detail_code=QUOTED_THREAD_INCOMPLETE]",
+                  "action": "Review the run error and retry if appropriate.",
+                  "technical_context": "",
+                  "retryable": false,
+                  "resolved": false
+                }
+              ],
+              "finished_at": "2026-10-10 12:53:06.913479-04:00"
+            },
+            {
+              "run_id": "run_20261010_160158_06e62f",
+              "source": "x",
+              "relevant_date": "2026-10-10",
+              "errors": [
+                {
+                  "source": "x",
+                  "code": "MANUAL_RUN_FAILED",
+                  "message": "Posts heading missing or timeline not reached. Refusing Home fallback.",
+                  "action": "Review the run error and retry if appropriate.",
+                  "technical_context": "",
+                  "retryable": false,
+                  "resolved": false
+                }
+              ],
+              "finished_at": "2026-10-10 12:02:12.769402-04:00"
+            },
+            {
+              "run_id": "run_20261010_143118_77a7e8",
+              "source": "x",
+              "relevant_date": "2026-10-10",
+              "errors": [
+                {
+                  "source": "x",
+                  "code": "X_CAPTURE_FAILED",
+                  "message": "X page did not mount; X reports a reload error. [detail_code=X_PAGE_NOT_MOUNTED; detail_context={\"stage\":\"content_response\",\"status_url\":\"https://x.com/harsh_biz/status/2107915360708210908\",\"tab_url\":\"https://x.com/harsh_biz/status/2107915360708210908\",\"expect_thread\":false,\"response_type\":\"object\",\"response_keys\":[\"ok\",\"error\"],\"response_ok\":false,\"response_error_code\":\"X_PAGE_NOT_MOUNTED\"}]",
+                  "stage": "capture",
+                  "timestamp": "2026-10-10T14:44:08.911407+00:00",
+                  "resolved": false,
+                  "retryable": true,
+                  "action": "Review this capture failure and retry the X run.",
+                  "item_id": "2107915360708210908"
+                }
+              ],
+              "finished_at": "2026-10-10 10:44:12.224718-04:00"
+            },
+            {
+              "run_id": "run_20261010_135149_be8f48",
+              "source": "x",
+              "relevant_date": "2026-10-10",
+              "errors": [
+                {
+                  "source": "x",
+                  "code": "X_CAPTURE_FAILED",
+                  "message": "Temporary X detail dispatch failed during navigate_detail. [detail_code=DETAIL_MESSAGE_FAILED; detail_context={\"stage\":\"navigate_detail\",\"status_url\":\"https://x.com/theoutboundhero/status/2108684079751368800\",\"expect_thread\":false,\"response_type\":\"undefined\",\"response_keys\":[],\"dispatch_error_name\":\"Error\",\"dispatch_error_message\":\"X page did not mount; X reports a reload error.\"}]",
+                  "stage": "capture",
+                  "timestamp": "2026-10-10T13:53:06.953402+00:00",
+                  "resolved": false,
+                  "retryable": true,
+                  "action": "Review this capture failure and retry the X run.",
+                  "item_id": "2108684079751368800"
+                },
+                {
+                  "source": "x",
+                  "code": "MANUAL_RUN_FAILED",
+                  "message": "Temporary X detail dispatch failed during navigate_detail. [detail_code=DETAIL_MESSAGE_FAILED; detail_context={\"stage\":\"navigate_detail\",\"status_url\":\"https://x.com/theoutboundhero/status/2108684079751368800\",\"expect_thread\":false,\"response_type\":\"undefined\",\"response_keys\":[],\"dispatch_error_name\":\"Error\",\"dispatch_error_message\":\"X page did not mount; X reports a reload error.\"}]",
+                  "action": "Review the run error and retry if appropriate.",
+                  "technical_context": "",
+                  "retryable": false,
+                  "resolved": false
+                }
+              ],
+              "finished_at": "2026-10-10 09:53:06.972890-04:00"
+            },
+            {
+              "run_id": "run_20261010_133046_87bed0",
+              "source": "x",
+              "relevant_date": "2026-10-10",
+              "errors": [
+                {
+                  "source": "x",
+                  "code": "X_CAPTURE_FAILED",
+                  "message": "Temporary X detail dispatch failed during navigate_detail. [detail_code=DETAIL_MESSAGE_FAILED; detail_context={\"stage\":\"navigate_detail\",\"status_url\":\"https://x.com/cbwritescopy/status/2107868190533726282\",\"expect_thread\":false,\"response_type\":\"undefined\",\"response_keys\":[],\"dispatch_error_name\":\"Error\",\"dispatch_error_message\":\"X detail navigation did not mount requested post 2107868190533726282 within 8 seconds.\"}]",
+                  "stage": "capture",
+                  "timestamp": "2026-10-10T13:44:36.057917+00:00",
+                  "resolved": false,
+                  "retryable": true,
+                  "action": "Review this capture failure and retry the X run.",
+                  "item_id": "2107868190533726282"
+                },
+                {
+                  "source": "x",
+                  "code": "MANUAL_RUN_FAILED",
+                  "message": "Temporary X detail dispatch failed during navigate_detail. [detail_code=DETAIL_MESSAGE_FAILED; detail_context={\"stage\":\"navigate_detail\",\"status_url\":\"https://x.com/cbwritescopy/status/2107868190533726282\",\"expect_thread\":false,\"response_type\":\"undefined\",\"response_keys\":[],\"dispatch_error_name\":\"Error\",\"dispatch_error_message\":\"X detail navigation did not mount requested post 2107868190533726282 within 8 seconds.\"}]",
+                  "action": "Review the run error and retry if appropriate.",
+                  "technical_context": "",
+                  "retryable": false,
+                  "resolved": false
+                }
+              ],
+              "finished_at": "2026-10-10 09:44:36.091980-04:00"
+            },
+            {
+              "run_id": "run_20261010_063317_9a630d",
+              "source": "x",
+              "relevant_date": "2026-10-10",
+              "errors": [
+                {
+                  "source": "x",
+                  "code": "X_CAPTURE_FAILED",
+                  "message": "Quoted thread in 2107664952248992183 has no verified opening control. [detail_code=DETAIL_EXTRACTION_FAILED; detail_context={\"stage\":\"content_response\",\"status_url\":\"https://x.com/coldemailchris/status/2107664952248992183\",\"tab_url\":\"https://x.com/coldemailchris/status/2107664952248992183\",\"expect_thread\":false,\"response_type\":\"object\",\"response_keys\":[\"ok\",\"error\"],\"response_ok\":false,\"response_error_code\":\"DETAIL_EXTRACTION_FAILED\"}]",
+                  "stage": "capture",
+                  "timestamp": "2026-10-10T06:49:44.339314+00:00",
+                  "resolved": false,
+                  "retryable": true,
+                  "action": "Review this capture failure and retry the X run.",
+                  "item_id": "2107664952248992183"
+                },
+                {
+                  "source": "x",
+                  "code": "MANUAL_RUN_FAILED",
+                  "message": "Quoted thread in 2107664952248992183 has no verified opening control. [detail_code=DETAIL_EXTRACTION_FAILED; detail_context={\"stage\":\"content_response\",\"status_url\":\"https://x.com/coldemailchris/status/2107664952248992183\",\"tab_url\":\"https://x.com/coldemailchris/status/2107664952248992183\",\"expect_thread\":false,\"response_type\":\"object\",\"response_keys\":[\"ok\",\"error\"],\"response_ok\":false,\"response_error_code\":\"DETAIL_EXTRACTION_FAILED\"}]",
+                  "action": "Review the run error and retry if appropriate.",
+                  "technical_context": "",
+                  "retryable": false,
+                  "resolved": false
+                }
+              ],
+              "finished_at": "2026-10-10 02:49:44.406641-04:00"
+            },
+            {
+              "run_id": "run_20261010_060033_3475ae",
+              "source": "x",
+              "relevant_date": "2026-10-10",
+              "errors": [
+                {
+                  "source": "x",
+                  "code": "X_CAPTURE_FAILED",
+                  "message": "Quoted thread 2069287891617075215 could not be fully verified. [detail_code=QUOTED_THREAD_INCOMPLETE]",
+                  "stage": "capture",
+                  "timestamp": "2026-10-10T06:11:19.551740+00:00",
+                  "resolved": false,
+                  "retryable": true,
+                  "action": "Review this capture failure and retry the X run.",
+                  "item_id": "2108231696613245132"
+                },
+                {
+                  "source": "x",
+                  "code": "MANUAL_RUN_FAILED",
+                  "message": "Quoted thread 2069287891617075215 could not be fully verified. [detail_code=QUOTED_THREAD_INCOMPLETE]",
+                  "action": "Review the run error and retry if appropriate.",
+                  "technical_context": "",
+                  "retryable": false,
+                  "resolved": false
+                }
+              ],
+              "finished_at": "2026-10-10 02:11:19.602513-04:00"
+            },
+            {
+              "run_id": "run_20261010_054513_e0cca7",
+              "source": "x",
+              "relevant_date": "2026-10-10",
+              "errors": [
+                {
+                  "source": "x",
+                  "code": "X_CAPTURE_FAILED",
+                  "message": "Thread 2108320639744606331 was retained with partial coverage: No verified source end or fewer than two authored members..",
+                  "stage": "capture",
+                  "timestamp": "2026-10-10T05:52:22.545418+00:00",
+                  "resolved": false,
+                  "retryable": true,
+                  "action": "Review this capture failure and retry the X run.",
+                  "item_id": "2108320639744606331"
+                },
+                {
+                  "source": "x",
+                  "code": "MANUAL_RUN_FAILED",
+                  "message": "Thread 2108320639744606331 was retained with partial coverage: No verified source end or fewer than two authored members..",
+                  "action": "Review the run error and retry if appropriate.",
+                  "technical_context": "",
+                  "retryable": false,
+                  "resolved": false
+                }
+              ],
+              "finished_at": "2026-10-10 01:52:23.100074-04:00"
+            },
+            {
+              "run_id": "run_20261010_053127_f23634",
+              "source": "x",
+              "relevant_date": "2026-10-10",
+              "errors": [
+                {
+                  "source": "x",
+                  "code": "X_CAPTURE_FAILED",
+                  "message": "Thread 2108320639744606331 was retained with partial coverage: No verified source end or fewer than two authored members..",
+                  "stage": "capture",
+                  "timestamp": "2026-10-10T05:38:16.441860+00:00",
+                  "resolved": false,
+                  "retryable": true,
+                  "action": "Review this capture failure and retry the X run.",
+                  "item_id": "2108320639744606331"
+                }
+              ],
+              "finished_at": "2026-10-10 01:38:16.866468-04:00"
+            },
+            {
+              "run_id": "run_20261010_052715_234de4",
+              "source": "x",
+              "relevant_date": "2026-10-10",
+              "errors": [
+                {
+                  "source": "x",
+                  "code": "X_CAPTURE_FAILED",
+                  "message": "Temporary X detail dispatch failed during navigate_detail. [detail_code=DETAIL_MESSAGE_FAILED; detail_context={\"stage\":\"navigate_detail\",\"status_url\":\"https://x.com/MitchellKeller_/status/2108623273676452064\",\"expect_thread\":false,\"response_type\":\"undefined\",\"response_keys\":[],\"dispatch_error_name\":\"Error\",\"dispatch_error_message\":\"X detail navigation did not mount requested post 2108623273676452064 within 8 seconds.\"}]",
+                  "stage": "capture",
+                  "timestamp": "2026-10-10T05:29:19.517531+00:00",
+                  "resolved": false,
+                  "retryable": true,
+                  "action": "Review this capture failure and retry the X run.",
+                  "item_id": "2108623273676452064"
+                },
+                {
+                  "source": "x",
+                  "code": "MANUAL_RUN_FAILED",
+                  "message": "Temporary X detail dispatch failed during navigate_detail. [detail_code=DETAIL_MESSAGE_FAILED; detail_context={\"stage\":\"navigate_detail\",\"status_url\":\"https://x.com/MitchellKeller_/status/2108623273676452064\",\"expect_thread\":false,\"response_type\":\"undefined\",\"response_keys\":[],\"dispatch_error_name\":\"Error\",\"dispatch_error_message\":\"X detail navigation did not mount requested post 2108623273676452064 within 8 seconds.\"}]",
+                  "action": "Review the run error and retry if appropriate.",
+                  "technical_context": "",
+                  "retryable": false,
+                  "resolved": false
+                }
+              ],
+              "finished_at": "2026-10-10 01:29:19.560702-04:00"
+            }
+          ],
+          "from_errors_log": [
+            "[2026-09-19T02:19:50.536242+00:00] [run_id: test_verify_run] [source: x] [DB_COMMIT_FAILED] DuckDB batch commit failed: 'url' | action: Retain batch in IndexedDB outbox and retry. | context: 'url'",
+            "[2026-09-19T02:20:07.422467+00:00] [run_id: test_verify_run] [source: x] [DB_COMMIT_FAILED] DuckDB batch commit failed: 'url' | action: Retain batch in IndexedDB outbox and retry. | context: 'url'",
+            "[2026-09-21T01:11:27.519341+00:00] [run_id: test_run_embed_verify_1] [source: x] [DB_COMMIT_FAILED] DuckDB batch commit failed: name 'logger' is not defined | action: Retain batch in IndexedDB outbox and retry. | context: name 'logger' is not defined"
+          ]
+        },
+        "outbox": {
+          "staging_dir": "C:\\Users\\mohit\\OneDrive\\Documents\\Gemini CLI\\data\\staging",
+          "pending_batches_count": 0
+        }
+      }
+    }
+  },
+  "restored_languages": {
+    "ok": true,
+    "data": [
+      {
+        "channel_id": "UC2D2CMWXMOVWx7giW1n3LIg",
+        "author_id": "youtube:UC2D2CMWXMOVWx7giW1n3LIg",
+        "handle": "@hubermanlab",
+        "name": "Andrew Huberman",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "idle",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": null,
+        "last_full_success_at": "2026-10-11T02:17:33.780865-04:00",
+        "last_checked_at": "2026-10-11T02:17:33.780865-04:00",
+        "last_error": null,
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Andrew Huberman"
+      },
+      {
+        "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+        "author_id": "youtube:UCSHZKyawb77ixDdsGog4iWA",
+        "handle": "@lexfridman",
+        "name": "Lex Fridman",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": false,
+        "include_live": false,
+        "include_archived_live": true,
+        "status": "idle",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-11T02:27:08.847797-04:00",
+        "last_full_success_at": "2026-10-11T02:29:19.806915-04:00",
+        "last_checked_at": "2026-10-11T02:27:10.534505-04:00",
+        "last_error": null,
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Lex Fridman"
+      },
+      {
+        "channel_id": "UCCGG9j6abrpdKNgKlMBh6Ag",
+        "author_id": "youtube:UCCGG9j6abrpdKNgKlMBh6Ag",
+        "handle": "@MitchellKeller_",
+        "name": "Mitchell Keller",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCCGG9j6abrpdKNgKlMBh6Ag",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "idle",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": null,
+        "last_full_success_at": "2026-10-11T02:17:40.390451-04:00",
+        "last_checked_at": "2026-10-11T02:17:40.390451-04:00",
+        "last_error": null,
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Mitchell Keller"
+      },
+      {
+        "channel_id": "UCuAXFkgsw1L7xaCfnd5JJOw",
+        "author_id": "youtube:UCuAXFkgsw1L7xaCfnd5JJOw",
+        "handle": "@RickAstleyYT",
+        "name": "Rick Astley",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCuAXFkgsw1L7xaCfnd5JJOw",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "partial",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-11T02:56:51.962821-04:00",
+        "last_full_success_at": "2026-10-11T02:17:43.568554-04:00",
+        "last_checked_at": "2026-10-11T02:56:59.658150-04:00",
+        "last_error": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=PXC_PYeB6F8! This is most likely caused by:\n\nNo transcripts were found for any of the requested language codes: ['zz']\n\nFor this video (PXC_PYeB6F8) transcripts are available in the following languages:\n\n(MANUALLY CREATED)\nNone\n\n(GENERATED)\n - en (\"English (auto-generated)\")[TRANSLATABLE]\n\n(TRANSLATION LANGUAGES)\n - ar (\"Arabic\")\n - zh-Hant (\"Chinese (Traditional)\")\n - nl (\"Dutch\")\n - fr (\"French\")\n - de (\"German\")\n - hi (\"Hindi\")\n - id (\"Indonesian\")\n - it (\"Italian\")\n - ja (\"Japanese\")\n - ko (\"Korean\")\n - pt (\"Portuguese\")\n - ru (\"Russian\")\n - es (\"Spanish\")\n - th (\"Thai\")\n - uk (\"Ukrainian\")\n - vi (\"Vietnamese\")\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Rick Astley"
+      }
+    ]
+  },
+  "english_retry_start": {
+    "body": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nSave languages\nIdle\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 02:27 AM\nSave languages\nIdle\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nSave languages\nIdle\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 02:56 AM\nSave languages\nIdle",
+    "status": {
+      "ok": true,
+      "data": {
+        "service": "tweet-intelligence-core",
+        "version": "0.1.0",
+        "timestamp": "2026-10-11T06:59:29.286346+00:00",
+        "core_available": true,
+        "storage_state": "ok",
+        "x_state": "idle",
+        "youtube_state": "running",
+        "active_runs": [
+          {
+            "run_id": "run_20261011_065928_8e0bf5",
+            "source": "youtube",
+            "trigger": "manual",
+            "relevant_date": "2026-10-11",
+            "status": "running",
+            "started_at": "2026-10-11T02:59:28.266478-04:00",
+            "finished_at": null,
+            "coverage": {
+              "youtube_channels": {
+                "requested": [
+                  "UCuAXFkgsw1L7xaCfnd5JJOw"
+                ],
+                "processed": []
+              }
+            },
+            "errors": [],
+            "counts": {
+              "channels_synced": 0,
+              "gaps_detected": [],
+              "transcripts_completed": 0,
+              "transcripts_failed": 0
+            },
+            "stop_reason": null,
+            "retry_after": null
+          }
+        ],
+        "active_run": {
+          "run_id": "run_20261011_065928_8e0bf5",
+          "source": "youtube",
+          "status": "running",
+          "created_at": "2026-10-11T02:59:28.266478-04:00",
+          "items_total": 0,
+          "items_saved": 0,
+          "items_updated": 0,
+          "items_failed": 0
+        },
+        "db": {
+          "status": "connected",
+          "path": "data/tweet_intelligence.duckdb"
+        },
+        "sources": {
+          "x": {
+            "status": "idle",
+            "last_attempted_at": "2026-10-10T20:52:58.300881-04:00",
+            "last_completed_at": "2026-10-10T20:53:47.882666-04:00",
+            "items_count": 492,
+            "coverage_until": null,
+            "errors": []
+          },
+          "youtube": {
+            "status": "running",
+            "last_attempted_at": "2026-10-11T02:59:28.266478-04:00",
+            "last_completed_at": "2026-10-11T02:29:19.951580-04:00",
+            "items_count": 123,
+            "coverage_until": null,
+            "errors": []
+          }
+        },
+        "counters": {
+          "new_saved": 626,
+          "need_attention": 162,
+          "pending": 0
+        },
+        "schedule": {
+          "daily_run_time": "07:00",
+          "next_due_time": "2026-10-11T07:00:00-04:00",
+          "next_due_times": {
+            "x": "2026-10-11T07:00:00-04:00",
+            "youtube": "2026-10-11T09:30:00-04:00"
+          },
+          "time_zone": "America/New_York"
+        },
+        "accounts": {
+          "expected_x_handle": "@OverTimeBharat",
+          "detected_x_handle": "@OverTimeBharat",
+          "is_matched": true
+        },
+        "x_last_attempt_at": "2026-10-10T20:52:58.300881-04:00",
+        "x_last_complete_at": "2026-10-10T20:53:47.882666-04:00",
+        "youtube_last_attempt_at": "2026-10-11T02:59:28.266478-04:00",
+        "youtube_last_complete_at": "2026-10-11T02:29:19.951580-04:00",
+        "next_due_time": "2026-10-11T07:00:00-04:00",
+        "x_batch_activity": null,
+        "pending_outbox_count": 0,
+        "unresolved_error_count": 162
+      }
+    }
+  },
+  "english_recovery": {
+    "run": {
+      "run_id": "run_20261011_065928_8e0bf5",
+      "source": "youtube",
+      "trigger": "manual",
+      "relevant_date": "2026-10-11",
+      "status": "success",
+      "started_at": "2026-10-11T02:59:28.266478-04:00",
+      "finished_at": "2026-10-11T02:59:35.466248-04:00",
+      "coverage": {
+        "youtube_channels": {
+          "requested": [
+            "UCuAXFkgsw1L7xaCfnd5JJOw"
+          ],
+          "processed": [
+            "UCuAXFkgsw1L7xaCfnd5JJOw"
+          ]
+        }
+      },
+      "errors": [],
+      "counts": {
+        "channels_synced": 1,
+        "transcripts_completed": 1,
+        "transcripts_failed": 0,
+        "gaps_detected": []
+      },
+      "stop_reason": null,
+      "retry_after": null
+    },
+    "video": {
+      "video_id": "PXC_PYeB6F8",
+      "channel_id": "UCuAXFkgsw1L7xaCfnd5JJOw",
+      "url": "https://www.youtube.com/watch?v=PXC_PYeB6F8",
+      "title": "Rick Astley - Angels On My Side (Live at The O2, London, April 2026)",
+      "description": "Taken from Rick Astley\u2019s sold-out Reflections Tour, this live performance of \u201cAngels On My Side\u201d was recorded at London\u2019s O2 Arena in April 2026.\n\nOriginally featured on Rick\u2019s chart-topping album 50, this live version of \"Angels On My Side\" is now included on the 10th Anniversary Deluxe Edition of 50, celebrating a decade since the album\u2019s release.\n\n50 (10th Anniversary Deluxe Edition) is out now via BMG.\n\nBuy/Stream: https://rickastley.lnk.to/50Anniversary\n\nSubscribe to the official Rick Astley YouTube channel: https://RickAstley.lnk.to/YTSubID \n\nFollow Rick Astley:\nFacebook: https://RickAstley.lnk.to/FBFollowID  \nTwitter: https://RickAstley.lnk.to/TwitterID  \nInstagram: https://RickAstley.lnk.to/InstagramID \nWebsite: https://RickAstley.lnk.to/storeID \nTikTok: https://RickAstley.lnk.to/TikTokID\n\nListen to Rick Astley:\nSpotify: https://RickAstley.lnk.to/SpotifyID \nApple Music: https://RickAstley.lnk.to/AppleMusicID \nAmazon Music: https://RickAstley.lnk.to/AmazonMusicID \nDeezer: https://RickAstley.lnk.to/DeezerID \n\n#RickAstley",
+      "duration_ms": null,
+      "published_at": "2026-06-26T12:00:07-04:00",
+      "discovered_at": "2026-09-18T22:38:27.378225-04:00",
+      "transcript_status": "complete",
+      "transcript_error": null,
+      "last_attempt_at": "2026-10-11T02:59:32.190550-04:00",
+      "last_complete_at": "2026-10-11T02:59:35.388207-04:00",
+      "content_kind": null,
+      "retry_attempts": 0,
+      "retry_after": null
+    },
+    "parent": [
+      {
+        "video_id": "PXC_PYeB6F8",
+        "language": "en",
+        "is_generated": true,
+        "content_sha256": "cea75cd9d4b88da859a339f25b62f250bc2ff36c7c81f8a4bb2049d888be3be4",
+        "text": "Sometimes, I just don't feel like waking up. >> [music] >> Want to stay right in my dreams. >> [singing] >> Sometimes, I feel like I am breaking up. >> [music] >> Do you know just [singing] how that feels? >> [music] >> Well, hope is for the hopeful. It's a dream that never dies. >> [music] >> Faith is for the faithful. >> [singing] >> Oh, I [music] see it in your eyes. Cuz I got angels [music] on my side. I can see them. I got angels [singing] flying high. >> [music] >> Everything going to be all right. I got [music] angels on my side. I need people that I really [music] love. Only give me truth. >> [music] >> Just don't fake it. I can't take it. My heart is close to breaking. Reminds me of my >> [music] >> youth. Hope is for the hopeful. [music] It's a dream that never fades. >> [music] >> Faith is for the faithful. [music] And I will not despair. No, cuz I got angels on my side. >> [music] >> I can see them. I got angels flying high. >> [singing] [music] >> Everything going to be all right. >> [music] >> Cuz I got angels on my side. Everything going to BE ALL RIGHT. >> [music] >> EVERYTHING GOING TO BE [singing] ALL RIGHT. EVERYTHING [music] GOING TO BE ALL >> [singing] >> ALL RIGHT. EVERYTHING GOING ALL RIGHT. >> [music] >> Everything going >> [singing] >> Everything going >> [music] >> Everything going I got angels on [music] my side. Everything going Everything going See [music] you Everything going See you I got angels on my side. Angels on my >> [music] >> Oh, yeah. Angels playing high. >> [music] >> Everything going Seems like I got angels on my side. EVERYTHING GOING >> [music] >> ALL RIGHT. >> [singing] >> EVERYTHING GOING [music] ALL RIGHT. EVERYTHING GOING >> [music] [singing] >> ALL RIGHT. EVERYTHING GOING >> [music] >> Everything going All right. Everything going >> [music] >> All right. You [music] got angels I GOT ANGELS EVERYTHING GOING >> [music] >> Everything going to be all All right. Everything going All right. Yes. EVERYTHING GOING EVERYTHING GOING ALL RIGHT. >> [music] >> EVERYTHING GOING ALL RIGHT. All right. All right. All right. All right.",
+        "cues": [
+          {
+            "text": "Sometimes, I just don't feel like waking",
+            "start_ms": 0,
+            "duration_ms": 5239,
+            "end_ms": 5239
+          },
+          {
+            "text": "up.",
+            "start_ms": 3040,
+            "duration_ms": 2640,
+            "end_ms": 5680
+          },
+          {
+            "text": ">> [music]",
+            "start_ms": 5239,
+            "duration_ms": 2321,
+            "end_ms": 7560
+          },
+          {
+            "text": ">> Want to stay right in my",
+            "start_ms": 5680,
+            "duration_ms": 2180,
+            "end_ms": 7860
+          },
+          {
+            "text": "dreams.",
+            "start_ms": 7560,
+            "duration_ms": 2120,
+            "end_ms": 9680
+          },
+          {
+            "text": ">> [singing]",
+            "start_ms": 7860,
+            "duration_ms": 6550,
+            "end_ms": 14410
+          },
+          {
+            "text": ">> Sometimes, I feel like I am breaking up.",
+            "start_ms": 9680,
+            "duration_ms": 5120,
+            "end_ms": 14800
+          },
+          {
+            "text": ">> [music]",
+            "start_ms": 14410,
+            "duration_ms": 2190,
+            "end_ms": 16600
+          },
+          {
+            "text": ">> Do you know just [singing] how that",
+            "start_ms": 14800,
+            "duration_ms": 4120,
+            "end_ms": 18920
+          },
+          {
+            "text": "feels?",
+            "start_ms": 16600,
+            "duration_ms": 2320,
+            "end_ms": 18920
+          },
+          {
+            "text": ">> [music]",
+            "start_ms": 18995,
+            "duration_ms": 3885,
+            "end_ms": 22880
+          },
+          {
+            "text": ">> Well, hope is for the hopeful.",
+            "start_ms": 19560,
+            "duration_ms": 3320,
+            "end_ms": 22880
+          },
+          {
+            "text": "It's a dream that never",
+            "start_ms": 24000,
+            "duration_ms": 3760,
+            "end_ms": 27760
+          },
+          {
+            "text": "dies.",
+            "start_ms": 25680,
+            "duration_ms": 2080,
+            "end_ms": 27760
+          },
+          {
+            "text": ">> [music]",
+            "start_ms": 28165,
+            "duration_ms": 2620,
+            "end_ms": 30785
+          },
+          {
+            "text": ">> Faith is for the faithful.",
+            "start_ms": 28760,
+            "duration_ms": 3640,
+            "end_ms": 32400
+          },
+          {
+            "text": ">> [singing]",
+            "start_ms": 30785,
+            "duration_ms": 3295,
+            "end_ms": 34080
+          },
+          {
+            "text": ">> Oh, I [music] see it",
+            "start_ms": 32400,
+            "duration_ms": 3840,
+            "end_ms": 36240
+          },
+          {
+            "text": "in your eyes.",
+            "start_ms": 34080,
+            "duration_ms": 5840,
+            "end_ms": 39920
+          },
+          {
+            "text": "Cuz I got angels [music] on my side.",
+            "start_ms": 36240,
+            "duration_ms": 4800,
+            "end_ms": 41040
+          },
+          {
+            "text": "I can see them.",
+            "start_ms": 39920,
+            "duration_ms": 4680,
+            "end_ms": 44600
+          },
+          {
+            "text": "I got angels [singing] flying high.",
+            "start_ms": 41040,
+            "duration_ms": 3560,
+            "end_ms": 44600
+          },
+          {
+            "text": ">> [music]",
+            "start_ms": 45195,
+            "duration_ms": 4085,
+            "end_ms": 49280
+          },
+          {
+            "text": ">> Everything going to be all right.",
+            "start_ms": 45440,
+            "duration_ms": 3840,
+            "end_ms": 49280
+          },
+          {
+            "text": "I got [music] angels on my side.",
+            "start_ms": 50000,
+            "duration_ms": 4000,
+            "end_ms": 54000
+          },
+          {
+            "text": "I need",
+            "start_ms": 55400,
+            "duration_ms": 4800,
+            "end_ms": 60200
+          },
+          {
+            "text": "people that I really [music] love.",
+            "start_ms": 56320,
+            "duration_ms": 3880,
+            "end_ms": 60200
+          },
+          {
+            "text": "Only give me truth.",
+            "start_ms": 60720,
+            "duration_ms": 3600,
+            "end_ms": 64320
+          },
+          {
+            "text": ">> [music]",
+            "start_ms": 63535,
+            "duration_ms": 3585,
+            "end_ms": 67120
+          },
+          {
+            "text": ">> Just don't fake it. I can't take it. My",
+            "start_ms": 64320,
+            "duration_ms": 5600,
+            "end_ms": 69920
+          },
+          {
+            "text": "heart is close to breaking.",
+            "start_ms": 67120,
+            "duration_ms": 4275,
+            "end_ms": 71395
+          },
+          {
+            "text": "Reminds me of my",
+            "start_ms": 69920,
+            "duration_ms": 1640,
+            "end_ms": 71560
+          },
+          {
+            "text": ">> [music]",
+            "start_ms": 71395,
+            "duration_ms": 2285,
+            "end_ms": 73680
+          },
+          {
+            "text": ">> youth.",
+            "start_ms": 71560,
+            "duration_ms": 2120,
+            "end_ms": 73680
+          },
+          {
+            "text": "Hope is for the hopeful. [music]",
+            "start_ms": 74480,
+            "duration_ms": 3520,
+            "end_ms": 78000
+          },
+          {
+            "text": "It's a dream that never",
+            "start_ms": 78840,
+            "duration_ms": 1725,
+            "end_ms": 80565
+          },
+          {
+            "text": "fades.",
+            "start_ms": 80480,
+            "duration_ms": 2105,
+            "end_ms": 82585
+          },
+          {
+            "text": ">> [music]",
+            "start_ms": 80565,
+            "duration_ms": 2020,
+            "end_ms": 82585
+          },
+          {
+            "text": ">> Faith is for the faithful. [music]",
+            "start_ms": 83680,
+            "duration_ms": 5320,
+            "end_ms": 89000
+          },
+          {
+            "text": "And I will not",
+            "start_ms": 87160,
+            "duration_ms": 3120,
+            "end_ms": 90280
+          },
+          {
+            "text": "despair.",
+            "start_ms": 89000,
+            "duration_ms": 2200,
+            "end_ms": 91200
+          },
+          {
+            "text": "No,",
+            "start_ms": 90280,
+            "duration_ms": 1880,
+            "end_ms": 92160
+          },
+          {
+            "text": "cuz I got",
+            "start_ms": 91200,
+            "duration_ms": 2466,
+            "end_ms": 93666
+          },
+          {
+            "text": "angels on my side.",
+            "start_ms": 92160,
+            "duration_ms": 2640,
+            "end_ms": 94800
+          },
+          {
+            "text": ">> [music]",
+            "start_ms": 93666,
+            "duration_ms": 2214,
+            "end_ms": 95880
+          },
+          {
+            "text": ">> I can see them.",
+            "start_ms": 94800,
+            "duration_ms": 3451,
+            "end_ms": 98251
+          },
+          {
+            "text": "I got angels flying high.",
+            "start_ms": 95880,
+            "duration_ms": 4336,
+            "end_ms": 100216
+          },
+          {
+            "text": ">> [singing]",
+            "start_ms": 98251,
+            "duration_ms": 2029,
+            "end_ms": 100280
+          },
+          {
+            "text": "[music]",
+            "start_ms": 100216,
+            "duration_ms": 3864,
+            "end_ms": 104080
+          },
+          {
+            "text": ">> Everything going to be all right.",
+            "start_ms": 100280,
+            "duration_ms": 3800,
+            "end_ms": 104080
+          },
+          {
+            "text": ">> [music]",
+            "start_ms": 104801,
+            "duration_ms": 919,
+            "end_ms": 105720
+          },
+          {
+            "text": ">> Cuz I got",
+            "start_ms": 104840,
+            "duration_ms": 2040,
+            "end_ms": 106880
+          },
+          {
+            "text": "angels on my",
+            "start_ms": 105720,
+            "duration_ms": 3240,
+            "end_ms": 108960
+          },
+          {
+            "text": "side.",
+            "start_ms": 106880,
+            "duration_ms": 2080,
+            "end_ms": 108960
+          },
+          {
+            "text": "Everything going to BE ALL RIGHT.",
+            "start_ms": 109680,
+            "duration_ms": 4346,
+            "end_ms": 114026
+          },
+          {
+            "text": ">> [music]",
+            "start_ms": 112006,
+            "duration_ms": 2020,
+            "end_ms": 114026
+          },
+          {
+            "text": ">> EVERYTHING GOING TO BE [singing] ALL",
+            "start_ms": 114240,
+            "duration_ms": 3400,
+            "end_ms": 117640
+          },
+          {
+            "text": "RIGHT.",
+            "start_ms": 115520,
+            "duration_ms": 2120,
+            "end_ms": 117640
+          },
+          {
+            "text": "EVERYTHING [music] GOING TO BE ALL",
+            "start_ms": 118840,
+            "duration_ms": 2600,
+            "end_ms": 121440
+          },
+          {
+            "text": ">> [singing]",
+            "start_ms": 120521,
+            "duration_ms": 2879,
+            "end_ms": 123400
+          },
+          {
+            "text": ">> ALL RIGHT.",
+            "start_ms": 121440,
+            "duration_ms": 4520,
+            "end_ms": 125960
+          },
+          {
+            "text": "EVERYTHING GOING",
+            "start_ms": 123400,
+            "duration_ms": 2560,
+            "end_ms": 125960
+          },
+          {
+            "text": "ALL RIGHT.",
+            "start_ms": 126080,
+            "duration_ms": 2560,
+            "end_ms": 128640
+          },
+          {
+            "text": ">> [music]",
+            "start_ms": 127071,
+            "duration_ms": 2620,
+            "end_ms": 129691
+          },
+          {
+            "text": ">> Everything going",
+            "start_ms": 128640,
+            "duration_ms": 2280,
+            "end_ms": 130920
+          },
+          {
+            "text": ">> [singing]",
+            "start_ms": 129691,
+            "duration_ms": 1965,
+            "end_ms": 131656
+          },
+          {
+            "text": ">> Everything going",
+            "start_ms": 130920,
+            "duration_ms": 2280,
+            "end_ms": 133200
+          },
+          {
+            "text": ">> [music]",
+            "start_ms": 131656,
+            "duration_ms": 4064,
+            "end_ms": 135720
+          },
+          {
+            "text": ">> Everything going",
+            "start_ms": 133200,
+            "duration_ms": 4520,
+            "end_ms": 137720
+          },
+          {
+            "text": "I got angels on [music] my side.",
+            "start_ms": 135720,
+            "duration_ms": 4400,
+            "end_ms": 140120
+          },
+          {
+            "text": "Everything going",
+            "start_ms": 137720,
+            "duration_ms": 4120,
+            "end_ms": 141840
+          },
+          {
+            "text": "Everything going",
+            "start_ms": 140120,
+            "duration_ms": 4120,
+            "end_ms": 144240
+          },
+          {
+            "text": "See [music] you Everything going",
+            "start_ms": 141840,
+            "duration_ms": 5400,
+            "end_ms": 147240
+          },
+          {
+            "text": "See you I got angels on my side. Angels",
+            "start_ms": 144240,
+            "duration_ms": 3791,
+            "end_ms": 148031
+          },
+          {
+            "text": "on my",
+            "start_ms": 147240,
+            "duration_ms": 1600,
+            "end_ms": 148840
+          },
+          {
+            "text": ">> [music]",
+            "start_ms": 148031,
+            "duration_ms": 3049,
+            "end_ms": 151080
+          },
+          {
+            "text": ">> Oh, yeah.",
+            "start_ms": 148840,
+            "duration_ms": 3776,
+            "end_ms": 152616
+          },
+          {
+            "text": "Angels playing high.",
+            "start_ms": 151080,
+            "duration_ms": 3556,
+            "end_ms": 154636
+          },
+          {
+            "text": ">> [music]",
+            "start_ms": 152616,
+            "duration_ms": 2020,
+            "end_ms": 154636
+          },
+          {
+            "text": ">> Everything going",
+            "start_ms": 155240,
+            "duration_ms": 2840,
+            "end_ms": 158080
+          },
+          {
+            "text": "Seems like I got angels on my side.",
+            "start_ms": 159720,
+            "duration_ms": 3680,
+            "end_ms": 163400
+          },
+          {
+            "text": "EVERYTHING GOING",
+            "start_ms": 164520,
+            "duration_ms": 2561,
+            "end_ms": 167081
+          },
+          {
+            "text": ">> [music]",
+            "start_ms": 165061,
+            "duration_ms": 2020,
+            "end_ms": 167081
+          },
+          {
+            "text": ">> ALL RIGHT.",
+            "start_ms": 167120,
+            "duration_ms": 2040,
+            "end_ms": 169160
+          },
+          {
+            "text": ">> [singing]",
+            "start_ms": 167681,
+            "duration_ms": 3985,
+            "end_ms": 171666
+          },
+          {
+            "text": ">> EVERYTHING GOING [music]",
+            "start_ms": 169160,
+            "duration_ms": 2506,
+            "end_ms": 171666
+          },
+          {
+            "text": "ALL RIGHT.",
+            "start_ms": 171720,
+            "duration_ms": 2511,
+            "end_ms": 174231
+          },
+          {
+            "text": "EVERYTHING GOING",
+            "start_ms": 173720,
+            "duration_ms": 1821,
+            "end_ms": 175541
+          },
+          {
+            "text": ">> [music]",
+            "start_ms": 174231,
+            "duration_ms": 2049,
+            "end_ms": 176280
+          },
+          {
+            "text": "[singing]",
+            "start_ms": 175541,
+            "duration_ms": 2779,
+            "end_ms": 178320
+          },
+          {
+            "text": ">> ALL RIGHT.",
+            "start_ms": 176280,
+            "duration_ms": 4502,
+            "end_ms": 180782
+          },
+          {
+            "text": "EVERYTHING GOING",
+            "start_ms": 178320,
+            "duration_ms": 4482,
+            "end_ms": 182802
+          },
+          {
+            "text": ">> [music]",
+            "start_ms": 180782,
+            "duration_ms": 2020,
+            "end_ms": 182802
+          },
+          {
+            "text": ">> Everything going",
+            "start_ms": 183320,
+            "duration_ms": 4160,
+            "end_ms": 187480
+          },
+          {
+            "text": "All right.",
+            "start_ms": 185440,
+            "duration_ms": 2547,
+            "end_ms": 187987
+          },
+          {
+            "text": "Everything going",
+            "start_ms": 187480,
+            "duration_ms": 2520,
+            "end_ms": 190000
+          },
+          {
+            "text": ">> [music]",
+            "start_ms": 187987,
+            "duration_ms": 4013,
+            "end_ms": 192000
+          },
+          {
+            "text": ">> All right.",
+            "start_ms": 190000,
+            "duration_ms": 4440,
+            "end_ms": 194440
+          },
+          {
+            "text": "You [music] got angels",
+            "start_ms": 192000,
+            "duration_ms": 4680,
+            "end_ms": 196680
+          },
+          {
+            "text": "I GOT ANGELS",
+            "start_ms": 194440,
+            "duration_ms": 4027,
+            "end_ms": 198467
+          },
+          {
+            "text": "EVERYTHING GOING",
+            "start_ms": 196680,
+            "duration_ms": 3807,
+            "end_ms": 200487
+          },
+          {
+            "text": ">> [music]",
+            "start_ms": 198467,
+            "duration_ms": 2020,
+            "end_ms": 200487
+          },
+          {
+            "text": ">> Everything going to be all",
+            "start_ms": 201160,
+            "duration_ms": 4640,
+            "end_ms": 205800
+          },
+          {
+            "text": "All right.",
+            "start_ms": 203800,
+            "duration_ms": 4560,
+            "end_ms": 208360
+          },
+          {
+            "text": "Everything going",
+            "start_ms": 205800,
+            "duration_ms": 4040,
+            "end_ms": 209840
+          },
+          {
+            "text": "All right.",
+            "start_ms": 208360,
+            "duration_ms": 4560,
+            "end_ms": 212920
+          },
+          {
+            "text": "Yes. EVERYTHING GOING",
+            "start_ms": 209840,
+            "duration_ms": 5399,
+            "end_ms": 215239
+          },
+          {
+            "text": "EVERYTHING GOING",
+            "start_ms": 212920,
+            "duration_ms": 4599,
+            "end_ms": 217519
+          },
+          {
+            "text": "ALL RIGHT.",
+            "start_ms": 215239,
+            "duration_ms": 2280,
+            "end_ms": 217519
+          },
+          {
+            "text": ">> [music]",
+            "start_ms": 218117,
+            "duration_ms": 4003,
+            "end_ms": 222120
+          },
+          {
+            "text": ">> EVERYTHING GOING",
+            "start_ms": 219480,
+            "duration_ms": 4960,
+            "end_ms": 224440
+          },
+          {
+            "text": "ALL RIGHT.",
+            "start_ms": 222120,
+            "duration_ms": 2320,
+            "end_ms": 224440
+          },
+          {
+            "text": "All right.",
+            "start_ms": 226680,
+            "duration_ms": 4240,
+            "end_ms": 230920
+          },
+          {
+            "text": "All right. All right. All right.",
+            "start_ms": 227760,
+            "duration_ms": 3160,
+            "end_ms": 230920
+          }
+        ],
+        "raw_cues": [
+          {
+            "text": "Sometimes, I just don't feel like waking",
+            "start": 0.0,
+            "duration": 5.239
+          },
+          {
+            "text": "up.",
+            "start": 3.04,
+            "duration": 2.64
+          },
+          {
+            "text": ">> [music]",
+            "start": 5.239,
+            "duration": 2.321
+          },
+          {
+            "text": ">> Want to stay right in my",
+            "start": 5.68,
+            "duration": 2.18
+          },
+          {
+            "text": "dreams.",
+            "start": 7.56,
+            "duration": 2.12
+          },
+          {
+            "text": ">> [singing]",
+            "start": 7.86,
+            "duration": 6.55
+          },
+          {
+            "text": ">> Sometimes, I feel like I am breaking up.",
+            "start": 9.68,
+            "duration": 5.12
+          },
+          {
+            "text": ">> [music]",
+            "start": 14.41,
+            "duration": 2.19
+          },
+          {
+            "text": ">> Do you know just [singing] how that",
+            "start": 14.8,
+            "duration": 4.12
+          },
+          {
+            "text": "feels?",
+            "start": 16.6,
+            "duration": 2.32
+          },
+          {
+            "text": ">> [music]",
+            "start": 18.995,
+            "duration": 3.885
+          },
+          {
+            "text": ">> Well, hope is for the hopeful.",
+            "start": 19.56,
+            "duration": 3.32
+          },
+          {
+            "text": "It's a dream that never",
+            "start": 24.0,
+            "duration": 3.76
+          },
+          {
+            "text": "dies.",
+            "start": 25.68,
+            "duration": 2.08
+          },
+          {
+            "text": ">> [music]",
+            "start": 28.165,
+            "duration": 2.62
+          },
+          {
+            "text": ">> Faith is for the faithful.",
+            "start": 28.76,
+            "duration": 3.64
+          },
+          {
+            "text": ">> [singing]",
+            "start": 30.785,
+            "duration": 3.295
+          },
+          {
+            "text": ">> Oh, I [music] see it",
+            "start": 32.4,
+            "duration": 3.84
+          },
+          {
+            "text": "in your eyes.",
+            "start": 34.08,
+            "duration": 5.84
+          },
+          {
+            "text": "Cuz I got angels [music] on my side.",
+            "start": 36.24,
+            "duration": 4.8
+          },
+          {
+            "text": "I can see them.",
+            "start": 39.92,
+            "duration": 4.68
+          },
+          {
+            "text": "I got angels [singing] flying high.",
+            "start": 41.04,
+            "duration": 3.56
+          },
+          {
+            "text": ">> [music]",
+            "start": 45.195,
+            "duration": 4.085
+          },
+          {
+            "text": ">> Everything going to be all right.",
+            "start": 45.44,
+            "duration": 3.84
+          },
+          {
+            "text": "I got [music] angels on my side.",
+            "start": 50.0,
+            "duration": 4.0
+          },
+          {
+            "text": "I need",
+            "start": 55.4,
+            "duration": 4.8
+          },
+          {
+            "text": "people that I really [music] love.",
+            "start": 56.32,
+            "duration": 3.88
+          },
+          {
+            "text": "Only give me truth.",
+            "start": 60.72,
+            "duration": 3.6
+          },
+          {
+            "text": ">> [music]",
+            "start": 63.535,
+            "duration": 3.585
+          },
+          {
+            "text": ">> Just don't fake it. I can't take it. My",
+            "start": 64.32,
+            "duration": 5.6
+          },
+          {
+            "text": "heart is close to breaking.",
+            "start": 67.12,
+            "duration": 4.275
+          },
+          {
+            "text": "Reminds me of my",
+            "start": 69.92,
+            "duration": 1.64
+          },
+          {
+            "text": ">> [music]",
+            "start": 71.395,
+            "duration": 2.285
+          },
+          {
+            "text": ">> youth.",
+            "start": 71.56,
+            "duration": 2.12
+          },
+          {
+            "text": "Hope is for the hopeful. [music]",
+            "start": 74.48,
+            "duration": 3.52
+          },
+          {
+            "text": "It's a dream that never",
+            "start": 78.84,
+            "duration": 1.725
+          },
+          {
+            "text": "fades.",
+            "start": 80.48,
+            "duration": 2.105
+          },
+          {
+            "text": ">> [music]",
+            "start": 80.565,
+            "duration": 2.02
+          },
+          {
+            "text": ">> Faith is for the faithful. [music]",
+            "start": 83.68,
+            "duration": 5.32
+          },
+          {
+            "text": "And I will not",
+            "start": 87.16,
+            "duration": 3.12
+          },
+          {
+            "text": "despair.",
+            "start": 89.0,
+            "duration": 2.2
+          },
+          {
+            "text": "No,",
+            "start": 90.28,
+            "duration": 1.88
+          },
+          {
+            "text": "cuz I got",
+            "start": 91.2,
+            "duration": 2.466
+          },
+          {
+            "text": "angels on my side.",
+            "start": 92.16,
+            "duration": 2.64
+          },
+          {
+            "text": ">> [music]",
+            "start": 93.666,
+            "duration": 2.214
+          },
+          {
+            "text": ">> I can see them.",
+            "start": 94.8,
+            "duration": 3.451
+          },
+          {
+            "text": "I got angels flying high.",
+            "start": 95.88,
+            "duration": 4.336
+          },
+          {
+            "text": ">> [singing]",
+            "start": 98.251,
+            "duration": 2.029
+          },
+          {
+            "text": "[music]",
+            "start": 100.216,
+            "duration": 3.864
+          },
+          {
+            "text": ">> Everything going to be all right.",
+            "start": 100.28,
+            "duration": 3.8
+          },
+          {
+            "text": ">> [music]",
+            "start": 104.801,
+            "duration": 0.919
+          },
+          {
+            "text": ">> Cuz I got",
+            "start": 104.84,
+            "duration": 2.04
+          },
+          {
+            "text": "angels on my",
+            "start": 105.72,
+            "duration": 3.24
+          },
+          {
+            "text": "side.",
+            "start": 106.88,
+            "duration": 2.08
+          },
+          {
+            "text": "Everything going to BE ALL RIGHT.",
+            "start": 109.68,
+            "duration": 4.346
+          },
+          {
+            "text": ">> [music]",
+            "start": 112.006,
+            "duration": 2.02
+          },
+          {
+            "text": ">> EVERYTHING GOING TO BE [singing] ALL",
+            "start": 114.24,
+            "duration": 3.4
+          },
+          {
+            "text": "RIGHT.",
+            "start": 115.52,
+            "duration": 2.12
+          },
+          {
+            "text": "EVERYTHING [music] GOING TO BE ALL",
+            "start": 118.84,
+            "duration": 2.6
+          },
+          {
+            "text": ">> [singing]",
+            "start": 120.521,
+            "duration": 2.879
+          },
+          {
+            "text": ">> ALL RIGHT.",
+            "start": 121.44,
+            "duration": 4.52
+          },
+          {
+            "text": "EVERYTHING GOING",
+            "start": 123.4,
+            "duration": 2.56
+          },
+          {
+            "text": "ALL RIGHT.",
+            "start": 126.08,
+            "duration": 2.56
+          },
+          {
+            "text": ">> [music]",
+            "start": 127.071,
+            "duration": 2.62
+          },
+          {
+            "text": ">> Everything going",
+            "start": 128.64,
+            "duration": 2.28
+          },
+          {
+            "text": ">> [singing]",
+            "start": 129.691,
+            "duration": 1.965
+          },
+          {
+            "text": ">> Everything going",
+            "start": 130.92,
+            "duration": 2.28
+          },
+          {
+            "text": ">> [music]",
+            "start": 131.656,
+            "duration": 4.064
+          },
+          {
+            "text": ">> Everything going",
+            "start": 133.2,
+            "duration": 4.52
+          },
+          {
+            "text": "I got angels on [music] my side.",
+            "start": 135.72,
+            "duration": 4.4
+          },
+          {
+            "text": "Everything going",
+            "start": 137.72,
+            "duration": 4.12
+          },
+          {
+            "text": "Everything going",
+            "start": 140.12,
+            "duration": 4.12
+          },
+          {
+            "text": "See [music] you Everything going",
+            "start": 141.84,
+            "duration": 5.4
+          },
+          {
+            "text": "See you I got angels on my side. Angels",
+            "start": 144.24,
+            "duration": 3.791
+          },
+          {
+            "text": "on my",
+            "start": 147.24,
+            "duration": 1.6
+          },
+          {
+            "text": ">> [music]",
+            "start": 148.031,
+            "duration": 3.049
+          },
+          {
+            "text": ">> Oh, yeah.",
+            "start": 148.84,
+            "duration": 3.776
+          },
+          {
+            "text": "Angels playing high.",
+            "start": 151.08,
+            "duration": 3.556
+          },
+          {
+            "text": ">> [music]",
+            "start": 152.616,
+            "duration": 2.02
+          },
+          {
+            "text": ">> Everything going",
+            "start": 155.24,
+            "duration": 2.84
+          },
+          {
+            "text": "Seems like I got angels on my side.",
+            "start": 159.72,
+            "duration": 3.68
+          },
+          {
+            "text": "EVERYTHING GOING",
+            "start": 164.52,
+            "duration": 2.561
+          },
+          {
+            "text": ">> [music]",
+            "start": 165.061,
+            "duration": 2.02
+          },
+          {
+            "text": ">> ALL RIGHT.",
+            "start": 167.12,
+            "duration": 2.04
+          },
+          {
+            "text": ">> [singing]",
+            "start": 167.681,
+            "duration": 3.985
+          },
+          {
+            "text": ">> EVERYTHING GOING [music]",
+            "start": 169.16,
+            "duration": 2.506
+          },
+          {
+            "text": "ALL RIGHT.",
+            "start": 171.72,
+            "duration": 2.511
+          },
+          {
+            "text": "EVERYTHING GOING",
+            "start": 173.72,
+            "duration": 1.821
+          },
+          {
+            "text": ">> [music]",
+            "start": 174.231,
+            "duration": 2.049
+          },
+          {
+            "text": "[singing]",
+            "start": 175.541,
+            "duration": 2.779
+          },
+          {
+            "text": ">> ALL RIGHT.",
+            "start": 176.28,
+            "duration": 4.502
+          },
+          {
+            "text": "EVERYTHING GOING",
+            "start": 178.32,
+            "duration": 4.482
+          },
+          {
+            "text": ">> [music]",
+            "start": 180.782,
+            "duration": 2.02
+          },
+          {
+            "text": ">> Everything going",
+            "start": 183.32,
+            "duration": 4.16
+          },
+          {
+            "text": "All right.",
+            "start": 185.44,
+            "duration": 2.547
+          },
+          {
+            "text": "Everything going",
+            "start": 187.48,
+            "duration": 2.52
+          },
+          {
+            "text": ">> [music]",
+            "start": 187.987,
+            "duration": 4.013
+          },
+          {
+            "text": ">> All right.",
+            "start": 190.0,
+            "duration": 4.44
+          },
+          {
+            "text": "You [music] got angels",
+            "start": 192.0,
+            "duration": 4.68
+          },
+          {
+            "text": "I GOT ANGELS",
+            "start": 194.44,
+            "duration": 4.027
+          },
+          {
+            "text": "EVERYTHING GOING",
+            "start": 196.68,
+            "duration": 3.807
+          },
+          {
+            "text": ">> [music]",
+            "start": 198.467,
+            "duration": 2.02
+          },
+          {
+            "text": ">> Everything going to be all",
+            "start": 201.16,
+            "duration": 4.64
+          },
+          {
+            "text": "All right.",
+            "start": 203.8,
+            "duration": 4.56
+          },
+          {
+            "text": "Everything going",
+            "start": 205.8,
+            "duration": 4.04
+          },
+          {
+            "text": "All right.",
+            "start": 208.36,
+            "duration": 4.56
+          },
+          {
+            "text": "Yes. EVERYTHING GOING",
+            "start": 209.84,
+            "duration": 5.399
+          },
+          {
+            "text": "EVERYTHING GOING",
+            "start": 212.92,
+            "duration": 4.599
+          },
+          {
+            "text": "ALL RIGHT.",
+            "start": 215.239,
+            "duration": 2.28
+          },
+          {
+            "text": ">> [music]",
+            "start": 218.117,
+            "duration": 4.003
+          },
+          {
+            "text": ">> EVERYTHING GOING",
+            "start": 219.48,
+            "duration": 4.96
+          },
+          {
+            "text": "ALL RIGHT.",
+            "start": 222.12,
+            "duration": 2.32
+          },
+          {
+            "text": "All right.",
+            "start": 226.68,
+            "duration": 4.24
+          },
+          {
+            "text": "All right. All right. All right.",
+            "start": 227.76,
+            "duration": 3.16
+          }
+        ],
+        "fetched_at": "2026-10-11T02:59:35.301400-04:00",
+        "source_cue_count": 114,
+        "last_cue_end_ms": 230920,
+        "content_state": "complete",
+        "completion_error": null,
+        "embeddings": [
+          [
+            0.012424595654010773,
+            -0.06957706809043884,
+            0.08840763568878174,
+            0.005188509356230497,
+            0.07393808662891388,
+            0.02459258772432804,
+            0.04023139551281929,
+            -0.0006230351282283664,
+            0.12737716734409332,
+            -0.07353343069553375,
+            -0.10433848202228546,
+            0.009692864492535591,
+            0.026066796854138374,
+            -0.041749630123376846,
+            -0.0017096722731366754,
+            0.06846313178539276,
+            -0.06211509928107262,
+            0.04744931682944298,
+            -0.10239670425653458,
+            0.0709444209933281,
+            -0.08102390915155411,
+            0.005892430432140827,
+            -0.1181681752204895,
+            0.0884336456656456,
+            -0.0015923621831461787,
+            0.085664302110672,
+            -0.005331445951014757,
+            -0.03461267799139023,
+            -0.07138201594352722,
+            -0.006335204001516104,
+            0.03913033753633499,
+            0.037989530712366104,
+            -0.02332460694015026,
+            0.022385047748684883,
+            0.04505334794521332,
+            0.10876932740211487,
+            -0.13803289830684662,
+            0.022997193038463593,
+            0.0027694846503436565,
+            0.010313356295228004,
+            0.04271998628973961,
+            0.037661902606487274,
+            0.055410318076610565,
+            -0.03389556705951691,
+            -0.05713842436671257,
+            -0.06609153747558594,
+            -0.06335960328578949,
+            -0.04434201493859291,
+            0.017910249531269073,
+            -0.013995134271681309,
+            -0.10871049016714096,
+            -0.028858818113803864,
+            0.011666852049529552,
+            0.05234212428331375,
+            -0.06641324609518051,
+            0.03166642785072327,
+            0.04680544137954712,
+            0.06544703245162964,
+            0.09127577394247055,
+            0.06900876015424728,
+            -0.01189144141972065,
+            -0.03591182455420494,
+            0.06504172831773758,
+            -0.05671032518148422,
+            -0.009714369662106037,
+            0.004915412049740553,
+            -0.0335315577685833,
+            0.014067414216697216,
+            -0.0007293056696653366,
+            0.0625329539179802,
+            0.032020628452301025,
+            0.004686032887548208,
+            0.013817867264151573,
+            -0.017622601240873337,
+            -0.0023006033152341843,
+            0.031578317284584045,
+            0.004357615485787392,
+            -0.07539360225200653,
+            0.027122899889945984,
+            0.017155958339571953,
+            0.016313523054122925,
+            0.006091708317399025,
+            -0.030469004064798355,
+            -0.09770667552947998,
+            -0.04983208328485489,
+            0.024959905073046684,
+            0.028494391590356827,
+            -0.02810067869722843,
+            0.018522948026657104,
+            -0.0022540658246725798,
+            -0.03300131484866142,
+            -0.01455136202275753,
+            -0.023189671337604523,
+            0.010435471311211586,
+            0.15692763030529022,
+            0.0321265272796154,
+            -0.05119042098522186,
+            -0.09705619513988495,
+            -0.06065870076417923,
+            0.060809824615716934,
+            0.05692751333117485,
+            0.0035293917171657085,
+            0.08915074914693832,
+            -0.024090465158224106,
+            0.01595327816903591,
+            -0.015599988400936127,
+            -0.027274955064058304,
+            0.07329647988080978,
+            -0.056745558977127075,
+            -0.030250178650021553,
+            0.06514152884483337,
+            0.02117800898849964,
+            -0.024088991805911064,
+            0.026243258267641068,
+            -0.04229769855737686,
+            0.02282232604920864,
+            -0.07306251674890518,
+            0.00453956751152873,
+            0.01332654058933258,
+            0.117894247174263,
+            -0.02831043303012848,
+            -0.04513607174158096,
+            0.002502022311091423,
+            -0.015973934903740883,
+            -0.0713047906756401,
+            0.02359842136502266,
+            -0.022007573395967484,
+            3.1359379113756196e-33,
+            0.012180030345916748,
+            -0.046397656202316284,
+            0.031919702887535095,
+            0.040212493389844894,
+            0.058620553463697433,
+            -0.06538072973489761,
+            -0.1353417932987213,
+            0.05131462216377258,
+            -0.03882696107029915,
+            -0.031252965331077576,
+            -0.030681191012263298,
+            0.03857644274830818,
+            0.011034374125301838,
+            -0.0001368031371384859,
+            0.027495432645082474,
+            -0.08151202648878098,
+            -0.06989242881536484,
+            -0.066618412733078,
+            0.07060384005308151,
+            0.08283942937850952,
+            -0.049959681928157806,
+            0.01584353856742382,
+            -0.00018458910926710814,
+            -0.029760947450995445,
+            -0.02402052842080593,
+            -0.005571445915848017,
+            -0.06455256044864655,
+            -0.005187958013266325,
+            -0.06629662215709686,
+            0.00104331795591861,
+            -0.06089749559760094,
+            0.059820886701345444,
+            0.12764766812324524,
+            -0.024394163861870766,
+            -0.047297440469264984,
+            0.06482108682394028,
+            0.012023377232253551,
+            0.02315465547144413,
+            -0.04377887025475502,
+            -0.08050332963466644,
+            -0.07883533835411072,
+            0.08969727158546448,
+            -0.012180025689303875,
+            0.004284125752747059,
+            0.02231578715145588,
+            0.036780308932065964,
+            -0.04478571191430092,
+            0.018787257373332977,
+            -0.0013453267747536302,
+            0.013577924109995365,
+            -0.027056893333792686,
+            -0.006588988471776247,
+            -0.002971743233501911,
+            -0.030691206455230713,
+            -0.03703060373663902,
+            0.0006786458543501794,
+            0.010084341280162334,
+            0.08410117030143738,
+            0.11206134408712387,
+            0.007613890804350376,
+            0.03765811398625374,
+            -0.04344519227743149,
+            0.07694771885871887,
+            -0.06873215734958649,
+            0.0011356400791555643,
+            0.013729261234402657,
+            -0.004542191047221422,
+            -0.08857361972332001,
+            0.10006022453308105,
+            -0.0030505009926855564,
+            -0.07385265827178955,
+            -0.029767856001853943,
+            -0.06213577091693878,
+            0.03573550656437874,
+            0.017714833840727806,
+            -0.06334958225488663,
+            0.015266817063093185,
+            -0.08057937026023865,
+            0.05632687732577324,
+            0.022628387436270714,
+            0.004811468999832869,
+            0.05152057856321335,
+            -0.05293290689587593,
+            0.03297702223062515,
+            0.08212466537952423,
+            -0.1262938231229782,
+            -0.03554239869117737,
+            -0.09297805279493332,
+            -0.08519884943962097,
+            0.07239511609077454,
+            -0.03776910528540611,
+            0.07303421944379807,
+            0.08426825702190399,
+            -0.026177363470196724,
+            -0.042216334491968155,
+            -3.0254836867265573e-33,
+            0.055880069732666016,
+            0.04710441827774048,
+            0.0817057341337204,
+            0.02324707806110382,
+            0.02912060357630253,
+            -0.05494171008467674,
+            0.014248058199882507,
+            -0.009252110496163368,
+            0.0024159103631973267,
+            0.04862469062209129,
+            0.03750302270054817,
+            -0.045906249433755875,
+            -0.020795920863747597,
+            -0.036384858191013336,
+            -0.054566506296396255,
+            -0.11160235106945038,
+            0.040703751146793365,
+            0.10269314795732498,
+            -0.01538112387061119,
+            -0.05555678531527519,
+            -0.10251040756702423,
+            0.05129878595471382,
+            -0.02310481294989586,
+            0.00047162844566628337,
+            -0.04419004172086716,
+            0.05179005116224289,
+            0.06179392710328102,
+            0.07643767446279526,
+            0.035049185156822205,
+            -0.04709029197692871,
+            0.005533033516258001,
+            -0.018038330599665642,
+            -0.06469179689884186,
+            -0.05658433586359024,
+            -0.013948185369372368,
+            0.005829307716339827,
+            -0.015763845294713974,
+            0.0056536197662353516,
+            -0.06674206256866455,
+            -0.04853163659572601,
+            -0.05776768550276756,
+            0.010954481549561024,
+            0.019209885969758034,
+            -0.03623037412762642,
+            -0.002180016366764903,
+            -0.023618381470441818,
+            0.1223304271697998,
+            0.13116055727005005,
+            -0.010436401702463627,
+            -0.04137451946735382,
+            0.04432009905576706,
+            -0.011964697390794754,
+            0.020676495507359505,
+            0.03139379993081093,
+            -0.009576394222676754,
+            -0.026407413184642792,
+            -0.06077339127659798,
+            0.0505923368036747,
+            -0.019238736480474472,
+            -0.0033857079688459635,
+            0.016815928742289543,
+            0.04387926682829857,
+            -0.02584660053253174,
+            -0.031180866062641144,
+            -0.01212427020072937,
+            0.015148131176829338,
+            0.018596509471535683,
+            -0.016154706478118896,
+            -0.043768297880887985,
+            0.0625995472073555,
+            0.010818137787282467,
+            0.02139519341289997,
+            -0.03522215411067009,
+            0.034671325236558914,
+            0.004580195061862469,
+            -0.029014937579631805,
+            -0.0363072045147419,
+            -0.04658738896250725,
+            0.0022999350912868977,
+            -0.07037542760372162,
+            0.00916336290538311,
+            0.04479766637086868,
+            -0.03635300323367119,
+            0.029969962313771248,
+            -0.005255755502730608,
+            0.011187445372343063,
+            0.012980352155864239,
+            0.004924556240439415,
+            -0.02478540502488613,
+            0.04643237590789795,
+            -0.01777043379843235,
+            0.03267935290932655,
+            -0.03037303313612938,
+            0.0018379404209554195,
+            0.021865250542759895,
+            -4.828100941267621e-08,
+            0.01162753812968731,
+            -0.06797647476196289,
+            -0.032161083072423935,
+            -0.019020650535821915,
+            0.0015094529371708632,
+            0.010708902962505817,
+            0.05850205942988396,
+            -0.07267846167087555,
+            -0.056755054742097855,
+            -0.057426974177360535,
+            0.014308227226138115,
+            -0.03699410706758499,
+            -0.010860400274395943,
+            0.032769374549388885,
+            -0.025926992297172546,
+            -0.0219047162681818,
+            -0.01875382289290428,
+            0.06302323937416077,
+            -0.03161845728754997,
+            -0.03381570801138878,
+            -0.015296395868062973,
+            0.04357527568936348,
+            0.027400024235248566,
+            -0.06717438995838165,
+            0.04830380529165268,
+            -0.015145574696362019,
+            -0.004399803001433611,
+            -0.014580940827727318,
+            -0.1130112037062645,
+            0.006401080172508955,
+            -0.00706982659175992,
+            -0.007922781631350517,
+            0.029269320890307426,
+            0.01292875874787569,
+            0.04063194990158081,
+            -0.018917078152298927,
+            0.01874537765979767,
+            -0.053785841912031174,
+            -0.025013649836182594,
+            -0.027087396010756493,
+            0.06692247092723846,
+            0.11209714412689209,
+            0.0688682496547699,
+            -0.015693455934524536,
+            -0.032749854028224945,
+            -0.05567510426044464,
+            0.1887197047472,
+            -0.004193894565105438,
+            -0.009688235819339752,
+            0.061809390783309937,
+            0.020085081458091736,
+            -0.027993999421596527,
+            0.014069296419620514,
+            0.04973119497299194,
+            -0.03476325422525406,
+            0.03285310044884682,
+            -0.05874252691864967,
+            0.11774337291717529,
+            -0.01776980236172676,
+            -0.02851245366036892,
+            0.05503333732485771,
+            -0.0014990366762503982,
+            -0.016740772873163223,
+            -0.030432069674134254
+          ],
+          [
+            -0.016914531588554382,
+            0.03813532739877701,
+            0.09132727235555649,
+            -0.016858311370015144,
+            0.023131752386689186,
+            0.030596420168876648,
+            0.057844378054142,
+            0.0018491183873265982,
+            0.11509745568037033,
+            -0.06997933983802795,
+            -0.021420862525701523,
+            0.034992583096027374,
+            0.08829554915428162,
+            -0.02496321313083172,
+            -0.026311377063393593,
+            0.06828462332487106,
+            -0.050852421671152115,
+            0.06346026808023453,
+            -0.07331334799528122,
+            0.020173896104097366,
+            -0.05483235418796539,
+            0.030930349603295326,
+            -0.15275833010673523,
+            0.08421573787927628,
+            -0.07455384731292725,
+            0.09141092747449875,
+            -0.058066125959157944,
+            -0.03089129365980625,
+            -0.060489472001791,
+            -0.019481580704450607,
+            0.026549650356173515,
+            0.021275585517287254,
+            -0.014786078594624996,
+            0.04147806391119957,
+            -0.022608308121562004,
+            0.08129338175058365,
+            -0.09983759373426437,
+            0.018756357952952385,
+            0.032369330525398254,
+            0.027847537770867348,
+            0.021356960758566856,
+            0.03498955816030502,
+            -0.007747248746454716,
+            -0.04090108349919319,
+            0.0032699177972972393,
+            -0.054654523730278015,
+            -0.0033598842564970255,
+            -0.03615727648139,
+            0.07978712022304535,
+            -0.011880896054208279,
+            -0.13064584136009216,
+            -0.06912680715322495,
+            0.01228396873921156,
+            0.019286029040813446,
+            -0.04402139037847519,
+            0.04608774185180664,
+            0.031544409692287445,
+            0.061912648379802704,
+            0.04557314142584801,
+            0.04888029396533966,
+            -0.03464857116341591,
+            -0.03038063645362854,
+            0.03463071957230568,
+            -0.00843028724193573,
+            -0.013332325033843517,
+            0.03449594974517822,
+            -0.01727541722357273,
+            0.02888747863471508,
+            -0.032395489513874054,
+            0.08619014173746109,
+            0.03787276893854141,
+            0.022109095007181168,
+            0.038615450263023376,
+            -0.019198007881641388,
+            -0.029487846419215202,
+            0.03429998457431793,
+            -0.028088467195630074,
+            -0.07948104292154312,
+            -0.0233379565179348,
+            0.008403785526752472,
+            0.008095541968941689,
+            -0.005761864595115185,
+            -0.026293082162737846,
+            -0.13265952467918396,
+            -0.06731191277503967,
+            0.003702710382640362,
+            0.016739372164011,
+            0.0225412268191576,
+            0.020686332136392593,
+            -0.052561528980731964,
+            -0.0630965605378151,
+            -0.048771247267723083,
+            -0.022318672388792038,
+            0.040680643171072006,
+            0.08679596334695816,
+            0.04751218110322952,
+            -0.06708348542451859,
+            -0.10190249979496002,
+            -0.040636222809553146,
+            0.07808389514684677,
+            0.06221545487642288,
+            0.014875303953886032,
+            0.10795345157384872,
+            -0.06460294127464294,
+            0.014700902625918388,
+            -0.04623560607433319,
+            0.006223772186785936,
+            0.05869193375110626,
+            -0.03549925237894058,
+            -0.002154894405975938,
+            0.06671610474586487,
+            -8.096771489363164e-05,
+            0.05722438916563988,
+            0.016647491604089737,
+            0.0191397313028574,
+            0.034961849451065063,
+            -0.03107367642223835,
+            0.020582353696227074,
+            -0.011645365506410599,
+            0.06989285349845886,
+            -0.018769333139061928,
+            -0.022416099905967712,
+            0.026520617306232452,
+            0.058048833161592484,
+            -0.08521467447280884,
+            -0.029392076656222343,
+            -0.031142931431531906,
+            2.8580078841580366e-33,
+            0.028624463826417923,
+            -0.007945060729980469,
+            0.07609779387712479,
+            0.04964425042271614,
+            0.045335788279771805,
+            -0.05579870194196701,
+            -0.08737878501415253,
+            0.016258327290415764,
+            -0.01020153146237135,
+            -0.012327201664447784,
+            -0.02140430547297001,
+            0.008175347931683064,
+            0.00784821342676878,
+            -0.009872803464531898,
+            0.02456771768629551,
+            -0.0843677967786789,
+            -0.11112318933010101,
+            -0.04768699035048485,
+            0.05751551315188408,
+            0.0876312181353569,
+            -0.05212199687957764,
+            -0.006298415828496218,
+            -0.031535275280475616,
+            -0.08358901739120483,
+            -0.023392703384160995,
+            0.005708433222025633,
+            0.003652803832665086,
+            0.007363066077232361,
+            -0.07583744078874588,
+            0.0030246719252318144,
+            -0.07041466981172562,
+            0.05422395467758179,
+            0.09303660690784454,
+            0.0030368948355317116,
+            -0.04842710867524147,
+            0.04604035243391991,
+            -0.03459801897406578,
+            0.01809820905327797,
+            -0.03172202408313751,
+            -0.05141863226890564,
+            -0.05776010453701019,
+            0.04292130842804909,
+            -0.012747193686664104,
+            -0.012980293482542038,
+            0.04556332901120186,
+            0.06582915782928467,
+            -0.061504870653152466,
+            0.06681361049413681,
+            0.019822431728243828,
+            0.035833168774843216,
+            -0.06688400357961655,
+            -0.006479011382907629,
+            0.02959882654249668,
+            -0.05423504859209061,
+            -0.015171623788774014,
+            0.0025060842745006084,
+            -0.03627825900912285,
+            0.07818394899368286,
+            0.10483285039663315,
+            0.009796555154025555,
+            0.021986594423651695,
+            -0.048182204365730286,
+            0.042616650462150574,
+            -0.05853351205587387,
+            -0.042653437703847885,
+            0.00962509773671627,
+            -0.00852808728814125,
+            -0.1471850425004959,
+            0.040675051510334015,
+            -0.03002997487783432,
+            -0.10428517311811447,
+            -0.04644164443016052,
+            -0.06997273117303848,
+            0.03518982231616974,
+            0.03504284843802452,
+            -0.08080344647169113,
+            -0.01087363250553608,
+            -0.0600787028670311,
+            0.06898785382509232,
+            0.028812551870942116,
+            -0.041890699416399,
+            0.03846481069922447,
+            -0.05840758606791496,
+            0.01693613827228546,
+            0.08026152849197388,
+            -0.1064092218875885,
+            0.022066554054617882,
+            -0.10369656980037689,
+            -0.1134122759103775,
+            0.03802149370312691,
+            -0.010005947202444077,
+            0.07988008856773376,
+            0.07696966826915741,
+            -0.031030625104904175,
+            -0.038416214287281036,
+            -4.0813968339496166e-33,
+            0.04223717376589775,
+            0.04230346530675888,
+            0.07741348445415497,
+            0.0730934888124466,
+            0.02045808918774128,
+            -0.057366568595170975,
+            0.006584154441952705,
+            0.019919181242585182,
+            0.061305295675992966,
+            0.06644073128700256,
+            0.01684005931019783,
+            -0.03144233673810959,
+            -0.030319388955831528,
+            -0.036927323788404465,
+            -0.05706039071083069,
+            -0.1143282875418663,
+            0.07773413509130478,
+            0.09865957498550415,
+            0.03033543936908245,
+            -0.008606944233179092,
+            -0.08481292426586151,
+            0.08449169248342514,
+            -0.04483681172132492,
+            0.009752068668603897,
+            -0.04324816167354584,
+            0.03237296640872955,
+            0.12346599996089935,
+            0.0909765437245369,
+            0.05649906396865845,
+            -0.04486802965402603,
+            0.056982215493917465,
+            -0.024714505299925804,
+            -0.09256324172019958,
+            -0.022437086328864098,
+            -0.050475381314754486,
+            -0.0029685681220144033,
+            0.004655491095036268,
+            0.04786745831370354,
+            -0.058184098452329636,
+            -0.06956138461828232,
+            -0.04675151780247688,
+            -0.03238959610462189,
+            -0.028180209919810295,
+            -0.025312721729278564,
+            -0.014223206788301468,
+            -0.013531400822103024,
+            0.09686163067817688,
+            0.08440276235342026,
+            -0.006248852238059044,
+            -0.025325888767838478,
+            0.014671579003334045,
+            -0.024535831063985825,
+            0.015105255879461765,
+            0.051765602082014084,
+            -0.002585166832432151,
+            -0.0558270625770092,
+            -0.03675048053264618,
+            0.002516604959964752,
+            -0.034565672278404236,
+            0.0005438996013253927,
+            -0.006652080453932285,
+            0.006913413759320974,
+            0.00843991618603468,
+            -0.05206545069813728,
+            -0.04749210551381111,
+            -0.006678800564259291,
+            0.00933722872287035,
+            0.028286056593060493,
+            -0.042756903916597366,
+            0.08742504566907883,
+            -0.018715886399149895,
+            0.006147683598101139,
+            -0.10850261896848679,
+            0.03626105189323425,
+            0.015879347920417786,
+            -0.029347077012062073,
+            -0.008391529321670532,
+            -0.02982533909380436,
+            -0.008726665750145912,
+            -0.037165869027376175,
+            0.04350386559963226,
+            0.02934628538787365,
+            -0.03781813755631447,
+            0.01932058297097683,
+            0.003524133935570717,
+            0.01658666878938675,
+            -0.018963264301419258,
+            0.01975145936012268,
+            -0.05046715959906578,
+            0.0815979391336441,
+            -0.03559432178735733,
+            0.04721233993768692,
+            0.0035398202016949654,
+            -0.05151994898915291,
+            0.04331622272729874,
+            -4.910906170607632e-08,
+            -0.0025783374439924955,
+            0.019372841343283653,
+            -0.006132057402282953,
+            -0.02952614426612854,
+            -0.017413519322872162,
+            0.016512302681803703,
+            0.08120765537023544,
+            -0.0920804962515831,
+            -0.060941826552152634,
+            -0.03231894224882126,
+            0.011561217717826366,
+            -0.008380676619708538,
+            -0.052995920181274414,
+            0.012223958969116211,
+            -0.00670558400452137,
+            -0.007572637405246496,
+            -0.023410581052303314,
+            0.05413908511400223,
+            -0.018274467438459396,
+            -0.009658167138695717,
+            -0.005462550558149815,
+            0.03159376606345177,
+            0.0037709176540374756,
+            -0.133808895945549,
+            0.03277739882469177,
+            -0.02474278025329113,
+            -0.006613963283598423,
+            -0.021830735728144646,
+            -0.08850204199552536,
+            0.0021862504072487354,
+            0.0014823379460722208,
+            -0.050355423241853714,
+            -0.002220430411398411,
+            0.022483941167593002,
+            -0.007256897632032633,
+            -0.03537377715110779,
+            0.029972244054079056,
+            -0.03279665485024452,
+            -0.0016841099131852388,
+            -0.044053815305233,
+            0.05170869827270508,
+            0.10245399922132492,
+            0.08862650394439697,
+            -0.0027348750736564398,
+            -0.06973761320114136,
+            -0.08956107497215271,
+            0.1291395127773285,
+            0.01619906909763813,
+            -0.008447178639471531,
+            0.01880374364554882,
+            0.02442428283393383,
+            -0.014645613729953766,
+            -0.0045174490660429,
+            0.06826174259185791,
+            0.007657527457922697,
+            0.01733100600540638,
+            -0.03691935911774635,
+            0.09409543871879578,
+            -0.0668112114071846,
+            0.01910710707306862,
+            0.0763709768652916,
+            0.0405595526099205,
+            -0.03875257447361946,
+            -0.01938978210091591
+          ],
+          [
+            0.03826625272631645,
+            -0.02025596797466278,
+            0.060541264712810516,
+            -0.045616887509822845,
+            -0.046424515545368195,
+            0.05143783986568451,
+            0.0613379031419754,
+            -0.03514590114355087,
+            0.03274946287274361,
+            -0.015020218677818775,
+            0.023624304682016373,
+            0.044805482029914856,
+            0.060366902500391006,
+            0.020209938287734985,
+            -0.03757371008396149,
+            0.0807737186551094,
+            -0.04665756598114967,
+            0.08474277704954147,
+            -0.09269683808088303,
+            -0.003413604572415352,
+            -0.05615818500518799,
+            0.060010895133018494,
+            -0.12347447127103806,
+            0.06915740668773651,
+            -0.08029118925333023,
+            0.1521620899438858,
+            -0.06404870003461838,
+            -0.03303246572613716,
+            -0.011863898485898972,
+            -0.05563000217080116,
+            -0.041229844093322754,
+            0.04311569407582283,
+            0.0011701860930770636,
+            0.02151036076247692,
+            -0.05131552368402481,
+            0.07163653522729874,
+            -0.059451427310705185,
+            -0.014494464732706547,
+            0.01784968189895153,
+            0.07545262575149536,
+            -0.02200242318212986,
+            0.021944426000118256,
+            -0.025751128792762756,
+            -0.04759854078292847,
+            -0.04636206477880478,
+            -0.018104661256074905,
+            -0.054298609495162964,
+            -0.07657308131456375,
+            0.055641189217567444,
+            -0.04269493371248245,
+            -0.0686468631029129,
+            -0.07298220694065094,
+            0.03841222822666168,
+            0.04945424571633339,
+            -0.04624401405453682,
+            0.047766927629709244,
+            0.04025482386350632,
+            0.037017468363046646,
+            0.03850013390183449,
+            0.016506273299455643,
+            -0.041999392211437225,
+            -0.0676274225115776,
+            0.037481896579265594,
+            -0.01090913824737072,
+            -0.03789607062935829,
+            -0.0015478284331038594,
+            -0.06597013026475906,
+            -0.0040816813707351685,
+            -0.05018739029765129,
+            0.10578406602144241,
+            0.006137475837022066,
+            0.05316116660833359,
+            0.05437106639146805,
+            -0.0016452614217996597,
+            0.006863309536129236,
+            0.0218609981238842,
+            0.028472375124692917,
+            -0.023715738207101822,
+            -0.050944190472364426,
+            -0.0031058851163834333,
+            0.01791684329509735,
+            -0.04434952512383461,
+            -0.005177818704396486,
+            -0.11966878920793533,
+            0.01115819625556469,
+            0.0024612825363874435,
+            -0.05597802624106407,
+            0.038997095078229904,
+            -0.016203010454773903,
+            -0.030779993161559105,
+            -0.09464617073535919,
+            -0.0527331568300724,
+            -0.0022259557154029608,
+            0.018344080075621605,
+            0.09764670580625534,
+            0.048905592411756516,
+            -0.04389716684818268,
+            -0.12099010497331619,
+            -0.03933190926909447,
+            0.06643836200237274,
+            0.07895571738481522,
+            -0.015478013083338737,
+            0.11886303871870041,
+            -0.012745321728289127,
+            0.0072501348331570625,
+            -0.011320268735289574,
+            0.04677100479602814,
+            0.10058270394802094,
+            -0.012248523533344269,
+            -0.027028920128941536,
+            0.07218486070632935,
+            -0.000876668724231422,
+            0.06906662881374359,
+            0.017200712114572525,
+            -0.01707031950354576,
+            -0.048231445252895355,
+            -0.006965303793549538,
+            -0.005534802563488483,
+            -0.05106741562485695,
+            0.05831960588693619,
+            -0.004321177024394274,
+            -0.04141790792346001,
+            -0.018709834665060043,
+            0.037493497133255005,
+            -0.03689635172486305,
+            -0.03540993109345436,
+            -0.05461108312010765,
+            6.82841509251599e-33,
+            0.03261328116059303,
+            -0.02082068845629692,
+            0.08526591956615448,
+            0.016404513269662857,
+            0.05767174810171127,
+            -0.03168734163045883,
+            -0.11484420299530029,
+            0.04183259233832359,
+            -0.04948177933692932,
+            0.04176054149866104,
+            0.011991809122264385,
+            -0.020965272560715675,
+            -0.011420541442930698,
+            0.07797849178314209,
+            0.038233522325754166,
+            -0.09286608546972275,
+            -0.03761763870716095,
+            -0.03231356292963028,
+            0.0021836753003299236,
+            0.04597646743059158,
+            -0.03515882417559624,
+            -0.002088807988911867,
+            -0.011654715985059738,
+            -0.035942450165748596,
+            -0.01088929083198309,
+            0.02702614665031433,
+            0.015627676621079445,
+            -0.07317235320806503,
+            -0.0667109340429306,
+            -0.01238327194005251,
+            -0.058581989258527756,
+            0.04793659970164299,
+            0.05209660157561302,
+            0.007241544313728809,
+            -0.030062107369303703,
+            0.0667516216635704,
+            -0.01554682943969965,
+            0.05826946347951889,
+            -0.019999908283352852,
+            -0.08909091353416443,
+            -0.0744534432888031,
+            0.0036548320204019547,
+            -0.02933882363140583,
+            -0.013502554967999458,
+            0.006722350604832172,
+            0.07916323840618134,
+            -0.07713371515274048,
+            0.05492771416902542,
+            0.021823523566126823,
+            0.02821497805416584,
+            -0.0672028586268425,
+            0.001693494152277708,
+            0.019828233867883682,
+            -0.01620754413306713,
+            0.005673241801559925,
+            0.02304583042860031,
+            -0.04821416735649109,
+            0.13021203875541687,
+            0.0507691353559494,
+            0.02606506645679474,
+            0.03422039747238159,
+            0.016075627878308296,
+            0.08468027412891388,
+            -0.08262435346841812,
+            -0.035215090960264206,
+            -0.009316046722233295,
+            0.002949389396235347,
+            -0.11524885892868042,
+            0.047030333429574966,
+            0.015323672443628311,
+            -0.08313529193401337,
+            -0.0487438328564167,
+            -0.02373312972486019,
+            0.03674398362636566,
+            0.03225644677877426,
+            -0.05874880403280258,
+            -0.0529290996491909,
+            -0.07750564068555832,
+            0.042912472039461136,
+            0.037823211401700974,
+            -0.061509035527706146,
+            0.021870769560337067,
+            0.0070988936349749565,
+            -0.0027587597724050283,
+            0.0957639068365097,
+            -0.12278565019369125,
+            0.009388179518282413,
+            -0.053491003811359406,
+            -0.07707387208938599,
+            0.0228101909160614,
+            -0.03553440421819687,
+            0.11832886934280396,
+            0.10797069221735,
+            -0.020313672721385956,
+            -0.09053324162960052,
+            -8.914426796334082e-33,
+            0.031185826286673546,
+            0.042603883892297745,
+            0.041529104113578796,
+            0.05547059699892998,
+            -0.01234516967087984,
+            0.019016359001398087,
+            0.0332045815885067,
+            0.0497395396232605,
+            0.08145936578512192,
+            0.09209776669740677,
+            0.015726478770375252,
+            -0.025084292516112328,
+            -0.07530880719423294,
+            -0.08930948376655579,
+            0.03399734944105148,
+            -0.029934413731098175,
+            0.09532412886619568,
+            0.09435407817363739,
+            0.11688630282878876,
+            0.0353136844933033,
+            -0.11696042120456696,
+            0.026108521968126297,
+            -0.029536718502640724,
+            0.010680289939045906,
+            -0.05832534283399582,
+            0.0350780263543129,
+            0.0702972412109375,
+            0.13116668164730072,
+            0.02249976620078087,
+            0.007390681654214859,
+            0.017138639464974403,
+            -0.0803019255399704,
+            -0.10673470050096512,
+            -0.02730966918170452,
+            -0.09518083930015564,
+            -0.023952167481184006,
+            -0.04890373721718788,
+            0.028901133686304092,
+            -0.04514686390757561,
+            -0.03437165915966034,
+            -0.03824378550052643,
+            -0.015913967043161392,
+            -0.012419639155268669,
+            0.017659904435276985,
+            0.005855986382812262,
+            0.005094121675938368,
+            0.00909555982798338,
+            0.10916575789451599,
+            -0.046835996210575104,
+            -0.0574919767677784,
+            0.054046109318733215,
+            -0.05679768696427345,
+            0.002510720631107688,
+            0.0612141489982605,
+            -0.03805960342288017,
+            -0.017163565382361412,
+            -0.02666461281478405,
+            -0.05580877885222435,
+            -0.04119400680065155,
+            -0.020090915262699127,
+            0.014717822894454002,
+            0.021023551002144814,
+            0.02553844079375267,
+            -0.0847822055220604,
+            -0.028110375627875328,
+            0.01115394663065672,
+            0.02594718150794506,
+            -0.04648756980895996,
+            -0.009045172482728958,
+            0.015382364392280579,
+            -0.06083277612924576,
+            -0.023213708773255348,
+            -0.1414036601781845,
+            -0.004332537297159433,
+            0.04400468245148659,
+            -0.00286921882070601,
+            -0.02239016816020012,
+            -0.0399799682199955,
+            0.002352088922634721,
+            -0.06488708406686783,
+            -0.02263970673084259,
+            0.019329741597175598,
+            -0.053953591734170914,
+            0.027676139026880264,
+            -0.006430160254240036,
+            -0.014916220679879189,
+            -0.007466111332178116,
+            -0.02838708832859993,
+            -0.03197465091943741,
+            0.043610475957393646,
+            0.003936500754207373,
+            0.07594213634729385,
+            0.029278350993990898,
+            -0.0376117117702961,
+            0.012287073768675327,
+            -4.495979766261371e-08,
+            -0.056622300297021866,
+            0.033625464886426926,
+            -0.027984553948044777,
+            -0.045317620038986206,
+            -0.017397653311491013,
+            0.004629048053175211,
+            0.06645821779966354,
+            0.010280982591211796,
+            -0.05618945136666298,
+            -0.05316365882754326,
+            -0.007269173860549927,
+            -0.014954958111047745,
+            -0.02528025023639202,
+            0.022072842344641685,
+            0.024526186287403107,
+            0.011620366014540195,
+            -0.07700426876544952,
+            0.06407640129327774,
+            -0.023554150015115738,
+            -0.010667404159903526,
+            -0.02723359316587448,
+            -0.0032638246193528175,
+            -0.008130509406328201,
+            -0.050523363053798676,
+            0.005366332363337278,
+            -0.0006475753034465015,
+            -0.046421587467193604,
+            -0.03329318389296532,
+            -0.08914598077535629,
+            -0.03260067105293274,
+            0.02255716174840927,
+            -0.015707023441791534,
+            -0.020735882222652435,
+            -0.03591411933302879,
+            0.04375075176358223,
+            -0.06514182686805725,
+            -0.04202841967344284,
+            -0.0408814437687397,
+            0.0027705321554094553,
+            -0.08279981464147568,
+            0.03365328907966614,
+            0.08507741987705231,
+            0.05151628330349922,
+            0.049528852105140686,
+            -0.0525863915681839,
+            -0.09547868371009827,
+            0.1274823099374771,
+            -0.012013117782771587,
+            0.022515423595905304,
+            -0.03920895978808403,
+            -0.0007381689501926303,
+            0.0217344518750906,
+            -0.0011721632909029722,
+            -0.0015499674482271075,
+            0.03008512407541275,
+            0.004549614153802395,
+            -0.007312828209251165,
+            0.0347168892621994,
+            -0.01818537712097168,
+            0.0263320654630661,
+            0.050283532589673996,
+            0.03755456954240799,
+            -0.03736661374568939,
+            0.0023340971674770117
+          ]
+        ],
+        "chunk_spans": [
+          {
+            "chunk_index": 0,
+            "start_token": 0,
+            "end_token": 224,
+            "start_char": 0,
+            "end_char": 723,
+            "text": "Sometimes, I just don't feel like waking up. >> [music] >> Want to stay right in my dreams. >> [singing] >> Sometimes, I feel like I am breaking up. >> [music] >> Do you know just [singing] how that feels? >> [music] >> Well, hope is for the hopeful. It's a dream that never dies. >> [music] >> Faith is for the faithful. >> [singing] >> Oh, I [music] see it in your eyes. Cuz I got angels [music] on my side. I can see them. I got angels [singing] flying high. >> [music] >> Everything going to be all right. I got [music] angels on my side. I need people that I really [music] love. Only give me truth. >> [music] >> Just don't fake it. I can't take it. My heart is close to breaking. Reminds me of my >> [music] >> youth",
+            "start_ms": 0,
+            "end_ms": 73680
+          },
+          {
+            "chunk_index": 1,
+            "start_token": 192,
+            "end_token": 416,
+            "start_char": 624,
+            "end_char": 1399,
+            "text": "don't fake it. I can't take it. My heart is close to breaking. Reminds me of my >> [music] >> youth. Hope is for the hopeful. [music] It's a dream that never fades. >> [music] >> Faith is for the faithful. [music] And I will not despair. No, cuz I got angels on my side. >> [music] >> I can see them. I got angels flying high. >> [singing] [music] >> Everything going to be all right. >> [music] >> Cuz I got angels on my side. Everything going to BE ALL RIGHT. >> [music] >> EVERYTHING GOING TO BE [singing] ALL RIGHT. EVERYTHING [music] GOING TO BE ALL >> [singing] >> ALL RIGHT. EVERYTHING GOING ALL RIGHT. >> [music] >> Everything going >> [singing] >> Everything going >> [music] >> Everything going I got angels on [music] my side. Everything going Everything going See",
+            "start_ms": 64320,
+            "end_ms": 147240
+          },
+          {
+            "chunk_index": 2,
+            "start_token": 384,
+            "end_token": 599,
+            "start_char": 1266,
+            "end_char": 2102,
+            "text": "> [singing] >> Everything going >> [music] >> Everything going I got angels on [music] my side. Everything going Everything going See [music] you Everything going See you I got angels on my side. Angels on my >> [music] >> Oh, yeah. Angels playing high. >> [music] >> Everything going Seems like I got angels on my side. EVERYTHING GOING >> [music] >> ALL RIGHT. >> [singing] >> EVERYTHING GOING [music] ALL RIGHT. EVERYTHING GOING >> [music] [singing] >> ALL RIGHT. EVERYTHING GOING >> [music] >> Everything going All right. Everything going >> [music] >> All right. You [music] got angels I GOT ANGELS EVERYTHING GOING >> [music] >> Everything going to be all All right. Everything going All right. Yes. EVERYTHING GOING EVERYTHING GOING ALL RIGHT. >> [music] >> EVERYTHING GOING ALL RIGHT. All right. All right. All right. All right.",
+            "start_ms": 129691,
+            "end_ms": 230920
+          }
+        ],
+        "model_name": "all-MiniLM-L6-v2"
+      }
+    ],
+    "status": {
+      "ok": true,
+      "data": {
+        "service": "tweet-intelligence-core",
+        "version": "0.1.0",
+        "timestamp": "2026-10-11T07:00:12.020018+00:00",
+        "core_available": true,
+        "storage_state": "ok",
+        "x_state": "idle",
+        "youtube_state": "idle",
+        "active_runs": [],
+        "active_run": null,
+        "db": {
+          "status": "connected",
+          "path": "data/tweet_intelligence.duckdb"
+        },
+        "sources": {
+          "x": {
+            "status": "idle",
+            "last_attempted_at": "2026-10-10T20:52:58.300881-04:00",
+            "last_completed_at": "2026-10-10T20:53:47.882666-04:00",
+            "items_count": 492,
+            "coverage_until": null,
+            "errors": []
+          },
+          "youtube": {
+            "status": "idle",
+            "last_attempted_at": "2026-10-11T02:59:28.266478-04:00",
+            "last_completed_at": "2026-10-11T02:59:35.466248-04:00",
+            "items_count": 123,
+            "coverage_until": null,
+            "errors": []
+          }
+        },
+        "counters": {
+          "new_saved": 626,
+          "need_attention": 161,
+          "pending": 0
+        },
+        "schedule": {
+          "daily_run_time": "07:00",
+          "next_due_time": "2026-10-11T07:00:00-04:00",
+          "next_due_times": {
+            "x": "2026-10-11T07:00:00-04:00",
+            "youtube": "2026-10-11T09:30:00-04:00"
+          },
+          "time_zone": "America/New_York"
+        },
+        "accounts": {
+          "expected_x_handle": "@OverTimeBharat",
+          "detected_x_handle": "@OverTimeBharat",
+          "is_matched": true
+        },
+        "x_last_attempt_at": "2026-10-10T20:52:58.300881-04:00",
+        "x_last_complete_at": "2026-10-10T20:53:47.882666-04:00",
+        "youtube_last_attempt_at": "2026-10-11T02:59:28.266478-04:00",
+        "youtube_last_complete_at": "2026-10-11T02:59:35.466248-04:00",
+        "next_due_time": "2026-10-11T07:00:00-04:00",
+        "x_batch_activity": null,
+        "pending_outbox_count": 0,
+        "unresolved_error_count": 161
+      }
+    },
+    "verified": {
+      "full_parent_hash_cues_end": true,
+      "finite_unit_vectors_384": true,
+      "failure_resolved": true
+    }
+  }
+}

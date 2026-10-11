@@ -5,6 +5,22 @@ import { expect, it, vi } from 'vitest';
 import { DiagnosticsView, mergeDiagnosticRunRows } from './DiagnosticsView';
 vi.mock('../../outbox', () => ({ defaultOutbox: { count: async () => 0 } }));
 
+it('shows the latest completed Add-channel attempt instead of stale tracked success and keeps polling', async () => {
+  const getDiagnostics=vi.fn(async()=>({ok:true,data:{active_runs:[],latest_runs:[{run_id:'new_add',source:'youtube',status:'failed'}]}}));
+  const api={getDiagnostics,getStatus:async()=>({ok:true,data:{}}),getErrors:async()=>({ok:true,data:{items:[]}}),
+    getRun:async(run_id:string)=>({ok:true,data:{run_id,status:run_id==='new_add'?'failed':'success',counts:{transcripts_failed:run_id==='new_add'?1:0}}})} as any;
+  const container=document.createElement('div');const root=createRoot(container);
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+  try{
+    await act(async()=>root.render(<DiagnosticsView api={api} runs={{youtube:{run_id:'old_success',status:'success'}}}/>));
+    expect(container.textContent).toContain('new_add');
+    expect(container.textContent).toContain('Status: failed');
+    expect(container.textContent).not.toContain('old_success');
+    await act(async()=>{await new Promise(resolve=>setTimeout(resolve,2100));});
+    expect(getDiagnostics.mock.calls.length).toBeGreaterThan(1);
+  }finally{act(()=>root.unmount());}
+});
+
 it('keeps Stop available for an active paused run', () => {
   expect(mergeDiagnosticRunRows([{run_id:'held',source:'x',status:'paused'}] as any,{})).toEqual([{run_id:'held',source:'x',active:true}]);
   expect(mergeDiagnosticRunRows([],{x:{run_id:'old',status:'interrupted'}})[0].active).toBe(false);

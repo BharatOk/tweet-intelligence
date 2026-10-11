@@ -24,6 +24,7 @@ import duckdb
 
 from backend.tweet_intelligence.db_owner import EXPECTED_TABLES, DatabaseOwner
 from backend.tweet_intelligence.maintenance import check_disk_space
+from backend.tweet_intelligence import repository
 
 logger = logging.getLogger(__name__)
 
@@ -141,10 +142,16 @@ def collect_diagnostic_report(
     # 4. DuckDB Tables & Row Counts
     duckdb_tables: Dict[str, Any] = {}
     active_runs: List[Dict[str, Any]] = []
+    latest_runs: List[Dict[str, Any]] = []
     recent_runs_errors: List[Dict[str, Any]] = []
 
     if db_owner is not None:
         try:
+            for source in ('x', 'youtube'):
+                latest = repository.get_latest_run(db_owner, source)
+                if latest and not any(row['run_id'] == latest['run_id'] for row in latest_runs):
+                    latest_runs.append({key: str(latest[key]) if isinstance(latest.get(key), datetime) else latest.get(key)
+                                        for key in ('run_id', 'source', 'status', 'started_at', 'finished_at')})
             # Count rows in each table
             for tbl in sorted(EXPECTED_TABLES):
                 try:
@@ -221,6 +228,7 @@ def collect_diagnostic_report(
         "port_3010": port_info,
         "duckdb_tables": duckdb_tables,
         "active_runs": active_runs,
+        "latest_runs": latest_runs,
         "recent_errors": {
             "from_runs": recent_runs_errors,
             "from_errors_log": log_errors,
