@@ -533,7 +533,7 @@ Dependencies: Library detail/pagination gate first.
 Status: OPEN (source-confirmed product failure; live rejection gate pending)
 Established cause: app.tsx and popup.tsx toggle/delete/retry await ApiResponse but ignore ok=false. ChannelsTab closes remove modal after any resolved response and toggle has no rejection handling.
 Evidence: Direct source inspection of both entry points and ChannelsTab handlers.
-Tried: No change yet.
-Unverified: Rejected/offline action display and no false close/success.
-Next: Check response.ok, surface rejection, keep remove modal open, serialize pending toggle actions.
+Tried: Both app/popup response.ok guards and visible retry errors; ChannelsTab catches toggle/removal errors, disables overlapping toggle requests and preserves removal dialog on failure.5focused UI tests/full build PASS. Installed app Andrew Huberman exact-channel network block: toggle error visible/enabled unchanged; Stop Tracking error visible/dialog retained; unblock+same confirmation accepted/disabled; actual toggle restores enabled. docs/CHANNEL-CONTROLS-OCT11.json.
+Unverified: Popup installed rejection gate and actual source Retry rejection/cooldown.
+Next: Verify popup uses same installed rejection behavior and actual source Retry error feedback.
 Dependencies: Existing four channels/data must be preserved; use browser-local network fault for live rejection.

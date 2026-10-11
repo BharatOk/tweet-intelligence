@@ -132,8 +132,14 @@ export const PopupApp: React.FC = () => {
   const handleResumeRun = () => handleRunControl('RESUME_RUN');
 
   const handleRetrySourceError = async (source: string, itemUrl?: string) => {
-    await defaultApiClient.retryError(source, itemUrl);
-    await fetchStatus();
+    setRunError(null);
+    try {
+      const response = await defaultApiClient.retryError(source, itemUrl);
+      if (!response.ok) throw new Error(response.error?.message || 'Could not retry this source.');
+      await fetchStatus();
+    } catch (error: any) {
+      setRunError(error?.message || 'Could not retry this source.');
+    }
   };
 
   const handleViewProgress = () => {
@@ -168,12 +174,14 @@ export const PopupApp: React.FC = () => {
   };
 
   const handleToggleChannel = async (channelId: string, enabled: boolean) => {
-    await defaultApiClient.updateChannel(channelId, { enabled });
+    const response = await defaultApiClient.updateChannel(channelId, { enabled });
+    if (!response.ok) throw new Error(response.error?.message || 'Could not change channel tracking.');
     await fetchChannels();
   };
 
   const handleDeleteChannel = async (channelId: string) => {
-    await defaultApiClient.deleteChannel(channelId);
+    const response = await defaultApiClient.deleteChannel(channelId);
+    if (!response.ok) throw new Error(response.error?.message || 'Could not stop tracking this channel.');
     await fetchChannels();
   };
 

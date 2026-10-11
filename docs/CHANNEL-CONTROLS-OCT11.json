@@ -1,0 +1,153 @@
+{
+  "target": "0ECAC03029DDE4F387C5B4F833D7CF30",
+  "channel_id": "UC2D2CMWXMOVWx7giW1n3LIg",
+  "before": [
+    {
+      "channel_id": "UC2D2CMWXMOVWx7giW1n3LIg",
+      "author_id": "youtube:UC2D2CMWXMOVWx7giW1n3LIg",
+      "handle": "@hubermanlab",
+      "name": "Andrew Huberman",
+      "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg",
+      "enabled": true,
+      "preferred_languages": [
+        "en"
+      ],
+      "include_shorts": true,
+      "include_live": true,
+      "include_archived_live": true,
+      "status": "idle",
+      "rss_etag": null,
+      "rss_last_modified": null,
+      "last_attempt_at": null,
+      "last_full_success_at": "2026-10-11T02:17:33.780865-04:00",
+      "last_checked_at": "2026-10-11T02:17:33.780865-04:00",
+      "last_error": null,
+      "retry_attempts": 0,
+      "retry_after": null,
+      "title": "Andrew Huberman"
+    },
+    {
+      "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+      "author_id": "youtube:UCSHZKyawb77ixDdsGog4iWA",
+      "handle": "@lexfridman",
+      "name": "Lex Fridman",
+      "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA",
+      "enabled": true,
+      "preferred_languages": [
+        "en"
+      ],
+      "include_shorts": true,
+      "include_live": true,
+      "include_archived_live": true,
+      "status": "idle",
+      "rss_etag": null,
+      "rss_last_modified": null,
+      "last_attempt_at": "2026-10-11T03:41:26.225963-04:00",
+      "last_full_success_at": "2026-10-11T03:42:25.195094-04:00",
+      "last_checked_at": "2026-10-11T03:41:35.506594-04:00",
+      "last_error": null,
+      "retry_attempts": 0,
+      "retry_after": null,
+      "title": "Lex Fridman"
+    },
+    {
+      "channel_id": "UCCGG9j6abrpdKNgKlMBh6Ag",
+      "author_id": "youtube:UCCGG9j6abrpdKNgKlMBh6Ag",
+      "handle": "@MitchellKeller_",
+      "name": "Mitchell Keller",
+      "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCCGG9j6abrpdKNgKlMBh6Ag",
+      "enabled": true,
+      "preferred_languages": [
+        "en"
+      ],
+      "include_shorts": true,
+      "include_live": true,
+      "include_archived_live": true,
+      "status": "idle",
+      "rss_etag": null,
+      "rss_last_modified": null,
+      "last_attempt_at": null,
+      "last_full_success_at": "2026-10-11T02:17:40.390451-04:00",
+      "last_checked_at": "2026-10-11T02:17:40.390451-04:00",
+      "last_error": null,
+      "retry_attempts": 0,
+      "retry_after": null,
+      "title": "Mitchell Keller"
+    },
+    {
+      "channel_id": "UCuAXFkgsw1L7xaCfnd5JJOw",
+      "author_id": "youtube:UCuAXFkgsw1L7xaCfnd5JJOw",
+      "handle": "@RickAstleyYT",
+      "name": "Rick Astley",
+      "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCuAXFkgsw1L7xaCfnd5JJOw",
+      "enabled": true,
+      "preferred_languages": [
+        "en"
+      ],
+      "include_shorts": true,
+      "include_live": true,
+      "include_archived_live": true,
+      "status": "idle",
+      "rss_etag": null,
+      "rss_last_modified": null,
+      "last_attempt_at": "2026-10-11T02:59:28.338005-04:00",
+      "last_full_success_at": "2026-10-11T02:59:35.439907-04:00",
+      "last_checked_at": "2026-10-11T02:59:32.103252-04:00",
+      "last_error": null,
+      "retry_attempts": 0,
+      "retry_after": null,
+      "title": "Rick Astley"
+    }
+  ],
+  "rejected_toggle_dom": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nSave languages\nIdle\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 03:41 AM\nSave languages\nIdle\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nSave languages\nIdle\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 02:59 AM\nSave languages\nIdle",
+  "rejected_remove_dom": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nSave languages\nIdle\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 03:41 AM\nSave languages\nIdle\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nSave languages\nIdle\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 02:59 AM\nSave languages\nIdle\nStop Tracking Channel\n\nStop tracking Andrew Huberman? Saved videos and transcripts will remain searchable.\n\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nCancel\nStop Tracking",
+  "accepted_remove_dom": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nSave languages\nPaused\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 03:41 AM\nSave languages\nIdle\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nSave languages\nIdle\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 02:59 AM\nSave languages\nIdle",
+  "removed_channel": {
+    "channel_id": "UC2D2CMWXMOVWx7giW1n3LIg",
+    "author_id": "youtube:UC2D2CMWXMOVWx7giW1n3LIg",
+    "handle": "@hubermanlab",
+    "name": "Andrew Huberman",
+    "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg",
+    "enabled": false,
+    "preferred_languages": [
+      "en"
+    ],
+    "include_shorts": true,
+    "include_live": true,
+    "include_archived_live": true,
+    "status": "paused",
+    "rss_etag": null,
+    "rss_last_modified": null,
+    "last_attempt_at": null,
+    "last_full_success_at": "2026-10-11T02:17:33.780865-04:00",
+    "last_checked_at": "2026-10-11T02:17:33.780865-04:00",
+    "last_error": null,
+    "retry_attempts": 0,
+    "retry_after": null,
+    "title": "Andrew Huberman"
+  },
+  "restored_channel": {
+    "channel_id": "UC2D2CMWXMOVWx7giW1n3LIg",
+    "author_id": "youtube:UC2D2CMWXMOVWx7giW1n3LIg",
+    "handle": "@hubermanlab",
+    "name": "Andrew Huberman",
+    "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg",
+    "enabled": true,
+    "preferred_languages": [
+      "en"
+    ],
+    "include_shorts": true,
+    "include_live": true,
+    "include_archived_live": true,
+    "status": "idle",
+    "rss_etag": null,
+    "rss_last_modified": null,
+    "last_attempt_at": null,
+    "last_full_success_at": "2026-10-11T02:17:33.780865-04:00",
+    "last_checked_at": "2026-10-11T02:17:33.780865-04:00",
+    "last_error": null,
+    "retry_attempts": 0,
+    "retry_after": null,
+    "title": "Andrew Huberman"
+  }
+}

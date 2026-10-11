@@ -54,6 +54,15 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
   // Soft removal modal state
   const [channelToRemove, setChannelToRemove] = useState<ChannelItem | null>(null);
   const [isRemoving, setIsRemoving] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [togglingChannel, setTogglingChannel] = useState<string | null>(null);
+  const handleToggle = async (channel: ChannelItem) => {
+    setActionError(null);
+    setTogglingChannel(channel.channel_id);
+    try { await onToggleChannel(channel.channel_id, !channel.enabled); }
+    catch (error: any) { setActionError(error?.message || 'Could not change channel tracking. Retry.'); }
+    finally { setTogglingChannel(null); }
+  };
 
   const handleAddClick = async () => {
     setInputError(null);
@@ -102,9 +111,12 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
   const handleConfirmRemove = async () => {
     if (!channelToRemove) return;
     setIsRemoving(true);
+    setActionError(null);
     try {
       await onDeleteChannel(channelToRemove.channel_id);
       setChannelToRemove(null);
+    } catch (error: any) {
+      setActionError(error?.message || 'Could not stop tracking this channel. Retry.');
     } finally {
       setIsRemoving(false);
     }
@@ -169,6 +181,8 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
           </div>
         )}
       </div>
+
+      {actionError && <div role="alert">{actionError}</div>}
 
       {/* Channels List */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -254,7 +268,8 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
                   <input
                     type="checkbox"
                     checked={c.enabled}
-                    onChange={() => onToggleChannel(c.channel_id, !c.enabled)}
+                    disabled={togglingChannel !== null || isRemoving}
+                    onChange={() => { void handleToggle(c); }}
                     style={{ width: '16px', height: '16px', cursor: 'pointer', accentColor: 'var(--accent)' }}
                     aria-label={`Toggle tracking for ${c.title}`}
                   />
@@ -265,7 +280,7 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
                   type="button"
                   className="icon-btn"
                   style={{ color: '#9CA3AF' }}
-                  onClick={() => setChannelToRemove(c)}
+                  onClick={() => { setActionError(null); setChannelToRemove(c); }}
                   aria-label={`Remove ${c.title}`}
                   title="Stop tracking channel"
                 >
@@ -308,6 +323,7 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
               </p>
             </div>
 
+            {actionError && <div role="alert" style={{padding: '0 16px'}}>{actionError}</div>}
             <div className="modal-footer">
               <button
                 type="button"

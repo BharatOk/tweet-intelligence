@@ -447,3 +447,7 @@ Actual Confirm Add Lex run89d5a8 completed2 transcripts/0errors under cap2. HTTP
 ## October11 installed Library repair checks
 
 Evidence: SEMANTIC-LIVE-OCT11.json. PASS scope: actual Video card/full49cue ordered readback/all49source timestamp links/last173s click; owned target cleanup; full161block article, full tweet,3member thread; header/footer/Escape close; Next51–100 distinct50 and Previous restores first50. Four source filters/pure-semantic searches and X-source negative searches previously recorded in same artifact. Cold search GET10.89s/POST7.08s; concurrent health ready(max1.50s/1.05s);30s search budget prevents old8s cold abort. NOTRUN: actual model loss/recovery, remaining exceptional error/performance/release gates. No whole-project completion claim.
+
+## October11 channel action rejection/recovery
+
+PASS installed app Andrew Huberman Toggle/Remove/Stop Tracking: target-only channel request blocked; checkbox remains enabled and error visible; removal confirmation remains open/error visible; same retry after unblock disables tracking; actual checkbox restores enabled. Core remains healthy; no channel add or transcript fetch. Evidence: CHANNEL-CONTROLS-OCT11.json. Popup/source Retry rejection NOTRUN.

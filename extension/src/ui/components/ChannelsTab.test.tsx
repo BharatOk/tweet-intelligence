@@ -6,13 +6,13 @@ import {ChannelsTab} from './ChannelsTab';
 
 let root: Root;
 let container: HTMLDivElement;
-async function render(save: ReturnType<typeof vi.fn>) {
+async function render(save: ReturnType<typeof vi.fn>, toggle=vi.fn(), remove=vi.fn()) {
   container=document.createElement('div');document.body.append(container);
   root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
   await act(async()=>root.render(<ChannelsTab
     channels={[{channel_id:'UC_test',title:'Test channel',name:'Test channel',preferred_languages:['en'],enabled:true} as any]}
     isLoading={false} onResolveChannel={vi.fn()} onAddChannel={vi.fn()}
-    onToggleChannel={vi.fn()} onDeleteChannel={vi.fn()} onUpdateLanguages={save}/>));
+    onToggleChannel={toggle} onDeleteChannel={remove} onUpdateLanguages={save}/>));
 }
 async function saveDraft(value:string) {
   const input=container.querySelector<HTMLInputElement>('[aria-label="Preferred languages for Test channel"]')!;
@@ -45,4 +45,26 @@ it('preserves the draft and reports a rejected save without a success message',a
   expect(container.textContent).toContain('Core unavailable');
   expect(container.textContent).not.toContain('Saved.');
   expect(container.querySelector<HTMLButtonElement>('[aria-label="Save languages for Test channel"]')!.disabled).toBe(false);
+});
+
+it('keeps tracking and reports a rejected toggle without unhandled rejection',async()=>{
+ const toggle=vi.fn().mockRejectedValue(new Error('Core unavailable'));
+ await render(vi.fn(),toggle);
+ await act(async()=>container.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+ expect(toggle).toHaveBeenCalledWith('UC_test',false);
+ expect(container.textContent).toContain('Core unavailable');
+ expect(container.querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBe(true);
+ expect(container.querySelector<HTMLInputElement>('input[type="checkbox"]')!.disabled).toBe(false);
+});
+it('keeps removal confirmation open after rejection and allows retry',async()=>{
+ const remove=vi.fn().mockRejectedValueOnce(new Error('Storage unavailable')).mockResolvedValueOnce(undefined);
+ await render(vi.fn(),vi.fn(),remove);
+ await act(async()=>container.querySelector<HTMLButtonElement>('[aria-label="Remove Test channel"]')!.click());
+ const confirm=()=>Array.from(container.querySelectorAll('button')).find(b=>b.textContent==='Stop Tracking')!;
+ await act(async()=>confirm().click());
+ expect(container.querySelector('[role="dialog"]')!.textContent).toContain('Storage unavailable');
+ expect(confirm().disabled).toBe(false);
+ await act(async()=>confirm().click());
+ expect(container.querySelector('[role="dialog"]')).toBeNull();
+ expect(remove).toHaveBeenCalledTimes(2);
 });
