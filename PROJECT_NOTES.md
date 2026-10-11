@@ -72,7 +72,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 - 2026-10-06: Mandatory delegation/main-execution restriction retired; choose method for task. Delegate explicitly requested side tasks.
 - 2026-10-07: Finish X fully before other parts, then integrated tests; avoid subsystem oscillation.
 - 2026-10-10: Require ≥200 unique timeline roots with live observation; honor user-requested checkpoint continuation without prefix replay. Core-row continuity is a separate scope, not an added volume requirement. Saved records/thread members cannot prove volume.
-- 2026-10-10: Production saved stopping restored in source/build Oct10;93focused tests/full build PASS before browser-restart repair. Installed5efdec final stopping PASS:5new roots/6examined/0errors; full quoted article9102chars161blocks exact readback/cleanup. docs/X-SAVED-CHECKPOINT-STOP-OCT10.json.
+- 2026-10-10: Production saved stopping restored and installed verification PASS; exact full quoted article/readback/cleanup evidence: docs/X-SAVED-CHECKPOINT-STOP-OCT10.json.
 - 2026-10-07: Approved chrome.debugger solely for native focus on X collection tabs; detach on terminal/Stop/failure. Addresses background rendering without production browser-use.
 - 2026-10-09: Owned collection windows/tabs close on terminal/Stop/failure; working tabs stay untouched. Capture must work while minimized; never auto-restore windows.
 - 2026-10-07: Notice dismissal cancels native sessions; do not suppress or automatically reattach.
@@ -81,13 +81,13 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current state
 
-- Retained220 scoped PASS; f5f63d interrupted at43 by observer fallback; b1a4d6 subsequently failed on vanished browser-restart tab IDs.43-root checkpoint retained; do not revive terminal history or replay prefix. Prior retained220 includes219 directly observed roots; actual Overview/popup Pause/Resume and paused-seek Diagnostics Stop scoped PASS; other stage-specific gates remain open. docs/X-ACCEPTANCE-OCT10.jsonl; checkpoint seed adjacent.
+- X:220retained/219directly observed roots; final saved stopping and same-run Pause/Resume scoped PASS. Browser restart lost a later43-root checkpoint tab; preserve it without prefix replay. Details/control scopes: docs/X-ACCEPTANCE-OCT10.jsonl and adjacent checkpoint seed.
 - Same-run pause/resume scoped PASS: docs/X-OBSERVER-PAUSE-RESUME-OCT10.json. Method: docs/INDEPENDENT-INVESTIGATION-2026-10-09.md.
 - Core recovery/absent-Core Start scoped PASS; reboot/logon/soak NOTRUN. docs/CORE-RELIABILITY-CHECKS-OCT09.md. Never restart healthy Core for tool failures.
 - Vector binding repair retained; logger temp-DB failure fixed; YouTube transcript pipeline next after current known X capture/lifecycle repairs verified.
 
 ## Current next steps
 
-1. YouTube: Mitchell45 parents audit, Short/full long transcripts, language change/error/recovery and staged paused-owner restart live PASS.12c385 reused169961chars/2858cues/197vectors after restart;124 retained tracks; production45/bothtrue/en restored. Diagnostics latest receipts live verified; metric recovery regression repaired. RSS/policy repair installed;89d5a8 actual Add completed2/0 (manual podcast175543chars/2806cues/230vectors; generated Short1283chars/49cues/2vectors), full hash/count/vector audit PASS. Lex flags restored; Settings45 restored through UI. Natural304/redirect gates remain NOTRUN. Captions unavailable, archived-live and cooldown gates remain open. OF-008/011; docs/YOUTUBE-LANGUAGES-LIVE-OCT11.json.
-2. Storage audit492tweets/11articles/124tracks: all606 nonempty parents passed spans/hash/vector checks.13empty legacy rows had fabricated spans; installed owner maintenance cleared only those vectors and preserved every other field. OF-049. Retrieval noise/date/whole-word/All-thread repairs tested; install/live Library next, then remaining controls/integration. Preserve X checkpoints; do not replay200 prefix. Scoped219 observed roots and final production stopping evidence remain valid.
+1. YouTube installed scope: Mitchell45/45, Short/manual/generated/long parents, language errors/recovery, staged paused restart and public acquisition PASS. RSS/policy repair installed; Lex flags and production45/bothtrue/en restored. Natural304/redirect/caption-unavailable/archived-live/cooldown/reboot remain release gates. OF-008/011; docs/YOUTUBE-LANGUAGES-LIVE-OCT11.json.
+2. Embeddings:606nonempty parents passed exact storage/vector audit.13empty legacy placeholder vectors cleared with all source fields preserved(OF-049). Retrieval noise/date/word/All-thread repairs tested; verify installed Library, then controls/integration. Preserve X checkpoints; do not replay200prefix.
 3. Close remaining X exceptional lifecycle/DOM gates from docs/X-CONTENT-ACCEPTANCE.md during release verification; no whole-X/release claim.
