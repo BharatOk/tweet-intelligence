@@ -2,8 +2,13 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
-import { DiagnosticsView } from './DiagnosticsView';
+import { DiagnosticsView, mergeDiagnosticRunRows } from './DiagnosticsView';
 vi.mock('../../outbox', () => ({ defaultOutbox: { count: async () => 0 } }));
+
+it('keeps Stop available for an active paused run', () => {
+  expect(mergeDiagnosticRunRows([{run_id:'held',source:'x',status:'paused'}] as any,{})).toEqual([{run_id:'held',source:'x',active:true}]);
+  expect(mergeDiagnosticRunRows([],{x:{run_id:'old',status:'interrupted'}})[0].active).toBe(false);
+});
 
 it('serializes tracked receipt reads against the single storage owner', async () => {
   let pending = 0;

@@ -29,7 +29,7 @@ export function mergeDiagnosticRunRows(
 ): DiagnosticRunRow[] {
   const rows = new Map<string, DiagnosticRunRow>();
   for (const run of activeRuns) {
-    rows.set(run.run_id, { run_id: run.run_id, source: run.source, active: run.status === 'running' });
+    rows.set(run.run_id, { run_id: run.run_id, source: run.source, active: run.status === 'running' || run.status === 'paused' });
   }
   for (const [source, run] of Object.entries(trackedRuns)) {
     if (!rows.has(run.run_id)) {

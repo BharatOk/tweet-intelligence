@@ -45,6 +45,15 @@ class TestDiagnostics(unittest.TestCase):
             self.db.close()
         shutil.rmtree(self.temp_dir, ignore_errors=True)
 
+    def test_active_pauses_require_current_collector_pause_protocol(self):
+        now = datetime.now(timezone.utc)
+        for run_id, coverage in [('legacy', '{}'), ('held', '{"collector_pause":{"since":"2026-10-10T00:00:00Z"}}')]:
+            self.db.execute('INSERT INTO runs (run_id,source,trigger,relevant_date,status,started_at,coverage) VALUES (?,?,?,?,?,?,?)',
+                            [run_id,'x','manual',now.date(),'paused',now,coverage])
+        report=collect_diagnostic_report(db_owner=self.db,data_dir=self.temp_path,errors_log_path=self.errors_log,staging_dir=self.staging_dir)
+        self.assertEqual([r['run_id'] for r in report['active_runs']], ['held'])
+        self.assertEqual(self.db.execute("SELECT status FROM runs WHERE run_id='legacy'").fetchone()[0], 'paused')
+
     def test_collect_diagnostic_report_structure(self):
         """Diagnostic report contains all required sections and 8 DuckDB tables."""
         # Insert a sample active run and an error into runs

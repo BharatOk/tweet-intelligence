@@ -157,7 +157,8 @@ def collect_diagnostic_report(
             try:
                 active_res = db_owner.execute(
                     "SELECT run_id, source, relevant_date, status, started_at, finished_at "
-                    "FROM runs WHERE status IN ('running', 'paused', 'needs_user') ORDER BY started_at DESC"
+                    "FROM runs WHERE status IN ('running', 'needs_user') "
+                    "OR (status = 'paused' AND json_exists(coverage, '$.collector_pause')) ORDER BY started_at DESC"
                 ).fetchall()
                 for r in active_res:
                     active_runs.append({

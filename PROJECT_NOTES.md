@@ -81,14 +81,14 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current state
 
-- Retained220 scoped PASS; f5f63d interrupted at43 by observer fallback; b1a4d6 subsequently failed on vanished browser-restart tab IDs.43-root checkpoint retained; do not revive terminal history or replay prefix. Prior retained220 includes219 directly observed roots; exact lifecycle retests next. docs/X-ACCEPTANCE-OCT10.jsonl; checkpoint seed adjacent.
+- Retained220 scoped PASS; f5f63d interrupted at43 by observer fallback; b1a4d6 subsequently failed on vanished browser-restart tab IDs.43-root checkpoint retained; do not revive terminal history or replay prefix. Prior retained220 includes219 directly observed roots; actual Overview/popup Pause/Resume and paused-seek Diagnostics Stop scoped PASS; other stage-specific gates remain open. docs/X-ACCEPTANCE-OCT10.jsonl; checkpoint seed adjacent.
 - Same-run pause/resume scoped PASS: docs/X-OBSERVER-PAUSE-RESUME-OCT10.json. Method: docs/INDEPENDENT-INVESTIGATION-2026-10-09.md.
 - Core recovery/absent-Core Start scoped PASS; reboot/logon/soak NOTRUN. docs/CORE-RELIABILITY-CHECKS-OCT09.md. Never restart healthy Core for tool failures.
 - Vector binding repair retained; logger/transcript defects and other parts parked until X passes.
 
 ## Current next steps
 
-1. Close remaining X lifecycle/feature gaps (OF-003). Production stopping restored; exact browser-restart Resume repair/live retest next. Prior stopping evidence: docs/X-SAVED-CHECKPOINT-STOP-OCT10.json. Preserve completed220-root checkpoint/history.
+1. Close remaining X lifecycle/feature gaps (OF-003). Production stopping restored; browser-restart replacement tab/live dispatch PASS; changed-timeline anchor completion NOTRUN. Prior stopping evidence: docs/X-SAVED-CHECKPOINT-STOP-OCT10.json. Preserve completed220-root checkpoint/history.
 2. Verify remaining feature cases/lifecycle; scoped article/quote and Show more evidence in docs/X-CAPTURE-OCT09.jsonl and docs/X-SHOW-MORE-LIVE-OCT09.json.
 3. All sources UI belongs to later integration. Retained220 evidence is scoped; no whole-X/release claim.
 4. Complete each other part, then integration; keep unfinished features separate from unpassed gates.

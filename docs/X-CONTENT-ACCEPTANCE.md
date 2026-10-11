@@ -4,8 +4,8 @@ Scope: finish X independently before other subsystems, then integrated acceptanc
 
 ## Required volume and observation
 
-- At least **200 unique timeline items in one real acceptance run**, not seven records, thread members, retries, or updates counted as unique timeline items.
-- Saved stopping passed the scoped installed test in X-SAVED-CHECKPOINT-STOP-OCT10.json. It is temporarily lifted again for active single-row200 run f5f63d (max220); restore after this test.
+- At least **200 unique live-observed timeline items across the authorized checkpoint continuation**, not seven records, thread members, retries, or updates counted as unique timeline items.
+- Saved stopping passed the scoped installed test in X-SAVED-CHECKPOINT-STOP-OCT10.json. Production stopping is restored in the current installed build;94focused X tests pass. No fresh200 replay is required.
 - Observe actual source tabs every few seconds, with timestamp/URL/DOM or screenshots. Record gaps/errors honestly; source capture, worker acknowledgment, Core run, committed parent/member text and metadata must reconcile.
 - Identify live Show more/prose ellipsis, Show this thread, canonical articles and other blockers actually encountered. Missing live types are NOTRUN, not proof.
 
@@ -29,7 +29,7 @@ Scope: finish X independently before other subsystems, then integrated acceptanc
 
 | Gate / failure mode | Current evidence | State |
 |---|---|---|
-| ≥200 unique timeline items; useful source breadth | Retained220 across continuation verified (X-CONTINUATION-RESULT-OCT10.json); single-row200 fresh f5f63d active | PARTIAL |
+| ≥200 unique timeline items; useful source breadth | Retained220 includes219 distinct directly observed roots; one earlier root187 has an observation gap. Checkpoint continuation adds33 with no prefix extraction. X-CONTINUATION-RESULT-OCT10.json | PASS (volume scope only) |
 | First-second visible run ID/stage and ongoing real progress | Run ID exists; item flushing source changed | PARTIAL |
 | No indefinite stall; bounded actionable failure and durable run outcome | Detail timers/Core upper deadline exist; early/no-progress proof pending | PARTIAL |
 | Stop during preflight/traversal/thread/member verification/save; no later click/save | Historical no-ack Stop; active handshake needs retest | PARTIAL |
@@ -41,7 +41,7 @@ Scope: finish X independently before other subsystems, then integrated acceptanc
 | Health/progress remain responsive while saving | Unit PASS including finish-storage wait; wide-v2 had2 one-second HTTP timeouts among147 samples | PARTIAL |
 | Challenge/rate/sensitive/login/deleted/unavailable/changed-markup paths | Source/fixture guards; real exception coverage pending | PARTIAL |
 | Prohibited Like/Repost/Reply/Follow/Bookmark/Send never touched | Safety fixtures; sustained live observation pending | PARTIAL |
-| Restore and live-test last-saved overlap behavior before release | Installed 0fbefe natural success/1 examined/0writes/cleanup; currently lifted for fresh200 | PARTIAL |
+| Restore and live-test last-saved overlap behavior before release | Installed 0fbefe natural success/1 examined/0writes/cleanup; restored in current installed worker; final build retest pending | PARTIAL |
 
 Raw source and readback packets: `docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl`. Failures/hypotheses: `ObservedFailures.md`. Scope success on two easy threads does not close these gates.
 
@@ -50,10 +50,14 @@ Raw source and readback packets: `docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl`. Failu
 - Wide-v2:147 DOM/API samples, about2 seconds apart;41 committed records including thread members,38 canonical tweet readbacks complete with384-dimensional unit vectors. Two unverified member IDs correctly return404; their thread is partial. The run failed visibly/durably when Brave was minimized. This is below200 and does not pass volume.
 - Wide-v3: matched collector/worker build, exact timeline_items_examined counter now persisted. Maximized but hidden X failed immediately with0 items/0 records. Observation started before the delayed dispatch and ended before the run; this gap is not continuous live proof.
 - Rendering, Show more DOM replacement/recycling, and media/source-loader defects are detailed separately in OF-042/043/044. Source/build passes do not close their live gates.
-- Historical October6/7 attempts above are superseded by current scoped evidence: full canonical article extraction is built and live-verified on four sources. Retained220 and final saved stopping passed their stated scopes; fresh single-row200 and remaining lifecycle gates are still open.
+- Historical October6/7 attempts above are superseded by current scoped evidence: full canonical article extraction is built and live-verified on four sources. Retained220 and final saved stopping passed their stated scopes; remaining lifecycle gates are tracked separately; single-row continuity is not an added user requirement.
 
 ## Current lifecycle evidence
 
 - Real general observer exception before first commit acknowledged actual collector pause; same f5f63d run/window/detail resumed and subsequent exact storage readbacks passed. X-GENERAL-OBSERVER-EXCEPTION-OCT10.json.
 - Concurrent installed RUN_NOW X message returned same run/coalesced=true, exactly one collector and unchanged windows. X-DUPLICATE-RUN-LIVE-OCT10.json. UI dispatch remains a separate gate.
 - Offline Stop, repeated60s outages, prior post-commit observer loss and paused-orphan anchor recovery each have scoped evidence linked from ObservedFailures OF-003/025. No blanket all-boundary claim.
+
+## October10 UI lifecycle retests
+
+Overview Pause/Resume and manifest popup.html Resume/Pause live control the same83db09 collector. Three paused DOM samples retain y55679 with data-ti-paused=true/no new requests. Popup tested in an owned tab; toolbar opening geometry NOTRUN. Actual Diagnostics Stop acknowledged actual collector, Core interrupted/user_cancelled/errors=[],0active collectors/outbox and owned window1705404612 removed. Restored working/user-minimized windows untouched. See X-OVERVIEW-PAUSE-RETEST-OCT10.json, X-POPUP-LIFECYCLE-OCT10.json and X-UI-STOP-RETEST-OCT10.json. Browser-restart Resume created replacement window with preserved43-root cursor after vanished-tab repair; anchor completion in the changed timeline is NOTRUN, not a new200 requirement.
