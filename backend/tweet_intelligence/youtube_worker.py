@@ -49,7 +49,7 @@ try:
         VideoUnavailable,
         YouTubeTranscriptApi,
     )
-    from youtube_transcript_api._errors import (
+    from youtube_transcript_api import (
         AgeRestricted,
         CouldNotRetrieveTranscript,
         PoTokenRequired,
@@ -121,18 +121,17 @@ def run_worker(video_id: str, languages: List[str], out_path: str) -> None:
         _write_output(out_path, result)
         return
 
-    stage = 'list_transcripts'
+    stage = 'fetch_cues'
     try:
         ytt = YouTubeTranscriptApi()
-        transcript_list = ytt.list(video_id)
-
-        # Try to find transcript in requested languages
+        # Caption acquisition stays on the pinned library's public fetch API.
         try:
-            transcript = transcript_list.find_transcript(languages)
+            fetched = ytt.fetch(video_id, languages=languages)
         except NoTranscriptFound as ntf:
             # Check whether other languages exist for this video
             # TranscriptList iteration is public API; exception internals are not.
-            has_other = bool(list(transcript_list))
+            stage = 'list_transcripts'
+            has_other = bool(list(ytt.list(video_id)))
 
             status = "no_matching_language" if has_other else "no_captions"
             result = {
@@ -152,8 +151,6 @@ def run_worker(video_id: str, languages: List[str], out_path: str) -> None:
             return
 
         # Fetch transcript content
-        stage = 'fetch_cues'
-        fetched = transcript.fetch()
         raw_cues: List[Dict[str, Any]]
         if hasattr(fetched, "to_raw_data"):
             raw_cues = fetched.to_raw_data()
@@ -172,8 +169,8 @@ def run_worker(video_id: str, languages: List[str], out_path: str) -> None:
         result = {
             "video_id": video_id,
             "status": "complete",
-            "language": getattr(transcript, "language_code", languages[0] if languages else "en"),
-            "is_generated": bool(getattr(transcript, "is_generated", False)),
+            "language": getattr(fetched, "language_code", languages[0] if languages else "en"),
+            "is_generated": bool(getattr(fetched, "is_generated", False)),
             "text": full_text,
             "cues": normalized_cues,
             "raw_cues": raw_cues,

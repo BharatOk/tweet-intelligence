@@ -37472,5 +37472,251 @@
       "max_posts_per_run": 220,
       "max_videos_per_channel": 45
     }
+  },
+  "metrics_recovery_before": {
+    "body": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nX \u00b7 run_20261011_005258_5efdec\nStatus: success\nCounts: saved: 5 \u00b7 failed: 0 \u00b7 timeline_items_examined: 6 \u00b7 records_processed: 7 \u00b7 updated: 2\nYouTube \u00b7 run_20261011_070511_12c385\nStatus: success\nCounts: channels_synced: 1 \u00b7 transcripts_completed: 1 \u00b7 transcripts_failed: 0 \u00b7 gaps_detected:\nCore API (127.0.0.1:3010)\nConnected\nDuckDB Storage\nConnected\ndata/tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nAll batches committed to core\nFree Disk Space\nN/A\nData dir: data/\nLast Verified Backup\nNever\nRecent Error Logs\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=o3gbXDjNWyI! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nRSS_SYNC_FAILED\nTime unavailable\nChannel UCuAXFkgsw1L7xaCfnd5JJOw feed sync failed: RSS channel discovery identity mismatch.\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=s_tkMm5U9aY! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=s_tkMm5U9aY! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=xKvlK7OqZso! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+    "status": {
+      "ok": true,
+      "data": {
+        "service": "tweet-intelligence-core",
+        "version": "0.1.0",
+        "timestamp": "2026-10-11T07:37:01.564411+00:00",
+        "core_available": true,
+        "storage_state": "ok",
+        "x_state": "idle",
+        "youtube_state": "idle",
+        "active_runs": [],
+        "active_run": null,
+        "db": {
+          "status": "connected",
+          "path": "data/tweet_intelligence.duckdb"
+        },
+        "sources": {
+          "x": {
+            "status": "idle",
+            "last_attempted_at": "2026-10-10T20:52:58.300881-04:00",
+            "last_completed_at": "2026-10-10T20:53:47.882666-04:00",
+            "items_count": 492,
+            "coverage_until": null,
+            "errors": []
+          },
+          "youtube": {
+            "status": "idle",
+            "last_attempted_at": "2026-10-11T03:05:11.163755-04:00",
+            "last_completed_at": "2026-10-11T03:05:24.526385-04:00",
+            "items_count": 124,
+            "coverage_until": null,
+            "errors": []
+          }
+        },
+        "counters": {
+          "new_saved": 627,
+          "need_attention": 161,
+          "pending": 0
+        },
+        "schedule": {
+          "daily_run_time": "07:00",
+          "next_due_time": "2026-10-11T07:00:00-04:00",
+          "next_due_times": {
+            "x": "2026-10-11T07:00:00-04:00",
+            "youtube": "2026-10-11T09:30:00-04:00"
+          },
+          "time_zone": "America/New_York"
+        },
+        "accounts": {
+          "expected_x_handle": "@OverTimeBharat",
+          "detected_x_handle": "@OverTimeBharat",
+          "is_matched": true
+        },
+        "x_last_attempt_at": "2026-10-10T20:52:58.300881-04:00",
+        "x_last_complete_at": "2026-10-10T20:53:47.882666-04:00",
+        "youtube_last_attempt_at": "2026-10-11T03:05:11.163755-04:00",
+        "youtube_last_complete_at": "2026-10-11T03:05:24.526385-04:00",
+        "next_due_time": "2026-10-11T07:00:00-04:00",
+        "x_batch_activity": null,
+        "pending_outbox_count": 0,
+        "unresolved_error_count": 161
+      }
+    }
+  },
+  "metrics_recovery_after": {
+    "samples": [
+      {
+        "at": 1791704265.4432921,
+        "body": "TI\nTweet Intelligence\nCore Offline\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nX \u00b7 run_20261011_005258_5efdec\nStatus: unavailable\nCounts: No item counts recorded yet.\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nYouTube \u00b7 run_20261007_024811_282bca\nStatus: unavailable\nCounts: No item counts recorded yet.\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nCore API (127.0.0.1:3010)\nOffline\nStart backend\nDuckDB Storage\nConnected\ndata/tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nAll batches committed to core\nFree Disk Space\nN/A\nData dir: data/\nLast Verified Backup\nNever\nRecent Error Logs\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=o3gbXDjNWyI! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception)",
+        "health": {
+          "unavailable": "<urlopen error timed out>"
+        }
+      },
+      {
+        "at": 1791704269.4577088,
+        "body": "TI\nTweet Intelligence\nCore Offline\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nX \u00b7 run_20261011_005258_5efdec\nStatus: unavailable\nCounts: No item counts recorded yet.\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nYouTube \u00b7 run_20261007_024811_282bca\nStatus: unavailable\nCounts: No item counts recorded yet.\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nCore API (127.0.0.1:3010)\nOffline\nStart backend\nDuckDB Storage\nConnected\ndata/tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nAll batches committed to core\nFree Disk Space\nN/A\nData dir: data/\nLast Verified Backup\nNever\nRecent Error Logs\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=o3gbXDjNWyI! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception)",
+        "health": {
+          "unavailable": "<urlopen error timed out>"
+        }
+      },
+      {
+        "at": 1791704273.4689896,
+        "body": "TI\nTweet Intelligence\nCore Offline\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nX \u00b7 run_20261011_005258_5efdec\nStatus: unavailable\nCounts: No item counts recorded yet.\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nYouTube \u00b7 run_20261007_024811_282bca\nStatus: unavailable\nCounts: No item counts recorded yet.\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nCore API (127.0.0.1:3010)\nOffline\nStart backend\nDuckDB Storage\nConnected\ndata/tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nAll batches committed to core\nFree Disk Space\nN/A\nData dir: data/\nLast Verified Backup\nNever\nRecent Error Logs\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=o3gbXDjNWyI! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception)",
+        "health": {
+          "unavailable": "<urlopen error timed out>"
+        }
+      },
+      {
+        "at": 1791704277.4830651,
+        "body": "TI\nTweet Intelligence\nCore Offline\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nX \u00b7 run_20261011_005258_5efdec\nStatus: unavailable\nCounts: No item counts recorded yet.\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nYouTube \u00b7 run_20261007_024811_282bca\nStatus: unavailable\nCounts: No item counts recorded yet.\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nCore API (127.0.0.1:3010)\nOffline\nStart backend\nDuckDB Storage\nConnected\ndata/tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nAll batches committed to core\nFree Disk Space\nN/A\nData dir: data/\nLast Verified Backup\nNever\nRecent Error Logs\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=o3gbXDjNWyI! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception)",
+        "health": {
+          "unavailable": "<urlopen error timed out>"
+        }
+      },
+      {
+        "at": 1791704281.51709,
+        "body": "TI\nTweet Intelligence\nCore Offline\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nX \u00b7 run_20261011_005258_5efdec\nStatus: unavailable\nCounts: No item counts recorded yet.\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nYouTube \u00b7 run_20261007_024811_282bca\nStatus: unavailable\nCounts: No item counts recorded yet.\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nCore API (127.0.0.1:3010)\nOffline\nStart backend\nDuckDB Storage\nConnected\ndata/tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nAll batches committed to core\nFree Disk Space\nN/A\nData dir: data/\nLast Verified Backup\nNever\nRecent Error Logs\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=o3gbXDjNWyI! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception)",
+        "health": {
+          "unavailable": "<urlopen error timed out>"
+        }
+      },
+      {
+        "at": 1791704285.5367076,
+        "body": "TI\nTweet Intelligence\nCore Offline\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nX \u00b7 run_20261011_005258_5efdec\nStatus: unavailable\nCounts: No item counts recorded yet.\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nYouTube \u00b7 run_20261007_024811_282bca\nStatus: unavailable\nCounts: No item counts recorded yet.\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nCore API (127.0.0.1:3010)\nOffline\nStart backend\nDuckDB Storage\nConnected\ndata/tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nAll batches committed to core\nFree Disk Space\nN/A\nData dir: data/\nLast Verified Backup\nNever\nRecent Error Logs\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=o3gbXDjNWyI! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception)",
+        "health": {
+          "unavailable": "<urlopen error timed out>"
+        }
+      },
+      {
+        "at": 1791704289.5497675,
+        "body": "TI\nTweet Intelligence\nCore Offline\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nX \u00b7 run_20261011_005258_5efdec\nStatus: unavailable\nCounts: No item counts recorded yet.\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nYouTube \u00b7 run_20261007_024811_282bca\nStatus: unavailable\nCounts: No item counts recorded yet.\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nCore API (127.0.0.1:3010)\nOffline\nStart backend\nDuckDB Storage\nConnected\ndata/tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nAll batches committed to core\nFree Disk Space\nN/A\nData dir: data/\nLast Verified Backup\nNever\nRecent Error Logs\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=o3gbXDjNWyI! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception)",
+        "health": {
+          "unavailable": "<urlopen error timed out>"
+        }
+      },
+      {
+        "at": 1791704293.5695732,
+        "body": "TI\nTweet Intelligence\nCore Offline\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nX \u00b7 run_20261011_005258_5efdec\nStatus: unavailable\nCounts: No item counts recorded yet.\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nYouTube \u00b7 run_20261007_024811_282bca\nStatus: unavailable\nCounts: No item counts recorded yet.\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nCore API (127.0.0.1:3010)\nOffline\nStart backend\nDuckDB Storage\nConnected\ndata/tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nAll batches committed to core\nFree Disk Space\nN/A\nData dir: data/\nLast Verified Backup\nNever\nRecent Error Logs\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=o3gbXDjNWyI! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception)",
+        "health": {
+          "unavailable": "<urlopen error timed out>"
+        }
+      },
+      {
+        "at": 1791704295.5876193,
+        "body": "TI\nTweet Intelligence\nCore Offline\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nX \u00b7 run_20261011_005258_5efdec\nStatus: unavailable\nCounts: No item counts recorded yet.\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nYouTube \u00b7 run_20261007_024811_282bca\nStatus: unavailable\nCounts: No item counts recorded yet.\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nCore API (127.0.0.1:3010)\nOffline\nStart backend\nDuckDB Storage\nConnected\ndata/tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nAll batches committed to core\nFree Disk Space\nN/A\nData dir: data/\nLast Verified Backup\nNever\nRecent Error Logs\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=o3gbXDjNWyI! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception)",
+        "health": {
+          "ok": true,
+          "data": {
+            "product": "Tweet Intelligence",
+            "version": "0.1.0",
+            "ready": true,
+            "message": "OK"
+          }
+        }
+      },
+      {
+        "at": 1791704297.5996923,
+        "body": "TI\nTweet Intelligence\nCore Offline\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nX \u00b7 run_20261011_005258_5efdec\nStatus: unavailable\nCounts: No item counts recorded yet.\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nYouTube \u00b7 run_20261007_024811_282bca\nStatus: unavailable\nCounts: No item counts recorded yet.\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nCore API (127.0.0.1:3010)\nOffline\nStart backend\nDuckDB Storage\nConnected\ndata/tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nAll batches committed to core\nFree Disk Space\nN/A\nData dir: data/\nLast Verified Backup\nNever\nRecent Error Logs\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=o3gbXDjNWyI! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception)",
+        "health": {
+          "ok": true,
+          "data": {
+            "product": "Tweet Intelligence",
+            "version": "0.1.0",
+            "ready": true,
+            "message": "OK"
+          }
+        }
+      },
+      {
+        "at": 1791704299.6092575,
+        "body": "TI\nTweet Intelligence\nCore Offline\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nX \u00b7 run_20261011_005258_5efdec\nStatus: unavailable\nCounts: No item counts recorded yet.\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nYouTube \u00b7 run_20261007_024811_282bca\nStatus: unavailable\nCounts: No item counts recorded yet.\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nCore API (127.0.0.1:3010)\nOffline\nStart backend\nDuckDB Storage\nConnected\ndata/tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nAll batches committed to core\nFree Disk Space\nN/A\nData dir: data/\nLast Verified Backup\nNever\nRecent Error Logs\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=o3gbXDjNWyI! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception)",
+        "health": {
+          "ok": true,
+          "data": {
+            "product": "Tweet Intelligence",
+            "version": "0.1.0",
+            "ready": true,
+            "message": "OK"
+          }
+        }
+      },
+      {
+        "at": 1791704301.620381,
+        "body": "TI\nTweet Intelligence\nCore Offline\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nX \u00b7 run_20261011_005258_5efdec\nStatus: unavailable\nCounts: No item counts recorded yet.\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nYouTube \u00b7 run_20261007_024811_282bca\nStatus: unavailable\nCounts: No item counts recorded yet.\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nCore API (127.0.0.1:3010)\nOffline\nStart backend\nDuckDB Storage\nConnected\ndata/tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nAll batches committed to core\nFree Disk Space\nN/A\nData dir: data/\nLast Verified Backup\nNever\nRecent Error Logs\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=o3gbXDjNWyI! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception)",
+        "health": {
+          "ok": true,
+          "data": {
+            "product": "Tweet Intelligence",
+            "version": "0.1.0",
+            "ready": true,
+            "message": "OK"
+          }
+        }
+      }
+    ],
+    "without_check_status_or_remount": true
+  },
+  "metrics_recovery_settled": {
+    "body": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nX \u00b7 run_20261011_005258_5efdec\nStatus: success\nCounts: saved: 5 \u00b7 failed: 0 \u00b7 timeline_items_examined: 6 \u00b7 records_processed: 7 \u00b7 updated: 2\nYouTube \u00b7 run_20261011_070511_12c385\nStatus: success\nCounts: channels_synced: 1 \u00b7 transcripts_completed: 1 \u00b7 transcripts_failed: 0 \u00b7 gaps_detected:\nCore API (127.0.0.1:3010)\nConnected\nDuckDB Storage\nConnected\ndata/tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nAll batches committed to core\nFree Disk Space\nN/A\nData dir: data/\nLast Verified Backup\nNever\nRecent Error Logs\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=o3gbXDjNWyI! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nRSS_SYNC_FAILED\nTime unavailable\nChannel UCuAXFkgsw1L7xaCfnd5JJOw feed sync failed: RSS channel discovery identity mismatch.\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=s_tkMm5U9aY! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=s_tkMm5U9aY! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=xKvlK7OqZso! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+    "status": {
+      "ok": true,
+      "data": {
+        "service": "tweet-intelligence-core",
+        "version": "0.1.0",
+        "timestamp": "2026-10-11T07:38:44.145990+00:00",
+        "core_available": true,
+        "storage_state": "ok",
+        "x_state": "idle",
+        "youtube_state": "idle",
+        "active_runs": [],
+        "active_run": null,
+        "db": {
+          "status": "connected",
+          "path": "data/tweet_intelligence.duckdb"
+        },
+        "sources": {
+          "x": {
+            "status": "idle",
+            "last_attempted_at": "2026-10-10T20:52:58.300881-04:00",
+            "last_completed_at": "2026-10-10T20:53:47.882666-04:00",
+            "items_count": 492,
+            "coverage_until": null,
+            "errors": []
+          },
+          "youtube": {
+            "status": "idle",
+            "last_attempted_at": "2026-10-11T03:05:11.163755-04:00",
+            "last_completed_at": "2026-10-11T03:05:24.526385-04:00",
+            "items_count": 124,
+            "coverage_until": null,
+            "errors": []
+          }
+        },
+        "counters": {
+          "new_saved": 627,
+          "need_attention": 161,
+          "pending": 0
+        },
+        "schedule": {
+          "daily_run_time": "07:00",
+          "next_due_time": "2026-10-11T07:00:00-04:00",
+          "next_due_times": {
+            "x": "2026-10-11T07:00:00-04:00",
+            "youtube": "2026-10-11T09:30:00-04:00"
+          },
+          "time_zone": "America/New_York"
+        },
+        "accounts": {
+          "expected_x_handle": "@OverTimeBharat",
+          "detected_x_handle": "@OverTimeBharat",
+          "is_matched": true
+        },
+        "x_last_attempt_at": "2026-10-10T20:52:58.300881-04:00",
+        "x_last_complete_at": "2026-10-10T20:53:47.882666-04:00",
+        "youtube_last_attempt_at": "2026-10-11T03:05:11.163755-04:00",
+        "youtube_last_complete_at": "2026-10-11T03:05:24.526385-04:00",
+        "next_due_time": "2026-10-11T07:00:00-04:00",
+        "x_batch_activity": null,
+        "pending_outbox_count": 0,
+        "unresolved_error_count": 161
+      }
+    },
+    "without_user_action": true
   }
 }

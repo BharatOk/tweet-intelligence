@@ -172,7 +172,8 @@ Live language scope: All4 Save languages controls preserve en with confirmation/
 Live staged recovery: Actual Add30088f paused after real worker stage creation; valid169961char/2858cue s7d2d8FhevU retained before commit. Controlled Core restart preserved interrupted/system_restart history; scheduler12c385 reused full matching candidate, committed197vectors/success1/0 and removed candidate after readback. Production cap45 restored.
 Discovery gaps: conditional RSS validators/timeouts/redirect restrictions remain unimplemented. Confirmed policy leakage: global false flags are merged into the channel row and upserted, making Shorts/live exclusions sticky after global restore; Lex remains false despite globaltrue.
 Tried discovery repair: canonical feed requests now use conditional validators,5s connect/20s read and≤3same-host HTTPS redirects;404 validators are discarded and valid empty/304 checks preserve archive. Global false policies remain run-only and no longer rewrite channel flags.91 existing combined Python tests PASS;3 new RSS methods and expanded language validation separately PASS after correcting test placement/fixtures. Installed request/policy evidence pending.
-Next: Install RSS repair, restore only Lex flags changed by the policy test, verify installed request/recovery, then archived-live/caption error gates.
+Public API repair: installed1.2.4 fetch implementation/signature verified directly. Acquisition now uses public fetch(languages=ordered preferences); list is used only after NoTranscriptFound for public availability evidence. Exceptions import through public exports. New fetch-path regression FAIL-before/PASS-after;17 worker regressions PASS. RSS/policy repair installed; only Lex test-leaked false flags restored via Core API.
+Next: Verify public acquisition and bounded installed discovery, then archived-live/caption failure gates.
 
 ## OF-009 - Extension Start backend fails
 Status: FIXED (live-verified for absent-Core start and UI recovery)
@@ -193,7 +194,8 @@ Evidence current: Installed825fa1 failed1/0completed for requested zz on PXC_PYe
 Tried current: Core diagnostics now exposes latest attempts per source; UI prefers those over stale tracked IDs, polls until unmounted, and Check Status refreshes receipts. Regression FAIL-before/PASS-after;4 UI/6 Python tests and production build PASS. Installed retest pending.
 Installed latest receipts PASS: Check Status displays8e0bf5 success1/0; automatic queue12c385 displayed running/progress then terminal, replacing older tracked rows. Restart exposed a separate stale metric: header Connected while Diagnostics Core Offline/Storage Unknown until Check Status. Its initial metrics fetch has no connection recovery consumer.
 Tried recovery: new recovery-transition regression FAIL-before/PASS-after;5 UI tests/full build PASS. Installed transition retest pending.
-Next: Verify mounted Diagnostics automatically recovers after installing RSS repair.
+Live recovery PASS: held mounted view showed offline during managed install, then header/Core metric/Storage and latest receipts recovered without Check Status/remount. docs/YOUTUBE-LANGUAGES-LIVE-OCT11.json metrics_recovery_settled.
+Next: Verify remaining Diagnostics export/storage metrics in final controls phase.
 Dependencies: X must be idle
 
 ## OF-012 - See OF-005

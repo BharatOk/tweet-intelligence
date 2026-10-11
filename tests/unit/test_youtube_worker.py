@@ -187,23 +187,14 @@ class TestYouTubeWorkerAndTranscripts(unittest.TestCase):
         ]
 
         class MockFetched:
+            language_code = "en"
+            is_generated = False
             def to_raw_data(self):
                 return mock_snippets
 
-        class MockTranscript:
-            language_code = "en"
-            is_generated = False
-
-            def fetch(self):
-                return MockFetched()
-
-        class MockTranscriptList:
-            def find_transcript(self, langs):
-                return MockTranscript()
-
         with patch("backend.tweet_intelligence.youtube_worker.YouTubeTranscriptApi") as mock_api_cls:
             mock_inst = MagicMock()
-            mock_inst.list.return_value = MockTranscriptList()
+            mock_inst.fetch.return_value = MockFetched()
             mock_api_cls.return_value = mock_inst
 
             youtube_worker.run_worker("test_vid_1", ["en"], out_path)
@@ -237,7 +228,7 @@ class TestYouTubeWorkerAndTranscripts(unittest.TestCase):
     def test_empty_fetched_transcript_is_not_complete(self):
         out_path = os.path.join(self.temp_dir, "empty.json")
         with patch("backend.tweet_intelligence.youtube_worker.YouTubeTranscriptApi") as api:
-            transcript = api.return_value.list.return_value.find_transcript.return_value
+            transcript = api.return_value.fetch.return_value
             transcript.language_code = "en"
             transcript.is_generated = False
             transcript.fetch.return_value.to_raw_data.return_value = []
@@ -246,6 +237,19 @@ class TestYouTubeWorkerAndTranscripts(unittest.TestCase):
             result = json.load(f)
         self.assertEqual(result["status"], "failed")
         self.assertIn("empty", result["error"].lower())
+
+    def test_acquisition_uses_public_fetch_with_ordered_languages(self):
+        output=os.path.join(self.temp_dir,'public-fetch.json')
+        with patch('backend.tweet_intelligence.youtube_worker.YouTubeTranscriptApi') as api:
+            fetched=api.return_value.fetch.return_value
+            fetched.language_code='es';fetched.is_generated=False
+            fetched.to_raw_data.return_value=[{'text':'Fuente completa','start':0,'duration':1}]
+            youtube_worker.run_worker('public_video',['es','en'],output)
+            api.return_value.fetch.assert_called_once_with('public_video',languages=['es','en'])
+            api.return_value.list.assert_not_called()
+        with open(output,encoding='utf-8') as stream:
+            result=json.load(stream)
+        self.assertEqual(result['status'],'complete');self.assertEqual(result['language'],'es')
 
     def test_staged_integrity_rejects_corrupted_fields(self):
         raw = [{'text':'Full source', 'start':0.0, 'duration':1.0}]
@@ -262,7 +266,7 @@ class TestYouTubeWorkerAndTranscripts(unittest.TestCase):
         def check_status_for_exception(exc_instance, expected_status):
             with patch("backend.tweet_intelligence.youtube_worker.YouTubeTranscriptApi") as mock_api_cls:
                 mock_inst = MagicMock()
-                mock_inst.list.side_effect = exc_instance
+                mock_inst.fetch.side_effect = exc_instance
                 mock_api_cls.return_value = mock_inst
 
                 youtube_worker.run_worker("test_vid_err", ["en"], out_path)
@@ -271,7 +275,7 @@ class TestYouTubeWorkerAndTranscripts(unittest.TestCase):
                 data = json.load(f)
             if expected_status == "blocked":
                 self.assertEqual(data["error_type"], type(exc_instance).__name__)
-                self.assertEqual(data["stage"], "list_transcripts")
+                self.assertEqual(data["stage"], "fetch_cues")
             self.assertEqual(
                 data["status"],
                 expected_status,
@@ -301,6 +305,7 @@ class TestYouTubeWorkerAndTranscripts(unittest.TestCase):
         ntf_empty = NoTranscriptFound("vid", ["en"], [])
         with patch("backend.tweet_intelligence.youtube_worker.YouTubeTranscriptApi") as mock_api_cls:
             mock_inst = MagicMock()
+            mock_inst.fetch.side_effect = ntf_empty
             mock_inst.list.side_effect = ntf_empty
             mock_api_cls.return_value = mock_inst
 
@@ -317,7 +322,7 @@ class TestYouTubeWorkerAndTranscripts(unittest.TestCase):
             mock_inst = MagicMock()
             mock_list = MagicMock()
             mock_list.__iter__.return_value = iter([mock_other])
-            mock_list.find_transcript.side_effect = ntf_other
+            mock_inst.fetch.side_effect = ntf_other
             mock_inst.list.return_value = mock_list
             mock_api_cls.return_value = mock_inst
 
