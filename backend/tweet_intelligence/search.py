@@ -208,18 +208,38 @@ class EmbeddingEngine:
 
     def embed_chunks(self, chunks: List[Dict[str, Any]]) -> List[List[float]]:
         """Embed list of chunk dictionaries, returning list of normalized 384-dim float arrays."""
-        if self.degraded or self.model is None or not chunks:
+        if not chunks:
+            return []
+        if self.model is None:
+            self.degraded = True
             return []
         texts = [c["text"] for c in chunks]
-        embeddings = self.model.encode(texts, normalize_embeddings=True, show_progress_bar=False)
-        return [list(map(float, emb)) for emb in embeddings]
+        try:
+            embeddings = self.model.encode(texts, normalize_embeddings=True, show_progress_bar=False)
+            result = [list(map(float, emb)) for emb in embeddings]
+        except Exception as exc:
+            logger.warning("Content encoding failed; source retained without vectors: %s", exc)
+            self.degraded = True
+            return []
+        self.degraded = False
+        return result
 
     def embed_query(self, query: str) -> Optional[np.ndarray]:
         """Embed query string, returning normalized 384-dim numpy float array or None if degraded."""
-        if self.degraded or self.model is None or not query:
+        if not query:
             return None
-        emb = self.model.encode([query], normalize_embeddings=True, show_progress_bar=False)[0]
-        return np.array(emb, dtype=np.float32)
+        if self.model is None:
+            self.degraded = True
+            return None
+        try:
+            emb = self.model.encode([query], normalize_embeddings=True, show_progress_bar=False)[0]
+            result = np.array(emb, dtype=np.float32)
+        except Exception as exc:
+            logger.warning("Query encoding failed; using keyword retrieval: %s", exc)
+            self.degraded = True
+            return None
+        self.degraded = False
+        return result
 
 
 _ENGINE_LOCK = threading.Lock()
@@ -770,7 +790,7 @@ def search_content(
     # 4. Semantic Retrieval Branch
     # -----------------------------------------------------------------
     semantic_scores: Dict[str, Tuple[float, int]] = {}  # key -> (max_similarity, best_chunk_idx)
-    q_emb = engine.embed_query(query) if not engine.degraded else None
+    q_emb = engine.embed_query(query)
 
     if q_emb is not None:
         for c_key, item in candidates.items():

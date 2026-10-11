@@ -331,6 +331,41 @@ class TestSearchRetrieval(unittest.TestCase):
     # 7. Query Validation & Acceptance Gate 4 Verification
     # -----------------------------------------------------------------
 
+    def test_runtime_content_encode_failure_retains_spans_then_recovers(self):
+        from unittest.mock import Mock
+        from backend.tweet_intelligence.search import generate_content_embeddings
+        engine = EmbeddingEngine(lazy=True)
+        engine.model = Mock()
+        engine.model.encode.side_effect = [RuntimeError("temporary content failure"),
+                                          np.ones((1, 384), dtype=np.float32) / math.sqrt(384)]
+        text = "Full source survives temporary encoding failure."
+        vectors, spans, _ = generate_content_embeddings(text, engine=engine)
+        self.assertEqual(vectors, [])
+        self.assertEqual(spans[0]["text"], text)
+        self.assertTrue(engine.degraded)
+        vectors, spans, _ = generate_content_embeddings(text, engine=engine)
+        self.assertEqual(len(vectors), 1)
+        self.assertEqual(len(vectors[0]), 384)
+        self.assertEqual(spans[0]["text"], text)
+        self.assertFalse(engine.degraded)
+
+    def test_runtime_encode_failure_falls_back_and_next_query_recovers(self):
+        from unittest.mock import Mock
+        engine = EmbeddingEngine(lazy=True)
+        engine.model = Mock()
+        engine.model.encode.side_effect = [RuntimeError("temporary model failure"),
+                                          np.ones((1, 384), dtype=np.float32) / math.sqrt(384)]
+        now = datetime.now(timezone.utc)
+        self.db.execute("INSERT INTO tweets (tweet_id, url, raw_text, clean_text, collected_at, posted_at, content_state) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        ["runtime_fail", "https://x.com/test/status/runtime_fail", "keyword survives model failure", "keyword survives model failure", now, now, "complete"])
+        result = search_content(self.db, "keyword", kind="tweet", engine=engine)
+        self.assertTrue(result["degraded"])
+        self.assertEqual(result["items"][0]["id"], "runtime_fail")
+        self.assertIsNone(result["items"][0]["rank_components"]["semantic_rank"])
+        recovered = search_content(self.db, "keyword", kind="tweet", engine=engine)
+        self.assertFalse(recovered["degraded"])
+        self.assertEqual(engine.model.encode.call_count, 2)
+
     def test_query_and_days_validation(self):
         """Test query length and days boundary checks."""
         # Empty query

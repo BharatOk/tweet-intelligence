@@ -187,7 +187,8 @@ def search_tweets(
     items = res.get("items", [])
     total = res.get("total", 0)
     if not items:
-        return f"No tweets found matching query '{query}' (total: {total})."
+        warning = "[DEGRADED MODE: Semantic model unavailable, using keyword retrieval only]\n" if res.get("degraded") else ""
+        return warning + f"No tweets found matching query '{query}' (total: {total})."
 
     output = [f"=== Search Tweets Results for '{query}' (Found {total}, showing {len(items)}, offset {offset}) ==="]
     if res.get("degraded"):
@@ -493,7 +494,8 @@ def search_youtube_transcripts(
     items = res.get("items", [])
     total = res.get("total", 0)
     if not items:
-        return f"No YouTube transcripts found matching query '{query}' (total: {total})."
+        warning = "[DEGRADED MODE: Semantic model unavailable, using keyword retrieval only]\n" if res.get("degraded") else ""
+        return warning + f"No YouTube transcripts found matching query '{query}' (total: {total})."
 
     output = [f"=== YouTube Transcript Results for '{query}' (Found {total}, showing {len(items)}, offset {offset}) ==="]
     if res.get("degraded"):
@@ -678,7 +680,8 @@ def search_all(
     items = res.get("items", [])
     total = res.get("total", 0)
     if not items:
-        return f"No content found matching query '{query}' (total: {total})."
+        warning = "[DEGRADED MODE: Semantic model unavailable, using keyword retrieval only]\n" if res.get("degraded") else ""
+        return warning + f"No content found matching query '{query}' (total: {total})."
 
     output = [f"=== Universal Search Results for '{query}' (Found {total}, showing {len(items)}, offset {offset}) ==="]
     if res.get("degraded"):

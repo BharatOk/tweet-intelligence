@@ -62,6 +62,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-057 | Malformed search pagination returns500 | FIXED (live scoped) | Eight installed400cases | None |
 | OF-058 | Invented account/match and stale blocker | FIXED (live scoped) | Real X/app/popup | Lifecycle gates |
 | OF-059 | Initial batch read bypasses failure envelope | FIXED (test scoped) | Temp owner failure/retry | Installed failure gate |
+| OF-060 | Runtime model encoding aborts keyword search | PARTIAL | Focused query/content/MCP PASS | Installed recovery |
 
 ## Mandatory update protocol
 
@@ -616,8 +617,19 @@ Next: Observe remaining exact X failure/lifecycle cases with target/context and 
 ## OF-059 - Batch initial storage failure bypasses outbox failure envelope
 Status: FIXED (focused temporary-DB regression; installed fault gate open)
 Established cause: ingest_batch initial get_run executes outside the existing exception handler; FailingDB raises to TestClient instead of structured500 DB_COMMIT_FAILED.
-Evidence: backend-regression-oct11.log in Codex session; test_outbox_failure_does_not_acknowledge errors before repair. Full backend suite256tests:12failures/2errors, remaining failures need individual classification.
+Evidence: backend-regression-oct11.log in Codex session; test_outbox_failure_does_not_acknowledge errors before repair. Initial suite12failures/2errors; corrected stale contracts/import environment. Full256 PASS; docs/BACKEND-REGRESSIONS-OCT11.json.
 Tried: extend existing batch failure boundary to run read and preparation. Existing failure regression ERROR-before/PASS-after; structured500/retryable/outbox action and fallback errors.log preserved. No new retry mechanism.
-Unverified: focused after-fix result, installed response and outbox preservation/recovery.
+Unverified: installed fault response and browser outbox preservation/recovery. Temporary failure test and seven fault-suite cases PASS.
 Dependencies: Core sole production DB owner; reproduce I/O faults only with temporary/test owner.
 Next: focused regression then installed live safe failure/recovery verification.
+
+## OF-060 - Runtime model encoding aborts keyword retrieval
+Status: PARTIAL (query/content/MCP regression PASS; installed fault gate open)
+Established cause: embed_query calls model.encode without a failure boundary; search_content also skips a degraded engine permanently.
+Evidence: test_runtime_encode_failure_falls_back_and_next_query_recovers raises temporary model failure before keyword results. First two fixture attempts omitted required source fields; corrected before the actual reproduction.
+Tried: catch encode failures, preserve source without vectors, mark degraded, and try the retained model on the next request. No model download/reload or background retry mechanism.
+Verified: query failure falls back and next request recovers; content failure preserves spans and next call returns384vectors. Empty-result MCP searches previously hid degradation (three reproduced failures); surgical warning added.
+Evidence: docs/MODEL-FAILURE-REGRESSIONS-OCT11.json; search14/content1/MCP11 PASS.
+Unverified: installed HTTP/MCP/app deliberate outage/recovery.
+Dependencies: Core-only live storage; controlled runtime faults must not alter model cache or archive contents.
+Next: focused search suite, then install safely and verify exact failure/recovery path.
