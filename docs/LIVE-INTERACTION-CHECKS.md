@@ -439,3 +439,7 @@ Code-derived inventory for later live checks. Each control is a separate row. Co
 | Add/Confirm Add capped1 | PASS selected batch limit | Actual Rick/Lex confirmation starts source jobs; terminal one selected parent; production cap45 restored through Settings. |
 | Paused source output survives Core owner restart | PASS controlled source gate | Real s7d2d8FhevU worker stage169961chars/2858cues, HTTP Pause before commit,30088f interrupted/system_restart retained. Automatic12c385 reuses exact stage,197vectors/success1/0, removes candidate only after full readback. This is not UI Pause or machine reboot evidence. |
 | Diagnostics Check Status/latest receipt | PASS installed latest-source scope | Actual click displays latest8e0bf5; subsequent12c385 replaces prior tracked rows. Mounted metric recovery after restart remained stale and is repaired/test-verified pending installation. |
+
+### Installed YouTube public-fetch gate — October11
+
+Actual Confirm Add Lex run89d5a8 completed2 transcripts/0errors under cap2. HTTP exact parents Z-FRe5AKmCU(manual) and SHlrUAkkWI0(generated Short) passed full UTF8hash/cuecount/chunkcount/all finite384unit-norm vector audits. Actual Settings Save restored45; installed Diagnostics shows89d5a8success2/0. Mounted Diagnostics connection recovery is PASS without remount/Check Status. Evidence: YOUTUBE-LANGUAGES-LIVE-OCT11.json installed_public_fetch_* and metrics_recovery_settled. This does not close natural304/redirect, archived-live, machine reboot or semantic retrieval gates.
