@@ -11,7 +11,9 @@ Implements Gate 14 requirements:
 from __future__ import annotations
 
 import logging
+import json
 import re
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
@@ -222,7 +224,11 @@ def parse_channel_videos_html(
     channel: Dict[str, Any],
     known_video_ids: Optional[Set[str]] = None,
 ) -> Dict[str, Any]:
-    """Fallback when YouTube RSS feed returns 404: parses recent videos from channel page."""
+    """Read verified channel-grid cards when its RSS endpoint returns 404.
+
+    Relative publication labels do not establish an exact date; retain NULL.
+    Unknown layouts fail explicitly rather than recording an empty success.
+    """
     handle = channel.get("handle")
     channel_id = channel.get("channel_id")
     if handle:
@@ -230,34 +236,51 @@ def parse_channel_videos_html(
     elif channel_id:
         url = f"https://www.youtube.com/channel/{channel_id}/videos"
     else:
-        return {"entries": [], "gap_detected": False}
+        raise ValueError("Channel has no handle or canonical ID for discovery.")
 
     req = urllib.request.Request(
         url,
         headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"},
     )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        html = resp.read().decode("utf-8", errors="replace")
+    match = re.search(r'(?:var\s+)?ytInitialData\s*=\s*', html)
+    if not match:
+        raise ValueError("Channel page has no discovery data.")
+    data = json.JSONDecoder().raw_decode(html[match.end():])[0]
+    source_id = data.get("metadata", {}).get("channelMetadataRenderer", {}).get("externalId")
+    if source_id != channel_id:
+        raise ValueError("Channel discovery identity mismatch.")
+    tabs = data.get("contents", {}).get("twoColumnBrowseResultsRenderer", {}).get("tabs", [])
+    selected = next((t["tabRenderer"] for t in tabs if t.get("tabRenderer", {}).get("selected")), {})
+    grid = selected.get("content", {}).get("richGridRenderer")
+    if not isinstance(grid, dict) or not isinstance(grid.get("contents"), list):
+        raise ValueError("Channel video grid is unavailable or unrecognized.")
     entries = []
-    try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            html = resp.read().decode("utf-8", errors="replace")
-
-        # Extract video IDs from HTML
-        found_ids = []
-        for vid in re.findall(r'\"videoId\":\s*\"([a-zA-Z0-9_-]{11})\"', html):
-            if vid not in found_ids:
-                found_ids.append(vid)
-
-        known = known_video_ids or set()
-        for vid in found_ids[:15]:
-            if vid not in known:
-                entries.append({
-                    "video_id": vid,
-                    "url": f"https://www.youtube.com/watch?v={vid}",
-                    "title": f"Video {vid}",
-                    "published_at": datetime.now(timezone.utc),
-                })
-    except Exception:
-        pass
+    seen = set()
+    for item in grid["contents"]:
+        content = item.get("richItemRenderer", {}).get("content", {})
+        if "videoRenderer" in content:
+            card = content["videoRenderer"]
+            vid = card.get("videoId")
+            title_data = card.get("title", {})
+            title = title_data.get("simpleText") or ''.join(r.get("text", '') for r in title_data.get("runs", []))
+        elif "lockupViewModel" in content:
+            card = content["lockupViewModel"]
+            if card.get("contentType") != "LOCKUP_CONTENT_TYPE_VIDEO":
+                continue
+            vid = card.get("contentId")
+            title = card.get("metadata", {}).get("lockupMetadataViewModel", {}).get("title", {}).get("content")
+        else:
+            continue
+        if not isinstance(vid, str) or not re.fullmatch(r'[a-zA-Z0-9_-]{11}', vid) or not title:
+            raise ValueError("Channel video card has incomplete identity/title.")
+        if vid not in seen:
+            seen.add(vid)
+            entries.append({"video_id": vid, "url": f"https://www.youtube.com/watch?v={vid}",
+                            "title": title, "published_at": None})
+    if grid["contents"] and not entries:
+        raise ValueError("Channel grid contains no recognized video cards.")
 
     return {
         "entries": entries,
@@ -291,40 +314,40 @@ def sync_channel_feed(
     res = repository._execute(db, "SELECT video_id FROM videos WHERE channel_id = ?", [channel_id])
     known_ids: Set[str] = {row[0] for row in res.fetchall() if row and row[0]}
 
-    # Get XML content
-    feed_xml: Optional[Union[str, bytes]] = None
-    if xml_content is not None:
+    # Only an actual RSS404 permits channel-page discovery.
+    try:
         feed_xml = xml_content
-    elif http_fetcher is not None:
-        try:
-            feed_xml = http_fetcher(rss_url)
-        except Exception:
-            feed_xml = None
-    else:
-        try:
-            req = urllib.request.Request(
-                rss_url,
-                headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) TweetIntelligenceRSS/1.0"},
+        if feed_xml is None:
+            try:
+                if http_fetcher is not None:
+                    feed_xml = http_fetcher(rss_url)
+                else:
+                    req = urllib.request.Request(
+                        rss_url,
+                        headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) TweetIntelligenceRSS/1.0"},
+                    )
+                    with urllib.request.urlopen(req, timeout=15) as resp:
+                        feed_xml = resp.read()
+                if feed_xml is None:
+                    raise ValueError("RSS request returned no content.")
+            except urllib.error.HTTPError as exc:
+                if exc.code != 404:
+                    raise
+        if feed_xml is not None:
+            parsed = parse_channel_rss(
+                feed_xml, last_checked_at=last_checked_at, is_new_channel=is_new,
+                bootstrap_days=bootstrap_days, known_video_ids=known_ids,
             )
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                feed_xml = resp.read()
-        except Exception:
-            feed_xml = None
-
-    if feed_xml is not None:
-        parsed = parse_channel_rss(
-            feed_xml,
-            last_checked_at=last_checked_at,
-            is_new_channel=is_new,
-            bootstrap_days=bootstrap_days,
-            known_video_ids=known_ids,
+            if parsed["channel_id"] != channel_id:
+                raise ValueError("RSS channel discovery identity mismatch.")
+        else:
+            parsed = parse_channel_videos_html(channel, known_video_ids=known_ids)
+    except Exception as exc:
+        repository._execute(
+            db, "UPDATE youtube_channels SET last_attempt_at = ?, last_error = ? WHERE channel_id = ?",
+            [datetime.now(timezone.utc), str(exc), channel_id],
         )
-    else:
-        # Fallback to direct HTML scrape of channel videos page when RSS returns 404 or fails
-        parsed = parse_channel_videos_html(
-            channel,
-            known_video_ids=known_ids,
-        )
+        raise
 
     now = datetime.now(timezone.utc)
     upserted_videos: List[Dict[str, Any]] = []
@@ -350,6 +373,7 @@ def sync_channel_feed(
     channel_update["last_full_success_at"] = now
     channel_update["last_error"] = None
     repository.upsert_channel(db, channel_update)
+    repository._execute(db, "UPDATE youtube_channels SET last_error = NULL WHERE channel_id = ?", [channel_id])
 
     return {
         "channel_id": channel_id,
