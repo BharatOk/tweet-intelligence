@@ -12,7 +12,7 @@ Maintain PROJECT_NOTES.md in the project root as a lean, current-state instructi
 - Size budget: ~10,000 characters. Over budget means detail belongs in a topic-owning file - cut narration first, never instructions or decisions.
 - Read at session start and after every compaction; also read the current-session verbatim prompts log after compaction.
 
-Failures â†’ ObservedFailures.md; control/gate evidence â†’ docs/LIVE-INTERACTION-CHECKS.md; concerns â†’ considerations.md. Keep their content out of these notes.
+Failures → ObservedFailures.md; control/gate evidence → docs/LIVE-INTERACTION-CHECKS.md; concerns → considerations.md. Keep their content out of these notes.
 
 ## Current user instructions and preferences
 
@@ -29,7 +29,7 @@ Failures â†’ ObservedFailures.md; control/gate evidence â†’ docs/LIVE-
 - X automation must tolerate future DOM changes: detect expansion controls by user-facing text, not CSS classes/test identifiers; preserve post/quote scope and fail explicitly when identity/completeness cannot be established. See considerations.md.
 - X network outages must pause online-time budgets, preserve the current item/committed archive, resume automatically after reconnection, and keep Stop responsive. Brief and >40s outage live evidence required; never infer source end while offline.
 - Actively observe X. Observation/tool access failure: pause the actual collector, preserve tabs/current item/seen IDs/deadlines, recover observation, then resume the SAME run; never restart from the top by default. Confirmed capture failure: hold and fix the exact case before proceeding; Stop only when the run cannot safely be retained.
-- Finish one behavior: reproduce â†’ fix â†’ focused regression/build â†’ exact installed collector/storage â†’ feature cases â†’ broad gate. Documentation/environment diagnosis/fixtures cannot replace live acceptance. One browser operator; per-item evidence.
+- Finish one behavior: reproduce → fix → focused regression/build → exact installed collector/storage → feature cases → broad gate. Documentation/environment diagnosis/fixtures cannot replace live acceptance. One browser operator; per-item evidence.
 
 ## Project goal and acceptance requirements
 
@@ -42,7 +42,7 @@ Build a reliable local archive and retrieval system for followed-account X posts
 5. Verify embeddings for all eligible live content: dimensions/norms, missing counts, spans, semantic paraphrases and negative searches per kind. Keyword overlap is not semantic proof.
 6. Windows should start Core reliably at logon/restart. The extension Start backend control must launch it when absent and report ready or an actionable failure.
 7. Max-post and max-video controls must actually limit collection, not merely save a value. Settings schedules, account, Shorts/live/language and policy choices must reach runtime consumers.
-8. Release requires original23 + L01â€“L20 gates. Partial examples cannot close whole gates; keep plan/evidence honest.
+8. Release requires original23 + L01–L20 gates. Partial examples cannot close whole gates; keep plan/evidence honest.
 
 ## Architecture, locations, and invariants
 
@@ -59,19 +59,19 @@ Build a reliable local archive and retrieval system for followed-account X posts
 | Browser documentation | `C:\Users\mohit\.agents\skills\browser-use\SKILL.md` |
 | Handoff documents | [project brief](<C:/Users/mohit/Documents/Codex/2026-09-22/all-right-in-another-codex-conversation/outputs/project-brief.md>), [session intelligence](<C:/Users/mohit/Documents/Codex/2026-09-22/all-right-in-another-codex-conversation/outputs/session-intelligence.md>) |
 
-Startup: scripts/start.ps1 -Background requests fixed task; Managed owns one child/retries15s. Maintenance: stop task â†’ identity-guarded stop â†’ confirm child gone â†’ start once. Readiness /health; loading is not an outage. Details: docs/CORE-RELIABILITY-CHECKS-OCT09.md.
+Startup: scripts/start.ps1 -Background requests fixed task; Managed owns one child/retries15s. Maintenance: stop task → identity-guarded stop → confirm child gone → start once. Readiness /health; loading is not an outage. Details: docs/CORE-RELIABILITY-CHECKS-OCT09.md.
 
 Only Core owns production DuckDB. Inspect HTTP; tests use temp/in-memory DBs. No second DB owner/daemon. DatabaseLockError wraps all DuckDB I/O failures: verify cause; do not infer lock/permissions.
 
 FastMCP later used SSE `/sse`, original plan stdio; verify current contracts before change. Verify extension `jfifbdkieikenoclifikagoibdekehpf`, Brave Profile5, `@OverTimeBharat`.
 
-Fast X iteration: source tests â†’ `npm --prefix config run build:content` â†’ reload â†’ installed collector/storage. Full build for UI/worker/type-checking/release; never reload active runs. Equivalence: docs/X-FAST-ITERATION-CHECKS-OCT09.json; watch:content NOTRUN/no auto reload.
+Fast X iteration: source tests → `npm --prefix config run build:content` → reload → installed collector/storage. Full build for UI/worker/type-checking/release; never reload active runs. Equivalence: docs/X-FAST-ITERATION-CHECKS-OCT09.json; watch:content NOTRUN/no auto reload.
 
 ## Settled decisions
 
 - 2026-10-06: Mandatory delegation/main-execution restriction retired; choose method for task. Delegate explicitly requested side tasks.
 - 2026-10-07: Finish X fully before other parts, then integrated tests; avoid subsystem oscillation.
-- 2026-10-10: Require â‰¥200 unique timeline roots with live observation; honor user-requested checkpoint continuation without prefix replay. Core-row continuity is a separate scope, not an added volume requirement. Saved records/thread members cannot prove volume.
+- 2026-10-10: Require ≥200 unique timeline roots with live observation; honor user-requested checkpoint continuation without prefix replay. Core-row continuity is a separate scope, not an added volume requirement. Saved records/thread members cannot prove volume.
 - 2026-10-10: Production saved stopping restored in source/build Oct10;93focused tests/full build PASS before browser-restart repair. Installed5efdec final stopping PASS:5new roots/6examined/0errors; full quoted article9102chars161blocks exact readback/cleanup. docs/X-SAVED-CHECKPOINT-STOP-OCT10.json.
 - 2026-10-07: Approved chrome.debugger solely for native focus on X collection tabs; detach on terminal/Stop/failure. Addresses background rendering without production browser-use.
 - 2026-10-09: Owned collection windows/tabs close on terminal/Stop/failure; working tabs stay untouched. Capture must work while minimized; never auto-restore windows.
