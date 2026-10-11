@@ -1848,5 +1848,216 @@
       "remaining_workers": "",
       "time": "2026-10-11T06:18:22.416741+00:00"
     }
+  },
+  {
+    "cap4_actual_readd_and_recovery": {
+      "/v1/status": {
+        "ok": true,
+        "data": {
+          "service": "tweet-intelligence-core",
+          "version": "0.1.0",
+          "timestamp": "2026-10-11T06:22:44.236144+00:00",
+          "core_available": true,
+          "storage_state": "ok",
+          "x_state": "idle",
+          "youtube_state": "running",
+          "active_runs": [
+            {
+              "run_id": "run_20261011_062234_07ef59",
+              "source": "youtube",
+              "trigger": "manual",
+              "relevant_date": "2026-10-11",
+              "status": "running",
+              "started_at": "2026-10-11T02:22:34.479155-04:00",
+              "finished_at": null,
+              "coverage": {
+                "youtube_channels": {
+                  "requested": [
+                    "UCSHZKyawb77ixDdsGog4iWA"
+                  ],
+                  "processed": []
+                }
+              },
+              "errors": [],
+              "counts": {
+                "channels_synced": 1,
+                "gaps_detected": [],
+                "transcripts_completed": 1,
+                "transcripts_failed": 0
+              },
+              "stop_reason": null,
+              "retry_after": null
+            }
+          ],
+          "active_run": {
+            "run_id": "run_20261011_062234_07ef59",
+            "source": "youtube",
+            "status": "running",
+            "created_at": "2026-10-11T02:22:34.479155-04:00",
+            "items_total": 1,
+            "items_saved": 1,
+            "items_updated": 0,
+            "items_failed": 0
+          },
+          "db": {
+            "status": "connected",
+            "path": "data/tweet_intelligence.duckdb"
+          },
+          "sources": {
+            "x": {
+              "status": "idle",
+              "last_attempted_at": "2026-10-10T20:52:58.300881-04:00",
+              "last_completed_at": "2026-10-10T20:53:47.882666-04:00",
+              "items_count": 492,
+              "coverage_until": null,
+              "errors": []
+            },
+            "youtube": {
+              "status": "running",
+              "last_attempted_at": "2026-10-11T02:22:34.479155-04:00",
+              "last_completed_at": "2026-10-10T21:16:45.705960-04:00",
+              "items_count": 116,
+              "coverage_until": null,
+              "errors": []
+            }
+          },
+          "counters": {
+            "new_saved": 619,
+            "need_attention": 163,
+            "pending": 0
+          },
+          "schedule": {
+            "daily_run_time": "07:00",
+            "next_due_time": "2026-10-11T07:00:00-04:00",
+            "next_due_times": {
+              "x": "2026-10-11T07:00:00-04:00",
+              "youtube": "2026-10-11T09:30:00-04:00"
+            },
+            "time_zone": "America/New_York"
+          },
+          "accounts": {
+            "expected_x_handle": "@OverTimeBharat",
+            "detected_x_handle": "@OverTimeBharat",
+            "is_matched": true
+          },
+          "x_last_attempt_at": "2026-10-10T20:52:58.300881-04:00",
+          "x_last_complete_at": "2026-10-10T20:53:47.882666-04:00",
+          "youtube_last_attempt_at": "2026-10-11T02:22:34.479155-04:00",
+          "youtube_last_complete_at": "2026-10-10T21:16:45.705960-04:00",
+          "next_due_time": "2026-10-11T07:00:00-04:00",
+          "x_batch_activity": null,
+          "pending_outbox_count": 0,
+          "unresolved_error_count": 163
+        }
+      },
+      "/v1/channels/UCSHZKyawb77ixDdsGog4iWA": {
+        "ok": true,
+        "data": {
+          "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+          "author_id": "youtube:UCSHZKyawb77ixDdsGog4iWA",
+          "handle": "@lexfridman",
+          "name": "Lex Fridman",
+          "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA",
+          "enabled": true,
+          "preferred_languages": [
+            "en"
+          ],
+          "include_shorts": true,
+          "include_live": true,
+          "include_archived_live": true,
+          "status": "running",
+          "rss_etag": null,
+          "rss_last_modified": null,
+          "last_attempt_at": "2026-10-11T02:22:34.542367-04:00",
+          "last_full_success_at": "2026-10-11T02:17:37.032374-04:00",
+          "last_checked_at": "2026-10-11T02:22:38.698178-04:00",
+          "last_error": null,
+          "title": "Lex Fridman"
+        }
+      },
+      "/v1/videos/1WrrOJJ8-5g": {
+        "ok": true,
+        "data": {
+          "video_id": "1WrrOJJ8-5g",
+          "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+          "url": "https://www.youtube.com/watch?v=1WrrOJJ8-5g",
+          "title": "High salaries for AI engineers: The talent war in AI",
+          "description": null,
+          "duration_ms": null,
+          "published_at": null,
+          "discovered_at": "2026-10-11T02:22:38.698178-04:00",
+          "transcript_status": "complete",
+          "transcript_error": null,
+          "last_attempt_at": "2026-10-11T02:22:38.825027-04:00",
+          "last_complete_at": "2026-10-11T02:22:41.159806-04:00",
+          "content_kind": "short"
+        }
+      },
+      "/v1/videos/mO3ay4F3S60": {
+        "error": "HTTP Error 404: Not Found"
+      }
+    },
+    "time": "2026-10-11T06:22:44.256010+00:00",
+    "settings_recovered_automatically": true
+  },
+  {
+    "cap4_result": {
+      "/v1/runs/run_20261011_062234_07ef59": {
+        "ok": true,
+        "data": {
+          "run_id": "run_20261011_062234_07ef59",
+          "source": "youtube",
+          "trigger": "manual",
+          "relevant_date": "2026-10-11",
+          "status": "success",
+          "started_at": "2026-10-11T02:22:34.479155-04:00",
+          "finished_at": "2026-10-11T02:23:22.546986-04:00",
+          "coverage": {
+            "youtube_channels": {
+              "requested": [
+                "UCSHZKyawb77ixDdsGog4iWA"
+              ],
+              "processed": [
+                "UCSHZKyawb77ixDdsGog4iWA"
+              ]
+            }
+          },
+          "errors": [],
+          "counts": {
+            "channels_synced": 1,
+            "transcripts_completed": 4,
+            "transcripts_failed": 0,
+            "gaps_detected": []
+          },
+          "stop_reason": null,
+          "retry_after": null
+        }
+      },
+      "/v1/channels/UCSHZKyawb77ixDdsGog4iWA": {
+        "ok": true,
+        "data": {
+          "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+          "author_id": "youtube:UCSHZKyawb77ixDdsGog4iWA",
+          "handle": "@lexfridman",
+          "name": "Lex Fridman",
+          "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA",
+          "enabled": true,
+          "preferred_languages": [
+            "en"
+          ],
+          "include_shorts": true,
+          "include_live": true,
+          "include_archived_live": true,
+          "status": "idle",
+          "rss_etag": null,
+          "rss_last_modified": null,
+          "last_attempt_at": "2026-10-11T02:22:34.542367-04:00",
+          "last_full_success_at": "2026-10-11T02:23:22.504163-04:00",
+          "last_checked_at": "2026-10-11T02:22:38.698178-04:00",
+          "last_error": null,
+          "title": "Lex Fridman"
+        }
+      }
+    }
   }
 ]

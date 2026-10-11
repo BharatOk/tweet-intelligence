@@ -19,14 +19,21 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import logging
 import json
 import os
-import re
 import subprocess
 import sys
 import tempfile
 import time
 from typing import Any, Callable, Dict, List, Optional
+
+try:
+    from .transcripts import normalize_cues, reconstruct_text
+except ImportError:
+    from tweet_intelligence.transcripts import normalize_cues, reconstruct_text
+
+logger = logging.getLogger(__name__)
 
 # Gate 16 Strict Isolation Check:
 # DO NOT import DuckDB or any DuckDB-related modules in this file!
@@ -65,53 +72,12 @@ def _compute_sha256(text: str) -> str:
 
 
 def _convert_cues(raw_cues: List[Any]) -> List[Dict[str, Any]]:
-    """Convert raw cue snippets into standardized cues with integer milliseconds."""
-    cues: List[Dict[str, Any]] = []
-    for c in raw_cues:
-        if isinstance(c, dict):
-            raw_text = c.get("text", "")
-            raw_start = c.get("start", 0.0)
-            raw_duration = c.get("duration", 0.0)
-        else:
-            raw_text = getattr(c, "text", "")
-            raw_start = getattr(c, "start", 0.0)
-            raw_duration = getattr(c, "duration", 0.0)
-
-        try:
-            start_sec = float(raw_start)
-        except (ValueError, TypeError):
-            start_sec = 0.0
-
-        try:
-            duration_sec = float(raw_duration)
-        except (ValueError, TypeError):
-            duration_sec = 0.0
-
-        start_ms = int(round(start_sec * 1000))
-        duration_ms = int(round(duration_sec * 1000))
-        if duration_ms < 0:
-            duration_ms = 0
-        end_ms = start_ms + duration_ms
-
-        clean_text = str(raw_text).replace("\n", " ").strip()
-        if clean_text:
-            cues.append({
-                "text": clean_text,
-                "start_ms": start_ms,
-                "duration_ms": duration_ms,
-                "end_ms": end_ms,
-            })
-    return cues
+    """Use the same lossless timestamp conversion as the Core payload utility."""
+    return normalize_cues(raw_cues)
 
 
 def _reconstruct_text(cues: List[Dict[str, Any]]) -> str:
-    """Reconstruct clean full transcript text from normalized cues."""
-    texts = [c["text"] for c in cues if c.get("text")]
-    if not texts:
-        return ""
-    joined = " ".join(texts)
-    clean = re.sub(r"[ \t]+", " ", joined)
-    return clean.strip()
+    return reconstruct_text(cues)
 
 
 def validate_complete_payload(result: Dict[str, Any], video_id: str) -> None:
@@ -124,10 +90,8 @@ def validate_complete_payload(result: Dict[str, Any], video_id: str) -> None:
     cues = _convert_cues(raw)
     if not cues or cues != result.get('cues'):
         raise ValueError('Staged normalized cues do not match source cues.')
-    if any(cue['start_ms'] < 0 for cue in cues) or any(
-        cues[index]['start_ms'] < cues[index-1]['start_ms'] for index in range(1, len(cues))
-    ):
-        raise ValueError('Staged cue timestamps are invalid or unordered.')
+    if any(cues[index]['start_ms'] < cues[index-1]['start_ms'] for index in range(1,len(cues))):
+        logger.warning('Nonmonotonic source cue starts retained for %s.',video_id)
     text = _reconstruct_text(cues)
     if not text or text != result.get('text') or _compute_sha256(text) != result.get('content_sha256'):
         raise ValueError('Staged transcript text/hash does not match its full cues.')
@@ -166,12 +130,8 @@ def run_worker(video_id: str, languages: List[str], out_path: str) -> None:
             transcript = transcript_list.find_transcript(languages)
         except NoTranscriptFound as ntf:
             # Check whether other languages exist for this video
-            has_other = False
-            try:
-                available = list(ntf._transcript_data)
-                has_other = len(available) > 0
-            except Exception:
-                has_other = False
+            # TranscriptList iteration is public API; exception internals are not.
+            has_other = bool(list(transcript_list))
 
             status = "no_matching_language" if has_other else "no_captions"
             result = {

@@ -83,6 +83,24 @@ class TestYouTubeWorkerAndTranscripts(unittest.TestCase):
     # Transcripts Formatting & Hashing Helpers
     # ------------------------------------------------------------------
 
+    def test_source_cues_preserve_blanks_duplicates_and_nonmonotonic_order(self):
+        raw=[{'text':'Repeated','start':2.0,'duration':1.0},{'text':'','start':1.0,'duration':0.0},{'text':'Repeated','start':1.0,'duration':1.0}]
+        payload=transcripts.build_transcript_payload('source_order','en',False,raw)
+        self.assertEqual(payload['raw_cues'],raw)
+        self.assertEqual(len(payload['cues']),3)
+        self.assertEqual([cue['start_ms'] for cue in payload['cues']],[2000,1000,1000])
+        youtube_worker.validate_complete_payload(payload,'source_order')
+
+    def test_millisecond_rounding_half_up_and_invalid_times(self):
+        cue={'text':'Precise','start':0.0005,'duration':0.0025}
+        self.assertEqual(transcripts.convert_cue(cue)['start_ms'],1)
+        self.assertEqual(transcripts.convert_cue(cue)['duration_ms'],3)
+        self.assertEqual(youtube_worker._convert_cues([cue]),transcripts.normalize_cues([cue]))
+        for value in [-1,float('nan'),float('inf'),'invalid']:
+            for field in ['start','duration']:
+                with self.subTest(value=value,field=field),self.assertRaises(ValueError):
+                    transcripts.convert_cue(dict(cue,**{field:value}))
+
     def test_transcripts_cue_conversion_and_hashing(self):
         """Tests cue timestamp conversion to integer milliseconds and SHA-256 calculation."""
         raw_cues = [
@@ -256,6 +274,7 @@ class TestYouTubeWorkerAndTranscripts(unittest.TestCase):
         with patch("backend.tweet_intelligence.youtube_worker.YouTubeTranscriptApi") as mock_api_cls:
             mock_inst = MagicMock()
             mock_list = MagicMock()
+            mock_list.__iter__.return_value = iter([mock_other])
             mock_list.find_transcript.side_effect = ntf_other
             mock_inst.list.return_value = mock_list
             mock_api_cls.return_value = mock_inst

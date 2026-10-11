@@ -7,6 +7,7 @@ and SHA-256 content hashing for transcripts.
 from __future__ import annotations
 
 import hashlib
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import re
 from typing import Any, Dict, List, Optional, Union
 
@@ -21,8 +22,8 @@ def convert_cue(cue: Union[Dict[str, Any], Any]) -> Dict[str, Any]:
 
     Handles dicts with 'text', 'start', 'duration' as well as dataclasses/objects.
     Converts start & duration (seconds) into integer milliseconds:
-      start_ms = round(start * 1000)
-      duration_ms = round(duration * 1000)
+      start_ms = Decimal(str(start))*1000, rounded half up
+      duration_ms = Decimal(str(duration))*1000, rounded half up
       end_ms = start_ms + duration_ms
     """
     if isinstance(cue, dict):
@@ -34,21 +35,16 @@ def convert_cue(cue: Union[Dict[str, Any], Any]) -> Dict[str, Any]:
         raw_start = getattr(cue, "start", 0.0)
         raw_duration = getattr(cue, "duration", 0.0)
 
-    # If start is already large integer (e.g. ms from a different source), detect float seconds
-    try:
-        start_sec = float(raw_start)
-    except (ValueError, TypeError):
-        start_sec = 0.0
-
-    try:
-        duration_sec = float(raw_duration)
-    except (ValueError, TypeError):
-        duration_sec = 0.0
-
-    start_ms = int(round(start_sec * 1000))
-    duration_ms = int(round(duration_sec * 1000))
-    if duration_ms < 0:
-        duration_ms = 0
+    timings=[]
+    for value in (raw_start,raw_duration):
+        try:
+            seconds=Decimal(str(value))
+        except (InvalidOperation,ValueError):
+            raise ValueError('Cue timing must be a finite nonnegative number.') from None
+        if not seconds.is_finite() or seconds < 0:
+            raise ValueError('Cue timing must be a finite nonnegative number.')
+        timings.append(int((seconds*1000).quantize(Decimal('1'),rounding=ROUND_HALF_UP)))
+    start_ms,duration_ms=timings
     end_ms = start_ms + duration_ms
 
     clean_text = str(raw_text).replace("\n", " ").strip()
@@ -66,8 +62,7 @@ def normalize_cues(raw_cues: List[Any]) -> List[Dict[str, Any]]:
     normalized: List[Dict[str, Any]] = []
     for c in raw_cues:
         norm = convert_cue(c)
-        if norm["text"]:  # Only include non-empty cues
-            normalized.append(norm)
+        normalized.append(norm)  # Preserve every source cue, including blanks.
     return normalized
 
 
