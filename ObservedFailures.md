@@ -160,7 +160,8 @@ Queue repair: Different-channel Add during an active job reproduced missing cove
 Observed queue transition: installed b9c744 retained Mitchell/Lex requested IDs, paused/resumed via UI and advanced to Lex, but intermediate counts reset from14+ to0 for the second batch. Source now carries aggregate prior progress into the next batch; installed retest pending.
 Current live queue/storage scope: b9c744 actual Add Mitchell→Pause→Add Lex→Resume used one ID, processed both requested channels, terminal partial/19 complete/1 IpBlocked at fetch_cues; no blind retries. Mitchell45/45 complete, all45 full parent/cue/hash/count/end validators and384 finite unit-norm vector audits PASS. Source progress aggregation repaired after observed intermediate reset; installed retest NOTRUN.
 Retry eligibility defect reproduced: explicit Retry returned200 but left blocked video skipped; now requeues failed enabled work while preserving complete/fetching rows. Actual source blocks persist one-hour cooldown; third budgeted local-day block defers to next midnight. Early Retry rejects with exact deadline, avoiding source hammering. Installed budget/retry/cancel gates pending.
-Next: Install/retest policy/discovery, cumulative progress, Retry/cancellation and durable cooldown.
+Live policy: actual settings false/true and cap2 alias readbacks PASS; e252b6 false-policy partial2complete/RSS identity failure; 75bde3 true-policy same feed error. Later standalone feed probe404 does not explain earlier response. Source now logs observed identity, discards mismatched RSS completely and uses separately identity-verified canonical grids; network failures still do not trigger fallback. Wrong-source fixture proves no foreign video commit.
+Next: Install/retest canonical fallback/Short storage, restore cap45; Retry/cancel/cooldown gates remain open.
 
 ## OF-009 - Extension Start backend fails
 Status: FIXED (live-verified for absent-Core start and UI recovery)

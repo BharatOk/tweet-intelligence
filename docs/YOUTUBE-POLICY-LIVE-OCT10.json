@@ -1,0 +1,686 @@
+[
+  {
+    "baseline_settings": {
+      "schedule": {
+        "x_time": "07:00",
+        "youtube_time": "09:30",
+        "timezone": "America/New_York",
+        "automatic_enabled": true,
+        "enabled": true,
+        "local_hour": 7,
+        "local_minute": 0,
+        "time_zone": "America/New_York"
+      },
+      "x": {
+        "expected_account": "@OverTimeBharat",
+        "background_policy": "visible_on_demand",
+        "last_automatic_date": "2026-10-10",
+        "max_posts_per_run": 220
+      },
+      "youtube": {
+        "last_automatic_date": "2026-10-10",
+        "default_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "max_videos_per_channel": 45
+      },
+      "storage": {
+        "data_dir": "data",
+        "max_backups": 7,
+        "backup_retention_days": 7
+      },
+      "accounts": {
+        "expected_x_handle": "@OverTimeBharat",
+        "background_policy": "visible_on_demand",
+        "max_posts_per_run": 220
+      },
+      "channels": {
+        "auto_discovery_days": 7,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "max_videos_per_channel": 45
+      },
+      "max_posts_per_run": 220,
+      "max_videos_per_channel": 45
+    }
+  },
+  {
+    "click": "Include YouTube Shorts",
+    "time": 1791685449.7988591
+  },
+  {
+    "click": "Include Archived Live Streams",
+    "time": 1791685449.833663
+  },
+  {
+    "settings": {
+      "schedule": {
+        "x_time": "07:00",
+        "youtube_time": "09:30",
+        "timezone": "America/New_York",
+        "automatic_enabled": true,
+        "enabled": true,
+        "local_hour": 7,
+        "local_minute": 0,
+        "time_zone": "America/New_York"
+      },
+      "x": {
+        "expected_account": "@OverTimeBharat",
+        "background_policy": "visible_on_demand",
+        "last_automatic_date": "2026-10-10",
+        "max_posts_per_run": 220
+      },
+      "youtube": {
+        "last_automatic_date": "2026-10-10",
+        "default_languages": [
+          "en"
+        ],
+        "include_shorts": false,
+        "include_live": false,
+        "include_archived_live": true,
+        "max_videos_per_channel": 452
+      },
+      "storage": {
+        "data_dir": "data",
+        "max_backups": 7,
+        "backup_retention_days": 7
+      },
+      "accounts": {
+        "expected_x_handle": "@OverTimeBharat",
+        "background_policy": "visible_on_demand",
+        "max_posts_per_run": 220
+      },
+      "channels": {
+        "auto_discovery_days": 7,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": false,
+        "include_live": false,
+        "max_videos_per_channel": 452
+      },
+      "max_posts_per_run": 220,
+      "max_videos_per_channel": 452
+    },
+    "body": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSettings & Configuration\nSave Settings\nSettings saved successfully.\nDaily Ingestion Schedule\nX Collection Time\nYouTube Collection Time\nTime Zone\nX Account Binding\nExpected X Handle\nAccount Mismatch Policy\nStrict Match (Block collection on mismatch)\nWarn Only (Allow collection but alert)\nVisible on demand\nMax Posts Per Run\nYouTube Channel Defaults\nAuto-Discovery Window (Days)\nPreferred Languages (comma-separated)\nMax Videos Per Channel Sync\nInclude YouTube Shorts\nInclude Archived Live Streams\nStorage & Maintenance\nData Directory (Read-only)\nDatabase Backups\nSafe snapshot verification before pruning old copies\nCreate Backup Now"
+  },
+  {
+    "input_correction": "Native selectAll command replaced the full number before any run. Backspace-to-empty had reverted to source default50.",
+    "settings": {
+      "schedule": {
+        "x_time": "07:00",
+        "youtube_time": "09:30",
+        "timezone": "America/New_York",
+        "automatic_enabled": true,
+        "enabled": true,
+        "local_hour": 7,
+        "local_minute": 0,
+        "time_zone": "America/New_York"
+      },
+      "x": {
+        "expected_account": "@OverTimeBharat",
+        "background_policy": "visible_on_demand",
+        "last_automatic_date": "2026-10-10",
+        "max_posts_per_run": 220
+      },
+      "youtube": {
+        "last_automatic_date": "2026-10-10",
+        "default_languages": [
+          "en"
+        ],
+        "include_shorts": false,
+        "include_live": false,
+        "include_archived_live": true,
+        "max_videos_per_channel": 2
+      },
+      "storage": {
+        "data_dir": "data",
+        "max_backups": 7,
+        "backup_retention_days": 7
+      },
+      "accounts": {
+        "expected_x_handle": "@OverTimeBharat",
+        "background_policy": "visible_on_demand",
+        "max_posts_per_run": 220
+      },
+      "channels": {
+        "auto_discovery_days": 7,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": false,
+        "include_live": false,
+        "max_videos_per_channel": 2
+      },
+      "max_posts_per_run": 220,
+      "max_videos_per_channel": 2
+    }
+  },
+  {
+    "click": "Channels",
+    "time": 1791685555.879199
+  },
+  {
+    "click": "Add YouTube Channel",
+    "time": 1791685556.105884
+  },
+  {
+    "click": "Add",
+    "time": 1791685556.1665049
+  },
+  {
+    "click": "Confirm Add",
+    "time": 1791685557.2555175
+  },
+  {
+    "status": {
+      "service": "tweet-intelligence-core",
+      "version": "0.1.0",
+      "timestamp": "2026-10-11T02:25:57.565789+00:00",
+      "core_available": true,
+      "storage_state": "ok",
+      "x_state": "idle",
+      "youtube_state": "running",
+      "active_runs": [
+        {
+          "run_id": "run_20261011_022557_e252b6",
+          "source": "youtube",
+          "trigger": "manual",
+          "relevant_date": "2026-10-10",
+          "status": "running",
+          "started_at": "2026-10-10T22:25:57.316626-04:00",
+          "finished_at": null,
+          "coverage": {
+            "youtube_channels": {
+              "requested": [
+                "UCSHZKyawb77ixDdsGog4iWA"
+              ],
+              "processed": []
+            }
+          },
+          "errors": [],
+          "counts": {
+            "channels_synced": 0,
+            "gaps_detected": [],
+            "transcripts_completed": 0,
+            "transcripts_failed": 0
+          },
+          "stop_reason": null,
+          "retry_after": null
+        }
+      ],
+      "active_run": {
+        "run_id": "run_20261011_022557_e252b6",
+        "source": "youtube",
+        "status": "running",
+        "created_at": "2026-10-10T22:25:57.316626-04:00",
+        "items_total": 0,
+        "items_saved": 0,
+        "items_updated": 0,
+        "items_failed": 0
+      },
+      "db": {
+        "status": "connected",
+        "path": "data/tweet_intelligence.duckdb"
+      },
+      "sources": {
+        "x": {
+          "status": "idle",
+          "last_attempted_at": "2026-10-10T20:52:58.300881-04:00",
+          "last_completed_at": "2026-10-10T20:53:47.882666-04:00",
+          "items_count": 492,
+          "coverage_until": null,
+          "errors": []
+        },
+        "youtube": {
+          "status": "running",
+          "last_attempted_at": "2026-10-10T22:25:57.316626-04:00",
+          "last_completed_at": "2026-10-10T21:16:45.705960-04:00",
+          "items_count": 108,
+          "coverage_until": null,
+          "errors": []
+        }
+      },
+      "counters": {
+        "new_saved": 611,
+        "need_attention": 161,
+        "pending": 0
+      },
+      "schedule": {
+        "daily_run_time": "07:00",
+        "next_due_time": "2026-10-11T07:00:00-04:00",
+        "next_due_times": {
+          "x": "2026-10-11T07:00:00-04:00",
+          "youtube": "2026-10-11T09:30:00-04:00"
+        },
+        "time_zone": "America/New_York"
+      },
+      "accounts": {
+        "expected_x_handle": "@OverTimeBharat",
+        "detected_x_handle": "@OverTimeBharat",
+        "is_matched": true
+      },
+      "x_last_attempt_at": "2026-10-10T20:52:58.300881-04:00",
+      "x_last_complete_at": "2026-10-10T20:53:47.882666-04:00",
+      "youtube_last_attempt_at": "2026-10-10T22:25:57.316626-04:00",
+      "youtube_last_complete_at": "2026-10-10T21:16:45.705960-04:00",
+      "next_due_time": "2026-10-11T07:00:00-04:00",
+      "x_batch_activity": null,
+      "pending_outbox_count": 0,
+      "unresolved_error_count": 161
+    }
+  },
+  {
+    "click": "Diagnostics",
+    "time": 1791685557.648422
+  },
+  {
+    "diagnostics": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nYouTube · run_20261011_022557_e252b6\nStatus: running\nCounts: channels_synced: 0 · gaps_detected: · transcripts_completed: 0 · transcripts_failed: 0\nChannel UCSHZKyawb77ixDdsGog4iWA feed sync failed: RSS channel discovery identity mismatch.\nStop this run\nX · run_20261011_005258_5efdec\nStatus: success\nCounts: saved: 5 · failed: 0 · timeline_items_examined: 6 · records_processed: 7 · updated: 2\nYouTube · run_20261007_024811_282bca\nStatus: success\nCounts: channels_synced: 4 · gaps_detected: · transcripts_completed: 0 · transcripts_failed: 0\nCore API (127.0.0.1:3010)\nConnected\nDuckDB Storage\nConnected\ndata/tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nAll batches committed to core\nFree Disk Space\nN/A\nData dir: data/\nLast Verified Backup\nNever\nRecent Error Logs\nRSS_SYNC_FAILED\nTime unavailable\nChannel UCSHZKyawb77ixDdsGog4iWA feed sync failed: RSS channel discovery identity mismatch.\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=o3gbXDjNWyI! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nRSS_SYNC_FAILED\nTime unavailable\nChannel UCuAXFkgsw1L7xaCfnd5JJOw feed sync failed: RSS channel discovery identity mismatch.\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=s_tkMm5U9aY! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=s_tkMm5U9aY! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!"
+  },
+  {
+    "stop_during_fetch": "NOTRUN: run ended before click",
+    "status": {
+      "service": "tweet-intelligence-core",
+      "version": "0.1.0",
+      "timestamp": "2026-10-11T02:26:19.496200+00:00",
+      "core_available": true,
+      "storage_state": "ok",
+      "x_state": "idle",
+      "youtube_state": "partial",
+      "active_runs": [],
+      "active_run": null,
+      "db": {
+        "status": "connected",
+        "path": "data/tweet_intelligence.duckdb"
+      },
+      "sources": {
+        "x": {
+          "status": "idle",
+          "last_attempted_at": "2026-10-10T20:52:58.300881-04:00",
+          "last_completed_at": "2026-10-10T20:53:47.882666-04:00",
+          "items_count": 492,
+          "coverage_until": null,
+          "errors": []
+        },
+        "youtube": {
+          "status": "partial",
+          "last_attempted_at": "2026-10-10T22:25:57.316626-04:00",
+          "last_completed_at": "2026-10-10T21:16:45.705960-04:00",
+          "items_count": 110,
+          "coverage_until": null,
+          "errors": [
+            {
+              "source": "youtube",
+              "code": "RSS_SYNC_FAILED",
+              "message": "Channel UCSHZKyawb77ixDdsGog4iWA feed sync failed: RSS channel discovery identity mismatch.",
+              "item_id": "UCSHZKyawb77ixDdsGog4iWA",
+              "resolved": false
+            }
+          ]
+        }
+      },
+      "counters": {
+        "new_saved": 613,
+        "need_attention": 162,
+        "pending": 0
+      },
+      "schedule": {
+        "daily_run_time": "07:00",
+        "next_due_time": "2026-10-11T07:00:00-04:00",
+        "next_due_times": {
+          "x": "2026-10-11T07:00:00-04:00",
+          "youtube": "2026-10-11T09:30:00-04:00"
+        },
+        "time_zone": "America/New_York"
+      },
+      "accounts": {
+        "expected_x_handle": "@OverTimeBharat",
+        "detected_x_handle": "@OverTimeBharat",
+        "is_matched": true
+      },
+      "x_last_attempt_at": "2026-10-10T20:52:58.300881-04:00",
+      "x_last_complete_at": "2026-10-10T20:53:47.882666-04:00",
+      "youtube_last_attempt_at": "2026-10-10T22:25:57.316626-04:00",
+      "youtube_last_complete_at": "2026-10-10T21:16:45.705960-04:00",
+      "next_due_time": "2026-10-11T07:00:00-04:00",
+      "x_batch_activity": null,
+      "pending_outbox_count": 0,
+      "unresolved_error_count": 162
+    }
+  },
+  {
+    "false_policy_terminal": {
+      "run_id": "run_20261011_022557_e252b6",
+      "source": "youtube",
+      "trigger": "manual",
+      "relevant_date": "2026-10-10",
+      "status": "partial",
+      "started_at": "2026-10-10T22:25:57.316626-04:00",
+      "finished_at": "2026-10-10T22:26:18.007323-04:00",
+      "coverage": {
+        "youtube_channels": {
+          "requested": [
+            "UCSHZKyawb77ixDdsGog4iWA"
+          ],
+          "processed": [
+            "UCSHZKyawb77ixDdsGog4iWA"
+          ]
+        }
+      },
+      "errors": [
+        {
+          "source": "youtube",
+          "code": "RSS_SYNC_FAILED",
+          "message": "Channel UCSHZKyawb77ixDdsGog4iWA feed sync failed: RSS channel discovery identity mismatch.",
+          "item_id": "UCSHZKyawb77ixDdsGog4iWA",
+          "resolved": false
+        }
+      ],
+      "counts": {
+        "channels_synced": 0,
+        "transcripts_completed": 2,
+        "transcripts_failed": 0,
+        "gaps_detected": []
+      },
+      "stop_reason": null,
+      "retry_after": null
+    }
+  },
+  {
+    "click": "Settings",
+    "time": 1791685683.711609
+  },
+  {
+    "click": "Include YouTube Shorts",
+    "time": 1791685684.0538151
+  },
+  {
+    "click": "Include Archived Live Streams",
+    "time": 1791685684.0805464
+  },
+  {
+    "click": "Save Settings",
+    "time": 1791685684.1103888
+  },
+  {
+    "true_policy_settings": {
+      "schedule": {
+        "x_time": "07:00",
+        "youtube_time": "09:30",
+        "timezone": "America/New_York",
+        "automatic_enabled": true,
+        "enabled": true,
+        "local_hour": 7,
+        "local_minute": 0,
+        "time_zone": "America/New_York"
+      },
+      "x": {
+        "expected_account": "@OverTimeBharat",
+        "background_policy": "visible_on_demand",
+        "last_automatic_date": "2026-10-10",
+        "max_posts_per_run": 220
+      },
+      "youtube": {
+        "last_automatic_date": "2026-10-10",
+        "default_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "max_videos_per_channel": 2
+      },
+      "storage": {
+        "data_dir": "data",
+        "max_backups": 7,
+        "backup_retention_days": 7
+      },
+      "accounts": {
+        "expected_x_handle": "@OverTimeBharat",
+        "background_policy": "visible_on_demand",
+        "max_posts_per_run": 220
+      },
+      "channels": {
+        "auto_discovery_days": 7,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "max_videos_per_channel": 2
+      },
+      "max_posts_per_run": 220,
+      "max_videos_per_channel": 2
+    }
+  },
+  {
+    "click": "Channels",
+    "time": 1791685684.612694
+  },
+  {
+    "click": "Add YouTube Channel",
+    "time": 1791685684.9389324
+  },
+  {
+    "click": "Add",
+    "time": 1791685684.973019
+  },
+  {
+    "click": "Confirm Add",
+    "time": 1791685686.0926666
+  },
+  {
+    "true_policy_start": {
+      "service": "tweet-intelligence-core",
+      "version": "0.1.0",
+      "timestamp": "2026-10-11T02:28:06.431254+00:00",
+      "core_available": true,
+      "storage_state": "ok",
+      "x_state": "idle",
+      "youtube_state": "running",
+      "active_runs": [
+        {
+          "run_id": "run_20261011_022806_75bde3",
+          "source": "youtube",
+          "trigger": "manual",
+          "relevant_date": "2026-10-10",
+          "status": "running",
+          "started_at": "2026-10-10T22:28:06.133957-04:00",
+          "finished_at": null,
+          "coverage": {
+            "youtube_channels": {
+              "requested": [
+                "UCSHZKyawb77ixDdsGog4iWA"
+              ],
+              "processed": []
+            }
+          },
+          "errors": [],
+          "counts": {
+            "channels_synced": 0,
+            "gaps_detected": [],
+            "transcripts_completed": 0,
+            "transcripts_failed": 0
+          },
+          "stop_reason": null,
+          "retry_after": null
+        }
+      ],
+      "active_run": {
+        "run_id": "run_20261011_022806_75bde3",
+        "source": "youtube",
+        "status": "running",
+        "created_at": "2026-10-10T22:28:06.133957-04:00",
+        "items_total": 0,
+        "items_saved": 0,
+        "items_updated": 0,
+        "items_failed": 0
+      },
+      "db": {
+        "status": "connected",
+        "path": "data/tweet_intelligence.duckdb"
+      },
+      "sources": {
+        "x": {
+          "status": "idle",
+          "last_attempted_at": "2026-10-10T20:52:58.300881-04:00",
+          "last_completed_at": "2026-10-10T20:53:47.882666-04:00",
+          "items_count": 492,
+          "coverage_until": null,
+          "errors": []
+        },
+        "youtube": {
+          "status": "running",
+          "last_attempted_at": "2026-10-10T22:28:06.133957-04:00",
+          "last_completed_at": "2026-10-10T21:16:45.705960-04:00",
+          "items_count": 110,
+          "coverage_until": null,
+          "errors": []
+        }
+      },
+      "counters": {
+        "new_saved": 613,
+        "need_attention": 162,
+        "pending": 0
+      },
+      "schedule": {
+        "daily_run_time": "07:00",
+        "next_due_time": "2026-10-11T07:00:00-04:00",
+        "next_due_times": {
+          "x": "2026-10-11T07:00:00-04:00",
+          "youtube": "2026-10-11T09:30:00-04:00"
+        },
+        "time_zone": "America/New_York"
+      },
+      "accounts": {
+        "expected_x_handle": "@OverTimeBharat",
+        "detected_x_handle": "@OverTimeBharat",
+        "is_matched": true
+      },
+      "x_last_attempt_at": "2026-10-10T20:52:58.300881-04:00",
+      "x_last_complete_at": "2026-10-10T20:53:47.882666-04:00",
+      "youtube_last_attempt_at": "2026-10-10T22:28:06.133957-04:00",
+      "youtube_last_complete_at": "2026-10-10T21:16:45.705960-04:00",
+      "next_due_time": "2026-10-11T07:00:00-04:00",
+      "x_batch_activity": null,
+      "pending_outbox_count": 0,
+      "unresolved_error_count": 162
+    }
+  },
+  {
+    "stop_during_fetch": "NOTRUN: no active isolated fetch at click time",
+    "before": {
+      "service": "tweet-intelligence-core",
+      "version": "0.1.0",
+      "timestamp": "2026-10-11T02:28:55.142500+00:00",
+      "core_available": true,
+      "storage_state": "ok",
+      "x_state": "idle",
+      "youtube_state": "partial",
+      "active_runs": [],
+      "active_run": null,
+      "db": {
+        "status": "connected",
+        "path": "data/tweet_intelligence.duckdb"
+      },
+      "sources": {
+        "x": {
+          "status": "idle",
+          "last_attempted_at": "2026-10-10T20:52:58.300881-04:00",
+          "last_completed_at": "2026-10-10T20:53:47.882666-04:00",
+          "items_count": 492,
+          "coverage_until": null,
+          "errors": []
+        },
+        "youtube": {
+          "status": "partial",
+          "last_attempted_at": "2026-10-10T22:28:06.133957-04:00",
+          "last_completed_at": "2026-10-10T21:16:45.705960-04:00",
+          "items_count": 112,
+          "coverage_until": null,
+          "errors": [
+            {
+              "source": "youtube",
+              "code": "RSS_SYNC_FAILED",
+              "message": "Channel UCSHZKyawb77ixDdsGog4iWA feed sync failed: RSS channel discovery identity mismatch.",
+              "item_id": "UCSHZKyawb77ixDdsGog4iWA",
+              "resolved": false
+            }
+          ]
+        }
+      },
+      "counters": {
+        "new_saved": 615,
+        "need_attention": 163,
+        "pending": 0
+      },
+      "schedule": {
+        "daily_run_time": "07:00",
+        "next_due_time": "2026-10-11T07:00:00-04:00",
+        "next_due_times": {
+          "x": "2026-10-11T07:00:00-04:00",
+          "youtube": "2026-10-11T09:30:00-04:00"
+        },
+        "time_zone": "America/New_York"
+      },
+      "accounts": {
+        "expected_x_handle": "@OverTimeBharat",
+        "detected_x_handle": "@OverTimeBharat",
+        "is_matched": true
+      },
+      "x_last_attempt_at": "2026-10-10T20:52:58.300881-04:00",
+      "x_last_complete_at": "2026-10-10T20:53:47.882666-04:00",
+      "youtube_last_attempt_at": "2026-10-10T22:28:06.133957-04:00",
+      "youtube_last_complete_at": "2026-10-10T21:16:45.705960-04:00",
+      "next_due_time": "2026-10-11T07:00:00-04:00",
+      "x_batch_activity": null,
+      "pending_outbox_count": 0,
+      "unresolved_error_count": 163
+    },
+    "workers_before": ""
+  },
+  {
+    "true_policy_terminal": {
+      "run_id": "run_20261011_022806_75bde3",
+      "source": "youtube",
+      "trigger": "manual",
+      "relevant_date": "2026-10-10",
+      "status": "partial",
+      "started_at": "2026-10-10T22:28:06.133957-04:00",
+      "finished_at": "2026-10-10T22:28:43.511314-04:00",
+      "coverage": {
+        "youtube_channels": {
+          "requested": [
+            "UCSHZKyawb77ixDdsGog4iWA"
+          ],
+          "processed": [
+            "UCSHZKyawb77ixDdsGog4iWA"
+          ]
+        }
+      },
+      "errors": [
+        {
+          "source": "youtube",
+          "code": "RSS_SYNC_FAILED",
+          "message": "Channel UCSHZKyawb77ixDdsGog4iWA feed sync failed: RSS channel discovery identity mismatch.",
+          "item_id": "UCSHZKyawb77ixDdsGog4iWA",
+          "resolved": false
+        }
+      ],
+      "counts": {
+        "channels_synced": 0,
+        "transcripts_completed": 2,
+        "transcripts_failed": 0,
+        "gaps_detected": []
+      },
+      "stop_reason": null,
+      "retry_after": null
+    }
+  }
+]

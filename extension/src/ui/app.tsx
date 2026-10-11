@@ -320,7 +320,7 @@ export const FullApp: React.FC = () => {
         )}
 
         {currentRoute === 'settings' && (
-          <SettingsView api={defaultApiClient} />
+          <SettingsView api={defaultApiClient} coreConnected={connectionState === 'connected'} />
         )}
 
         {currentRoute === 'diagnostics' && (

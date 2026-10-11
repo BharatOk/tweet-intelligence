@@ -11,12 +11,13 @@ import os
 import shutil
 import tempfile
 import unittest
+from unittest.mock import patch
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from backend.tweet_intelligence import channels, repository, rss
+from backend.tweet_intelligence import channels, repository, rss, transcripts
 from backend.tweet_intelligence.core import create_app
 from backend.tweet_intelligence.db_owner import DatabaseOwner
 
@@ -97,8 +98,11 @@ class TestYouTubeRSSAndChannels(unittest.TestCase):
 
         self.app = create_app(db_owner=self.owner, staging_dir=self.temp_dir)
         self.client = TestClient(self.app)
+        self.background_patch = patch("backend.tweet_intelligence.core._run_manual_youtube_pipeline")
+        self.background_patch.start()
 
     def tearDown(self):
+        self.background_patch.stop()
         self.owner.close()
         shutil.rmtree(self.temp_dir, ignore_errors=True)
 
@@ -445,24 +449,19 @@ class TestYouTubeRSSAndChannels(unittest.TestCase):
           </entry>
         </feed>"""
 
-        mock_worker_result = {
-            "video_id": "vid_sync_01",
-            "status": "complete",
-            "language": "en",
-            "is_generated": False,
-            "text": "Staged transcript text from subprocess worker",
-            "cues": [{"text": "Staged transcript text", "start_ms": 0, "duration_ms": 1000, "end_ms": 1000}],
-            "raw_cues": [{"text": "Staged transcript text", "start": 0.0, "duration": 1.0}],
-            "content_sha256": "abc123456789",
-            "source_cue_count": 1,
-            "last_cue_end_ms": 1000,
-        }
+        mock_worker_result = dict(transcripts.build_transcript_payload(
+            'vid_sync_01', 'en', False,
+            [{'text':'Staged transcript text from subprocess worker','start':0.0,'duration':1.0}],
+        ), status='complete')
 
         with unittest.mock.patch("backend.tweet_intelligence.rss.urllib.request.urlopen") as mock_url:
             mock_resp = unittest.mock.MagicMock()
             mock_resp.read.return_value = sample_xml.encode("utf-8")
             mock_resp.__enter__.return_value = mock_resp
             mock_url.return_value = mock_resp
+            self.grid_patch = patch("backend.tweet_intelligence.rss.discover_channel_surfaces", return_value={"entries":[],"gap_detected":False})
+            self.grid_patch.start()
+            self.addCleanup(self.grid_patch.stop)
 
             with unittest.mock.patch(
                 "backend.tweet_intelligence.youtube_worker.fetch_video_transcript",
@@ -523,7 +522,7 @@ class TestYouTubeRSSAndChannels(unittest.TestCase):
             mock_feed.return_value = {"channel_id": chan_a, "gap_detected": True, "videos": []}
             with unittest.mock.patch(
                 "backend.tweet_intelligence.youtube_worker.fetch_video_transcript",
-                return_value={"video_id": "vid_scope_a1", "status": "complete", "language": "en", "is_generated": False, "text": "Transcript A", "cues": [], "raw_cues": [], "content_sha256": "h1", "source_cue_count": 0, "last_cue_end_ms": 0},
+                return_value=dict(transcripts.build_transcript_payload("vid_scope_a1","en",False,[{"text":"Transcript A","start":0.0,"duration":1.0}]),status="complete"),
             ):
                 from backend.tweet_intelligence.core import run_youtube_pipeline
                 summary = run_youtube_pipeline(self.db, run_id="run_yt_scope", channel_ids=[chan_a])

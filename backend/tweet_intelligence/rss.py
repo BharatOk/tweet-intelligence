@@ -440,8 +440,16 @@ def sync_channel_feed(
                 bootstrap_days=bootstrap_days, known_video_ids=known_ids,
             )
             if parsed["channel_id"] != channel_id:
-                raise ValueError("RSS channel discovery identity mismatch.")
-            if xml_content is None and http_fetcher is None:
+                # Discard the entire mismatched feed. A separately verified
+                # canonical grid can still establish this channel's source.
+                logger.warning('Discarding RSS identity mismatch: expected=%s observed=%s', channel_id, parsed['channel_id'])
+                parsed = discover_channel_surfaces(channel, known_ids, max_videos)
+                if is_new:
+                    cutoff = datetime.now(timezone.utc) - timedelta(days=bootstrap_days)
+                    for item in parsed['entries']:
+                        item['published_at'] = video_publication_date(item['video_id'], channel_id)
+                    parsed['entries'] = [item for item in parsed['entries'] if item['published_at'] >= cutoff]
+            elif xml_content is None and http_fetcher is None:
                 all_kinds = dict(channel, include_shorts=True, include_live=True, include_archived_live=True)
                 grid = discover_channel_surfaces(all_kinds, known_ids, max_videos)
                 source_entries = {item['video_id']:item for item in grid['entries']}

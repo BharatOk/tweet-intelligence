@@ -129,6 +129,15 @@ class YouTubeDiscoveryFailures(unittest.TestCase):
                 item=rss.parse_channel_videos_html(repository.get_channel(self.db,'UC_test'),surface='streams')['entries'][0]
                 self.assertEqual(item['content_kind'],expected)
 
+    def test_mismatched_rss_is_discarded_for_independently_verified_channel(self):
+        self.db.execute("UPDATE youtube_channels SET last_checked_at=CURRENT_TIMESTAMP WHERE channel_id='UC_test'")
+        xml='<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015"><yt:channelId>UC_other</yt:channelId><entry><yt:videoId>wrong_video</yt:videoId><title>Wrong source</title></entry></feed>'
+        with patch.object(rss.urllib.request,'urlopen',return_value=self.html_response(self.data())):
+            result=rss.sync_channel_feed(self.db,'UC_test',xml_content=xml)
+        self.assertEqual(result['videos_found'],1)
+        self.assertIsNone(repository.get_video(self.db,'wrong_video'))
+        self.assertIsNotNone(repository.get_video(self.db,'abcdefghijk'))
+
     def test_pagination_reaches_limit_using_only_verified_grid_cards(self):
         data = self.data()
         grid = data['contents']['twoColumnBrowseResultsRenderer']['tabs'][0]['tabRenderer']['content']['richGridRenderer']['contents']
