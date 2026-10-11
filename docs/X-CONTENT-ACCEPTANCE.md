@@ -41,7 +41,7 @@ Scope: finish X independently before other subsystems, then integrated acceptanc
 | Health/progress remain responsive while saving | Unit PASS including finish-storage wait; wide-v2 had2 one-second HTTP timeouts among147 samples | PARTIAL |
 | Challenge/rate/sensitive/login/deleted/unavailable/changed-markup paths | Source/fixture guards; real exception coverage pending | PARTIAL |
 | Prohibited Like/Repost/Reply/Follow/Bookmark/Send never touched | Safety fixtures; sustained live observation pending | PARTIAL |
-| Restore and live-test last-saved overlap behavior before release | Installed 0fbefe natural success/1 examined/0writes/cleanup; restored in current installed worker; final build retest pending | PARTIAL |
+| Restore and live-test last-saved overlap behavior before release | Installed 0fbefe natural success/1 examined/0writes/cleanup; restored and current5efdec live-verified:5new roots/6examined,0errors/cleanup; X-FINAL-SAVED-STOP-OCT10.json | PARTIAL |
 
 Raw source and readback packets: `docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl`. Failures/hypotheses: `ObservedFailures.md`. Scope success on two easy threads does not close these gates.
 
@@ -61,3 +61,5 @@ Raw source and readback packets: `docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl`. Failu
 ## October10 UI lifecycle retests
 
 Overview Pause/Resume and manifest popup.html Resume/Pause live control the same83db09 collector. Three paused DOM samples retain y55679 with data-ti-paused=true/no new requests. Popup tested in an owned tab; toolbar opening geometry NOTRUN. Actual Diagnostics Stop acknowledged actual collector, Core interrupted/user_cancelled/errors=[],0active collectors/outbox and owned window1705404612 removed. Restored working/user-minimized windows untouched. See X-OVERVIEW-PAUSE-RETEST-OCT10.json, X-POPUP-LIFECYCLE-OCT10.json and X-UI-STOP-RETEST-OCT10.json. Browser-restart Resume created replacement window with preserved43-root cursor after vanished-tab repair; anchor completion in the changed timeline is NOTRUN, not a new200 requirement.
+
+Final installed production stopping:5efdec success,5new roots/6examined,7records/5saved/2updated,errors=[],0outbox/active; only owned collection closed. Sixth timeline card2109003599262962077 predates this run and exists in preserved43-root checkpoint; it was not re-extracted. Stop identity inferred from observed ordered cards/counts/absent request, not exposed by content result. Newly encountered parent2109072003558948984 opens quoted article2108794970085744940:9102chars/161blocks/source-end, exact delivered/stored text and blocks. X-FINAL-SAVED-STOP-OCT10.json/jsonl.
