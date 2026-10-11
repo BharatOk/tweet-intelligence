@@ -75,15 +75,15 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 - 2026-10-09: Owned collection windows/tabs close on terminal/Stop/failure; working tabs stay untouched. Capture must work while minimized; never auto-restore windows.
 - 2026-10-07: Notice dismissal cancels native sessions; do not suppress or automatically reattach.
 - 2026-10-06: Pin browser-use cdp session_id/_response_timeout reads to ephemeral targets; never substitute unrelated pages.
-- Tests: node node_modules/vitest/vitest.mjs run --config config/vite.config.ts <file>; npm --prefix config test can fail file loading before collection. Fast build: docs/X-FAST-ITERATION-CHECKS-OCT09.json. Explicit UTF-8 writes.
+- Tests: node node_modules/vitest/vitest.mjs run --config config/vite.config.ts <file>; npm --prefix config test can fail file loading before collection. Python unittest: repo cwd, no PYTHONPATH override (duplicate imports break mocks). Explicit UTF-8 writes.
 
 ## Current state
 
-- X220retained/219observed roots; production saved stopping restored, same-run Pause/Resume scoped PASS. Preserve later43-root cursor; no prefix replay. docs/X-ACCEPTANCE-OCT10.jsonl; method: docs/INDEPENDENT-INVESTIGATION-2026-10-09.md.
+- X220retained/219observed roots; production saved stopping restored, same-run Pause/Resume scoped PASS. Preserve later43-root cursor; no prefix replay. docs/X-ACCEPTANCE-OCT10.jsonl.
 - Core recovery/absent-Core Start scoped PASS; reboot/logon/soak NOTRUN. docs/CORE-RELIABILITY-CHECKS-OCT09.md.
-- Installed UI scopes: docs/LIVE-INTERACTION-CHECKS.md. Library parents/cues/pages/keyboard/link, connection Retry, backup/download/fallback and Settings save/load/named fields scoped PASS.
-- YouTube144345:28completed/1IpBlocked;27newtracks+3Xparents hash/cues/spans/vectors PASS. Retry after11:53AM; docs/YOUTUBE-RETRY-ACTIVE-OCT11.json and EMBEDDING-RETRY-DELTA-OCT11.json.
-- Search malformed pagination installed8cases400 PASS. Real X account reporting + app/popup mismatch block/restore PASS; docs/ACCOUNT-REPORTING-RETEST-OCT11.json.
+- Installed UI scopes: docs/LIVE-INTERACTION-CHECKS.md. Library, connection Retry, backup/fallback and Settings scopes PASS.
+- YouTube source IpBlocked until Oct12 midnight NY; retain161tracks. Audit: docs/EMBEDDING-RETRY-DELTA-OCT11.json; no repeated retries.
+- Account reporting/mismatch UI and installed saved-stop PASS: docs/ACCOUNT-REPORTING-RETEST-OCT11.json. Backend256tests PASS: docs/BACKEND-REGRESSIONS-OCT11.json; OF059 fix installed, fault gate open.
 
 ## Current next steps
 
