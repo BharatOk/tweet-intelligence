@@ -451,3 +451,7 @@ Evidence: SEMANTIC-LIVE-OCT11.json. PASS scope: actual Video card/full49cue orde
 ## October11 channel action rejection/recovery
 
 PASS installed app Andrew Huberman Toggle/Remove/Stop Tracking: target-only channel request blocked; checkbox remains enabled and error visible; removal confirmation remains open/error visible; same retry after unblock disables tracking; actual checkbox restores enabled. Core remains healthy; no channel add or transcript fetch. Evidence: CHANNEL-CONTROLS-OCT11.json. Popup/source Retry rejection NOTRUN.
+
+## October11 scheduled failure bounded retest
+
+Scheduledb3e7f2 failed hidden/viewport guard for2109238589360058576 before observation; cause NOTCONFIRMED. Same exact installed extractor passed minimized1000x800, visible/focus true. Actual production605549 observed2newroots, savedcheckpoint3examined, success0failures/ownedcleanup; exact failedroot fullraw/clean782chars matchesprobe. Evidence: X-EXACT-MINIMIZED-DETAIL-OCT11.json, X-SCHEDULED-RETEST-OCT11.jsonl, X-SCHEDULED-RETEST-READBACK-OCT11.json. New hiddenerror records visibility/dimensions/path/focus; no whole-background reliability claim.
