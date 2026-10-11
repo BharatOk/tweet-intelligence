@@ -48,6 +48,11 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-047 | Minimized notifications entry fails | OPEN | Partial | Verify window entry |
 | OF-048 | Embedding failure logger crashes | FIXED (test-verified) | Temp-DB error path | Verify live degraded state |
 
+| OF-049 | Empty source placeholder vectors | FIXED (live scoped) |13source-preserving removals | Model outage gate |
+| OF-050 | Library parents/cues/pagination/search delivery | FIXED (live scoped) | Installed parents/page51 | Release exceptional gates |
+| OF-051 | Legacy unknown dates display Invalid date | FIXED (live scoped) | Actual legacy Video search | None |
+| OF-052 | Channel/retry rejected responses hidden | OPEN | Source | Reject-response UI |
+
 ## Mandatory update protocol
 
 Purpose, kept in the file header: this ledger exists so failure observations survive context compaction. No app-related failure, however small, should ever need to be re-diagnosed from scratch.
@@ -192,7 +197,7 @@ Evidence: 56 unresolved errors/5 API items versus empty UI; live retest after735
 Tried: Mapping and honest timestamp fallback FIXED(live-verified); export5813bytes parsed with same5 errors.
 Unverified: Occurrence times unavailable; lifecycle polling NOTRUN.
 Evidence current: Installed825fa1 failed1/0completed for requested zz on PXC_PYeB6F8; Overview exposes the actual error, but Diagnostics displays old282bca success0. docs/YOUTUBE-LANGUAGES-LIVE-OCT11.json.
-Tried current: Core diagnostics now exposes latest attempts per source; UI prefers those over stale tracked IDs, polls until unmounted, and Check Status refreshes receipts. Regression FAIL-before/PASS-after;4 UI/6 Python tests and production build PASS. Installed retest pending.
+Tried current: Core diagnostics now exposes latest attempts per source; UI prefers those over stale tracked IDs, polls until unmounted, and Check Status refreshes receipts. Regression FAIL-before/PASS-after;4 UI/6 Python tests and production build PASS. Installed actual same Video/Lex trains search now displays Unknown date, never Invalid date. docs/SEMANTIC-LIVE-OCT11.json.
 Installed latest receipts PASS: Check Status displays8e0bf5 success1/0; automatic queue12c385 displayed running/progress then terminal, replacing older tracked rows. Restart exposed a separate stale metric: header Connected while Diagnostics Core Offline/Storage Unknown until Check Status. Its initial metrics fetch has no connection recovery consumer.
 Tried recovery: new recovery-transition regression FAIL-before/PASS-after;5 UI tests/full build PASS. Installed transition retest pending.
 Live recovery PASS: held mounted view showed offline during managed install, then header/Core metric/Storage and latest receipts recovered without Check Status/remount. docs/YOUTUBE-LANGUAGES-LIVE-OCT11.json metrics_recovery_settled.
@@ -505,20 +510,30 @@ Next: Continue installed retrieval gates; do not re-run broad storage audit with
 Dependencies: Sole Core owner; no direct live database access.
 
 ## OF-050 - Library detail and large-search delivery
-Status: OPEN (installed49cue detail/timestamp and responsive health PASS; remaining detail/pagination gates pending)
+Status: FIXED (installed parent/cue/pagination scope; model-outage and broader release performance gates remain open)
 Established cause: Non-thread View full reused search data without fetching the stored parent, so transcript cues and article blocks never reached the modal. Search returned full parents and performed blocking model/DB work in async HTTP handlers. Library had no controls beyond first50; same-ID different kinds shared React keys.
 Evidence: Live Library stayed Loading/Core Stale during video search; Core remained healthy/listening and its health request took5.55s. Source inspection proves synchronous search inside async endpoint and missing transcript-detail call. Direct parent/49cue artifact is retained for SHlrUAkkWI0. Whole-project shutdown was not attempted.
 Tried: Search excerpts only; full parent detail fetched on click with exact language/generated metadata. Transcript UI requests omit vector payload but retain full text/raw/normalized cues; timestamps use source milliseconds. Namespaced kind/ID keys and dedup preserve distinct sources. Previous/Next50 controls and explicit degraded keyword warning added. Search uses worker thread; video/transcript/list reads and backfill use sync routes.23 API/search/responsiveness tests plus expanded15-route wait check PASS;3 Library regressions PASS after correcting fixture timestamp suffix. First build exposed missing degraded DTO type, corrected; final full TypeScript/Vite/content/native-host build PASS.
 Installed: SHlrUAkkWI0 actual card click displays all49cue texts in source order and all49timestamp URLs match source milliseconds. Actual last2:53 link opens owned YouTube target at173s; closed only that target; modal footer Close succeeds. Search delivery46264bytes/280char excerpts; cold GET10.89s/POST7.08s while health stays ready(max1.50s/1.05s).30s search budget replaces8s after measured cold query; ordinary API timeout unchanged; Search/filter disabled while loading. Full build assets app-CGzgQpX5/api-BFpiJqaP installed. Evidence: docs/SEMANTIC-LIVE-OCT11.json.
-Unverified: Fullarticle/thread detail, pagination, header/Escape close; natural model outage and performance target remain NOTRUN.
+Installed additional PASS: all161article blocks/9102char parent in order; full tweet text; all3thread members and complete coverage match Core getters. Next51–100 disjoint from first50, Previous restores same50; header/Escape/footer close verified. Evidence: docs/SEMANTIC-LIVE-OCT11.json.
+Unverified: Natural model outage and broader release performance gate.
 Next: Verify remaining Library parent/close/page controls, then remaining app controls.
 Dependencies: No active run; retained archive must remain unchanged.
 
 ## OF-051 - Legacy Library results display Invalid date
-Status: OPEN
+Status: FIXED (live scoped)
 Observed: Actual Video search Lex trains shows Invalid date for several stored records, including DHH podcast474 and Sundar Pichai471.
 Evidence: Installed browser DOM captured during Library test; formatFriendlyDate returns Invalid date for values Date cannot parse.
-Hypothesis: Legacy published_at format or unknown-date sentinel; exact source value not inspected yet.
-Tried: No data mutation or date guessing.
-Next: Inspect returned values through Core HTTP and render unknown dates honestly or normalize a verified known format.
+Established cause: Core search returns date=unknown with no published_at for both records. No known date exists in the response; formatter exposes Invalid date instead of an honest unknown state.
+Tried: Surgical formatter change returns Unknown date for unparseable values; no source date invention/data mutation. Installed retest pending.
+Next: None for this display defect; original unknown source dates remain preserved.
 Dependencies: Library detail/pagination gate first.
+
+## OF-052 - Channel actions and retry hide rejected responses
+Status: OPEN (source-confirmed product failure; live rejection gate pending)
+Established cause: app.tsx and popup.tsx toggle/delete/retry await ApiResponse but ignore ok=false. ChannelsTab closes remove modal after any resolved response and toggle has no rejection handling.
+Evidence: Direct source inspection of both entry points and ChannelsTab handlers.
+Tried: No change yet.
+Unverified: Rejected/offline action display and no false close/success.
+Next: Check response.ok, surface rejection, keep remove modal open, serialize pending toggle actions.
+Dependencies: Existing four channels/data must be preserved; use browser-local network fault for live rejection.

@@ -262,7 +262,7 @@ export function formatFriendlyDate(isoString: string | null | undefined): string
   if (!isoString) return 'Never';
   try {
     const d = new Date(isoString);
-    if (isNaN(d.getTime())) return 'Invalid date';
+    if (isNaN(d.getTime())) return 'Unknown date';
     return d.toLocaleString('en-US', {
       month: 'short',
       day: 'numeric',

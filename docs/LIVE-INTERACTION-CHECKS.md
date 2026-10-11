@@ -443,3 +443,7 @@ Code-derived inventory for later live checks. Each control is a separate row. Co
 ### Installed YouTube public-fetch gate — October11
 
 Actual Confirm Add Lex run89d5a8 completed2 transcripts/0errors under cap2. HTTP exact parents Z-FRe5AKmCU(manual) and SHlrUAkkWI0(generated Short) passed full UTF8hash/cuecount/chunkcount/all finite384unit-norm vector audits. Actual Settings Save restored45; installed Diagnostics shows89d5a8success2/0. Mounted Diagnostics connection recovery is PASS without remount/Check Status. Evidence: YOUTUBE-LANGUAGES-LIVE-OCT11.json installed_public_fetch_* and metrics_recovery_settled. This does not close natural304/redirect, archived-live, machine reboot or semantic retrieval gates.
+
+## October11 installed Library repair checks
+
+Evidence: SEMANTIC-LIVE-OCT11.json. PASS scope: actual Video card/full49cue ordered readback/all49source timestamp links/last173s click; owned target cleanup; full161block article, full tweet,3member thread; header/footer/Escape close; Next51–100 distinct50 and Previous restores first50. Four source filters/pure-semantic searches and X-source negative searches previously recorded in same artifact. Cold search GET10.89s/POST7.08s; concurrent health ready(max1.50s/1.05s);30s search budget prevents old8s cold abort. NOTRUN: actual model loss/recovery, remaining exceptional error/performance/release gates. No whole-project completion claim.
