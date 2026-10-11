@@ -131,10 +131,13 @@ export const PopupApp: React.FC = () => {
   const handlePauseRun = () => handleRunControl('PAUSE_RUN');
   const handleResumeRun = () => handleRunControl('RESUME_RUN');
 
-  const handleRetrySourceError = async (source: string, itemUrl?: string) => {
+  const handleRetrySourceError = async (source: string, itemUrl?: string, errorCode?: string) => {
     setRunError(null);
     try {
-      const response = await defaultApiClient.retryError(source, itemUrl);
+      const response = errorCode === 'EMBEDDING_FAILED'
+        ? await defaultApiClient.retryMissingEmbeddings()
+        : await defaultApiClient.retryError(source, itemUrl);
+      if (response.ok && response.data?.errors?.length) throw new Error(response.data.errors.join('; '));
       if (!response.ok) throw new Error(response.error?.message || 'Could not retry this source.');
       await fetchStatus();
     } catch (error: any) {

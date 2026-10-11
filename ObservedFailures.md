@@ -68,7 +68,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-063 | Document dialog leaves keyboard focus behind | FIXED | Installed wrap/restore PASS | Broader accessibility separate |
 | OF-064 | Channel dialogs leave keyboard focus behind | FIXED | Installed trap/restore PASS | Pending-operation scope separate |
 | OF-065 | Model outage recapture loses vectors or retains stale spans | PARTIAL | Five focused tests PASS | Installed failure gate |
-| OF-066 | X successful capture hides missing embedding vectors | OPEN | Actual one-root fault run falsely succeeds | Persist index error and repair |
+| OF-066 | X successful capture hides missing embedding vectors | PARTIAL | Installed partial + recovery PASS | Verify shared-ID/shortcut |
 
 ## Mandatory update protocol
 
@@ -692,11 +692,11 @@ Next: focused keyboard regression, build/reload without active runs, exact live 
 - Related: OF-060.
 
 ## OF-066 - Successful X receipt hides missing semantic indexing
-- Status: OPEN; installed product failure.
-- Hypothesis / established cause: Core preserves full source on encoder error, but batch ingest does not persist an embedding error. Finish accepts success despite missing vectors. Parent completeness and semantic readiness are distinct.
-- Evidence: docs/MODEL-INGEST-LIVE-OCT11.json; actual UI Run now, observer503 held SAME 018dd9 with collector_pause_acknowledged=true, actual Resume. One new root2109392115067240728 stored full151char clean text with embeddings=[]; terminal success/saved1/failed0/errors[] despite two controlled encode exceptions. Original user tabs retained; owned targets cleaned up.
-- Tried / results: Real parent survived outage; remove flag and actual Core backfill200 repaired exactly1tweet,0other changes/errors. Full source identical; vectors now present. Actual Settings restores220. This discovers missing error/status reporting, not another vector overwrite.
-- Not yet tried: Durable per-item indexing error, terminal partial guard, backfill error resolution and installed rerun.
-- Dependencies: Sole Core owner; restore max_posts_per_run220 after bounded test; remove session fault flag/recover real model. YouTube25fade correctly failed cooldown with0transcripts after discovery, not a cooldown bypass.
-- Next action: Recover real parent vectors through Core, then implement durable embedding failure and truthful terminal state.
+- Status: PARTIAL; installed partial/error/recovery PASS; shared-ID error isolation and source-card shortcut test-verified, installed retest pending.
+- Hypothesis / established cause: Batch ingest omitted missing-vector errors; finish accepted success. Tweet/article ID collision also deduplicated errors across kinds. Source-card Retry originally launched recollection instead of indexing recovery.
+- Evidence: docs/MODEL-INGEST-LIVE-OCT11.json original018dd9 falsely success; docs/INDEXING-RECOVERY-LIVE-OCT11.json installed b2a3d4 partial,3newrecords/1root, two full tweets8018/569chars and full article retained without vectors. Overview PARTIAL/error visible; failed Diagnostics retry names missing items, recovery indexes3, resolves errors, source hashes unchanged,384dims/norms recorded.
+- Tried / results: Core per-item EMBEDDING_FAILED, terminal partial guard, worker respects receipt, Diagnostics existing backfill control.52UI/worker+6Python PASS; shared-kind resolution2Python PASS; source-card shortcut6UI PASS. Observer503 held SAME b2a3d4/actual collector ACK before Resume; no restart. max posts220 restored; fault removed; managed Core restarted.
+- Not yet tried: Installed new shared-kind resolution/Overview and popup Retry shortcut; broader article/transcript outage gates remain OF-060/065.
+- Dependencies: Sole Core owner; real model recovered, no fault flag; YouTube cooldown remains until Oct12midnightNY.
+- Next action: Build/reload idle extension; verify indexing shortcut and final managed readiness, then close this scoped failure.
 - Related: OF-060/065/033.

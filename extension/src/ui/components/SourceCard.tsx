@@ -28,7 +28,7 @@ interface SourceCardProps {
   sourceName: 'x' | 'youtube';
   title: string;
   data: SourceData;
-  onRetryError?: (source: string, itemUrl?: string) => void;
+  onRetryError?: (source: string, itemUrl?: string, errorCode?: string) => void;
   isRetrying?: boolean;
 }
 
@@ -159,7 +159,7 @@ export const SourceCard: React.FC<SourceCardProps> = ({
                     type="button"
                     className="btn btn-secondary"
                     style={{ minHeight: '28px', padding: '2px 8px', fontSize: '11px' }}
-                    onClick={() => onRetryError(sourceName, err.item_url)}
+                    onClick={() => onRetryError(sourceName, err.item_url, err.code)}
                     disabled={isRetrying || Boolean(err.retry_after && Date.parse(err.retry_after) > Date.now())}
                     aria-label={`Retry ${title} error`}
                   >

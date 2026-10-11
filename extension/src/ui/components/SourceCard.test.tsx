@@ -12,6 +12,15 @@ it('shows the persisted cooldown and rejects clicks before it expires',async()=>
   await act(async()=>button.click());expect(retry).not.toHaveBeenCalled();
   data.errors[0].retry_after=new Date(Date.now()-1000).toISOString();
   await act(async()=>root.render(<SourceCard sourceName="youtube" title="YouTube Channels" data={data} onRetryError={retry}/>));
-  expect(button.disabled).toBe(false);await act(async()=>button.click());expect(retry).toHaveBeenCalledWith('youtube',undefined);
+  expect(button.disabled).toBe(false);await act(async()=>button.click());expect(retry).toHaveBeenCalledWith('youtube',undefined,'BLOCKED');
+ }finally{act(()=>root.unmount());}
+});
+
+it('passes indexing error identity to the recovery handler',async()=>{
+ const container=document.createElement('div');const root=createRoot(container);const retry=vi.fn();(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+ const data={status:'partial',items_count:1,last_attempted_at:null,last_completed_at:null,coverage_until:null,errors:[{code:'EMBEDDING_FAILED',message:'Saved source needs indexing',item_url:'https://x.com/a/status/123',retryable:true}]} as any;
+ try{
+  await act(async()=>root.render(<SourceCard sourceName="x" title="X" data={data} onRetryError={retry}/>));
+  await act(async()=>container.querySelector('button')!.click());expect(retry).toHaveBeenCalledWith('x','https://x.com/a/status/123','EMBEDDING_FAILED');
  }finally{act(()=>root.unmount());}
 });
