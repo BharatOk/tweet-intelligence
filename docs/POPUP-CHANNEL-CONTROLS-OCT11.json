@@ -1,0 +1,844 @@
+{
+  "scope": "Actual popup.html in owned extension tab; no toolbar geometry claim",
+  "before": {
+    "ok": true,
+    "data": [
+      {
+        "channel_id": "UC2D2CMWXMOVWx7giW1n3LIg",
+        "author_id": "youtube:UC2D2CMWXMOVWx7giW1n3LIg",
+        "handle": "@hubermanlab",
+        "name": "Andrew Huberman",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "partial",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-11T12:45:24.269847-04:00",
+        "last_full_success_at": "2026-10-11T10:53:56.084058-04:00",
+        "last_checked_at": "2026-10-11T12:45:31.732668-04:00",
+        "last_error": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=PensChQQKg4! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube.\n\nWays to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception).\n\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Andrew Huberman"
+      },
+      {
+        "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+        "author_id": "youtube:UCSHZKyawb77ixDdsGog4iWA",
+        "handle": "@lexfridman",
+        "name": "Lex Fridman",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "partial",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-11T12:34:03.396529-04:00",
+        "last_full_success_at": "2026-10-11T03:42:25.195094-04:00",
+        "last_checked_at": "2026-10-11T10:44:08.923348-04:00",
+        "last_error": "Channel UCSHZKyawb77ixDdsGog4iWA feed sync failed: HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))",
+        "retry_attempts": 3,
+        "retry_after": null,
+        "title": "Lex Fridman"
+      },
+      {
+        "channel_id": "UCCGG9j6abrpdKNgKlMBh6Ag",
+        "author_id": "youtube:UCCGG9j6abrpdKNgKlMBh6Ag",
+        "handle": "@MitchellKeller_",
+        "name": "Mitchell Keller",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCCGG9j6abrpdKNgKlMBh6Ag",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "idle",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-11T12:40:19.893978-04:00",
+        "last_full_success_at": "2026-10-11T12:40:33.156228-04:00",
+        "last_checked_at": "2026-10-11T12:40:32.359294-04:00",
+        "last_error": null,
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Mitchell Keller"
+      },
+      {
+        "channel_id": "UCuAXFkgsw1L7xaCfnd5JJOw",
+        "author_id": "youtube:UCuAXFkgsw1L7xaCfnd5JJOw",
+        "handle": "@RickAstleyYT",
+        "name": "Rick Astley",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCuAXFkgsw1L7xaCfnd5JJOw",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "partial",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-11T12:34:03.696021-04:00",
+        "last_full_success_at": "2026-10-11T02:59:35.439907-04:00",
+        "last_checked_at": "2026-10-11T10:44:22.857557-04:00",
+        "last_error": "Channel UCuAXFkgsw1L7xaCfnd5JJOw feed sync failed: HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /feeds/videos.xml?channel_id=UCuAXFkgsw1L7xaCfnd5JJOw (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))",
+        "retry_attempts": 3,
+        "retry_after": null,
+        "title": "Rick Astley"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "action": "Disable Mitchell",
+      "time": 1791746750.0244608,
+      "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 12:40 PM\nPaused\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nCore active\u2022Refreshed: 03:25:25 PM\nOpen library \u2192",
+      "channels": {
+        "ok": true,
+        "data": [
+          {
+            "channel_id": "UC2D2CMWXMOVWx7giW1n3LIg",
+            "author_id": "youtube:UC2D2CMWXMOVWx7giW1n3LIg",
+            "handle": "@hubermanlab",
+            "name": "Andrew Huberman",
+            "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg",
+            "enabled": true,
+            "preferred_languages": [
+              "en"
+            ],
+            "include_shorts": true,
+            "include_live": true,
+            "include_archived_live": true,
+            "status": "partial",
+            "rss_etag": null,
+            "rss_last_modified": null,
+            "last_attempt_at": "2026-10-11T12:45:24.269847-04:00",
+            "last_full_success_at": "2026-10-11T10:53:56.084058-04:00",
+            "last_checked_at": "2026-10-11T12:45:31.732668-04:00",
+            "last_error": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=PensChQQKg4! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube.\n\nWays to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception).\n\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+            "retry_attempts": 0,
+            "retry_after": null,
+            "title": "Andrew Huberman"
+          },
+          {
+            "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+            "author_id": "youtube:UCSHZKyawb77ixDdsGog4iWA",
+            "handle": "@lexfridman",
+            "name": "Lex Fridman",
+            "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA",
+            "enabled": true,
+            "preferred_languages": [
+              "en"
+            ],
+            "include_shorts": true,
+            "include_live": true,
+            "include_archived_live": true,
+            "status": "partial",
+            "rss_etag": null,
+            "rss_last_modified": null,
+            "last_attempt_at": "2026-10-11T12:34:03.396529-04:00",
+            "last_full_success_at": "2026-10-11T03:42:25.195094-04:00",
+            "last_checked_at": "2026-10-11T10:44:08.923348-04:00",
+            "last_error": "Channel UCSHZKyawb77ixDdsGog4iWA feed sync failed: HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))",
+            "retry_attempts": 3,
+            "retry_after": null,
+            "title": "Lex Fridman"
+          },
+          {
+            "channel_id": "UCCGG9j6abrpdKNgKlMBh6Ag",
+            "author_id": "youtube:UCCGG9j6abrpdKNgKlMBh6Ag",
+            "handle": "@MitchellKeller_",
+            "name": "Mitchell Keller",
+            "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCCGG9j6abrpdKNgKlMBh6Ag",
+            "enabled": false,
+            "preferred_languages": [
+              "en"
+            ],
+            "include_shorts": true,
+            "include_live": true,
+            "include_archived_live": true,
+            "status": "paused",
+            "rss_etag": null,
+            "rss_last_modified": null,
+            "last_attempt_at": "2026-10-11T12:40:19.893978-04:00",
+            "last_full_success_at": "2026-10-11T12:40:33.156228-04:00",
+            "last_checked_at": "2026-10-11T12:40:32.359294-04:00",
+            "last_error": null,
+            "retry_attempts": 0,
+            "retry_after": null,
+            "title": "Mitchell Keller"
+          },
+          {
+            "channel_id": "UCuAXFkgsw1L7xaCfnd5JJOw",
+            "author_id": "youtube:UCuAXFkgsw1L7xaCfnd5JJOw",
+            "handle": "@RickAstleyYT",
+            "name": "Rick Astley",
+            "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCuAXFkgsw1L7xaCfnd5JJOw",
+            "enabled": true,
+            "preferred_languages": [
+              "en"
+            ],
+            "include_shorts": true,
+            "include_live": true,
+            "include_archived_live": true,
+            "status": "partial",
+            "rss_etag": null,
+            "rss_last_modified": null,
+            "last_attempt_at": "2026-10-11T12:34:03.696021-04:00",
+            "last_full_success_at": "2026-10-11T02:59:35.439907-04:00",
+            "last_checked_at": "2026-10-11T10:44:22.857557-04:00",
+            "last_error": "Channel UCuAXFkgsw1L7xaCfnd5JJOw feed sync failed: HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /feeds/videos.xml?channel_id=UCuAXFkgsw1L7xaCfnd5JJOw (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))",
+            "retry_attempts": 3,
+            "retry_after": null,
+            "title": "Rick Astley"
+          }
+        ]
+      }
+    },
+    {
+      "action": "Restore Mitchell",
+      "time": 1791746750.778581,
+      "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 12:40 PM\nIdle\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nCore active\u2022Refreshed: 03:25:25 PM\nOpen library \u2192",
+      "channels": {
+        "ok": true,
+        "data": [
+          {
+            "channel_id": "UC2D2CMWXMOVWx7giW1n3LIg",
+            "author_id": "youtube:UC2D2CMWXMOVWx7giW1n3LIg",
+            "handle": "@hubermanlab",
+            "name": "Andrew Huberman",
+            "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg",
+            "enabled": true,
+            "preferred_languages": [
+              "en"
+            ],
+            "include_shorts": true,
+            "include_live": true,
+            "include_archived_live": true,
+            "status": "partial",
+            "rss_etag": null,
+            "rss_last_modified": null,
+            "last_attempt_at": "2026-10-11T12:45:24.269847-04:00",
+            "last_full_success_at": "2026-10-11T10:53:56.084058-04:00",
+            "last_checked_at": "2026-10-11T12:45:31.732668-04:00",
+            "last_error": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=PensChQQKg4! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube.\n\nWays to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception).\n\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+            "retry_attempts": 0,
+            "retry_after": null,
+            "title": "Andrew Huberman"
+          },
+          {
+            "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+            "author_id": "youtube:UCSHZKyawb77ixDdsGog4iWA",
+            "handle": "@lexfridman",
+            "name": "Lex Fridman",
+            "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA",
+            "enabled": true,
+            "preferred_languages": [
+              "en"
+            ],
+            "include_shorts": true,
+            "include_live": true,
+            "include_archived_live": true,
+            "status": "partial",
+            "rss_etag": null,
+            "rss_last_modified": null,
+            "last_attempt_at": "2026-10-11T12:34:03.396529-04:00",
+            "last_full_success_at": "2026-10-11T03:42:25.195094-04:00",
+            "last_checked_at": "2026-10-11T10:44:08.923348-04:00",
+            "last_error": "Channel UCSHZKyawb77ixDdsGog4iWA feed sync failed: HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))",
+            "retry_attempts": 3,
+            "retry_after": null,
+            "title": "Lex Fridman"
+          },
+          {
+            "channel_id": "UCCGG9j6abrpdKNgKlMBh6Ag",
+            "author_id": "youtube:UCCGG9j6abrpdKNgKlMBh6Ag",
+            "handle": "@MitchellKeller_",
+            "name": "Mitchell Keller",
+            "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCCGG9j6abrpdKNgKlMBh6Ag",
+            "enabled": true,
+            "preferred_languages": [
+              "en"
+            ],
+            "include_shorts": true,
+            "include_live": true,
+            "include_archived_live": true,
+            "status": "idle",
+            "rss_etag": null,
+            "rss_last_modified": null,
+            "last_attempt_at": "2026-10-11T12:40:19.893978-04:00",
+            "last_full_success_at": "2026-10-11T12:40:33.156228-04:00",
+            "last_checked_at": "2026-10-11T12:40:32.359294-04:00",
+            "last_error": null,
+            "retry_attempts": 0,
+            "retry_after": null,
+            "title": "Mitchell Keller"
+          },
+          {
+            "channel_id": "UCuAXFkgsw1L7xaCfnd5JJOw",
+            "author_id": "youtube:UCuAXFkgsw1L7xaCfnd5JJOw",
+            "handle": "@RickAstleyYT",
+            "name": "Rick Astley",
+            "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCuAXFkgsw1L7xaCfnd5JJOw",
+            "enabled": true,
+            "preferred_languages": [
+              "en"
+            ],
+            "include_shorts": true,
+            "include_live": true,
+            "include_archived_live": true,
+            "status": "partial",
+            "rss_etag": null,
+            "rss_last_modified": null,
+            "last_attempt_at": "2026-10-11T12:34:03.696021-04:00",
+            "last_full_success_at": "2026-10-11T02:59:35.439907-04:00",
+            "last_checked_at": "2026-10-11T10:44:22.857557-04:00",
+            "last_error": "Channel UCuAXFkgsw1L7xaCfnd5JJOw feed sync failed: HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /feeds/videos.xml?channel_id=UCuAXFkgsw1L7xaCfnd5JJOw (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))",
+            "retry_attempts": 3,
+            "retry_after": null,
+            "title": "Rick Astley"
+          }
+        ]
+      }
+    },
+    {
+      "action": "Open Remove",
+      "time": 1791746751.1367695,
+      "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 12:40 PM\nIdle\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nStop Tracking Channel\n\nStop tracking Mitchell Keller? Saved videos and transcripts will remain searchable.\n\nCancel\nStop Tracking\nCore active\u2022Refreshed: 03:25:25 PM\nOpen library \u2192",
+      "channels": {
+        "ok": true,
+        "data": [
+          {
+            "channel_id": "UC2D2CMWXMOVWx7giW1n3LIg",
+            "author_id": "youtube:UC2D2CMWXMOVWx7giW1n3LIg",
+            "handle": "@hubermanlab",
+            "name": "Andrew Huberman",
+            "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg",
+            "enabled": true,
+            "preferred_languages": [
+              "en"
+            ],
+            "include_shorts": true,
+            "include_live": true,
+            "include_archived_live": true,
+            "status": "partial",
+            "rss_etag": null,
+            "rss_last_modified": null,
+            "last_attempt_at": "2026-10-11T12:45:24.269847-04:00",
+            "last_full_success_at": "2026-10-11T10:53:56.084058-04:00",
+            "last_checked_at": "2026-10-11T12:45:31.732668-04:00",
+            "last_error": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=PensChQQKg4! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube.\n\nWays to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception).\n\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+            "retry_attempts": 0,
+            "retry_after": null,
+            "title": "Andrew Huberman"
+          },
+          {
+            "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+            "author_id": "youtube:UCSHZKyawb77ixDdsGog4iWA",
+            "handle": "@lexfridman",
+            "name": "Lex Fridman",
+            "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA",
+            "enabled": true,
+            "preferred_languages": [
+              "en"
+            ],
+            "include_shorts": true,
+            "include_live": true,
+            "include_archived_live": true,
+            "status": "partial",
+            "rss_etag": null,
+            "rss_last_modified": null,
+            "last_attempt_at": "2026-10-11T12:34:03.396529-04:00",
+            "last_full_success_at": "2026-10-11T03:42:25.195094-04:00",
+            "last_checked_at": "2026-10-11T10:44:08.923348-04:00",
+            "last_error": "Channel UCSHZKyawb77ixDdsGog4iWA feed sync failed: HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))",
+            "retry_attempts": 3,
+            "retry_after": null,
+            "title": "Lex Fridman"
+          },
+          {
+            "channel_id": "UCCGG9j6abrpdKNgKlMBh6Ag",
+            "author_id": "youtube:UCCGG9j6abrpdKNgKlMBh6Ag",
+            "handle": "@MitchellKeller_",
+            "name": "Mitchell Keller",
+            "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCCGG9j6abrpdKNgKlMBh6Ag",
+            "enabled": true,
+            "preferred_languages": [
+              "en"
+            ],
+            "include_shorts": true,
+            "include_live": true,
+            "include_archived_live": true,
+            "status": "idle",
+            "rss_etag": null,
+            "rss_last_modified": null,
+            "last_attempt_at": "2026-10-11T12:40:19.893978-04:00",
+            "last_full_success_at": "2026-10-11T12:40:33.156228-04:00",
+            "last_checked_at": "2026-10-11T12:40:32.359294-04:00",
+            "last_error": null,
+            "retry_attempts": 0,
+            "retry_after": null,
+            "title": "Mitchell Keller"
+          },
+          {
+            "channel_id": "UCuAXFkgsw1L7xaCfnd5JJOw",
+            "author_id": "youtube:UCuAXFkgsw1L7xaCfnd5JJOw",
+            "handle": "@RickAstleyYT",
+            "name": "Rick Astley",
+            "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCuAXFkgsw1L7xaCfnd5JJOw",
+            "enabled": true,
+            "preferred_languages": [
+              "en"
+            ],
+            "include_shorts": true,
+            "include_live": true,
+            "include_archived_live": true,
+            "status": "partial",
+            "rss_etag": null,
+            "rss_last_modified": null,
+            "last_attempt_at": "2026-10-11T12:34:03.696021-04:00",
+            "last_full_success_at": "2026-10-11T02:59:35.439907-04:00",
+            "last_checked_at": "2026-10-11T10:44:22.857557-04:00",
+            "last_error": "Channel UCuAXFkgsw1L7xaCfnd5JJOw feed sync failed: HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /feeds/videos.xml?channel_id=UCuAXFkgsw1L7xaCfnd5JJOw (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))",
+            "retry_attempts": 3,
+            "retry_after": null,
+            "title": "Rick Astley"
+          }
+        ]
+      }
+    },
+    {
+      "action": "Cancel Remove",
+      "time": 1791746751.4790492,
+      "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 12:40 PM\nIdle\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nCore active\u2022Refreshed: 03:25:25 PM\nOpen library \u2192",
+      "channels": {
+        "ok": true,
+        "data": [
+          {
+            "channel_id": "UC2D2CMWXMOVWx7giW1n3LIg",
+            "author_id": "youtube:UC2D2CMWXMOVWx7giW1n3LIg",
+            "handle": "@hubermanlab",
+            "name": "Andrew Huberman",
+            "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg",
+            "enabled": true,
+            "preferred_languages": [
+              "en"
+            ],
+            "include_shorts": true,
+            "include_live": true,
+            "include_archived_live": true,
+            "status": "partial",
+            "rss_etag": null,
+            "rss_last_modified": null,
+            "last_attempt_at": "2026-10-11T12:45:24.269847-04:00",
+            "last_full_success_at": "2026-10-11T10:53:56.084058-04:00",
+            "last_checked_at": "2026-10-11T12:45:31.732668-04:00",
+            "last_error": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=PensChQQKg4! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube.\n\nWays to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception).\n\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+            "retry_attempts": 0,
+            "retry_after": null,
+            "title": "Andrew Huberman"
+          },
+          {
+            "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+            "author_id": "youtube:UCSHZKyawb77ixDdsGog4iWA",
+            "handle": "@lexfridman",
+            "name": "Lex Fridman",
+            "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA",
+            "enabled": true,
+            "preferred_languages": [
+              "en"
+            ],
+            "include_shorts": true,
+            "include_live": true,
+            "include_archived_live": true,
+            "status": "partial",
+            "rss_etag": null,
+            "rss_last_modified": null,
+            "last_attempt_at": "2026-10-11T12:34:03.396529-04:00",
+            "last_full_success_at": "2026-10-11T03:42:25.195094-04:00",
+            "last_checked_at": "2026-10-11T10:44:08.923348-04:00",
+            "last_error": "Channel UCSHZKyawb77ixDdsGog4iWA feed sync failed: HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))",
+            "retry_attempts": 3,
+            "retry_after": null,
+            "title": "Lex Fridman"
+          },
+          {
+            "channel_id": "UCCGG9j6abrpdKNgKlMBh6Ag",
+            "author_id": "youtube:UCCGG9j6abrpdKNgKlMBh6Ag",
+            "handle": "@MitchellKeller_",
+            "name": "Mitchell Keller",
+            "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCCGG9j6abrpdKNgKlMBh6Ag",
+            "enabled": true,
+            "preferred_languages": [
+              "en"
+            ],
+            "include_shorts": true,
+            "include_live": true,
+            "include_archived_live": true,
+            "status": "idle",
+            "rss_etag": null,
+            "rss_last_modified": null,
+            "last_attempt_at": "2026-10-11T12:40:19.893978-04:00",
+            "last_full_success_at": "2026-10-11T12:40:33.156228-04:00",
+            "last_checked_at": "2026-10-11T12:40:32.359294-04:00",
+            "last_error": null,
+            "retry_attempts": 0,
+            "retry_after": null,
+            "title": "Mitchell Keller"
+          },
+          {
+            "channel_id": "UCuAXFkgsw1L7xaCfnd5JJOw",
+            "author_id": "youtube:UCuAXFkgsw1L7xaCfnd5JJOw",
+            "handle": "@RickAstleyYT",
+            "name": "Rick Astley",
+            "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCuAXFkgsw1L7xaCfnd5JJOw",
+            "enabled": true,
+            "preferred_languages": [
+              "en"
+            ],
+            "include_shorts": true,
+            "include_live": true,
+            "include_archived_live": true,
+            "status": "partial",
+            "rss_etag": null,
+            "rss_last_modified": null,
+            "last_attempt_at": "2026-10-11T12:34:03.696021-04:00",
+            "last_full_success_at": "2026-10-11T02:59:35.439907-04:00",
+            "last_checked_at": "2026-10-11T10:44:22.857557-04:00",
+            "last_error": "Channel UCuAXFkgsw1L7xaCfnd5JJOw feed sync failed: HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /feeds/videos.xml?channel_id=UCuAXFkgsw1L7xaCfnd5JJOw (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))",
+            "retry_attempts": 3,
+            "retry_after": null,
+            "title": "Rick Astley"
+          }
+        ]
+      }
+    },
+    {
+      "action": "Confirm Stop Tracking",
+      "time": 1791746768.7866862,
+      "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 12:40 PM\nPaused\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nCore active\u2022Refreshed: 03:25:25 PM\nOpen library \u2192",
+      "channels": {
+        "ok": true,
+        "data": [
+          {
+            "channel_id": "UC2D2CMWXMOVWx7giW1n3LIg",
+            "author_id": "youtube:UC2D2CMWXMOVWx7giW1n3LIg",
+            "handle": "@hubermanlab",
+            "name": "Andrew Huberman",
+            "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg",
+            "enabled": true,
+            "preferred_languages": [
+              "en"
+            ],
+            "include_shorts": true,
+            "include_live": true,
+            "include_archived_live": true,
+            "status": "partial",
+            "rss_etag": null,
+            "rss_last_modified": null,
+            "last_attempt_at": "2026-10-11T12:45:24.269847-04:00",
+            "last_full_success_at": "2026-10-11T10:53:56.084058-04:00",
+            "last_checked_at": "2026-10-11T12:45:31.732668-04:00",
+            "last_error": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=PensChQQKg4! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube.\n\nWays to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception).\n\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+            "retry_attempts": 0,
+            "retry_after": null,
+            "title": "Andrew Huberman"
+          },
+          {
+            "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+            "author_id": "youtube:UCSHZKyawb77ixDdsGog4iWA",
+            "handle": "@lexfridman",
+            "name": "Lex Fridman",
+            "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA",
+            "enabled": true,
+            "preferred_languages": [
+              "en"
+            ],
+            "include_shorts": true,
+            "include_live": true,
+            "include_archived_live": true,
+            "status": "partial",
+            "rss_etag": null,
+            "rss_last_modified": null,
+            "last_attempt_at": "2026-10-11T12:34:03.396529-04:00",
+            "last_full_success_at": "2026-10-11T03:42:25.195094-04:00",
+            "last_checked_at": "2026-10-11T10:44:08.923348-04:00",
+            "last_error": "Channel UCSHZKyawb77ixDdsGog4iWA feed sync failed: HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))",
+            "retry_attempts": 3,
+            "retry_after": null,
+            "title": "Lex Fridman"
+          },
+          {
+            "channel_id": "UCCGG9j6abrpdKNgKlMBh6Ag",
+            "author_id": "youtube:UCCGG9j6abrpdKNgKlMBh6Ag",
+            "handle": "@MitchellKeller_",
+            "name": "Mitchell Keller",
+            "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCCGG9j6abrpdKNgKlMBh6Ag",
+            "enabled": false,
+            "preferred_languages": [
+              "en"
+            ],
+            "include_shorts": true,
+            "include_live": true,
+            "include_archived_live": true,
+            "status": "paused",
+            "rss_etag": null,
+            "rss_last_modified": null,
+            "last_attempt_at": "2026-10-11T12:40:19.893978-04:00",
+            "last_full_success_at": "2026-10-11T12:40:33.156228-04:00",
+            "last_checked_at": "2026-10-11T12:40:32.359294-04:00",
+            "last_error": null,
+            "retry_attempts": 0,
+            "retry_after": null,
+            "title": "Mitchell Keller"
+          },
+          {
+            "channel_id": "UCuAXFkgsw1L7xaCfnd5JJOw",
+            "author_id": "youtube:UCuAXFkgsw1L7xaCfnd5JJOw",
+            "handle": "@RickAstleyYT",
+            "name": "Rick Astley",
+            "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCuAXFkgsw1L7xaCfnd5JJOw",
+            "enabled": true,
+            "preferred_languages": [
+              "en"
+            ],
+            "include_shorts": true,
+            "include_live": true,
+            "include_archived_live": true,
+            "status": "partial",
+            "rss_etag": null,
+            "rss_last_modified": null,
+            "last_attempt_at": "2026-10-11T12:34:03.696021-04:00",
+            "last_full_success_at": "2026-10-11T02:59:35.439907-04:00",
+            "last_checked_at": "2026-10-11T10:44:22.857557-04:00",
+            "last_error": "Channel UCuAXFkgsw1L7xaCfnd5JJOw feed sync failed: HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /feeds/videos.xml?channel_id=UCuAXFkgsw1L7xaCfnd5JJOw (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))",
+            "retry_attempts": 3,
+            "retry_after": null,
+            "title": "Rick Astley"
+          }
+        ]
+      }
+    },
+    {
+      "action": "Restore tracking after remove",
+      "time": 1791746769.5311925,
+      "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 12:40 PM\nIdle\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nCore active\u2022Refreshed: 03:25:25 PM\nOpen library \u2192",
+      "channels": {
+        "ok": true,
+        "data": [
+          {
+            "channel_id": "UC2D2CMWXMOVWx7giW1n3LIg",
+            "author_id": "youtube:UC2D2CMWXMOVWx7giW1n3LIg",
+            "handle": "@hubermanlab",
+            "name": "Andrew Huberman",
+            "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg",
+            "enabled": true,
+            "preferred_languages": [
+              "en"
+            ],
+            "include_shorts": true,
+            "include_live": true,
+            "include_archived_live": true,
+            "status": "partial",
+            "rss_etag": null,
+            "rss_last_modified": null,
+            "last_attempt_at": "2026-10-11T12:45:24.269847-04:00",
+            "last_full_success_at": "2026-10-11T10:53:56.084058-04:00",
+            "last_checked_at": "2026-10-11T12:45:31.732668-04:00",
+            "last_error": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=PensChQQKg4! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube.\n\nWays to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception).\n\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+            "retry_attempts": 0,
+            "retry_after": null,
+            "title": "Andrew Huberman"
+          },
+          {
+            "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+            "author_id": "youtube:UCSHZKyawb77ixDdsGog4iWA",
+            "handle": "@lexfridman",
+            "name": "Lex Fridman",
+            "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA",
+            "enabled": true,
+            "preferred_languages": [
+              "en"
+            ],
+            "include_shorts": true,
+            "include_live": true,
+            "include_archived_live": true,
+            "status": "partial",
+            "rss_etag": null,
+            "rss_last_modified": null,
+            "last_attempt_at": "2026-10-11T12:34:03.396529-04:00",
+            "last_full_success_at": "2026-10-11T03:42:25.195094-04:00",
+            "last_checked_at": "2026-10-11T10:44:08.923348-04:00",
+            "last_error": "Channel UCSHZKyawb77ixDdsGog4iWA feed sync failed: HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))",
+            "retry_attempts": 3,
+            "retry_after": null,
+            "title": "Lex Fridman"
+          },
+          {
+            "channel_id": "UCCGG9j6abrpdKNgKlMBh6Ag",
+            "author_id": "youtube:UCCGG9j6abrpdKNgKlMBh6Ag",
+            "handle": "@MitchellKeller_",
+            "name": "Mitchell Keller",
+            "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCCGG9j6abrpdKNgKlMBh6Ag",
+            "enabled": true,
+            "preferred_languages": [
+              "en"
+            ],
+            "include_shorts": true,
+            "include_live": true,
+            "include_archived_live": true,
+            "status": "idle",
+            "rss_etag": null,
+            "rss_last_modified": null,
+            "last_attempt_at": "2026-10-11T12:40:19.893978-04:00",
+            "last_full_success_at": "2026-10-11T12:40:33.156228-04:00",
+            "last_checked_at": "2026-10-11T12:40:32.359294-04:00",
+            "last_error": null,
+            "retry_attempts": 0,
+            "retry_after": null,
+            "title": "Mitchell Keller"
+          },
+          {
+            "channel_id": "UCuAXFkgsw1L7xaCfnd5JJOw",
+            "author_id": "youtube:UCuAXFkgsw1L7xaCfnd5JJOw",
+            "handle": "@RickAstleyYT",
+            "name": "Rick Astley",
+            "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCuAXFkgsw1L7xaCfnd5JJOw",
+            "enabled": true,
+            "preferred_languages": [
+              "en"
+            ],
+            "include_shorts": true,
+            "include_live": true,
+            "include_archived_live": true,
+            "status": "partial",
+            "rss_etag": null,
+            "rss_last_modified": null,
+            "last_attempt_at": "2026-10-11T12:34:03.696021-04:00",
+            "last_full_success_at": "2026-10-11T02:59:35.439907-04:00",
+            "last_checked_at": "2026-10-11T10:44:22.857557-04:00",
+            "last_error": "Channel UCuAXFkgsw1L7xaCfnd5JJOw feed sync failed: HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /feeds/videos.xml?channel_id=UCuAXFkgsw1L7xaCfnd5JJOw (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))",
+            "retry_attempts": 3,
+            "retry_after": null,
+            "title": "Rick Astley"
+          }
+        ]
+      }
+    }
+  ],
+  "retained_transcript_unchanged": true,
+  "after": {
+    "ok": true,
+    "data": [
+      {
+        "channel_id": "UC2D2CMWXMOVWx7giW1n3LIg",
+        "author_id": "youtube:UC2D2CMWXMOVWx7giW1n3LIg",
+        "handle": "@hubermanlab",
+        "name": "Andrew Huberman",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "partial",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-11T12:45:24.269847-04:00",
+        "last_full_success_at": "2026-10-11T10:53:56.084058-04:00",
+        "last_checked_at": "2026-10-11T12:45:31.732668-04:00",
+        "last_error": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=PensChQQKg4! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube.\n\nWays to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception).\n\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Andrew Huberman"
+      },
+      {
+        "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+        "author_id": "youtube:UCSHZKyawb77ixDdsGog4iWA",
+        "handle": "@lexfridman",
+        "name": "Lex Fridman",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "partial",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-11T12:34:03.396529-04:00",
+        "last_full_success_at": "2026-10-11T03:42:25.195094-04:00",
+        "last_checked_at": "2026-10-11T10:44:08.923348-04:00",
+        "last_error": "Channel UCSHZKyawb77ixDdsGog4iWA feed sync failed: HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))",
+        "retry_attempts": 3,
+        "retry_after": null,
+        "title": "Lex Fridman"
+      },
+      {
+        "channel_id": "UCCGG9j6abrpdKNgKlMBh6Ag",
+        "author_id": "youtube:UCCGG9j6abrpdKNgKlMBh6Ag",
+        "handle": "@MitchellKeller_",
+        "name": "Mitchell Keller",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCCGG9j6abrpdKNgKlMBh6Ag",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "idle",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-11T12:40:19.893978-04:00",
+        "last_full_success_at": "2026-10-11T12:40:33.156228-04:00",
+        "last_checked_at": "2026-10-11T12:40:32.359294-04:00",
+        "last_error": null,
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Mitchell Keller"
+      },
+      {
+        "channel_id": "UCuAXFkgsw1L7xaCfnd5JJOw",
+        "author_id": "youtube:UCuAXFkgsw1L7xaCfnd5JJOw",
+        "handle": "@RickAstleyYT",
+        "name": "Rick Astley",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCuAXFkgsw1L7xaCfnd5JJOw",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "partial",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-11T12:34:03.696021-04:00",
+        "last_full_success_at": "2026-10-11T02:59:35.439907-04:00",
+        "last_checked_at": "2026-10-11T10:44:22.857557-04:00",
+        "last_error": "Channel UCuAXFkgsw1L7xaCfnd5JJOw feed sync failed: HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /feeds/videos.xml?channel_id=UCuAXFkgsw1L7xaCfnd5JJOw (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))",
+        "retry_attempts": 3,
+        "retry_after": null,
+        "title": "Rick Astley"
+      }
+    ]
+  }
+}
