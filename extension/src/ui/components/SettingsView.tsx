@@ -236,10 +236,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
           <div>
-            <label style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
+            <label htmlFor="ti-setting-0" style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
               X Collection Time
             </label>
             <input
+              id="ti-setting-0"
               type="time"
               className="form-input"
               value={settings.schedule.x_time}
@@ -253,10 +254,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
           </div>
 
           <div>
-            <label style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
+            <label htmlFor="ti-setting-1" style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
               YouTube Collection Time
             </label>
             <input
+              id="ti-setting-1"
               type="time"
               className="form-input"
               value={settings.schedule.youtube_time}
@@ -270,10 +272,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
           </div>
 
           <div style={{ gridColumn: 'span 2' }}>
-            <label style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
+            <label htmlFor="ti-setting-2" style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
               Time Zone
             </label>
             <input
+              id="ti-setting-2"
               type="text"
               className="form-input"
               value={settings.schedule.time_zone}
@@ -297,10 +300,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <div>
-            <label style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
+            <label htmlFor="ti-setting-3" style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
               Expected X Handle
             </label>
             <input
+              id="ti-setting-3"
               type="text"
               className="form-input"
               value={settings.accounts.expected_x_handle}
@@ -314,10 +318,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
           </div>
 
           <div>
-            <label style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
+            <label htmlFor="ti-setting-4" style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
               Account Mismatch Policy
             </label>
             <select
+              id="ti-setting-4"
               className="form-input"
               value={settings.accounts.background_policy}
               onChange={(e) =>
@@ -337,10 +342,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
           </div>
 
           <div>
-            <label style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
+            <label htmlFor="ti-setting-5" style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
               Max Posts Per Run
             </label>
             <input
+              id="ti-setting-5"
               type="number"
               min={1}
               max={5000}
@@ -371,10 +377,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
           <div>
-            <label style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
+            <label htmlFor="ti-setting-6" style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
               Auto-Discovery Window (Days)
             </label>
             <input
+              id="ti-setting-6"
               type="number"
               min={1}
               max={90}
@@ -393,10 +400,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
           </div>
 
           <div>
-            <label style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
+            <label htmlFor="ti-setting-7" style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
               Preferred Languages (comma-separated)
             </label>
             <input
+              id="ti-setting-7"
               type="text"
               className="form-input"
               value={settings.channels.preferred_languages.join(', ')}
@@ -413,10 +421,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
           </div>
 
           <div style={{ gridColumn: 'span 2' }}>
-            <label style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
+            <label htmlFor="ti-setting-8" style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
               Max Videos Per Channel Sync
             </label>
             <input
+              id="ti-setting-8"
               type="number"
               min={1}
               max={500}
@@ -487,10 +496,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <div>
-            <label style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
+            <label htmlFor="ti-setting-9" style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
               Data Directory (Read-only)
             </label>
             <input
+              id="ti-setting-9"
               type="text"
               className="form-input"
               value={settings.storage.data_dir}

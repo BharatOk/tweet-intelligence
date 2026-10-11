@@ -584,3 +584,10 @@ Tried: Strip existing prefix only in output formatters, preserving stored metada
 Unverified: Remaining ambiguity/date/degraded and host-assistant gates.
 Dependencies: Sole Core DB owner, real SSE client never opens archive.
 Next: Remaining retrieval and release gates.
+
+## OF-056 - Settings labels missing accessible field names
+Status: FIXED (installed named-field/read-only scope)
+Established cause: separate visible label and input/select lack htmlFor/id association. Actual installed AX tree shows blank names for editable timezone/handle/policy/limits/languages and readonly data directory.
+Evidence: docs/SETTINGS-ACCESSIBILITY-LIVE-OCT11.json before.
+Fix: link ten existing labels to their controls with stable IDs; same values and persistence path. Full build PASS; installed AX labels and native readonly edit rejection PASS, persisted settings unchanged.
+Next: None for field-label association; full accessibility release review remains separate.

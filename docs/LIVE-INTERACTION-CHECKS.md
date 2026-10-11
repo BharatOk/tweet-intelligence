@@ -479,3 +479,7 @@ All nine tools discovered and invoked through real Core SSE; article9102char/ful
 ## Oct11 current status wording and app all-source dispatch
 
 Installed app/popup truthful unresolved-issue count and Unknown unrecorded coverage PASS: STATUS-LABELS-LIVE-OCT11.json. APP-ALL-RUN-OCT11.jsonl records actual app Run now/View progress, X889431 saved-stop success1examined/0writes and distinct YouTube cooldown rejection. No both-source successful collection claim.
+
+## Oct11 Settings load and accessibility
+
+Actual Retry settings while target-local settings request blocked rejects visibly; unblock and same Retry restores original settings unchanged: SETTINGS-LOAD-RECOVERY-OCT11.json. Installed ten form labels associated with fields, AX retest and native readonly edit rejection PASS: SETTINGS-ACCESSIBILITY-LIVE-OCT11.json. Full accessibility review remains separate.
