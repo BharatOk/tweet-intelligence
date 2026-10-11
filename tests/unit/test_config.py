@@ -118,6 +118,19 @@ class TestConfig(unittest.TestCase):
         self.assertEqual(settings["schedule"]["x_time"], "09:00")
         self.assertEqual(settings["x"]["expected_account"], "@OverTimeBharat")
 
+    def test_invalid_timezone_update_preserves_settings_file(self):
+        self.manager.load_settings()
+        original = self.config_path.read_bytes()
+        for key in ("timezone", "time_zone"):
+            for value in ("Invalid/Zone", "", None, 42, "../UTC"):
+                with self.subTest(key=key, value=value):
+                    with self.assertRaisesRegex(ValueError, "IANA timezone"):
+                        self.manager.update_settings({"schedule": {key: value}})
+                    self.assertEqual(self.config_path.read_bytes(), original)
+        updated = self.manager.update_settings({"schedule": {"time_zone": "UTC"}})
+        self.assertEqual(updated["schedule"]["timezone"], "UTC")
+        self.assertEqual(updated["schedule"]["time_zone"], "UTC")
+
 
 if __name__ == "__main__":
     unittest.main()

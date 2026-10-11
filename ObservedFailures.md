@@ -52,7 +52,9 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-050 | Library parents/cues/pagination/search delivery | FIXED (live scoped) | Installed parents/page51 | Release exceptional gates |
 | OF-051 | Legacy unknown dates display Invalid date | FIXED (live scoped) | Actual legacy Video search | None |
 | OF-052 | Channel/retry rejected responses hidden | OPEN | App/popup rejection+Cancel PASS | Source Retry gate |
-| OF-053 | Backup pruning/failed-error reporting | OPEN | Source/fixtures | Installed backup and receipt |
+| OF-053 | Backup pruning/failed-error reporting | FIXED (live scoped) | Installed backup/receipt | Exceptional release gates |
+
+| OF-054 | Invalid timezone accepted by Settings/Core | FIXED (live scoped) | Actual rejection/unchanged store | None |
 
 ## Mandatory update protocol
 
@@ -557,3 +559,13 @@ Installed scope PASS: actual Create Backup Now→returned exact backup path; ret
 Unverified: Release low-disk/corruption/prune exceptional cases.
 Next: Remaining release backup exceptional gates; preserve current verified copy.
 Dependencies: Sole live DB owner; tests never open production archive; protected backups retained.
+
+## OF-054 - Invalid timezone accepted
+Status: FIXED (installed rejection and restored production settings)
+Established cause: Core validated schedule times but accepted invalid zone names; scheduler fallback could silently reinterpret them. Actual Settings Save persisted Invalid/Zone and displayed success.
+Evidence: docs/SETTINGS-LIVE-OCT11.json retains failed live preimage and exact rejection retest.
+Tried: Validate both zone aliases against existing pytz IANA database before persistence. Regression fails before/passes after; six config tests PASS. Windows has no tzdata package, so initial zoneinfo-only validation wrongly rejected UTC; corrected to the same installed pytz database used by scheduler.
+Installed: Exact invalid-zone UI Save now shows rejection, rolls draft back and leaves persisted bytes/values unchanged. All edited schedule/limit/language/policy/checkbox aliases saved and survived app reload; originals restored through UI. Target-local settings transport rejection also rolls back without changing Core settings.
+Unverified: Scheduled execution boundary remains its separate release gate.
+Dependencies: Sole Core owner, managed idle install; current production values preserved.
+Next: None for invalid-zone persistence defect.

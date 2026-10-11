@@ -12,6 +12,7 @@ import re
 import tempfile
 import threading
 from typing import Any, Dict, Optional
+from pytz import timezone, UnknownTimeZoneError
 
 DEFAULT_SETTINGS: Dict[str, Any] = {
     "schedule": {
@@ -100,6 +101,16 @@ def _validate_schedule_updates(updates: Dict[str, Any]) -> None:
     source = updates["schedule"]
     if not isinstance(source, dict):
         raise ValueError("schedule must be a JSON object.")
+    for key in ("timezone", "time_zone"):
+        if key not in source:
+            continue
+        value = source[key]
+        try:
+            if not isinstance(value, str) or not value:
+                raise ValueError()
+            timezone(value)
+        except (ValueError, UnknownTimeZoneError):
+            raise ValueError(f"schedule.{key} must be a valid IANA timezone, such as America/New_York.") from None
     for key in ("x_time", "youtube_time"):
         if key not in source:
             continue

@@ -7690,5 +7690,227 @@
       }
     },
     "video_fields_unchanged": true
-  }
+  },
+  "installed_cooldown_overview": {
+    "status": {
+      "ok": true,
+      "data": {
+        "service": "tweet-intelligence-core",
+        "version": "0.1.0",
+        "timestamp": "2026-10-11T14:05:48.667743+00:00",
+        "core_available": true,
+        "storage_state": "ok",
+        "x_state": "idle",
+        "youtube_state": "partial",
+        "active_runs": [],
+        "active_run": null,
+        "db": {
+          "status": "connected",
+          "path": "data/tweet_intelligence.duckdb"
+        },
+        "sources": {
+          "x": {
+            "status": "idle",
+            "last_attempted_at": "2026-10-11T09:45:28.296436-04:00",
+            "last_completed_at": "2026-10-11T09:45:42.875291-04:00",
+            "items_count": 494,
+            "coverage_until": null,
+            "errors": []
+          },
+          "youtube": {
+            "status": "partial",
+            "last_attempted_at": "2026-10-11T09:37:51.666640-04:00",
+            "last_completed_at": "2026-10-11T03:42:25.265593-04:00",
+            "items_count": 134,
+            "coverage_until": null,
+            "errors": [
+              {
+                "source": "youtube",
+                "code": "BLOCKED",
+                "stage": "fetch_cues",
+                "technical_context": "IpBlocked",
+                "message": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=o3gbXDjNWyI! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube.\n\nWays to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception).\n\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+                "item_id": "o3gbXDjNWyI",
+                "item_url": "https://www.youtube.com/watch?v=o3gbXDjNWyI",
+                "retry_after": "2026-10-11T10:43:35.920001-04:00",
+                "retryable": true,
+                "resolved": false
+              }
+            ]
+          }
+        },
+        "counters": {
+          "new_saved": 639,
+          "need_attention": 395,
+          "pending": 0
+        },
+        "schedule": {
+          "daily_run_time": "07:00",
+          "next_due_time": "2026-10-12T07:00:00-04:00",
+          "next_due_times": {
+            "x": "2026-10-12T07:00:00-04:00",
+            "youtube": "2026-10-12T09:30:00-04:00"
+          },
+          "time_zone": "America/New_York"
+        },
+        "accounts": {
+          "expected_x_handle": "@OverTimeBharat",
+          "detected_x_handle": "@OverTimeBharat",
+          "is_matched": true
+        },
+        "x_last_attempt_at": "2026-10-11T09:45:28.296436-04:00",
+        "x_last_complete_at": "2026-10-11T09:45:42.875291-04:00",
+        "youtube_last_attempt_at": "2026-10-11T09:37:51.666640-04:00",
+        "youtube_last_complete_at": "2026-10-11T03:42:25.265593-04:00",
+        "next_due_time": "2026-10-12T07:00:00-04:00",
+        "x_batch_activity": null,
+        "pending_outbox_count": 0,
+        "unresolved_error_count": 395
+      }
+    },
+    "overview": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 395 items were not saved.\nLast attempted: Oct 11, 2026, 09:45 AM\nLast complete: Oct 11, 2026, 09:45 AM\n639\nNew saved\n395\nNeed attention\n0\nPending\nRun now\nX (Twitter)\nREADY\nItems captured: 494\nCoverage: Never\nLast complete: Oct 11, 2026, 09:45 AM\nYouTube Channels\nPARTIAL\nItems captured: 134\nCoverage: Never\nLast complete: Oct 11, 2026, 03:42 AM\nErrors (1):\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=o3gbXDjNWyI! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nRetry available after Oct 11, 2026, 10:43 AM\nRetry",
+    "buttons": [
+      {
+        "name": "Overview",
+        "properties": [
+          {
+            "name": "invalid",
+            "value": {
+              "type": "token",
+              "value": "false"
+            }
+          },
+          {
+            "name": "focusable",
+            "value": {
+              "type": "booleanOrUndefined",
+              "value": true
+            }
+          },
+          {
+            "name": "focused",
+            "value": {
+              "type": "booleanOrUndefined",
+              "value": true
+            }
+          }
+        ]
+      },
+      {
+        "name": "Channels",
+        "properties": [
+          {
+            "name": "invalid",
+            "value": {
+              "type": "token",
+              "value": "false"
+            }
+          },
+          {
+            "name": "focusable",
+            "value": {
+              "type": "booleanOrUndefined",
+              "value": true
+            }
+          }
+        ]
+      },
+      {
+        "name": "Library",
+        "properties": [
+          {
+            "name": "invalid",
+            "value": {
+              "type": "token",
+              "value": "false"
+            }
+          },
+          {
+            "name": "focusable",
+            "value": {
+              "type": "booleanOrUndefined",
+              "value": true
+            }
+          }
+        ]
+      },
+      {
+        "name": "Settings",
+        "properties": [
+          {
+            "name": "invalid",
+            "value": {
+              "type": "token",
+              "value": "false"
+            }
+          },
+          {
+            "name": "focusable",
+            "value": {
+              "type": "booleanOrUndefined",
+              "value": true
+            }
+          }
+        ]
+      },
+      {
+        "name": "Diagnostics",
+        "properties": [
+          {
+            "name": "invalid",
+            "value": {
+              "type": "token",
+              "value": "false"
+            }
+          },
+          {
+            "name": "focusable",
+            "value": {
+              "type": "booleanOrUndefined",
+              "value": true
+            }
+          }
+        ]
+      },
+      {
+        "name": "Run now",
+        "properties": [
+          {
+            "name": "invalid",
+            "value": {
+              "type": "token",
+              "value": "false"
+            }
+          },
+          {
+            "name": "focusable",
+            "value": {
+              "type": "booleanOrUndefined",
+              "value": true
+            }
+          }
+        ]
+      },
+      {
+        "name": "Retry YouTube Channels error",
+        "properties": [
+          {
+            "name": "disabled",
+            "value": {
+              "type": "boolean",
+              "value": true
+            }
+          },
+          {
+            "name": "invalid",
+            "value": {
+              "type": "token",
+              "value": "false"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "installed_cooldown_diagnostics": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nX \u00b7 run_20261011_134528_605549\nStatus: success\nCounts: saved: 2 \u00b7 failed: 0 \u00b7 timeline_items_examined: 3 \u00b7 records_processed: 2 \u00b7 updated: 0\nYouTube \u00b7 run_20261011_133751_be338f\nStatus: partial\nCounts: channels_synced: 1 \u00b7 transcripts_completed: 26 \u00b7 transcripts_failed: 1 \u00b7 gaps_detected:\nRetry available after Oct 11, 2026, 10:43 AM\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=o3gbXDjNWyI! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nCore API (127.0.0.1:3010)\nConnected\nDuckDB Storage\nConnected\ndata/tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nNo queued batches\nFree Disk Space\n5.07 GB\nData dir: C:\\Users\\mohit\\OneDrive\\Documents\\Gemini CLI\\data\nLast Verified Backup\nOct 11, 2026, 09:53 AM\nRecent Error Logs\nX_CAPTURE_FAILED\nOct 11, 2026, 09:39 AM\nX capture failed because native background rendering did not provide a visible page and rendered viewport. [detail_code=DETAIL_EXTRACTION_FAILED; detail_context={\"stage\":\"content_response\",\"status_url\":\"https://x.com/coldemailchris/status/2109238589360058576\",\"tab_url\":\"https://x.com/coldemailchris/status/2109238589360058576\",\"expect_thread\":false,\"response_type\":\"object\",\"response_keys\":[\"ok\",\"error\"],\"response_ok\":false,\"response_error_code\":\"DETAIL_EXTRACTION_FAILED\"}]\nAction: Review this capture failure and retry the X run.\nSCHEDULED_X_RUN_FAILED\nTime unavailable\nX capture failed because native background rendering did not provide a visible page and rendered viewport. [detail_code=DETAIL_EXTRACTION_FAILED; detail_context={\"stage\":\"content_response\",\"status_url\":\"https://x.com/coldemailchris/status/2109238589360058576\",\"tab_url\":\"https://x.com/coldemailchris/status/2109238589360058576\",\"expect_thread\":false,\"response_type\":\"object\",\"response_keys\":[\"ok\",\"error\"],\"response_ok\":false,\"response_error_code\":\"DETAIL_EXTRACTION_FAILED\"}]\nAction: Review the run error and retry if appropriate.\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=o3gbXDjNWyI! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nRSS_SYNC_FAILED\nTime unavailable\nChannel UC2D2CMWXMOVWx7giW1n3LIg feed sync failed: HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))\nRSS_SYNC_FAILED\nTime unavailable\nChannel UCCGG9j6abrpdKNgKlMBh6Ag feed sync failed: HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /feeds/videos.xml?channel_id=UCCGG9j6abrpdKNgKlMBh6Ag (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))"
 }

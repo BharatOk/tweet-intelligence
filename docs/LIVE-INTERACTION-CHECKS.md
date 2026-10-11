@@ -459,3 +459,15 @@ Scheduledb3e7f2 failed hidden/viewport guard for2109238589360058576 before obser
 ## October11 installed Diagnostics and backup controls
 
 PASS Create Backup Now: full verified copy/atomic receipt/actual returned path; independent readonly COPY opens8tables and runs count; archive494X/134tracks unchanged. PASS Check Status reads5.07GB and exact backup timestamp. PASS Export diagnostics actual completed browser download parsed JSON/sanitized Core report. PASS target-only blocked Core calls: DB/disk/backup Unavailable then unblock Check Status restores; actual Core remains ready. Evidence: DIAGNOSTICS-BACKUP-OCT11.json. Natural YouTube IP block partial26completed/1failed preserves134tracks; live early Retry409 rejects until10:43:35EDT with video unchanged. Exceptional lowdisk/corruption/pruning/logon/model-outage gates remain NOTRUN.
+
+## Current installed evidence - Oct11 settings and cooldown
+
+The original inventory is historical. Later dated evidence supersedes its status only for the explicitly tested scope; untested cascading gates remain open.
+
+- UI-062/063: actual X/YouTube minutes edited to07:01/09:31 and canonical/legacy schedule aliases matched; invalid timezone failed before fix and now rejected without persistence. Original schedule restored. Actual due-time execution is a separate gate.
+- UI-065: actual policy changed visible_on_demand→warn_only→visible_on_demand, coherent x/accounts aliases. Strict mismatch runtime remains NOTRUN here.
+- Settings max posts220→221→220; discovery7→8→7; videos45→44→45; languages en→en,hi→en; both Shorts/live true→false→true. Actual Save/readback/reload PASS; downstream policy/cap scopes require their own evidence. Handle was re-entered unchanged, so no new changed-handle gate claimed.
+- Actual target-local blocked Settings request makes Save report error and rollback; persisted values unchanged, Core health ready, network block removed. Backup control evidence is docs/DIAGNOSTICS-BACKUP-OCT11.json.
+- Natural BLOCKED YouTube run be338f: Overview and Diagnostics display10:43AM deadline; actual AX Retry disabled before deadline. Core early retry rejects409 without a fetch. After-deadline UI retry NOTRUN.
+
+Exact UI bodies, Core responses and the failed-before case: docs/SETTINGS-LIVE-OCT11.json and docs/DIAGNOSTICS-BACKUP-OCT11.json.
