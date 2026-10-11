@@ -412,3 +412,18 @@ Code-derived inventory for later live checks. Each control is a separate row. Co
 - UI-033: PASS live-collector release scope. Actual Overview Resume receives collector_pause_acknowledged=true; same run/source scroll advances. Browser-restart replacement tab built/live-dispatched; changed-timeline anchor completion NOTRUN.
 - UI-008/UI-010: PASS popup.html control scope in owned extension tab. Coordinate Resume releases same collector/source scroll; Pause returns same Core and source to held state/UI Resume. X-POPUP-LIFECYCLE-OCT10.json. Actual toolbar popup opening geometry NOTRUN.
 - UI-031: PASS paused-seek Stop scope. Exact83db09 row coordinate Stop click; UI acknowledged actual collector stop, HTTP interrupted/user_cancelled/errors=[],0active collectors/outbox and owned1705404612 removed. Polling subsequently removed terminal row; historical legacy rows were separately misclassified in Diagnostics and source query fixed. X-UI-STOP-RETEST-OCT10.json. Other pipeline-stage Stop scopes remain as earlier evidence/NOTRUN.
+
+## YouTube installed controls — October10 current scope
+
+| Control | Actual evidence | Status and remaining scope |
+|---|---|---|
+| UI-036 / UI-037 input + Add | Actual full Mitchell URL typed; Add resolves canonical UCCGG9j6abrpdKNgKlMBh6Ag, preview appears. docs/YOUTUBE-ADD-LIVE-OCT10.jsonl | PASS valid URL path; invalid/Enter/other branches remain separate |
+| UI-042 Confirm Add | Actual clicks persist4 channels/no duplicate;13c7e9 recovers8 videos.30 full parents/chunks audited. e9b889 source block halts after1 instead of sweeping queue. | PARTIAL: automatic dispatch/storage proven;45/full-source/preference/reboot gates open |
+| UI-035 YouTube Retry | Actual Retry dispatches2ff084; retained old errors until successful commits; one source-block failure visible. docs/YOUTUBE-UI-LIFECYCLE-OCT10.json | PASS dispatch/error-retention scope; complete source recovery BLOCKED |
+| UI-030 YouTube Pause | Actual Pause holds same2ff084/0 counts over3 DOM/HTTP observations. | PASS discovery-boundary hold; during-fetch/restart boundaries NOTRUN |
+| UI-033 YouTube Resume | Actual Resume releases SAME2ff084, channels synced0→3; eventual source error reported failed. | PASS same-run release scope; full ingest remains BLOCKED |
+| UI-043 enabled checkbox | Actual Mitchell uncheck persisted false but Idle chip was wrong; restored true. Exact source regression repaired. docs/YOUTUBE-CHANNEL-CONTROLS-OCT10.json | PASS installed: all4 checkbox pairs persist Paused/Idle and restore originals; during-fetch disabling still separate |
+
+
+- UI-044/UI-045: actual Mitchell Remove opens correctly named confirmation; Cancel closes it and HTTP tracking remains enabled. PASS scoped. docs/YOUTUBE-CHANNEL-CONTROLS-OCT10.json.
+- YouTube service persistence:4 channel records,45 Mitchell video/artifact summaries and settings exactly unchanged across managed Core restart. PASS idle service scope; reboot/logon and paused/fetching restart remain NOTRUN. docs/YOUTUBE-PERSISTENCE-OCT10.json.
