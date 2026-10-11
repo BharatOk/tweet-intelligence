@@ -215,9 +215,9 @@ def upsert_tweet(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
       observed_occurrences = CASE WHEN EXCLUDED.observed_occurrences = '[]'::JSON THEN tweets.observed_occurrences ELSE EXCLUDED.observed_occurrences END,
       content_state = CASE WHEN tweets.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN tweets.content_state ELSE EXCLUDED.content_state END,
       content_error = CASE WHEN tweets.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN tweets.content_error ELSE EXCLUDED.content_error END,
-      embeddings = CASE WHEN tweets.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN tweets.embeddings ELSE COALESCE(EXCLUDED.embeddings, tweets.embeddings) END,
-      chunk_spans = CASE WHEN tweets.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN tweets.chunk_spans WHEN EXCLUDED.chunk_spans = '[]'::JSON THEN tweets.chunk_spans ELSE EXCLUDED.chunk_spans END,
-      model_name = CASE WHEN tweets.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN tweets.model_name ELSE COALESCE(EXCLUDED.model_name, tweets.model_name) END;
+      embeddings = CASE WHEN (tweets.content_state = 'complete' AND EXCLUDED.content_state != 'complete') OR (COALESCE(array_length(EXCLUDED.embeddings), 0) = 0 AND EXCLUDED.clean_text IS NOT DISTINCT FROM tweets.clean_text) THEN tweets.embeddings ELSE EXCLUDED.embeddings END,
+      chunk_spans = CASE WHEN (tweets.content_state = 'complete' AND EXCLUDED.content_state != 'complete') OR (COALESCE(array_length(EXCLUDED.embeddings), 0) = 0 AND EXCLUDED.clean_text IS NOT DISTINCT FROM tweets.clean_text) THEN tweets.chunk_spans ELSE EXCLUDED.chunk_spans END,
+      model_name = CASE WHEN (tweets.content_state = 'complete' AND EXCLUDED.content_state != 'complete') OR (COALESCE(array_length(EXCLUDED.embeddings), 0) = 0 AND EXCLUDED.clean_text IS NOT DISTINCT FROM tweets.clean_text) THEN tweets.model_name ELSE EXCLUDED.model_name END;
     """
     _execute(
         db,
@@ -410,9 +410,9 @@ def upsert_article(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
       full_body_checked_at = COALESCE(EXCLUDED.full_body_checked_at, articles.full_body_checked_at),
       content_state = CASE WHEN articles.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN articles.content_state ELSE EXCLUDED.content_state END,
       content_error = CASE WHEN articles.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN articles.content_error ELSE EXCLUDED.content_error END,
-      embeddings = CASE WHEN articles.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN articles.embeddings ELSE COALESCE(EXCLUDED.embeddings, articles.embeddings) END,
-      chunk_spans = CASE WHEN articles.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN articles.chunk_spans WHEN EXCLUDED.chunk_spans = '[]'::JSON THEN articles.chunk_spans ELSE EXCLUDED.chunk_spans END,
-      model_name = CASE WHEN articles.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN articles.model_name ELSE COALESCE(EXCLUDED.model_name, articles.model_name) END;
+      embeddings = CASE WHEN (articles.content_state = 'complete' AND EXCLUDED.content_state != 'complete') OR (COALESCE(array_length(EXCLUDED.embeddings), 0) = 0 AND EXCLUDED.text IS NOT DISTINCT FROM articles.text) THEN articles.embeddings ELSE EXCLUDED.embeddings END,
+      chunk_spans = CASE WHEN (articles.content_state = 'complete' AND EXCLUDED.content_state != 'complete') OR (COALESCE(array_length(EXCLUDED.embeddings), 0) = 0 AND EXCLUDED.text IS NOT DISTINCT FROM articles.text) THEN articles.chunk_spans ELSE EXCLUDED.chunk_spans END,
+      model_name = CASE WHEN (articles.content_state = 'complete' AND EXCLUDED.content_state != 'complete') OR (COALESCE(array_length(EXCLUDED.embeddings), 0) = 0 AND EXCLUDED.text IS NOT DISTINCT FROM articles.text) THEN articles.model_name ELSE EXCLUDED.model_name END;
     """
     _execute(
         db,
@@ -680,9 +680,9 @@ def upsert_transcript(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
       last_cue_end_ms = CASE WHEN transcripts.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN transcripts.last_cue_end_ms ELSE COALESCE(EXCLUDED.last_cue_end_ms, transcripts.last_cue_end_ms) END,
       content_state = CASE WHEN transcripts.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN transcripts.content_state ELSE EXCLUDED.content_state END,
       completion_error = CASE WHEN transcripts.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN transcripts.completion_error ELSE EXCLUDED.completion_error END,
-      embeddings = CASE WHEN transcripts.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN transcripts.embeddings ELSE COALESCE(EXCLUDED.embeddings, transcripts.embeddings) END,
-      chunk_spans = CASE WHEN transcripts.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN transcripts.chunk_spans WHEN EXCLUDED.chunk_spans = '[]'::JSON THEN transcripts.chunk_spans ELSE EXCLUDED.chunk_spans END,
-      model_name = CASE WHEN transcripts.content_state = 'complete' AND EXCLUDED.content_state != 'complete' THEN transcripts.model_name ELSE COALESCE(EXCLUDED.model_name, transcripts.model_name) END;
+      embeddings = CASE WHEN (transcripts.content_state = 'complete' AND EXCLUDED.content_state != 'complete') OR (COALESCE(array_length(EXCLUDED.embeddings), 0) = 0 AND EXCLUDED.text IS NOT DISTINCT FROM transcripts.text AND EXCLUDED.cues = transcripts.cues) THEN transcripts.embeddings ELSE EXCLUDED.embeddings END,
+      chunk_spans = CASE WHEN (transcripts.content_state = 'complete' AND EXCLUDED.content_state != 'complete') OR (COALESCE(array_length(EXCLUDED.embeddings), 0) = 0 AND EXCLUDED.text IS NOT DISTINCT FROM transcripts.text AND EXCLUDED.cues = transcripts.cues) THEN transcripts.chunk_spans ELSE EXCLUDED.chunk_spans END,
+      model_name = CASE WHEN (transcripts.content_state = 'complete' AND EXCLUDED.content_state != 'complete') OR (COALESCE(array_length(EXCLUDED.embeddings), 0) = 0 AND EXCLUDED.text IS NOT DISTINCT FROM transcripts.text AND EXCLUDED.cues = transcripts.cues) THEN transcripts.model_name ELSE EXCLUDED.model_name END;
     """
     _execute(
         db,

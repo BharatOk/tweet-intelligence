@@ -67,6 +67,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-062 | Required author alias edit path absent | FIXED | Installed edits and MCP PASS | Broader release gates separate |
 | OF-063 | Document dialog leaves keyboard focus behind | FIXED | Installed wrap/restore PASS | Broader accessibility separate |
 | OF-064 | Channel dialogs leave keyboard focus behind | FIXED | Installed trap/restore PASS | Pending-operation scope separate |
+| OF-065 | Model outage recapture loses vectors or retains stale spans | PARTIAL | Five focused tests PASS | Installed failure gate |
 
 ## Mandatory update protocol
 
@@ -675,3 +676,13 @@ Next: focused keyboard regression, build/reload without active runs, exact live 
 - Dependencies: YouTube availability for repeated preview resolution; no automatic source retry added.
 - Next action: Close pending-operation scope during a required future add/remove test, without redundant source calls.
 - Related: OF-063 (document dialog fixed separately), OF-008 (source availability).
+
+## OF-065 - Embedding tuple becomes inconsistent during model outage recapture
+- Status: PARTIAL; source repair verified in isolated DuckDB, installed case NOTRUN.
+- Hypothesis / established cause: Upsert SQL treats empty vectors as a replacement but retains old spans. Missing vectors coalesce to old vectors even when source changes. Tweet/article/transcript tuple updates do not track source identity.
+- Evidence: tests/unit/test_embedding_recap.py: four tests/eight subtest failures before fix; unchanged source loses vectors, changed source/timing keeps old chunk spans. No production archive writes.
+- Tried / results: SQL now updates embeddings/spans/model as one source-aware tuple. Unchanged parent retains matching tuple; changed text/transcript cues clears stale tuple. Existing complete-source non-downgrade remains. Four new plus ten existing repository tests PASS (49.264s); expanded five-test suite including NULL/empty vectors PASS (1.446s). Recovery output normalized from DuckDB tuples for comparison.
+- Not yet tried: Installed encoder fault/recovery through real Core/browser; no production archive mutation during source tests.
+- Dependencies: Protect complete-source non-downgrade rule; retain vectors only for matching source and transcript timing.
+- Next action: Install during idle, verify real query encoder outage/recovery, then ingestion scope.
+- Related: OF-060.

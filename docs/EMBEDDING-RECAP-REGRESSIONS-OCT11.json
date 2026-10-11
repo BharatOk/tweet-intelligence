@@ -1,0 +1,16 @@
+{
+  "before": "4tests/8subtest failures; unchanged source empty vectors replace valid vectors; changed source retains old spans",
+  "after": {
+    "repository_suite": "14 PASS in49.264s",
+    "expanded_fault_suite": "5 PASS in1.446s",
+    "cases": [
+      "tweet/article/transcript unchanged",
+      "all3 changed",
+      "transcript cue timing changed",
+      "NULL and empty vectors",
+      "recovered encoder current source",
+      "existing complete non-downgrade"
+    ]
+  },
+  "scope": "Isolated typed DuckDB; production model fault/ingestion gate NOTRUN"
+}
