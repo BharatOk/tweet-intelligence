@@ -124,8 +124,12 @@ class TestOutboxRetryUnderNetworkDrops(unittest.TestCase):
         self.assertEqual(resp2.status_code, 200)
         data2 = resp2.json()["data"]
         self.assertEqual(data2["accepted"], 2)
-        self.assertEqual(data2["saved"], 0)
-        self.assertEqual(data2["updated"], 2)  # Idempotent update
+        # A lost ACK replays the durable original receipt, not a new update.
+        self.assertTrue(data2["replayed"])
+        self.assertEqual(data2["saved"], 2)
+        self.assertEqual(data2["updated"], 0)
+        self.assertEqual(repository.get_run(self.db, run_id)["counts"],
+                         {"saved": 2, "updated": 0, "records_processed": 2})
 
         # Step 4: Verify zero duplication in database
         count = self.db.fetchone("SELECT count(*) FROM tweets WHERE tweet_id IN ('tw_net_1', 'tw_net_2')")[0]

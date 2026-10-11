@@ -27,5 +27,12 @@
     "ready": true,
     "pid": 17124
   },
-  "remaining": "Installed storage fault/outbox and release gates remain separate."
+  "remaining": "Installed storage fault/outbox and release gates remain separate.",
+  "fault_injection": {
+    "initial": "6 of 7 passed; replay test expected obsolete update receipt",
+    "changed": "Only replay assertion updated: original saved2/updated0, replayed=true, unchanged run counts and exactly2 DB rows",
+    "focused_retest": "1 passed, 0.508s",
+    "other_cases": "Prior six cases passed: SHA256/gaps/invalid ordinals/fallback log/initial storage envelope/15 concurrent calls",
+    "scope": "Temporary databases. Not installed browser outbox or real SSE concurrency evidence."
+  }
 }
