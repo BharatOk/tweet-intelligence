@@ -93,3 +93,15 @@ it('refreshes shared connection and tracked receipts immediately after a verifie
     vi.unstubAllGlobals();
   }
 });
+
+it('uses real diagnostic metrics and does not report stale connected storage offline',async()=>{
+ let online=true;
+ const api={getStatus:async()=>online?{ok:true,data:{db:{status:'connected'}}}:{ok:false},getErrors:async()=>({ok:true,data:{items:[]}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[],disk_space:{free_bytes:1073741824,target_dir:'actual-data'},backup:{last_verified_at:'2026-10-11T00:00:00Z'}}})} as any;
+ const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+ try{
+  await act(async()=>root.render(<DiagnosticsView api={api} runs={{}} coreConnected={true}/>));
+  expect(container.textContent).toContain('1.00 GB');expect(container.textContent).toContain('actual-data');expect(container.textContent).not.toContain('No verification recorded');
+  online=false;await act(async()=>root.render(<DiagnosticsView api={api} runs={{}} coreConnected={false}/>));
+  expect(container.textContent).toContain('Unavailable');expect(container.textContent).not.toContain('connected');
+ }finally{act(()=>root.unmount());}
+});

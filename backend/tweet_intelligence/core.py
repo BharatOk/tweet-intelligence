@@ -2521,7 +2521,7 @@ def create_app(
         return success_response(new_settings)
 
     @app.post("/v1/backups")
-    async def trigger_backup(db: Any = Depends(get_db)):
+    def trigger_backup(db: Any = Depends(get_db)):
         """Trigger safe verified database backup copy."""
         if not hasattr(db, "backup"):
             return error_response(
@@ -2538,7 +2538,7 @@ def create_app(
                     "created_at": datetime.now(timezone.utc).isoformat(),
                 }
             )
-        except (maintenance.DiskSpaceError, maintenance.BackupVerificationError, DatabaseBackupError) as exc:
+        except (maintenance.MaintenanceError, DatabaseBackupError) as exc:
             return error_response(
                 code="BACKUP_FAILED",
                 message=str(exc),
@@ -2570,6 +2570,7 @@ def create_app(
                 data_dir=data_dir,
                 errors_log_path=errors_log,
                 staging_dir=staging_dir,
+                backup_dir=getattr(app.state, "backup_dir", Path("data/backups")),
             )
             return success_response(report)
         except Exception as exc:
@@ -2591,6 +2592,7 @@ def create_app(
                 data_dir=data_dir,
                 errors_log_path=errors_log,
                 staging_dir=staging_dir,
+                backup_dir=getattr(app.state, "backup_dir", Path("data/backups")),
             )
             export_file = diagnostics.export_diagnostics(report, export_dir=data_dir)
             return success_response({

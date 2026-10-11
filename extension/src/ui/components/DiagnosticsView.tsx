@@ -6,7 +6,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Activity, Download, Terminal, RefreshCw, CheckCircle, XCircle } from 'lucide-react';
-import { ApiClient, DiagnosticActiveRun, SystemStatusData } from '../../api';
+import { ApiClient, DiagnosticActiveRun, DiagnosticsData, SystemStatusData } from '../../api';
 import { defaultOutbox } from '../../outbox';
 import { formatFriendlyDate } from '../state';
 
@@ -49,6 +49,7 @@ export function formatErrorTimestamp(timestamp: string | null | undefined): stri
 }
 
 export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onCoreReady, coreConnected }) => {
+  const [diagnosticReport, setDiagnosticReport] = useState<DiagnosticsData | null>(null);
   const [status, setStatus] = useState<SystemStatusData | null>(null);
   const [outboxCount, setOutboxCount] = useState<number>(0);
   const [recentErrors, setRecentErrors] = useState<any[]>([]);
@@ -73,6 +74,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
       try {
         const diagnostics = await api.getDiagnostics();
         if (!active) return;
+        setDiagnosticReport(diagnostics.ok && diagnostics.data ? diagnostics.data : null);
         const currentActiveRuns = diagnostics.ok && diagnostics.data?.active_runs || [];
         setActiveRuns(currentActiveRuns);
         const currentLatestRuns = diagnostics.ok && diagnostics.data?.latest_runs || [];
@@ -203,9 +205,9 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
     const report = {
       timestamp: new Date().toISOString(),
       core_online: isCoreOnline,
-      system_status: status,
+      core_diagnostics: diagnosticReport,
       outbox_pending_count: outboxCount,
-      recent_errors: recentErrors,
+
       browser_environment: {
         userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
         language: typeof navigator !== 'undefined' ? navigator.language : '',
@@ -224,7 +226,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
 
-    setExportMessage('Diagnostics report downloaded successfully.');
+    setExportMessage('Diagnostics download requested.');
     setTimeout(() => setExportMessage(null), 4000);
   };
 
@@ -336,7 +338,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
         <div className="ti-card">
           <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>DuckDB Storage</span>
           <div style={{ fontSize: '15px', fontWeight: 600, marginTop: '4px', textTransform: 'capitalize' }}>
-            {status?.db?.status || 'Unknown'}
+            {isCoreOnline ? status?.db?.status || 'Unknown' : 'Unavailable'}
           </div>
           <span style={{ fontSize: '11px', color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>
             {status?.db?.path || 'data/tweet_intelligence.duckdb'}
@@ -350,7 +352,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
             {outboxCount} batches
           </div>
           <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-            {outboxCount === 0 ? 'All batches committed to core' : 'Pending loopback replay'}
+            {outboxCount === 0 ? 'No queued batches' : 'Pending loopback replay'}
           </span>
         </div>
 
@@ -358,10 +360,10 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
         <div className="ti-card">
           <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Free Disk Space</span>
           <div style={{ fontSize: '18px', fontWeight: 600, marginTop: '4px', fontFamily: 'var(--font-mono)' }}>
-            {status?.storage?.free_disk_bytes ? formatBytes(status.storage.free_disk_bytes) : 'N/A'}
+            {isCoreOnline && diagnosticReport?.disk_space?.free_bytes !== undefined ? formatBytes(diagnosticReport.disk_space.free_bytes) : 'Unavailable'}
           </div>
           <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-            Data dir: {status?.storage?.data_folder || 'data/'}
+            Data dir: {diagnosticReport?.disk_space?.target_dir || 'Unavailable'}
           </span>
         </div>
 
@@ -369,7 +371,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
         <div className="ti-card">
           <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Last Verified Backup</span>
           <div style={{ fontSize: '14px', fontWeight: 500, marginTop: '4px' }}>
-            {formatFriendlyDate(status?.storage?.last_backup_at)}
+            {isCoreOnline ? diagnosticReport?.backup?.last_verified_at ? formatFriendlyDate(diagnosticReport.backup.last_verified_at) : 'No verification recorded' : 'Unavailable'}
           </div>
         </div>
       </div>

@@ -9,6 +9,7 @@ Verifies Gate 22:
 
 from datetime import datetime, timezone
 import os
+import json
 from pathlib import Path
 import shutil
 import tempfile
@@ -52,6 +53,19 @@ class TestMaintenance(unittest.TestCase):
             except Exception:
                 pass
         shutil.rmtree(self.temp_dir, ignore_errors=True)
+
+    def test_new_verified_backup_survives_source_mtime_older_than_existing_backup(self):
+        future = self.backup_dir / 'old_but_future_mtime.duckdb'
+        shutil.copy2(self.db_path, future)
+        os.utime(future, (time.time()+1000, time.time()+1000))
+        self.db = DatabaseOwner(self.db_path)
+        fresh = run_daily_backup(self.db, self.backup_dir, max_backups=1)
+        self.assertTrue(fresh.exists())
+        self.assertFalse(future.exists())
+        receipt=json.loads((self.backup_dir/'last_verified_backup.json').read_text(encoding='utf-8'))
+        self.assertEqual(receipt['path'],str(fresh))
+        self.assertEqual(receipt['size_bytes'],fresh.stat().st_size)
+        self.assertTrue(verify_backup_file(fresh))
 
     def test_disk_space_check_sufficient(self):
         """Disk check passes when available space exceeds required threshold."""

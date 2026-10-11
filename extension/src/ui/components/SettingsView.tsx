@@ -161,7 +161,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
     try {
       const res = await api.createBackup();
       if (res.ok) {
-        setBackupMsg(`Backup created successfully at ${res.data?.path || 'data/backups'}`);
+        setBackupMsg(`Backup created successfully at ${res.data?.backup_file || 'data/backups'}`);
       } else {
         setBackupMsg(`Backup failed: ${res.error?.message}`);
       }

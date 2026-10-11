@@ -149,5 +149,13 @@
     "retry_attempts": 0,
     "retry_after": null,
     "title": "Andrew Huberman"
+  },
+  "popup_rejection": {
+    "target": "5F8BE59C5270BFFAFC520F7BB91DA6D2",
+    "toggle_dom": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 09:37 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 02:59 AM\nPartial\nCore active\u2022Refreshed: 09:47:31 AM\nOpen library \u2192",
+    "removal_dom": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 09:37 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 02:17 AM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 02:59 AM\nPartial\nStop Tracking Channel\n\nStop tracking Andrew Huberman? Saved videos and transcripts will remain searchable.\n\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nCancel\nStop Tracking\nCore active\u2022Refreshed: 09:47:31 AM\nOpen library \u2192",
+    "cancel_closes_dialog": true,
+    "all_channel_fields_unchanged": true,
+    "scope": "popup.html owned tab; toolbar opening not tested"
   }
 }

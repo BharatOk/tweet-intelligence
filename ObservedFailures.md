@@ -51,7 +51,8 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-049 | Empty source placeholder vectors | FIXED (live scoped) |13source-preserving removals | Model outage gate |
 | OF-050 | Library parents/cues/pagination/search delivery | FIXED (live scoped) | Installed parents/page51 | Release exceptional gates |
 | OF-051 | Legacy unknown dates display Invalid date | FIXED (live scoped) | Actual legacy Video search | None |
-| OF-052 | Channel/retry rejected responses hidden | OPEN | Source | Reject-response UI |
+| OF-052 | Channel/retry rejected responses hidden | OPEN | App/popup rejection+Cancel PASS | Source Retry gate |
+| OF-053 | Backup pruning/failed-error reporting | OPEN | Source/fixtures | Installed backup and receipt |
 
 ## Mandatory update protocol
 
@@ -203,6 +204,9 @@ Tried recovery: new recovery-transition regression FAIL-before/PASS-after;5 UI t
 Live recovery PASS: held mounted view showed offline during managed install, then header/Core metric/Storage and latest receipts recovered without Check Status/remount. docs/YOUTUBE-LANGUAGES-LIVE-OCT11.json metrics_recovery_settled.
 Next: Verify remaining Diagnostics export/storage metrics in final controls phase.
 Dependencies: X must be idle
+
+Current metrics cause: Diagnostics reads status.storage fields absent from Core response, so free disk is N/A and backup falsely Never. It also retains DB Connected while Core offline and announces download success before observing completion. Source confirmed.
+Tried: Metrics use sanitized diagnostics disk_space; offline DB/disk/backup show Unavailable; absent verification says No verification recorded. Export uses Core sanitized report and says Download requested; zero queue says No queued batches. 6UI regressions/full build PASS. Verified-backup receipt implemented;19temp-DB maintenance/diagnostics tests PASS. Installed gates pending.
 
 ## OF-012 - See OF-005
 
@@ -537,6 +541,16 @@ Status: OPEN (source-confirmed product failure; live rejection gate pending)
 Established cause: app.tsx and popup.tsx toggle/delete/retry await ApiResponse but ignore ok=false. ChannelsTab closes remove modal after any resolved response and toggle has no rejection handling.
 Evidence: Direct source inspection of both entry points and ChannelsTab handlers.
 Tried: Both app/popup response.ok guards and visible retry errors; ChannelsTab catches toggle/removal errors, disables overlapping toggle requests and preserves removal dialog on failure.5focused UI tests/full build PASS. Installed app Andrew Huberman exact-channel network block: toggle error visible/enabled unchanged; Stop Tracking error visible/dialog retained; unblock+same confirmation accepted/disabled; actual toggle restores enabled. docs/CHANNEL-CONTROLS-OCT11.json.
-Unverified: Popup installed rejection gate and actual source Retry rejection/cooldown.
+Installed popup.html owned-tab rejection PASS: toggle does not change state; remove dialog retained on rejection; Cancel closes; all four channel fields unchanged. Toolbar opening NOTRUN.
+Unverified: Actual source Retry rejection/cooldown.
 Next: Verify popup uses same installed rejection behavior and actual source Retry error feedback.
 Dependencies: Existing four channels/data must be preserved; use browser-local network fault for live rejection.
+
+## OF-053 - Backup pruning and error reporting
+Status: OPEN (source repair; installed gate pending)
+Established cause: copy2 preserves source mtime; newly verified copy could sort older than retained backups and be pruned. Core exception tuple names nonexistent maintenance.DiskSpaceError, masking actual failure. Settings expects path while Core returns backup_file.
+Evidence: Source inspection and new future-mtime retained-backup regression; explicit simulated InsufficientDiskSpaceError endpoint test.
+Tried: Exclude just-verified final copy from pruning; persist atomic last_verified_backup.json only after verified finalize; Diagnostics reports retained matching-size receipt; correct typed API/path and catch MaintenanceError.19temp-DB tests PASS,6UI regressions/full build PASS; final receipt-OSError guard compile PASS.
+Unverified: Installed create-backup/receipt/UI/read-only backup verification, release low-disk/corruption/prune cases.
+Next: Run temp-DB tests, install idle Core once, click actual Backup and compare stored receipt/Diagnostics.
+Dependencies: Sole live DB owner; tests never open production archive; protected backups retained.

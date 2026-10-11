@@ -66,6 +66,24 @@ class TestDiagnostics(unittest.TestCase):
         self.assertEqual(report['active_runs'],[])
         self.assertTrue(export_diagnostics(report,self.temp_path).is_file())
 
+    def test_backup_receipt_only_reports_retained_matching_file(self):
+        folder=self.temp_path/'backups';backup=self.db.backup(folder)
+        def report():return collect_diagnostic_report(self.db,data_dir=self.temp_path,backup_dir=folder)['backup']
+        self.assertEqual(report()['path'],str(backup))
+        self.assertIsNotNone(report()['last_verified_at'])
+        backup.unlink()
+        self.assertIsNone(report()['last_verified_at'])
+
+    def test_backup_failure_returns_actionable_error_instead_of_missing_exception_type(self):
+        from unittest.mock import patch
+        from backend.tweet_intelligence.maintenance import InsufficientDiskSpaceError
+        app=create_app(db_owner=self.db,config_manager=ConfigManager(self.temp_path/'settings.json'),backup_dir=self.temp_path/'backups')
+        with patch('backend.tweet_intelligence.core.maintenance.run_daily_backup',side_effect=InsufficientDiskSpaceError('Not enough disk space')):
+            response=TestClient(app).post('/v1/backups')
+        self.assertEqual(response.status_code,500)
+        self.assertEqual(response.json()['error']['code'],'BACKUP_FAILED')
+        self.assertTrue(response.json()['error']['retryable'])
+
     def test_collect_diagnostic_report_structure(self):
         """Diagnostic report contains all required sections and 8 DuckDB tables."""
         # Insert a sample active run and an error into runs

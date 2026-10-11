@@ -87,6 +87,8 @@ export interface DiagnosticActiveRun {
 }
 
 export interface DiagnosticsData {
+  disk_space?: { free_bytes?: number; target_dir?: string; status?: string };
+  backup?: { last_verified_at?: string | null; path?: string | null };
   active_runs: DiagnosticActiveRun[];
   latest_runs?: DiagnosticActiveRun[];
   [key: string]: unknown;
@@ -483,8 +485,8 @@ export class ApiClient {
     });
   }
 
-  async createBackup(): Promise<ApiResponse<{ status: string; path: string; timestamp: string }>> {
-    return this.request<{ status: string; path: string; timestamp: string }>('/v1/backups', {
+  async createBackup(): Promise<ApiResponse<{ backup_file: string; created_at: string }>> {
+    return this.request<{ backup_file: string; created_at: string }>('/v1/backups', {
       method: 'POST',
     });
   }

@@ -86,6 +86,7 @@ def collect_diagnostic_report(
     data_dir: Path | str = "data",
     errors_log_path: Path | str = "data/errors.log",
     staging_dir: Path | str = "data/staging",
+    backup_dir: Path | str | None = None,
 ) -> Dict[str, Any]:
     """Collect full diagnostic report across environment, disk, port, database, and logs.
 
@@ -221,10 +222,21 @@ def collect_diagnostic_report(
         except Exception:
             outbox_count = 0
 
+    backup_info = {'last_verified_at': None, 'path': None}
+    backup_path = Path(backup_dir) if backup_dir is not None else data_path / 'backups'
+    try:
+        receipt = json.loads((backup_path / 'last_verified_backup.json').read_text(encoding='utf-8'))
+        retained = Path(receipt['path'])
+        if retained.parent.resolve() == backup_path.resolve() and retained.is_file() and retained.stat().st_size == receipt['size_bytes']:
+            backup_info = {'last_verified_at': receipt['last_verified_at'], 'path': str(retained)}
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+
     report = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "environment": environment,
         "disk_space": disk_info,
+        "backup": backup_info,
         "port_3010": port_info,
         "duckdb_tables": duckdb_tables,
         "active_runs": active_runs,

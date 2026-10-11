@@ -17,7 +17,7 @@ from typing import Any, Dict, List, Optional
 
 import duckdb
 
-from backend.tweet_intelligence.db_owner import EXPECTED_TABLES, DatabaseBackupError, DatabaseOwner
+from backend.tweet_intelligence.db_owner import EXPECTED_TABLES, DatabaseBackupError, DatabaseOwner, record_verified_backup
 
 logger = logging.getLogger(__name__)
 
@@ -127,6 +127,7 @@ def verify_backup_file(backup_file: Path | str) -> bool:
 def prune_backups(
     backup_dir: Path | str,
     max_backups: int = 7,
+    protected_backup: Path | None = None,
 ) -> List[Path]:
     """Prune older backups beyond max_backups, strictly preserving the sole verified backup.
 
@@ -159,7 +160,8 @@ def prune_backups(
     if len(all_backups) <= keep_limit:
         return []
 
-    to_prune = all_backups[: len(all_backups) - keep_limit]
+    candidates = [p for p in all_backups if p != protected_backup]
+    to_prune = candidates[: len(all_backups) - keep_limit]
     pruned: List[Path] = []
     for old_backup in to_prune:
         try:
@@ -249,7 +251,9 @@ def run_daily_backup(
             temp_file.unlink(missing_ok=True)
         raise MaintenanceError(f"Failed to finalize backup to '{final_file}': {exc}") from exc
 
+    record_verified_backup(final_file)
+
     # Prune older backups
-    prune_backups(backup_path, max_backups=max_backups)
+    prune_backups(backup_path, max_backups=max_backups, protected_backup=final_file)
 
     return final_file

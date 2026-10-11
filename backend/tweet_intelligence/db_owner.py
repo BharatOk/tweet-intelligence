@@ -7,12 +7,28 @@ atomic checkpoints, and verified backup copies with safe pruning rules.
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import os
+import json
 from pathlib import Path
 import shutil
 import threading
 from typing import Any, List, Optional, Set, Tuple
 
 import duckdb
+
+
+def record_verified_backup(path: Path) -> None:
+    """Persist verification evidence only after the verified copy is finalized."""
+    receipt = path.parent / 'last_verified_backup.json'
+    temporary = path.parent / f'.{path.stem}.receipt.tmp'
+    try:
+        temporary.write_text(json.dumps({'path': str(path), 'last_verified_at': datetime.now(timezone.utc).isoformat(),
+                                         'size_bytes': path.stat().st_size}), encoding='utf-8')
+        os.replace(temporary, receipt)
+    except OSError as exc:
+        raise DatabaseBackupError(f'Verified backup retained, but could not save its receipt: {exc}') from exc
+    finally:
+        temporary.unlink(missing_ok=True)
+
 
 EXPECTED_TABLES = (
     "articles",
@@ -305,15 +321,17 @@ class DatabaseOwner:
                     pass
             raise DatabaseBackupError(f"Failed to finalize backup file: {exc}") from exc
 
+        record_verified_backup(final_backup_file)
+
         # Prune older backups, ensuring we NEVER prune the sole verified backup
         all_backups = sorted(
-            [p for p in backup_path.glob("*.duckdb") if not p.name.startswith(".tmp_")],
+            [p for p in backup_path.glob("*.duckdb") if not p.name.startswith(".tmp_") and p != final_backup_file],
             key=lambda p: p.stat().st_mtime,
         )
 
         keep_limit = max(1, max_backups)
-        if len(all_backups) > keep_limit:
-            to_prune = all_backups[: len(all_backups) - keep_limit]
+        if len(all_backups) >= keep_limit:
+            to_prune = all_backups[: len(all_backups) - keep_limit + 1]
             for old_backup in to_prune:
                 try:
                     old_backup.unlink(missing_ok=True)
