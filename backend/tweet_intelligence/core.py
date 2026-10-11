@@ -279,7 +279,8 @@ def run_youtube_pipeline(
     config = get_config_manager()
     if max_videos_per_channel is None:
         max_videos_per_channel = _configured_max_videos_per_channel(config)
-    bootstrap_days = int(config.load_settings().get("channels", {}).get("auto_discovery_days", 7))
+    channel_policy = config.load_settings().get("channels", {})
+    bootstrap_days = int(channel_policy.get("auto_discovery_days", 7))
     if channel_ids is not None:
         target_channels = []
         for cid in channel_ids:
@@ -324,7 +325,7 @@ def run_youtube_pipeline(
         cid = chan["channel_id"]
         try:
             feed_res = rss.sync_channel_feed(db, cid, max_videos=max_videos_per_channel,
-                                             bootstrap_days=bootstrap_days)
+                                             bootstrap_days=bootstrap_days, policy=channel_policy)
             feed_results.append(feed_res)
             persist_progress()
         except Exception as exc:
@@ -382,6 +383,13 @@ def run_youtube_pipeline(
 
         chan_data = repository.get_channel(db, c_id) or {}
         if not chan_data.get("enabled"):
+            continue
+        kind = (repository.get_video(db, vid_id) or {}).get('content_kind')
+        if kind == 'live_pending':
+            continue  # Retain metadata until the broadcast becomes a verified replay.
+        if kind == 'short' and not (chan_data.get('include_shorts', True) and channel_policy.get('include_shorts', True)):
+            continue
+        if kind == 'archived_live' and not (chan_data.get('include_archived_live', True) and chan_data.get('include_live', True) and channel_policy.get('include_live', True)):
             continue
         langs = chan_data.get("preferred_languages") or ["en"]
         if isinstance(langs, str):

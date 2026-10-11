@@ -14,6 +14,7 @@ class YouTubeDiscoveryFailures(unittest.TestCase):
         self.db = DatabaseOwner(':memory:')
         self.db.init_schema()
         repository.upsert_channel(self.db, {'channel_id': 'UC_test', 'handle': '@test', 'name': 'Test',
+                                          'include_shorts':False, 'include_live':False,
                                           'rss_url': 'https://www.youtube.com/feeds/videos.xml?channel_id=UC_test'})
 
     def tearDown(self):
@@ -77,7 +78,7 @@ class YouTubeDiscoveryFailures(unittest.TestCase):
                 rss.parse_channel_videos_html(repository.get_channel(self.db, 'UC_test'))
 
     def test_bootstrap_excludes_verified_old_video(self):
-        with patch.object(rss, 'parse_channel_videos_html', return_value={'gap_detected':False, 'entries':[
+        with patch.object(rss, 'discover_channel_surfaces', return_value={'gap_detected':False, 'entries':[
             {'video_id':'old', 'title':'Old', 'url':'https://youtube.com/watch?v=old'}]}), patch.object(
                 rss, 'video_publication_date', return_value=datetime.now(timezone.utc)-timedelta(days=14)):
             result = rss.sync_channel_feed(self.db, 'UC_test', http_fetcher=MagicMock(
@@ -92,6 +93,41 @@ class YouTubeDiscoveryFailures(unittest.TestCase):
         with patch.object(rss.urllib.request, 'urlopen', return_value=player):
             with self.assertRaisesRegex(ValueError, 'identity mismatch'):
                 rss.video_publication_date('abcdefghijk','UC_test')
+
+    def test_current_short_card_preserves_proven_type(self):
+        data=self.data()
+        grid=data['contents']['twoColumnBrowseResultsRenderer']['tabs'][0]['tabRenderer']['content']['richGridRenderer']
+        grid['contents']=[{'richItemRenderer':{'content':{'shortsLockupViewModel':{
+            'onTap':{'innertubeCommand':{'reelWatchEndpoint':{'videoId':'abcdefghijk'}}},
+            'overlayMetadata':{'primaryText':{'content':'Real Short title'}}}}}}]
+        with patch.object(rss.urllib.request,'urlopen',return_value=self.html_response(data)):
+            item=rss.parse_channel_videos_html(repository.get_channel(self.db,'UC_test'),surface='shorts')['entries'][0]
+        self.assertEqual(item['content_kind'],'short')
+        self.assertEqual(item['title'],'Real Short title')
+
+    def test_surface_merge_honors_flags_cap_and_deduplicates(self):
+        channel=repository.get_channel(self.db,'UC_test')
+        channel.update(include_shorts=True,include_live=True)
+        def page(*args, surface, **kwargs):
+            return {'entries':[{'video_id':surface+'1'},{'video_id':'shared'}]}
+        with patch.object(rss,'parse_channel_videos_html',side_effect=page) as fetch:
+            items=rss.discover_channel_surfaces(channel,set(),4)['entries']
+            self.assertEqual([v['video_id'] for v in items],['videos1','shorts1','streams1','shared'])
+            self.assertEqual(fetch.call_count,3)
+        channel.update(include_shorts=False,include_live=False)
+        with patch.object(rss,'parse_channel_videos_html',side_effect=page) as fetch:
+            rss.discover_channel_surfaces(channel,set(),4)
+            self.assertEqual(fetch.call_count,1)
+
+    def test_stream_badges_prove_pending_replay_or_leave_unknown(self):
+        data=self.data()
+        content=data['contents']['twoColumnBrowseResultsRenderer']['tabs'][0]['tabRenderer']['content']['richGridRenderer']['contents'][0]['richItemRenderer']['content']
+        card=content['lockupViewModel']
+        for text,expected in [('Upcoming','live_pending'),('LIVE','live_pending'),('1:05:12','archived_live'),('unrecognized',None)]:
+            card['contentImage']={'thumbnailViewModel':{'overlays':[{'thumbnailBottomOverlayViewModel':{'badges':[{'thumbnailBadgeViewModel':{'text':text}}]}}]}}
+            with self.subTest(text=text), patch.object(rss.urllib.request,'urlopen',return_value=self.html_response(data)):
+                item=rss.parse_channel_videos_html(repository.get_channel(self.db,'UC_test'),surface='streams')['entries'][0]
+                self.assertEqual(item['content_kind'],expected)
 
     def test_pagination_reaches_limit_using_only_verified_grid_cards(self):
         data = self.data()

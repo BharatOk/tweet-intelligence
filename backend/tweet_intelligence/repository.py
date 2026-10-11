@@ -574,13 +574,14 @@ def upsert_video(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
     INSERT INTO videos (
       video_id, channel_id, url, title, description, duration_ms,
       published_at, discovered_at, transcript_status, transcript_error,
-      last_attempt_at, last_complete_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      last_attempt_at, last_complete_at, content_kind
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (video_id) DO UPDATE SET
       channel_id = EXCLUDED.channel_id,
       url = EXCLUDED.url,
       title = EXCLUDED.title,
       description = COALESCE(EXCLUDED.description, videos.description),
+      content_kind = COALESCE(EXCLUDED.content_kind, videos.content_kind),
       duration_ms = COALESCE(EXCLUDED.duration_ms, videos.duration_ms),
       published_at = COALESCE(EXCLUDED.published_at, videos.published_at),
       transcript_status = CASE WHEN videos.transcript_status = 'complete' AND EXCLUDED.transcript_status != 'complete' THEN videos.transcript_status ELSE EXCLUDED.transcript_status END,
@@ -604,6 +605,7 @@ def upsert_video(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
             transcript_error,
             last_attempt_at,
             last_complete_at,
+            data.get("content_kind"),
         ],
     )
     return get_video(db, video_id)  # type: ignore

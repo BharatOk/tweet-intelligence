@@ -202,6 +202,25 @@ class YouTubeRunControls(unittest.TestCase):
         self.assertEqual(counts['channels_synced'], 2)
         self.assertEqual(counts['transcripts_failed'], 2)
 
+    def test_proven_excluded_short_and_pending_live_are_not_fetched(self):
+        for video,kind in [('first','short'),('second','live_pending')]:
+            self.db.execute('UPDATE videos SET content_kind=? WHERE video_id=?',[kind,video])
+        self.db.execute("UPDATE youtube_channels SET include_shorts=false WHERE channel_id='UC_test'")
+        with patch.object(core.rss,'sync_channel_feed',return_value={'gap_detected':False}), patch.object(core.youtube_worker,'fetch_video_transcript') as fetch:
+            core.run_youtube_pipeline(self.db)
+        fetch.assert_not_called()
+        self.assertEqual(repository.get_video(self.db,'second')['transcript_status'],'pending')
+
+    def test_saved_global_policy_reaches_discovery_and_pending_fetch(self):
+        self.db.execute("UPDATE videos SET content_kind='archived_live'")
+        with tempfile.TemporaryDirectory() as directory:
+            cfg=ConfigManager(directory+'/settings.json')
+            cfg.update_settings({'channels':{'include_live':False}})
+            with patch.object(core,'get_config_manager',return_value=cfg), patch.object(core.rss,'sync_channel_feed',return_value={'gap_detected':False}) as discover, patch.object(core.youtube_worker,'fetch_video_transcript') as fetch:
+                core.run_youtube_pipeline(self.db)
+        self.assertFalse(discover.call_args.kwargs['policy']['include_live'])
+        fetch.assert_not_called()
+
     def test_owned_core_starts_its_schedule_runner(self):
         with tempfile.TemporaryDirectory() as directory:
             app = core.create_app(db_owner=self.db, staging_dir=directory)

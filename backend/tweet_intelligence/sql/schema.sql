@@ -41,6 +41,7 @@ CREATE TABLE youtube_channels (
 CREATE TABLE videos (
   video_id VARCHAR PRIMARY KEY, channel_id VARCHAR NOT NULL, url VARCHAR NOT NULL UNIQUE, title VARCHAR NOT NULL,
   description VARCHAR, duration_ms BIGINT, published_at TIMESTAMPTZ, discovered_at TIMESTAMPTZ NOT NULL,
+  content_kind VARCHAR,
   transcript_status VARCHAR NOT NULL DEFAULT 'pending' CHECK (transcript_status IN
     ('pending','fetching','complete','partial','no_captions','no_matching_language','captions_disabled','blocked','unavailable','timeout','failed')),
   transcript_error VARCHAR, last_attempt_at TIMESTAMPTZ, last_complete_at TIMESTAMPTZ

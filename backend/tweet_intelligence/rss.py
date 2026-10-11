@@ -224,6 +224,7 @@ def parse_channel_videos_html(
     channel: Dict[str, Any],
     known_video_ids: Optional[Set[str]] = None,
     max_videos: int = 50,
+    surface: str = "videos",
 ) -> Dict[str, Any]:
     """Read verified channel-grid cards when its RSS endpoint returns 404.
 
@@ -233,9 +234,9 @@ def parse_channel_videos_html(
     handle = channel.get("handle")
     channel_id = channel.get("channel_id")
     if handle:
-        url = f"https://www.youtube.com/{handle}/videos"
+        url = f"https://www.youtube.com/{handle}/{surface}"
     elif channel_id:
-        url = f"https://www.youtube.com/channel/{channel_id}/videos"
+        url = f"https://www.youtube.com/channel/{channel_id}/{surface}"
     else:
         raise ValueError("Channel has no handle or canonical ID for discovery.")
 
@@ -254,6 +255,11 @@ def parse_channel_videos_html(
         raise ValueError("Channel discovery identity mismatch.")
     tabs = data.get("contents", {}).get("twoColumnBrowseResultsRenderer", {}).get("tabs", [])
     selected = next((t["tabRenderer"] for t in tabs if t.get("tabRenderer", {}).get("selected")), {})
+    # Absent Shorts/Live surfaces redirect to Home; that is a verified absence,
+    # never permission to scrape unrelated Home recommendations.
+    selected_url = selected.get("endpoint", {}).get("commandMetadata", {}).get("webCommandMetadata", {}).get("url", "")
+    if surface != 'videos' and selected_url and not selected_url.rstrip('/').endswith('/'+surface):
+        return {"entries":[], "gap_detected":False}
     grid = selected.get("content", {}).get("richGridRenderer")
     if not isinstance(grid, dict) or not isinstance(grid.get("contents"), list):
         raise ValueError("Channel video grid is unavailable or unrecognized.")
@@ -305,14 +311,28 @@ def parse_channel_videos_html(
                 continue
             vid = card.get("contentId")
             title = card.get("metadata", {}).get("lockupMetadataViewModel", {}).get("title", {}).get("content")
+        elif "shortsLockupViewModel" in content:
+            card = content["shortsLockupViewModel"]
+            vid = card.get("onTap", {}).get("innertubeCommand", {}).get("reelWatchEndpoint", {}).get("videoId")
+            title = card.get("overlayMetadata", {}).get("primaryText", {}).get("content")
+        elif "reelItemRenderer" in content:
+            card = content["reelItemRenderer"]
+            vid = card.get("videoId")
+            title_data = card.get("headline", {})
+            title = title_data.get("simpleText") or ''.join(r.get("text", '') for r in title_data.get("runs", []))
         else:
             continue
         if not isinstance(vid, str) or not re.fullmatch(r'[a-zA-Z0-9_-]{11}', vid) or not title:
             raise ValueError("Channel video card has incomplete identity/title.")
         if vid not in seen:
             seen.add(vid)
+            kind = 'short' if surface == 'shorts' else None
+            if surface == 'streams':
+                # Both legacy and current grids expose broadcast state badges.
+                badge_text = json.dumps(card.get('badges', [])) + json.dumps(card.get('thumbnailOverlays', [])) + json.dumps(card.get('contentImage', {}).get('thumbnailViewModel', {}).get('overlays', [])[:1])
+                kind = 'live_pending' if card.get('upcomingEventData') or any(label in badge_text.upper() for label in ('BADGE_STYLE_TYPE_LIVE_NOW', 'BADGE_STYLE_LIVE', '"LIVE"', '"UPCOMING"')) else ('archived_live' if re.search(r'\d+:\d{2}', badge_text) else None)
             entries.append({"video_id": vid, "url": f"https://www.youtube.com/watch?v={vid}",
-                            "title": title, "published_at": None})
+                            "title": title, "published_at": None, "content_kind":kind})
             if len(entries) >= max_videos:
                 break
     if grid["contents"] and not entries:
@@ -322,6 +342,27 @@ def parse_channel_videos_html(
         "entries": entries,
         "gap_detected": False,
     }
+
+
+def discover_channel_surfaces(channel: Dict[str, Any], known_video_ids: Set[str], max_videos: int) -> Dict[str, Any]:
+    """Merge bounded grids without letting regular videos starve other kinds."""
+    surfaces = ['videos']
+    if channel.get('include_shorts', True):
+        surfaces.append('shorts')
+    if channel.get('include_live', True) and channel.get('include_archived_live', True):
+        surfaces.append('streams')
+    pages = [parse_channel_videos_html(channel, known_video_ids, max_videos, surface=surface)['entries'] for surface in surfaces]
+    kinds = {item['video_id']:item.get('content_kind') for page in pages for item in page if item.get('content_kind')}
+    entries, seen = [], set()
+    for index in range(max((len(page) for page in pages), default=0)):
+        for page in pages:
+            if index < len(page) and page[index]['video_id'] not in seen:
+                item = dict(page[index])
+                item['content_kind'] = kinds.get(item['video_id'], item.get('content_kind'))
+                entries.append(item);seen.add(item['video_id'])
+                if len(entries) == max_videos:
+                    return {'entries':entries, 'gap_detected':False}
+    return {'entries':entries, 'gap_detected':False}
 
 
 def video_publication_date(video_id: str, channel_id: str) -> datetime:
@@ -350,6 +391,7 @@ def sync_channel_feed(
     http_fetcher: Optional[Callable[[str], Union[str, bytes]]] = None,
     bootstrap_days: int = 7,
     max_videos: int = 50,
+    policy: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Fetch and sync YouTube channel RSS feed into DuckDB.
 
@@ -362,6 +404,9 @@ def sync_channel_feed(
     if not channel:
         raise ValueError(f"Channel '{channel_id}' not found in database.")
 
+    channel = dict(channel)
+    for key in ('include_shorts', 'include_live', 'include_archived_live'):
+        channel[key] = bool(channel.get(key, True) and (policy or {}).get(key, True))
     rss_url = channel.get("rss_url") or f"https://www.youtube.com/feeds/videos.xml?channel_id={channel_id}"
     last_checked_at = channel.get("last_checked_at")
     is_new = last_checked_at is None
@@ -396,8 +441,26 @@ def sync_channel_feed(
             )
             if parsed["channel_id"] != channel_id:
                 raise ValueError("RSS channel discovery identity mismatch.")
+            if xml_content is None and http_fetcher is None:
+                all_kinds = dict(channel, include_shorts=True, include_live=True, include_archived_live=True)
+                grid = discover_channel_surfaces(all_kinds, known_ids, max_videos)
+                source_entries = {item['video_id']:item for item in grid['entries']}
+                for item in parsed['entries']:
+                    item['content_kind'] = source_entries.get(item['video_id'], {}).get('content_kind')
+                seen = {item['video_id'] for item in parsed['entries']}
+                parsed['entries'].extend(item for item in grid['entries'] if item['video_id'] not in seen)
+                parsed['entries'] = [item for item in parsed['entries'] if not (
+                    item.get('content_kind') == 'short' and not channel['include_shorts']
+                    or item.get('content_kind') in ('archived_live', 'live_pending') and not (channel['include_live'] and channel['include_archived_live'])
+                )][:max_videos]
+                if is_new:
+                    cutoff = datetime.now(timezone.utc) - timedelta(days=bootstrap_days)
+                    for item in parsed['entries']:
+                        if item.get('published_at') is None:
+                            item['published_at'] = video_publication_date(item['video_id'], channel_id)
+                    parsed['entries'] = [item for item in parsed['entries'] if item['published_at'] >= cutoff]
         else:
-            parsed = parse_channel_videos_html(channel, known_video_ids=known_ids, max_videos=max_videos)
+            parsed = discover_channel_surfaces(channel, known_ids, max_videos)
             if is_new:
                 cutoff = datetime.now(timezone.utc) - timedelta(days=bootstrap_days)
                 for item in parsed["entries"]:
@@ -421,6 +484,7 @@ def sync_channel_feed(
             "url": item["url"],
             "title": item["title"],
             "description": item.get("description"),
+            "content_kind": item.get("content_kind"),
             "published_at": item.get("published_at"),
             "discovered_at": now,
             "transcript_status": "pending",

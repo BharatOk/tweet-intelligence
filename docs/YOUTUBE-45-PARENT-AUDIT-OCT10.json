@@ -1,0 +1,1357 @@
+{
+  "channel": "UCCGG9j6abrpdKNgKlMBh6Ag",
+  "count": 45,
+  "all_complete": true,
+  "tracks": [
+    {
+      "video_id": "29jk1glg72w",
+      "chars": 30983,
+      "cues": 628,
+      "sha256": "6312c81782e715ebca80f5e2e7a6071f995bb6c75161671ecea361302b8f9f00",
+      "vectors": 38,
+      "spans": 38,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 981,
+        "text": "We started at about four PM. We went back and forth with maybe five prompts, and now we have an entire campaign live and another campaign pending live over here, Today I'm gonna give you a look into our entire lead gen system, what's been running our client campaigns for the last few months here. And I just wanna show you how easy it is to run new campaigns once you have a winning campaign. So in this case, we're running the Polyshare affiliate offer, one posted by Eric Nosalowsky recently. And as you can see, we have some pretty hard-winning campaigns here. We have seven interested replies on one variant and seventeen hundred sends, and we're getting an interest rate that's very, very reasonable. What we're gonna do is we're going to pick winners and create new split tests, and simultaneously we're l- going to look to extend the campaign over to some non-non-accounting, uh, based recipients. So we're gonna go after some other industries. Now, what you're seeing here",
+        "start_ms": 119,
+        "end_ms": 60383
+      },
+      "last_span": {
+        "chunk_index": 37,
+        "start_token": 7104,
+        "end_token": 7236,
+        "start_char": 30468,
+        "end_char": 30983,
+        "text": "free Supabase. It'll save you so much money I hope this was helpful. We also got the accountant campaign live, ended up being around forty-two hundred, uh, leads as well. Um, but yeah. I got more calls to go into. I'm gonna try to record one more video around things like this, um, more in depth on how to set up a system like this as well. But, um, if you want more details on systems like this, you should check out joinlegion.io. I'm posting a ton of free blogs on how to build out systems like these. Take care.",
+        "start_ms": 1951957,
+        "end_ms": 1981467
+      }
+    },
+    {
+      "video_id": "oYQQH4NtpCc",
+      "chars": 23503,
+      "cues": 620,
+      "sha256": "565949e060ebc691e80088b3e438ff19cfa486c81c43d72e8bd79f962bab8df8",
+      "vectors": 28,
+      "spans": 28,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 930,
+        "text": "Today we're taking three of the best go to market experts I know including Eronos Slovski, Jordan Crawford and Kellen Kpir and what I did is I took them and ran them through this L8 engineer Khen's distill me workflow and what this does with some of my adaptations is create a progressive disclosure matrix of everything publicly surfaceable online about each of these three gotomarket experts. Now, we're going to take those three distillations and ask them some pressing go to market questions that I pulled from my Twitter and LinkedIn audience, and we're going to go question by question and see if they can reach a consensus on what the best possible answer to this is. And then I'll evaluate whether or not they're good or bad. And so, I've locked them into a Grockbot group chat to argue back and forth with each other. Let's dive in. All right, so we're queued up. We're going to have them argue. We have Jordan, distilled",
+        "start_ms": 160,
+        "end_ms": 65920
+      },
+      "last_span": {
+        "chunk_index": 27,
+        "start_token": 5184,
+        "end_token": 5283,
+        "start_char": 23053,
+        "end_char": 23503,
+        "text": "The concepts within that link can be carried over to other systems that you could create. And the most fun thing I've had is just having it bounce ideas off these guys and seeing what they say. It can really help with brainstorming. It could really help to have one of these guys in your back pocket. And yeah, if you want go to market systems like the ones mentioned here, book a call below with myself. We can discuss done with you or done for you.",
+        "start_ms": 1322240,
+        "end_ms": 1351440
+      }
+    },
+    {
+      "video_id": "KsZo0G0Vx_U",
+      "chars": 14972,
+      "cues": 385,
+      "sha256": "2daa032d75722a2468116d2384f0ccdf8c87652156d128bbfc0eba02904ae0c6",
+      "vectors": 19,
+      "spans": 19,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 938,
+        "text": "In this video, we're brutally ranking twenty-seven outbound offers to see which one's the best. We're also gonna cover exactly how you can implement these offers to use them the best way possible in your campaigns. Now, let's dive in. Starting with number one, we have the Loom Teardown. Now, this is one that hits close to heart because I used Looms to close my first twelve clients within three months of starting my cold email agency. So the Loom Teardown basically goes like this. You can, A, send them the pers- a personalized video that you've fake personalized and do it upfront, where you include a link in the email. The second strategy is to offer to record something for them. If you're, if you don't have it recorded yet, do not just go ahead and say you've already recorded something. Just say you will record it if they're willing to take a moment to watch it. Okay? So how do these recordings go? Usually, you're just gonna",
+        "start_ms": 140,
+        "end_ms": 50767
+      },
+      "last_span": {
+        "chunk_index": 18,
+        "start_token": 3456,
+        "end_token": 3640,
+        "start_char": 14186,
+        "end_char": 14972,
+        "text": "it comes down to how much research you're able to do on the individual account. Um, if you wanted to research, you're gonna wanna use something like Firecrawl, you're gonna wanna use Claygin, you're gonna wanna use Browse or UseHarness. And the more you can do that, the more you can kind of jump up to some of these novel ideas. If you can't do that upfront research... And I gotta put this lower for sure if on these charity donations, these gift cards. Again, doing them in those meaningful ways that matter to the individual a little bit more, that feel a little bit more well-researched and meticulous. And just remember that for all of these offers, all of them, humor and your ability to put yourself in their shoes and speak their language will take them all to the stratosphere",
+        "start_ms": 788724,
+        "end_ms": 831284
+      }
+    },
+    {
+      "video_id": "h2x54LWxdcI",
+      "chars": 12110,
+      "cues": 489,
+      "sha256": "970f96544d87e47ff68bbfc581bc3886a10080f1f3d00ed2295481199d998cba",
+      "vectors": 15,
+      "spans": 15,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 928,
+        "text": "Yesterday I talked about Jev, my good friend, and how excited I'm about this model for Go To Market engineering because of its ability to add a decision layer. So today I benchmarked it across a bunch of different Go To Market use cases by giving it to one agent, a Groq 4.6 model, and basically laying it a Neil six times over the course of an hour or an hour and a half to see how good it can get. As I went through that, I also learned about the best practices of Jev. And some of the key takeaways are as follows. Ask visible things. So if you're looking to get it to do something with, as you'll see later, qualifying a SaaS company or otherwise going and doing the thing yourself first is the most effective way to make sure you can feed Jev the correct questions. For instance, does it have a pricing page? Does it have a login? it, does it have a now button? That's going to be a negative factor, so on and so forth. And",
+        "start_ms": 0,
+        "end_ms": 53265
+      },
+      "last_span": {
+        "chunk_index": 14,
+        "start_token": 2688,
+        "end_token": 2843,
+        "start_char": 11440,
+        "end_char": 12110,
+        "text": "s a wide array of them. Now to cap us off here, one really cool thing that I saw in terms of some use cases is that browser use. I'll show you quickly what that looks like. So as you go through Jev, a couple of the things I think are highly, highly relevant is let's see here. Model routing. I would definitely recommend trying model routing and then I would also check out, captcha solving as an option for JEV and browser use. And then of course being able to do somewhat deterministic checks on pull requests on whether or not they're going to be disastrous. But yeah, hope this is valuable. Share your use cases below. Take care and hope you're having fun with Jeff.",
+        "start_ms": 653255,
+        "end_ms": 689561
+      }
+    },
+    {
+      "video_id": "cV_r1VZ5ivY",
+      "chars": 12471,
+      "cues": 506,
+      "sha256": "2a02100403807e45cf32bf583a97df7c1e9f71e52ccd4a83cec0013cd62364a8",
+      "vectors": 15,
+      "spans": 15,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 938,
+        "text": "So this new model, Jev came out and I think it's the most paradigm shifting thing since opus 4.5, especially for Go To Market engineering and really any sort of marketing or knowledge work kind of systems. And in this video what we're going to cover is why it's so important, what makes it so important, why it's meaningful. Go to, for Go To Market engineering work. And finally we'll cover some use cases that I think you could implement the moment you get through that wait list. So let's dive in. It's from the creator, one of the creators of ChatGpt and he discovered a really big problem with those agents. And you can see there's some awesome, awesome tweets. It's going absolutely viral and it's actually for good reason. Unlike some things like when OpenClaw went viral, you see, Jev is basically introducing a new layer. I wouldn't even necessarily call it, a competitor to existing LLMs. Not, not for all things, that's for sure",
+        "start_ms": 56,
+        "end_ms": 53166
+      },
+      "last_span": {
+        "chunk_index": 14,
+        "start_token": 2688,
+        "end_token": 2823,
+        "start_char": 11797,
+        "end_char": 12471,
+        "text": "much more effective at these single decisions from a qualification point of view it's also going to be much more effective at using browser use especially through browser use harness. It's going to be able to actually anneal itself very quickly through their you know self healing browser and very cheaply be able to operate browser functions operates solving captchas. You'll be able to solve any captcha using DJED for super cheap and yeah like just imagine being able to get probability based on alternatives to on the website having a documentation page, having an integrations page versus having you know, API reference, so on and so forth. I'm really excited for Jeff.",
+        "start_ms": 750886,
+        "end_ms": 793373
+      }
+    },
+    {
+      "video_id": "CjJH7fpCg-g",
+      "chars": 46866,
+      "cues": 919,
+      "sha256": "dd1a744ea9a066f56096ba6e481c4c6cb0d3d7df63d219cd47d9af631844556a",
+      "vectors": 57,
+      "spans": 57,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 973,
+        "text": "I went through Y Combinator to pick a random company to build a outbound campaign strategy for. We're gonna go through who to target, what to say, exact messaging, and the research process to get there live. This will be a full walkthrough, So we'll start by running the prompt, and then we'll go through the process step by step until we have a final message and exactly how to build out the remaining steps of the campaign, including the list, filters, signals, and everything in between So to start, we have to run the prompt and we have to begin strategizing. This is Virelios. Hopefully, I'm saying it right. It's got a young founding team of some probable whiz kids. Engineering is bottlenecked by slow, costly simu-simulations. We're fixing that by building foundation models that learn physics end-to-end and deliver the same results in seconds at a fraction of the cost. I guess the question to be answered here, is this a custom model for your business or is this",
+        "start_ms": 140,
+        "end_ms": 55913
+      },
+      "last_span": {
+        "chunk_index": 56,
+        "start_token": 10752,
+        "end_token": 10798,
+        "start_char": 46639,
+        "end_char": 46866,
+        "text": "exact systems that we use internally to execute this, and systems to take it multiplayer across a team so everyone can work agentically enabled with their taste imbued into the AI, so they can get good outputs like this faster.",
+        "start_ms": 3311252,
+        "end_ms": 3327762
+      }
+    },
+    {
+      "video_id": "ghB0pmnt7E8",
+      "chars": 17667,
+      "cues": 458,
+      "sha256": "5d4d24c6a5a2af057e88d82e94135455d76afd282d6577bed05ed7b53376998f",
+      "vectors": 23,
+      "spans": 23,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 951,
+        "text": "What the fuck? Today we're gonna go through the pain of going through my spam folder, and I'm gonna walk you through one of the best exercises you can do to both find emails that are worth sending for yourself, and number two, a good formula for figuring out if an email is a good email at all. And once you know this, you'll be able to detect what a good email looks like and apply it to your own revenue generating activities, uh, across any number of messages. So let's just dive in and, and keep things simple. Website redesign. Subject line is good, but it is only demand captured, not demand generation, right? \"Hi, we would like to discuss for your website.\" Okay, just gotta get the grammar right for sure. Anonad, \"I make clean creative designs and do you want to revamp or design your current website? Let me know if you'd like to know more. I can send you some work samples. If you're interested, can I send over a few samples and pricing?\"",
+        "start_ms": 66,
+        "end_ms": 61490
+      },
+      "last_span": {
+        "chunk_index": 22,
+        "start_token": 4224,
+        "end_token": 4356,
+        "start_char": 17089,
+        "end_char": 17667,
+        "text": "you trust them, right? Ask yourself what mechanisms did it, why you, why now? What about the subject line worked? What made it think about your problem? Yada, yada, yada. And then what I want you to do is apply that to your own emails. And do this exercise, like once a month, and you'll just find brilliant things that you never considered using and brilliant offer structures that you never, never otherwise would've considered. And if they work on you, just remember that they're gonna work on someone else. So go back, get busy, and my God, these emails were mostly terrible",
+        "start_ms": 1038022,
+        "end_ms": 1074062
+      }
+    },
+    {
+      "video_id": "OzUaKotnohY",
+      "chars": 25793,
+      "cues": 582,
+      "sha256": "3ee31c3c35736109213a2f20f6d5be0f19fdb42c0f8a5342718036c824aac4fd",
+      "vectors": 32,
+      "spans": 32,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 1004,
+        "text": "Over the last 11 months, we've used Outbound to generate 40% of LaunchClub's revenue. Today, I'm rebuilding the autonomous Claude Code system behind a large chunk of it. It finds fresh buying signals, researches and qualifies prospects, writes personalized campaigns, tests everything, and keeps it running in production every single day. By the end, you'll know how to build the same kind of campaign that generated one interested lead for every 53 contacts you send to. Here's the full walkthrough, and by the way, you can get the entire system for yourself below. Let's build some campaigns for LeadGrow. So I saw a post on LinkedIn from Joe Roux, and in this post it mentioned that something like 60% of all go-to-market engineer job posts and revenue leadership job posts are starting to mention Claude Code. And that hints at a growing trend in the market in that people are asking for Claude Code, but how confident are they that people can make good outcomes out of Claude Code, right? And so one",
+        "start_ms": 0,
+        "end_ms": 59990
+      },
+      "last_span": {
+        "chunk_index": 31,
+        "start_token": 5952,
+        "end_token": 6035,
+        "start_char": 25408,
+        "end_char": 25793,
+        "text": "two of the automated types of workflows that you can build using TriggerDev and Claude Code or Codex, and you can grab them below to be able to run yourself. And if you need anyone to manage outbound for you, you can book a call below as well. We have an entire team that will deploy systems like this for your business to book you sales meetings with your perfect audience. Take care.",
+        "start_ms": 1542032,
+        "end_ms": 1564552
+      }
+    },
+    {
+      "video_id": "n-2zE4RaU-w",
+      "chars": 25166,
+      "cues": 644,
+      "sha256": "360a169d879e801600b1a4474649de43bd83e773d5babfbbc5f67d3e4072f802",
+      "vectors": 32,
+      "spans": 32,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 918,
+        "text": "I've done nothing but run go-to-market systems for the last three years, and I've coached hundreds of people on how to get customers with AI and outbound. Today, I'm ranking 47 go-to-market tools so you know exactly what to use and why. I vibe put together this entire dashboard by having Codex go and find the logos of top tools and tools I use and throw them directly into this TierMaker. So let's rank go-to-market tools on TierMaker and make the official unofficial tier list. Number one, AI Ark. AI Ark is, for me, an A-tier tool. For some people, it might be S-tier. It's a fantastic primary database next to Prospeo. I think these are the two best primary databases you can have. And the reason they're very, very good is because they give you filters and up-to-date data that let you do very creative things and answer the \"why you, why now\" and filter companies in creative ways. For instance, AI Ark has this",
+        "start_ms": 480,
+        "end_ms": 64280
+      },
+      "last_span": {
+        "chunk_index": 31,
+        "start_token": 5952,
+        "end_token": 6170,
+        "start_char": 24278,
+        "end_char": 25166,
+        "text": "I think search and the ability to find things is one of the most important things to validate and know in go-to-market. So for me, Exa and Parallel sit firmly just below these database providers, And that wraps out our list. Let me know if you agree or disagree. Let me know if you hate some of these tools or love some of them. Uh, and try to change my mind on some of these 'cause maybe I just haven't gone deep enough into them. I tried with a lot of these tools and, it took me a lot of time to land on some of my favorites, and there's so many tools that I wouldn't even include in this list that are just so like extra novel, like Firecrawl or SpiderCloud. Firecrawl is embedded into my stack, but I don't think it's necessarily something you have to have. So comment below, try to change my mind. Tell me tools you love, tell me tools you hate, and hope this is cool and different.",
+        "start_ms": 1443019,
+        "end_ms": 1491389
+      }
+    },
+    {
+      "video_id": "ULU0CCE-5Io",
+      "chars": 7360,
+      "cues": 279,
+      "sha256": "37ba42c8d56b19323d684f4e6fd97eb281ebb2e59ee23ce397218793f94262da",
+      "vectors": 8,
+      "spans": 8,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 1099,
+        "text": "I've generated millions for the most boring brands you could think of, brands that sell data center space, netcode solutions, and humidification equipment. Making profitable outbound campaigns has nothing to do with the brands themselves. It has everything to do with how the human brain works. Every click, every reply, every sales call is driven by psychological triggers that happen within the first few seconds of them reading an email. Once you understand those triggers, you can almost make any offer do well via outbound. Today, we'll walk through the four psychological principles I use to generate over seven hundred and twenty-six thousand dollars and help a brand get acquired. And it all starts with one simple way to hack your prospect's brain. When you open a cold email, you decide in seconds, what's in it for me? Why me? Why now? And should I trust you? Giving something useful before asking for anything answers the first question immediately. Psychologists call it reciprocity, a debt you never agreed to. And in nineteen seventy-one, Dennis Regan proved it at Cornell by having a",
+        "start_ms": 380,
+        "end_ms": 51286
+      },
+      "last_span": {
+        "chunk_index": 7,
+        "start_token": 1344,
+        "end_token": 1522,
+        "start_char": 6467,
+        "end_char": 7360,
+        "text": "was acquired. There was no database covering that market. The fourteen percent reply rate came from custom scraping, free prototypes, and even pulling the names of individuals from the game credits that they made. The event meetings came from showing studios work we had already done for games they knew. We studied the market, then gave qualified studios something expensive to produce. Learn the industry, give qualified companies useful work before asking for a sale if your ticket size is high, and show the results through customers they recognize. Very important. That's how we built outbound for a market that doesn't exist in the usual databases. Now, here's the thing. You still need to know what the market cares about and who makes the decision. The video on screen, Build Your Own Go-To-Market Signals with Claude Code, shows you how to find those signals before you send anything.",
+        "start_ms": 253421,
+        "end_ms": 297460
+      }
+    },
+    {
+      "video_id": "KfT0UaO2mNc",
+      "chars": 16287,
+      "cues": 347,
+      "sha256": "cd3523b5a87f9c490211cc0fb37d0dc72ef7dd2d12f7f35ec6582e3c8125181b",
+      "vectors": 20,
+      "spans": 20,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 1011,
+        "text": "I tested the three biggest unlimited data tools on 8,999 real companies to find out which one you should actually buy. By the end, you'll know exactly which of the three to buy for your situation based on six distinct benchmarks that they all went through, or if it's worth it to have two. If you aren't already familiar with unlimited data vendors, basically what they do is they give you access to unlimited data, like they say, contacts, emails, sometimes valid emails, sometimes phone numbers, depending on the vendor. And it started with Blitz API, and then QuickEnrich was the next kid on the block, and GetLeads is the latest up. The caveat is, is they give you a rate limit, and that rate limit will determine ultimately how much data you can pull. However, with all of these vendors, you can get way more data than you can get from any other provider. The difference is, is you might have to do it over the course of a day instead of instantaneously in certain cases. And I would like to point out that",
+        "start_ms": 179,
+        "end_ms": 53770
+      },
+      "last_span": {
+        "chunk_index": 19,
+        "start_token": 3648,
+        "end_token": 3725,
+        "start_char": 15948,
+        "end_char": 16287,
+        "text": "be sharing in the description below, a more detailed version of the process. If you want more free stuff, including that, opt into the newsletter, and if you want us to run a free campaign for you, click the form below and apply, and we'll send 5,000 emails to dream contacts in your market to prove cold email can work for you. Take care.",
+        "start_ms": 980839,
+        "end_ms": 1002319
+      }
+    },
+    {
+      "video_id": "Hhs23vxf8Y4",
+      "chars": 8010,
+      "cues": 330,
+      "sha256": "553c40ff4ca382cdd28e562322dd497ffd7780170f891abcb7e948e4fac65d2e",
+      "vectors": 10,
+      "spans": 10,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 993,
+        "text": "This is Alex Hormozy's value equation with a subtle addition. It's what I use to help an enterprise SaaS company earn seven hundred and twenty-six thousand dollars in revenue from cold email and get acquired, and it started with building them a no-brainer offer. But time and time again, I see people misusing this equation. So today, I'm going to break this down in the most actionable way possible. And by the way, you should build your offer as we go and share it below. Most people don't have an offer. They have a description of what they do. We build web scrapers. We run cold email. We do LinkedIn content. Those are descriptions. An offer tells a specific person what you can do for them and why they should trust you. An offer is what you need to get a stranger to buy from you. An offer typically looks something like this. I'll do very clear outcome in time without super annoying specific thing and risk reversal. A simple and effective version is our setters will book you five to",
+        "start_ms": 332,
+        "end_ms": 15655
+      },
+      "last_span": {
+        "chunk_index": 9,
+        "start_token": 1728,
+        "end_token": 1767,
+        "start_char": 7838,
+        "end_char": 8010,
+        "text": "in your market in seven days, apply below. Otherwise, there's more great content for you on my channel. So subscribe and share this video with a friend that needs an offer.",
+        "start_ms": 23213,
+        "end_ms": 26733
+      }
+    },
+    {
+      "video_id": "2_4gVjAR5CQ",
+      "chars": 48139,
+      "cues": 1415,
+      "sha256": "29d437bc0ce27386e3619cb52552c99c625b748467931822a5cfb886ce2ef6d6",
+      "vectors": 63,
+      "spans": 63,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 893,
+        "text": "All right, Felipe, I'll let you kick it off. All right. Awesome. Uh, so yeah, welcome everyone. My name is, uh, Felipe from EmailBison. Uh, I have more than 10 years of experience sending emails. I, uh, had an agency for six years, worked at another well-known sequencer for three years. I built it from the very first days, and, uh, now I'm at EmailBison, trying to see how people can land on inbox. Hell yeah. Awesome. So in this video, we're gonna cover with our expert here, Felipe, everything that you need to know basically to land in the primary inbox, what you should do to sw- switch out your domains, and a few little tactics to make sure that you're actually landing outside of things like inbox placement tests. And so to dive right in, I'd like to start with something that was really popular in 2025, domain masking. Do you think it's really relevant in 2026? I mean, the concept",
+        "start_ms": 145,
+        "end_ms": 44255
+      },
+      "last_span": {
+        "chunk_index": 62,
+        "start_token": 11904,
+        "end_token": 11970,
+        "start_char": 47905,
+        "end_char": 48139,
+        "text": "on, on LinkedIn. Shoot him a DM if you guys want to learn more about EmailBison. And check out, I guess, check out my, uh, video on how to make lead magnets next, since it's- Yeah ... endorsed here by Philippe. It was beautiful. Yeah.",
+        "start_ms": 2259611,
+        "end_ms": 2271320
+      }
+    },
+    {
+      "video_id": "PVAP82YqEPo",
+      "chars": 25328,
+      "cues": 1033,
+      "sha256": "92abd767869ca94e4ed1ceb34edc11aac0f1a6c657dec31c3722ec7ae1dc1467",
+      "vectors": 32,
+      "spans": 32,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 1062,
+        "text": "Your competitors have already run the experiments, spent thousands figuring out what pain points convert, what offers get clicks, and you can see all of it for free in 10 minutes. But that's just step one, because once you have that signal, I'm gonna show you how to build something inside Claude Code that turns it into a personalized lead magnet for every single prospect on your list. And the best part, you can do thousands of these at scale in minutes. And I'll show you a real lead magnet, plus the full system you can steal for free at the end of this video. Step one is always going to be to research your competitors. And the reason for that is because your competitors are already going to be running things that are likely working. So what you wanna do is start by building off of that and testing against it, especially when it comes to lead magnets, 'cause there's just a million different things you can do. The second place I would recommend looking is just the problems people are describing on your sales calls, and we'll go into the third place",
+        "start_ms": 180,
+        "end_ms": 33670
+      },
+      "last_span": {
+        "chunk_index": 31,
+        "start_token": 5952,
+        "end_token": 6066,
+        "start_char": 24822,
+        "end_char": 25328,
+        "text": "probably do one more pass on the current lead magnet to make sure this gets fully carried over, this Reddit stuff. Then we searched Apify to find the best way to execute on the lead magnet. I literally gave it no direction. It just figured it out on its own. And from there, we put together the final version of the system, right, with a prototype built all by AI and three prompts, and then we have a scale system that we can do here with subagents and slash commands. I really hope this helps. Take care.",
+        "start_ms": 447742,
+        "end_ms": 471012
+      }
+    },
+    {
+      "video_id": "P5eGbZq7FKc",
+      "chars": 10822,
+      "cues": 241,
+      "sha256": "d92ca4df83ffc1bf863e284b60a03e4bdeedee38a623e31407667ae7b817877d",
+      "vectors": 14,
+      "spans": 14,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 825,
+        "text": "Opus 4.8 came out, so I tried one-shotting a real cold email campaign for my actual business. One goal, find the leads, write the copy, launch it. 24 hours later, this is what I came back to. A real campaign, real replies, and damn, you won't believe how close it was to pulling the whole thing off itself. Here's the full walkthrough So I've already set up 4.8 Opus, um, with one million contact- context window as a snippet in Whisper Flow, so I can just invoke it on an as-needed basis. And what we're gonna do today is put it into auto mode, and we're just gonna set a goal and see if it can one-shot a campaign using our go-to-market orchestrator system. So what I'm gonna do is set a goal, and I'm gonna talk it out. targeted on LinkedIn, but So we're gonna use the APIfy CLI to check the, with the Harvest API, whether",
+        "start_ms": 140,
+        "end_ms": 63543
+      },
+      "last_span": {
+        "chunk_index": 13,
+        "start_token": 2496,
+        "end_token": 2586,
+        "start_char": 10421,
+        "end_char": 10822,
+        "text": "ll just throw Opus at reviewing this in about three days and then, um, scaling it out as hard as we can depending on what the meeting book rate comes back as. Pretty cool and pretty easy. Would definitely recommend building out your go-to-market harness, and I'll do a future video where I showcase our go-to-market harness and all the upgrades that we did based on this more or less human-driven run.",
+        "start_ms": 581002,
+        "end_ms": 601982
+      }
+    },
+    {
+      "video_id": "K5N_-OKBX0I",
+      "chars": 13352,
+      "cues": 540,
+      "sha256": "6c6be102df6289fe23ba5ae4594c3dd3830405560c587c6a7535f7c1eff0f1e1",
+      "vectors": 17,
+      "spans": 17,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 1008,
+        "text": "You're paying hundreds a month for funding signals, and for that money, you're getting a list of companies that raised last week, maybe last month. I built a system yesterday that finds every Series A company that raised in the last twenty-four hours, enriches their domain and round details, pushes it straight to Clay, and it costs under two dollars a month, and it only takes twenty minutes to build. The engine runs on the same self-annealing loop that Andrej Karpathy described. Feed it ground truth, let it discover its own search patterns, and let it get smarter every single run. Today, I'm walking you through all of it, from finding the right funding sources, creating ground truth, annealing the search against real data, and deploying it to Trigger.dev to run every morning. And the best part? This applies to any go-to-market signal you want to build, so you'll be fully equipped to build your own custom signals directly from Cloud Code. To run this system, you're just going to need two things",
+        "start_ms": 500,
+        "end_ms": 39659
+      },
+      "last_span": {
+        "chunk_index": 16,
+        "start_token": 3072,
+        "end_token": 3153,
+        "start_char": 13034,
+        "end_char": 13352,
+        "text": "we need for just a couple dollars a month. If you want something like this installed into your business for you, um, book a call. If you want to check out this data and get access to it for free, go to Claude or leadgrow.ai/gotomarketsignals. Um, and if you just input your email, you'll have access to the entire list",
+        "start_ms": 300970,
+        "end_ms": 318580
+      }
+    },
+    {
+      "video_id": "-u2prz7WCNI",
+      "chars": 17364,
+      "cues": 286,
+      "sha256": "55d251b75de3919b682126e58eef23366bfaf07d79e27de0e2c21c813caafeed",
+      "vectors": 21,
+      "spans": 21,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 961,
+        "text": "Today I'm gonna explain my founder-led content system I started this founder-led content posting journey not even, maybe six weeks ago. And since then, I've done about two million impressions on X. I've managed to monetize my profile. I've, as you'll see later, closed some deals, won some great sales calls, won a lot of great connections, and it's not taking me too much time each day because I'm focused on a few very specific things that I'll break down in this, as well as where I use AI, being extremely intentional to avoid posting any sort of slop to my feed. So there's a few things we need to cover first. Number one, X is the best platform to post on off the cuff, off the rip in order to find ideas. Number two, LinkedIn and YouTube is only for curated content, unless you have a secondary YouTube channel where you can just kinda riff as well and kinda hope for the best. And number three, everything you post should be turned into content from the",
+        "start_ms": 160,
+        "end_ms": 60765
+      },
+      "last_span": {
+        "chunk_index": 20,
+        "start_token": 3840,
+        "end_token": 4017,
+        "start_char": 16609,
+        "end_char": 17364,
+        "text": "then they become GEO, SEO. I'm getting point around 200 visits a day to my Legion website at this point, Feed this to your agent and get started posting content. Paz. I just got a DM yesterday. My good friend Max, he started posting content. He closed his first client almost instantaneously within a week of starting to post actively on Twitter. You can do the same. Feed this to your agent and get meticulous about actually writing down what you do in the day and off the cuff when you encounter something cool that you did and you're like, \"Wow, my agent did something awesome,\" or, \"Wow, I can't believe I built that,\" throw up a tweet and just see what happens because sometimes you're gonna get a huge banger outlier and you're gonna thank yourself.",
+        "start_ms": 1041815,
+        "end_ms": 1087045
+      }
+    },
+    {
+      "video_id": "1LoLysfmnR4",
+      "chars": 15058,
+      "cues": 398,
+      "sha256": "7f02fbebf3b04a075ba1cd306f780296a369e43f3a9c1745f49fe3b5649947fd",
+      "vectors": 16,
+      "spans": 16,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 1136,
+        "text": "Google is the most powerful free business development tool in the world and you've been using just 1% of its potential while everyone else types basic searches top performers are using hidden commands to uncover gold mins of leads that their competitors never see from finding businesses in contacts that Apollo can't to influencers and guest post opportunities for free and even making yourself podcast famous in your Niche I'm going to show you how to turn Google into your 247 lead generation machine especially if you use clay.com the best part your competition is still doing this the Hard Way mamoto is back and the reason mamoto mashi is back is because this quote applies a lot to what I'm about to teach you today to know 10,000 Things know one thing well to know one thing know 10,000 Things the reason this is super relevant is because Boolean searches are something that applies to not only Google but a ton of other databases and it's going to allow you allow you to use them 10 to 100 times more effectively than everyone else for finding really really Niche pieces of information and as we know lead generation comes down",
+        "start_ms": 160,
+        "end_ms": 66960
+      },
+      "last_span": {
+        "chunk_index": 15,
+        "start_token": 2880,
+        "end_token": 3076,
+        "start_char": 14098,
+        "end_char": 15058,
+        "text": "for the uh uh sponsor or exhibitor pages and then scraping those pages and writing them to a new table to send emails to and you can do these on recurring cadences using make or n8n or just a simple apii actor that you schedule to run once a week or once a month to really create lead generation systems that run on autopilot you could do this all the time for guest posts you could do this all the time for new influencers you could do this all the time for new podcast opportunities and continually add and append your current searches add more searches deeper into Google uh to build out your goom Market workflow and crush your marketing goals if if you have any questions leave them down below if you have any other use cases that you think are interesting for billian search definitely add them in but this has been one of the most powerful ways I can find unique databases unique data and just find data that other people can't such as review data or uh",
+        "start_ms": 853759,
+        "end_ms": 917920
+      }
+    },
+    {
+      "video_id": "3i_5N2dAEbU",
+      "chars": 14435,
+      "cues": 381,
+      "sha256": "a17af7a0469c9ee4baf0a5e7f82d8e241eb95dff7cbc410ee877b9a63b6cc1c0",
+      "vectors": 18,
+      "spans": 18,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 943,
+        "text": "I could offer you a million dollars, tell you I've done it for a hundred people just like you, give you a full money back guarantee, time back guarantee, and maybe even a vacation. Uh, and oh, by the way, it's because you're the cousin of a prince. And if you've never heard of me before, you still won't believe me. And it's not cynical. That's just how strangers work. And it changes everything about how you have to approach cold outreach. So, let's walk through how to make offers people trust and can't ignore. And by the way, later in this video, I'll show you how you could make a here's a million dollars offer work. get used to this chart because you're going to be seeing a lot of it. So, how do we actually create an offer that is cold ready? And why do guarantees actually kind of suck? The reason guarantees break down is because a guarantee is mostly something that takes someone from interested to closed. And so, guarantees can",
+        "start_ms": 80,
+        "end_ms": 55120
+      },
+      "last_span": {
+        "chunk_index": 17,
+        "start_token": 3264,
+        "end_token": 3372,
+        "start_char": 13885,
+        "end_char": 14435,
+        "text": "this relevance that makes my offer more likely to be perceived as something that can happen and build all of this around creating curiosity and trust. If you don't want to do any of this crap, book a call with me and we can talk about doing cold outbound for you to teach you and your business how to turn strangers into customers so you can use all of that valuable data and inform every other marketing channel you have so that they can all be equipped with the message that does that beautiful, beautiful thing of turning strangers into customers.",
+        "start_ms": 771519,
+        "end_ms": 801839
+      }
+    },
+    {
+      "video_id": "3rdKBHzfJXY",
+      "chars": 15353,
+      "cues": 452,
+      "sha256": "d065af142df8dd1d799184ac758fc4146a79cbe57fc194595fee4fcdc00af764",
+      "vectors": 19,
+      "spans": 19,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 960,
+        "text": "Apollo scrapers are dead. Contact data is either 10 to 50 times more expensive overnight or you pay the same and end up stuck messaging people that left their job 3 months ago. I found the fix. Data updates monthly, does everything Apollo, Disco like, and Clay do with about 50% more data. And if you want to skip the video and dive right in, it's called AIR. If not, then this video is your full breakdown. Say hello to AIR. This tool is a tool I'm really, really excited about, especially since Apollo scrapers went down. And it's made by a guy who runs an agency servicing over 200 companies in lead gen. So, it's built from the ground up to support high-level go-to-market outbound initiatives. The first thing that it's really, really good at is all of the things you love about ZoomInfo or Apollo for about 100 times less the price. Especially now that scrapers are down, and it does it almost instantaneously. And when I say instantaneously, I mean your",
+        "start_ms": 0,
+        "end_ms": 73520
+      },
+      "last_span": {
+        "chunk_index": 18,
+        "start_token": 3456,
+        "end_token": 3640,
+        "start_char": 14576,
+        "end_char": 15353,
+        "text": "fantastic because you can see how long someone's been around, how long they've been at a company, and use that experience for a lot of different things. So, yeah. Um that's about it. There's a link for AI Arc down below. I would recommend you check it out and test it for yourself. Plus, a link to a Claude project that will build AI Arc prospecting links for you. If you're a founder-led B2B business doing over 1 million per year with a market of over 30,000 businesses and want a consistent flow of qualified sales meetings on your calendar each week, use the link below to book in for our 90-day sprint fit assessment. Or, if you're not ready, I recommend you check out how we took an SEO agency from getting nothing from outbound to $220,000 in cash collected in 4 months.",
+        "start_ms": 931360,
+        "end_ms": 981000
+      }
+    },
+    {
+      "video_id": "4aC1hryUe6o",
+      "chars": 31269,
+      "cues": 829,
+      "sha256": "568a8cb9961b732e661c2e3395a4f3ae1d5018bfa0cbe064f060029b767c9eb8",
+      "vectors": 37,
+      "spans": 37,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 975,
+        "text": "Go to market is a broken concept. It's not outbound. It's not LinkedIn. It's not content. These are just tactics, not the genuine article. I've sent over two million cold emails helping startups go from no offer to exit, sharing millions in cold hard cash. And after all of that, I can tell you the businesses that win aren't doing more. They found something else. A golden thread that when pulled unravels markets and makes growth feel like Alexander the Great strolling through Persia. In this video, I'm going to show you how we uncovered this thread for businesses in 90 days or less. Literally showing you our entire back-end process and why cold email is the single best place to validate this process. So, how do you actually find your thread? You don't brainstorm it. You don't workshop it. You extract it from the market itself. Sunsu said, \"Victorious warriors win first, then go to war, while defeated warriors go to war first, then seek to win. But single battles",
+        "start_ms": 160,
+        "end_ms": 60719
+      },
+      "last_span": {
+        "chunk_index": 36,
+        "start_token": 6912,
+        "end_token": 6953,
+        "start_char": 31093,
+        "end_char": 31269,
+        "text": "to see if your market is big enough, to see if you have a compelling message for outbound, uh, and see honestly if your LTV is good enough to make this a worthwhile experiment.",
+        "start_ms": 1843760,
+        "end_ms": 1854240
+      }
+    },
+    {
+      "video_id": "DRAU3uCjNFM",
+      "chars": 60850,
+      "cues": 1601,
+      "sha256": "3e0951ca7b852b63d11c33e7ea8d1be3bd012dff7ca89597a51ca3349611fba7",
+      "vectors": 71,
+      "spans": 71,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 1004,
+        "text": "over 5,000 email inboxes that's how many the deliverability expert we are talking to today is directly responsible for and he helps them all land in the primary inbox every time and you can too with one powerful tool and some knowledge on how to use it cuz the truth is if you can't avoid spam you can't get clients with cold email cuz no matter how good your offer is no one will see it in this video we're going to run through everything cold email deliverability from Top to bottom in excruciating detail so use the time stamps to jump around to what you need by the end you'll be an expert in getting way more engaged leads from gold email I believe this is the best free training on the internet we'll also cover the one tool you need to make sure you avoid spam each and every time on autopilot and stay tuned till the end cuz Cody drops deliverability secrets that many top agency owners aren't even aware of by the way if you want to check out the number one email deliverability tool email guard",
+        "start_ms": 120,
+        "end_ms": 67159
+      },
+      "last_span": {
+        "chunk_index": 70,
+        "start_token": 13440,
+        "end_token": 13579,
+        "start_char": 60215,
+        "end_char": 60850,
+        "text": "give you his WhatsApp and uh if you have any questions he's unbelievably helpful um he is a true uh buildin public SL buildin private founder he's publicly helpful but private with who he is again he's he's the new age Satoshi for email deliverability so definitely check him out and uh I really appreciate you coming on to have this conversation because I'm pretty sure we have just created the best cold email deliver deliverability video on the internet that's awesome man thanks again for happening or thanks again for having me um and it was it was really nice talking to you man hope we get to do some more of you soon definitely",
+        "start_ms": 3668839,
+        "end_ms": 3711720
+      }
+    },
+    {
+      "video_id": "ESIxitOLYoQ",
+      "chars": 21903,
+      "cues": 624,
+      "sha256": "7b5cf29964b9ca3aadc4bd3a0275028d83683f5fb9368b4eca68d833d35afad9",
+      "vectors": 27,
+      "spans": 27,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 984,
+        "text": "Today, I'm going to walk you through how I build perfect leads directly inside Claude Code using just a few tools. Now, if you don't want to see the full walk-through and you just want to dive in yourself using the skills we've built and everything between, uh if you just go on my website then click Claude Code at the top, you'll see a ton of open-source free tools and skills to interact with them. We've built a Disco-like CLI, which will help you find perfect-fit accounts and look-alikes from your closed one or just a website of a client you think you'd really, really like and then move through the pipeline towards an auto prompt creator to score them based on ICP fit and finally hitting AI Arc to find best-fit contacts. Now, if you want to do some extra things in between such as, you know, figuring out a variable to include in the copy such as target market or if you want to take your case study data and match it to the particular company based on stage or criteria or",
+        "start_ms": 0,
+        "end_ms": 59280
+      },
+      "last_span": {
+        "chunk_index": 26,
+        "start_token": 4992,
+        "end_token": 5112,
+        "start_char": 21366,
+        "end_char": 21903,
+        "text": "entire market over the next 90 days over the course of a sprint. Just book a call to speak with myself and you may even qualify for a free introductory campaign just to see if outreach works for your target market and your offer. We'll teach you how to turn strangers into customers. We'll figure out a message that works and we'll scale the living hell out of it. If you want to take the next steps to use this system, you're going to need to know how to write copy and if you want to write copy, you should watch this video right here.",
+        "start_ms": 1369960,
+        "end_ms": 1404520
+      }
+    },
+    {
+      "video_id": "EcoBazUMkhY",
+      "chars": 18542,
+      "cues": 486,
+      "sha256": "c868a66bcf685f97621cb7ed323720a60fd977b0a6fb73b4feb9b56e330614ae",
+      "vectors": 22,
+      "spans": 22,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 1078,
+        "text": "In this video, we're going to walk through my thesis on SAS outbound. That's going to include targeting, positioning, offer, top down, bottom up, and my thesis on the entire thing. This should give you a clear picture of what information you need to find out to build messaging that is highly relevant and also how to position your product around that messaging. Let's dive in. Excuse me for breathing heavy because I just did a bunch of sprints, but this is my thesis on how to think about SAS prospecting and SAS outbound as a whole. So, you have your offer, you have your positioning and messaging, you have your targeting and your market context. All of these feed together and create a loop around your individual targeting as well as your company level targeting and how that changes messaging, offer, and your overall outcomes. Everything feeds into one another. You have to view this as a brain where each neuron is triggering and other neural pathways are opening up as a result. Okay. So it starts with your offer and your offer is informed by the individual you think",
+        "start_ms": 80,
+        "end_ms": 63199
+      },
+      "last_span": {
+        "chunk_index": 21,
+        "start_token": 4032,
+        "end_token": 4066,
+        "start_char": 18385,
+        "end_char": 18542,
+        "text": "love to just like riff on things. And if you need go to market services and want to experiment on things like this for your business, just book a call below.",
+        "start_ms": 1121200,
+        "end_ms": 1131520
+      }
+    },
+    {
+      "video_id": "KveEkT7A8E4",
+      "chars": 6140,
+      "cues": 162,
+      "sha256": "dbc0523d5b1b7777f78d0e680cf9bf195a4fee77efd7b02e3022f85dbf8c7325",
+      "vectors": 8,
+      "spans": 8,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 967,
+        "text": "If you've ever wondered how to scrape sites like Google Play Store or potentially Apple Games and you've ran into issues as a result of the site not having a kind of directory style structure, this is potentially a valuable video for you. As you can see, you can't go through and just find and see all of the games that exist, all of the possible apps that exist, and you can't like pagionate or kind of tab through the website. So, what's the solution? Well, thankfully every single game is indexed with its own unique ID and you can see it here. So, we're on weathering waves, uh, inapp purchases, certain number of downloads, so on and so forth. And it has a specific structure store apps details. And so, anytime you encounter a website structure like this, you can employ boolean search. So, the boolean search that I've devised here is for one of my clients in gaming. And the way we're going to go about kind of scraping the sites is to narrow down the search.",
+        "start_ms": 80,
+        "end_ms": 68320
+      },
+      "last_span": {
+        "chunk_index": 7,
+        "start_token": 1344,
+        "end_token": 1460,
+        "start_char": 5657,
+        "end_char": 6140,
+        "text": ", maybe I'd go track email ID. Looks like they have a generic email or a generic email structure. This is a pretty good website and you could potentially use this as your your kind of baseline. So yeah, that's how you go about it. Fill in the blanks, you go from there. You can do this on all sorts of websites. Please use the power boolean search. That's how you scrape Google Play Store at scale. Um, you can see here 71,000 scrapable companies can get that done for a few dollars.",
+        "start_ms": 357120,
+        "end_ms": 389840
+      }
+    },
+    {
+      "video_id": "MuLVnMXLaEo",
+      "chars": 70378,
+      "cues": 1866,
+      "sha256": "50a87180386ea5bfe70169597691d450272b885e52567f5d7672cae083249116",
+      "vectors": 87,
+      "spans": 87,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 1012,
+        "text": "Dean's infrastructure had scaled mail processes millions of cold emails every month, giving him unprecedented insight into deliverability patterns across Outlook, Gmail, custom hosts, and even enterprises. Today, him and I are breaking down the differences between each and sharing exactly how to optimize your setup so you can deliver to primary inbox anywhere in 2025. I'm in no way affiliated with Scaled Mail. They're just the infrastructure I use. But Dean was nice enough to hook up everyone who watches this video with a discount a bit later on. And remember to use the timestamps below to move around to the parts you find most valuable. All right, let's dive right in. So, uh, Dean, good to have you. Where do you think the the the the state of the cold email industry is heading just based off of, you know, you having, I imagine, hundreds and hundreds of clients, hundreds of agencies that you talk to on a regular basis. And where do you think it was um let's say in 2024 versus now? Well, I think it",
+        "start_ms": 400,
+        "end_ms": 61680
+      },
+      "last_span": {
+        "chunk_index": 86,
+        "start_token": 16512,
+        "end_token": 16683,
+        "start_char": 69682,
+        "end_char": 70378,
+        "text": "get out of this game for even a month, you're so far behind. It's tough to come back. Completely agree. I completely agree. That's why you never never go the info route. always go building a SAS on top of the agency. Never info. Well, actually speaking of info, we are working on a cold email course uh that will be free for all scale mail users. That will be that's the way to do info. Perfect. Free courses. Love it. Okay. Awesome. Yeah, thanks. Thanks for coming on, Dean. Honestly, like I learned I learned quite a few things just from chatting with you as well, which means it's going to be super valuable to basically anyone, 99% of people. So, thanks for doing this. Hey, anytime. Take in.",
+        "start_ms": 4119440,
+        "end_ms": 4157839
+      }
+    },
+    {
+      "video_id": "RIuzKkXkb4o",
+      "chars": 42171,
+      "cues": 1130,
+      "sha256": "98e496508251e77c2b97985648466eb9eed594ce3d04f77f8de1e2e6706de3aa",
+      "vectors": 50,
+      "spans": 50,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 1126,
+        "text": "I thought it would be highly relevant to show firsthand how we go about building out these initial go to market processes based on the idea of finding a stealth offer by mining situations and sending diagnostic messaging that helps you uncover the types of offers that your market loves through sales call transcripts through iterative testing and then eventually creating a beautiful GitHub knowledge base where you have full offer clarity, you have a clear understanding understanding of what people care about. You have your unique mechanisms that make you a category of one. And that feeds the rest of your go to market flywheel so that you don't have to change messaging every 2 months. So you have a clear sales cycle. So you have extreme velocity extremely quickly because you can test 48 different offers in the span of 90 days. And you become a category of one because you're never racing to the bottom with guarantees and sloppy trials. So we're going to dive into Cloud Code. And if you're intimidated by Claude Code, don't be. It's basically like using Claude with all of your projects. The only difference is that",
+        "start_ms": 80,
+        "end_ms": 66960
+      },
+      "last_span": {
+        "chunk_index": 49,
+        "start_token": 9408,
+        "end_token": 9481,
+        "start_char": 41843,
+        "end_char": 42171,
+        "text": "you'd like to see, please drop it down below. If you want something like this done for your business with all of the offer clarity exercises and surfacing of unique positioning so you can inform your entire business's go to market in weeks, not months and sometimes years. Um, book a call below and we can talk about it. Ticker.",
+        "start_ms": 2594240,
+        "end_ms": 2616400
+      }
+    },
+    {
+      "video_id": "UgWXpY4ibK8",
+      "chars": 15452,
+      "cues": 414,
+      "sha256": "4a18e27c996b1169aa33ade32cc04670f65aa71b2c8b295f7b6410f82f2ae899",
+      "vectors": 19,
+      "spans": 19,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 1067,
+        "text": "Here's a weird thought for you. Every single person your team or yourself cold emails that is the wrong person for your offer, the wrong company, the wrong ICP is reducing the likelihood of that same maybe great email being received by the right person, the perfect person, the perfect person with intent maybe. And the reason for that is simple. Every time you send an irrelevant message to someone, aka a message to the wrong person at the wrong company, you're increasing the likelihood of them marking you as spam, telling you to f off, maybe even wishing death upon your family. You never really know these days. And all of those complaints are reducing the likelihood of your good messages to the right people, the relevant outreach being received by the person you want to be received by and turning it into revenue. I'm Mitchell. I run Lead Grow and we focus on information arbitrage on behalf of our B2B clients in order to generate relevant, valuable, highly contextual messages at scale. And over the course of this year, 2025, it's helped us generate them",
+        "start_ms": 0,
+        "end_ms": 72960
+      },
+      "last_span": {
+        "chunk_index": 18,
+        "start_token": 3456,
+        "end_token": 3491,
+        "start_char": 15291,
+        "end_char": 15452,
+        "text": "if you would like to have a conversation about your go to market for your business and figuring out top ofunnel at scale, book a call below and we can chat about",
+        "start_ms": 1030559,
+        "end_ms": 1046559
+      }
+    },
+    {
+      "video_id": "WC_Bs0a29X0",
+      "chars": 37931,
+      "cues": 1116,
+      "sha256": "da9b0797da376a6018c0e7cd08fe560f5296257b7e668d247677e923a67c8612",
+      "vectors": 51,
+      "spans": 51,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 802,
+        "text": "Abdul, >> what's up my man? >> How many how many emails is your platform processing per month now? >> I don't know, man. Last time I checked, I think we had over like 275 million replies. >> So, what's that? Like 0 to 275 million in like 8, six, eight months. >> Dude, it could be last month. I actually don't know. Here's the crazy part because I looked at the number total. It could be six months, right? But I have a feeling there's a lot of warm-up in there. >> Yeah. Yeah. Um, but it's definitely that number is 275 million. We got to go back and look at is it over six months? Because No, I I I don't know. I don't know. It could be. But when we look at it by the hour, we're processing so many by the hour. Even just like LinkedIn messages by the hour. I think last time we checked was like 100,",
+        "start_ms": 640,
+        "end_ms": 48320
+      },
+      "last_span": {
+        "chunk_index": 50,
+        "start_token": 9600,
+        "end_token": 9728,
+        "start_char": 37337,
+        "end_char": 37931,
+        "text": "process for as long as possible is your best way to ensure results happen. So yeah, that's fantastic. Um we didn't touch on the multi channel factor, but always, you know, Master Inbox, another main reason I switched over being able to easily coordinate LinkedIn um alongside email absolutely massive and being able to, you know, touch people in multiple ways. Uh what a terrible way to phrase that but being able to [laughter] [gasps] engage with people in multiple ways. Master inbox facilitates that really well. So yeah thanks for chatting Abdul. >> Absolutely man. Always a pleasure. Yeah.",
+        "start_ms": 2133520,
+        "end_ms": 2173359
+      }
+    },
+    {
+      "video_id": "_R3gw4SiW-U",
+      "chars": 6547,
+      "cues": 174,
+      "sha256": "35e9d39e32ed6fa8015c4715bce0daa17cb0e452e35f217db6e2e235041e4ff6",
+      "vectors": 8,
+      "spans": 8,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 964,
+        "text": "There's one Apollo search filter that I think is disturbingly underrated and we're going to go through that now. And first I'm going to tell you why it's extremely underrated. Let's say you want to go after any sort of local business that does manufacturing. And the reason you want to go after them is because of the process they do, not the business they say they are. Right? And so processes inform the needs of a business a lot more than the type of business they are. Right? So, it's not necessarily that relevant that someone's a B2B SAS. It becomes more relevant based on some of the job titles they have on their team. For instance, a CRO. Once they have a CRO on the team, you're looking at a company that's far more inclined to care about certain processes, are likely doing certain processes, and based on those certain processes, they may be more or less qualified. Right? So, this is the most powerful filter you can use in Apollo. It's actually quite",
+        "start_ms": 80,
+        "end_ms": 56559
+      },
+      "last_span": {
+        "chunk_index": 7,
+        "start_token": 1344,
+        "end_token": 1443,
+        "start_char": 6072,
+        "end_char": 6547,
+        "text": "Okay, these guys have some sort of care about retrieval, augmented generation.\" And you could hone that down to the bio or the about section or the experience to make it more specific. But this can be a way to narrow down your list based on process, not generic titling. And yeah, that uh that lime AAI company we never would have found because they were classified as a battery company and some of these are classified as design companies. Imagine using that as your filter.",
+        "start_ms": 338080,
+        "end_ms": 369440
+      }
+    },
+    {
+      "video_id": "cwXQyi-jl5g",
+      "chars": 13295,
+      "cues": 350,
+      "sha256": "8bb6455af150e02e680d35700613d12d8e561b10315a44691f0a4cb3650582f3",
+      "vectors": 16,
+      "spans": 16,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 960,
+        "text": "We booked our client a call with a sauna within 15 days of sending among six other 150 employee to 1,000 employee brands and we did it in a saturated market so to speak. In this video, I'm going to walk you through the exact campaign we did, how we built it, and how you can apply it to a bunch of other markets because it all revolves around some a simple method I like to call the CCC method, which sets you up for really, really qualified calls. Now, let's break that first kind of belief, which is that markets are saturated, which I don't believe is true. Eventually, markets go out of existence. And sure, there's markets where there's competition, but from a cold email point of view, I don't think it's really about the saturation of market, more so the maturity of the market in the context of your current positioning. This is what causes problems. And you see these photos, I promise they're very, very relevant to what I'm about to say. So, markets",
+        "start_ms": 0,
+        "end_ms": 71439
+      },
+      "last_span": {
+        "chunk_index": 15,
+        "start_token": 2880,
+        "end_token": 2948,
+        "start_char": 13001,
+        "end_char": 13295,
+        "text": "helped and you want me to take a look at how you could apply this type of concept to your business, leave a comment or shoot me a message on LinkedIn at the link below and I'll go through a similar process for you guys at no cost just so you can see how you can relay it to your industry. Okay.",
+        "start_ms": 858800,
+        "end_ms": 882399
+      }
+    },
+    {
+      "video_id": "dfGQv3xGFp8",
+      "chars": 12887,
+      "cues": 341,
+      "sha256": "1be02c8dbc3e82814bd9f8f88ce3658f5255f146b7d381b6f1f391aefb38d797",
+      "vectors": 15,
+      "spans": 15,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 1087,
+        "text": "Hey, in this video I'm going to walk you through the exact copy playbook and system we used to book 37 inerson calls including meetings with Airbus and MongoDB from one campaign on behalf of our client. This was an event-based campaign. And if you're going to events or planning to go to events, you're going to watch this video through to the end because I believe this is the one campaign every business should be running. Because why would you go to an event, travel across the country, spend all this money only to run around like a chicken with your head cut off hoping that you run into the right person, the right business, the right job title that you actually want to be talking to and potentially turn into obviously revenue at the other end for your business. Instead, wouldn't it be a better idea to preset these meetings with only the qualified companies and qualified attendees and potentially even ones with signals that prove that to you to make sure that when you show up to an event, you're getting as many sales conversations or at least beneficial conversations in as",
+        "start_ms": 80,
+        "end_ms": 66320
+      },
+      "last_span": {
+        "chunk_index": 14,
+        "start_token": 2688,
+        "end_token": 2819,
+        "start_char": 12353,
+        "end_char": 12887,
+        "text": "'t even do the question mark because I think it looks salesy. Attending event. And by the way, this is a custom variable. This should be a variable. So, it should be the event name. But yeah, we do a lot of event based campaigns. I think we booked over 300 meetings this year just off of event based campaigns so far. So, um, it's the number one campaign I think everyone should be running. If you can't figure out how to scrape it, shoot me a DM. If you want to talk about doing this for your business's next event, book a call. This",
+        "start_ms": 684640,
+        "end_ms": 714160
+      }
+    },
+    {
+      "video_id": "dvFglSleOTk",
+      "chars": 9313,
+      "cues": 257,
+      "sha256": "4d217cc2f3acceb02dbbe8199ea2fc8e6d3969c3ee8a2c0969097549737de21a",
+      "vectors": 12,
+      "spans": 12,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 925,
+        "text": "already in this call of like six or seven minutes. Three leads just on this call. >> All right, Ken, you mind introducing yourself? >> Hey everyone, I'm Ken Savage, uh founder, owner, uh of launch club.ai. We're a Reddit platform that does marketing for you to improve AI search. >> Awesome. Awesome. Uh yeah, we've been working with Ken for I think just over five months now. Um over that time I think I was looking at the dashboard today generated about 327 leads um including you you were just mentioning uh that little campaign that we did for for the holidays for like a a new offer. Do you want to go into a bit of detail on that? >> Yeah, it's basically you know we are we are a premium service uh you a couple thousand dollars a month to start and it goes up from there. the companies that I talk to or companies that come with to me and say, \"Can you help me?\" But we're in a budget. I didn't have a solution before.",
+        "start_ms": 240,
+        "end_ms": 64879
+      },
+      "last_span": {
+        "chunk_index": 11,
+        "start_token": 2112,
+        "end_token": 2285,
+        "start_char": 8623,
+        "end_char": 9313,
+        "text": "This is the things I need to do this week, this month.\" and they get done. >> That's awesome. >> We're growing. So, something's working. >> I gotta say that's honestly why we love working with leaner teams is because like passionate founders are the best people to work with. Like change can happen quickly. When we were working with like, you know, multi-billion dollar funded companies, >> one thing like like a VSSL will take two quarters to implement and that's just that's not the velocity we want to work at. But yeah, thanks for taking the time, Ken. Um, we'll cut it off there before we both start rambling to infinity because that's our thing. Uh, and yeah, let's keep crushing it.",
+        "start_ms": 533360,
+        "end_ms": 573519
+      }
+    },
+    {
+      "video_id": "f9kYc-IHoCg",
+      "chars": 12687,
+      "cues": 333,
+      "sha256": "5187cb5484a25c5c5e5a15db862fd2b4f2390041925624c6d7bec42af55a58e9",
+      "vectors": 15,
+      "spans": 15,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 1022,
+        "text": "We took this awesome SEO agency from getting absolutely nothing from outbound where they were working with an agency that was literally sending gift cards and nothing was happening to $220,000 in cash collected in 4 months. And this is about a Doberman's tail shy of being 400,000 if not for some weird relationship dynamics between the company we're working with and, you know, a competitor that ended up landing that deal. But that's besides the point. Today I'm going to walk you through soup to nuts of exactly how we did it. From research to getting bamboozled to why it pays to have redundancies and why you should have absolutely no ego going into your outbound. Try to bring in almost no preconceived notions of what should work and what shouldn't. So we could have came into this and went look this is a saturated market you know SEO yada yada yada. But instead we just wanted to look at their sales calls because obviously they have inbound interest. So let's listen to what inbound people are taking interest in",
+        "start_ms": 80,
+        "end_ms": 58079
+      },
+      "last_span": {
+        "chunk_index": 14,
+        "start_token": 2688,
+        "end_token": 2862,
+        "start_char": 11884,
+        "end_char": 12687,
+        "text": ", your number one job is to look at who is converting in these campaigns and try to build look alikes. You know, from one thing, no 10,000 who's converting and try to identify why, right? All of your success in your campaigns, you need to dissect why because that's going to allow you to expand and conduct future campaigns that are increasingly effective. And the cool thing about this is you can position the actual offer once you identify a problem in so many different ways. It increases the flexibility of your testing. We tested, you know, Reddit reputation. We tested the sales call angle. We tested simply us versus takedown requests. We tested so many different things. And it's because one problem can be positioned in countless ways. And it opens you up to flexibility. So, I hope that helps.",
+        "start_ms": 690240,
+        "end_ms": 741360
+      }
+    },
+    {
+      "video_id": "gropz3f-V7k",
+      "chars": 11660,
+      "cues": 317,
+      "sha256": "c475852e187a85ce5f6d75df7b31ac8b594167be1d4d60b988ff8fe4daa42894",
+      "vectors": 13,
+      "spans": 13,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 1053,
+        "text": "my aunt backed into my vehicle and destroyed my car door so naturally I knew the next logical step was to scrape the entirety of the US Auto Repair market off of Google Maps to find the absolute best auto body repair shop for my vehicle from there we're qualifying them for a variety of things one we want them to be in business two we want them to have a website CU I I just don't trust a business that doesn't have a website these days I got to be able to find out certain things about you all right and then we dive into our most important criteria which is scoring these businesses to find out which shop is the best fit for me okay this isn't just who's the best shop based on ratings right this is the best shop based on my criteria for what I want out of a repair man now that comes down to number of locations one or two is best I want an owner that is still directly involved in Service delivery as a business owner I understand that as you get bigger clients get less attention so a 50 location business you know a Jiffy Lube I don't want that",
+        "start_ms": 240,
+        "end_ms": 73479
+      },
+      "last_span": {
+        "chunk_index": 12,
+        "start_token": 2304,
+        "end_token": 2478,
+        "start_char": 10789,
+        "end_char": 11660,
+        "text": "supportive in a negative atmosphere that sounds absolutely perfect let's see what guys got going on rudess from the receptionist poor customer service staff drinking beer honestly guy I think guy and Dave Smith are my guys so if you guys are in need of auto repair in Williamsville or in Tampa these are your two guys let's get their business names and tell me if I should contact all these businesses I mean really the people that should be contacting these businesses are people that clean up reviews and help with customer service because all of these guys have huge customer service issues and this can be a great trigger um yeah so yeah that's that's me finding who's going to repair my car door um and scoring based on really really stupid criteria and remember to implement account scoring in your campaigns and if you need lead generation I'm your guy book a call",
+        "start_ms": 684639,
+        "end_ms": 758120
+      }
+    },
+    {
+      "video_id": "iheqddsNN_Q",
+      "chars": 28011,
+      "cues": 734,
+      "sha256": "ebd8da2e670fbe34ac353fd026ccc7eab9bcbb2b3238071101bc7c296543137b",
+      "vectors": 34,
+      "spans": 34,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 961,
+        "text": "I've booked over 2230 calls from cold email and LinkedIn in 2025 for myself and my clients, including one client that made over 500,000 in directly attributable revenue and even got acquired. Today, I'm going to break down the infrastructure, how to find winning campaigns, and how to go from reply to call on your calendar that actually shows up. We'll cover the 8020 without all the fancy clayrained BS so that you can start booking qualified calls from outbound in 2026 in the next 30 days. The first thing we need to cover is infrastructure. If you don't have the correct infrastructure, you can't deliver to the primary inbox and everything else you do will not matter. Period. If you can't deliver, everything else is screwed. So, what kind of infrastructure do you need? Well, you're going to need a top-of-the-line sequencer. I would recommend email bison, but you're going to have to apply to join. There's a private sequencer across 12 million emails.",
+        "start_ms": 80,
+        "end_ms": 53199
+      },
+      "last_span": {
+        "chunk_index": 33,
+        "start_token": 6336,
+        "end_token": 6401,
+        "start_char": 27773,
+        "end_char": 28011,
+        "text": "30 days. If you need help, book a call with me. We can talk about your 90-day sprint assessment. We're already onboarding three clients in January. We only do four per month. So, if you'd like to be one of them, now's the time. Take care.",
+        "start_ms": 1422000,
+        "end_ms": 1435360
+      }
+    },
+    {
+      "video_id": "j8_hPSklXYQ",
+      "chars": 21266,
+      "cues": 555,
+      "sha256": "6838cda701dc073b17d2682912903432a5837c9385f8f87f815479550d0c33cb",
+      "vectors": 25,
+      "spans": 25,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 1078,
+        "text": "Your competitors just spend millions building you a list of thousands of qualified leads. They ran the ads. They built the audience. They attracted people who already pay for what you sell. And they handed it to you. You just haven't collected it yet. Their followers, their commenters, companies hiring for their exact tech stack, all extractable, all hungry for alternatives. This strategy helped a client collect over 600k in cash and get acquired with millions in pending potential LTV. And I'm about to show you the three hidden ways we did it. Just a quick note here, this is going to be an extremely dense video. Therefore, I've left two resources below that are going to walk you through step by step on how to do this as well, so that you have sort of a companion that you can plug into AI to get you through this process and capturing customers from your competitors. So, the first thing that I want to start with is that there are issues with traditional prospecting, especially when you're just getting started and especially if you have an established market, not a",
+        "start_ms": 160,
+        "end_ms": 56559
+      },
+      "last_span": {
+        "chunk_index": 24,
+        "start_token": 4608,
+        "end_token": 4662,
+        "start_char": 20997,
+        "end_char": 21266,
+        "text": "to market intelligence. Once you have proper go to market intelligence, these systems will begin to write themselves. If not, please check out the resources below. Join my newsletter to get more up-to-date information on how to turn strangers into customers. Take care.",
+        "start_ms": 1080480,
+        "end_ms": 1098640
+      }
+    },
+    {
+      "video_id": "ovPjqyvlt4Q",
+      "chars": 4682,
+      "cues": 124,
+      "sha256": "4b2aaea0ac498da78b6c7f69688363852f2e3572bb61a37060fa4e7cdafda953",
+      "vectors": 6,
+      "spans": 6,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 956,
+        "text": "I've hired six people this year and I've gone through about a thousand candidates, 100 interviews, and I realized I've been thinking about hiring entirely wrong. You see, like most people, I went into hiring and I thought to myself that I need to clone myself, which is actually an incredibly stupid perspective because most people who start businesses and agencies are the type of individuals that are unemployable. What you should be looking for are actually lazy people. And more particularly, if you're an idiot or smart, which I'm a bit of both, you'd be looking for lazy generals. This video is just going to cover who they are, how to assess them, how to find them, and why they're so valuable. So, what's a lazy general? A lazy general is someone who one, they're a leader. So, they go into battle. They lead people whether on purpose or by accident. Two, they're a general, which means they have a sense of duty, right? They join the army. They've",
+        "start_ms": 160,
+        "end_ms": 66320
+      },
+      "last_span": {
+        "chunk_index": 5,
+        "start_token": 960,
+        "end_token": 1050,
+        "start_char": 4308,
+        "end_char": 4682,
+        "text": ", you know, it was that guy in high school that's like freaking on the debate team, doing wrestling, also plays AAA hockey and is destined for the OHL and, you know, builds robots in his spare time and then he does a TED talk and you're like, how is this guy doing so much stuff? And the people that manage to do stuff like that are able to do it when they're lazy generals.",
+        "start_ms": 274720,
+        "end_ms": 306400
+      }
+    },
+    {
+      "video_id": "pCC3sl9VYmo",
+      "chars": 14868,
+      "cues": 394,
+      "sha256": "ec3f44f29e7bc5c7893e8be70dbba166f0b054cbb0b72b04cc7287c315de54e7",
+      "vectors": 17,
+      "spans": 17,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 1024,
+        "text": "Andre Karpathy built Tesla's autopilot and was a founding team member at OpenAI. Just said he's never felt this behind as a programmer. This is the great reset. Even the best programmers in the world don't know how to use this perfectly yet. Which means right now is your chance to win the future economy. Four people can now outpace teams of 40. And it's not just programming. The difference is claude code. Let me show you why. Naval Ravicon talks about leverage as labor, capital, and code. Alex Hermoszi later expanded on this idea as the idea of labor, capital, code, and content. Leverage is the number one reason why your go-to market activities and honestly many of your fundamental business activities should move to claude code. The reason is because for the first time ever, labor/c collaboration, capital, code, and content can all be united in one fundamental place. If you move all of these systems into cloud code, they all feed off of each other and your capital becomes how much money you can pour into your",
+        "start_ms": 80,
+        "end_ms": 67119
+      },
+      "last_span": {
+        "chunk_index": 16,
+        "start_token": 3072,
+        "end_token": 3224,
+        "start_char": 14161,
+        "end_char": 14868,
+        "text": "knowledge source that can be plugged into from different operating systems. Right? Number three, focus on context management. The best skill you can learn is how to prompt well and how to deliver context sequentially. Make sure you have YAML front matter in your documents. I mentioned that earlier on. And really just make sure you build the system to both be human and AI navigable. AI will use YAML. You will use the general terms. Both combined will make for the best system you can have in my opinion. Like I said, I'm still learning, but those are kind of foundational tips. Make sure you're always focusing on foundational understanding. And cloud code will be something you'll find success with, I'm",
+        "start_ms": 792160,
+        "end_ms": 834079
+      }
+    },
+    {
+      "video_id": "plsCUW-XF7c",
+      "chars": 20759,
+      "cues": 633,
+      "sha256": "afc5af482592d370aab0346e55bd2354b67ebf929a83cc0c924b05a6eae251b2",
+      "vectors": 26,
+      "spans": 26,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 923,
+        "text": "If you've run any growth marketing or go-to-market, you know one of the hardest problems to solve is what the heck do I show to my market? What message do I send? What What do I put on my ad? What do they resonate with? And if you're an AE or an SDR, you know that one of the hardest things ever is sounding like an insider. It can take months and months of reps from your sales call transcripts through to on-call moments and back-and-forths in the DMs to get a feel for what the way your market likes to communicate. So, what I did here is probably create the most powerful skill you can have to solve those problems, and it's free and open source for anyone who wants it. This video is going to be a walk-through of that skill in action to show you how easy it is to come up with messages worth testing that make you sound like an insider across your market. Now, how does it work? Well, it's totally free, first of all.",
+        "start_ms": 720,
+        "end_ms": 59720
+      },
+      "last_span": {
+        "chunk_index": 25,
+        "start_token": 4800,
+        "end_token": 4908,
+        "start_char": 20321,
+        "end_char": 20759,
+        "text": "the uh Reddit find skill. I think it's one of the most powerful skills for go-to-market um for anything. You can apply this exact same logic to your ads, to your sales funnel, to the offers you create, all the way through to the cold outbound that you sequence. And if you want us running this for you, um book a call below. If you want uh a full course on everything cloud code for go-to-market, you're going to want to click right here.",
+        "start_ms": 1312840,
+        "end_ms": 1340480
+      }
+    },
+    {
+      "video_id": "rmJ4QZSxVaU",
+      "chars": 11224,
+      "cues": 329,
+      "sha256": "b9546e2b6eb114d1c78c81960375eef31085bf6c4913c7fab53ecbf8be2668cf",
+      "vectors": 13,
+      "spans": 13,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 1066,
+        "text": "Today I just wanted to give my raw thoughts on go to market in 2026 and cold email in 2026 and how I think that companies as well as agencies are going to have to shift the way that they operate in order to be successful. And this is coming off the back of our last four client launches where we've managed to book meetings within the first eight hours up to 48 hours for all of our client launches and new markets and even for companies that don't have any successful marketing channels prior to working with us. So why is that? I think the fundamental shift that's happening in go to market is that more than ever agencies and companies need to be contextman businesses. And so that means that they need to abstract out data very very well and store it as context for rapid iteration. And so what does that look like and why is it relevant? Well, fingerprinting is happening at greater scales than ever. And to be successful with outbound, you need to be able to pick up on minute changes in the success of your current systems. For instance, two weeks ago, Google",
+        "start_ms": 960,
+        "end_ms": 97920
+      },
+      "last_span": {
+        "chunk_index": 12,
+        "start_token": 2304,
+        "end_token": 2451,
+        "start_char": 10574,
+        "end_char": 11224,
+        "text": "offer. But not only your offer, how your offer points to extremely meaningful moments in their day-to-day, right? Or how convincing the argument you build around your offer is to your offer being a very very quick pathway to success. Circle back to that argument I was making about them investing in a place and there being a complimentary place to use that investment to enhance it. Right? That's a way more compelling offer than do the thing. Do the thing for free. Do the thing with guarantee. Do the thing and I'll pay you. Do the thing and vacation to Europe at my, I don't know, uncle's vineyard. Right? No one gives a Make the argument better.",
+        "start_ms": 828399,
+        "end_ms": 877959
+      }
+    },
+    {
+      "video_id": "tcOzN3mbvJ4",
+      "chars": 55663,
+      "cues": 1487,
+      "sha256": "609198a7a2506acf6d621dfa8d9cbdac16fe8d20a19bdd057ce58f1c0293b843",
+      "vectors": 64,
+      "spans": 64,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 1061,
+        "text": "in this video I'm Consulting a fellow Le genen killer who's already generating hundreds of thousands of dollars for his Ecom client but still wants to take it up a notch so we're diving into an Ecom lead qualification workflow I built for him top to bottom so he can avoid time wasters and irrelevant context clogging Pipeline and burning domains we'll cover how to prompt AI with live step-by-step examples how to qualify more Ecom businesses so you can book more calls increase offer relevancy find most reviewed products and figure out if the store even has money in the first place grab a coffee this is an e-com list building Deep dive and if you love The Clay template you can pick it up for your business using the link in the description so from my understanding you're basically just looking to make sure that leads are qualified from two points of view one are they allowed on Tik Tok shop and two do they have money and then everything else is sort of just little things that are going to help you make your Outreach a little bit more uh a little bit",
+        "start_ms": 80,
+        "end_ms": 61879
+      },
+      "last_span": {
+        "chunk_index": 63,
+        "start_token": 12096,
+        "end_token": 12199,
+        "start_char": 55243,
+        "end_char": 55663,
+        "text": "be a little worried about but give it a go as all I'll say give it a go it's pay as you go so you don't have the risk of like a a monthly subscription fee showing up um and I like it because I just I literally just say if results is catch all for million verifier please run you know I'm not I'm not uploading lists anywhere simple okay cool I mean I know I was pretty much done here but I really appreciate all the help",
+        "start_ms": 3369760,
+        "end_ms": 3400200
+      }
+    },
+    {
+      "video_id": "u-DxAMB89gs",
+      "chars": 7576,
+      "cues": 198,
+      "sha256": "4426b12a10d1efc9c7751840066cd9a8a86c4388be34d399dc3f409122b14c64",
+      "vectors": 9,
+      "spans": 9,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 969,
+        "text": "Today, I'm going to show you the hidden piece that everyone seems to overlook from $100 million offers. And this is actually the most integral piece to actually figure out how to get enterprise customers and truly high value clients interested in your software or product. So, we're going to dive straight into what you're missing, how to use it, and a live example using clearly.com. Now, if you've read $100 million offers, you're definitely familiar with the value equation. And this is the exact equation that everyone seems to use in a very race to the bottom style offer system. And the only reason they're forced to use it in that capacity is they seem to forget the most important complimentary chapter from the book. Now, what this ultimately looks like is tons of ads that say, \"I'm going to do it for free. I'm going to do it freer than free. I'm gonna pay you you your money back if it fails. I'm going to pay you to do it and you only pay me if you succeed",
+        "start_ms": 240,
+        "end_ms": 64559
+      },
+      "last_span": {
+        "chunk_index": 8,
+        "start_token": 1536,
+        "end_token": 1696,
+        "start_char": 6803,
+        "end_char": 7576,
+        "text": "of an outcome. But the point is is that all of these mechanisms of an offer ultimately need to be positioned against the outcomes that your prospects actually desire. It's not simply time, money, and status. It's what that actually looks like in practice. For manufacturing firms, that's scrap rate. For individual manufacturing firms, that scrap rate rate, peel back the onion one more time, actually looks like, you know, uh cracking along your score lines in your paint process. And you know, a painted component is actually at the end of the product cycle and therefore it's actually the biggest loss because you have to redo five different steps when you have a mistake at that point in the production process. And all the s in your product is that much more valuable.",
+        "start_ms": 419280,
+        "end_ms": 467680
+      }
+    },
+    {
+      "video_id": "xPZk_UCwjbk",
+      "chars": 19549,
+      "cues": 513,
+      "sha256": "38a2e8ce5a324d59c62d395c2251842553e9bd772a86a14d69f3e6f7543bb549",
+      "vectors": 24,
+      "spans": 24,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 1043,
+        "text": "Today, I'm going to make cold email copywriting and really just sending offers in general as stupid simple as possible. Most videos I've seen out there tend to overcomplicate this, including my own. So, today I'm going to teach you how to write good cold emails without 10 steps to figure it out, all these AB tests, and personalization frameworks, and courses with 47 modules. Instead, let's get to the bare bones and boil it down to just two things that you have to do with every cold email and the recipe to get there because at the end of the day, most of the time people seem to understand the ingredients, but they don't understand how the ingredients go together to create something interesting to their target market. So, we'll go through real examples of some of our campaigns, including campaigns that have earned upwards of $220,000 in revenue, clients we've helped get acquired, as well as getting nearly a million in revenue, and clients that have hit record revenue every single month since working with us for 7 months straight.",
+        "start_ms": 0,
+        "end_ms": 58840
+      },
+      "last_span": {
+        "chunk_index": 23,
+        "start_token": 4416,
+        "end_token": 4471,
+        "start_char": 19356,
+        "end_char": 19549,
+        "text": "or it can be done by using a I. I hope that helps. I got to hop into a call. If you need help with this, book a call, sign up for my newsletter, check out my website, yada yada yada. Take care.",
+        "start_ms": 1052240,
+        "end_ms": 1066760
+      }
+    },
+    {
+      "video_id": "zmZi70uM668",
+      "chars": 187592,
+      "cues": 4911,
+      "sha256": "6d09e3119551c6a1354501277218a3e7db8497d5d43950ef68b802697d60353f",
+      "vectors": 228,
+      "spans": 228,
+      "dimensions_finite": true,
+      "unit_norm": true,
+      "first_span": {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 224,
+        "start_char": 0,
+        "end_char": 1035,
+        "text": "I've spent over $100,000 on AI over the last 16 months, helping launch Club hit record revenue every month for 10 months straight and foundation generate over $512,000 in revenue, as well as two other businesses get acquired. What my team and I have learned is this. The operators winning in Go to Market right now aren't using better tools or better prompts. They've just escaped the copy paste context switching loop entirely. They're running a system that compounds and works around them instead of trying to shove a square peg into a round hole. In this course, we're going to take you all the way from getting started in cloud code as a complete beginner to building your own agents, systems, and skills as an advanced go to market operator and sharing them with your team to go multiplayer. We'll start with setup, then get you into how to make your own AI work durable so it actually compounds over time. From there, I'll show you how to build your own tool integration, skills, and systems from scratch for any tool you use. We",
+        "start_ms": 160,
+        "end_ms": 55600
+      },
+      "last_span": {
+        "chunk_index": 227,
+        "start_token": 43584,
+        "end_token": 43798,
+        "start_char": 186609,
+        "end_char": 187592,
+        "text": "and it will fill things in and give you a proper metaphor to think about it with, right? And so you can just give the skill context about what you do um in your day-to-day life and it will give you metaphors for these things that are rooted in your your reality so you understand them, right? If you're an engineer, you're going to think differently than if you're a salesperson, right? So you can see it works pretty well. uh skills markdown file contain context who you are what you're selling constraints examples yada yada yada a go to market team with skill without skills is retraining the AI on every task so goes through like value proposition and why you might think it matters um and gives you to think of it like agents subprocesses that perform multi multiple multiple steps and basically arm a context window with context that persists across all the skills it uses right gives you a nice little metaphor so I'm going to include this in the repository for anyone to use.",
+        "start_ms": 10196080,
+        "end_ms": 10256960
+      }
+    }
+  ]
+}

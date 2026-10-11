@@ -174,6 +174,7 @@ class DatabaseOwner:
             tables = self.get_table_names()
             expected = sorted(EXPECTED_TABLES)
             if tables == expected:
+                self._conn.execute("ALTER TABLE videos ADD COLUMN IF NOT EXISTS content_kind VARCHAR")
                 return
 
         if schema_path is None:
