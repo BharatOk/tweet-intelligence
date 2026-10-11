@@ -253,7 +253,7 @@ def add_channel(
         # Re-add deduplication: update existing channel to active/enabled
         update_data = dict(existing)
         update_data["enabled"] = enabled
-        update_data["status"] = "idle" if enabled else "paused"
+        update_data["status"] = ("partial" if existing.get("last_error") else "idle") if enabled else "paused"
         if preferred_languages is not None:
             update_data["preferred_languages"] = langs
         if name:
@@ -344,7 +344,7 @@ def update_channel(
     if enabled is not None:
         update_data["enabled"] = bool(enabled)
         if status is None:
-            update_data["status"] = "idle" if enabled else "paused"
+            update_data["status"] = ("partial" if existing.get("last_error") else "idle") if enabled else "paused"
     if preferred_languages is not None:
         update_data["preferred_languages"] = preferred_languages
     if status is not None:

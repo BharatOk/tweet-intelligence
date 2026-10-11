@@ -63,6 +63,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-058 | Invented account/match and stale blocker | FIXED (live scoped) | Real X/app/popup | Lifecycle gates |
 | OF-059 | Initial batch read bypasses failure envelope | FIXED (test scoped) | Temp owner failure/retry | Installed failure gate |
 | OF-060 | Runtime model encoding aborts keyword search | PARTIAL | Focused query/content/MCP PASS | Installed recovery |
+| OF-061 | Channel re-enable hides unresolved error status | OPEN | Live Andrew toggle/remove | Preserve partial then retest |
 
 ## Mandatory update protocol
 
@@ -633,3 +634,12 @@ Evidence: docs/MODEL-FAILURE-REGRESSIONS-OCT11.json; search14/content1/MCP11 PAS
 Unverified: installed HTTP/MCP/app deliberate outage/recovery.
 Dependencies: Core-only live storage; controlled runtime faults must not alter model cache or archive contents.
 Next: focused search suite, then install safely and verify exact failure/recovery path.
+
+## OF-061 - Channel re-enable and re-add hide unresolved errors behind Idle
+Status: OPEN (installed Andrew channel reproduced)
+Established cause: channels.update_channel and add_channel force idle on enabled=true despite retained last_error.
+Evidence: live popup Andrew disable/restore/remove/restore shows Idle; original status partial and exact last_error remains. Tracking restored true. Earlier helper's whole-row assertion correctly stopped; no new source or archive deletion.
+Hypothesis/fix: derive enabled status partial when last_error remains, else idle; disabled stays paused. Do not clear error except actual successful work.
+Unverified: temporary regression and installed all-channel toggle/removal retest. Previous badge Idle scope was insufficient for error-state channels.
+Dependencies: source cooldown, no new fetch needed to validate status; production rows inspected only HTTP.
+Next: preserve error and verify current UI/API + saved parents after every control.

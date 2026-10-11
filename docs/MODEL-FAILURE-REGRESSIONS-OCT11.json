@@ -11,5 +11,12 @@
   "logs": [
     "model-regression-oct11.log",
     "mcp-model-regression-oct11.log"
-  ]
+  ],
+  "installed_normal_retrieval": {
+    "core_pid": 24592,
+    "health": "ready",
+    "POST_search": "200; degraded=false; semantic0.662810/top OzUaKotnohY; keyword rank4",
+    "MCP_filters": "Six real SSE calls succeed; MCP-FILTERS-LIVE-OCT11.json",
+    "scope": "Controlled production fault remains NOTRUN"
+  }
 }
