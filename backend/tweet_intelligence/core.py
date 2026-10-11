@@ -370,12 +370,22 @@ def run_youtube_pipeline(
 
     pending_videos = []
     for channel_id in pending_channel_ids:
+        discovered_ids = [video['video_id'] for feed in feed_results
+                          if feed.get('channel_id') == channel_id for video in feed.get('videos', [])]
+        priority = ('CASE WHEN video_id IN (' + ','.join('?' for _ in discovered_ids) + ') THEN 0 ELSE 1 END, ') if discovered_ids else ''
+        channel = repository.get_channel(db, channel_id) or {}
+        excluded = ['live_pending']
+        if not (channel.get('include_shorts', True) and channel_policy.get('include_shorts', True)):
+            excluded.append('short')
+        if not (channel.get('include_live', True) and channel.get('include_archived_live', True) and channel_policy.get('include_live', True)):
+            excluded.append('archived_live')
         res = repository._execute(
             db,
             "SELECT video_id, channel_id, title, url FROM videos "
             "WHERE transcript_status = 'pending' AND channel_id = ? "
-            "ORDER BY published_at DESC LIMIT ?",
-            [channel_id, max_videos_per_channel],
+            "AND (content_kind IS NULL OR content_kind NOT IN (" + ','.join('?' for _ in excluded) + ")) "
+            "ORDER BY " + priority + "published_at DESC, discovered_at DESC LIMIT ?",
+            [channel_id, *excluded, *discovered_ids, max_videos_per_channel],
         )
         pending_videos.extend(res.fetchall())
 
@@ -523,6 +533,7 @@ def run_youtube_pipeline(
                         "technical_context": res_data.get("error_type", ""),
                         "message": res_data.get("error", f"Transcript status: {st}"),
                         "item_id": vid_id,
+                        "item_url": v_url,
                         "resolved": False,
                     },
                 )

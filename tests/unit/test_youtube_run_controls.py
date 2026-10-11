@@ -254,6 +254,12 @@ class YouTubeRunControls(unittest.TestCase):
         self.assertEqual(summary['items_saved'],3)
         self.assertEqual(summary['items_total'],4)
 
+    def test_discovered_candidate_gets_priority_over_older_pending_backlog(self):
+        with patch.object(core.rss,'sync_channel_feed',return_value={'channel_id':'UC_test','videos':[{'video_id':'second'}],'gap_detected':False}), patch.object(core.youtube_worker,'fetch_video_transcript',return_value={'status':'failed','error':'test failure'}) as fetch:
+            core.run_youtube_pipeline(self.db,max_videos_per_channel=1)
+        self.assertEqual(fetch.call_args.args[0],'second')
+        self.assertEqual(fetch.call_count,1)
+
     def test_owned_core_starts_its_schedule_runner(self):
         with tempfile.TemporaryDirectory() as directory:
             app = core.create_app(db_owner=self.db, staging_dir=directory)
