@@ -24,7 +24,7 @@ Failures → ObservedFailures.md; control/gate evidence → docs/LIVE-INTERACTIO
 - Later direct decisions supersede planning documents; pasted critiques are evidence to evaluate, not automatic truth.
 - Commit every repository file change; inspect status and stage only intended edits.
 - A shell tool session ID means the command is still running. Wait for its exit before any dependent edit/build/reload/interaction; verify prerequisites directly.
-- Use current browser-use skill and signed-in Brave Profile5. Assert app and existing X Home share browserContextId; new_tab default can select another profile.
+- Oct11 user: use the accessible signed-in browser; profile selection is not a blocker. Use browser-use and the latest installed extension. Preserve working tabs; pin each test target/context to its actual owning extension.
 - Follow ObservedFailures.md protocol. Written live evidence required for all acceptance criteria.
 - X automation must tolerate future DOM changes: detect expansion controls by user-facing text, not CSS classes/test identifiers; preserve post/quote scope and fail explicitly when identity/completeness cannot be established. See considerations.md.
 - X network outages must pause online-time budgets, preserve the current item/committed archive, resume automatically after reconnection, and keep Stop responsive. Brief and >40s outage live evidence required; never infer source end while offline.
@@ -63,7 +63,7 @@ Startup: scripts/start.ps1 -Background requests fixed task; Managed owns one chi
 
 Only Core owns production DuckDB. Inspect HTTP; tests use temp/in-memory DBs. No second DB owner/daemon. DatabaseLockError wraps all DuckDB I/O failures: verify cause; do not infer lock/permissions.
 
-FastMCP later used SSE `/sse`, original plan stdio; verify current contracts before change. Verify extension `jfifbdkieikenoclifikagoibdekehpf`, Brave Profile5, `@OverTimeBharat`.
+FastMCP later used SSE `/sse`, original plan stdio; verify current contracts before change. Verify extension `jfifbdkieikenoclifikagoibdekehpf` and observed `@OverTimeBharat`; no fixed-profile requirement.
 
 Fast X iteration: source tests → `npm --prefix config run build:content` → reload → installed collector/storage. Full build for UI/worker/type-checking/release; never reload active runs. Equivalence: docs/X-FAST-ITERATION-CHECKS-OCT09.json; watch:content NOTRUN/no auto reload.
 
