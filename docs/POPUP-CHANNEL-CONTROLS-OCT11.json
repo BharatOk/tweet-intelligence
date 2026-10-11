@@ -2482,5 +2482,267 @@
     },
     "mitchell_parent_unchanged": true,
     "videos_unchanged": true
-  }
+  },
+  "error_status_retest": [
+    {
+      "channel": "Andrew Huberman",
+      "before_status": "idle",
+      "before_error": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=PensChQQKg4! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube.\n\nWays to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception).\n\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+      "steps": [
+        {
+          "action": "Toggle tracking for Andrew Huberman",
+          "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPaused\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nCore active\u2022Refreshed: 03:33:24 PM\nOpen library \u2192",
+          "at": 1791747261.6541445,
+          "enabled": false,
+          "status": "paused",
+          "error_preserved": true
+        },
+        {
+          "action": "Toggle tracking for Andrew Huberman",
+          "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nCore active\u2022Refreshed: 03:33:24 PM\nOpen library \u2192",
+          "at": 1791747262.104046,
+          "enabled": true,
+          "status": "partial",
+          "error_preserved": true
+        },
+        {
+          "action": "Remove Andrew Huberman",
+          "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nStop Tracking Channel\n\nStop tracking Andrew Huberman? Saved videos and transcripts will remain searchable.\n\nCancel\nStop Tracking\nCore active\u2022Refreshed: 03:33:24 PM\nOpen library \u2192",
+          "at": 1791747262.5451255,
+          "enabled": true,
+          "status": "partial",
+          "error_preserved": true
+        },
+        {
+          "action": "Cancel",
+          "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nCore active\u2022Refreshed: 03:33:24 PM\nOpen library \u2192",
+          "at": 1791747262.9852517,
+          "enabled": true,
+          "status": "partial",
+          "error_preserved": true
+        },
+        {
+          "action": "Remove Andrew Huberman",
+          "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nStop Tracking Channel\n\nStop tracking Andrew Huberman? Saved videos and transcripts will remain searchable.\n\nCancel\nStop Tracking\nCore active\u2022Refreshed: 03:33:24 PM\nOpen library \u2192",
+          "at": 1791747263.4264684,
+          "enabled": true,
+          "status": "partial",
+          "error_preserved": true
+        },
+        {
+          "action": "Stop Tracking",
+          "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPaused\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nCore active\u2022Refreshed: 03:33:24 PM\nOpen library \u2192",
+          "at": 1791747263.8639617,
+          "enabled": false,
+          "status": "paused",
+          "error_preserved": true
+        },
+        {
+          "action": "Toggle tracking for Andrew Huberman",
+          "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nCore active\u2022Refreshed: 03:33:24 PM\nOpen library \u2192",
+          "at": 1791747264.3049383,
+          "enabled": true,
+          "status": "partial",
+          "error_preserved": true
+        }
+      ],
+      "retained_video_artifacts_unchanged": true,
+      "nonstatus_fields_unchanged": true
+    },
+    {
+      "channel": "Lex Fridman",
+      "before_status": "partial",
+      "before_error": "Channel UCSHZKyawb77ixDdsGog4iWA feed sync failed: HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))",
+      "steps": [
+        {
+          "action": "Toggle tracking for Lex Fridman",
+          "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPaused\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nCore active\u2022Refreshed: 03:34:24 PM\nOpen library \u2192",
+          "at": 1791747264.983828,
+          "enabled": false,
+          "status": "paused",
+          "error_preserved": true
+        },
+        {
+          "action": "Toggle tracking for Lex Fridman",
+          "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nCore active\u2022Refreshed: 03:34:24 PM\nOpen library \u2192",
+          "at": 1791747265.4219255,
+          "enabled": true,
+          "status": "partial",
+          "error_preserved": true
+        },
+        {
+          "action": "Remove Lex Fridman",
+          "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nStop Tracking Channel\n\nStop tracking Lex Fridman? Saved videos and transcripts will remain searchable.\n\nCancel\nStop Tracking\nCore active\u2022Refreshed: 03:34:24 PM\nOpen library \u2192",
+          "at": 1791747265.8849823,
+          "enabled": true,
+          "status": "partial",
+          "error_preserved": true
+        },
+        {
+          "action": "Cancel",
+          "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nCore active\u2022Refreshed: 03:34:24 PM\nOpen library \u2192",
+          "at": 1791747266.332109,
+          "enabled": true,
+          "status": "partial",
+          "error_preserved": true
+        },
+        {
+          "action": "Remove Lex Fridman",
+          "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nStop Tracking Channel\n\nStop tracking Lex Fridman? Saved videos and transcripts will remain searchable.\n\nCancel\nStop Tracking\nCore active\u2022Refreshed: 03:34:24 PM\nOpen library \u2192",
+          "at": 1791747266.7715526,
+          "enabled": true,
+          "status": "partial",
+          "error_preserved": true
+        },
+        {
+          "action": "Stop Tracking",
+          "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPaused\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nCore active\u2022Refreshed: 03:34:24 PM\nOpen library \u2192",
+          "at": 1791747267.211915,
+          "enabled": false,
+          "status": "paused",
+          "error_preserved": true
+        },
+        {
+          "action": "Toggle tracking for Lex Fridman",
+          "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nCore active\u2022Refreshed: 03:34:24 PM\nOpen library \u2192",
+          "at": 1791747267.6523085,
+          "enabled": true,
+          "status": "partial",
+          "error_preserved": true
+        }
+      ],
+      "retained_video_artifacts_unchanged": true,
+      "nonstatus_fields_unchanged": true
+    },
+    {
+      "channel": "Rick Astley",
+      "before_status": "partial",
+      "before_error": "Channel UCuAXFkgsw1L7xaCfnd5JJOw feed sync failed: HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /feeds/videos.xml?channel_id=UCuAXFkgsw1L7xaCfnd5JJOw (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))",
+      "steps": [
+        {
+          "action": "Toggle tracking for Rick Astley",
+          "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPaused\nCore active\u2022Refreshed: 03:34:24 PM\nOpen library \u2192",
+          "at": 1791747268.2307146,
+          "enabled": false,
+          "status": "paused",
+          "error_preserved": true
+        },
+        {
+          "action": "Toggle tracking for Rick Astley",
+          "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nCore active\u2022Refreshed: 03:34:24 PM\nOpen library \u2192",
+          "at": 1791747268.6851368,
+          "enabled": true,
+          "status": "partial",
+          "error_preserved": true
+        },
+        {
+          "action": "Remove Rick Astley",
+          "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nStop Tracking Channel\n\nStop tracking Rick Astley? Saved videos and transcripts will remain searchable.\n\nCancel\nStop Tracking\nCore active\u2022Refreshed: 03:34:24 PM\nOpen library \u2192",
+          "at": 1791747269.1396549,
+          "enabled": true,
+          "status": "partial",
+          "error_preserved": true
+        },
+        {
+          "action": "Cancel",
+          "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nCore active\u2022Refreshed: 03:34:24 PM\nOpen library \u2192",
+          "at": 1791747269.579883,
+          "enabled": true,
+          "status": "partial",
+          "error_preserved": true
+        },
+        {
+          "action": "Remove Rick Astley",
+          "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nStop Tracking Channel\n\nStop tracking Rick Astley? Saved videos and transcripts will remain searchable.\n\nCancel\nStop Tracking\nCore active\u2022Refreshed: 03:34:24 PM\nOpen library \u2192",
+          "at": 1791747270.0162997,
+          "enabled": true,
+          "status": "partial",
+          "error_preserved": true
+        },
+        {
+          "action": "Stop Tracking",
+          "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPaused\nCore active\u2022Refreshed: 03:34:24 PM\nOpen library \u2192",
+          "at": 1791747270.453906,
+          "enabled": false,
+          "status": "paused",
+          "error_preserved": true
+        },
+        {
+          "action": "Toggle tracking for Rick Astley",
+          "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nCore active\u2022Refreshed: 03:34:24 PM\nOpen library \u2192",
+          "at": 1791747270.8892536,
+          "enabled": true,
+          "status": "partial",
+          "error_preserved": true
+        }
+      ],
+      "retained_video_artifacts_unchanged": true,
+      "nonstatus_fields_unchanged": true
+    },
+    {
+      "channel": "Mitchell Keller",
+      "before_status": "partial",
+      "before_error": "Transcript work remains pending.",
+      "steps": [
+        {
+          "action": "Toggle tracking for Mitchell Keller",
+          "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nPaused\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nCore active\u2022Refreshed: 03:34:24 PM\nOpen library \u2192",
+          "at": 1791747271.4318328,
+          "enabled": false,
+          "status": "paused",
+          "error_preserved": true
+        },
+        {
+          "action": "Toggle tracking for Mitchell Keller",
+          "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nCore active\u2022Refreshed: 03:34:24 PM\nOpen library \u2192",
+          "at": 1791747271.8836372,
+          "enabled": true,
+          "status": "partial",
+          "error_preserved": true
+        },
+        {
+          "action": "Remove Mitchell Keller",
+          "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nStop Tracking Channel\n\nStop tracking Mitchell Keller? Saved videos and transcripts will remain searchable.\n\nCancel\nStop Tracking\nCore active\u2022Refreshed: 03:34:24 PM\nOpen library \u2192",
+          "at": 1791747272.3348753,
+          "enabled": true,
+          "status": "partial",
+          "error_preserved": true
+        },
+        {
+          "action": "Cancel",
+          "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nCore active\u2022Refreshed: 03:34:24 PM\nOpen library \u2192",
+          "at": 1791747272.777534,
+          "enabled": true,
+          "status": "partial",
+          "error_preserved": true
+        },
+        {
+          "action": "Remove Mitchell Keller",
+          "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nStop Tracking Channel\n\nStop tracking Mitchell Keller? Saved videos and transcripts will remain searchable.\n\nCancel\nStop Tracking\nCore active\u2022Refreshed: 03:34:24 PM\nOpen library \u2192",
+          "at": 1791747273.217457,
+          "enabled": true,
+          "status": "partial",
+          "error_preserved": true
+        },
+        {
+          "action": "Stop Tracking",
+          "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nPaused\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nCore active\u2022Refreshed: 03:34:24 PM\nOpen library \u2192",
+          "at": 1791747273.6571014,
+          "enabled": false,
+          "status": "paused",
+          "error_preserved": true
+        },
+        {
+          "action": "Toggle tracking for Mitchell Keller",
+          "ui": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nPartial\nCore active\u2022Refreshed: 03:34:24 PM\nOpen library \u2192",
+          "at": 1791747274.0982594,
+          "enabled": true,
+          "status": "partial",
+          "error_preserved": true
+        }
+      ],
+      "retained_video_artifacts_unchanged": true,
+      "nonstatus_fields_unchanged": true
+    }
+  ]
 }

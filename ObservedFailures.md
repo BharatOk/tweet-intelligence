@@ -63,7 +63,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-058 | Invented account/match and stale blocker | FIXED (live scoped) | Real X/app/popup | Lifecycle gates |
 | OF-059 | Initial batch read bypasses failure envelope | FIXED (test scoped) | Temp owner failure/retry | Installed failure gate |
 | OF-060 | Runtime model encoding aborts keyword search | PARTIAL | Focused query/content/MCP PASS | Installed recovery |
-| OF-061 | Channel re-enable hides unresolved error status | OPEN | Live Andrew toggle/remove | Preserve partial then retest |
+| OF-061 | Channel re-enable hides unresolved error status | FIXED | Installed four-channel retest PASS | During-fetch scope separate |
 
 ## Mandatory update protocol
 
@@ -636,10 +636,11 @@ Dependencies: Core-only live storage; controlled runtime faults must not alter m
 Next: focused search suite, then install safely and verify exact failure/recovery path.
 
 ## OF-061 - Channel re-enable and re-add hide unresolved errors behind Idle
-Status: OPEN (installed Andrew channel reproduced)
+Status: FIXED (installed all four-channel controls retested)
 Established cause: channels.update_channel and add_channel force idle on enabled=true despite retained last_error.
 Evidence: live popup Andrew disable/restore/remove/restore shows Idle; original status partial and exact last_error remains. Tracking restored true. Earlier helper's whole-row assertion correctly stopped; no new source or archive deletion.
 Hypothesis/fix: derive enabled status partial when last_error remains, else idle; disabled stays paused. Do not clear error except actual successful work.
-Unverified: temporary regression and installed all-channel toggle/removal retest. Previous badge Idle scope was insufficient for error-state channels.
+Evidence: new regression FAIL-before/PASS-after; current installed four-channel toggle/Remove/Cancel/Stop Tracking/restore preserves errors and all nonstatus fields, saved video artifacts unchanged. docs/POPUP-CHANNEL-CONTROLS-OCT11.json error_status_retest. Previous Idle badge scope was insufficient for error-state channels.
+Unverified: disabling a channel during an in-flight fetch remains a separate gate.
 Dependencies: source cooldown, no new fetch needed to validate status; production rows inspected only HTTP.
 Next: preserve error and verify current UI/API + saved parents after every control.
