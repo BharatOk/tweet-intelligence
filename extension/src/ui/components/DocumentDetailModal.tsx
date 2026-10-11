@@ -7,7 +7,8 @@
 
 import React, { useEffect } from 'react';
 import { X, ExternalLink, AlertCircle, FileText, Video, MessageSquare } from 'lucide-react';
-import { StoredItem } from '../../api';
+import { StoredItem, ApiClient } from '../../api';
+import { AuthorAliasesEditor } from './AuthorAliasesEditor';
 import {
   buildTranscriptTimestampUrl,
   formatFriendlyDate,
@@ -17,11 +18,13 @@ import {
 interface DocumentDetailModalProps {
   item: StoredItem;
   onClose: () => void;
+  api?: ApiClient;
 }
 
 export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
   item,
   onClose,
+  api,
 }) => {
   // Close on Escape key
   useEffect(() => {
@@ -167,6 +170,8 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
             )}
             <span>Collected: {formatFriendlyDate(item.collected_at)}</span>
           </div>
+
+          {api && item.author_id && <AuthorAliasesEditor api={api} authorId={item.author_id}/>}
 
           {/* Content Views */}
           {item.kind === 'video' && item.transcript_language && <div>Transcript: {item.transcript_language} · {item.transcript_is_generated ? 'Auto-generated' : 'Manual'}</div>}

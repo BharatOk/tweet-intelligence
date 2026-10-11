@@ -115,6 +115,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
           canonical_id: item.canonical_id || item.id,
           kind: (item.kind === 'youtube' ? 'video' : (item.kind || 'tweet')) as any,
           author: item.author || item.author_handle || item.author_name || 'unknown',
+          author_id: item.author_id,
           author_handle: item.author_handle || item.author,
           author_name: item.author_name || item.name || item.author,
           title: item.title || '',
@@ -302,6 +303,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
       {selectedItem && (
         <DocumentDetailModal
           item={selectedItem}
+          api={api}
           onClose={() => { latestDetailRequestId.current++; setSelectedItem(null); }}
         />
       )}

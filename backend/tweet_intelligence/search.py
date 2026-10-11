@@ -740,6 +740,7 @@ def search_content(
             empty_results.append({
                 "id": item["id"],
                 "canonical_id": item["canonical_id"],
+                "author_id": item.get("author_id"),
                 "kind": item["kind"],
                 "url": item["url"],
                 "date": date_str,
@@ -931,6 +932,7 @@ def search_content(
         fused_results.append({
             "id": item["id"],
             "canonical_id": item["canonical_id"],
+                "author_id": item.get("author_id"),
             "kind": item["kind"],
             "url": item["url"],
             "date": date_str,

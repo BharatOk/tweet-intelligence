@@ -432,6 +432,16 @@ export class ApiClient {
     }, 30000); // The installed cold-model query took 11s; ordinary API reads remain bounded at 8s.
   }
 
+  async getAuthor(authorId: string): Promise<ApiResponse<{author_id: string; name: string | null; handle: string | null; aliases: string[]}>> {
+    return this.request(`/v1/authors/${encodeURIComponent(authorId)}`);
+  }
+
+  async updateAuthorAliases(authorId: string, aliases: string[]): Promise<ApiResponse<{aliases: string[]}>> {
+    return this.request(`/v1/authors/${encodeURIComponent(authorId)}/aliases`, {
+      method: 'PATCH', body: JSON.stringify({aliases}),
+    });
+  }
+
   async getTweet(tweetId: string): Promise<ApiResponse<StoredItem>> {
     return this.request<StoredItem>(`/v1/tweets/${tweetId}`);
   }

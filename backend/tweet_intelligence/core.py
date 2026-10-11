@@ -2618,6 +2618,30 @@ def create_app(
     # Hybrid Search and Retrieval (Packet 8)
     # ------------------------------------------------------------------
 
+    @app.get("/v1/authors/{author_id}")
+    def get_author_endpoint(author_id: str, db: Any = Depends(get_db)):
+        author = repository.get_author(db, author_id)
+        if author is None:
+            return error_response("AUTHOR_NOT_FOUND", "This author is not in the archive.", status_code=404)
+        return success_response(author)
+
+    @app.patch("/v1/authors/{author_id}/aliases")
+    async def update_author_aliases_endpoint(author_id: str, request: Request, db: Any = Depends(get_db)):
+        try:
+            body = await request.json()
+        except Exception:
+            return error_response("INVALID_JSON", "Send aliases as a JSON list.", status_code=400)
+        if (not isinstance(body, dict) or set(body) != {"aliases"}
+                or not isinstance(body["aliases"], list) or len(body["aliases"]) > 50
+                or any(not isinstance(alias, str) or not alias.strip() or len(alias) > 255
+                       for alias in body["aliases"])):
+            return error_response("INVALID_ALIASES", "Use at most 50 nonempty aliases, each up to 255 characters.", status_code=400)
+        if repository.get_author(db, author_id) is None:
+            return error_response("AUTHOR_NOT_FOUND", "This author is not in the archive.", status_code=404)
+        aliases = list(dict.fromkeys(alias.strip() for alias in body["aliases"]))
+        repository.update_author_aliases(db, author_id, aliases)
+        return success_response(repository.get_author(db, author_id))
+
     @app.post("/v1/search")
     async def search_endpoint(request: Request, db: Any = Depends(get_db)):
         """Hybrid semantic + keyword search across stored intelligence."""
