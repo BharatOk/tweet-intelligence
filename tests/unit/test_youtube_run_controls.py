@@ -52,6 +52,30 @@ class YouTubeRunControls(unittest.TestCase):
         self.assertEqual(channel['status'],'idle')
         self.assertIsNotNone(channel['last_full_success_at'])
 
+    def test_language_update_validates_and_preserves_archived_parent(self):
+        from backend.tweet_intelligence import transcripts
+        repository.upsert_transcript(self.db,transcripts.build_transcript_payload('first','en',False,[{'text':'Existing English parent','start':0.0,'duration':1.0}]))
+        self.db.execute("UPDATE videos SET transcript_status='complete' WHERE video_id='first'")
+        with tempfile.TemporaryDirectory() as directory:
+            client=TestClient(core.create_app(db_owner=self.db,staging_dir=directory))
+            for languages in [[],[''],['English'],'en']:
+                self.assertEqual(client.patch('/v1/channels/UC_test',json={'preferred_languages':languages}).status_code,400)
+            self.assertEqual(client.patch('/v1/channels/UC_test',json={'enabled':'false'}).status_code,400)
+            self.assertEqual(client.patch('/v1/channels/UC_test',json={'preferred_languages':['es','en']}).status_code,200)
+        self.assertEqual(repository.get_channel(self.db,'UC_test')['preferred_languages'],['es','en'])
+        self.assertEqual(repository.get_transcript(self.db,'first','en',False)['text'],'Existing English parent')
+        self.assertEqual(repository.get_video(self.db,'first')['transcript_status'],'pending')
+
+    def test_language_change_during_fetch_keeps_old_parent_and_new_request_pending(self):
+        from backend.tweet_intelligence import transcripts
+        def fetch(vid,**kwargs):
+            channels.update_channel(self.db,'UC_test',preferred_languages=['es'])
+            return dict(transcripts.build_transcript_payload(vid,'en',False,[{'text':'Source during language change','start':0.0,'duration':1.0}]),status='complete')
+        with patch.object(core.rss,'sync_channel_feed',return_value={'channel_id':'UC_test','gap_detected':False}),patch.object(core.youtube_worker,'fetch_video_transcript',side_effect=fetch):
+            core.run_youtube_pipeline(self.db,video_ids=['first'])
+        self.assertEqual(repository.get_video(self.db,'first')['transcript_status'],'pending')
+        self.assertIsNotNone(repository.get_transcript(self.db,'first','en',False))
+
     def test_disabled_channel_never_discovered_or_fetched(self):
         channels.soft_remove_channel(self.db, 'UC_test')
         with patch.object(core.rss, 'sync_channel_feed') as discover, patch.object(core.youtube_worker, 'fetch_video_transcript', return_value={'status':'failed','error':'should not be called'}) as fetch:

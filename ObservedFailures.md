@@ -166,7 +166,9 @@ Caption integrity: source audit found worker and payload utilities use bankers r
 Live scope: 07ef59 cap4 completed4/failed0, new Short1WrrOJJ8-5g2592chars/68cues/3finite normalized384vectors/full matching source spans. Channel remained running with old success timestamp until final batch commit, then idle/new timestamp. Settings recovered automatically after Core restart. docs/YOUTUBE-SHORT-PARENT-OCT11.json and YOUTUBE-POLICY-LIVE-OCT10.json.
 Live exclusion: b97b9c false Shorts/archived-live policies committed4 regular parents,0errors. Largest619582chars/16668cues/751normalized384vectors; all4 full parents/hash/cue/end/spans PASS. Production45/bothtrue restored through actual Settings.
 Retry source repair: persisted per-video/per-channel retry counts and deadlines use existing scheduler, transient1/10/60min, captions6/24/72h, RSS1/5/15min, max3. Temp archive reopen preserves claims without consuming daily date or another retry; disabled/active/cooldown guards PASS. Exact video scope filters before cap. Manual URL aliases and durable queued active Retry implemented; installed gates remain NOTRUN.
-Next: Install and verify preserved retry/staging and channel-language controls.
+Staging source repair: isolated candidates now live under configured data/staging/youtube; failed/uncommitted candidates retain24h, cancellation removes only owned temp output. Core compares full parent/hash/raw+normalized cues/count/end after storage before acknowledgement removes candidate. 56 focused Python tests plus2 malformed-stage/launcher-error regressions PASS; installed recovery gate pending.
+Language repair: Add no longer overrides saved defaults with English. Per-channel ordered language controls validate codes; changing preferences retains full old parents and queues the new preference, including an in-flight fetch race.5 API/component tests PASS; installed controls pending.
+Next: Verify retry/staging installation and actual channel-language controls.
 
 ## OF-009 - Extension Start backend fails
 Status: FIXED (live-verified for absent-Core start and UI recovery)

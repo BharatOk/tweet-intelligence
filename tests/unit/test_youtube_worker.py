@@ -50,6 +50,28 @@ class TestYouTubeWorkerAndTranscripts(unittest.TestCase):
     # Gate 16: Strict YouTube Isolation Tests
     # ------------------------------------------------------------------
 
+    def test_staging_retention_and_acknowledgement_are_scoped(self):
+        from pathlib import Path
+        fresh=Path(self.temp_dir)/'transcript-fresh.json';fresh.write_text('{}')
+        old=Path(self.temp_dir)/'transcript-old.json';old.write_text('{}')
+        unrelated=Path(self.temp_dir)/'unrelated.json';unrelated.write_text('{}')
+        now=time.time();os.utime(old,(now-90000,now-90000));os.utime(unrelated,(now-90000,now-90000))
+        youtube_worker.cleanup_failed_staging(self.temp_dir,now=now)
+        self.assertFalse(old.exists());self.assertTrue(fresh.exists());self.assertTrue(unrelated.exists())
+        with self.assertRaises(ValueError):youtube_worker.acknowledge_staged({'_staging_path':str(unrelated)},self.temp_dir)
+        youtube_worker.acknowledge_staged({'_staging_path':str(fresh)},self.temp_dir)
+        self.assertFalse(fresh.exists());self.assertTrue(unrelated.exists())
+
+    def test_valid_staged_parent_survives_owner_and_is_reused_without_fetch(self):
+        from pathlib import Path
+        result=dict(transcripts.build_transcript_payload('retained','en',False,[{'text':'Preserved complete source','start':0.0,'duration':1.0}]),status='complete')
+        candidate=Path(self.temp_dir)/'transcript-retained.json';candidate.write_text(json.dumps(result),encoding='utf-8')
+        with patch('subprocess.Popen') as process:
+            actual=youtube_worker.fetch_video_transcript('retained',languages=['en'],staging_dir=self.temp_dir)
+        process.assert_not_called();self.assertTrue(actual['resumed_from_staging']);self.assertTrue(candidate.exists())
+        self.assertEqual(actual['raw_cues'],result['raw_cues'])
+        youtube_worker.acknowledge_staged(actual,self.temp_dir);self.assertFalse(candidate.exists())
+
     def test_worker_has_zero_duckdb_imports_or_ownership(self):
         """Gate 16: youtube_worker.py must have zero DuckDB imports or database connections."""
         worker_file = os.path.join(
@@ -70,6 +92,7 @@ class TestYouTubeWorkerAndTranscripts(unittest.TestCase):
                             alias.name,
                             f"Prohibited import '{alias.name}' found in youtube_worker.py",
                         )
+
             elif isinstance(node, ast.ImportFrom):
                 if node.module:
                     for prohibited in prohibited_modules:
@@ -78,6 +101,25 @@ class TestYouTubeWorkerAndTranscripts(unittest.TestCase):
                             node.module,
                             f"Prohibited from-import '{node.module}' found in youtube_worker.py",
                         )
+
+    def test_malformed_staging_does_not_prevent_valid_parent_recovery(self):
+        from pathlib import Path
+        for name, content in [('array', '[]'), ('null', 'null'), ('broken', '{')]:
+            (Path(self.temp_dir)/f'transcript-{name}.json').write_text(content)
+        result=dict(transcripts.build_transcript_payload('retained','en',False,[{'text':'Full source','start':0,'duration':1}]),status='complete')
+        (Path(self.temp_dir)/'transcript-valid.json').write_text(json.dumps(result),encoding='utf-8')
+        with patch('subprocess.Popen') as process:
+            actual=youtube_worker.fetch_video_transcript('retained',staging_dir=self.temp_dir)
+        process.assert_not_called()
+        self.assertTrue(actual['resumed_from_staging'])
+
+    def test_worker_launch_failure_is_staged_and_actionable(self):
+        from pathlib import Path
+        with patch('subprocess.Popen',side_effect=OSError('executable unavailable')):
+            result=youtube_worker.fetch_video_transcript('launch_failure',staging_dir=self.temp_dir)
+        self.assertEqual(result['status'],'failed')
+        self.assertIn('could not start',result['error'])
+        self.assertEqual(json.loads(Path(result['_staging_path']).read_text())['status'],'failed')
 
     # ------------------------------------------------------------------
     # Transcripts Formatting & Hashing Helpers
@@ -292,7 +334,7 @@ class TestYouTubeWorkerAndTranscripts(unittest.TestCase):
     def test_fetch_video_transcript_spawns_real_subprocess(self):
         """Tests coordinator spawns isolated subprocess via sys.executable and parses output."""
         # Non-existent ID runs through real subprocess, catching VideoUnavailable
-        res = youtube_worker.fetch_video_transcript("nonexistent_vid_0000", languages=["en"], timeout=10)
+        res = youtube_worker.fetch_video_transcript("nonexistent_vid_0000", languages=["en"], timeout=10,staging_dir=self.temp_dir)
         self.assertEqual(res["video_id"], "nonexistent_vid_0000")
         self.assertIn(res["status"], ("unavailable", "failed"))
         self.assertIn("content_sha256", res)
@@ -302,7 +344,7 @@ class TestYouTubeWorkerAndTranscripts(unittest.TestCase):
             proc=popen.return_value
             proc.communicate.side_effect=[subprocess.TimeoutExpired(cmd=['python'],timeout=.5),(b'',b'')]
             with patch('backend.tweet_intelligence.youtube_worker.time.monotonic',return_value=100):
-                result=youtube_worker.fetch_video_transcript('cancelled_video',timeout=120,should_cancel=MagicMock(side_effect=[False,True]))
+                result=youtube_worker.fetch_video_transcript('cancelled_video',timeout=120,should_cancel=MagicMock(side_effect=[False,False,True]),staging_dir=self.temp_dir)
         self.assertEqual(result['status'],'cancelled')
         proc.kill.assert_called_once()
         self.assertEqual(proc.communicate.call_args_list[0].kwargs['timeout'],.5)
@@ -318,7 +360,7 @@ class TestYouTubeWorkerAndTranscripts(unittest.TestCase):
             ]
             mock_popen_cls.return_value = mock_proc
 
-            res = youtube_worker.fetch_video_transcript("vid_hang", languages=["en"], timeout=0.001)
+            res = youtube_worker.fetch_video_transcript("vid_hang", languages=["en"], timeout=0.001,staging_dir=self.temp_dir)
 
             # Proves child process was killed
             mock_proc.kill.assert_called_once()

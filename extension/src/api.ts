@@ -362,7 +362,7 @@ export class ApiClient {
 
   async addChannel(
     channelData: string | { channel_id: string; name?: string; handle?: string; rss_url?: string; preferred_languages?: string[] },
-    preferredLanguages: string[] = ['en']
+    preferredLanguages?: string[]
   ): Promise<ApiResponse<ChannelItem>> {
     const payload = typeof channelData === 'string'
       ? { channel_id: channelData, preferred_languages: preferredLanguages }

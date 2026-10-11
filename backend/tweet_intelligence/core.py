@@ -448,8 +448,9 @@ def run_youtube_pipeline(
             run_stopped = run_id and (repository.get_run(db, run_id) or {}).get('status') not in ('running', 'paused')
             return bool(run_stopped or not (repository.get_channel(db, c_id) or {}).get('enabled'))
 
+        transcript_staging=Path(config.load_settings().get("storage",{}).get("data_dir","data"))/"staging"/"youtube"
         res_data = youtube_worker.fetch_video_transcript(
-            vid_id, languages=langs, timeout=timeout_per_video, should_cancel=fetch_cancelled,
+            vid_id, languages=langs, timeout=timeout_per_video, should_cancel=fetch_cancelled, staging_dir=transcript_staging,
         )
         if not can_continue() or not (repository.get_channel(db, c_id) or {}).get("enabled"):
             repository._execute(db, "UPDATE videos SET transcript_status = 'pending' WHERE video_id = ? AND transcript_status = 'fetching'", [vid_id])
@@ -504,10 +505,20 @@ def run_youtube_pipeline(
                     "channel_id": c_id,
                     "url": v_url,
                     "title": v_title,
-                    "transcript_status": "complete",
+                    "transcript_status": "complete" if (repository.get_channel(db,c_id) or {}).get("preferred_languages")==langs else "pending",
                     "last_complete_at": datetime.now(timezone.utc),
                 },
             )
+            stored=repository.get_transcript(db,vid_id,t_payload['language'],t_payload['is_generated'])
+            if not stored or any(stored.get(field)!=t_payload[field] for field in ('text','content_sha256','cues','raw_cues','source_cue_count','last_cue_end_ms')):
+                raise ValueError(f'Transcript durable readback mismatch for {vid_id}; staged candidate retained.')
+            if res_data.get('resumed_from_staging') and run_id:
+                with db.transaction():
+                    run=repository.get_run(db,run_id) or {}
+                    coverage=dict(run.get('coverage') or {})
+                    coverage['youtube_staging_reused']=list(dict.fromkeys(coverage.get('youtube_staging_reused',[])+[vid_id]))
+                    repository.update_run_status(db,run_id,run['status'],coverage=coverage)
+            youtube_worker.acknowledge_staged(res_data,transcript_staging)
             repository._execute(db,"UPDATE videos SET retry_attempts=0,retry_after=NULL WHERE video_id=?",[vid_id])
             transcripts_completed += 1
             persist_progress()
@@ -2130,6 +2141,12 @@ def create_app(
                 message="Request body must be a JSON object.",
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
+        languages=body.get('preferred_languages')
+        if languages is not None and (not isinstance(languages,list) or not languages or any(not isinstance(code,str) or not re.fullmatch(r'[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})*',code) for code in languages)):
+            return error_response('INVALID_LANGUAGES','Enter a nonempty list of language codes such as en or en-US.',status_code=400)
+        if 'enabled' in body and type(body['enabled']) is not bool:
+            return error_response('INVALID_ENABLED','Channel enabled must be true or false.',status_code=400)
+        previous=repository.get_channel(db,channel_id)
         try:
             updated = channels.update_channel(
                 db,
@@ -2138,6 +2155,10 @@ def create_app(
                 preferred_languages=body.get("preferred_languages"),
                 status=body.get("status"),
             )
+            if languages is not None and previous and languages!=previous.get('preferred_languages'):
+                # Existing tracks remain whole and searchable while the next
+                # batch asks the public caption library for the new preference.
+                repository._execute(db,"UPDATE videos SET transcript_status='pending',retry_attempts=0,retry_after=NULL WHERE channel_id=? AND transcript_status NOT IN ('fetching','pending')",[channel_id])
             return success_response(updated)
         except ValueError as exc:
             return error_response(

@@ -22,6 +22,7 @@ import hashlib
 import logging
 import json
 import os
+from pathlib import Path
 import subprocess
 import sys
 import tempfile
@@ -263,21 +264,60 @@ def _write_output(out_path: str, data: Dict[str, Any]) -> None:
         json.dump(data, f, ensure_ascii=False, indent=2)
 
 
+def cleanup_failed_staging(directory: str | Path, now: Optional[float] = None) -> None:
+    """Prune only owned candidates older than the 24-hour retention window."""
+    cutoff=(time.time() if now is None else now)-24*60*60
+    for candidate in Path(directory).glob('transcript-*.json'):
+        if candidate.stat().st_mtime < cutoff:
+            candidate.unlink()
+
+
+def acknowledge_staged(result: Dict[str,Any], directory: str | Path) -> None:
+    path=result.get('_staging_path')
+    if not path:
+        return
+    candidate=Path(path).resolve()
+    if candidate.parent != Path(directory).resolve() or not candidate.name.startswith('transcript-') or candidate.suffix!='.json':
+        raise ValueError('Staged acknowledgement path is outside its owned directory.')
+    candidate.unlink(missing_ok=True)
+
+
 def fetch_video_transcript(
     video_id: str,
     languages: Optional[List[str]] = None,
     timeout: int = 120,
     should_cancel: Optional[Callable[[], bool]] = None,
+    staging_dir: Optional[str | Path] = None,
 ) -> Dict[str, Any]:
     """Coordinator function to fetch a video transcript in an isolated subprocess.
 
     - Spawns subprocess using sys.executable.
     - Enforces strict timeout (default 120s). On timeout, terminates child and returns status='timeout'.
-    - Reads staged JSON from temp file and cleans it up.
+    - Retains staged JSON until Core acknowledges storage; failed candidates live for 24 hours.
     """
     langs = languages or ["en"]
 
-    with tempfile.NamedTemporaryFile(delete=False, suffix=".json") as tf:
+    directory = Path(staging_dir) if staging_dir is not None else Path(__file__).resolve().parents[2] / "data" / "staging" / "youtube"
+    directory.mkdir(parents=True,exist_ok=True)
+    cleanup_failed_staging(directory)
+    if should_cancel and should_cancel():
+        return {'video_id':video_id,'status':'cancelled','error':'Transcript fetch cancelled'}
+    # A validated complete candidate may outlive its Core owner. Reuse it before
+    # making another source request, while respecting current language policy.
+    for candidate in directory.glob('transcript-*.json'):
+        try:
+            result=json.loads(candidate.read_text(encoding='utf-8'))
+            if not isinstance(result, dict):
+                continue
+            if result.get('status')!='complete' or result.get('video_id')!=video_id or result.get('language') not in langs:
+                continue
+            validate_complete_payload(result,video_id)
+        except (ValueError,TypeError,KeyError,OverflowError):
+            continue  # Retain corrupt/failed candidates for diagnosis, never reuse.
+        result['_staging_path']=str(candidate)
+        result['resumed_from_staging']=True
+        return result
+    with tempfile.NamedTemporaryFile(delete=False, prefix="transcript-", suffix=".json",dir=directory) as tf:
         out_path = tf.name
 
     env = os.environ.copy()
@@ -295,12 +335,19 @@ def fetch_video_transcript(
         out_path,
     ]
 
-    proc = subprocess.Popen(
-        cmd,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        env=env,
-    )
+    try:
+        proc = subprocess.Popen(
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            env=env,
+        )
+    except OSError as error:
+        result = {'video_id': video_id, 'status': 'failed',
+                  'error': f'Transcript worker could not start: {error}'}
+        _write_output(out_path, result)
+        result['_staging_path'] = out_path
+        return result
 
     deadline = time.monotonic() + timeout
     stop_status = None
@@ -325,38 +372,42 @@ def fetch_video_transcript(
             proc.communicate(timeout=5)
         except subprocess.TimeoutExpired:
             pass
-        if os.path.exists(out_path):
+        if stop_status == 'cancelled' and os.path.exists(out_path):
             os.remove(out_path)
-        return {
+        result = {
             'video_id':video_id, 'status':stop_status,
             'error':('Transcript fetch cancelled' if stop_status == 'cancelled'
                      else f'Transcript fetch timed out after {timeout} seconds'),
         }
+        if stop_status != 'cancelled':
+            _write_output(out_path,result)
+            result['_staging_path']=out_path
+        return result
 
     # If worker finished, read the staged JSON
     if os.path.exists(out_path) and os.path.getsize(out_path) > 0:
         try:
             with open(out_path, "r", encoding="utf-8") as f:
                 result = json.load(f)
-            os.remove(out_path)
+            result["_staging_path"]=out_path
             return result
         except Exception as read_err:
-            if os.path.exists(out_path):
-                os.remove(out_path)
             return {
                 "video_id": video_id,
                 "status": "failed",
+                "_staging_path":out_path,
                 "error": f"Failed to read staged transcript output: {read_err}",
             }
     else:
-        if os.path.exists(out_path):
-            os.remove(out_path)
         err_msg = stderr.decode("utf-8", errors="replace").strip()
-        return {
+        result = {
             "video_id": video_id,
             "status": "failed",
             "error": f"Transcript worker exited with code {proc.returncode}: {err_msg}",
         }
+        _write_output(out_path,result)
+        result["_staging_path"]=out_path
+        return result
 
 
 if __name__ == "__main__":

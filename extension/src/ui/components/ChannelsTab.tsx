@@ -16,6 +16,7 @@ interface ChannelsTabProps {
   onResolveChannel: (input: string) => Promise<ChannelResolveResponse | null>;
   onAddChannel: (channelId: string, metadata?: { name?: string; handle?: string; rss_url?: string }) => Promise<boolean>;
   onToggleChannel: (channelId: string, enabled: boolean) => Promise<void>;
+  onUpdateLanguages?: (channelId: string, languages: string[]) => Promise<boolean>;
   onDeleteChannel: (channelId: string) => Promise<void>;
 }
 
@@ -25,6 +26,7 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
   onResolveChannel,
   onAddChannel,
   onToggleChannel,
+  onUpdateLanguages,
   onDeleteChannel,
 }) => {
   const [inputValue, setInputValue] = useState('');
@@ -32,6 +34,22 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
   const [isResolving, setIsResolving] = useState(false);
   const [resolvedChannel, setResolvedChannel] = useState<ChannelResolveResponse | null>(null);
   const [isAdding, setIsAdding] = useState(false);
+  const [languageDrafts,setLanguageDrafts]=useState<Record<string,string>>({});
+  const [languageMessages,setLanguageMessages]=useState<Record<string,string>>({});
+  const [savingLanguage,setSavingLanguage]=useState<string|null>(null);
+  const saveLanguages=async(c:ChannelItem)=>{
+    const languages=[...new Set((languageDrafts[c.channel_id] ?? c.preferred_languages.join(', ')).split(',').map(value=>value.trim()).filter(Boolean))];
+    if(!languages.length || languages.some(value=>! /^[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})*$/.test(value))){
+      setLanguageMessages(previous=>({...previous,[c.channel_id]:'Enter language codes such as en, es, or en-US.'}));return;
+    }
+    setSavingLanguage(c.channel_id);
+    try{
+      const ok=await onUpdateLanguages?.(c.channel_id,languages);
+      setLanguageMessages(previous=>({...previous,[c.channel_id]:ok?'Saved. Applies to the next channel run.':'Could not save languages. Retry.'}));
+    }catch(error:any){setLanguageMessages(previous=>({...previous,[c.channel_id]:error?.message || 'Could not save languages. Retry.'}));}
+    finally{setSavingLanguage(null);}
+  };
+
 
   // Soft removal modal state
   const [channelToRemove, setChannelToRemove] = useState<ChannelItem | null>(null);
@@ -208,12 +226,21 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
                   <span>•</span>
                   <span>Checked: {formatFriendlyDate(c.last_checked_at)}</span>
                 </div>
+                {onUpdateLanguages && <div style={{display:'flex',gap:'6px',flexWrap:'wrap',marginTop:'6px'}}>
+                  <input aria-label={`Preferred languages for ${c.title || c.name}`} className="form-input" style={{maxWidth:'180px'}}
+                    value={languageDrafts[c.channel_id] ?? c.preferred_languages.join(', ')}
+                    onChange={event=>setLanguageDrafts(previous=>({...previous,[c.channel_id]:event.target.value}))}/>
+                  <button type="button" className="btn btn-secondary" aria-label={`Save languages for ${c.title || c.name}`} disabled={savingLanguage!==null} onClick={()=>saveLanguages(c)}>
+                    {savingLanguage===c.channel_id?'Saving...':'Save languages'}
+                  </button>
+                  {languageMessages[c.channel_id] && <span role="status" style={{width:'100%',fontSize:'11px'}}>{languageMessages[c.channel_id]}</span>}
+                </div>}
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 {/* Channel Status Chip */}
                 <span
-                  className={`status-badge ${c.status === 'error' ? 'error' : c.enabled ? 'idle' : 'paused'}`}
+                  className={`status-badge ${['error','partial','failed','needs_user'].includes(c.status || '') ? 'error' : c.enabled ? (c.status || 'idle') : 'paused'}`}
                   style={{ fontSize: '10px', padding: '1px 6px', textTransform: 'capitalize' }}
                 >
                   {c.status || (c.enabled ? 'Active' : 'Paused')}

@@ -211,6 +211,12 @@ export const FullApp: React.FC = () => {
     await fetchChannels();
   };
 
+  const handleUpdateLanguages=async(channelId:string,languages:string[])=>{
+    const response=await defaultApiClient.updateChannel(channelId,{preferred_languages:languages});
+    if(!response.ok) throw new Error(response.error?.message || 'Could not save languages.');
+    await fetchChannels();return true;
+  };
+
   const handleDeleteChannel = async (channelId: string) => {
     await defaultApiClient.deleteChannel(channelId);
     await fetchChannels();
@@ -311,6 +317,7 @@ export const FullApp: React.FC = () => {
             onResolveChannel={handleResolveChannel}
             onAddChannel={handleAddChannel}
             onToggleChannel={handleToggleChannel}
+            onUpdateLanguages={handleUpdateLanguages}
             onDeleteChannel={handleDeleteChannel}
           />
         )}
