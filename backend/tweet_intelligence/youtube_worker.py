@@ -177,6 +177,8 @@ def run_worker(video_id: str, languages: List[str], out_path: str) -> None:
 
         normalized_cues = _convert_cues(raw_cues)
         full_text = _reconstruct_text(normalized_cues)
+        if not normalized_cues or not full_text:
+            raise ValueError("Fetched transcript is empty; refusing complete status.")
         content_sha256 = _compute_sha256(full_text)
         last_cue_end_ms = normalized_cues[-1]["end_ms"] if normalized_cues else 0
 

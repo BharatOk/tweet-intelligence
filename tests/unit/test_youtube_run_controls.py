@@ -1,0 +1,70 @@
+"""Actual pipeline boundaries for disabled channels, cancellation and Add runs."""
+import tempfile
+import unittest
+from unittest.mock import patch
+from fastapi.testclient import TestClient
+from backend.tweet_intelligence import channels, core, repository, scheduler
+from backend.tweet_intelligence.db_owner import DatabaseOwner
+from backend.tweet_intelligence.config import ConfigManager
+
+
+class YouTubeRunControls(unittest.TestCase):
+    def setUp(self):
+        self.db = DatabaseOwner(':memory:')
+        self.db.init_schema()
+        channels.add_channel(self.db, 'UC_test', name='Test')
+        for vid in ('first', 'second'):
+            repository.upsert_video(self.db, {'video_id': vid, 'channel_id': 'UC_test',
+                                             'title': vid, 'url': 'https://youtube.com/watch?v='+vid})
+
+    def tearDown(self):
+        self.db.close()
+
+    def test_disabled_channel_never_discovered_or_fetched(self):
+        channels.soft_remove_channel(self.db, 'UC_test')
+        with patch.object(core.rss, 'sync_channel_feed') as discover, patch.object(core.youtube_worker, 'fetch_video_transcript', return_value={'status':'failed','error':'should not be called'}) as fetch:
+            core.run_youtube_pipeline(self.db)
+            core.run_youtube_pipeline(self.db, channel_ids=['UC_test'])
+        discover.assert_not_called()
+        fetch.assert_not_called()
+
+    def test_cancel_during_fetch_preserves_pending_and_stops_next_video(self):
+        repository.create_run(self.db, run_id='run_cancel', source='youtube', trigger='manual')
+        def fetch(*args, **kwargs):
+            scheduler.cancel_run(self.db, 'run_cancel')
+            return {'status': 'failed', 'error': 'not a source failure'}
+        with patch.object(core.rss, 'sync_channel_feed', return_value={'gap_detected': False}), patch.object(core.youtube_worker, 'fetch_video_transcript', side_effect=fetch) as worker:
+            core.run_youtube_pipeline(self.db, run_id='run_cancel')
+        self.assertEqual(worker.call_count, 1)
+        self.assertEqual(repository.get_run(self.db, 'run_cancel')['status'], 'interrupted')
+        for vid in ('first', 'second'):
+            self.assertEqual(repository.get_video(self.db, vid)['transcript_status'], 'pending')
+
+    def test_add_creates_observable_run_and_coalesces_repeated_add(self):
+        with tempfile.TemporaryDirectory() as directory:
+            app = core.create_app(db_owner=self.db, staging_dir=directory)
+            with patch.object(core, '_run_manual_youtube_pipeline') as task, patch.object(core, 'run_youtube_pipeline') as untracked:
+                client = TestClient(app)
+                self.assertEqual(client.post('/v1/channels', json={'channel_id':'UC_test'}).status_code, 201)
+                active = repository.get_active_run(self.db, 'youtube')
+                self.assertIsNotNone(active)
+                self.assertEqual(client.post('/v1/channels', json={'channel_id':'UC_test'}).status_code, 201)
+            task.assert_called_once()
+            untracked.assert_not_called()
+
+    def test_scheduled_failed_transcripts_are_not_reported_success(self):
+        def prepare(*args, **kwargs):
+            repository.create_run(self.db, run_id='run_scheduled', source='youtube', trigger='scheduled')
+            return 'run_scheduled'
+        with tempfile.TemporaryDirectory() as directory:
+            manager = scheduler.SchedulerManager(self.db, ConfigManager(directory+'/settings.json'))
+            with patch.object(manager, 'is_source_due', return_value=True), patch.object(manager, 'prepare_automatic_attempt', side_effect=prepare):
+                manager.trigger_scheduled_youtube_if_due(lambda *a, **k: {
+                    'channels_synced': 1, 'transcripts_completed': 1, 'transcripts_failed': 1, 'gaps_detected': []})
+        run = repository.get_run(self.db, 'run_scheduled')
+        self.assertEqual(run['status'], 'partial')
+        self.assertEqual(run['counts']['transcripts_completed'], 1)
+
+
+if __name__ == '__main__':
+    unittest.main()

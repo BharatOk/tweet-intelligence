@@ -174,6 +174,19 @@ class TestYouTubeWorkerAndTranscripts(unittest.TestCase):
     # Gate 15: Exact Exception Mappings
     # ------------------------------------------------------------------
 
+    def test_empty_fetched_transcript_is_not_complete(self):
+        out_path = os.path.join(self.temp_dir, "empty.json")
+        with patch("backend.tweet_intelligence.youtube_worker.YouTubeTranscriptApi") as api:
+            transcript = api.return_value.list.return_value.find_transcript.return_value
+            transcript.language_code = "en"
+            transcript.is_generated = False
+            transcript.fetch.return_value.to_raw_data.return_value = []
+            youtube_worker.run_worker("empty_video", ["en"], out_path)
+        with open(out_path, encoding="utf-8") as f:
+            result = json.load(f)
+        self.assertEqual(result["status"], "failed")
+        self.assertIn("empty", result["error"].lower())
+
     def test_worker_exception_mappings(self):
         """Gate 15: Exact error mappings: captions_disabled, blocked, unavailable, no_captions, failed."""
         out_path = os.path.join(self.temp_dir, "test_out_err.json")

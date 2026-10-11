@@ -657,7 +657,8 @@ def upsert_transcript(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
     last_cue_end_ms = data.get("last_cue_end_ms", 0)
     content_state = data.get("content_state", "complete")
     completion_error = data.get("completion_error")
-    embeddings = data.get("embeddings")
+    # Match tweet/article binding: DuckDB casts JSON to the typed vector column.
+    embeddings = json.dumps(data["embeddings"]) if data.get("embeddings") is not None else None
     chunk_spans = _to_json_str(data.get("chunk_spans"), "[]")
     model_name = data.get("model_name")
 

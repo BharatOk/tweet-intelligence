@@ -624,6 +624,9 @@ class SchedulerManager:
         if target_db is None:
             return None
 
+        if repository.get_active_run(target_db, "youtube"):
+            return None
+
         try:
             run_id = self.prepare_automatic_attempt("youtube", db=target_db)
         except ScheduleDateAlreadyConsumedError:
@@ -635,20 +638,20 @@ class SchedulerManager:
         logger.info(f"Triggering scheduled YouTube attempt with run_id {run_id}")
         try:
             res = youtube_pipeline_func(target_db, run_id=run_id)
-            status = "success"
-            if res.get("errors") or res.get("gaps_detected"):
-                status = "partial" if res.get("transcripts_committed", 0) > 0 else "failed"
-
-            repository.update_run_status(
-                target_db,
-                run_id=run_id,
-                status=status,
-                finished_at=datetime.now(timezone.utc),
-                counts={
-                    "videos_discovered": res.get("videos_discovered", 0),
-                    "transcripts_committed": res.get("transcripts_committed", 0),
-                },
-            )
+            # Consume the coordinator's actual result and persisted feed errors.
+            with target_db.transaction():
+                run = repository.get_run(target_db, run_id) or {}
+                if run.get("status") != "running":
+                    return run_id
+                completed = res.get("transcripts_completed", res.get("transcripts_committed", 0))
+                has_errors = res.get("errors") or res.get("gaps_detected") or res.get("transcripts_failed") or any(
+                    not e.get("resolved", False) for e in (run.get("errors") or [])
+                )
+                status = ("partial" if completed else "failed") if has_errors else "success"
+                repository.update_run_status(
+                    target_db, run_id=run_id, status=status,
+                    finished_at=datetime.now(timezone.utc), counts=res,
+                )
             return run_id
         except Exception as exc:
             logger.error(f"YouTube scheduled pipeline execution error: {exc}")

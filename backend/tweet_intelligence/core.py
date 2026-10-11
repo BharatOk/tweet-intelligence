@@ -13,6 +13,7 @@ from datetime import datetime, timezone, timedelta
 import hashlib
 import json
 import logging
+import time
 import os
 from pathlib import Path
 import re
@@ -275,7 +276,7 @@ def run_youtube_pipeline(
         target_channels = []
         for cid in channel_ids:
             c = repository.get_channel(db, cid)
-            if c:
+            if c and c.get("enabled"):
                 target_channels.append(c)
     else:
         target_channels = channels.list_channels(db, enabled_only=True)
@@ -284,6 +285,16 @@ def run_youtube_pipeline(
     gaps_detected: List[str] = []
     transcripts_completed = 0
     transcripts_failed = 0
+
+    def can_continue() -> bool:
+        if not run_id:
+            return True
+        while True:
+            run = repository.get_run(db, run_id) or {}
+            if run.get("status") == "paused":
+                time.sleep(0.25)
+                continue
+            return run.get("status") == "running"
 
     def persist_progress() -> None:
         if run_id:
@@ -300,6 +311,8 @@ def run_youtube_pipeline(
 
     persist_progress()
     for chan in target_channels:
+        if not can_continue():
+            break
         cid = chan["channel_id"]
         try:
             feed_res = rss.sync_channel_feed(db, cid)
@@ -338,16 +351,6 @@ def run_youtube_pipeline(
 
     # Preserve previously pending videos across runs while applying the cap per channel.
     pending_channel_ids = list(dict.fromkeys(chan["channel_id"] for chan in target_channels))
-    if not channel_ids:
-        res = repository._execute(
-            db,
-            "SELECT DISTINCT channel_id FROM videos WHERE transcript_status = 'pending'",
-        )
-        pending_channel_ids.extend(
-            channel_id
-            for (channel_id,) in res.fetchall()
-            if channel_id not in pending_channel_ids
-        )
 
     pending_videos = []
     for channel_id in pending_channel_ids:
@@ -361,12 +364,16 @@ def run_youtube_pipeline(
         pending_videos.extend(res.fetchall())
 
     for v_row in pending_videos:
+        if not can_continue():
+            break
         vid_id = v_row[0]
         c_id = v_row[1]
         v_title = v_row[2] or f"Video {vid_id}"
         v_url = v_row[3] or f"https://www.youtube.com/watch?v={vid_id}"
 
         chan_data = repository.get_channel(db, c_id) or {}
+        if not chan_data.get("enabled"):
+            continue
         langs = chan_data.get("preferred_languages") or ["en"]
         if isinstance(langs, str):
             try:
@@ -389,6 +396,11 @@ def run_youtube_pipeline(
 
         # Run isolated subprocess worker with strict timeout
         res_data = youtube_worker.fetch_video_transcript(vid_id, languages=langs, timeout=timeout_per_video)
+        if not can_continue() or not (repository.get_channel(db, c_id) or {}).get("enabled"):
+            repository._execute(db, "UPDATE videos SET transcript_status = 'pending' WHERE video_id = ? AND transcript_status = 'fetching'", [vid_id])
+            if not can_continue():
+                break
+            continue
         st = res_data.get("status", "failed")
 
         if st == "complete":
@@ -475,12 +487,14 @@ def run_youtube_pipeline(
 
 
 def _run_manual_youtube_pipeline(
-    db: Any, run_id: str, max_videos_per_channel: int = 50
+    db: Any, run_id: str, max_videos_per_channel: int = 50,
+    channel_ids: Optional[List[str]] = None,
 ) -> None:
     """Run one already-created manual YouTube run and persist its terminal result."""
     try:
         summary = run_youtube_pipeline(
-            db, run_id=run_id, max_videos_per_channel=max_videos_per_channel
+            db, run_id=run_id, max_videos_per_channel=max_videos_per_channel,
+            channel_ids=channel_ids,
         )
         failed = int(summary.get("transcripts_failed", 0) or 0)
         has_gaps = bool(summary.get("gaps_detected"))
@@ -1942,12 +1956,13 @@ def create_app(
                 enabled=body.get("enabled", True),
             )
             # Automatic YouTube Ingestion: trigger immediate background sync of videos and transcripts
-            background_tasks.add_task(
-                run_youtube_pipeline,
-                db,
-                channel_ids=[channel_id],
-                max_videos_per_channel=_configured_max_videos_per_channel(get_config()),
-            )
+            if record.get("enabled"):
+                run_request = get_scheduler().execute_manual_run(source="youtube", db=db)
+                if not run_request["coalesced"]:
+                    background_tasks.add_task(
+                        _run_manual_youtube_pipeline, db, run_request["run_id"],
+                        _configured_max_videos_per_channel(get_config()), [channel_id],
+                    )
             return success_response(record, status_code=status.HTTP_201_CREATED)
         except Exception as exc:
             return error_response(
