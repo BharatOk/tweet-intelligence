@@ -267,6 +267,7 @@ def run_youtube_pipeline(
     channel_ids: Optional[List[str]] = None,
     timeout_per_video: int = 120,
     max_videos_per_channel: Optional[int] = None,
+    _progress_base: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Execute YouTube pipeline: RSS discovery + isolated subprocess transcript fetching.
 
@@ -309,10 +310,10 @@ def run_youtube_pipeline(
                 db,
                 run_id,
                 {
-                    "channels_synced": len(feed_results),
-                    "gaps_detected": gaps_detected,
-                    "transcripts_completed": transcripts_completed,
-                    "transcripts_failed": transcripts_failed,
+                    "channels_synced": len(feed_results) + (_progress_base or {}).get("channels_synced", 0),
+                    "gaps_detected": list(dict.fromkeys((_progress_base or {}).get("gaps_detected", []) + gaps_detected)),
+                    "transcripts_completed": transcripts_completed + (_progress_base or {}).get("transcripts_completed", 0),
+                    "transcripts_failed": transcripts_failed + (_progress_base or {}).get("transcripts_failed", 0),
                 },
             )
 

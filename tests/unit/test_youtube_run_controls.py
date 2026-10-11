@@ -193,6 +193,15 @@ class YouTubeRunControls(unittest.TestCase):
         self.assertEqual(repository.get_video(self.db, 'first')['transcript_status'], 'failed')
         self.assertEqual(repository.get_run(self.db, 'run_corrupt')['errors'][0]['code'], 'INVALID_TRANSCRIPT_PAYLOAD')
 
+    def test_queued_batch_progress_preserves_prior_commits(self):
+        repository.create_run(self.db, run_id='run_progress_queue', source='youtube', trigger='manual')
+        with patch.object(core.rss, 'sync_channel_feed', return_value={'gap_detected':False}), patch.object(core.youtube_worker, 'fetch_video_transcript', return_value={'status':'failed','error':'source error'}):
+            core.run_youtube_pipeline(self.db, run_id='run_progress_queue', _progress_base={'channels_synced':1,'transcripts_completed':15,'transcripts_failed':0})
+        counts = repository.get_run(self.db, 'run_progress_queue')['counts']
+        self.assertEqual(counts['transcripts_completed'], 15)
+        self.assertEqual(counts['channels_synced'], 2)
+        self.assertEqual(counts['transcripts_failed'], 2)
+
     def test_owned_core_starts_its_schedule_runner(self):
         with tempfile.TemporaryDirectory() as directory:
             app = core.create_app(db_owner=self.db, staging_dir=directory)

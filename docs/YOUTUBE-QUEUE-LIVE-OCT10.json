@@ -1,0 +1,1304 @@
+[
+  {
+    "click": "Confirm Add",
+    "time": 1791684252.6749344
+  },
+  {
+    "status": {
+      "service": "tweet-intelligence-core",
+      "version": "0.1.0",
+      "timestamp": "2026-10-11T02:04:19.526444+00:00",
+      "core_available": true,
+      "storage_state": "ok",
+      "x_state": "idle",
+      "youtube_state": "running",
+      "active_runs": [
+        {
+          "run_id": "run_20261011_020412_b9c744",
+          "source": "youtube",
+          "trigger": "manual",
+          "relevant_date": "2026-10-10",
+          "status": "running",
+          "started_at": "2026-10-10T22:04:12.729062-04:00",
+          "finished_at": null,
+          "coverage": {
+            "youtube_channels": {
+              "requested": [
+                "UCCGG9j6abrpdKNgKlMBh6Ag"
+              ],
+              "processed": []
+            }
+          },
+          "errors": [],
+          "counts": {
+            "channels_synced": 1,
+            "gaps_detected": [],
+            "transcripts_completed": 1,
+            "transcripts_failed": 0
+          },
+          "stop_reason": null,
+          "retry_after": null
+        }
+      ],
+      "active_run": {
+        "run_id": "run_20261011_020412_b9c744",
+        "source": "youtube",
+        "status": "running",
+        "created_at": "2026-10-10T22:04:12.729062-04:00",
+        "items_total": 0,
+        "items_saved": 0,
+        "items_updated": 0,
+        "items_failed": 0
+      },
+      "db": {
+        "status": "connected",
+        "path": "data/tweet_intelligence.duckdb"
+      },
+      "sources": {
+        "x": {
+          "status": "idle",
+          "last_attempted_at": "2026-10-10T20:52:58.300881-04:00",
+          "last_completed_at": "2026-10-10T20:53:47.882666-04:00",
+          "items_count": 492,
+          "coverage_until": null,
+          "errors": []
+        },
+        "youtube": {
+          "status": "running",
+          "last_attempted_at": "2026-10-10T22:04:12.729062-04:00",
+          "last_completed_at": "2026-10-10T21:16:45.705960-04:00",
+          "items_count": 90,
+          "coverage_until": null,
+          "errors": []
+        }
+      },
+      "counters": {
+        "new_saved": 593,
+        "need_attention": 160,
+        "pending": 0
+      },
+      "schedule": {
+        "daily_run_time": "07:00",
+        "next_due_time": "2026-10-11T07:00:00-04:00",
+        "next_due_times": {
+          "x": "2026-10-11T07:00:00-04:00",
+          "youtube": "2026-10-11T09:30:00-04:00"
+        },
+        "time_zone": "America/New_York"
+      },
+      "accounts": {
+        "expected_x_handle": "@OverTimeBharat",
+        "detected_x_handle": "@OverTimeBharat",
+        "is_matched": true
+      },
+      "x_last_attempt_at": "2026-10-10T20:52:58.300881-04:00",
+      "x_last_complete_at": "2026-10-10T20:53:47.882666-04:00",
+      "youtube_last_attempt_at": "2026-10-10T22:04:12.729062-04:00",
+      "youtube_last_complete_at": "2026-10-10T21:16:45.705960-04:00",
+      "next_due_time": "2026-10-11T07:00:00-04:00",
+      "x_batch_activity": null,
+      "pending_outbox_count": 0,
+      "unresolved_error_count": 160
+    },
+    "body": "TI\nTweet Intelligence\nCore Offline\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 11, 2026, 07:00 AM\nBackend offline — Tweet Intelligence core is not reachable on 127.0.0.1:3010.\nLast attempted: Oct 10, 2026, 08:52 PM\nLast complete: Oct 10, 2026, 08:53 PM\n592\nNew saved\n161\nNeed attention\n0\nPending\nRetry connection\nX (Twitter)\nREADY\nItems captured: 492\nCoverage: Never\nLast complete: Oct 10, 2026, 08:53 PM\nYouTube Channels\nERROR\nItems captured: 89\nCoverage: Never\nLast complete: Oct 10, 2026, 09:16 PM\nErrors (2):\nChannel UCuAXFkgsw1L7xaCfnd5JJOw feed sync failed: RSS channel discovery identity mismatch.\nRetry\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=s_tkMm5U9aY! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nRetry"
+  },
+  {
+    "click": "Pause",
+    "time": 1791684303.7292137
+  },
+  {
+    "status": {
+      "service": "tweet-intelligence-core",
+      "version": "0.1.0",
+      "timestamp": "2026-10-11T02:05:04.290666+00:00",
+      "core_available": true,
+      "storage_state": "ok",
+      "x_state": "idle",
+      "youtube_state": "paused",
+      "active_runs": [
+        {
+          "run_id": "run_20261011_020412_b9c744",
+          "source": "youtube",
+          "trigger": "manual",
+          "relevant_date": "2026-10-10",
+          "status": "paused",
+          "started_at": "2026-10-10T22:04:12.729062-04:00",
+          "finished_at": null,
+          "coverage": {
+            "youtube_channels": {
+              "requested": [
+                "UCCGG9j6abrpdKNgKlMBh6Ag"
+              ],
+              "processed": []
+            },
+            "collector_pause": {
+              "since": "2026-10-11T02:05:03.754776+00:00"
+            }
+          },
+          "errors": [],
+          "counts": {
+            "channels_synced": 1,
+            "gaps_detected": [],
+            "transcripts_completed": 14,
+            "transcripts_failed": 0
+          },
+          "stop_reason": null,
+          "retry_after": null
+        }
+      ],
+      "active_run": {
+        "run_id": "run_20261011_020412_b9c744",
+        "source": "youtube",
+        "status": "paused",
+        "created_at": "2026-10-10T22:04:12.729062-04:00",
+        "items_total": 0,
+        "items_saved": 0,
+        "items_updated": 0,
+        "items_failed": 0
+      },
+      "db": {
+        "status": "connected",
+        "path": "data/tweet_intelligence.duckdb"
+      },
+      "sources": {
+        "x": {
+          "status": "idle",
+          "last_attempted_at": "2026-10-10T20:52:58.300881-04:00",
+          "last_completed_at": "2026-10-10T20:53:47.882666-04:00",
+          "items_count": 492,
+          "coverage_until": null,
+          "errors": []
+        },
+        "youtube": {
+          "status": "paused",
+          "last_attempted_at": "2026-10-10T22:04:12.729062-04:00",
+          "last_completed_at": "2026-10-10T21:16:45.705960-04:00",
+          "items_count": 103,
+          "coverage_until": null,
+          "errors": []
+        }
+      },
+      "counters": {
+        "new_saved": 606,
+        "need_attention": 160,
+        "pending": 0
+      },
+      "schedule": {
+        "daily_run_time": "07:00",
+        "next_due_time": "2026-10-11T07:00:00-04:00",
+        "next_due_times": {
+          "x": "2026-10-11T07:00:00-04:00",
+          "youtube": "2026-10-11T09:30:00-04:00"
+        },
+        "time_zone": "America/New_York"
+      },
+      "accounts": {
+        "expected_x_handle": "@OverTimeBharat",
+        "detected_x_handle": "@OverTimeBharat",
+        "is_matched": true
+      },
+      "x_last_attempt_at": "2026-10-10T20:52:58.300881-04:00",
+      "x_last_complete_at": "2026-10-10T20:53:47.882666-04:00",
+      "youtube_last_attempt_at": "2026-10-10T22:04:12.729062-04:00",
+      "youtube_last_complete_at": "2026-10-10T21:16:45.705960-04:00",
+      "next_due_time": "2026-10-11T07:00:00-04:00",
+      "x_batch_activity": null,
+      "pending_outbox_count": 0,
+      "unresolved_error_count": 160
+    },
+    "body": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 11, 2026, 07:00 AM\nAttention needed — 160 items were not saved.\nLast attempted: Oct 10, 2026, 08:52 PM\nLast complete: Oct 10, 2026, 08:53 PM\n606\nNew saved\n160\nNeed attention\n0\nPending\nResume\nX (Twitter)\nREADY\nItems captured: 492\nCoverage: Never\nLast complete: Oct 10, 2026, 08:53 PM\nYouTube Channels\nPAUSED\nItems captured: 103\nCoverage: Never\nLast complete: Oct 10, 2026, 09:16 PM"
+  },
+  {
+    "click": "Channels",
+    "time": 1791684304.3588738
+  },
+  {
+    "click": "Add YouTube Channel",
+    "time": 1791684304.682085
+  },
+  {
+    "click": "Add",
+    "time": 1791684304.7184527
+  },
+  {
+    "status": {
+      "service": "tweet-intelligence-core",
+      "version": "0.1.0",
+      "timestamp": "2026-10-11T02:05:05.805812+00:00",
+      "core_available": true,
+      "storage_state": "ok",
+      "x_state": "idle",
+      "youtube_state": "paused",
+      "active_runs": [
+        {
+          "run_id": "run_20261011_020412_b9c744",
+          "source": "youtube",
+          "trigger": "manual",
+          "relevant_date": "2026-10-10",
+          "status": "paused",
+          "started_at": "2026-10-10T22:04:12.729062-04:00",
+          "finished_at": null,
+          "coverage": {
+            "youtube_channels": {
+              "requested": [
+                "UCCGG9j6abrpdKNgKlMBh6Ag"
+              ],
+              "processed": []
+            },
+            "collector_pause": {
+              "since": "2026-10-11T02:05:03.754776+00:00"
+            }
+          },
+          "errors": [],
+          "counts": {
+            "channels_synced": 1,
+            "gaps_detected": [],
+            "transcripts_completed": 14,
+            "transcripts_failed": 0
+          },
+          "stop_reason": null,
+          "retry_after": null
+        }
+      ],
+      "active_run": {
+        "run_id": "run_20261011_020412_b9c744",
+        "source": "youtube",
+        "status": "paused",
+        "created_at": "2026-10-10T22:04:12.729062-04:00",
+        "items_total": 0,
+        "items_saved": 0,
+        "items_updated": 0,
+        "items_failed": 0
+      },
+      "db": {
+        "status": "connected",
+        "path": "data/tweet_intelligence.duckdb"
+      },
+      "sources": {
+        "x": {
+          "status": "idle",
+          "last_attempted_at": "2026-10-10T20:52:58.300881-04:00",
+          "last_completed_at": "2026-10-10T20:53:47.882666-04:00",
+          "items_count": 492,
+          "coverage_until": null,
+          "errors": []
+        },
+        "youtube": {
+          "status": "paused",
+          "last_attempted_at": "2026-10-10T22:04:12.729062-04:00",
+          "last_completed_at": "2026-10-10T21:16:45.705960-04:00",
+          "items_count": 103,
+          "coverage_until": null,
+          "errors": []
+        }
+      },
+      "counters": {
+        "new_saved": 606,
+        "need_attention": 160,
+        "pending": 0
+      },
+      "schedule": {
+        "daily_run_time": "07:00",
+        "next_due_time": "2026-10-11T07:00:00-04:00",
+        "next_due_times": {
+          "x": "2026-10-11T07:00:00-04:00",
+          "youtube": "2026-10-11T09:30:00-04:00"
+        },
+        "time_zone": "America/New_York"
+      },
+      "accounts": {
+        "expected_x_handle": "@OverTimeBharat",
+        "detected_x_handle": "@OverTimeBharat",
+        "is_matched": true
+      },
+      "x_last_attempt_at": "2026-10-10T20:52:58.300881-04:00",
+      "x_last_complete_at": "2026-10-10T20:53:47.882666-04:00",
+      "youtube_last_attempt_at": "2026-10-10T22:04:12.729062-04:00",
+      "youtube_last_complete_at": "2026-10-10T21:16:45.705960-04:00",
+      "next_due_time": "2026-10-11T07:00:00-04:00",
+      "x_batch_activity": null,
+      "pending_outbox_count": 0,
+      "unresolved_error_count": 160
+    },
+    "body": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n•\nChecked: Oct 10, 2026, 09:41 PM\nIdle\nLex Fridman\n@lexfridman\n•\nChecked: Oct 10, 2026, 09:42 PM\nIdle\nMitchell Keller\n@MitchellKeller_\n•\nChecked: Oct 10, 2026, 10:04 PM\nIdle\nRick Astley\n@RickAstleyYT\n•\nChecked: Oct 10, 2026, 09:27 PM\nIdle\nConfirm Channel Addition\nL\nLex Fridman\n@lexfridman\nChannel ID: UCSHZKyawb77ixDdsGog4iWA\nVerified at: Oct 10, 2026, 10:05 PM\nCanonical URL: https://www.youtube.com/channel/UCSHZKyawb77ixDdsGog4iWA\n\nAdding this channel will immediately initiate a 7-day bootstrap discovery for recent videos.\n\nCancel\nConfirm Add"
+  },
+  {
+    "click": "Confirm Add",
+    "time": 1791684305.8821127
+  },
+  {
+    "status": {
+      "service": "tweet-intelligence-core",
+      "version": "0.1.0",
+      "timestamp": "2026-10-11T02:05:06.413880+00:00",
+      "core_available": true,
+      "storage_state": "ok",
+      "x_state": "idle",
+      "youtube_state": "paused",
+      "active_runs": [
+        {
+          "run_id": "run_20261011_020412_b9c744",
+          "source": "youtube",
+          "trigger": "manual",
+          "relevant_date": "2026-10-10",
+          "status": "paused",
+          "started_at": "2026-10-10T22:04:12.729062-04:00",
+          "finished_at": null,
+          "coverage": {
+            "youtube_channels": {
+              "requested": [
+                "UCCGG9j6abrpdKNgKlMBh6Ag",
+                "UCSHZKyawb77ixDdsGog4iWA"
+              ],
+              "processed": []
+            },
+            "collector_pause": {
+              "since": "2026-10-11T02:05:03.754776+00:00"
+            }
+          },
+          "errors": [],
+          "counts": {
+            "channels_synced": 1,
+            "gaps_detected": [],
+            "transcripts_completed": 14,
+            "transcripts_failed": 0
+          },
+          "stop_reason": null,
+          "retry_after": null
+        }
+      ],
+      "active_run": {
+        "run_id": "run_20261011_020412_b9c744",
+        "source": "youtube",
+        "status": "paused",
+        "created_at": "2026-10-10T22:04:12.729062-04:00",
+        "items_total": 0,
+        "items_saved": 0,
+        "items_updated": 0,
+        "items_failed": 0
+      },
+      "db": {
+        "status": "connected",
+        "path": "data/tweet_intelligence.duckdb"
+      },
+      "sources": {
+        "x": {
+          "status": "idle",
+          "last_attempted_at": "2026-10-10T20:52:58.300881-04:00",
+          "last_completed_at": "2026-10-10T20:53:47.882666-04:00",
+          "items_count": 492,
+          "coverage_until": null,
+          "errors": []
+        },
+        "youtube": {
+          "status": "paused",
+          "last_attempted_at": "2026-10-10T22:04:12.729062-04:00",
+          "last_completed_at": "2026-10-10T21:16:45.705960-04:00",
+          "items_count": 103,
+          "coverage_until": null,
+          "errors": []
+        }
+      },
+      "counters": {
+        "new_saved": 606,
+        "need_attention": 160,
+        "pending": 0
+      },
+      "schedule": {
+        "daily_run_time": "07:00",
+        "next_due_time": "2026-10-11T07:00:00-04:00",
+        "next_due_times": {
+          "x": "2026-10-11T07:00:00-04:00",
+          "youtube": "2026-10-11T09:30:00-04:00"
+        },
+        "time_zone": "America/New_York"
+      },
+      "accounts": {
+        "expected_x_handle": "@OverTimeBharat",
+        "detected_x_handle": "@OverTimeBharat",
+        "is_matched": true
+      },
+      "x_last_attempt_at": "2026-10-10T20:52:58.300881-04:00",
+      "x_last_complete_at": "2026-10-10T20:53:47.882666-04:00",
+      "youtube_last_attempt_at": "2026-10-10T22:04:12.729062-04:00",
+      "youtube_last_complete_at": "2026-10-10T21:16:45.705960-04:00",
+      "next_due_time": "2026-10-11T07:00:00-04:00",
+      "x_batch_activity": null,
+      "pending_outbox_count": 0,
+      "unresolved_error_count": 160
+    },
+    "body": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n•\nChecked: Oct 10, 2026, 09:41 PM\nIdle\nLex Fridman\n@lexfridman\n•\nChecked: Oct 10, 2026, 09:42 PM\nIdle\nMitchell Keller\n@MitchellKeller_\n•\nChecked: Oct 10, 2026, 10:04 PM\nIdle\nRick Astley\n@RickAstleyYT\n•\nChecked: Oct 10, 2026, 09:27 PM\nIdle"
+  },
+  {
+    "click": "Overview",
+    "time": 1791684320.6343992
+  },
+  {
+    "click": "Resume",
+    "time": 1791684321.0705333
+  },
+  {
+    "status": {
+      "service": "tweet-intelligence-core",
+      "version": "0.1.0",
+      "timestamp": "2026-10-11T02:05:11.978492+00:00",
+      "core_available": true,
+      "storage_state": "ok",
+      "x_state": "idle",
+      "youtube_state": "paused",
+      "active_runs": [
+        {
+          "run_id": "run_20261011_020412_b9c744",
+          "source": "youtube",
+          "trigger": "manual",
+          "relevant_date": "2026-10-10",
+          "status": "paused",
+          "started_at": "2026-10-10T22:04:12.729062-04:00",
+          "finished_at": null,
+          "coverage": {
+            "youtube_channels": {
+              "requested": [
+                "UCCGG9j6abrpdKNgKlMBh6Ag",
+                "UCSHZKyawb77ixDdsGog4iWA"
+              ],
+              "processed": []
+            },
+            "collector_pause": {
+              "since": "2026-10-11T02:05:03.754776+00:00"
+            }
+          },
+          "errors": [],
+          "counts": {
+            "channels_synced": 1,
+            "gaps_detected": [],
+            "transcripts_completed": 14,
+            "transcripts_failed": 0
+          },
+          "stop_reason": null,
+          "retry_after": null
+        }
+      ],
+      "active_run": {
+        "run_id": "run_20261011_020412_b9c744",
+        "source": "youtube",
+        "status": "paused",
+        "created_at": "2026-10-10T22:04:12.729062-04:00",
+        "items_total": 0,
+        "items_saved": 0,
+        "items_updated": 0,
+        "items_failed": 0
+      },
+      "db": {
+        "status": "connected",
+        "path": "data/tweet_intelligence.duckdb"
+      },
+      "sources": {
+        "x": {
+          "status": "idle",
+          "last_attempted_at": "2026-10-10T20:52:58.300881-04:00",
+          "last_completed_at": "2026-10-10T20:53:47.882666-04:00",
+          "items_count": 492,
+          "coverage_until": null,
+          "errors": []
+        },
+        "youtube": {
+          "status": "paused",
+          "last_attempted_at": "2026-10-10T22:04:12.729062-04:00",
+          "last_completed_at": "2026-10-10T21:16:45.705960-04:00",
+          "items_count": 103,
+          "coverage_until": null,
+          "errors": []
+        }
+      },
+      "counters": {
+        "new_saved": 606,
+        "need_attention": 160,
+        "pending": 0
+      },
+      "schedule": {
+        "daily_run_time": "07:00",
+        "next_due_time": "2026-10-11T07:00:00-04:00",
+        "next_due_times": {
+          "x": "2026-10-11T07:00:00-04:00",
+          "youtube": "2026-10-11T09:30:00-04:00"
+        },
+        "time_zone": "America/New_York"
+      },
+      "accounts": {
+        "expected_x_handle": "@OverTimeBharat",
+        "detected_x_handle": "@OverTimeBharat",
+        "is_matched": true
+      },
+      "x_last_attempt_at": "2026-10-10T20:52:58.300881-04:00",
+      "x_last_complete_at": "2026-10-10T20:53:47.882666-04:00",
+      "youtube_last_attempt_at": "2026-10-10T22:04:12.729062-04:00",
+      "youtube_last_complete_at": "2026-10-10T21:16:45.705960-04:00",
+      "next_due_time": "2026-10-11T07:00:00-04:00",
+      "x_batch_activity": null,
+      "pending_outbox_count": 0,
+      "unresolved_error_count": 160,
+      "storage_busy": true,
+      "status_observed_at": "2026-10-11T02:05:11.978492+00:00"
+    }
+  },
+  {
+    "time": 1791684333.8333366,
+    "active": [
+      {
+        "run_id": "run_20261011_020412_b9c744",
+        "source": "youtube",
+        "trigger": "manual",
+        "relevant_date": "2026-10-10",
+        "status": "running",
+        "started_at": "2026-10-10T22:04:12.729062-04:00",
+        "finished_at": null,
+        "coverage": {
+          "youtube_channels": {
+            "requested": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag",
+              "UCSHZKyawb77ixDdsGog4iWA"
+            ],
+            "processed": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag"
+            ]
+          },
+          "collector_pause": {
+            "paused_ms": 17330.414999999997
+          }
+        },
+        "errors": [],
+        "counts": {
+          "channels_synced": 1,
+          "gaps_detected": [],
+          "transcripts_completed": 0,
+          "transcripts_failed": 0
+        },
+        "stop_reason": null,
+        "retry_after": null
+      }
+    ],
+    "youtube_count": 104
+  },
+  {
+    "time": 1791684335.8873224,
+    "active": [
+      {
+        "run_id": "run_20261011_020412_b9c744",
+        "source": "youtube",
+        "trigger": "manual",
+        "relevant_date": "2026-10-10",
+        "status": "running",
+        "started_at": "2026-10-10T22:04:12.729062-04:00",
+        "finished_at": null,
+        "coverage": {
+          "youtube_channels": {
+            "requested": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag",
+              "UCSHZKyawb77ixDdsGog4iWA"
+            ],
+            "processed": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag"
+            ]
+          },
+          "collector_pause": {
+            "paused_ms": 17330.414999999997
+          }
+        },
+        "errors": [],
+        "counts": {
+          "channels_synced": 1,
+          "gaps_detected": [],
+          "transcripts_completed": 0,
+          "transcripts_failed": 0
+        },
+        "stop_reason": null,
+        "retry_after": null
+      }
+    ],
+    "youtube_count": 104
+  },
+  {
+    "time": 1791684337.9324517,
+    "active": [
+      {
+        "run_id": "run_20261011_020412_b9c744",
+        "source": "youtube",
+        "trigger": "manual",
+        "relevant_date": "2026-10-10",
+        "status": "running",
+        "started_at": "2026-10-10T22:04:12.729062-04:00",
+        "finished_at": null,
+        "coverage": {
+          "youtube_channels": {
+            "requested": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag",
+              "UCSHZKyawb77ixDdsGog4iWA"
+            ],
+            "processed": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag"
+            ]
+          },
+          "collector_pause": {
+            "paused_ms": 17330.414999999997
+          }
+        },
+        "errors": [],
+        "counts": {
+          "channels_synced": 1,
+          "gaps_detected": [],
+          "transcripts_completed": 0,
+          "transcripts_failed": 0
+        },
+        "stop_reason": null,
+        "retry_after": null
+      }
+    ],
+    "youtube_count": 104
+  },
+  {
+    "time": 1791684339.988642,
+    "active": [
+      {
+        "run_id": "run_20261011_020412_b9c744",
+        "source": "youtube",
+        "trigger": "manual",
+        "relevant_date": "2026-10-10",
+        "status": "running",
+        "started_at": "2026-10-10T22:04:12.729062-04:00",
+        "finished_at": null,
+        "coverage": {
+          "youtube_channels": {
+            "requested": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag",
+              "UCSHZKyawb77ixDdsGog4iWA"
+            ],
+            "processed": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag"
+            ]
+          },
+          "collector_pause": {
+            "paused_ms": 17330.414999999997
+          }
+        },
+        "errors": [],
+        "counts": {
+          "channels_synced": 1,
+          "gaps_detected": [],
+          "transcripts_completed": 0,
+          "transcripts_failed": 0
+        },
+        "stop_reason": null,
+        "retry_after": null
+      }
+    ],
+    "youtube_count": 104
+  },
+  {
+    "time": 1791684342.027373,
+    "active": [
+      {
+        "run_id": "run_20261011_020412_b9c744",
+        "source": "youtube",
+        "trigger": "manual",
+        "relevant_date": "2026-10-10",
+        "status": "running",
+        "started_at": "2026-10-10T22:04:12.729062-04:00",
+        "finished_at": null,
+        "coverage": {
+          "youtube_channels": {
+            "requested": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag",
+              "UCSHZKyawb77ixDdsGog4iWA"
+            ],
+            "processed": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag"
+            ]
+          },
+          "collector_pause": {
+            "paused_ms": 17330.414999999997
+          }
+        },
+        "errors": [],
+        "counts": {
+          "channels_synced": 1,
+          "gaps_detected": [],
+          "transcripts_completed": 1,
+          "transcripts_failed": 0
+        },
+        "stop_reason": null,
+        "retry_after": null
+      }
+    ],
+    "youtube_count": 105
+  },
+  {
+    "time": 1791684344.0766046,
+    "active": [
+      {
+        "run_id": "run_20261011_020412_b9c744",
+        "source": "youtube",
+        "trigger": "manual",
+        "relevant_date": "2026-10-10",
+        "status": "running",
+        "started_at": "2026-10-10T22:04:12.729062-04:00",
+        "finished_at": null,
+        "coverage": {
+          "youtube_channels": {
+            "requested": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag",
+              "UCSHZKyawb77ixDdsGog4iWA"
+            ],
+            "processed": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag"
+            ]
+          },
+          "collector_pause": {
+            "paused_ms": 17330.414999999997
+          }
+        },
+        "errors": [],
+        "counts": {
+          "channels_synced": 1,
+          "gaps_detected": [],
+          "transcripts_completed": 1,
+          "transcripts_failed": 0
+        },
+        "stop_reason": null,
+        "retry_after": null
+      }
+    ],
+    "youtube_count": 105
+  },
+  {
+    "time": 1791684346.1209297,
+    "active": [
+      {
+        "run_id": "run_20261011_020412_b9c744",
+        "source": "youtube",
+        "trigger": "manual",
+        "relevant_date": "2026-10-10",
+        "status": "running",
+        "started_at": "2026-10-10T22:04:12.729062-04:00",
+        "finished_at": null,
+        "coverage": {
+          "youtube_channels": {
+            "requested": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag",
+              "UCSHZKyawb77ixDdsGog4iWA"
+            ],
+            "processed": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag"
+            ]
+          },
+          "collector_pause": {
+            "paused_ms": 17330.414999999997
+          }
+        },
+        "errors": [],
+        "counts": {
+          "channels_synced": 1,
+          "gaps_detected": [],
+          "transcripts_completed": 1,
+          "transcripts_failed": 0
+        },
+        "stop_reason": null,
+        "retry_after": null
+      }
+    ],
+    "youtube_count": 105
+  },
+  {
+    "time": 1791684348.1729326,
+    "active": [
+      {
+        "run_id": "run_20261011_020412_b9c744",
+        "source": "youtube",
+        "trigger": "manual",
+        "relevant_date": "2026-10-10",
+        "status": "running",
+        "started_at": "2026-10-10T22:04:12.729062-04:00",
+        "finished_at": null,
+        "coverage": {
+          "youtube_channels": {
+            "requested": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag",
+              "UCSHZKyawb77ixDdsGog4iWA"
+            ],
+            "processed": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag"
+            ]
+          },
+          "collector_pause": {
+            "paused_ms": 17330.414999999997
+          }
+        },
+        "errors": [],
+        "counts": {
+          "channels_synced": 1,
+          "gaps_detected": [],
+          "transcripts_completed": 1,
+          "transcripts_failed": 0
+        },
+        "stop_reason": null,
+        "retry_after": null
+      }
+    ],
+    "youtube_count": 105
+  },
+  {
+    "time": 1791684350.2215867,
+    "active": [
+      {
+        "run_id": "run_20261011_020412_b9c744",
+        "source": "youtube",
+        "trigger": "manual",
+        "relevant_date": "2026-10-10",
+        "status": "running",
+        "started_at": "2026-10-10T22:04:12.729062-04:00",
+        "finished_at": null,
+        "coverage": {
+          "youtube_channels": {
+            "requested": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag",
+              "UCSHZKyawb77ixDdsGog4iWA"
+            ],
+            "processed": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag"
+            ]
+          },
+          "collector_pause": {
+            "paused_ms": 17330.414999999997
+          }
+        },
+        "errors": [],
+        "counts": {
+          "channels_synced": 1,
+          "gaps_detected": [],
+          "transcripts_completed": 1,
+          "transcripts_failed": 0
+        },
+        "stop_reason": null,
+        "retry_after": null
+      }
+    ],
+    "youtube_count": 105
+  },
+  {
+    "time": 1791684352.271889,
+    "active": [
+      {
+        "run_id": "run_20261011_020412_b9c744",
+        "source": "youtube",
+        "trigger": "manual",
+        "relevant_date": "2026-10-10",
+        "status": "running",
+        "started_at": "2026-10-10T22:04:12.729062-04:00",
+        "finished_at": null,
+        "coverage": {
+          "youtube_channels": {
+            "requested": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag",
+              "UCSHZKyawb77ixDdsGog4iWA"
+            ],
+            "processed": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag"
+            ]
+          },
+          "collector_pause": {
+            "paused_ms": 17330.414999999997
+          }
+        },
+        "errors": [],
+        "counts": {
+          "channels_synced": 1,
+          "gaps_detected": [],
+          "transcripts_completed": 1,
+          "transcripts_failed": 0
+        },
+        "stop_reason": null,
+        "retry_after": null
+      }
+    ],
+    "youtube_count": 105
+  },
+  {
+    "time": 1791684354.3217793,
+    "active": [
+      {
+        "run_id": "run_20261011_020412_b9c744",
+        "source": "youtube",
+        "trigger": "manual",
+        "relevant_date": "2026-10-10",
+        "status": "running",
+        "started_at": "2026-10-10T22:04:12.729062-04:00",
+        "finished_at": null,
+        "coverage": {
+          "youtube_channels": {
+            "requested": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag",
+              "UCSHZKyawb77ixDdsGog4iWA"
+            ],
+            "processed": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag"
+            ]
+          },
+          "collector_pause": {
+            "paused_ms": 17330.414999999997
+          }
+        },
+        "errors": [],
+        "counts": {
+          "channels_synced": 1,
+          "gaps_detected": [],
+          "transcripts_completed": 1,
+          "transcripts_failed": 0
+        },
+        "stop_reason": null,
+        "retry_after": null
+      }
+    ],
+    "youtube_count": 105
+  },
+  {
+    "time": 1791684356.3728085,
+    "active": [
+      {
+        "run_id": "run_20261011_020412_b9c744",
+        "source": "youtube",
+        "trigger": "manual",
+        "relevant_date": "2026-10-10",
+        "status": "running",
+        "started_at": "2026-10-10T22:04:12.729062-04:00",
+        "finished_at": null,
+        "coverage": {
+          "youtube_channels": {
+            "requested": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag",
+              "UCSHZKyawb77ixDdsGog4iWA"
+            ],
+            "processed": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag"
+            ]
+          },
+          "collector_pause": {
+            "paused_ms": 17330.414999999997
+          }
+        },
+        "errors": [],
+        "counts": {
+          "channels_synced": 1,
+          "gaps_detected": [],
+          "transcripts_completed": 1,
+          "transcripts_failed": 0
+        },
+        "stop_reason": null,
+        "retry_after": null
+      }
+    ],
+    "youtube_count": 105
+  },
+  {
+    "time": 1791684358.427013,
+    "active": [
+      {
+        "run_id": "run_20261011_020412_b9c744",
+        "source": "youtube",
+        "trigger": "manual",
+        "relevant_date": "2026-10-10",
+        "status": "running",
+        "started_at": "2026-10-10T22:04:12.729062-04:00",
+        "finished_at": null,
+        "coverage": {
+          "youtube_channels": {
+            "requested": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag",
+              "UCSHZKyawb77ixDdsGog4iWA"
+            ],
+            "processed": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag"
+            ]
+          },
+          "collector_pause": {
+            "paused_ms": 17330.414999999997
+          }
+        },
+        "errors": [],
+        "counts": {
+          "channels_synced": 1,
+          "gaps_detected": [],
+          "transcripts_completed": 1,
+          "transcripts_failed": 0
+        },
+        "stop_reason": null,
+        "retry_after": null
+      }
+    ],
+    "youtube_count": 105
+  },
+  {
+    "time": 1791684360.4690723,
+    "active": [
+      {
+        "run_id": "run_20261011_020412_b9c744",
+        "source": "youtube",
+        "trigger": "manual",
+        "relevant_date": "2026-10-10",
+        "status": "running",
+        "started_at": "2026-10-10T22:04:12.729062-04:00",
+        "finished_at": null,
+        "coverage": {
+          "youtube_channels": {
+            "requested": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag",
+              "UCSHZKyawb77ixDdsGog4iWA"
+            ],
+            "processed": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag"
+            ]
+          },
+          "collector_pause": {
+            "paused_ms": 17330.414999999997
+          }
+        },
+        "errors": [],
+        "counts": {
+          "channels_synced": 1,
+          "gaps_detected": [],
+          "transcripts_completed": 2,
+          "transcripts_failed": 0
+        },
+        "stop_reason": null,
+        "retry_after": null
+      }
+    ],
+    "youtube_count": 106
+  },
+  {
+    "time": 1791684362.5239375,
+    "active": [
+      {
+        "run_id": "run_20261011_020412_b9c744",
+        "source": "youtube",
+        "trigger": "manual",
+        "relevant_date": "2026-10-10",
+        "status": "running",
+        "started_at": "2026-10-10T22:04:12.729062-04:00",
+        "finished_at": null,
+        "coverage": {
+          "youtube_channels": {
+            "requested": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag",
+              "UCSHZKyawb77ixDdsGog4iWA"
+            ],
+            "processed": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag"
+            ]
+          },
+          "collector_pause": {
+            "paused_ms": 17330.414999999997
+          }
+        },
+        "errors": [],
+        "counts": {
+          "channels_synced": 1,
+          "gaps_detected": [],
+          "transcripts_completed": 2,
+          "transcripts_failed": 0
+        },
+        "stop_reason": null,
+        "retry_after": null
+      }
+    ],
+    "youtube_count": 106
+  },
+  {
+    "time": 1791684364.5801892,
+    "active": [
+      {
+        "run_id": "run_20261011_020412_b9c744",
+        "source": "youtube",
+        "trigger": "manual",
+        "relevant_date": "2026-10-10",
+        "status": "running",
+        "started_at": "2026-10-10T22:04:12.729062-04:00",
+        "finished_at": null,
+        "coverage": {
+          "youtube_channels": {
+            "requested": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag",
+              "UCSHZKyawb77ixDdsGog4iWA"
+            ],
+            "processed": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag"
+            ]
+          },
+          "collector_pause": {
+            "paused_ms": 17330.414999999997
+          }
+        },
+        "errors": [],
+        "counts": {
+          "channels_synced": 1,
+          "gaps_detected": [],
+          "transcripts_completed": 2,
+          "transcripts_failed": 0
+        },
+        "stop_reason": null,
+        "retry_after": null
+      }
+    ],
+    "youtube_count": 106
+  },
+  {
+    "time": 1791684366.6349447,
+    "active": [
+      {
+        "run_id": "run_20261011_020412_b9c744",
+        "source": "youtube",
+        "trigger": "manual",
+        "relevant_date": "2026-10-10",
+        "status": "running",
+        "started_at": "2026-10-10T22:04:12.729062-04:00",
+        "finished_at": null,
+        "coverage": {
+          "youtube_channels": {
+            "requested": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag",
+              "UCSHZKyawb77ixDdsGog4iWA"
+            ],
+            "processed": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag"
+            ]
+          },
+          "collector_pause": {
+            "paused_ms": 17330.414999999997
+          }
+        },
+        "errors": [],
+        "counts": {
+          "channels_synced": 1,
+          "gaps_detected": [],
+          "transcripts_completed": 2,
+          "transcripts_failed": 0
+        },
+        "stop_reason": null,
+        "retry_after": null
+      }
+    ],
+    "youtube_count": 106
+  },
+  {
+    "time": 1791684368.6973474,
+    "active": [
+      {
+        "run_id": "run_20261011_020412_b9c744",
+        "source": "youtube",
+        "trigger": "manual",
+        "relevant_date": "2026-10-10",
+        "status": "running",
+        "started_at": "2026-10-10T22:04:12.729062-04:00",
+        "finished_at": null,
+        "coverage": {
+          "youtube_channels": {
+            "requested": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag",
+              "UCSHZKyawb77ixDdsGog4iWA"
+            ],
+            "processed": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag"
+            ]
+          },
+          "collector_pause": {
+            "paused_ms": 17330.414999999997
+          }
+        },
+        "errors": [],
+        "counts": {
+          "channels_synced": 1,
+          "gaps_detected": [],
+          "transcripts_completed": 2,
+          "transcripts_failed": 0
+        },
+        "stop_reason": null,
+        "retry_after": null
+      }
+    ],
+    "youtube_count": 106
+  },
+  {
+    "time": 1791684370.7518218,
+    "active": [
+      {
+        "run_id": "run_20261011_020412_b9c744",
+        "source": "youtube",
+        "trigger": "manual",
+        "relevant_date": "2026-10-10",
+        "status": "running",
+        "started_at": "2026-10-10T22:04:12.729062-04:00",
+        "finished_at": null,
+        "coverage": {
+          "youtube_channels": {
+            "requested": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag",
+              "UCSHZKyawb77ixDdsGog4iWA"
+            ],
+            "processed": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag"
+            ]
+          },
+          "collector_pause": {
+            "paused_ms": 17330.414999999997
+          }
+        },
+        "errors": [],
+        "counts": {
+          "channels_synced": 1,
+          "gaps_detected": [],
+          "transcripts_completed": 2,
+          "transcripts_failed": 0
+        },
+        "stop_reason": null,
+        "retry_after": null
+      }
+    ],
+    "youtube_count": 106
+  },
+  {
+    "time": 1791684372.8128412,
+    "active": [
+      {
+        "run_id": "run_20261011_020412_b9c744",
+        "source": "youtube",
+        "trigger": "manual",
+        "relevant_date": "2026-10-10",
+        "status": "running",
+        "started_at": "2026-10-10T22:04:12.729062-04:00",
+        "finished_at": null,
+        "coverage": {
+          "youtube_channels": {
+            "requested": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag",
+              "UCSHZKyawb77ixDdsGog4iWA"
+            ],
+            "processed": [
+              "UCCGG9j6abrpdKNgKlMBh6Ag"
+            ]
+          },
+          "collector_pause": {
+            "paused_ms": 17330.414999999997
+          }
+        },
+        "errors": [],
+        "counts": {
+          "channels_synced": 1,
+          "gaps_detected": [],
+          "transcripts_completed": 2,
+          "transcripts_failed": 0
+        },
+        "stop_reason": null,
+        "retry_after": null
+      }
+    ],
+    "youtube_count": 106
+  }
+]

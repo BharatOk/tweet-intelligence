@@ -157,7 +157,8 @@ Unverified / unfinished features: Different-channel Add now retains a deduplicat
 Gates not yet passed: Full45 archive under configured cap; new-channel seven-day live bootstrap; other caption/language/live cases; Stop during fetching; restart during paused/fetching; complete semantic positives/negatives; actual machine reboot/logon. Service-idle persistence PASS: exact4 channels,45 Mitchell video/artifact summaries and settings compare equal across service restart; docs/YOUTUBE-PERSISTENCE-OCT10.json. This is not machine reboot proof. Build/test success never closes these live gates.
 Dependencies: Sole production DB owner/Core HTTP; OF-023; approved @MitchellKeller_ UCCGG9j6abrpdKNgKlMBh6Ag. Preserve existing full archive; do not silently replace older generated-caption snapshots.
 Queue repair: Different-channel Add during an active job reproduced missing coverage; the active job now retains deduplicated requested/processed channel IDs, drains new requests before an owner-locked terminal transition, and retains queued IDs after source block/restart. Seventeen focused run-control tests PASS; installed concurrent Add/restart queue evidence NOTRUN.
-Next: Verify installed queued Add/storage validation, then complete Shorts/live policy consumers.
+Observed queue transition: installed b9c744 retained Mitchell/Lex requested IDs, paused/resumed via UI and advanced to Lex, but intermediate counts reset from14+ to0 for the second batch. Source now carries aggregate prior progress into the next batch; installed retest pending.
+Next: Verify cumulative queue progress/storage readback, then complete Shorts/live policy consumers.
 
 ## OF-009 - Extension Start backend fails
 Status: FIXED (live-verified for absent-Core start and UI recovery)

@@ -488,6 +488,7 @@ def complete_youtube_run(db: Any, run_id: str, pipeline: Any, **kwargs) -> Dict[
                 repository.update_run_status(db, run_id, status=run['status'], counts=summary, coverage=coverage)
                 if pending and not blocked:
                     kwargs['channel_ids'] = pending
+                    kwargs['_progress_base'] = dict(summary)
                     processed = pending
                     break
                 has_errors = bool(errors or summary.get('errors') or summary['transcripts_failed'] or summary['gaps_detected'])
