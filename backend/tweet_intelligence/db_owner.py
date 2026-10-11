@@ -175,6 +175,9 @@ class DatabaseOwner:
             expected = sorted(EXPECTED_TABLES)
             if tables == expected:
                 self._conn.execute("ALTER TABLE videos ADD COLUMN IF NOT EXISTS content_kind VARCHAR")
+                for table in ("videos", "youtube_channels"):
+                    self._conn.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS retry_attempts INTEGER DEFAULT 0")
+                    self._conn.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS retry_after TIMESTAMPTZ")
                 return
 
         if schema_path is None:

@@ -35,13 +35,14 @@ CREATE TABLE youtube_channels (
   include_shorts BOOLEAN NOT NULL DEFAULT TRUE, include_live BOOLEAN NOT NULL DEFAULT TRUE,
   include_archived_live BOOLEAN NOT NULL DEFAULT TRUE,
   status VARCHAR NOT NULL DEFAULT 'idle' CHECK (status IN ('idle','running','partial','failed','needs_user','paused')),
+  retry_attempts INTEGER NOT NULL DEFAULT 0, retry_after TIMESTAMPTZ,
   rss_etag VARCHAR, rss_last_modified VARCHAR,
   last_attempt_at TIMESTAMPTZ, last_full_success_at TIMESTAMPTZ, last_checked_at TIMESTAMPTZ, last_error VARCHAR
 );
 CREATE TABLE videos (
   video_id VARCHAR PRIMARY KEY, channel_id VARCHAR NOT NULL, url VARCHAR NOT NULL UNIQUE, title VARCHAR NOT NULL,
   description VARCHAR, duration_ms BIGINT, published_at TIMESTAMPTZ, discovered_at TIMESTAMPTZ NOT NULL,
-  content_kind VARCHAR,
+  content_kind VARCHAR, retry_attempts INTEGER NOT NULL DEFAULT 0, retry_after TIMESTAMPTZ,
   transcript_status VARCHAR NOT NULL DEFAULT 'pending' CHECK (transcript_status IN
     ('pending','fetching','complete','partial','no_captions','no_matching_language','captions_disabled','blocked','unavailable','timeout','failed')),
   transcript_error VARCHAR, last_attempt_at TIMESTAMPTZ, last_complete_at TIMESTAMPTZ

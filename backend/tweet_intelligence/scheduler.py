@@ -486,10 +486,15 @@ def complete_youtube_run(db: Any, run_id: str, pipeline: Any, **kwargs) -> Dict[
                 pending = [cid for cid in queue.get('requested', []) if cid not in queue['processed']]
                 blocked = any(error.get('code') in ('BLOCKED','YOUTUBE_SOURCE_COOLDOWN') for error in errors)
                 repository.update_run_status(db, run_id, status=run['status'], counts=summary, coverage=coverage)
-                if pending and not blocked:
-                    kwargs['channel_ids'] = pending
+                retry=coverage.get('youtube_retry_pending') or {}
+                if (pending or retry.get('channel_ids')) and not blocked:
+                    if retry:
+                        coverage.pop('youtube_retry_pending',None)
+                        repository.update_run_status(db,run_id,run['status'],coverage=coverage)
+                    kwargs['channel_ids'] = list(dict.fromkeys(pending+retry.get('channel_ids',[])))
+                    kwargs['video_ids'] = None if pending or retry.get('all_videos') else retry.get('video_ids')
                     kwargs['_progress_base'] = dict(summary)
-                    processed = pending
+                    processed = kwargs['channel_ids']
                     break
                 has_errors = bool(errors or summary.get('errors') or summary['transcripts_failed'] or summary['gaps_detected'])
                 status = ('partial' if summary['transcripts_completed'] else 'failed') if has_errors else 'success'
@@ -550,6 +555,13 @@ def cancel_run(db: Any, run_id: str) -> Dict[str, Any]:
     run = repository.cancel_active_run(db, run_id, datetime.now(timezone.utc))
     if not run:
         raise RunNotFoundError(f"Run '{run_id}' not found.")
+
+    if run.get('source')=='youtube':
+        claimed=(run.get('coverage') or {}).get('youtube_retry',{}).get('video_ids',[])
+        for vid in claimed:
+            db.execute("UPDATE videos SET retry_after=NULL WHERE video_id=? AND transcript_status!='complete'",[vid])
+        for cid in (run.get('coverage') or {}).get('youtube_retry',{}).get('channel_ids',[]):
+            db.execute("UPDATE youtube_channels SET retry_after=NULL WHERE channel_id=?",[cid])
 
     if hasattr(db, "checkpoint"):
         try:
@@ -747,6 +759,8 @@ class SchedulerManager:
             def _loop():
                 while not self._stop_event.is_set():
                     try:
+                        from .youtube_retries import dispatch_due
+                        dispatch_due(self.db_owner,self.config,youtube_pipeline_func)
                         self.trigger_scheduled_youtube_if_due(youtube_pipeline_func)
                     except Exception as e:
                         logger.error(f"Scheduler background runner error: {e}")

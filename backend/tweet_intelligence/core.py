@@ -274,6 +274,7 @@ def run_youtube_pipeline(
     timeout_per_video: int = 120,
     max_videos_per_channel: Optional[int] = None,
     _progress_base: Optional[Dict[str, Any]] = None,
+    video_ids: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     """Execute YouTube pipeline: RSS discovery + isolated subprocess transcript fetching.
 
@@ -282,6 +283,7 @@ def run_youtube_pipeline(
     - Spawns isolated subprocess worker per pending video with strict timeout (Gate 15, 16).
     - Commits staged transcripts to DuckDB via core DB owner without title overwrite.
     """
+    from . import youtube_retries
     config = get_config_manager()
     if max_videos_per_channel is None:
         max_videos_per_channel = _configured_max_videos_per_channel(config)
@@ -333,9 +335,11 @@ def run_youtube_pipeline(
         try:
             feed_res = rss.sync_channel_feed(db, cid, max_videos=max_videos_per_channel,
                                              bootstrap_days=bootstrap_days, policy=channel_policy)
+            repository._execute(db,"UPDATE youtube_channels SET retry_attempts=0,retry_after=NULL WHERE channel_id=?",[cid])
             feed_results.append(feed_res)
             persist_progress()
         except Exception as exc:
+            youtube_retries.schedule_retry(db,cid,"failed",channel=True)
             if run_id:
                 repository.append_run_error(
                     db,
@@ -383,10 +387,11 @@ def run_youtube_pipeline(
         res = repository._execute(
             db,
             "SELECT video_id, channel_id, title, url FROM videos "
-            "WHERE transcript_status = 'pending' AND channel_id = ? "
+            "WHERE transcript_status = 'pending' AND channel_id = ? " +
+            ("AND video_id IN (" + ",".join("?" for _ in video_ids) + ") " if video_ids else ("AND FALSE " if video_ids == [] else "")) +
             "AND (content_kind IS NULL OR content_kind NOT IN (" + ','.join('?' for _ in excluded) + ")) "
             "ORDER BY " + priority + "published_at DESC, discovered_at DESC LIMIT ?",
-            [channel_id, *excluded, *discovered_ids, max_videos_per_channel],
+            [channel_id, *(video_ids or []), *excluded, *discovered_ids, max_videos_per_channel],
         )
         pending_videos.extend(res.fetchall())
 
@@ -503,6 +508,7 @@ def run_youtube_pipeline(
                     "last_complete_at": datetime.now(timezone.utc),
                 },
             )
+            repository._execute(db,"UPDATE videos SET retry_attempts=0,retry_after=NULL WHERE video_id=?",[vid_id])
             transcripts_completed += 1
             persist_progress()
             if run_id:
@@ -521,6 +527,7 @@ def run_youtube_pipeline(
                     "last_attempt_at": datetime.now(timezone.utc),
                 },
             )
+            next_retry = youtube_retries.schedule_retry(db,vid_id,st)
             transcripts_failed += 1
             persist_progress()
             if run_id:
@@ -535,6 +542,8 @@ def run_youtube_pipeline(
                         "message": res_data.get("error", f"Transcript status: {st}"),
                         "item_id": vid_id,
                         "item_url": v_url,
+                        "retry_after": next_retry.isoformat() if next_retry else None,
+                        "retryable": next_retry is not None,
                         "resolved": False,
                     },
                 )
@@ -553,6 +562,7 @@ def run_youtube_pipeline(
                                 local = scheduler.get_current_time_in_tz(config.load_settings().get('schedule', {}).get('timezone', 'America/New_York'))
                                 retry_after = (local + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
                             repository.update_run_status(db, run_id, status=run['status'], retry_after=retry_after)
+                            repository._execute(db,"UPDATE videos SET retry_after=? WHERE video_id=?",[retry_after,vid_id])
                 break
 
     # Discovery proves a checked feed, not completed transcript ingestion.
@@ -589,12 +599,13 @@ def run_youtube_pipeline(
 def _run_manual_youtube_pipeline(
     db: Any, run_id: str, max_videos_per_channel: int = 50,
     channel_ids: Optional[List[str]] = None,
+    video_ids: Optional[List[str]] = None,
 ) -> None:
     """Run one already-created manual YouTube run and persist its terminal result."""
     try:
         scheduler.complete_youtube_run(
             db, run_id, run_youtube_pipeline,
-            max_videos_per_channel=max_videos_per_channel, channel_ids=channel_ids,
+            max_videos_per_channel=max_videos_per_channel, channel_ids=channel_ids, video_ids=video_ids,
         )
     except Exception as exc:
         logger.exception("Manual YouTube run %s failed", run_id)
@@ -2391,19 +2402,27 @@ def create_app(
                                       retryable=True, action='Retry after the source cooldown.', status_code=409,
                                       details={'retry_after':cooldown.isoformat()})
             with db.transaction():
-                # An explicit Retry makes failed source work eligible again;
-                # complete parents and an in-flight fetching row stay untouched.
-                if item_url:
-                    repository._execute(db, "UPDATE videos SET transcript_status='pending', transcript_error=NULL WHERE url=? AND transcript_status NOT IN ('complete','fetching') AND channel_id IN (SELECT channel_id FROM youtube_channels WHERE enabled)", [item_url])
-                else:
-                    repository._execute(db, "UPDATE videos SET transcript_status='pending', transcript_error=NULL WHERE transcript_status NOT IN ('complete','fetching') AND channel_id IN (SELECT channel_id FROM youtube_channels WHERE enabled)")
+                from .youtube_retries import requeue_manual
+                try:
+                    retry_videos,retry_channels=requeue_manual(db,item_url)
+                except ValueError as exc:
+                    return error_response('RETRY_ITEM_NOT_FOUND',str(exc),status_code=404)
+                if retry_videos == []:
+                    return success_response({'retrying':False,'already_complete':True,'item_url':item_url})
                 run_request = get_scheduler().execute_manual_run(source="youtube", db=db)
+                if run_request['coalesced']:
+                    run=repository.get_run(db,run_request['run_id'])
+                    coverage=dict(run.get('coverage') or {})
+                    queued=dict(coverage.get('youtube_retry_pending') or {})
+                    queued['channel_ids']=list(dict.fromkeys(queued.get('channel_ids',[])+retry_channels))
+                    queued['all_videos']=bool(queued.get('all_videos') or retry_videos is None)
+                    queued['video_ids']=list(dict.fromkeys(queued.get('video_ids',[])+(retry_videos or [])))
+                    coverage['youtube_retry_pending']=queued
+                    repository.update_run_status(db,run['run_id'],run['status'],coverage=coverage)
             if not run_request["coalesced"]:
-                # Source retry processes its durable enabled queue; successful
-                # commits resolve prior item errors, never the click itself.
                 background_tasks.add_task(
                     _run_manual_youtube_pipeline, db, run_request["run_id"],
-                    _configured_max_videos_per_channel(get_config()),
+                    _configured_max_videos_per_channel(get_config()), retry_channels,retry_videos,
                 )
             return success_response({"retrying": True, **run_request, "item_url": item_url})
 
