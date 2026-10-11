@@ -64,5 +64,10 @@
       "stop_reason": null,
       "retry_after": null
     }
+  },
+  {
+    "stage": "installed terminal source error visibility",
+    "body": "TI\nTweet Intelligence\nCore Offline\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 11, 2026, 07:00 AM\nBackend offline — Tweet Intelligence core is not reachable on 127.0.0.1:3010.\nLast attempted: Oct 10, 2026, 08:52 PM\nLast complete: Oct 10, 2026, 08:53 PM\n592\nNew saved\n159\nNeed attention\n0\nPending\nRetry connection\nX (Twitter)\nREADY\nItems captured: 492\nCoverage: Never\nLast complete: Oct 10, 2026, 08:53 PM\nYouTube Channels\nREADY\nItems captured: 89\nCoverage: Never\nLast complete: Oct 10, 2026, 09:16 PM",
+    "scope": "NOTRUN: page still cached Offline during managed restart; Ready labels do not establish installed status result"
   }
 ]

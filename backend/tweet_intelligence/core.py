@@ -456,7 +456,7 @@ def run_youtube_pipeline(
             transcripts_completed += 1
             persist_progress()
             if run_id:
-                repository.resolve_matching_errors(db, run_id=run_id, item_id=vid_id)
+                repository.resolve_matching_errors(db, item_id=vid_id, source="youtube")
         else:
             # Mark video status and record error while preserving authentic RSS title
             repository.upsert_video(
@@ -2288,7 +2288,7 @@ def create_app(
         )
 
     @app.post("/v1/errors/retry")
-    async def retry_error(request: Request, db: Any = Depends(get_db)):
+    async def retry_error(request: Request, background_tasks: BackgroundTasks, db: Any = Depends(get_db)):
         """Start or coalesce retry for an eligible failed source or URL."""
         try:
             body = await request.json()
@@ -2307,6 +2307,17 @@ def create_app(
                 message=f"Invalid source '{source}'.",
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
+
+        if source == "youtube":
+            run_request = get_scheduler().execute_manual_run(source="youtube", db=db)
+            if not run_request["coalesced"]:
+                # Source retry processes its durable enabled queue; successful
+                # commits resolve prior item errors, never the click itself.
+                background_tasks.add_task(
+                    _run_manual_youtube_pipeline, db, run_request["run_id"],
+                    _configured_max_videos_per_channel(get_config()),
+                )
+            return success_response({"retrying": True, **run_request, "item_url": item_url})
 
         active = repository.get_active_run(db, source)
         if active:

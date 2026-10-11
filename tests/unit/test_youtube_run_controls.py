@@ -106,6 +106,18 @@ class YouTubeRunControls(unittest.TestCase):
         self.assertEqual(status['sources']['youtube']['status'], 'error')
         self.assertEqual(status['sources']['youtube']['errors'][0]['code'], 'BLOCKED')
 
+    def test_youtube_retry_dispatches_once_without_premature_resolution(self):
+        repository.create_run(self.db, run_id='old_retry', source='youtube', trigger='manual', status='failed')
+        repository.append_run_error(self.db, 'old_retry', {'code':'BLOCKED','source':'youtube','item_url':'https://youtube.com/watch?v=first','message':'blocked','resolved':False})
+        with tempfile.TemporaryDirectory() as directory:
+            client = TestClient(core.create_app(db_owner=self.db, staging_dir=directory))
+            with patch.object(core, '_run_manual_youtube_pipeline') as task:
+                response = client.post('/v1/errors/retry', json={'source':'youtube','item_url':'https://youtube.com/watch?v=first'})
+                self.assertEqual(response.status_code, 200)
+                client.post('/v1/errors/retry', json={'source':'youtube'})
+            task.assert_called_once()
+        self.assertFalse(repository.get_run(self.db, 'old_retry')['errors'][0]['resolved'])
+
     def test_owned_core_starts_its_schedule_runner(self):
         with tempfile.TemporaryDirectory() as directory:
             app = core.create_app(db_owner=self.db, staging_dir=directory)
