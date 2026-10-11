@@ -57,7 +57,7 @@ Build a reliable local archive and retrieval system for followed-account X posts
 | Failure ledger | repository `ObservedFailures.md` |
 | UI evidence matrix | repository `docs\LIVE-INTERACTION-CHECKS.md` |
 | Browser documentation | `C:\Users\mohit\.agents\skills\browser-use\SKILL.md` |
-| Handoff documents | [project brief](<C:/Users/mohit/Documents/Codex/2026-09-22/all-right-in-another-codex-conversation/outputs/project-brief.md>), [session intelligence](<C:/Users/mohit/Documents/Codex/2026-09-22/all-right-in-another-codex-conversation/outputs/session-intelligence.md>) |
+| Handoffs | project-brief.md/session-intelligence.md in `C:/Users/mohit/Documents/Codex/2026-09-22/all-right-in-another-codex-conversation/outputs` |
 
 Startup: scripts/start.ps1 -Background requests fixed task; Managed owns one child/retries15s. Maintenance: stop task → identity-guarded stop → confirm child gone → start once. Readiness /health; loading is not an outage. Details: docs/CORE-RELIABILITY-CHECKS-OCT09.md.
 
@@ -70,9 +70,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 ## Settled decisions
 
 - 2026-10-06: Mandatory delegation/main-execution restriction retired; choose method for task. Delegate explicitly requested side tasks.
-- 2026-10-07: Finish X fully before other parts, then integrated tests; avoid subsystem oscillation.
-- 2026-10-10: Require ≥200 unique timeline roots with live observation; honor user-requested checkpoint continuation without prefix replay. Core-row continuity is a separate scope, not an added volume requirement. Saved records/thread members cannot prove volume.
-- 2026-10-10: Production saved stopping restored and installed verification PASS; exact full quoted article/readback/cleanup evidence: docs/X-SAVED-CHECKPOINT-STOP-OCT10.json.
+- Finish X before other parts, then integration; avoid subsystem oscillation.
 - 2026-10-07: Approved chrome.debugger solely for native focus on X collection tabs; detach on terminal/Stop/failure. Addresses background rendering without production browser-use.
 - 2026-10-09: Owned collection windows/tabs close on terminal/Stop/failure; working tabs stay untouched. Capture must work while minimized; never auto-restore windows.
 - 2026-10-07: Notice dismissal cancels native sessions; do not suppress or automatically reattach.
@@ -81,13 +79,15 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current state
 
-- X:220retained/219directly observed roots; final saved stopping and same-run Pause/Resume scoped PASS. Browser restart lost a later43-root checkpoint tab; preserve it without prefix replay. Details/control scopes: docs/X-ACCEPTANCE-OCT10.jsonl and adjacent checkpoint seed.
-- Same-run pause/resume scoped PASS: docs/X-OBSERVER-PAUSE-RESUME-OCT10.json. Method: docs/INDEPENDENT-INVESTIGATION-2026-10-09.md.
-- Core recovery/absent-Core Start scoped PASS; reboot/logon/soak NOTRUN. docs/CORE-RELIABILITY-CHECKS-OCT09.md. Never restart healthy Core for tool failures.
-- Installed Library parent/cue/page51 gates PASS. App/popup rejected channel actions PASS. Diagnostics/backup/actual downloaded export and natural cooldown display scoped PASS. Settings alias persistence/reload/rejected saves PASS; invalid-zone acceptance repaired/retested.
+- X220retained/219observed roots; production saved stopping restored, same-run Pause/Resume scoped PASS. Preserve later43-root cursor; no prefix replay. docs/X-ACCEPTANCE-OCT10.jsonl; method: docs/INDEPENDENT-INVESTIGATION-2026-10-09.md.
+- Core recovery/absent-Core Start scoped PASS; reboot/logon/soak NOTRUN. docs/CORE-RELIABILITY-CHECKS-OCT09.md.
+- Installed UI scopes: docs/LIVE-INTERACTION-CHECKS.md. Library parents/cues/pages/keyboard/link, connection Retry, backup/download/fallback and Settings save/load/named fields scoped PASS.
+- YouTube144345:28completed/1IpBlocked;27newtracks+3Xparents hash/cues/spans/vectors PASS. Retry after11:53AM; docs/YOUTUBE-RETRY-ACTIVE-OCT11.json and EMBEDDING-RETRY-DELTA-OCT11.json.
+- Search malformed pagination installed8cases400 PASS; docs/SEARCH-PAGINATION-LIVE-OCT11.json.
 
 ## Current next steps
 
-1. YouTube installed scope: Mitchell45/45, Short/manual/generated/long parents, language errors/recovery, staged paused restart and public acquisition PASS. RSS/policy repair installed; Lex flags and production45/bothtrue/en restored. Natural304/redirect/caption-unavailable/archived-live/reboot remain gates; natural blocked deadline/early-retry rejection PASS. OF-008/011; docs/YOUTUBE-LANGUAGES-LIVE-OCT11.json.
-2. Embeddings:614nonempty parents passed exact storage/vector audit.13empty legacy placeholder vectors cleared with all source fields preserved(OF-049). Installed X semantic negatives and4kind pure semantic positives PASS. Installed full-parent/cue/page51/health-delivery repairs scoped PASS(OF-050). App/popup channel rejection PASS; source Retry gate remains(OF-052). Diagnostics/verified-backup installed checks PASS(OF-011/053); Settings invalid-zone rejection/alias persistence PASS(OF-054). Remaining controls/integration next. Preserve X checkpoints; do not replay200prefix. Scheduled Oct11 viewport failure could not be reproduced on exact minimized post;605549 observed2newroots/saved-stop success. Error measurements now retained(OF-042).
-3. Close remaining X exceptional lifecycle/DOM gates from docs/X-CONTENT-ACCEPTANCE.md during release verification; no whole-X/release claim.
+1. Finish remaining controls/integration from docs/LIVE-INTERACTION-CHECKS.md, then reconcile original23+L01–L20 gates. No whole-project completion claim.
+2. YouTube natural304/redirect/caption-unavailable/archived-live/reboot remain gates. Mitchell45/45 and long/Short/manual/generated parents verified. Production45/bothtrue/en restored; OF-008/011; docs/YOUTUBE-LANGUAGES-LIVE-OCT11.json.
+3. Model outage/recovery and release performance remain open. Audits: docs/EMBEDDING-RETAINED-AUDIT-OCT11.json, EMBEDDING-DELTA-OCT11.json, EMBEDDING-RETRY-DELTA-OCT11.json.
+4. Remaining X exceptional scopes: docs/X-CONTENT-ACCEPTANCE.md. Scheduled viewport failure unreproduced on exact minimized post; retest captured2roots/saved-stop. OF-042.
