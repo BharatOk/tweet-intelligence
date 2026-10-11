@@ -692,7 +692,7 @@ Next: focused keyboard regression, build/reload without active runs, exact live 
 - Related: OF-060.
 
 ## OF-066 - Successful X receipt hides missing semantic indexing
-- Status: PARTIAL; installed partial/error/recovery PASS; shared-ID error isolation and source-card shortcut test-verified, installed retest pending.
+- Status: PARTIAL; installed partial/error/recovery PASS; shared-ID error isolation, source-card shortcut and historical Resolved label test-verified, installed retest pending.
 - Hypothesis / established cause: Batch ingest omitted missing-vector errors; finish accepted success. Tweet/article ID collision also deduplicated errors across kinds. Source-card Retry originally launched recollection instead of indexing recovery.
 - Evidence: docs/MODEL-INGEST-LIVE-OCT11.json original018dd9 falsely success; docs/INDEXING-RECOVERY-LIVE-OCT11.json installed b2a3d4 partial,3newrecords/1root, two full tweets8018/569chars and full article retained without vectors. Overview PARTIAL/error visible; failed Diagnostics retry names missing items, recovery indexes3, resolves errors, source hashes unchanged,384dims/norms recorded.
 - Tried / results: Core per-item EMBEDDING_FAILED, terminal partial guard, worker respects receipt, Diagnostics existing backfill control.52UI/worker+6Python PASS; shared-kind resolution2Python PASS; source-card shortcut6UI PASS. Observer503 held SAME b2a3d4/actual collector ACK before Resume; no restart. max posts220 restored; fault removed; managed Core restarted.

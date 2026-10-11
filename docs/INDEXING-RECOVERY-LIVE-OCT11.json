@@ -1083,6 +1083,16 @@
     "python_indexing_atomic_reporting": "6 PASS",
     "ui_worker": "52 PASS",
     "source_retry_run_control": "6 PASS",
-    "build": "PASS app-BW7VC40l; shortcut build pending"
-  }
+    "build": "PASS app-8yGNsOje"
+  },
+  "final_managed_readiness": {
+    "ok": true,
+    "data": {
+      "product": "Tweet Intelligence",
+      "version": "0.1.0",
+      "ready": true,
+      "message": "OK"
+    }
+  },
+  "final_no_op_retry": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nX \u00b7 run_20261011_220152_b2a3d4\nStatus: partial\nCounts: saved: 3 \u00b7 failed: 0 \u00b7 timeline_items_examined: 1 \u00b7 records_processed: 3 \u00b7 updated: 0\nFull source saved, but semantic indexing is unavailable for this item.\nFull source saved, but semantic indexing is unavailable for this item.\nYouTube \u00b7 run_20261011_220152_2e395a\nStatus: failed\nCounts: channels_synced: 4 \u00b7 transcripts_completed: 0 \u00b7 transcripts_failed: 0 \u00b7 gaps_detected:\nYouTube transcript fetching is paused until 2026-10-12T00:00:00-04:00 after a source block.\nCore API (127.0.0.1:3010)\nConnected\nDuckDB Storage\nConnected\ndata/tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nNo queued batches\nFree Disk Space\n14.36 GB\nData dir: C:\\Users\\mohit\\OneDrive\\Documents\\Gemini CLI\\data\nLast Verified Backup\nOct 11, 2026, 09:53 AM\nRecent Error Logs\nRetry missing embeddings\nIndexed 0 saved items. No indexing failures reported.\nYOUTUBE_SOURCE_COOLDOWN\nTime unavailable\nYouTube transcript fetching is paused until 2026-10-12T00:00:00-04:00 after a source block.\nYOUTUBE_SOURCE_COOLDOWN\nTime unavailable\nYouTube transcript fetching is paused until 2026-10-12T00:00:00-04:00 after a source block.\nBLOCKED\nTime unavailable\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=PensChQQKg4! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nRSS_SYNC_FAILED\nTime unavailable\nChannel UC2D2CMWXMOVWx7giW1n3LIg feed sync failed: [WinError 10054] An existing connection was forcibly closed by the remote host\nRSS_SYNC_FAILED\nTime unavailable\nChannel UC2D2CMWXMOVWx7giW1n3LIg feed sync failed: HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))"
 }

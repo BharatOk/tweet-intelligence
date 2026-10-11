@@ -307,7 +307,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
               <div>Status: {statusValue === 'running' && run.coverage?.network_wait?.waiting ? 'Waiting for network — collection will resume automatically' : statusValue}</div>
               <div>Counts: {Object.keys(counts).length > 0 ? Object.entries(counts).map(([key, value]) => `${key}: ${value}`).join(' · ') : 'No item counts recorded yet.'}</div>
               {run.retry_after && <div>Retry available after {formatFriendlyDate(run.retry_after)}</div>}
-              {errors.map((error: any, index: number) => <div key={index} style={{ color: 'var(--status-error)' }}>{typeof error === 'string' ? error : error.message || JSON.stringify(error)}</div>)}
+              {errors.map((error: any, index: number) => <div key={index} style={{ color: error?.resolved ? 'var(--text-secondary)' : 'var(--status-error)' }}>{error?.resolved && 'Resolved: '}{typeof error === 'string' ? error : error.message || JSON.stringify(error)}</div>)}
               {tracked.active && <button type="button" className="btn btn-secondary" style={{ marginTop: '6px' }} onClick={() => void cancelTrackedRun(tracked.run_id)}>Stop this run</button>}
             </div>;
           })}

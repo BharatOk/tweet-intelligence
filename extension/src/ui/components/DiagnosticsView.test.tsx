@@ -120,3 +120,12 @@ it('keeps indexing failures visible and permits recovery without recollecting so
   expect(onCoreReady).toHaveBeenCalledTimes(2);
  }finally{act(()=>root.unmount());}
 });
+
+it('labels repaired historical errors as resolved without rewriting the partial run',async()=>{
+ const api={getStatus:async()=>({ok:true,data:{}}),getErrors:async()=>({ok:true,data:{items:[]}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[],latest_runs:[{run_id:'repaired',source:'x',status:'partial'}]}}),getRun:async()=>({ok:true,data:{status:'partial',errors:[{message:'Semantic indexing unavailable',resolved:true}]}})} as any;
+ const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+ try{
+  await act(async()=>root.render(<DiagnosticsView api={api} runs={{}}/>));
+  expect(container.textContent).toContain('Status: partial');expect(container.textContent).toContain('Resolved: Semantic indexing unavailable');
+ }finally{act(()=>root.unmount());}
+});
