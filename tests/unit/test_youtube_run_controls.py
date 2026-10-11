@@ -118,6 +118,27 @@ class YouTubeRunControls(unittest.TestCase):
             task.assert_called_once()
         self.assertFalse(repository.get_run(self.db, 'old_retry')['errors'][0]['resolved'])
 
+    def test_restart_recovers_youtube_paused_fetching_without_touching_x_pause(self):
+        repository.create_run(self.db, run_id='yt_pause', source='youtube', trigger='manual', status='paused')
+        repository.create_run(self.db, run_id='x_pause', source='x', trigger='manual', status='paused')
+        self.db.execute("UPDATE videos SET transcript_status='fetching' WHERE video_id='first'")
+        self.db.execute("UPDATE videos SET transcript_status='complete' WHERE video_id='second'")
+        scheduler.recover_interrupted_runs(self.db)
+        self.assertEqual(repository.get_run(self.db, 'yt_pause')['status'], 'interrupted')
+        self.assertEqual(repository.get_run(self.db, 'x_pause')['status'], 'paused')
+        self.assertEqual(repository.get_video(self.db, 'first')['transcript_status'], 'pending')
+        self.assertEqual(repository.get_video(self.db, 'second')['transcript_status'], 'complete')
+
+    def test_new_channel_inherits_configured_languages_existing_keeps_override(self):
+        with tempfile.TemporaryDirectory() as directory:
+            cfg=ConfigManager(directory+'/settings.json');cfg.update_settings({'channels':{'preferred_languages':['es','en']}})
+            app=core.create_app(db_owner=self.db, staging_dir=directory);app.state.config=cfg
+            client=TestClient(app)
+            client.post('/v1/channels', json={'channel_id':'UC_new_language','enabled':False})
+            client.post('/v1/channels', json={'channel_id':'UC_test','enabled':False})
+        self.assertEqual(repository.get_channel(self.db,'UC_new_language')['preferred_languages'], ['es','en'])
+        self.assertEqual(repository.get_channel(self.db,'UC_test')['preferred_languages'], ['en'])
+
     def test_owned_core_starts_its_schedule_runner(self):
         with tempfile.TemporaryDirectory() as directory:
             app = core.create_app(db_owner=self.db, staging_dir=directory)

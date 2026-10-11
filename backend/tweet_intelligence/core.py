@@ -1972,6 +1972,9 @@ def create_app(
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
 
+        if preferred_languages is None and repository.get_channel(db, channel_id) is None:
+            preferred_languages = get_config().load_settings().get("channels", {}).get("preferred_languages", ["en"])
+
         try:
             record = channels.add_channel(
                 db,

@@ -292,14 +292,15 @@ def get_next_scheduled_time(
 def recover_interrupted_runs(db: Any) -> List[str]:
     """Startup interruption recovery.
 
-    Checks the `runs` table for status='running'. Marks any found as:
+    Recover running jobs and backend-only paused YouTube jobs whose worker died.
+    X paused checkpoints remain owned by the extension. Marks recovered jobs as:
     - status = 'interrupted'
     - finished_at = now (UTC)
     - stop_reason = 'system_restart'
     Returns list of recovered run_ids.
     """
     now_utc = datetime.now(timezone.utc)
-    res = db.execute("SELECT run_id FROM runs WHERE status = 'running'")
+    res = db.execute("SELECT run_id FROM runs WHERE status = 'running' OR (source = 'youtube' AND status = 'paused')")
     rows = res.fetchall()
     recovered_ids = [r[0] for r in rows]
 
@@ -313,7 +314,7 @@ def recover_interrupted_runs(db: Any) -> List[str]:
             SET status = 'interrupted',
                 finished_at = ?,
                 stop_reason = 'system_restart'
-            WHERE status = 'running'
+            WHERE status = 'running' OR (source = 'youtube' AND status = 'paused')
             """,
             [now_utc],
         )
@@ -322,6 +323,10 @@ def recover_interrupted_runs(db: Any) -> List[str]:
                 db.checkpoint()
             except Exception:
                 pass
+
+    # An old subprocess cannot commit through a new Core owner.
+    # Keep complete parents untouched; interrupted work is eligible again.
+    db.execute("UPDATE videos SET transcript_status = 'pending' WHERE transcript_status = 'fetching'")
 
     return recovered_ids
 

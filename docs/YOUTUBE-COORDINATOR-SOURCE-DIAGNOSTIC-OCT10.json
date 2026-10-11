@@ -1,0 +1,8 @@
+{
+  "coordinator_result": {
+    "status": "complete",
+    "error": null,
+    "source_cue_count": 5047
+  },
+  "module_paths": "C:\\Users\\mohit\\OneDrive\\Documents\\Gemini CLI\\backend\\tweet_intelligence\\youtube_worker.py\nC:\\Users\\mohit\\OneDrive\\Documents\\Gemini CLI\\.venv\\Lib\\site-packages\\youtube_transcript_api\\__init__.py\n"
+}
