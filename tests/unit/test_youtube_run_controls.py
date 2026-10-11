@@ -185,6 +185,14 @@ class YouTubeRunControls(unittest.TestCase):
         self.assertEqual(run['status'], 'failed')
         self.assertIn('UC_second', run['coverage']['youtube_channels']['requested'])
 
+    def test_corrupt_complete_payload_never_commits_parent(self):
+        repository.create_run(self.db, run_id='run_corrupt', source='youtube', trigger='manual')
+        with patch.object(core.rss, 'sync_channel_feed', return_value={'gap_detected':False}), patch.object(core.youtube_worker, 'fetch_video_transcript', return_value={'status':'complete','video_id':'wrong','text':'mismatched source','cues':[],'raw_cues':[]}):
+            core.run_youtube_pipeline(self.db, run_id='run_corrupt')
+        self.assertEqual(self.db.execute('SELECT COUNT(*) FROM transcripts').fetchone()[0], 0)
+        self.assertEqual(repository.get_video(self.db, 'first')['transcript_status'], 'failed')
+        self.assertEqual(repository.get_run(self.db, 'run_corrupt')['errors'][0]['code'], 'INVALID_TRANSCRIPT_PAYLOAD')
+
     def test_owned_core_starts_its_schedule_runner(self):
         with tempfile.TemporaryDirectory() as directory:
             app = core.create_app(db_owner=self.db, staging_dir=directory)

@@ -187,6 +187,14 @@ class TestYouTubeWorkerAndTranscripts(unittest.TestCase):
         self.assertEqual(result["status"], "failed")
         self.assertIn("empty", result["error"].lower())
 
+    def test_staged_integrity_rejects_corrupted_fields(self):
+        raw = [{'text':'Full source', 'start':0.0, 'duration':1.0}]
+        valid = transcripts.build_transcript_payload('expected', 'en', False, raw)
+        youtube_worker.validate_complete_payload(valid, 'expected')
+        for field, value in [('video_id','other'), ('text','clipped'), ('content_sha256','bad'), ('source_cue_count',2), ('last_cue_end_ms',999), ('cues',[]), ('raw_cues',[]), ('language',''), ('is_generated','false')]:
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                youtube_worker.validate_complete_payload(dict(valid, **{field:value}), 'expected')
+
     def test_worker_exception_mappings(self):
         """Gate 15: Exact error mappings: captions_disabled, blocked, unavailable, no_captions, failed."""
         out_path = os.path.join(self.temp_dir, "test_out_err.json")
@@ -201,6 +209,9 @@ class TestYouTubeWorkerAndTranscripts(unittest.TestCase):
 
             with open(out_path, "r", encoding="utf-8") as f:
                 data = json.load(f)
+            if expected_status == "blocked":
+                self.assertEqual(data["error_type"], type(exc_instance).__name__)
+                self.assertEqual(data["stage"], "list_transcripts")
             self.assertEqual(
                 data["status"],
                 expected_status,

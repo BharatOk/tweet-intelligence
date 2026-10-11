@@ -412,6 +412,14 @@ def run_youtube_pipeline(
         st = res_data.get("status", "failed")
 
         if st == "complete":
+            try:
+                youtube_worker.validate_complete_payload(res_data, vid_id)
+            except (ValueError, TypeError, KeyError, OverflowError) as exc:
+                st = 'failed'
+                res_data = {'status':st, 'error':str(exc),
+                            'error_code':'INVALID_TRANSCRIPT_PAYLOAD', 'stage':'validate_staged_data'}
+
+        if st == "complete":
             # Core DB owner commits staged transcript to DuckDB with embeddings
             full_text = res_data.get("text", "")
             cues = res_data.get("cues", [])
@@ -479,7 +487,9 @@ def run_youtube_pipeline(
                     run_id,
                     {
                         "source": "youtube",
-                        "code": st.upper(),
+                        "code": res_data.get("error_code", st.upper()),
+                        "stage": res_data.get("stage", "fetch_transcript"),
+                        "technical_context": res_data.get("error_type", ""),
                         "message": res_data.get("error", f"Transcript status: {st}"),
                         "item_id": vid_id,
                         "resolved": False,

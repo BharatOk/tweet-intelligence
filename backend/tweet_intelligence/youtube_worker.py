@@ -113,6 +113,29 @@ def _reconstruct_text(cues: List[Dict[str, Any]]) -> str:
     return clean.strip()
 
 
+def validate_complete_payload(result: Dict[str, Any], video_id: str) -> None:
+    """Reject mismatched or truncated staged data before Core archives it."""
+    if result.get('video_id') != video_id:
+        raise ValueError('Staged transcript video identity mismatch.')
+    raw = result.get('raw_cues')
+    if not isinstance(raw, list) or not raw or any(not isinstance(cue, dict) for cue in raw):
+        raise ValueError('Staged transcript has no valid source cues.')
+    cues = _convert_cues(raw)
+    if not cues or cues != result.get('cues'):
+        raise ValueError('Staged normalized cues do not match source cues.')
+    if any(cue['start_ms'] < 0 for cue in cues) or any(
+        cues[index]['start_ms'] < cues[index-1]['start_ms'] for index in range(1, len(cues))
+    ):
+        raise ValueError('Staged cue timestamps are invalid or unordered.')
+    text = _reconstruct_text(cues)
+    if not text or text != result.get('text') or _compute_sha256(text) != result.get('content_sha256'):
+        raise ValueError('Staged transcript text/hash does not match its full cues.')
+    if result.get('source_cue_count') != len(cues) or result.get('last_cue_end_ms') != cues[-1]['end_ms']:
+        raise ValueError('Staged transcript count/end does not match its full cues.')
+    if not isinstance(result.get('language'), str) or not result['language'] or type(result.get('is_generated')) is not bool:
+        raise ValueError('Staged transcript language/generated metadata is invalid.')
+
+
 def run_worker(video_id: str, languages: List[str], out_path: str) -> None:
     """Execute transcript retrieval for a single video and write staged JSON to out_path."""
     if YouTubeTranscriptApi is None:
@@ -132,6 +155,7 @@ def run_worker(video_id: str, languages: List[str], out_path: str) -> None:
         _write_output(out_path, result)
         return
 
+    stage = 'list_transcripts'
     try:
         ytt = YouTubeTranscriptApi()
         transcript_list = ytt.list(video_id)
@@ -166,6 +190,7 @@ def run_worker(video_id: str, languages: List[str], out_path: str) -> None:
             return
 
         # Fetch transcript content
+        stage = 'fetch_cues'
         fetched = transcript.fetch()
         raw_cues: List[Dict[str, Any]]
         if hasattr(fetched, "to_raw_data"):
@@ -216,6 +241,8 @@ def run_worker(video_id: str, languages: List[str], out_path: str) -> None:
             "video_id": video_id,
             "status": "blocked",
             "error": str(e),
+            "error_type": type(e).__name__,
+            "stage": stage,
             "language": languages[0] if languages else "en",
             "is_generated": False,
             "text": "",
