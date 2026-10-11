@@ -487,3 +487,15 @@ Actual Retry settings while target-local settings request blocked rejects visibl
 ## October11 popup channel controls
 
 Actual popup.html coordinate toggles/Remove/Cancel/Stop Tracking/restore PASS; full HTTP channel snapshots and retained transcript equality in POPUP-CHANNEL-CONTROLS-OCT11.json. Original tracking restored. Toolbar popup geometry and during-fetch disabling remain separate gates.
+
+## Author alias editor — installed October11
+
+Evidence: AUTHOR-ALIASES-LIVE-OCT11.json; actual latest Library detail UI, Core-only HTTP writes/readbacks and real SSE retrieval. Both original full author rows restored. No new table/MCP mutation tool.
+
+| Stable ID | Control | Cascading failure checks and actual result | Status |
+|---|---|---|---|
+| UI-085 | Edit author aliases | Correct saved author ID; actual current aliases loaded, failed load visible; no invented author identity. | PASS scoped |
+| UI-086 | Aliases text area | Actual typed multiline aliases retained; server normalization/readback; overlength rollback and unsaved Cancel. | PASS scoped |
+| UI-087 | Save aliases | Target-only failed PATCH retains input and original row/error; unblocked retry persists; unique alias retrieves exact source, shared alias returns candidates; removal restores originals. | PASS scoped |
+| UI-088 | Cancel aliases | Unsaved edit sends no mutation; reopen reads saved aliases; document close preserves original source. | PASS scoped |
+| UI-089 | Retry author aliases | Failed GET/failed Retry visible; same Retry after unblock restores original author values. | PASS scoped |

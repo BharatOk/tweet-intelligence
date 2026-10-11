@@ -64,7 +64,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-059 | Initial batch read bypasses failure envelope | FIXED (test scoped) | Temp owner failure/retry | Installed failure gate |
 | OF-060 | Runtime model encoding aborts keyword search | PARTIAL | Focused query/content/MCP PASS | Installed recovery |
 | OF-061 | Channel re-enable hides unresolved error status | FIXED | Installed four-channel retest PASS | During-fetch scope separate |
-| OF-062 | Required author alias edit path absent | PARTIAL | API41/full build PASS | Installed save/error/retrieval |
+| OF-062 | Required author alias edit path absent | FIXED | Installed edits and MCP PASS | Broader release gates separate |
 
 ## Mandatory update protocol
 
@@ -647,9 +647,10 @@ Dependencies: source cooldown, no new fetch needed to validate status; productio
 Next: preserve error and verify current UI/API + saved parents after every control.
 
 ## OF-062 - Author alias editing required by plan is absent
-Status: PARTIAL (built; installed gate pending)
+Status: FIXED (installed save/cancel/rejected-save/removal and MCP alias scopes)
 Established gap: API-CONTRACTS specifies PATCH /v1/authors/{author_id}/aliases and full-app author detail editing; neither route nor UI existed. Repository aliases/search resolution already existed.
 Fix: expose current author GET and bounded validated alias replacement PATCH in existing row; return author identity with search results; Library full detail adds inline alias editor with load/retry/save/cancel/error states. No new table or MCP mutation tool.
 Evidence:41 focused API tests PASS (identity/timestamps unchanged, Unicode/dedup/removal, invalid payload rollback, unknown404); full production build PASS.
-Unverified: installed accepted/failed/cancel/reload edits and exact/ambiguous MCP retrieval after edits.
+Evidence: docs/AUTHOR-ALIASES-LIVE-OCT11.json. Installed two existing author edits: target-only save rejection preserves aliases/input; retry persists; unsaved Cancel and modal reload preserve state; HTTP ambiguity400 and real SSE candidate/exact/unique-alias retrieval PASS. Both full original author rows restored. Load Retry/overlength validation follow-up is recorded in same artifact.
+Unverified: host-assistant synthesis remains a separate release gate.
 Next: live edit two existing authors, verify exact/candidate behavior, restore originals.
