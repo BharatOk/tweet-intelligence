@@ -1,6 +1,7 @@
 """Discovery must not turn failed requests or unscoped HTML into success."""
 import json
 import unittest
+from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock, patch
 from urllib.error import HTTPError
 
@@ -42,16 +43,23 @@ class YouTubeDiscoveryFailures(unittest.TestCase):
                     'metadata': {'lockupMetadataViewModel': {'title': {'content': 'Authentic source title'}}}
                 }}}}]}}}}]}}}
 
-    def test_404_fallback_uses_scoped_source_title_without_inventing_date(self):
+    def test_404_fallback_uses_scoped_source_title_and_verified_bootstrap_date(self):
         data = self.data()
         data['unrelated'] = {'videoId': 'zyxwvutsrqp'}
-        with patch.object(rss.urllib.request, 'urlopen', return_value=self.html_response(data)):
+        date = datetime.now(timezone.utc) - timedelta(days=1)
+        player = MagicMock()
+        player.__enter__.return_value = player
+        player.read.return_value = ('<script>var ytInitialPlayerResponse = ' + json.dumps({
+            'videoDetails': {'videoId': 'abcdefghijk', 'channelId': 'UC_test'},
+            'microformat': {'playerMicroformatRenderer': {'publishDate': date.isoformat()}}
+        }) + ';</script>').encode()
+        with patch.object(rss.urllib.request, 'urlopen', side_effect=[self.html_response(data), player]):
             result = rss.sync_channel_feed(self.db, 'UC_test', http_fetcher=MagicMock(
                 side_effect=HTTPError('rss', 404, 'Not Found', {}, None)))
         self.assertEqual(result['videos_found'], 1)
         video = repository.get_video(self.db, 'abcdefghijk')
         self.assertEqual(video['title'], 'Authentic source title')
-        self.assertIsNone(video['published_at'])
+        self.assertEqual(video['published_at'], date)
         self.assertIsNone(repository.get_video(self.db, 'zyxwvutsrqp'))
 
     def test_unrecognized_html_is_failure_not_empty_success(self):
@@ -67,6 +75,39 @@ class YouTubeDiscoveryFailures(unittest.TestCase):
         with patch.object(rss.urllib.request, 'urlopen', return_value=self.html_response(data)):
             with self.assertRaises(ValueError):
                 rss.parse_channel_videos_html(repository.get_channel(self.db, 'UC_test'))
+
+    def test_bootstrap_excludes_verified_old_video(self):
+        with patch.object(rss, 'parse_channel_videos_html', return_value={'gap_detected':False, 'entries':[
+            {'video_id':'old', 'title':'Old', 'url':'https://youtube.com/watch?v=old'}]}), patch.object(
+                rss, 'video_publication_date', return_value=datetime.now(timezone.utc)-timedelta(days=14)):
+            result = rss.sync_channel_feed(self.db, 'UC_test', http_fetcher=MagicMock(
+                side_effect=HTTPError('rss',404,'Not Found',{},None)))
+        self.assertEqual(result['videos_found'], 0)
+        self.assertIsNone(repository.get_video(self.db, 'old'))
+
+    def test_publication_source_identity_mismatch_is_rejected(self):
+        player = MagicMock()
+        player.__enter__.return_value = player
+        player.read.return_value = b'<script>var ytInitialPlayerResponse={"videoDetails":{"videoId":"other","channelId":"UC_test"}};</script>'
+        with patch.object(rss.urllib.request, 'urlopen', return_value=player):
+            with self.assertRaisesRegex(ValueError, 'identity mismatch'):
+                rss.video_publication_date('abcdefghijk','UC_test')
+
+    def test_pagination_reaches_limit_using_only_verified_grid_cards(self):
+        data = self.data()
+        grid = data['contents']['twoColumnBrowseResultsRenderer']['tabs'][0]['tabRenderer']['content']['richGridRenderer']['contents']
+        grid.append({'continuationItemRenderer': {'continuationEndpoint': {'continuationCommand': {'token': 'next'}}}})
+        initial = self.html_response(data)
+        initial.read.return_value += b'<script>ytcfg.set(configVariable);ytcfg.set({"INNERTUBE_CONTEXT":{"client":{"clientName":"WEB","clientVersion":"test"}}});</script>'
+        next_item = self.data()['contents']['twoColumnBrowseResultsRenderer']['tabs'][0]['tabRenderer']['content']['richGridRenderer']['contents'][0]
+        next_item['richItemRenderer']['content']['lockupViewModel']['contentId'] = '12345678901'
+        page = MagicMock()
+        page.__enter__.return_value = page
+        page.read.return_value = json.dumps({'onResponseReceivedActions':[{'appendContinuationItemsAction':{'continuationItems':[next_item]}}]}).encode()
+        with patch.object(rss.urllib.request, 'urlopen', side_effect=[initial, page]) as request:
+            result = rss.parse_channel_videos_html(repository.get_channel(self.db, 'UC_test'), max_videos=2)
+        self.assertEqual([e['video_id'] for e in result['entries']], ['abcdefghijk', '12345678901'])
+        self.assertEqual(request.call_count, 2)
 
 
 if __name__ == '__main__':

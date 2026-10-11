@@ -65,6 +65,14 @@ class YouTubeRunControls(unittest.TestCase):
         self.assertEqual(run['status'], 'partial')
         self.assertEqual(run['counts']['transcripts_completed'], 1)
 
+    def test_owned_core_starts_its_schedule_runner(self):
+        with tempfile.TemporaryDirectory() as directory:
+            app = core.create_app(db_owner=self.db, staging_dir=directory)
+            app.state.owns_db = True
+            with patch.object(scheduler.SchedulerManager, 'start_background_runner') as start:
+                with TestClient(app):
+                    start.assert_called_once_with(core.run_youtube_pipeline)
+
 
 if __name__ == '__main__':
     unittest.main()

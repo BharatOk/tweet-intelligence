@@ -243,6 +243,9 @@ async def lifespan(app: FastAPI):
         except Exception as exc:
             logger.warning("Failed to initialize EmbeddingEngine in lifespan: %s", exc)
 
+    if getattr(app.state, "owns_db", False) and app.state.db is not None:
+        app.state.scheduler.start_background_runner(run_youtube_pipeline)
+
     yield
 
     if hasattr(app.state, "scheduler") and app.state.scheduler is not None:
@@ -263,7 +266,7 @@ def run_youtube_pipeline(
     run_id: Optional[str] = None,
     channel_ids: Optional[List[str]] = None,
     timeout_per_video: int = 120,
-    max_videos_per_channel: int = 50,
+    max_videos_per_channel: Optional[int] = None,
 ) -> Dict[str, Any]:
     """Execute YouTube pipeline: RSS discovery + isolated subprocess transcript fetching.
 
@@ -272,6 +275,10 @@ def run_youtube_pipeline(
     - Spawns isolated subprocess worker per pending video with strict timeout (Gate 15, 16).
     - Commits staged transcripts to DuckDB via core DB owner without title overwrite.
     """
+    config = get_config_manager()
+    if max_videos_per_channel is None:
+        max_videos_per_channel = _configured_max_videos_per_channel(config)
+    bootstrap_days = int(config.load_settings().get("channels", {}).get("auto_discovery_days", 7))
     if channel_ids:
         target_channels = []
         for cid in channel_ids:
@@ -315,7 +322,8 @@ def run_youtube_pipeline(
             break
         cid = chan["channel_id"]
         try:
-            feed_res = rss.sync_channel_feed(db, cid)
+            feed_res = rss.sync_channel_feed(db, cid, max_videos=max_videos_per_channel,
+                                             bootstrap_days=bootstrap_days)
             feed_results.append(feed_res)
             persist_progress()
         except Exception as exc:

@@ -223,6 +223,7 @@ def parse_channel_rss(
 def parse_channel_videos_html(
     channel: Dict[str, Any],
     known_video_ids: Optional[Set[str]] = None,
+    max_videos: int = 50,
 ) -> Dict[str, Any]:
     """Read verified channel-grid cards when its RSS endpoint returns 404.
 
@@ -258,7 +259,40 @@ def parse_channel_videos_html(
         raise ValueError("Channel video grid is unavailable or unrecognized.")
     entries = []
     seen = set()
-    for item in grid["contents"]:
+    tokens = set()
+    previous_page_count = 0
+    items = list(grid["contents"])
+    for item in items:
+        if "continuationItemRenderer" in item:
+            token = item["continuationItemRenderer"].get("continuationEndpoint", {}).get("continuationCommand", {}).get("token")
+            if not token or token in tokens or len(entries) <= previous_page_count:
+                raise ValueError("Channel discovery continuation made no progress.")
+            previous_page_count = len(entries)
+            tokens.add(token)
+            context = None
+            for config_match in re.finditer(r'ytcfg\.set\(\s*', html):
+                try:
+                    config = json.JSONDecoder().raw_decode(html[config_match.end():])[0]
+                except json.JSONDecodeError:
+                    continue  # JS variable/function arguments are not literal config data.
+                if isinstance(config, dict) and "INNERTUBE_CONTEXT" in config:
+                    context = config["INNERTUBE_CONTEXT"]
+                    break
+            if not context:
+                raise ValueError("Channel discovery continuation context unavailable.")
+            request = urllib.request.Request(
+                "https://www.youtube.com/youtubei/v1/browse",
+                data=json.dumps({"context": context, "continuation": token}).encode("utf-8"),
+                headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"},
+            )
+            with urllib.request.urlopen(request, timeout=15) as response:
+                page = json.load(response)
+            following = [card for action in page.get("onResponseReceivedActions", [])
+                         for card in action.get("appendContinuationItemsAction", {}).get("continuationItems", [])]
+            if not following:
+                raise ValueError("Channel discovery continuation response unavailable.")
+            items.extend(following)
+            continue
         content = item.get("richItemRenderer", {}).get("content", {})
         if "videoRenderer" in content:
             card = content["videoRenderer"]
@@ -279,6 +313,8 @@ def parse_channel_videos_html(
             seen.add(vid)
             entries.append({"video_id": vid, "url": f"https://www.youtube.com/watch?v={vid}",
                             "title": title, "published_at": None})
+            if len(entries) >= max_videos:
+                break
     if grid["contents"] and not entries:
         raise ValueError("Channel grid contains no recognized video cards.")
 
@@ -288,12 +324,32 @@ def parse_channel_videos_html(
     }
 
 
+def video_publication_date(video_id: str, channel_id: str) -> datetime:
+    """Use the watch page's source date, never its relative channel-card label."""
+    request = urllib.request.Request(f"https://www.youtube.com/watch?v={video_id}",
+                                     headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(request, timeout=15) as response:
+        html = response.read().decode("utf-8", errors="replace")
+    match = re.search(r'(?:var\s+)?ytInitialPlayerResponse\s*=\s*', html)
+    if not match:
+        raise ValueError(f"Publication date unavailable for {video_id}.")
+    player = json.JSONDecoder().raw_decode(html[match.end():])[0]
+    details = player.get("videoDetails", {})
+    if details.get("videoId") != video_id or details.get("channelId") != channel_id:
+        raise ValueError(f"Publication-date source identity mismatch for {video_id}.")
+    date = _parse_iso_datetime(player.get("microformat", {}).get("playerMicroformatRenderer", {}).get("publishDate"))
+    if date is None:
+        raise ValueError(f"Publication date unavailable for {video_id}.")
+    return date
+
+
 def sync_channel_feed(
     db: Any,
     channel_id: str,
     xml_content: Optional[Union[str, bytes]] = None,
     http_fetcher: Optional[Callable[[str], Union[str, bytes]]] = None,
     bootstrap_days: int = 7,
+    max_videos: int = 50,
 ) -> Dict[str, Any]:
     """Fetch and sync YouTube channel RSS feed into DuckDB.
 
@@ -341,7 +397,12 @@ def sync_channel_feed(
             if parsed["channel_id"] != channel_id:
                 raise ValueError("RSS channel discovery identity mismatch.")
         else:
-            parsed = parse_channel_videos_html(channel, known_video_ids=known_ids)
+            parsed = parse_channel_videos_html(channel, known_video_ids=known_ids, max_videos=max_videos)
+            if is_new:
+                cutoff = datetime.now(timezone.utc) - timedelta(days=bootstrap_days)
+                for item in parsed["entries"]:
+                    item["published_at"] = video_publication_date(item["video_id"], channel_id)
+                parsed["entries"] = [item for item in parsed["entries"] if item["published_at"] >= cutoff]
     except Exception as exc:
         repository._execute(
             db, "UPDATE youtube_channels SET last_attempt_at = ?, last_error = ? WHERE channel_id = ?",
