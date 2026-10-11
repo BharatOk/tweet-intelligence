@@ -475,3 +475,7 @@ Exact UI bodies, Core responses and the failed-before case: docs/SETTINGS-LIVE-O
 ## Current installed MCP scope - Oct11
 
 All nine tools discovered and invoked through real Core SSE; article9102char/full transcript1283char/ordered3-member thread match HTTP parents. Formatter repair retested all nine outputs, actual recent pages0/3 disjoint, canonical article URL equals stored ID lookup. No second archive owner. docs/MCP-LIVE-OCT11.json. Other MCP release scopes remain open.
+
+## Oct11 current status wording and app all-source dispatch
+
+Installed app/popup truthful unresolved-issue count and Unknown unrecorded coverage PASS: STATUS-LABELS-LIVE-OCT11.json. APP-ALL-RUN-OCT11.jsonl records actual app Run now/View progress, X889431 saved-stop success1examined/0writes and distinct YouTube cooldown rejection. No both-source successful collection claim.

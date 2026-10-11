@@ -9,3 +9,8 @@ describe('status during storage writes', () => {
     expect(getStatusSentence('idle', snapshot, true)).toContain('Backend offline');
   });
 });
+
+it('does not equate unresolved issues with lost content', () => {
+  const snapshot = { counters: { need_attention: 397 } } as SystemStatusData;
+  expect(getStatusSentence('error', snapshot, false)).toBe('Attention needed — 397 issues need review.');
+});

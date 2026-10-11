@@ -122,7 +122,7 @@ export function getStatusSentence(
     const needAttention = status.counters?.need_attention || 0;
     const totalErrors = (status.sources?.x?.errors?.length || 0) + (status.sources?.youtube?.errors?.length || 0);
     const count = Math.max(needAttention, totalErrors, 1);
-    return `Attention needed — ${count} ${count === 1 ? 'item was' : 'items were'} not saved.`;
+    return `Attention needed — ${count} ${count === 1 ? 'issue needs' : 'issues need'} review.`;
   }
 
   if (mainState === 'partial') {

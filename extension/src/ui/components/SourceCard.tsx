@@ -97,7 +97,7 @@ export const SourceCard: React.FC<SourceCardProps> = ({
         <div>
           <span style={{ color: 'var(--text-muted)' }}>Coverage: </span>
           <span style={{ color: 'var(--text-primary)' }}>
-            {formatFriendlyDate(data.coverage_until)}
+            {data.coverage_until ? formatFriendlyDate(data.coverage_until) : 'Unknown'}
           </span>
         </div>
 
