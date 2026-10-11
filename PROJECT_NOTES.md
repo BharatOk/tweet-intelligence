@@ -81,13 +81,13 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 - X220retained/219observed roots; production saved stopping restored, same-run Pause/Resume scoped PASS. Preserve later43-root cursor; no prefix replay. docs/X-ACCEPTANCE-OCT10.jsonl.
 - Core recovery/absent-Core Start scoped PASS; reboot/logon/soak NOTRUN. docs/CORE-RELIABILITY-CHECKS-OCT09.md.
-- Installed UI: docs/LIVE-INTERACTION-CHECKS.md. Alias editor and exact/ambiguous MCP PASS: docs/AUTHOR-ALIASES-LIVE-OCT11.json. Four-channel popup errors/retention PASS; OF061.
+- Installed UI: docs/LIVE-INTERACTION-CHECKS.md. Alias editor and exact/ambiguous MCP PASS: docs/AUTHOR-ALIASES-LIVE-OCT11.json. Channel input/focus PASS: docs/CHANNEL-INPUT-LIVE-OCT11.json; OF061/064.
 - YouTube source IpBlocked until Oct12 midnight NY; retain161tracks. Audit: docs/EMBEDDING-RETRY-DELTA-OCT11.json; no repeated retries.
-- Account reporting/mismatch UI and installed saved-stop PASS: docs/ACCOUNT-REPORTING-RETEST-OCT11.json. Backend256tests PASS: docs/BACKEND-REGRESSIONS-OCT11.json; OF059 fix installed, fault gate open.
+- Account reporting/mismatch UI and installed saved-stop PASS: docs/ACCOUNT-REPORTING-RETEST-OCT11.json. Backend baseline: docs/BACKEND-REGRESSIONS-OCT11.json.
 
 ## Current next steps
 
 1. Finish remaining controls/integration from docs/LIVE-INTERACTION-CHECKS.md, then reconcile original23+L01–L20 gates. No whole-project completion claim.
 2. YouTube natural304/redirect/caption-unavailable/archived-live/reboot remain gates. Production45/bothtrue/en restored; OF008/011; docs/YOUTUBE-LANGUAGES-LIVE-OCT11.json.
-3. Installed deliberate model outage/storage fault and release performance remain open. Runtime encoding fallback repaired (OF060); docs/MODEL-FAILURE-REGRESSIONS-OCT11.json.
+3. Installed deliberate model outage/storage fault and release performance remain open. Core/SSE model recovery PASS: docs/MODEL-OUTAGE-LIVE-OCT11.json; UI/ingest open. OF065 tuple temp PASS; OF059 fault open.
 4. Remaining X exceptional scopes: docs/X-CONTENT-ACCEPTANCE.md. Scheduled viewport failure unreproduced on exact minimized post; retest captured2roots/saved-stop. OF-042.
