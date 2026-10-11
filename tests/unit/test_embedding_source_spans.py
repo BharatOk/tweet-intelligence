@@ -1,5 +1,4 @@
 """Source offsets must describe preserved text, never placeholder metadata."""
-import json
 import unittest
 from unittest.mock import Mock, patch
 
@@ -10,6 +9,27 @@ from backend.tweet_intelligence.db_owner import DatabaseOwner
 
 
 class TestEmbeddingSourceSpans(unittest.TestCase):
+    def test_degraded_empty_vector_is_repairable_and_not_counted_as_success(self):
+        db = DatabaseOwner(':memory:'); db.init_schema()
+        try:
+            db.execute("INSERT INTO tweets (tweet_id, url, raw_text, clean_text, collected_at, content_state, embeddings) VALUES ('deferred', 'https://x.com/i/status/deferred', 'Preserved source', 'Preserved source', CURRENT_TIMESTAMP, 'complete', []::FLOAT[384][])")
+            engine = search.EmbeddingEngine(lazy=True)
+            with patch.object(search, 'get_default_engine', return_value=engine):
+                app = create_app(db_owner=db)
+            app.state.embedding_engine = engine
+            client = TestClient(app)
+            first = client.post('/v1/maintenance/backfill-embeddings').json()['data']
+            self.assertEqual(first['total_backfilled'], 0)
+            self.assertEqual(len(first['errors']), 1)
+            self.assertEqual(repository.get_tweet(db, 'deferred')['raw_text'], 'Preserved source')
+            engine.embed_chunks = Mock(side_effect=lambda chunks: [[1.0] + [0.0] * 383 for _ in chunks])
+            second = client.post('/v1/maintenance/backfill-embeddings').json()['data']
+            self.assertEqual(second['total_backfilled'], 1)
+            self.assertEqual(second['errors'], [])
+            self.assertEqual(len(repository.get_tweet(db, 'deferred')['embeddings']), 1)
+        finally:
+            db.close()
+
     def test_empty_source_does_not_encode_metadata_or_load_model(self):
         with patch.object(search, 'get_default_engine') as load:
             for text in ['', '  \n ']:

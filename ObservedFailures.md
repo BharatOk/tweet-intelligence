@@ -371,8 +371,9 @@ Status: OPEN
 Hypothesis / established cause: Thread vectors omitted; rank-only fusion still admits weak negatives.
 Evidence: Actual paraphrase rank1 keyword_rank=null degraded=false; Antarctic glacial sediment stratigraphy returned same2threads/identical RRF scores..
 Tried: Same-model member vectors/matched offsets/incompatible-model guards; isolated positive/orthogonal negative PASS.
-Unverified: Actual semantic negative reliability FAIL; positivecosine0.271923/negative0.114098 measured; threshold unchanged; semantic_similarity API field reload NOTRUN; All-filter expansion unfinished (notes d807055).
-Next: Expose actual semantic_similarity.
+Evidence current: Installed full archive X negative query returned100 tweets/6articles/21threads, maximum cosine0.1478/0.146526/0.114098 despite no keyword match. Returned snippets are unrelated cold-email material. YouTube corpus contains biology/geology-related captions, so the same query is not a valid whole-corpus absence assertion. docs/SEMANTIC-LIVE-OCT11.json.
+Tried current: Conservative cosine floor0.20 excludes measured X noise while retaining observed paraphrases≥0.27; lexical fallback remains independent. All now includes stored threads; unknown source dates are excluded by explicit date filters rather than using archive update times. Whole-word phrase matching no longer matches cat inside category.20 focused source/search/degraded/backfill tests plus3 boundary tests PASS; installed gate pending.
+Next: Install and verify positives/negatives/all/date boundaries through actual Library plus exact API evidence.
 Dependencies: X-first order; no guessed threshold
 
 ## OF-039 - Library remains OFFLINE after Core recovery
@@ -493,10 +494,12 @@ Next: Verify live model failure visibility during embedding phase after X.
 Dependencies: OF-033,038; production Core HTTP only.
 
 ## OF-049 - Empty source indexed as placeholder/metadata
-Status: OPEN (source repair tested; installed cleanup pending)
+Status: FIXED (installed empty-parent cleanup; degraded recovery source-tested)
 Established cause: generate_content_embeddings stripped source and substituted fallback metadata or [empty content]. Source offsets then refer to invented text.
 Evidence: Core HTTP audit492tweets/11articles/124transcript tracks found12empty tweets and legacy test_art_123 with non-parent spans. All nonempty rows passed hash/span/vector checks. docs/EMBEDDING-RETAINED-AUDIT-OCT11.json.
 Tried: Empty source now returns no text vectors/spans without model load; nonempty source preserves original character offsets. Existing Core maintenance endpoint removes historical vectors from empty parents, excludes them from backfill, retains every archive row and source field.14 focused source/repository/thread regressions PASS.
-Unverified: Installed cleanup and subsequent readback; semantic negative filtering remains separate OF-038.
-Next: Install while no active run, invoke owner maintenance once, compare all13 exact rows and full nonempty archive preservation.
+Installed evidence: Existing owner maintenance cleared13 pairs,0new embeddings/0errors; all13 preimages compare equal for every non-vector field and retained rows are present. No archive deletion/source rewrite.
+Additional repair: Nonempty [] vectors after degraded generation are now backfill-eligible; empty generation cannot be counted as success. Test retains source, reports failure, then repairs after model recovery.
+Unverified: Actual model-loss/recovery gate; semantic negatives remain OF-038.
+Next: Continue installed retrieval gates; do not re-run broad storage audit without a new risk.
 Dependencies: Sole Core owner; no direct live database access.

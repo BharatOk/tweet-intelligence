@@ -9047,5 +9047,98 @@
         "chunk_parent_alignment"
       ]
     }
-  ]
+  ],
+  "installed_empty_parent_repair": {
+    "response": {
+      "ok": true,
+      "data": {
+        "tweets_backfilled": 0,
+        "articles_backfilled": 0,
+        "transcripts_backfilled": 0,
+        "total_backfilled": 0,
+        "empty_parents_cleared": 13,
+        "errors": []
+      }
+    },
+    "exact_preimage_comparisons": [
+      {
+        "kind": "tweet",
+        "id": "2108257015768510545",
+        "all_non_vector_fields_unchanged": true,
+        "vectors_cleared": true
+      },
+      {
+        "kind": "tweet",
+        "id": "2108226072395366730",
+        "all_non_vector_fields_unchanged": true,
+        "vectors_cleared": true
+      },
+      {
+        "kind": "tweet",
+        "id": "2107542146714903010",
+        "all_non_vector_fields_unchanged": true,
+        "vectors_cleared": true
+      },
+      {
+        "kind": "tweet",
+        "id": "2106399914653798828",
+        "all_non_vector_fields_unchanged": true,
+        "vectors_cleared": true
+      },
+      {
+        "kind": "tweet",
+        "id": "2106398436291498406",
+        "all_non_vector_fields_unchanged": true,
+        "vectors_cleared": true
+      },
+      {
+        "kind": "tweet",
+        "id": "2105310739716342007",
+        "all_non_vector_fields_unchanged": true,
+        "vectors_cleared": true
+      },
+      {
+        "kind": "tweet",
+        "id": "2069830600664768876",
+        "all_non_vector_fields_unchanged": true,
+        "vectors_cleared": true
+      },
+      {
+        "kind": "tweet",
+        "id": "2069416930281426977",
+        "all_non_vector_fields_unchanged": true,
+        "vectors_cleared": true
+      },
+      {
+        "kind": "tweet",
+        "id": "2101056947852018145",
+        "all_non_vector_fields_unchanged": true,
+        "vectors_cleared": true
+      },
+      {
+        "kind": "tweet",
+        "id": "2101730534460195061",
+        "all_non_vector_fields_unchanged": true,
+        "vectors_cleared": true
+      },
+      {
+        "kind": "tweet",
+        "id": "2102128987447107803",
+        "all_non_vector_fields_unchanged": true,
+        "vectors_cleared": true
+      },
+      {
+        "kind": "tweet",
+        "id": "2103559096184238469",
+        "all_non_vector_fields_unchanged": true,
+        "vectors_cleared": true
+      },
+      {
+        "kind": "article",
+        "id": "test_art_123",
+        "all_non_vector_fields_unchanged": true,
+        "vectors_cleared": true
+      }
+    ]
+  }
 }

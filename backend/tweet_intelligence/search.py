@@ -23,6 +23,10 @@ import numpy as np
 
 logger = logging.getLogger("tweet_intelligence.search")
 
+# Installed X-only negative probes peaked at 0.148; observed paraphrases exceed 0.27.
+# Keyword retrieval remains available below this conservative noise floor.
+MIN_SEMANTIC_SIMILARITY = 0.20
+
 # Global singleton engine
 _GLOBAL_EMBEDDING_ENGINE: Optional["EmbeddingEngine"] = None
 
@@ -441,7 +445,7 @@ def search_content(
     # 3. Determine sources to search
     normalized_kind = (kind or "").strip().lower()
     include_tweets = normalized_kind in ("", "all", "tweet", "tweets")
-    include_threads = normalized_kind in ("thread", "threads")
+    include_threads = normalized_kind in ("", "all", "thread", "threads")
     include_articles = normalized_kind in ("", "all", "article", "articles")
     include_youtube = normalized_kind in ("", "all", "transcript", "transcripts", "youtube", "video", "videos")
 
@@ -460,7 +464,7 @@ def search_content(
             t_id, url, a_id, handle, name, clean_txt, raw_txt, posted, media_raw, state, embs, spans = r
             if author_id and a_id != author_id:
                 continue
-            if cutoff_dt and posted and posted < cutoff_dt:
+            if cutoff_dt and (posted is None or posted < cutoff_dt):
                 continue
 
             media_list = []
@@ -528,8 +532,8 @@ def search_content(
              updated_at, url, a_id, handle, name, root_text, posted) = row
             if author_id and a_id != author_id:
                 continue
-            thread_date = posted or updated_at
-            if cutoff_dt and thread_date and thread_date < cutoff_dt:
+            thread_date = posted  # Archive update time is not a source publication date.
+            if cutoff_dt and (thread_date is None or thread_date < cutoff_dt):
                 continue
 
             def _json_value(value: Any, fallback: Any) -> Any:
@@ -606,7 +610,7 @@ def search_content(
             a_id_val, url, a_id, handle, name, title, txt, raw_txt, pub, blocks_raw, state, embs, spans = r
             if author_id and a_id != author_id:
                 continue
-            if cutoff_dt and pub and pub < cutoff_dt:
+            if cutoff_dt and (pub is None or pub < cutoff_dt):
                 continue
 
             blocks_list = []
@@ -665,7 +669,7 @@ def search_content(
             v_id, url, a_id, handle, name, title, txt, pub, state, embs, spans, t_status = r
             if author_id and a_id != author_id:
                 continue
-            if cutoff_dt and pub and pub < cutoff_dt:
+            if cutoff_dt and (pub is None or pub < cutoff_dt):
                 continue
 
             spans_list = []
@@ -778,7 +782,7 @@ def search_content(
                         sims = np.dot(arr_norm, q_emb)
                         best_idx = int(np.argmax(sims))
                         max_sim = float(sims[best_idx])
-                        if max_sim > 0.05:  # filter noise
+                        if max_sim >= MIN_SEMANTIC_SIMILARITY:
                             semantic_scores[c_key] = (max_sim, best_idx)
                 except Exception as exc:
                     logger.debug("Error computing cosine similarity for item %s: %s", c_key, exc)
@@ -791,6 +795,7 @@ def search_content(
     # 5. Keyword Retrieval Branch
     # -----------------------------------------------------------------
     exact_phrase = query.strip().lower()
+    phrase_regex = re.compile(r"(?<!\w)" + re.escape(exact_phrase) + r"(?!\w)", re.IGNORECASE)
     query_words = [w.lower() for w in re.findall(r"\b\w+\b", query) if len(w) >= 2]
     if not query_words and exact_phrase:
         query_words = [exact_phrase]
@@ -807,8 +812,7 @@ def search_content(
         if not search_txt:
             continue
 
-        search_lower = search_txt.lower()
-        exact_count = search_lower.count(exact_phrase) if exact_phrase else 0
+        exact_count = len(phrase_regex.findall(search_txt)) if exact_phrase else 0
 
         word_hits = 0
         total_occurrences = 0

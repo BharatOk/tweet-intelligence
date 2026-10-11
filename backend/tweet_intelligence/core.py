@@ -2789,12 +2789,14 @@ def create_app(
                 empty_parents_cleared += int(ids[0])
                 db.execute(f"UPDATE {table} SET embeddings = NULL, chunk_spans = '[]'::JSON WHERE trim({text_sql}) = '' AND array_length(embeddings) > 0")
             # 1. Tweets
-            t_rows = db.execute("SELECT tweet_id, clean_text, raw_text, author_name, author_handle, url FROM tweets WHERE embeddings IS NULL AND trim(COALESCE(NULLIF(clean_text, ''), raw_text, '')) <> ''").fetchall()
+            t_rows = db.execute("SELECT tweet_id, clean_text, raw_text, author_name, author_handle, url FROM tweets WHERE (embeddings IS NULL OR array_length(embeddings) = 0) AND trim(COALESCE(NULLIF(clean_text, ''), raw_text, '')) <> ''").fetchall()
             for tid, c_txt, r_txt, a_name, a_handle, url in t_rows:
                 txt = c_txt or r_txt or ""
                 fb = f"Tweet {tid} by {a_name or a_handle or 'unknown'}: {url or ''}"
                 try:
                     embs, spans, m_name = search.generate_content_embeddings(txt, engine=engine, fallback_text=fb)
+                    if not embs:
+                        raise ValueError("Embedding model produced no vectors; source text was preserved.")
                     spans_json = json.dumps(spans, ensure_ascii=False)
                     db.execute(
                         "UPDATE tweets SET embeddings = ?, chunk_spans = ?::JSON, model_name = ? WHERE tweet_id = ?",
@@ -2805,12 +2807,14 @@ def create_app(
                     errors.append(f"Tweet {tid}: {exc}")
 
             # 2. Articles
-            a_rows = db.execute("SELECT article_id, text, raw_text, title, url FROM articles WHERE embeddings IS NULL AND trim(COALESCE(NULLIF(text, ''), raw_text, '')) <> ''").fetchall()
+            a_rows = db.execute("SELECT article_id, text, raw_text, title, url FROM articles WHERE (embeddings IS NULL OR array_length(embeddings) = 0) AND trim(COALESCE(NULLIF(text, ''), raw_text, '')) <> ''").fetchall()
             for aid, txt_val, r_txt, title, url in a_rows:
                 txt = txt_val or r_txt or ""
                 fb = title or f"Article {aid}: {url or ''}"
                 try:
                     embs, spans, m_name = search.generate_content_embeddings(txt, engine=engine, fallback_text=fb)
+                    if not embs:
+                        raise ValueError("Embedding model produced no vectors; source text was preserved.")
                     spans_json = json.dumps(spans, ensure_ascii=False)
                     db.execute(
                         "UPDATE articles SET embeddings = ?, chunk_spans = ?::JSON, model_name = ? WHERE article_id = ?",
@@ -2821,7 +2825,7 @@ def create_app(
                     errors.append(f"Article {aid}: {exc}")
 
             # 3. Transcripts
-            tr_rows = db.execute("SELECT video_id, language, is_generated, text, cues FROM transcripts WHERE embeddings IS NULL AND trim(COALESCE(text, '')) <> ''").fetchall()
+            tr_rows = db.execute("SELECT video_id, language, is_generated, text, cues FROM transcripts WHERE (embeddings IS NULL OR array_length(embeddings) = 0) AND trim(COALESCE(text, '')) <> ''").fetchall()
             for vid, lang, is_gen, txt, raw_cues in tr_rows:
                 cues_list = None
                 if raw_cues:
@@ -2832,6 +2836,8 @@ def create_app(
                 fb = f"Transcript for video {vid} ({lang})"
                 try:
                     embs, spans, m_name = search.generate_content_embeddings(txt or "", cues=cues_list, engine=engine, fallback_text=fb)
+                    if not embs:
+                        raise ValueError("Embedding model produced no vectors; source text was preserved.")
                     spans_json = json.dumps(spans, ensure_ascii=False)
                     db.execute(
                         "UPDATE transcripts SET embeddings = ?, chunk_spans = ?::JSON, model_name = ? WHERE video_id = ? AND language = ? AND is_generated = ?",
