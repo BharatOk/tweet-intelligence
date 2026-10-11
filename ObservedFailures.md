@@ -491,3 +491,12 @@ Tried: Added logging.getLogger(__name__) only; test_repository.test_embedding_er
 Unverified: Installed unavailable-model/degraded UI and backfill recovery; do not claim vectors complete from graceful persistence.
 Next: Verify live model failure visibility during embedding phase after X.
 Dependencies: OF-033,038; production Core HTTP only.
+
+## OF-049 - Empty source indexed as placeholder/metadata
+Status: OPEN (source repair tested; installed cleanup pending)
+Established cause: generate_content_embeddings stripped source and substituted fallback metadata or [empty content]. Source offsets then refer to invented text.
+Evidence: Core HTTP audit492tweets/11articles/124transcript tracks found12empty tweets and legacy test_art_123 with non-parent spans. All nonempty rows passed hash/span/vector checks. docs/EMBEDDING-RETAINED-AUDIT-OCT11.json.
+Tried: Empty source now returns no text vectors/spans without model load; nonempty source preserves original character offsets. Existing Core maintenance endpoint removes historical vectors from empty parents, excludes them from backfill, retains every archive row and source field.14 focused source/repository/thread regressions PASS.
+Unverified: Installed cleanup and subsequent readback; semantic negative filtering remains separate OF-038.
+Next: Install while no active run, invoke owner maintenance once, compare all13 exact rows and full nonempty archive preservation.
+Dependencies: Sole Core owner; no direct live database access.

@@ -134,7 +134,7 @@ def _auto_embed(
         calc_embs, calc_spans, calc_model = generate_content_embeddings(
             str(text or ""), cues=cues, fallback_text=fallback_text
         )
-        if calc_embs:
+        if calc_embs or not str(text or "").strip():
             data["embeddings"] = calc_embs
             data["chunk_spans"] = calc_spans
             data["model_name"] = calc_model

@@ -2775,10 +2775,21 @@ def create_app(
         articles_updated = 0
         transcripts_updated = 0
         errors = []
+        empty_parents_cleared = 0
 
         try:
+            # Remove historical placeholder/metadata vectors without changing
+            # source text, capture state, or any retained archive record.
+            for table, text_sql in [
+                ("tweets", "COALESCE(NULLIF(clean_text, ''), raw_text, '')"),
+                ("articles", "COALESCE(NULLIF(text, ''), raw_text, '')"),
+                ("transcripts", "COALESCE(text, '')"),
+            ]:
+                ids = db.execute(f"SELECT COUNT(*) FROM {table} WHERE trim({text_sql}) = '' AND array_length(embeddings) > 0").fetchone()
+                empty_parents_cleared += int(ids[0])
+                db.execute(f"UPDATE {table} SET embeddings = NULL, chunk_spans = '[]'::JSON WHERE trim({text_sql}) = '' AND array_length(embeddings) > 0")
             # 1. Tweets
-            t_rows = db.execute("SELECT tweet_id, clean_text, raw_text, author_name, author_handle, url FROM tweets WHERE embeddings IS NULL").fetchall()
+            t_rows = db.execute("SELECT tweet_id, clean_text, raw_text, author_name, author_handle, url FROM tweets WHERE embeddings IS NULL AND trim(COALESCE(NULLIF(clean_text, ''), raw_text, '')) <> ''").fetchall()
             for tid, c_txt, r_txt, a_name, a_handle, url in t_rows:
                 txt = c_txt or r_txt or ""
                 fb = f"Tweet {tid} by {a_name or a_handle or 'unknown'}: {url or ''}"
@@ -2794,7 +2805,7 @@ def create_app(
                     errors.append(f"Tweet {tid}: {exc}")
 
             # 2. Articles
-            a_rows = db.execute("SELECT article_id, text, raw_text, title, url FROM articles WHERE embeddings IS NULL").fetchall()
+            a_rows = db.execute("SELECT article_id, text, raw_text, title, url FROM articles WHERE embeddings IS NULL AND trim(COALESCE(NULLIF(text, ''), raw_text, '')) <> ''").fetchall()
             for aid, txt_val, r_txt, title, url in a_rows:
                 txt = txt_val or r_txt or ""
                 fb = title or f"Article {aid}: {url or ''}"
@@ -2810,7 +2821,7 @@ def create_app(
                     errors.append(f"Article {aid}: {exc}")
 
             # 3. Transcripts
-            tr_rows = db.execute("SELECT video_id, language, is_generated, text, cues FROM transcripts WHERE embeddings IS NULL").fetchall()
+            tr_rows = db.execute("SELECT video_id, language, is_generated, text, cues FROM transcripts WHERE embeddings IS NULL AND trim(COALESCE(text, '')) <> ''").fetchall()
             for vid, lang, is_gen, txt, raw_cues in tr_rows:
                 cues_list = None
                 if raw_cues:
@@ -2843,6 +2854,7 @@ def create_app(
             "articles_backfilled": articles_updated,
             "transcripts_backfilled": transcripts_updated,
             "total_backfilled": tweets_updated + articles_updated + transcripts_updated,
+            "empty_parents_cleared": empty_parents_cleared,
             "errors": errors,
         })
 

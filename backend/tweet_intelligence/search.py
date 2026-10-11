@@ -251,13 +251,14 @@ def generate_content_embeddings(
         chunk_spans: List[Dict[str, Any]] with chunk metadata and character/token spans.
         model_name: Name of embedding model (e.g. 'all-MiniLM-L6-v2').
     """
+    model_name = getattr(engine, "model_name", "all-MiniLM-L6-v2")
+    embed_text = text or ""
+    if not embed_text.strip():
+        # Metadata is not source text; its offsets cannot refer to this parent.
+        return [], [], model_name
     if engine is None:
         engine = get_default_engine()
-
-    model_name = getattr(engine, "model_name", "all-MiniLM-L6-v2")
-    embed_text = (text or "").strip()
-    if not embed_text:
-        embed_text = (fallback_text or "").strip() or "[empty content]"
+        model_name = engine.model_name
 
     chunks = engine.chunk_text(embed_text, cues=cues)
     if not chunks:
