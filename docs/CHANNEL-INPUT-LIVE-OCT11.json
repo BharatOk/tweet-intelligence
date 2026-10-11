@@ -1058,7 +1058,19 @@
     }
   ],
   "modal_focus_before": "{\"inDialog\":false,\"activeTag\":\"BODY\"}",
-  "canonical_link_targets": [],
+  "canonical_link_targets": [
+    {
+      "targetId": "DC31152218D90CE9ECB7579F7FB109F1",
+      "type": "page",
+      "title": "",
+      "url": "https://www.youtube.com/channel/UCCGG9j6abrpdKNgKlMBh6Ag",
+      "attached": false,
+      "openerId": "FA9760BE7B424CC3635E411E78E1C5EA",
+      "canAccessOpener": false,
+      "openerFrameId": "FA9760BE7B424CC3635E411E78E1C5EA",
+      "browserContextId": "3E6046D810F42C42429B0C0760206BC2"
+    }
+  ],
   "cancel_body": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nSave languages\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nSave languages\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nSave languages\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nSave languages\nPartial",
   "empty_add_disabled": true,
   "after_channels": {
@@ -1161,5 +1173,65 @@
         "title": "Rick Astley"
       }
     ]
-  }
+  },
+  "installed_assets": [
+    "chrome-extension://jfifbdkieikenoclifikagoibdekehpf/assets/app-E1GR8-Nj.js"
+  ],
+  "focus_retest": [
+    {
+      "label": "Preview initial focus",
+      "at": 1791748777.1875782,
+      "focus": {
+        "inDialog": true,
+        "text": "",
+        "aria": "Close modal",
+        "id": ""
+      },
+      "body": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nSave languages\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nSave languages\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nSave languages\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nSave languages\nPartial\nConfirm Channel Addition\nM\nMitchell Keller\n@MitchellKeller_\nChannel ID: UCCGG9j6abrpdKNgKlMBh6Ag\nVerified at: Oct 11, 2026, 03:59 PM\nCanonical URL: https://www.youtube.com/channel/UCCGG9j6abrpdKNgKlMBh6Ag\n\nAdding this channel will immediately initiate a 7-day bootstrap discovery for recent videos.\n\nCancel\nConfirm Add"
+    },
+    {
+      "label": "Preview ShiftTab wraps",
+      "at": 1791748777.1992419,
+      "focus": {
+        "inDialog": true,
+        "text": "Confirm Add",
+        "aria": null,
+        "id": ""
+      },
+      "body": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nSave languages\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nSave languages\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nSave languages\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nSave languages\nPartial\nConfirm Channel Addition\nM\nMitchell Keller\n@MitchellKeller_\nChannel ID: UCCGG9j6abrpdKNgKlMBh6Ag\nVerified at: Oct 11, 2026, 03:59 PM\nCanonical URL: https://www.youtube.com/channel/UCCGG9j6abrpdKNgKlMBh6Ag\n\nAdding this channel will immediately initiate a 7-day bootstrap discovery for recent videos.\n\nCancel\nConfirm Add"
+    },
+    {
+      "label": "Preview Tab wraps",
+      "at": 1791748777.2351704,
+      "focus": {
+        "inDialog": true,
+        "text": "",
+        "aria": "Close modal",
+        "id": ""
+      },
+      "body": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nSave languages\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nSave languages\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nSave languages\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nSave languages\nPartial\nConfirm Channel Addition\nM\nMitchell Keller\n@MitchellKeller_\nChannel ID: UCCGG9j6abrpdKNgKlMBh6Ag\nVerified at: Oct 11, 2026, 03:59 PM\nCanonical URL: https://www.youtube.com/channel/UCCGG9j6abrpdKNgKlMBh6Ag\n\nAdding this channel will immediately initiate a 7-day bootstrap discovery for recent videos.\n\nCancel\nConfirm Add"
+    },
+    {
+      "label": "Polling retains focus",
+      "at": 1791748780.241657,
+      "focus": {
+        "inDialog": true,
+        "text": "",
+        "aria": "Close modal",
+        "id": ""
+      },
+      "body": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nSave languages\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nSave languages\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nSave languages\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nSave languages\nPartial\nConfirm Channel Addition\nM\nMitchell Keller\n@MitchellKeller_\nChannel ID: UCCGG9j6abrpdKNgKlMBh6Ag\nVerified at: Oct 11, 2026, 03:59 PM\nCanonical URL: https://www.youtube.com/channel/UCCGG9j6abrpdKNgKlMBh6Ag\n\nAdding this channel will immediately initiate a 7-day bootstrap discovery for recent videos.\n\nCancel\nConfirm Add"
+    },
+    {
+      "label": "Preview Escape restores input",
+      "at": 1791748780.587542,
+      "focus": {
+        "inDialog": false,
+        "text": "\n    TITweet IntelligenceCore ConnectedOverviewChannelsLibrarySettingsDiagnosticsAdd YouTube ChannelAddTRACKED CHANNELS (4)Andrew Huberman@hubermanlab\u2022Checked: Oct 11, 2026, 12:45 PMSave languagespartialLex Fridman@lexfridman\u2022Checked: Oct 11, 2026, 10:44 AMSave languagespartialMitchell Keller@MitchellKeller_\u2022Checked: Oct 11, 2026, 03:28 PMSave languagespartialRick Astley@RickAstleyYT\u2022Checked: Oct 11, 2026, 10:44 AMSave languagespartial\n  \n\n",
+        "aria": null,
+        "id": ""
+      },
+      "body": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 11, 2026, 12:45 PM\nSave languages\nPartial\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nSave languages\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 11, 2026, 03:28 PM\nSave languages\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 10:44 AM\nSave languages\nPartial"
+    }
+  ]
 }

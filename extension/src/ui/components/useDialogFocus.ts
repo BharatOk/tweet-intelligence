@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react';
 
 /** Keep keyboard navigation inside an open dialog and restore its opener. */
-export function useDialogFocus(open: boolean, busy: boolean, onClose: () => void) {
+export function useDialogFocus(open: boolean, busy: boolean, onClose: () => void, returnFocus?: HTMLElement | null) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const latest = useRef({ busy, onClose });
   latest.current = { busy, onClose };
   useEffect(() => {
     if (!open) return;
-    const opener = document.activeElement as HTMLElement | null;
+    const opener = returnFocus || document.activeElement as HTMLElement | null;
     const controls = () => Array.from(dialogRef.current?.querySelectorAll<HTMLElement>(
       'button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex="0"]'
     ) || []);

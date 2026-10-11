@@ -15,6 +15,7 @@ interface ChannelAddModalProps {
   error?: string | null;
   onConfirm: () => void;
   onCancel: () => void;
+  returnFocus?: HTMLElement | null;
 }
 
 export const ChannelAddModal: React.FC<ChannelAddModalProps> = ({
@@ -23,8 +24,9 @@ export const ChannelAddModal: React.FC<ChannelAddModalProps> = ({
   error,
   onConfirm,
   onCancel,
+  returnFocus,
 }) => {
-  const dialogRef = useDialogFocus(true, isAdding, onCancel);
+  const dialogRef = useDialogFocus(true, isAdding, onCancel, returnFocus);
   return (
     <div
       ref={dialogRef}

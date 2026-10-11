@@ -4,7 +4,7 @@
  * channel rows with toggle, status, last-checked date, and soft removal confirmation.
  */
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Plus, Trash2, AlertCircle, RefreshCw } from 'lucide-react';
 import { ChannelItem, ChannelResolveResponse } from '../../api';
 import { validateChannelInput, formatFriendlyDate } from '../state';
@@ -33,6 +33,7 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
   const [inputValue, setInputValue] = useState('');
   const [inputError, setInputError] = useState<string | null>(null);
   const [isResolving, setIsResolving] = useState(false);
+  const previewOpener = useRef<HTMLElement | null>(null);
   const [resolvedChannel, setResolvedChannel] = useState<ChannelResolveResponse | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
@@ -76,6 +77,8 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
       return;
     }
 
+    // Resolving disables and blurs the input/button before the preview mounts.
+    previewOpener.current = document.activeElement as HTMLElement | null;
     setIsResolving(true);
     try {
       const res = await onResolveChannel(validation.normalizedInput!);
@@ -305,6 +308,7 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
           channel={resolvedChannel}
           isAdding={isAdding}
           error={addError}
+          returnFocus={previewOpener.current}
           onConfirm={handleConfirmAdd}
           onCancel={() => setResolvedChannel(null)}
         />
