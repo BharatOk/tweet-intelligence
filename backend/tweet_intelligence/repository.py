@@ -1096,6 +1096,7 @@ def resolve_matching_errors(
     item_id: Optional[str] = None,
     source: Optional[str] = None,
     error_code: Optional[str] = None,
+    item_kind: Optional[str] = None,
 ) -> int:
     """Resolve error entries in runs.errors that match a successfully committed item.
 
@@ -1128,6 +1129,8 @@ def resolve_matching_errors(
             if err.get("resolved", False):
                 continue
             if error_code and err.get('code') != error_code:
+                continue
+            if item_kind and err.get('item_kind') and err['item_kind'] != item_kind:
                 continue
 
             match = False

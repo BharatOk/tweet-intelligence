@@ -1471,7 +1471,7 @@ def create_app(
                                 saved += 1
                             stored = repository.upsert_tweet(conn, rec)
                             if (stored.get('clean_text') or stored.get('raw_text') or '').strip() and not stored.get('embeddings'):
-                                indexing_failures.append((tweet_id, stored.get('url'), stored.get('model_name')))
+                                indexing_failures.append((tweet_id, 'tweet', stored.get('url'), stored.get('model_name')))
 
                         elif kind == "article" or "article_id" in rec:
                             article_id = rec["article_id"]
@@ -1482,7 +1482,7 @@ def create_app(
                                 saved += 1
                             stored = repository.upsert_article(conn, rec)
                             if (stored.get('text') or stored.get('raw_text') or '').strip() and not stored.get('embeddings'):
-                                indexing_failures.append((article_id, stored.get('url'), stored.get('model_name')))
+                                indexing_failures.append((article_id, 'article', stored.get('url'), stored.get('model_name')))
 
                         elif kind == "thread" or "thread_id" in rec:
                             thread_id = rec["thread_id"]
@@ -1510,14 +1510,14 @@ def create_app(
                         if rec_id not in partial_ids and rec_id not in {item[0] for item in indexing_failures} and rec.get("content_state") not in ("partial", "preview", "failed"):
                             repository.resolve_matching_errors(conn, run_id=run_id, item_id=rec_id, item_url=rec_url)
 
-                    for item_id, item_url, model_name in indexing_failures:
+                    for item_id, item_kind, item_url, model_name in indexing_failures:
                         existing_errors = (repository.get_run(conn, run_id) or {}).get('errors') or []
-                        if any(error.get('code') == 'EMBEDDING_FAILED' and error.get('item_id') == item_id and not error.get('resolved') for error in existing_errors):
+                        if any(error.get('code') == 'EMBEDDING_FAILED' and error.get('item_id') == item_id and error.get('item_kind') == item_kind and not error.get('resolved') for error in existing_errors):
                             continue
                         now = datetime.now(timezone.utc).isoformat()
                         repository.append_run_error(conn, run_id, {
                             'source': 'x', 'stage': 'embedding', 'code': 'EMBEDDING_FAILED',
-                            'item_id': item_id, 'item_url': item_url,
+                            'item_id': item_id, 'item_kind': item_kind, 'item_url': item_url,
                             'message': 'Full source saved, but semantic indexing is unavailable for this item.',
                             'action': 'Restore the embedding model, then retry missing embeddings in Diagnostics.',
                             'technical_context': f'Model {model_name or "all-MiniLM-L6-v2"} produced no stored vectors.',
@@ -2868,7 +2868,7 @@ def create_app(
                         [embs, spans_json, m_name, tid],
                     )
                     tweets_updated += 1
-                    repository.resolve_matching_errors(db, item_id=tid, error_code='EMBEDDING_FAILED')
+                    repository.resolve_matching_errors(db, item_id=tid, error_code='EMBEDDING_FAILED', item_kind='tweet')
                 except Exception as exc:
                     errors.append(f"Tweet {tid}: {exc}")
 
@@ -2887,7 +2887,7 @@ def create_app(
                         [embs, spans_json, m_name, aid],
                     )
                     articles_updated += 1
-                    repository.resolve_matching_errors(db, item_id=aid, error_code='EMBEDDING_FAILED')
+                    repository.resolve_matching_errors(db, item_id=aid, error_code='EMBEDDING_FAILED', item_kind='article')
                 except Exception as exc:
                     errors.append(f"Article {aid}: {exc}")
 
@@ -2911,7 +2911,7 @@ def create_app(
                         [embs, spans_json, m_name, vid, lang, is_gen],
                     )
                     transcripts_updated += 1
-                    repository.resolve_matching_errors(db, item_id=vid, error_code='EMBEDDING_FAILED')
+                    repository.resolve_matching_errors(db, item_id=vid, error_code='EMBEDDING_FAILED', item_kind='video')
                 except Exception as exc:
                     errors.append(f"Transcript {vid}: {exc}")
 

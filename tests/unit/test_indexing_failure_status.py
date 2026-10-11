@@ -9,6 +9,18 @@ from backend.tweet_intelligence.db_owner import DatabaseOwner
 
 
 class IndexingFailureStatus(unittest.TestCase):
+    def test_same_id_tweet_and_article_errors_resolve_independently(self):
+        with tempfile.TemporaryDirectory() as folder:
+            db=DatabaseOwner(Path(folder)/'test.duckdb');db.init_schema()
+            try:
+                repository.create_run(db,run_id='same-id',source='x',trigger='manual')
+                for kind in ('tweet','article'):
+                    repository.append_run_error(db,'same-id',{'code':'EMBEDDING_FAILED','item_id':'123','item_kind':kind,'resolved':False})
+                self.assertEqual(repository.resolve_matching_errors(db,item_id='123',error_code='EMBEDDING_FAILED',item_kind='tweet'),1)
+                errors=repository.get_run(db,'same-id')['errors']
+                self.assertTrue(errors[0]['resolved']);self.assertFalse(errors[1]['resolved'])
+            finally:db.close()
+
     def test_committed_source_without_vectors_is_partial_and_backfill_resolves_only_index_error(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder);db=DatabaseOwner(root/'test.duckdb');db.init_schema()
