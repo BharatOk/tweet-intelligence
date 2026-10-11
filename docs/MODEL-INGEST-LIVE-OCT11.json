@@ -1,0 +1,173 @@
+{
+  "scope": "Actual installed Settings cap1 for bounded encoder-fault capture; restore original cap220 after terminal",
+  "original_settings": {
+    "ok": true,
+    "data": {
+      "schedule": {
+        "x_time": "07:00",
+        "youtube_time": "09:30",
+        "timezone": "America/New_York",
+        "automatic_enabled": true,
+        "enabled": true,
+        "local_hour": 7,
+        "local_minute": 0,
+        "time_zone": "America/New_York"
+      },
+      "x": {
+        "expected_account": "@OverTimeBharat",
+        "background_policy": "visible_on_demand",
+        "last_automatic_date": "2026-10-11",
+        "max_posts_per_run": 220,
+        "detected_account": "@OverTimeBharat"
+      },
+      "youtube": {
+        "last_automatic_date": "2026-10-11",
+        "default_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "max_videos_per_channel": 45
+      },
+      "storage": {
+        "data_dir": "data",
+        "max_backups": 7,
+        "backup_retention_days": 7
+      },
+      "accounts": {
+        "expected_x_handle": "@OverTimeBharat",
+        "background_policy": "visible_on_demand",
+        "max_posts_per_run": 220
+      },
+      "channels": {
+        "auto_discovery_days": 7,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "max_videos_per_channel": 45
+      },
+      "max_posts_per_run": 220,
+      "max_videos_per_channel": 45
+    }
+  },
+  "before_status": {
+    "ok": true,
+    "data": {
+      "service": "tweet-intelligence-core",
+      "version": "0.1.0",
+      "timestamp": "2026-10-11T21:48:50.876480+00:00",
+      "core_available": true,
+      "storage_state": "ok",
+      "x_state": "idle",
+      "youtube_state": "idle",
+      "active_runs": [],
+      "active_run": null,
+      "db": {
+        "status": "connected",
+        "path": "data/tweet_intelligence.duckdb"
+      },
+      "sources": {
+        "x": {
+          "status": "idle",
+          "last_attempted_at": "2026-10-11T12:56:43.381068-04:00",
+          "last_completed_at": "2026-10-11T12:56:49.967350-04:00",
+          "items_count": 503,
+          "coverage_until": null,
+          "errors": []
+        },
+        "youtube": {
+          "status": "idle",
+          "last_attempted_at": "2026-10-11T15:28:30.484049-04:00",
+          "last_completed_at": "2026-10-11T15:28:35.716472-04:00",
+          "items_count": 161,
+          "coverage_until": null,
+          "errors": []
+        }
+      },
+      "counters": {
+        "new_saved": 675,
+        "need_attention": 571,
+        "pending": 0
+      },
+      "schedule": {
+        "daily_run_time": "07:00",
+        "next_due_time": "2026-10-12T07:00:00-04:00",
+        "next_due_times": {
+          "x": "2026-10-12T07:00:00-04:00",
+          "youtube": "2026-10-12T09:30:00-04:00"
+        },
+        "time_zone": "America/New_York"
+      },
+      "accounts": {
+        "expected_x_handle": "@OverTimeBharat",
+        "detected_x_handle": "@OverTimeBharat",
+        "is_matched": true
+      },
+      "x_last_attempt_at": "2026-10-11T12:56:43.381068-04:00",
+      "x_last_complete_at": "2026-10-11T12:56:49.967350-04:00",
+      "youtube_last_attempt_at": "2026-10-11T15:28:30.484049-04:00",
+      "youtube_last_complete_at": "2026-10-11T15:28:35.716472-04:00",
+      "next_due_time": "2026-10-12T07:00:00-04:00",
+      "x_batch_activity": null,
+      "pending_outbox_count": 0,
+      "unresolved_error_count": 571
+    }
+  },
+  "saved_cap": {
+    "ok": true,
+    "data": {
+      "schedule": {
+        "x_time": "07:00",
+        "youtube_time": "09:30",
+        "timezone": "America/New_York",
+        "automatic_enabled": true,
+        "enabled": true,
+        "local_hour": 7,
+        "local_minute": 0,
+        "time_zone": "America/New_York"
+      },
+      "x": {
+        "expected_account": "@OverTimeBharat",
+        "background_policy": "visible_on_demand",
+        "last_automatic_date": "2026-10-11",
+        "max_posts_per_run": 1,
+        "detected_account": "@OverTimeBharat"
+      },
+      "youtube": {
+        "last_automatic_date": "2026-10-11",
+        "default_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "max_videos_per_channel": 45
+      },
+      "storage": {
+        "data_dir": "data",
+        "max_backups": 7,
+        "backup_retention_days": 7
+      },
+      "accounts": {
+        "expected_x_handle": "@OverTimeBharat",
+        "background_policy": "visible_on_demand",
+        "max_posts_per_run": 1
+      },
+      "channels": {
+        "auto_discovery_days": 7,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "max_videos_per_channel": 45
+      },
+      "max_posts_per_run": 1,
+      "max_videos_per_channel": 45
+    }
+  },
+  "settings_ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSettings & Configuration\nSave Settings\nSettings saved successfully.\nDaily Ingestion Schedule\nX Collection Time\nYouTube Collection Time\nTime Zone\nX Account Binding\nExpected X Handle\nAccount Mismatch Policy\nStrict Match (Block collection on mismatch)\nWarn Only (Allow collection but alert)\nVisible on demand\nMax Posts Per Run\nYouTube Channel Defaults\nAuto-Discovery Window (Days)\nPreferred Languages (comma-separated)\nMax Videos Per Channel Sync\nInclude YouTube Shorts\nInclude Archived Live Streams\nStorage & Maintenance\nData Directory (Read-only)\nDatabase Backups\nSafe snapshot verification before pruning old copies\nCreate Backup Now"
+}
