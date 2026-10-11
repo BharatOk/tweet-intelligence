@@ -66,6 +66,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-061 | Channel re-enable hides unresolved error status | FIXED | Installed four-channel retest PASS | During-fetch scope separate |
 | OF-062 | Required author alias edit path absent | FIXED | Installed edits and MCP PASS | Broader release gates separate |
 | OF-063 | Document dialog leaves keyboard focus behind | FIXED | Installed wrap/restore PASS | Broader accessibility separate |
+| OF-064 | Channel dialogs leave keyboard focus behind | PARTIAL | Installed preview focus outside | Installed repair retest |
 
 ## Mandatory update protocol
 
@@ -664,3 +665,13 @@ Fix: focus Close on open, wrap Tab/ShiftTab across enabled dialog controls, Esca
 Evidence:4 Library regressions/full build PASS; installed app-tUeHxlGl focuses header Close, ShiftTab→footer, Tab→header, seven dynamic alias-editor Tabs stay within dialog,5.5s status poll preserves focus, Escape returns to exact opener. docs/LIBRARY-FOCUS-LIVE-OCT11.json.
 Unverified: broad contrast/screen-reader/mobile popup accessibility review remains separate.
 Next: focused keyboard regression, build/reload without active runs, exact live before/after.
+
+## OF-064 - Channel dialog keyboard focus escapes to underlying controls
+- Status: PARTIAL; product failure.
+- Hypothesis / established cause: ChannelAddModal and removal dialog omit initial focus, keyboard trapping and Escape handling. Actual installed preview had active BODY outside dialog; Library fix does not cover these components.
+- Evidence: docs/CHANNEL-INPUT-LIVE-OCT11.json modal_focus_before; installed app-tUeHxlGl on approved Mitchell canonical preview. Channel records unchanged.
+- Tried / results: Validation, blocked resolve retry, Close/Cancel passed. Added shared focus hook for the two channel dialogs; nine focused regressions and full production build PASS. Installed repair check pending. First link test clicked whitespace at the center of a wrapped inline anchor (DOM elementFromPoint confirms parent DIV), a tool targeting issue, not a product link failure.
+- Not yet tried: Installed initial focus, Tab/ShiftTab, Escape/opener restore and pending-operation Escape guard.
+- Dependencies: Build and idle extension reload; preserve saved channels/transcripts.
+- Next action: Focused regression then actual installed keyboard verification.
+- Related: OF-063 (document dialog fixed separately).

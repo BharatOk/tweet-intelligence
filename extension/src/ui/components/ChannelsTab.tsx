@@ -9,6 +9,7 @@ import { Plus, Trash2, AlertCircle, RefreshCw } from 'lucide-react';
 import { ChannelItem, ChannelResolveResponse } from '../../api';
 import { validateChannelInput, formatFriendlyDate } from '../state';
 import { ChannelAddModal } from './ChannelAddModal';
+import { useDialogFocus } from './useDialogFocus';
 
 interface ChannelsTabProps {
   channels: ChannelItem[];
@@ -57,6 +58,7 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
   const [isRemoving, setIsRemoving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [togglingChannel, setTogglingChannel] = useState<string | null>(null);
+  const removalRef = useDialogFocus(!!channelToRemove, isRemoving, () => setChannelToRemove(null));
   const handleToggle = async (channel: ChannelItem) => {
     setActionError(null);
     setTogglingChannel(channel.channel_id);
@@ -311,6 +313,7 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
       {/* Soft Removal Confirmation Modal */}
       {channelToRemove && (
         <div
+          ref={removalRef}
           className="modal-backdrop"
           role="dialog"
           aria-modal="true"

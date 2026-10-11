@@ -7,6 +7,7 @@ import React from 'react';
 import { X, Check } from 'lucide-react';
 import { ChannelResolveResponse } from '../../api';
 import { formatFriendlyDate } from '../state';
+import { useDialogFocus } from './useDialogFocus';
 
 interface ChannelAddModalProps {
   channel: ChannelResolveResponse;
@@ -23,8 +24,10 @@ export const ChannelAddModal: React.FC<ChannelAddModalProps> = ({
   onConfirm,
   onCancel,
 }) => {
+  const dialogRef = useDialogFocus(true, isAdding, onCancel);
   return (
     <div
+      ref={dialogRef}
       className="modal-backdrop"
       role="dialog"
       aria-modal="true"

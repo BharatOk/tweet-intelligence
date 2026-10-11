@@ -86,3 +86,46 @@ it('shows failed addition inside the retained dialog and permits retry',async()=
  expect(container.querySelector('[role="dialog"]')).toBeNull();
  expect(add).toHaveBeenCalledTimes(2);
 });
+
+it('focuses removal Cancel, traps navigation and restores the opener on Escape',async()=>{
+ await render(vi.fn());
+ const opener=container.querySelector<HTMLButtonElement>('[aria-label="Remove Test channel"]')!;
+ opener.focus();await act(async()=>opener.click());
+ const dialog=container.querySelector('[role="dialog"]')!;
+ const buttons=dialog.querySelectorAll<HTMLButtonElement>('button');
+ expect(document.activeElement).toBe(buttons[0]);
+ await act(async()=>buttons[0].dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',shiftKey:true,bubbles:true,cancelable:true})));
+ expect(document.activeElement).toBe(buttons[1]);
+ await act(async()=>buttons[1].dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',bubbles:true,cancelable:true})));
+ expect(document.activeElement).toBe(buttons[0]);
+ await act(async()=>window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',cancelable:true})));
+ expect(container.querySelector('[role="dialog"]')).toBeNull();
+ expect(document.activeElement).toBe(opener);
+});
+
+it('does not dismiss removal while its request is pending',async()=>{
+ let complete!:()=>void;
+ const remove=vi.fn(()=>new Promise<void>(resolve=>{complete=resolve;}));
+ await render(vi.fn(),vi.fn(),remove);
+ await act(async()=>container.querySelector<HTMLButtonElement>('[aria-label="Remove Test channel"]')!.click());
+ await act(async()=>Array.from(container.querySelectorAll('button')).find(b=>b.textContent==='Stop Tracking')!.click());
+ await act(async()=>window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',cancelable:true})));
+ expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+ await act(async()=>complete());
+ expect(container.querySelector('[role="dialog"]')).toBeNull();
+});
+
+it('focuses preview Close and restores channel input after keyboard cancellation',async()=>{
+ await render(vi.fn());
+ const input=container.querySelector<HTMLInputElement>('#channel-input')!;
+ await act(async()=>{
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(input,'@new_channel');
+  input.dispatchEvent(new Event('input',{bubbles:true}));
+ });
+ input.focus();
+ await act(async()=>input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true})));
+ expect(document.activeElement).toBe(container.querySelector('[aria-label="Close modal"]'));
+ await act(async()=>window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',cancelable:true})));
+ expect(container.querySelector('[role="dialog"]')).toBeNull();
+ expect(document.activeElement).toBe(input);
+});
