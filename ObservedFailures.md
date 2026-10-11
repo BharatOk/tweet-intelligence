@@ -65,7 +65,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-060 | Runtime model encoding aborts keyword search | PARTIAL | Focused query/content/MCP PASS | Installed recovery |
 | OF-061 | Channel re-enable hides unresolved error status | FIXED | Installed four-channel retest PASS | During-fetch scope separate |
 | OF-062 | Required author alias edit path absent | FIXED | Installed edits and MCP PASS | Broader release gates separate |
-| OF-063 | Document dialog leaves keyboard focus behind | OPEN | Installed Tab moves background cards | Trap/restore then live retest |
+| OF-063 | Document dialog leaves keyboard focus behind | FIXED | Installed wrap/restore PASS | Broader accessibility separate |
 
 ## Mandatory update protocol
 
@@ -657,9 +657,10 @@ Unverified: host-assistant synthesis remains a separate release gate.
 Next: live edit two existing authors, verify exact/candidate behavior, restore originals.
 
 ## OF-063 - Library document dialog leaves keyboard focus on background cards
-Status: OPEN (installed keyboard reproduction)
+Status: FIXED (installed keyboard focus regression retested)
 Established cause: modal Escape listener exists but opening never focuses the dialog and Tab is unrestricted.
 Evidence: docs/LIBRARY-FOCUS-LIVE-OCT11.json before_fix: focused alexh459 underlying card on open; actual Tab moves to theoutboundhero underlying card, both inDialog=false.
 Fix: focus Close on open, wrap Tab/ShiftTab across enabled dialog controls, Escape closes, cleanup returns focus to opener. Stabilize Library close callback so status polling cannot reset dialog focus.
-Unverified: production build and installed keyboard wrap/restore/dynamic alias editor.
+Evidence:4 Library regressions/full build PASS; installed app-tUeHxlGl focuses header Close, ShiftTab→footer, Tab→header, seven dynamic alias-editor Tabs stay within dialog,5.5s status poll preserves focus, Escape returns to exact opener. docs/LIBRARY-FOCUS-LIVE-OCT11.json.
+Unverified: broad contrast/screen-reader/mobile popup accessibility review remains separate.
 Next: focused keyboard regression, build/reload without active runs, exact live before/after.

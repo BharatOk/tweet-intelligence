@@ -499,3 +499,7 @@ Evidence: AUTHOR-ALIASES-LIVE-OCT11.json; actual latest Library detail UI, Core-
 | UI-087 | Save aliases | Target-only failed PATCH retains input and original row/error; unblocked retry persists; unique alias retrieves exact source, shared alias returns candidates; removal restores originals. | PASS scoped |
 | UI-088 | Cancel aliases | Unsaved edit sends no mutation; reopen reads saved aliases; document close preserves original source. | PASS scoped |
 | UI-089 | Retry author aliases | Failed GET/failed Retry visible; same Retry after unblock restores original author values. | PASS scoped |
+
+## October11 installed document focus
+
+LIBRARY-FOCUS-LIVE-OCT11.json records FAIL-before/PASS-after: initial Close focus, ShiftTab/footer and Tab/header wrapping, dynamic alias editor, unchanged focus across status polling, Escape/opener restoration. Four Library regressions and full build PASS. Broader accessibility gate remains open.

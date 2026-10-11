@@ -12,5 +12,153 @@
       "label": null,
       "text": "@theoutboundheroOct 11, 2026, 12:28 PMI'm keeping the team small on purpose. No point hiring a bunch of people for what a system can do Everything that wasn't happening is dialed i"
     }
+  },
+  "installed_after": {
+    "asset": "app-tUeHxlGl.js",
+    "steps": [
+      {
+        "label": "Open focuses header Close",
+        "at": 1791748239.5788999,
+        "focus": {
+          "inDialog": true,
+          "label": "Close document modal",
+          "tag": "BUTTON",
+          "text": "",
+          "dialogOpen": true
+        }
+      },
+      {
+        "label": "ShiftTab wraps to footer",
+        "at": 1791748239.5877836,
+        "focus": {
+          "inDialog": true,
+          "label": null,
+          "tag": "BUTTON",
+          "text": "Close",
+          "dialogOpen": true
+        }
+      },
+      {
+        "label": "Tab wraps to header",
+        "at": 1791748239.6207612,
+        "focus": {
+          "inDialog": true,
+          "label": "Close document modal",
+          "tag": "BUTTON",
+          "text": "",
+          "dialogOpen": true
+        }
+      },
+      {
+        "label": "Dynamic editor Tab 0",
+        "at": 1791748240.1557045,
+        "focus": {
+          "inDialog": true,
+          "label": "Close document modal",
+          "tag": "BUTTON",
+          "text": "",
+          "dialogOpen": true
+        }
+      },
+      {
+        "label": "Dynamic editor Tab 1",
+        "at": 1791748240.177231,
+        "focus": {
+          "inDialog": true,
+          "label": null,
+          "tag": "A",
+          "text": "Original source",
+          "dialogOpen": true
+        }
+      },
+      {
+        "label": "Dynamic editor Tab 2",
+        "at": 1791748240.188825,
+        "focus": {
+          "inDialog": true,
+          "label": null,
+          "tag": "TEXTAREA",
+          "text": "",
+          "dialogOpen": true
+        }
+      },
+      {
+        "label": "Dynamic editor Tab 3",
+        "at": 1791748240.1982088,
+        "focus": {
+          "inDialog": true,
+          "label": null,
+          "tag": "BUTTON",
+          "text": "Save aliases",
+          "dialogOpen": true
+        }
+      },
+      {
+        "label": "Dynamic editor Tab 4",
+        "at": 1791748240.2289605,
+        "focus": {
+          "inDialog": true,
+          "label": null,
+          "tag": "BUTTON",
+          "text": "Cancel aliases",
+          "dialogOpen": true
+        }
+      },
+      {
+        "label": "Dynamic editor Tab 5",
+        "at": 1791748240.2373788,
+        "focus": {
+          "inDialog": true,
+          "label": null,
+          "tag": "BUTTON",
+          "text": "Close",
+          "dialogOpen": true
+        }
+      },
+      {
+        "label": "Dynamic editor Tab 6",
+        "at": 1791748240.2445378,
+        "focus": {
+          "inDialog": true,
+          "label": "Close document modal",
+          "tag": "BUTTON",
+          "text": "",
+          "dialogOpen": true
+        }
+      },
+      {
+        "label": "Before status poll",
+        "at": 1791748240.2471397,
+        "focus": {
+          "inDialog": true,
+          "label": "Close document modal",
+          "tag": "BUTTON",
+          "text": "",
+          "dialogOpen": true
+        }
+      },
+      {
+        "label": "After status poll",
+        "at": 1791748245.7508428,
+        "focus": {
+          "inDialog": true,
+          "label": "Close document modal",
+          "tag": "BUTTON",
+          "text": "",
+          "dialogOpen": true
+        }
+      },
+      {
+        "label": "Escape restores opener",
+        "at": 1791748245.7817984,
+        "focus": {
+          "inDialog": false,
+          "label": null,
+          "tag": "DIV",
+          "text": "@alexh459Oct 11, 2026, 12:37 PMLil Sunday morning training session Serve +1 combocompleteUnread mediaView full \u2192",
+          "dialogOpen": false
+        }
+      }
+    ]
   }
 }
