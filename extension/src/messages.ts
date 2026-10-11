@@ -23,6 +23,7 @@ export type ExtensionMessageType =
   | 'STOP_X_COLLECTION'
   | 'X_CHALLENGE'
   | 'X_NETWORK_STATE'
+  | 'X_ACCOUNT_STATE'
   | 'X_STATUS';
 
 export interface XBatchPayload {

@@ -20,7 +20,7 @@ export function computeMainSystemState(
   }
 
   // Blocker checks: account mismatch or DB error
-  if (status.accounts && !status.accounts.is_matched) {
+  if (status.accounts && status.accounts.is_matched === false) {
     return 'blocker';
   }
 
@@ -109,7 +109,7 @@ export function getStatusSentence(
   }
 
   if (mainState === 'blocker') {
-    if (status.accounts && !status.accounts.is_matched) {
+    if (status.accounts && status.accounts.is_matched === false) {
       return `Different X account detected (${status.accounts.detected_x_handle || 'None'}). Expected ${status.accounts.expected_x_handle}.`;
     }
     if (status.db?.status === 'error') {

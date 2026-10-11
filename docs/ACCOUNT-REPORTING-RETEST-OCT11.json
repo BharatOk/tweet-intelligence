@@ -1,0 +1,66 @@
+{
+  "accounts": {
+    "expected_x_handle": "@TI_Invalid_Test",
+    "detected_x_handle": "@OverTimeBharat",
+    "is_matched": false
+  },
+  "overview": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nDifferent X account detected\n\nDetected: @OverTimeBharat | Expected: @TI_Invalid_Test. Ingestion blocked until account is switched or bound in Settings.\n\nOpen X\nBLOCKER\nNext due: Oct 12, 2026, 07:00 AM\nDifferent X account detected (@OverTimeBharat). Expected @TI_Invalid_Test.\nLast attempted: Oct 11, 2026, 12:33 PM\nLast complete: Oct 11, 2026, 10:38 AM\n675\nNew saved\n571\nNeed attention\n0\nPending\nRun now\nX (Twitter)\nERROR\nItems captured: 503\nCoverage: Unknown\nLast complete: Oct 11, 2026, 10:38 AM\nErrors (1):\nQuoted thread 2109196051634667648 could not be fully verified. [detail_code=QUOTED_THREAD_INCOMPLETE]\nReview this capture failure and retry the X run.\nRetry\nYouTube Channels\nERROR\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 12:40 PM\nErrors (1):\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=PensChQQKg4! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nRetry available after Oct 12, 2026, 12:00 AM\nRetry",
+  "run_disabled": [
+    [
+      {
+        "name": "disabled",
+        "value": {
+          "type": "boolean",
+          "value": true
+        }
+      },
+      {
+        "name": "invalid",
+        "value": {
+          "type": "token",
+          "value": "false"
+        }
+      }
+    ],
+    [],
+    []
+  ],
+  "open_x": [
+    {
+      "target": "7E9DE55A7CAC87AC8B6086975FFC7151",
+      "url": "https://x.com/"
+    }
+  ],
+  "restored": {
+    "expected_x_handle": "@OverTimeBharat",
+    "detected_x_handle": "@OverTimeBharat",
+    "is_matched": true
+  },
+  "restored_ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 571 issues need review.\nLast attempted: Oct 11, 2026, 12:33 PM\nLast complete: Oct 11, 2026, 10:38 AM\n675\nNew saved\n571\nNeed attention\n0\nPending\nRun now\nX (Twitter)\nERROR\nItems captured: 503\nCoverage: Unknown\nLast complete: Oct 11, 2026, 10:38 AM\nErrors (1):\nQuoted thread 2109196051634667648 could not be fully verified. [detail_code=QUOTED_THREAD_INCOMPLETE]\nReview this capture failure and retry the X run.\nRetry\nYouTube Channels\nERROR\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 12:40 PM\nErrors (1):\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=PensChQQKg4! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nRetry available after Oct 12, 2026, 12:00 AM\nRetry",
+  "popup_mismatch": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (4)\nDifferent X account detected\n\nDetected: @OverTimeBharat | Expected: @TI_Invalid_Test. Ingestion blocked until account is switched or bound in Settings.\n\nOpen X\nBLOCKER\nNext due: Oct 12, 2026, 07:00 AM\nDifferent X account detected (@OverTimeBharat). Expected @TI_Invalid_Test.\nLast attempted: Oct 11, 2026, 12:33 PM\nLast complete: Oct 11, 2026, 10:38 AM\n675\nNew saved\n571\nNeed attention\n0\nPending\nRun now\nX (Twitter)\nERROR\nItems captured: 503\nCoverage: Unknown\nLast complete: Oct 11, 2026, 10:38 AM\nErrors (1):\nQuoted thread 2109196051634667648 could not be fully verified. [detail_code=QUOTED_THREAD_INCOMPLETE]\nReview this capture failure and retry the X run.\nRetry\nYouTube Channels\nERROR\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 12:40 PM\nErrors (1):\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=PensChQQKg4! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nRetry available after Oct 12, 2026, 12:00 AM\nRetry\nCore active\u2022Refreshed: 12:54:00 PM\nOpen library \u2192",
+  "popup_run": [
+    [
+      {
+        "name": "disabled",
+        "value": {
+          "type": "boolean",
+          "value": true
+        }
+      },
+      {
+        "name": "invalid",
+        "value": {
+          "type": "token",
+          "value": "false"
+        }
+      }
+    ],
+    [],
+    []
+  ],
+  "final_accounts": {
+    "expected_x_handle": "@OverTimeBharat",
+    "detected_x_handle": "@OverTimeBharat",
+    "is_matched": true
+  }
+}

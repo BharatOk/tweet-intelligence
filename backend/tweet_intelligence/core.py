@@ -937,8 +937,12 @@ def create_app(
                 },
                 "accounts": {
                     "expected_x_handle": settings.get("x", {}).get("expected_account", "@OverTimeBharat"),
-                    "detected_x_handle": settings.get("x", {}).get("detected_account", "@OverTimeBharat"),
-                    "is_matched": True,
+                    "detected_x_handle": settings.get("x", {}).get("detected_account"),
+                    "is_matched": (
+                        str(settings.get("x", {}).get("detected_account")).lstrip("@").casefold()
+                        == str(settings.get("x", {}).get("expected_account", "@OverTimeBharat")).lstrip("@").casefold()
+                        if settings.get("x", {}).get("detected_account") else None
+                    ),
                 },
                 "x_last_attempt_at": x_attempted_at,
                 "x_last_complete_at": x_completed_at,

@@ -741,6 +741,18 @@ async function updateManualRunStatus(source: string, runId: string, status: stri
 
 export async function handleMessage(message: ExtensionMessage<any>, sender?: any): Promise<ExtensionResponse<any>> {
   switch (message.type) {
+    case 'X_ACCOUNT_STATE': {
+      const handle = message.payload?.handle;
+      if (sender?.id !== chrome.runtime.id || !/^https:\/\/(?:www\.)?x\.com(?:\/|$)/.test(sender?.tab?.url || '') ||
+          !(handle === null || (typeof handle === 'string' && /^@[A-Za-z0-9_]{1,15}$/.test(handle)))) {
+        return { ok: false, error: { code: 'UNTRUSTED_ACCOUNT_STATE', message: 'Account observation rejected for an untrusted source.' } };
+      }
+      const previous = await chrome.storage.local.get('x_account_state');
+      if (previous.x_account_state?.reported_handle === handle) return { ok: true, data: { coalesced: true } };
+      const result = await defaultApiClient.putSettings({ x: { detected_account: handle } } as any);
+      if (result.ok) await chrome.storage.local.set({ x_account_state: { reported_handle: handle } });
+      return result;
+    }
     case 'X_NETWORK_STATE': {
       const { run_id, offline } = message.payload || {};
       const collector = activeXCollectors.get(run_id);

@@ -46,7 +46,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   const statusSentence = getStatusSentence(mainState, status, isOffline);
 
   const isAccountMismatch = Boolean(
-    status?.accounts && !status.accounts.is_matched
+    status?.accounts && status.accounts.is_matched === false
   );
 
   const isRunning = mainState === 'running' || status?.active_run?.status === 'running';

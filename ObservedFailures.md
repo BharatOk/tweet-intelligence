@@ -598,3 +598,12 @@ Established cause: POST search converts limit/offset with int outside validation
 Fix: catch malformed numeric pagination before search; return400 INVALID_PAGINATION. Existing numeric normalization/clamping remains.
 Evidence: Eight invalid limit/offset inputs fail before/pass after in one focused temp-DB regression. Idle managed install, actual8HTTPcases400 INVALID_PAGINATION plus valid query1result PASS; Core ready. docs/SEARCH-PAGINATION-LIVE-OCT11.json.
 Next: None for malformed pagination.
+
+## OF-058 - Core invents detected X account and always reports match
+Status: FIXED (installed account reporting and app/popup mismatch scope)
+Established cause: Core hardcodes detected fallback and true match; hidden app polling also leaves status stale after Settings save.
+Fix: retain unknown until real X preflight reports identity; authenticate/coalesce worker reports; compare handles case-insensitively. Settings save refreshes app status immediately.
+Evidence: docs/ACCOUNT-MISMATCH-LIVE-OCT11.json before; docs/ACCOUNT-REPORTING-RETEST-OCT11.json after. Real hidden signed-in X page reported @OverTimeBharat. Actual Settings changed expected handle: Core false, app/popup warning and disabled Run now, app Open X correct URL. Originals restored, app warning removed. Python regression, 94 existing X/worker tests, 3 reporting tests and full build PASS.
+Unverified: Account switching/sign-out during an ongoing collector remains a separate lifecycle gate.
+Test limitation: ACCOUNT-RUN-LIVE/HOLD/OBSERVATION artifacts used an older extension in another context; observer missed a reused tab. That run was interrupted and is not evidence for the latest fix. Never select a worker by URL alone or assume collector tabs are newly created.
+Next: Observe remaining exact X failure/lifecycle cases with target/context and installed version pinned.

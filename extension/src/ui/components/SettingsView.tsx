@@ -11,6 +11,7 @@ import { ApiClient, SettingsDoc } from '../../api';
 interface SettingsViewProps {
   api: ApiClient;
   coreConnected?: boolean;
+  onSaved?: () => Promise<void>;
 }
 
 function normalizeSettings(raw: any): SettingsDoc {
@@ -54,7 +55,7 @@ function isValidScheduleTime(value: string): boolean {
   return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
 }
 
-export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected = true }) => {
+export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected = true, onSaved }) => {
   const [settings, setSettings] = useState<SettingsDoc | null>(null);
   const [originalSettings, setOriginalSettings] = useState<SettingsDoc | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -132,6 +133,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
         setSettings(norm);
         setOriginalSettings(JSON.parse(JSON.stringify(norm)));
         setSaveStatus({ type: 'success', message: 'Settings saved successfully.' });
+        await onSaved?.();
       } else {
         // Rollback on failure
         if (originalSettings) {

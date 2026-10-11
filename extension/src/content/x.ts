@@ -966,6 +966,12 @@ export class XContentCoordinator {
             return { ...preflight, error: 'X page did not mount; its empty page cannot establish account state.' };
           }
         }
+        if (doc === document && /^(?:www\.)?x\.com$/.test(location.hostname) && typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+          try {
+            const reported = await chrome.runtime.sendMessage({ type: 'X_ACCOUNT_STATE', payload: { handle: preflight.currentHandle || null } });
+            if (reported?.ok === false) console.warn('Tweet Intelligence account observation was not persisted:', reported.error?.message);
+          } catch (error) { console.warn('Tweet Intelligence account observation could not reach the worker:', error); }
+        }
         return preflight;
       }
 
@@ -1463,5 +1469,9 @@ export function initializeContentScript(): XContentCoordinator {
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-  initializeContentScript();
+  const coordinator = initializeContentScript();
+  // Observe the signed-in identity after mounting; no navigation or collection.
+  if (/^(?:www\.)?x\.com$/.test(location.hostname) && typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+    void coordinator.runPreflight(document);
+  }
 }

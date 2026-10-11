@@ -59,7 +59,7 @@ export interface SystemStatusData {
   accounts: {
     expected_x_handle: string;
     detected_x_handle: string | null;
-    is_matched: boolean;
+    is_matched: boolean | null;
   };
   counters: {
     new_saved: number;

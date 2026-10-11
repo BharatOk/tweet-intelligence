@@ -84,6 +84,16 @@ class TestApiCore(unittest.TestCase):
         self.assertEqual(body["data"]["version"], "0.1.0")
         self.assertTrue(body["data"]["ready"])
 
+    def test_status_account_comparison_does_not_invent_detection(self):
+        accounts = self.client.get('/v1/status').json()['data']['accounts']
+        self.assertIsNone(accounts['detected_x_handle'])
+        self.assertIsNone(accounts['is_matched'])
+        self.cfg.update_settings({'x': {'expected_account': '@Expected', 'detected_account': '@Actual'}})
+        accounts = self.client.get('/v1/status').json()['data']['accounts']
+        self.assertFalse(accounts['is_matched'])
+        self.cfg.update_settings({'x': {'expected_account': 'ACTUAL'}})
+        self.assertTrue(self.client.get('/v1/status').json()['data']['accounts']['is_matched'])
+
     def test_v1_status(self):
         """GET /v1/status returns storage state, availability, and counts."""
         resp = self.client.get("/v1/status")

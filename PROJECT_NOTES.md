@@ -83,7 +83,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 - Core recovery/absent-Core Start scoped PASS; reboot/logon/soak NOTRUN. docs/CORE-RELIABILITY-CHECKS-OCT09.md.
 - Installed UI scopes: docs/LIVE-INTERACTION-CHECKS.md. Library parents/cues/pages/keyboard/link, connection Retry, backup/download/fallback and Settings save/load/named fields scoped PASS.
 - YouTube144345:28completed/1IpBlocked;27newtracks+3Xparents hash/cues/spans/vectors PASS. Retry after11:53AM; docs/YOUTUBE-RETRY-ACTIVE-OCT11.json and EMBEDDING-RETRY-DELTA-OCT11.json.
-- Search malformed pagination installed8cases400 PASS; docs/SEARCH-PAGINATION-LIVE-OCT11.json.
+- Search malformed pagination installed8cases400 PASS. Real X account reporting + app/popup mismatch block/restore PASS; docs/ACCOUNT-REPORTING-RETEST-OCT11.json.
 
 ## Current next steps
 
