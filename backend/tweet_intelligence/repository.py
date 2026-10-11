@@ -1009,7 +1009,7 @@ def update_manual_youtube_progress(db: Any, run_id: str, counts: Dict[str, Any])
         updated = conn.execute(
             """
             UPDATE runs SET counts = ?
-            WHERE run_id = ? AND source = 'youtube' AND trigger = 'manual' AND status = 'running'
+            WHERE run_id = ? AND source = 'youtube' AND status = 'running'
             RETURNING run_id
             """,
             [_to_json_str(counts, "{}"), run_id],

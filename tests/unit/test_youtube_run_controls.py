@@ -73,6 +73,13 @@ class YouTubeRunControls(unittest.TestCase):
                 with TestClient(app):
                     start.assert_called_once_with(core.run_youtube_pipeline)
 
+    def test_scheduled_progress_is_persisted_only_while_running(self):
+        repository.create_run(self.db, run_id='run_progress', source='youtube', trigger='scheduled')
+        self.assertTrue(repository.update_manual_youtube_progress(self.db, 'run_progress', {'transcripts_completed':2}))
+        self.assertEqual(repository.get_run(self.db, 'run_progress')['counts']['transcripts_completed'], 2)
+        scheduler.cancel_run(self.db, 'run_progress')
+        self.assertFalse(repository.update_manual_youtube_progress(self.db, 'run_progress', {'transcripts_completed':3}))
+
 
 if __name__ == '__main__':
     unittest.main()
