@@ -546,3 +546,14 @@ Evidence: docs/ONBOARDING-LIVE-OCT11.json; installed app-DNh_J08N.js. Tests supp
 Overview date/label follow-up: OVERVIEW-REPORTING-LIVE-OCT12.json; latest attempt uses max across X/YouTube and679 archive total labeled Saved items. Two regressions/build/native installed readback PASS. Historical unresolved issues are not lost-parent counts.
 
 Diagnostics recent-error follow-up: ERROR-ORDER-LIVE-OCT12.json. Actual newest unresolved first5 rows/date labels match owner HTTP; old undated rows remain honestly unknown. Three focused regressions/full build/native route PASS.
+
+## Actual toolbar popup — October12
+
+TOOLBAR-POPUP-LIVE-OCT12.json: actual action popup (opened with the browser's
+action API, not a normal tab)420x600CSS pixels; no horizontal overflow; MAIN
+scroll container470px/821px Overview and470px/492px Channels. Screenshot inspected;
+header/footer visible, long source error reachable by scrolling. Native Overview,
+Channels(4), Settings and Open full library clicks reach real panels/app routes;
+only created destination tabs closed. Original Clay selection and unfocused,
+maximized window restored. PASS UI001–004 popup geometry/navigation scope;
+mutations, conditional active states and broader accessibility remain separate.

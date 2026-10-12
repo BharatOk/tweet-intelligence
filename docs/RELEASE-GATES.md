@@ -32,7 +32,7 @@ Current October12 reconciliation. Original acceptance clauses remain in the plan
 | 15 Transcripts |177tracks/full cues/long source/languages/source cooldown; YOUTUBE-LANGUAGES-LIVE-OCT11 | Natural no-caption/disabled/unavailable/timeout/malformed and archived live |
 | 16 YouTube isolation | Actual installed/source/dist manifests match; no YouTube browser permission/script; worker imports no DB owner. ISOLATION-PERMISSIONS-OCT12 | Runtime boundary/debugger exception fault review |
 | 17 Scheduling | Actual scheduled attempts, independent source dates, pause/resume | Sleep/DST/clock/reboot/logon transitions |
-| 18 UI/accessibility | Per-control matrix, failure/recovery, focus/keyboard | Actual toolbar popup geometry; screen reader/contrast/reduced motion; onboarding |
+| 18 UI/accessibility | Per-control matrix, failure/recovery, focus/keyboard; actual420x600toolbar popup scroll/native navigation PASS: TOOLBAR-POPUP-LIVE-OCT12 | Screen reader/contrast/reduced motion; onboarding exceptional scopes |
 | 19 Library/settings/diagnostics | Actual full views/links/paging/save/reject/export/Start backend | Setup/integration copy and exceptional safety |
 | 20 MCP | All9actualSSEtools/aliases/date/full parents; MCP-LIVE-OCT11. Four-channel null-days and three search tools exact paginated order/full175543char parent/foreign request rejection PASS: MCP-HISTORY-PAGINATION-OCT12 | Remaining exceptional metadata and host-client scope |
 | 21 Host assistant | Actual3intent queries/full9post thread/full transcript/main-host synthesis and partial/date/media/no-memory boundaries: HOST-ASSISTANT-SCENARIOS-OCT12 | Available-memory/pronoun/ambiguity/direct-conflict/date-bound and other-client scenarios |
