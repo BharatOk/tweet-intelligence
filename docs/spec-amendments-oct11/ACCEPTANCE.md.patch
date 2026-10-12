@@ -1,0 +1,11 @@
+--- C:\Users\mohit\Documents\Codex\2026-09-15\prompt-build-the-tweet-intelligence-local\outputs\ACCEPTANCE.md
++++ C:\Users\mohit\Documents\Codex\2026-09-15\prompt-build-the-tweet-intelligence-local\outputs\ACCEPTANCE.md
+@@ -2,7 +2,7 @@
+ 
+ > October 7 user-approved amendment: production may use extension-native `chrome.debugger` exclusively for run-scoped X focus emulation, with terminal/Stop/failure cleanup. Browser-use remains verification-only. Background/minimized capture must be live-tested; ≥200 unique timeline items are required. This exception supersedes older blanket debugger/CDP prohibitions.
+ 
+-> Later October 7 user-approved rendering amendment: each X run owns a temporary unfocused, nonminimized collection window in the existing signed-in profile. Its timeline/detail tabs may be selected inside that owned window; user working tabs/windows remain untouched. Close the owned window and release native focus on completion, Stop or failure. The user’s normal browser may remain minimized; the collection window itself must stay unminimized. This supersedes earlier inactive-tab-only rendering claims; the 200-item production gate remains OPEN.
++> October 9 superseding user requirement: each X run owns a temporary unfocused collection window in the existing signed-in browser. Capture must continue while that window or the normal browser is minimized; never automatically restore or focus working windows. Timeline/detail selection stays inside the owned window; close it and release native focus on completion, Stop or failure. The at-least-200-item observed traversal requirement remains; evidence and unpassed exception scopes are tracked in the project acceptance files, not inferred from this plan.
+ 
+ Every gate below is **NOTRUN**. This status is the current baseline; historical handoff reports do not count as current evidence. The original 23 gates below remain intact and are supplemented by the 20-gate failure-first live protocol. No gate may be marked green from fixture, unit, mocked, or in-memory evidence alone: retain current live evidence, timestamp, observation, and failure output for each passed gate. Supporting non-live checks may diagnose defects but do not prove the real product path.
+ 

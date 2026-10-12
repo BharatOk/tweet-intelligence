@@ -1,0 +1,40 @@
+{
+  "scope": "Later direct user decisions: minimized production capture, retired mandatory delegation/cognitive protocol, accessible signed-in browser; no original acceptance criterion removed",
+  "files": [
+    {
+      "path": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-15\\prompt-build-the-tweet-intelligence-local\\outputs\\ACCEPTANCE.md",
+      "before_sha256": "def7fd8e16b51db6e6096a71658f0590f6ad94b1ea3ff8282f3cbb06b571da2d",
+      "after_sha256": "831fb24a692978c21fae8815296f521c0a85176f907f1c80f4d4e94b185f947e",
+      "preserved_original": "ACCEPTANCE.md.before",
+      "patch": "ACCEPTANCE.md.patch"
+    },
+    {
+      "path": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-15\\prompt-build-the-tweet-intelligence-local\\outputs\\BUILD-PLAN.md",
+      "before_sha256": "5527d7dafb50e19e9c3fe1aac64512a0175c5cf1acd80174a27b24b6e8ecea8d",
+      "after_sha256": "8a5a92f8647a30ff6b1cfc5272bc5d73a368d5d5e1ef5043529df298fa089e10",
+      "preserved_original": "BUILD-PLAN.md.before",
+      "patch": "BUILD-PLAN.md.patch"
+    },
+    {
+      "path": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-15\\prompt-build-the-tweet-intelligence-local\\outputs\\IMPLEMENTATION-HANDOFF.md",
+      "before_sha256": "1d3a79a866478675577b3b6f27c857936c45f7686c4c4a23da6bd09635eeeefb",
+      "after_sha256": "462356335e743cbb768ecee5a0ceb7fcd488ca247832a0cc9dcf0e9f13c76d4b",
+      "preserved_original": "IMPLEMENTATION-HANDOFF.md.before",
+      "patch": "IMPLEMENTATION-HANDOFF.md.patch"
+    },
+    {
+      "path": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-15\\prompt-build-the-tweet-intelligence-local\\outputs\\IMPLEMENTATION.md",
+      "before_sha256": "f4bdf70b5ada855a603ecbb12d8ad0321ac3ffb156c589a6593996c19ce64a9f",
+      "after_sha256": "b55d9a4203a333647afa5ef0736225c6cc64a4dae0c72e9b8cdb4494cd7ebee1",
+      "preserved_original": "IMPLEMENTATION.md.before",
+      "patch": "IMPLEMENTATION.md.patch"
+    },
+    {
+      "path": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-15\\prompt-build-the-tweet-intelligence-local\\outputs\\REQUIREMENTS.md",
+      "before_sha256": "72ba552d7d92dd095e82b4ef134abc3a4db373af6007891233b05d6369ecd615",
+      "after_sha256": "1f3e488a11600c73da531a80e414f024bcc840d151bd70eb0616e81a7c7888be",
+      "preserved_original": "REQUIREMENTS.md.before",
+      "patch": "REQUIREMENTS.md.patch"
+    }
+  ]
+}

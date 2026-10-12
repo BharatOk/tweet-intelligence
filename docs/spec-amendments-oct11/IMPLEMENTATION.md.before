@@ -1,0 +1,47 @@
+# Tweet Intelligence — Implementation Packet
+
+> October 7 user-approved amendment: production may use extension-native `chrome.debugger` exclusively for run-scoped X focus emulation, with terminal/Stop/failure cleanup. Browser-use remains verification-only. Background/minimized capture must be live-tested; ≥200 unique timeline items are required. This exception supersedes older blanket debugger/CDP prohibitions.
+
+> Later October 7 user-approved rendering amendment: each X run owns a temporary unfocused, nonminimized collection window in the existing signed-in profile. Its timeline/detail tabs may be selected inside that owned window; user working tabs/windows remain untouched. Close the owned window and release native focus on completion, Stop or failure. The user’s normal browser may remain minimized; the collection window itself must stay unminimized. This supersedes earlier inactive-tab-only rendering claims; the 200-item production gate remains OPEN.
+
+## Repository layout
+
+```text
+pyproject.toml  requirements.in  requirements.lock  package.json  package-lock.json  README.md
+backend/tweet_intelligence/{__init__,__main__,core,config,db_owner,repository,scheduler,rss,channels,youtube_worker,transcripts,search,mcp_server,maintenance,diagnostics}.py
+backend/tweet_intelligence/sql/schema.sql
+extension/{manifest.json,src/{worker.ts,api.ts,outbox.ts,alarms.ts,messages.ts,content/{x.ts,selectors.ts,extract.ts,threads.ts,articles.ts},ui/{popup.tsx,app.tsx,components.tsx,styles.css}},popup.html,app.html}
+scripts/{install.ps1,start.ps1,stop.ps1,uninstall.ps1,verify.ps1,package.ps1}
+tests/{unit,integration,fixtures}
+docs/{assistant-instructions.md,troubleshooting.md}
+```
+
+Only `db_owner.py` opens DuckDB; repository functions receive its owned connection and use no ORM. `schema.sql` creates exactly the eight agreed persistent tables and no migration, job, receipt, incident, search-index, or version-history tables. Application settings/retry-due state live in one atomically replaced JSON file; the extension's pending X batches live in IndexedDB. Backend tests use stdlib `unittest`; frontend tests use Vitest. No production YouTube browser automation, raw-caption HTTP, general-purpose native host, general CDP collection, Playwright, browser-use runtime integration, debugger use beyond approved X focus emulation, authentication layer, or remote JavaScript. The user-required outcome is that **Start backend** starts a stopped core. The current agent implementation decision, required because MV3 cannot spawn a Windows process, is a fixed-function bundled native-messaging START operation that invokes only the known Windows core launcher, exposes no shell/arbitrary paths/other operations, and remains NOTRUN pending a live Brave host roundtrip and registration check; this is not a user-selected architecture.
+
+## Ordered implementation packets
+
+0. Create a fresh virtual environment and run the dependency/model compatibility spike: pin `youtube-transcript-api==1.2.4`, install `sentence-transformers`, download/load local `all-MiniLM-L6-v2`, confirm normalized 384-value vectors and bounded CPU/RAM behavior on this i3/8 GB laptop. Mark all gates NOTRUN until actually exercised; do not ingest production data.
+1. Implement the fixed eight-table schema (including transcript key `(video_id, language, is_generated)` with `content_sha256` as evidence), single DuckDB owner, atomic JSON settings, natural-key upserts, full-content hashing, and verified backup copy. Validate an in-memory/new test DB before using a real archive.
+2. Implement the loopback HTTP API bound to `127.0.0.1:3010`, explicit input-size rejection, plain errors, worker batch acknowledgement, local staged-content files for verified long-item transport chunks, IndexedDB outbox replay, and `runs.errors`/`errors.log` fallback. Canonical content stays unchunked; model-window segments retain offsets separately. Do not add auth, pairing, CORS machinery, request IDs, HMAC pagination, idempotency keys, receipt records, or staging tables.
+3. Build the MV3 shell and polished popup/full app: overview, source cards, visible errors, channel add/remove, library, settings, diagnostics, accessibility, stale/offline states, pause/resume, and the minimal UI-crash fallback. Expose persisted `max_posts_per_run` (default 200) and `max_videos_per_channel` (default 50); **Start backend** must start the stopped core. The current agent implementation decision is the fixed-function native-messaging START bridge to the bundled known launcher, pending live Brave verification as described above. Use ordinary restrained styling rather than a large design-token system.
+4. Implement X Notifications navigation, click the verified new-post notification, account/path checks, owned-tab handling, root/detail fixtures, progressive per-viewport saves, and the visible hidden-tab-stall request. Never substitute Home, commandeer user tabs, or claim coverage from a partial feed.
+5. Implement X overlap/known-ID coverage, every-post detail checks, full same-author thread ordering, full-article verification (preview remains incomplete), bounded selector retries, and rate/challenge/login/wrong-account outcomes. Persist checkpoints and explain partial coverage rather than silently marking complete.
+6. Implement independent YouTube RSS discovery, channel resolver, and the isolated `youtube-transcript-api` worker. Adding a channel immediately discovers videos and fetches transcripts up to the persisted `max_videos_per_channel` cap. Store each full transcript text and every ordered cue; verify they remain available after core restart. Classify no-caption, blocked/IP, unavailable, timeout, malformed-feed, RSS-gap, and storage errors without stopping unrelated sources.
+7. Implement source schedules, pause/resume, atomic settings-JSON source/date recording before every automatic attempt plus a matching `runs` audit row, bounded internal retry, manual Run-now coalescing, interruption recovery, error JSON, and simple per-source status. Install Windows core auto-start at user logon. For automatic X, check the owned extension context, core, and network; a generic unavailable condition retries every 15 minutes for at most five checks within that consumed attempt, while wrong account/challenge/rate have distinct user-visible handling. Extension alarms start X when Brave is available; the core independently schedules YouTube.
+8. Implement MiniLM model-window embeddings over full canonical stored text, cosine semantic retrieval, parameterized full-text word/phrase fallback across the eight tables, merge/dedup/ranking, FastMCP SSE mounted on the same FastAPI core at `/sse`, full-item retrieval, source citations, and assistant-facing completeness/coverage warnings. Do not implement DuckDB indexed FTS because it violates the table cap.
+9. Complete library/document views, transcript timestamp links, channel management, diagnostics, onboarding, local backups, and disclosure that the archive stays local but results sent by a Claude/MCP client can leave the laptop.
+10. Run fixture, fault-injection, accessibility, resource, backup, and soak gates. A result stays NOTRUN until the named gate has executed successfully.
+
+## Required commands
+
+The README must use installer-resolved absolute virtual-environment commands (no ellipses) for: `python -m tweet_intelligence doctor`; `init-db --data-dir`; `test-x-fixture`; `test-rss --channel-id`; `test-transcript --video-id`; `test-db --temporary`; `test-mcp --sse`; `python -m unittest discover -s tests`; `npm ci`; `npm run build`; and `npm test`. The transcript test may print a 500-character preview, but also verifies full cue count and hash round-trip. The Task Scheduler command uses `pythonw.exe`; foreground diagnosis uses `python.exe`.
+
+## YouTube worker boundary
+
+RSS uses `requests` and stdlib `ElementTree` with exact Atom/YouTube/media namespaces and isolates individual entries. Transcript work is one owned Python subprocess per video with a 120-second total timeout, staged JSON only, and no DB access. Timeout terminates only that child. The DB owner validates and commits the staged result; failed staging remains available for 24 hours. There is no arbitrary cue/text cap and no browser fallback.
+
+## Completion discipline
+
+Each packet must return the changed paths, test command/output, and unresolved gate. GPT-6 Luna subagents perform all execution, including implementation and testing; the main agent gathers context, plans, dispatches, supervises, reviews, and diagnoses without running execution steps. Subagents may not redefine architecture, downgrade partial/error behavior, remove failure coverage, or add tables. Backend and UI work may parallelize only after the contracts freeze; never run parallel browser workers against Bharat's personal profile.
+
+Git commit discipline must be maintained by everyone, no matter how small any file change is. Each worker file edit, packet, documentation change, and verification artifact must be committed immediately after editing, one file per commit. Stage only the exact changed path (for example, `git add -- path/to/file`), preserving unrelated pre-existing changes.

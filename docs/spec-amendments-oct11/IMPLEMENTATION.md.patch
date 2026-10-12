@@ -1,0 +1,19 @@
+--- C:\Users\mohit\Documents\Codex\2026-09-15\prompt-build-the-tweet-intelligence-local\outputs\IMPLEMENTATION.md
++++ C:\Users\mohit\Documents\Codex\2026-09-15\prompt-build-the-tweet-intelligence-local\outputs\IMPLEMENTATION.md
+@@ -2,7 +2,7 @@
+ 
+ > October 7 user-approved amendment: production may use extension-native `chrome.debugger` exclusively for run-scoped X focus emulation, with terminal/Stop/failure cleanup. Browser-use remains verification-only. Background/minimized capture must be live-tested; ≥200 unique timeline items are required. This exception supersedes older blanket debugger/CDP prohibitions.
+ 
+-> Later October 7 user-approved rendering amendment: each X run owns a temporary unfocused, nonminimized collection window in the existing signed-in profile. Its timeline/detail tabs may be selected inside that owned window; user working tabs/windows remain untouched. Close the owned window and release native focus on completion, Stop or failure. The user’s normal browser may remain minimized; the collection window itself must stay unminimized. This supersedes earlier inactive-tab-only rendering claims; the 200-item production gate remains OPEN.
++> October 9 superseding user requirement: each X run owns a temporary unfocused collection window in the existing signed-in browser. Capture must continue while that window or the normal browser is minimized; never automatically restore or focus working windows. Timeline/detail selection stays inside the owned window; close it and release native focus on completion, Stop or failure. The at-least-200-item observed traversal requirement remains; evidence and unpassed exception scopes are tracked in the project acceptance files, not inferred from this plan.
+ 
+ ## Repository layout
+ 
+@@ -42,6 +42,6 @@
+ 
+ ## Completion discipline
+ 
+-Each packet must return the changed paths, test command/output, and unresolved gate. GPT-6 Luna subagents perform all execution, including implementation and testing; the main agent gathers context, plans, dispatches, supervises, reviews, and diagnoses without running execution steps. Subagents may not redefine architecture, downgrade partial/error behavior, remove failure coverage, or add tables. Backend and UI work may parallelize only after the contracts freeze; never run parallel browser workers against Bharat's personal profile.
++Each packet must return the changed paths, test command/output, and unresolved gate. The October 6 user decision retired mandatory delegation; the main agent may execute directly, and delegation follows current user and applicable instruction requirements. Subagents may not redefine architecture, downgrade partial/error behavior, remove failure coverage, or add tables. Backend and UI work may parallelize only after the contracts freeze; never run parallel browser workers against Bharat's personal profile.
+ 
+ Git commit discipline must be maintained by everyone, no matter how small any file change is. Each worker file edit, packet, documentation change, and verification artifact must be committed immediately after editing, one file per commit. Stage only the exact changed path (for example, `git add -- path/to/file`), preserving unrelated pre-existing changes.
