@@ -1,0 +1,33 @@
+{
+  "long_source": {
+    "video_id": "jdCKiEJpwf4",
+    "characters": 619582,
+    "cues": 16668,
+    "chunks": 751,
+    "every_span_field_exact": true,
+    "chunking_elapsed_seconds": 0.769616600000063,
+    "model_loaded": false,
+    "source": "Verified backup copy only; production untouched."
+  },
+  "regression": {
+    "before_find_calls": [
+      6400,
+      38400
+    ],
+    "after_find_calls": [
+      400,
+      400
+    ],
+    "cue_count": 400,
+    "edge_cases": [
+      "blank",
+      "repeated",
+      "missing fallback",
+      "Unicode",
+      "overlap boundaries"
+    ],
+    "focused_tests_pass": 20
+  },
+  "installation": "pending",
+  "whole_RAM_gate": "OPEN; no isolated inference architecture installed"
+}

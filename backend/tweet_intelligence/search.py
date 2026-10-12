@@ -12,6 +12,7 @@ Implements hybrid semantic and keyword retrieval over DuckDB without persistent 
 
 from datetime import datetime, timezone, timedelta
 import difflib
+from bisect import bisect_left, bisect_right
 import json
 import logging
 import math
@@ -94,6 +95,7 @@ class EmbeddingEngine:
         if not input_ids:
             return []
 
+        cue_index = self._index_cues(cues, text) if cues else None
         step = max(1, max_tokens - overlap)
         chunks: List[Dict[str, Any]] = []
         start_idx = 0
@@ -115,7 +117,7 @@ class EmbeddingEngine:
 
             # Map cue timings if transcript cues are available
             if cues:
-                overlapping_cues = self._find_overlapping_cues(cues, span_start, span_end, text)
+                overlapping_cues = self._find_overlapping_cues(cues, span_start, span_end, text, cue_index)
                 if overlapping_cues:
                     chunk_info["start_ms"] = min(c.get("start_ms", int(c.get("start", 0) * 1000)) for c in overlapping_cues)
                     chunk_info["end_ms"] = max(
@@ -142,6 +144,7 @@ class EmbeddingEngine:
         if not words:
             return []
 
+        cue_index = self._index_cues(cues, text) if cues else None
         step = max(1, max_words - overlap)
         chunks: List[Dict[str, Any]] = []
         start_idx = 0
@@ -161,7 +164,7 @@ class EmbeddingEngine:
                 "text": chunk_text,
             }
             if cues:
-                overlapping_cues = self._find_overlapping_cues(cues, span_start, span_end, text)
+                overlapping_cues = self._find_overlapping_cues(cues, span_start, span_end, text, cue_index)
                 if overlapping_cues:
                     chunk_info["start_ms"] = min(c.get("start_ms", int(c.get("start", 0) * 1000)) for c in overlapping_cues)
                     chunk_info["end_ms"] = max(
@@ -176,16 +179,9 @@ class EmbeddingEngine:
 
         return chunks
 
-    def _find_overlapping_cues(
-        self,
-        cues: List[Dict[str, Any]],
-        span_start: int,
-        span_end: int,
-        full_text: str,
-    ) -> List[Dict[str, Any]]:
-        """Find cues whose text spans overlap with [span_start, span_end]."""
-        overlapping = []
-        # Estimate cue character positions if not already decorated
+    def _index_cues(self, cues: List[Dict[str, Any]], full_text: str) -> Tuple[List[int], List[int]]:
+        """Locate ordered cue spans once, preserving the source fallback rules."""
+        starts, ends = [], []
         char_pos = 0
         for cue in cues:
             cue_text = cue.get("text", "")
@@ -199,10 +195,22 @@ class EmbeddingEngine:
                 c_end = char_pos + len(cue_text)
                 char_pos = c_end + 1
 
-            if c_end > span_start and c_start < span_end:
-                overlapping.append(cue)
+            starts.append(c_start)
+            ends.append(c_end)
 
-        return overlapping
+        return starts, ends
+
+    def _find_overlapping_cues(
+        self,
+        cues: List[Dict[str, Any]],
+        span_start: int,
+        span_end: int,
+        full_text: str,
+        cue_index: Optional[Tuple[List[int], List[int]]] = None,
+    ) -> List[Dict[str, Any]]:
+        """Find cues whose ordered character spans overlap the chunk."""
+        starts, ends = cue_index if cue_index is not None else self._index_cues(cues, full_text)
+        return cues[bisect_right(ends, span_start):bisect_left(starts, span_end)]
 
     def embed_chunks(self, chunks: List[Dict[str, Any]]) -> List[List[float]]:
         """Embed list of chunk dictionaries, returning list of normalized 384-dim float arrays."""

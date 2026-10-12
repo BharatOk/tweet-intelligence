@@ -234,6 +234,10 @@
     {
       "path": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-22\\all-right-in-another-codex-conversation\\full-staged-inference-probe.log",
       "sha256": "a771df1a18e6eb2ce65ca1ad82f0a065618a324bb0176dc1a999345478822580"
+    },
+    {
+      "path": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-22\\all-right-in-another-codex-conversation\\chunk-first-inference-probe.log",
+      "sha256": "582eaac83c7fea77c6227a824899e4dc9f7c83fcc5f262537ba252e646a399cb"
     }
   ],
   "full_staged_worker": {
@@ -254,5 +258,23 @@
     "process_cleanup": "CIM after terminal exit found no matching parent/worker interpreter or launcher.",
     "probe_correction": "First invocation lacked repo sys.path; after correcting that, completed worker output reached readback but diagnostic8MB cache caused copy-only DuckDB OOM. Restoring256MB before readback yielded exact spans/vectors. No production failure or alteration from either probe error.",
     "result": "FAIL active350MiB for this tested isolated boundary: observed sum395948032bytes is above367001600, even excluding remaining wrappers/storage/concurrency. No production architecture adopted."
+  },
+  "chunk_before_model": {
+    "scope": "isolated full-staged metadata/chunking/inference worker; no production change",
+    "video_id": "jdCKiEJpwf4",
+    "chunks": 751,
+    "span_maps_exact": true,
+    "max_abs_vector_difference": 2.384185791015625e-07,
+    "sampled_parent_actual_worker_and_worker_launcher_peak": 385814528,
+    "samples": 4022,
+    "elapsed_seconds": 88.77344409999978,
+    "worker_memory": {
+      "pid": 14352,
+      "resident": 175673344,
+      "peak": 248967168
+    },
+    "limits": "Main interpreter launcher, PowerShell wrapper, concurrent work and subsequent storage not included. Sampling can miss short peaks; whole service gate remains open.",
+    "result": "FAIL active350MiB in tested isolated boundary: sampled385814528bytes exceeds367001600. Exact751span maps and vectors retained. No production isolated inference change.",
+    "method": "Actual pinned tokenizer chunks full staged text/cues before loading unchanged MiniLM; worker drops parsed input and runs gc before encoding. Source staged file remains intact."
   }
 }

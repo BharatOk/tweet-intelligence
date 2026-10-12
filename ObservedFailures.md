@@ -4,6 +4,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 
 | ID | Failure (one line) | Status | Verified-to | Next action |
 |---|---|---|---|---|
+| OF-090 | Transcript chunk timing rescans every cue per chunk | FIXED test/source | Exact751stored spans | Install/actual ingestion |
 | OF-089 | Stop/disable during YouTube embedding still commits | FIXED installed source | Fixture fence/installed preservation | Native actual-embedding gate |
 | OF-087 | Exact-video retry claims full-channel success | FIXED live scoped | Native Stop/exact recovery | Full-run exceptional gates |
 | OF-086 | Library omits planned author/date/status filters | FIXED live scoped | Native controls/exact owner | Exceptional ambiguity/accessibility |
@@ -861,6 +862,8 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 
 - Latest measured scope: whole staged metadata/chunking/inference inside one temporary worker preserves all751span maps/vectors (max2.384e-7) but parent+actual worker+worker launcher sampled395948032bytes, above350MiB, in87.44s/4032samples. Remaining wrappers/storage/concurrency excluded; this lower scope already FAILS, unlike earlier upper-bound-only figures. No prototype adopted; no surviving owned processes. First source-path and diagnostic8MB readback errors were probe defects, corrected before comparison. Next: reduce chunking/metadata transient overlap; serialization alone is insufficient for this single-workload peak. docs/ISOLATED-INFERENCE-WORKLOADS-OCT12.json.
 - Status: PARTIAL; product resource gap. Package cap PASS; RAM targets remain open.
+- Chunk-first isolation remains rejected: dropping parsed metadata before model load preserves751spans/vectors but sampled385814528bytes still exceeds350MiB. This is a measured failure within the stated partial process boundary, not a whole-service PASS. docs/ISOLATED-INFERENCE-WORKLOADS-OCT12.json.
+
 - Broader isolation scope: concurrent exact outbound/workflow responses need BOTH model workers counted; family conservative bound552046592bytes cannot certify350MiB (not a measured simultaneous peak). Longest stored751chunks alone fits364093440, but full619582char parent+16668cues/raw cues+regenerated751exact spans has408309760conservative bound. All unit vectors match within2.384e-7, idle132042752fits150MiB. No prototype adopted. Main diagnostic launcher/PowerShell excluded from these bounds and must be addressed in production service scope; no hidden-process RAM PASS. Next: complete heavy-operation coordination before DB locks, status/Stop/cleanup/fault proof. docs/ISOLATED-INFERENCE-WORKLOADS-OCT12.json.
 
 - Pinned-cache fast path installed: defer Hub download imports on existing exact snapshot, honor HF_HUB_CACHE, preserve library fallback. Fresh-import regression FAIL-before/PASS-after;19focused tests. Installed blank745/outbound127/workflow99/full242469char parent3994cues every field exact. Startup262656000/query peak411906048still over targets. Updated copied-archive isolation experiment preserves responses; actual child+launcher+parent conservative337911808/354758656below350MiB, idle141168640/145735680below150MiB for TWO SEQUENTIAL QUERIES ONLY. Cache-release/inference proxy NOT installed; concurrent/content/fault cases remain. docs/PINNED-CACHE-FASTPATH-LIVE-OCT12.json.
@@ -979,3 +982,13 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 - Installed preservation: Core ready/idle after managed restart; all channel objects/settings SHA unchanged,200transcripts/547tweets retained. Both known full parents/cues/SHA/vector-span counts valid. Preinstall explicit false selector failed for the generated longest track, so no fresh before-after parent equality claim from that missing baseline.
 - Next: obtain actual embedding-phase UI evidence; no further restart merely for test scope.
 - Evidence artifact: docs/YOUTUBE-EMBEDDING-COMMIT-FENCE-OCT12.json.
+
+## OF-090 - Transcript chunk timing repeatedly rescans every cue
+
+- Status: FIXED source and copied-source equivalence; installed ingestion timing NOTRUN.
+- Established cause: chunk_text and fallback chunking located all cue strings again for every chunk. Longest stored source751chunks/16668cues implied12.5million scans.
+- Evidence: counted-source regression FAIL-before6400/38400find calls for400cues; PASS-after400 in both paths. Blank/repeated/missing/Unicode cue positions and exact overlap timing match an independent slow replay.
+- Tried/results: one local ordered starts/ends index with binary overlap bounds; no global parent cache.20 focused search/span/index tests PASS. Verified backup copy's complete619582char source/16668cues regenerates751span dictionaries EXACTLY, every field/timestamp included, in0.7696s without loading model.
+- Not yet tried: installed acquisition with native Stop while encoding; whole RAM gate remains OF-070.
+- Dependencies: only Core opens live archive; source/model/vectors are unchanged; preserve fallback cursor semantics and blank cue timing inclusion.
+- Next: install idle Core and verify source/config preservation. docs/CUE-INDEX-EQUIVALENCE-OCT12.json.
