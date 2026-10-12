@@ -16,6 +16,8 @@ Current October12 reconciliation. Original acceptance clauses remain in the plan
 
 9. **Transcript track identity repaired**: scores/spans stay with video/language/generated identity; canonical top100 video slots and selected-track completeness retained.27search/MCP regressions plus13MCP tests PASS. Installed normal responses unchanged; real SSE exact147846char track/missing-track no-fallback PASS. Naturally acquired multi-track retrieval remains NOTRUN. docs/TRANSCRIPT-TRACK-IDENTITY-OCT12.json; OF084.
 
+10. **Required200cue pages implemented**: prior modal rendered all16668links. Installed native84pages now expose all16668cue texts/timestamp URLs exactly,200maximum/68final; Previous/Next boundaries, original619582char parent, reopen reset and12cue source PASS. Native timestamp opens correct video/second; owned test tabs closed. Eight focused tests/full build PASS. docs/TRANSCRIPT-CUE-PAGING-LIVE-OCT12.json; OF085. Natural multi-track reset/accessibility exceptional scopes remain separate.
+
 ## Original23 gates: passed scope and remaining tests
 
 | Gate | Current scope/evidence | Remaining gate |

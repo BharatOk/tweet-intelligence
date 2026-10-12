@@ -4,7 +4,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 
 | ID | Failure (one line) | Status | Verified-to | Next action |
 |---|---|---|---|---|
-| OF-085 | Transcript modal renders all cues instead of200 per page | OPEN | Live16668cue links | Page cues; verify full-source traversal |
+| OF-085 | Transcript modal renders all cues instead of200 per page | FIXED live scoped | All16668cues/84pages | Broader accessibility gates |
 | OF-001 | Core availability unreliable | OPEN | Start UI/crash recovery | Observe logon/delay |
 | OF-002 | X stalls without terminal failure | OPEN | Partial | Verify deadline |
 | OF-003 | Active progress/errors/Stop incomplete | OPEN | Partial | Diagnose Stop ACK |
@@ -107,12 +107,13 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - Keep the existing git commit discipline: update and commit the relevant entry as part of the same change as the code it describes.
 
 ## OF-085 - Transcript modal ignores the200cue rendering requirement
-- Status: FIXED source/regression scope; installed verification pending.
+- Status: FIXED installed cue-pagination scope.
 - Cause: DocumentDetailModal maps item.cues without a bound. BUILD-PLAN requires lazy200cue pages. Actual native Library/Scott Horton modal renders16668timestamp links for jdCKiEJpwf4.
 - Simplest fix: Keep the complete parent/cues; render200at a time with Previous/Next and range/count. Reset page when source track changes; preserve timestamp links and modal keyboard focus.
-- Evidence: current-session cue-pagination-before.json; live actual16668links, not a fixture. Initial card lookup occurred before search settled; settled lookup worked without replaying collection.
+- Evidence: docs/TRANSCRIPT-CUE-PAGING-LIVE-OCT12.json; before actual16668links. Installed native84pages verify all16668cue texts and timestamp URLs exactly against complete retained source,200maximum/68final, Previous returns exact prior page, final Next disabled, first Previous disabled. Native final timestamp opens correct video/t=37415s. Close/reopen resets first200; actual12cue source has exact text/links and no unnecessary page controls. Complete619582char parent unchanged; no collection run.
 - Result: first regression FAIL401instead200; bounded slicing and accessible Previous/Next/range implemented. Eight modal/Library tests PASS including final cue, same-video track reset and focus. Full TypeScript/Vite/content/native-host build PASS. Initial parallel Node run aborted with allocation failure; closing the obsolete16668cue test window and using one test worker passed. No Core restart or browser connection reset.
-- Next: installed first/next/previous/all final cues and timestamp link/full-parent equality. No archive rewrite or collection run.
+- Tool boundaries: search/detail probes initially preceded async settlement; later settled reads passed. Owned window removal/target disappearance delayed; final Chrome window/tab inventory verifies both test tabs absent and original window still minimized. Timestamp navigation tested an explicit user link; transcript acquisition remained isolated/API-only.
+- Next: None for200cue pagination. Natural multi-track change and broader accessibility scopes remain separate.
 
 ## OF-084 - Transcript search mixes parent and vector tracks
 - Status: FIXED test scoped; product failure reproduced in temp owner, affected live multi-track case absent.

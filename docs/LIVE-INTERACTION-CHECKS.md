@@ -568,3 +568,17 @@ state, terminal checkpoint and original tracking restored; prior full parent
 unchanged. Current item committed, permitted after already-captured output.
 Network-fetch cancellation is NOTRUN; fetching label does not establish that
 phase. An immediate-pending driver assertion was too strict, not product proof.
+
+## Installed transcript cue controls — October12
+
+| ID | Interaction | Cascading failures checked | Evidence/status |
+|---|---|---|---|
+| UI-091 | Previous transcript page | First-page disabled boundary; exact prior200cue texts/timestamps; no missing/duplicated source spans; page scroll resets; original complete parent retained | TRANSCRIPT-CUE-PAGING-LIVE-OCT12.json: native Previous from final page returns exact16401–16600; first disabled; all84page scroll positions0; parent unchanged. PASS scoped |
+| UI-092 | Next transcript page | Render bound200; every source cue reachable in original order with correct timestamp; final68and disabled Next; repeated navigation/reset; no source fetch or archive rewrite | Same artifact: native84pages cover all16668exact cue texts/URLs; final range16601–16668, Previous/Next roundtrip, close/reopen resets1–200; actual12cue source has no pagination buttons. PASS scoped |
+
+Native final-page timestamp click opens the correct retained video at37415s;
+the complete619582char source/hash/cues remain unchanged. This is explicit
+timestamp navigation, not transcript acquisition. Owned app/YouTube test tabs
+are absent in final Chrome inventory; original window remains minimized;
+owner active runs empty. Eight focused regressions and full build PASS.
+Natural multi-track reset is test-only; broader accessibility gates remain open.

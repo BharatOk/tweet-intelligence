@@ -63,6 +63,8 @@ Startup: scripts/start.ps1 -Background requests fixed task; Managed owns one chi
 
 Only Core owns production DuckDB. Inspect HTTP; tests use temp/in-memory DBs. No second DB owner/daemon. DatabaseLockError wraps all DuckDB I/O failures: verify cause; do not infer lock/permissions.
 
+YouTube transcript acquisition uses the isolated API worker, never browser tabs. Only explicit original-source/timestamp clicks open YouTube; close owned test tabs after link verification.
+
 FastMCP later used SSE `/sse`, original plan stdio; verify current contracts before change. Verify extension `jfifbdkieikenoclifikagoibdekehpf` and observed `@OverTimeBharat`; no fixed-profile requirement.
 
 Fast X iteration: source tests → `npm --prefix config run build:content` → reload → installed collector/storage. Full build for UI/worker/type-checking/release; never reload active runs. Equivalence: docs/X-FAST-ITERATION-CHECKS-OCT09.json; watch:content NOTRUN/no auto reload.
@@ -89,6 +91,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 - Local311backend collected/2skips and327frontend PASS: docs/LOCAL-REGRESSION-AUDIT-OCT12.json. Remaining features vs gates: docs/RELEASE-GATES.md.
 - Transcript search/MCP retained-state and bounded8track projection installed PASS; alternate-track ranking/optional MCP selectors repaired (natural multi-track live NOTRUN). native replay/3overlapping requests preserve baseline responses. docs/TRANSCRIPT-SEARCH-STATE-OCT12.json; LIBRARY-SEARCH-REPLAY-OCT12.json.
 - Transcript missing-vector reporting/history recovery installed;44focused regressions PASS. Healthy native Retry preserves checked sources; deliberate outage NOTRUN: docs/EMBEDDING-RECOVERY-OCT12.json.
+- Transcript modal200cue paging installed: all16668cues/84native pages/text/timestamps, Previous/Next boundaries, reopen reset and short-source behavior PASS; parent unchanged. docs/TRANSCRIPT-CUE-PAGING-LIVE-OCT12.json.
 
 ## Current next steps
 
