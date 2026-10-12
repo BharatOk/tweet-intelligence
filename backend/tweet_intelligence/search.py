@@ -583,14 +583,14 @@ def search_content(
             """
             SELECT th.thread_id, th.root_tweet_id, th.members, th.coverage_state,
                    th.coverage, th.updated_at, tw.url, tw.author_id,
-                   tw.author_handle, tw.author_name, tw.clean_text, tw.posted_at
+                   tw.author_handle, tw.author_name, tw.clean_text, tw.posted_at, tw.media
             FROM threads th
             LEFT JOIN tweets tw ON tw.tweet_id = th.root_tweet_id
             """
         ).fetchall()
         for row in rows:
             (thread_id, root_tweet_id, members_raw, coverage_state, coverage_raw,
-             updated_at, url, a_id, handle, name, root_text, posted) = row
+             updated_at, url, a_id, handle, name, root_text, posted, root_media) = row
             if author_id and a_id != author_id:
                 continue
             thread_date = posted  # Archive update time is not a source publication date.
@@ -607,6 +607,9 @@ def search_content(
 
             members = _json_value(members_raw, [])
             members = members if isinstance(members, list) else []
+            unread_media = bool(_json_value(root_media, [])) or any(
+                isinstance(member, dict) and bool(_json_value(member.get('media'), [])) for member in members
+            )
             coverage = _json_value(coverage_raw, {})
             coverage = coverage if isinstance(coverage, dict) else {}
             thread_nodes = []
@@ -663,7 +666,7 @@ def search_content(
                 "author": handle or name or "unknown", "author_id": a_id,
                 "clean_text": thread_text, "raw_text": thread_text, "search_text": thread_text,
                 "date": thread_date, "capture_status": capture_state,
-                "embeddings": thread_embeddings, "chunk_spans": thread_spans, "unread_media": False,
+                "embeddings": thread_embeddings, "chunk_spans": thread_spans, "unread_media": unread_media,
                 "warnings": warnings, "thread_nodes": thread_nodes,
                 "coverage_state": state,
             })

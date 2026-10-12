@@ -40,3 +40,16 @@ class TestCanonicalSearch(unittest.TestCase):
         self.assertEqual(result["total"], 2)
         self.assertTrue(next(x for x in result["items"] if x["kind"] != "article")["unread_media"])
         self.engine.embed_query.assert_not_called()
+
+    def test_thread_only_search_preserves_root_media_notice(self):
+        result = search.search_content(self.db, 'workflow', kind='thread', engine=self.engine)
+        self.assertEqual(result['total'], 1)
+        self.assertTrue(result['items'][0]['unread_media'])
+
+    def test_member_media_notice_does_not_depend_on_root_media(self):
+        self.db.execute("UPDATE tweets SET media='[]' WHERE tweet_id='shared'")
+        repository.upsert_thread(self.db, {'thread_id': 'shared', 'root_tweet_id': 'shared',
+            'members': [{'tweet_id': 'shared', 'text': 'workflow offer', 'media': ['image-url']}],
+            'tweet_ids': ['shared'], 'coverage_state': 'complete'})
+        result = search.search_content(self.db, 'workflow', kind='thread', engine=self.engine)
+        self.assertTrue(result['items'][0]['unread_media'])

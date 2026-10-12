@@ -1,0 +1,27 @@
+{
+  "scope": "Real owner thread-only search and actual SSE full-thread retrieval; archive unmodified.",
+  "id": "2108231200359719048",
+  "HTTP_unread_media": true,
+  "source_members_with_media": [
+    "2108231200359719048",
+    "2108231213332992447"
+  ],
+  "SSE_full_member_texts_present": 9,
+  "SSE_notice_present": true,
+  "full_response_chars": 4136,
+  "sha256": "7ce08e6e2625ba1268caf71f4f8dc14de797818d3df5c89931f39405be8e0ce4",
+  "path": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-22\\all-right-in-another-codex-conversation\\host-complete-thread-oct12.txt",
+  "tests": "38focused PASS +4final canonical/media PASS; root fixture FAIL-before",
+  "native_library": {
+    "actions": [
+      "Thread native filter click",
+      "Search native input customer acquisition",
+      "Search native click after button enabled"
+    ],
+    "query": "customer acquisition",
+    "result_count": 30,
+    "card": "@cbwritescopy Oct 8, 2026, 12:21 PM Here's the copy that's closed $10k in MRR: \"Are you looking for more estimates? We can sell you leads/appointments for $30 a pop - each lead is a qua\u2026 COMPLETE Unread media View full \u2192",
+    "notice_present": true,
+    "harness_limits": "Initial read expected new search while preceding filter query rendered; submitted draft after observed enabled Search, then verified settled header and actual card."
+  }
+}

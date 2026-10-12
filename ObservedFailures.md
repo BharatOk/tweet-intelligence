@@ -78,6 +78,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-074 | MCP channel all-history rejects days=null | FIXED live scope | Four-channel complete pagination | Separate assistant gate |
 | OF-075 | 100-video channel page exceeds DuckDB256MB | FIXED live scope | All177summaries/warmed pages | Remaining RAM target OF070 |
 | OF-076 | Search duplicates tweet/thread canonical IDs | FIXED live scope | Owner/SSE/native Library paging | Separate assistant gate |
+| OF-077 | Thread search hides unread member media | FIXED live scope | Owner/SSE/native Thread filter | None |
 
 ## Mandatory update protocol
 
@@ -817,3 +818,13 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 - Not tried: Full host synthesis and complete release matrix remain separate. An initial2-second UI read occurred during loading; later settled results were checked, no product failure inferred.
 - Dependencies: Preserve article/tweet sharing numeric IDs, source fields and kind-specific filters; original archive retained.
 - Next: None for canonical dedup; assistant scenario review and broader gates remain.
+
+## OF-077 - Thread search omits unread-media notice
+- Status: FIXED installed flag scope; product failure.
+- Established cause: Thread candidate hardcodes unread_media=false; root/member media ignored when thread-only filter bypasses canonical merge.
+- Fix: Derive flag from retained member media or joined root media; no visual-content inference or ranking change.
+- Evidence: docs/THREAD-MEDIA-LIVE-OCT12.json. Before:2108231200359719048 flagfalse with2media members. Focused fixture FAIL-before;38focused plus4final cases PASS. Installed owner true; real SSE all9member texts retained with unread-media notices. Native Thread/customer acquisition search30items displays corrected card notice.
+- Tool-only: Initial native test checked draft while preceding filter search rendered; later enabled Search and settled actual card verified. A diagnostic JS-string quoting error did not reach page. No product search failure inferred.
+- Not tried: Broader exceptional source and host-assistant cases remain in release matrix.
+- Dependencies: Full retained source text and source-date metadata unchanged; archive untouched.
+- Next: None for thread media flag.
