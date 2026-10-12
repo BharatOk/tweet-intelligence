@@ -4,7 +4,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 
 | ID | Failure (one line) | Status | Verified-to | Next action |
 |---|---|---|---|---|
-| OF-089 | Stop/disable during YouTube embedding still commits | FIXED test scoped | Stop/disable/Pause fence | Installed actual-embedding gate |
+| OF-089 | Stop/disable during YouTube embedding still commits | FIXED installed source | Fixture fence/installed preservation | Native actual-embedding gate |
 | OF-087 | Exact-video retry claims full-channel success | FIXED live scoped | Native Stop/exact recovery | Full-run exceptional gates |
 | OF-086 | Library omits planned author/date/status filters | FIXED live scoped | Native controls/exact owner | Exceptional ambiguity/accessibility |
 | OF-085 | Transcript modal renders all cues instead of200 per page | FIXED live scoped | All16668cues/84pages | Broader accessibility gates |
@@ -968,11 +968,12 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 
 ## OF-089 - Stop or disable during YouTube embedding still commits
 
-- Status: FIXED test scoped; actual installed embedding-phase native controls NOTRUN.
+- Status: FIXED installed source; actual installed embedding-phase native controls NOTRUN.
 - Established cause: run_youtube_pipeline checked cancellation after source fetching, but not again between embedding generation and transcript/video writes.
 - Evidence: valid staged-source regression cancels or disables inside generate_content_embeddings; both cases called acknowledge_staged once before repair. First test fixture had a mismatched video identity due to pending order; corrected before attributing the failure.
 - Tried/results: final owner-locked state check and transcript/video writes now serialize with Stop/disable. Both regression cases preserve pending state, existing parent and staged candidate, with zero completed/failed increments. A real thread pauses during embedding; DB reads and Resume remain available, acknowledgement waits for same-run Resume and exactly one source fetch commits once.50 focused lifecycle/retry/responsiveness tests and both new boundary methods PASS.
 - Not yet tried: installed native Stop/disable during actual model encoding, installed Pause/Resume at this phase.
 - Dependencies: preserve full archived parents and validated staged candidates; only Core owns live DuckDB; owner lock is never held while embedding or waiting for Resume. No browser-tab acquisition path introduced.
-- Next: install when Core has no active runs; verify retained source/configuration, then obtain actual embedding-phase UI evidence.
+- Installed preservation: Core ready/idle after managed restart; all channel objects/settings SHA unchanged,200transcripts/547tweets retained. Both known full parents/cues/SHA/vector-span counts valid. Preinstall explicit false selector failed for the generated longest track, so no fresh before-after parent equality claim from that missing baseline.
+- Next: obtain actual embedding-phase UI evidence; no further restart merely for test scope.
 - Evidence artifact: docs/YOUTUBE-EMBEDDING-COMMIT-FENCE-OCT12.json.
