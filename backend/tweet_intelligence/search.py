@@ -494,6 +494,20 @@ def search_content(
     semantic_scores: Dict[str, Tuple[float, int]] = {}
     q_emb = engine.embed_query(query) if query and query.strip() else None
 
+    exact_phrase = (query or "").strip().lower()
+    phrase_regex = re.compile(r"(?<!\w)" + re.escape(exact_phrase) + r"(?!\w)", re.IGNORECASE)
+    query_words = [w.lower() for w in re.findall(r"\b\w+\b", query or "") if len(w) >= 2]
+    if not query_words and exact_phrase:
+        query_words = [exact_phrase]
+
+    word_regexes = [re.compile(r"\b" + re.escape(w) + r"\b", re.IGNORECASE) for w in query_words]
+
+    keyword_scored_items: List[Tuple[str, int, int, int, int, Optional[datetime]]] = []
+    # (key, tier, exact_count, word_hits, total_occurrences, date)
+    # Tier 1 = exact phrase match
+    # Tier 2 = whole-word match
+
+
     def add_candidate(key: str, item: Dict[str, Any]) -> None:
         if capture_status is not None and item['capture_status'] != capture_status:
             return
@@ -514,6 +528,34 @@ def search_content(
                         item['chunk_spans'] = spans[best_idx:best_idx + 1]
             except Exception as exc:
                 logger.debug('Error computing cosine similarity for item %s: %s', key, exc)
+        search_txt = item.pop("search_text", "")
+        if search_txt and exact_phrase:
+            exact_count = len(phrase_regex.findall(search_txt)) if exact_phrase else 0
+
+            word_hits = 0
+            total_occurrences = 0
+            for rgx in word_regexes:
+                matches = rgx.findall(search_txt)
+                if matches:
+                    word_hits += 1
+                    total_occurrences += len(matches)
+
+            if exact_count > 0:
+                tier = 1
+                keyword_scored_items.append((key, tier, exact_count, word_hits, total_occurrences, item.get("date")))
+            elif word_hits > 0:
+                tier = 2
+                keyword_scored_items.append((key, tier, 0, word_hits, total_occurrences, item.get("date")))
+
+        parent = item.get("clean_text") or item.get("raw_text") or ""
+        match_pos = parent.lower().find(exact_phrase) if exact_phrase else -1
+        item['keyword_snippet'] = (
+            parent[max(0, match_pos - 40):match_pos + len(exact_phrase) + 80]
+            if match_pos != -1 else parent[:200]
+        )
+        # Complete parents remain in storage; candidate ranking needs excerpts only.
+        item['clean_text'] = (item.get('clean_text') or '')[:200]
+        item['raw_text'] = (item.get('raw_text') or '')[:200]
         candidates[key] = item
 
     def iter_rows(sql: str, parameters=None):
@@ -891,41 +933,6 @@ def search_content(
     # -----------------------------------------------------------------
     # 5. Keyword Retrieval Branch
     # -----------------------------------------------------------------
-    exact_phrase = query.strip().lower()
-    phrase_regex = re.compile(r"(?<!\w)" + re.escape(exact_phrase) + r"(?!\w)", re.IGNORECASE)
-    query_words = [w.lower() for w in re.findall(r"\b\w+\b", query) if len(w) >= 2]
-    if not query_words and exact_phrase:
-        query_words = [exact_phrase]
-
-    word_regexes = [re.compile(r"\b" + re.escape(w) + r"\b", re.IGNORECASE) for w in query_words]
-
-    keyword_scored_items: List[Tuple[str, int, int, int, int, Optional[datetime]]] = []
-    # (key, tier, exact_count, word_hits, total_occurrences, date)
-    # Tier 1 = exact phrase match
-    # Tier 2 = whole-word match
-
-    for c_key, item in candidates.items():
-        search_txt = item.get("search_text", "")
-        if not search_txt:
-            continue
-
-        exact_count = len(phrase_regex.findall(search_txt)) if exact_phrase else 0
-
-        word_hits = 0
-        total_occurrences = 0
-        for rgx in word_regexes:
-            matches = rgx.findall(search_txt)
-            if matches:
-                word_hits += 1
-                total_occurrences += len(matches)
-
-        if exact_count > 0:
-            tier = 1
-            keyword_scored_items.append((c_key, tier, exact_count, word_hits, total_occurrences, item.get("date")))
-        elif word_hits > 0:
-            tier = 2
-            keyword_scored_items.append((c_key, tier, 0, word_hits, total_occurrences, item.get("date")))
-
     # Sort keyword branch candidates: tier asc (1 before 2), exact_count desc, word_hits desc, total desc, date desc
     def _kw_sort_key(entry):
         c_key, tier, exact_cnt, w_hits, total_occ, dt = entry
@@ -982,17 +989,8 @@ def search_content(
                 snippet = best_span.get("text", "") if isinstance(best_span, dict) else str(best_span)
                 matched_spans.append(snippet[:280])
 
-        if not matched_spans:
-            # Generate snippet from keyword match
-            search_txt = item.get("clean_text") or item.get("raw_text") or ""
-            if search_txt:
-                match_pos = search_txt.lower().find(exact_phrase)
-                if match_pos != -1:
-                    start_s = max(0, match_pos - 40)
-                    end_s = min(len(search_txt), match_pos + len(exact_phrase) + 80)
-                    matched_spans.append(search_txt[start_s:end_s])
-                else:
-                    matched_spans.append(search_txt[:200])
+        if not matched_spans and item.get('keyword_snippet'):
+            matched_spans.append(item['keyword_snippet'])
 
         date_str = (
             source_date.isoformat()

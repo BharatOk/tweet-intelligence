@@ -90,6 +90,48 @@ class TestSearchStreaming(unittest.TestCase):
         gc.collect()
         self.assertFalse(any(ref() is not None for ref in references))
 
+    def test_scored_parent_text_released_before_later_batches(self):
+        import weakref
+        from unittest.mock import patch
+        source = 'Full Unicode source ' * 1000 + ' late_tail_keyword'
+        for index in range(17):
+            self.db.execute(
+                "INSERT INTO tweets (tweet_id,url,clean_text,raw_text,embeddings,chunk_spans,collected_at,content_state) VALUES (?,?,?,?,?,?,current_timestamp,'complete')",
+                [str(index), 'https://x.com/i/status/' + str(index), source, source,
+                 [[0.0, 1.0] + [0.0] * 382], json.dumps([{'text': str(index)}])],
+            )
+        class Parent(str):
+            pass
+        references, observed = [], []
+        execute, loads = self.db.execute, json.loads
+        class Result:
+            def __init__(self, result): self.result = result
+            def fetchmany(self, size):
+                rows = self.result.fetchmany(size)
+                copied = []
+                for row in rows:
+                    row = list(row)
+                    for column in (5, 6):
+                        row[column] = Parent(row[column])
+                        references.append(weakref.ref(row[column]))
+                    copied.append(tuple(row))
+                return copied
+            def close(self): self.result.close()
+        self.db.execute = lambda sql, parameters=None: Result(execute(sql, parameters))
+        def observe(value, *args, **kwargs):
+            result = loads(value, *args, **kwargs)
+            if result == [{'text': '8'}]:
+                observed.append(sum(ref() is not None for ref in references[:16]))
+            return result
+        with patch('backend.tweet_intelligence.search.json.loads', side_effect=observe):
+            result = search_content(self.db, 'late_tail_keyword', kind='tweet', historical=True,
+                                    engine=self.engine)
+        self.assertEqual(observed, [0])
+        self.assertEqual(result['total'], 17)
+        self.assertTrue(all('late_tail_keyword' in item['clean_text'] for item in result['items']))
+        self.db.execute = execute
+        self.assertEqual(self.db.execute("SELECT clean_text FROM tweets WHERE tweet_id='0'").fetchone()[0], source)
+
     def test_empty_listing_all_kinds_never_encodes_query(self):
         result = search_content(self.db, '', kind='all', allow_empty=True, engine=self.engine)
         self.assertEqual(result['total'], 0)
