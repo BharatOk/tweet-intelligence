@@ -1,0 +1,1114 @@
+{
+  "scope": "Installed bounded blank-listing responses remain exactly equal; full resource gate stays open",
+  "cases": [
+    {
+      "params": {
+        "query": "",
+        "kind": "all",
+        "limit": 50,
+        "offset": 0
+      },
+      "equal_all_fields": true,
+      "total": 745,
+      "ids": [
+        "2109650275510435873",
+        "2109644330512113954",
+        "2109644325755707761",
+        "2109644323079815326",
+        "2109644317551685763",
+        "2109644308345147547",
+        "2109644312203911516",
+        "2109644302720606532",
+        "2109644298572419523",
+        "2109644292880818206",
+        "2109644290288652604",
+        "2109644285054210520",
+        "2109644279094050991",
+        "2109644177449308253",
+        "2109638793313612269",
+        "2109638418414424484",
+        "2109638406326374791",
+        "2109638394372637055",
+        "2109638382498525487",
+        "2109638370737664265",
+        "2109638358771417099",
+        "2109638346926653644",
+        "2109638335019057418",
+        "2109638323291791797",
+        "2109638311442870733",
+        "2109638299459674615",
+        "2109638287728242962",
+        "2109638275996749982",
+        "2109638264047202361",
+        "2109638252298911820",
+        "2109638240529760383",
+        "2109638228567539895",
+        "2109638216500629605",
+        "2109638123659350372",
+        "2109636900126371861",
+        "2109634981454594550",
+        "2109634843101315517",
+        "2109630727394369929",
+        "2109599732691804598",
+        "2109596691225567591",
+        "2109422880635093132",
+        "2109403868593299918",
+        "2109392115067240728",
+        "2109370768479883351",
+        "2109370768479883351",
+        "2109322492045365406",
+        "2109320166656065883",
+        "2109320154974982447",
+        "2109320143386124346",
+        "2109320131721765112"
+      ],
+      "response_sha256": "10374fb00c84393994d551ab78d725b256a71a5bc52a65d13554088dcf0ffe26"
+    },
+    {
+      "params": {
+        "query": "",
+        "kind": "all",
+        "limit": 50,
+        "offset": 50
+      },
+      "equal_all_fields": true,
+      "total": 745,
+      "ids": [
+        "2109320119533113621",
+        "2109286638610153716",
+        "2109282143524229226",
+        "2109238589360058576",
+        "2109104520295039383",
+        "2109078276102823974",
+        "2109072003558948984",
+        "2109029468899619303",
+        "2109028699580629422",
+        "2109026060037660886",
+        "2109003599262962077",
+        "2108982107846619209",
+        "2108981662516199539",
+        "2108966289708655056",
+        "2108953454173663444",
+        "2108920262527713481",
+        "2108905605167477157",
+        "2108890518541214097",
+        "2108875950163398832",
+        "2108794970085744940",
+        "2108794970085744940",
+        "2108720887696421030",
+        "2108719545649348686",
+        "2108705342427365607",
+        "2108705330788204588",
+        "2108705318800871677",
+        "2108684079751368800",
+        "2108683623679353221",
+        "2108683382146072678",
+        "2108678371433488834",
+        "2108676986742903153",
+        "2108674295782379596",
+        "2108672599601676407",
+        "2108667837078253584",
+        "2108655226752483577",
+        "2108650024980852804",
+        "2108649841559818462",
+        "2108647998167376315",
+        "2108638784241954900",
+        "2108627307950993677",
+        "2108623273676452064",
+        "2108623131866804260",
+        "2108622612477747604",
+        "2108619197588631619",
+        "2108617514259235079",
+        "2108613564487565550",
+        "2108596996835807400",
+        "2108587290528469468",
+        "2108583766495277381",
+        "2108583767258653159"
+      ],
+      "response_sha256": "2a8476c54ba457c6821ece14dddbfe48156cd43015e503150f6e2958df1d1011"
+    },
+    {
+      "params": {
+        "query": "",
+        "kind": "tweet",
+        "limit": 50,
+        "offset": 0
+      },
+      "equal_all_fields": true,
+      "total": 547,
+      "ids": [
+        "2109650275510435873",
+        "2109644330512113954",
+        "2109644325755707761",
+        "2109644323079815326",
+        "2109644317551685763",
+        "2109644308345147547",
+        "2109644312203911516",
+        "2109644302720606532",
+        "2109644298572419523",
+        "2109644292880818206",
+        "2109644290288652604",
+        "2109644285054210520",
+        "2109644279094050991",
+        "2109644177449308253",
+        "2109638793313612269",
+        "2109638418414424484",
+        "2109638406326374791",
+        "2109638394372637055",
+        "2109638382498525487",
+        "2109638370737664265",
+        "2109638358771417099",
+        "2109638346926653644",
+        "2109638335019057418",
+        "2109638323291791797",
+        "2109638311442870733",
+        "2109638299459674615",
+        "2109638287728242962",
+        "2109638275996749982",
+        "2109638264047202361",
+        "2109638252298911820",
+        "2109638240529760383",
+        "2109638228567539895",
+        "2109638216500629605",
+        "2109638123659350372",
+        "2109636900126371861",
+        "2109634981454594550",
+        "2109634843101315517",
+        "2109630727394369929",
+        "2109599732691804598",
+        "2109596691225567591",
+        "2109422880635093132",
+        "2109403868593299918",
+        "2109392115067240728",
+        "2109370768479883351",
+        "2109322492045365406",
+        "2109320166656065883",
+        "2109320154974982447",
+        "2109320143386124346",
+        "2109320131721765112",
+        "2109320119533113621"
+      ],
+      "response_sha256": "928ac2620a743a82977e2a0f4f360d92c5e847f0f69a7236a9ffac561ae7c79f"
+    },
+    {
+      "params": {
+        "query": "",
+        "kind": "tweet",
+        "limit": 50,
+        "offset": 50
+      },
+      "equal_all_fields": true,
+      "total": 547,
+      "ids": [
+        "2109286638610153716",
+        "2109282143524229226",
+        "2109238589360058576",
+        "2109104520295039383",
+        "2109078276102823974",
+        "2109072003558948984",
+        "2109029468899619303",
+        "2109028699580629422",
+        "2109026060037660886",
+        "2109003599262962077",
+        "2108982107846619209",
+        "2108981662516199539",
+        "2108966289708655056",
+        "2108953454173663444",
+        "2108920262527713481",
+        "2108905605167477157",
+        "2108890518541214097",
+        "2108875950163398832",
+        "2108794970085744940",
+        "2108720887696421030",
+        "2108719545649348686",
+        "2108705342427365607",
+        "2108705330788204588",
+        "2108705318800871677",
+        "2108684079751368800",
+        "2108683623679353221",
+        "2108683382146072678",
+        "2108678371433488834",
+        "2108676986742903153",
+        "2108674295782379596",
+        "2108672599601676407",
+        "2108667837078253584",
+        "2108655226752483577",
+        "2108650024980852804",
+        "2108649841559818462",
+        "2108647998167376315",
+        "2108638784241954900",
+        "2108627307950993677",
+        "2108623273676452064",
+        "2108623131866804260",
+        "2108622612477747604",
+        "2108619197588631619",
+        "2108617514259235079",
+        "2108613564487565550",
+        "2108596996835807400",
+        "2108587290528469468",
+        "2108583766495277381",
+        "2108583767258653159",
+        "2108582991316349155",
+        "2108574733457572272"
+      ],
+      "response_sha256": "ec256c289740666e6838d6864c780eb3f8f91053e8f50ee05a8d24d2a925866a"
+    },
+    {
+      "params": {
+        "query": "",
+        "kind": "thread",
+        "limit": 50,
+        "offset": 0
+      },
+      "equal_all_fields": true,
+      "total": 51,
+      "ids": [
+        "2109644279094050991",
+        "2109638216500629605",
+        "2109634981454594550",
+        "2109320119533113621",
+        "2108705318800871677",
+        "2108619197588631619",
+        "2108583766495277381",
+        "2108573726971478122",
+        "2108565524225405242",
+        "2108513558418117008",
+        "2108507988306653445",
+        "2108346769075487095",
+        "2108320639744606331",
+        "2108274818063688018",
+        "2108257014443082033",
+        "2108241580364644575",
+        "2108231200359719048",
+        "2108222426001907999",
+        "2108196725764825346",
+        "2108180871165448380",
+        "2108173681516216714",
+        "2107879134152024192",
+        "2107878375532704092",
+        "2107845064760099112",
+        "2107522596845822135",
+        "2107482879349424635",
+        "2107471444917809292",
+        "2107458932851524089",
+        "2107423956395589784",
+        "2107215682752680171",
+        "2107164861364883730",
+        "2107137264488722717",
+        "2107104040333287611",
+        "2107092984214806918",
+        "2107063388845314123",
+        "2106847718639632443",
+        "2106806589218787811",
+        "2106399902863597821",
+        "2106128360216895705",
+        "2106006574862897634",
+        "2105976840456425509",
+        "2105310727892533565",
+        "2104967545468105196",
+        "2104572840175714434",
+        "2088654122807603502",
+        "2069287891617075215",
+        "2102107618005426459",
+        "2102415689307041933",
+        "2102536313010520125",
+        "2102814245230416280"
+      ],
+      "response_sha256": "b262baa0be16eddefe912a901e48fe880013d51ab3dd7f416386a5656bcb2956"
+    },
+    {
+      "params": {
+        "query": "",
+        "kind": "thread",
+        "limit": 50,
+        "offset": 50
+      },
+      "equal_all_fields": true,
+      "total": 51,
+      "ids": [
+        "2102833386947793355"
+      ],
+      "response_sha256": "3979e9aada44ca20e94c6c392bff63ac714a4d487f892c921700c2e25ff71826"
+    },
+    {
+      "params": {
+        "query": "",
+        "kind": "article",
+        "limit": 50,
+        "offset": 0
+      },
+      "equal_all_fields": true,
+      "total": 12,
+      "ids": [
+        "2109370768479883351",
+        "2108794970085744940",
+        "2107866062280708527",
+        "2107433841732317652",
+        "2106847718639632443",
+        "2106112818944864448",
+        "2106067188121489845",
+        "2102077622444494910",
+        "art_1789782865368_8hnv1",
+        "art_1789782865367_06zmx",
+        "2014747791164145909",
+        "test_art_123"
+      ],
+      "response_sha256": "13e0bcf69f074ccd9679339cd3649212d7a851aa51894872dccab32a0ef0b5d0"
+    },
+    {
+      "params": {
+        "query": "",
+        "kind": "article",
+        "limit": 50,
+        "offset": 50
+      },
+      "equal_all_fields": true,
+      "total": 12,
+      "ids": [],
+      "response_sha256": "a702e926a131a0711ad6da99e67827860ab2307fea4defb31c4e5a9341a9b90a"
+    },
+    {
+      "params": {
+        "query": "",
+        "kind": "video",
+        "limit": 50,
+        "offset": 0
+      },
+      "equal_all_fields": true,
+      "total": 182,
+      "ids": [
+        "29jk1glg72w",
+        "SFX8FIHFLE4",
+        "8e3RC1L5V_Y",
+        "nk15CT41MFc",
+        "xmEnK-WWlUY",
+        "oYQQH4NtpCc",
+        "Gu04f6aFuBY",
+        "s_tkMm5U9aY",
+        "xKvlK7OqZso",
+        "C0RyMr9s3Hw",
+        "KsZo0G0Vx_U",
+        "ecjEM3NJ0lU",
+        "E_MGy41IYVw",
+        "RrESvSRNpeo",
+        "mM7-_5JStjc",
+        "yi6fWPV6qXg",
+        "c8Z8OGHw_bA",
+        "G-7HWsOROfs",
+        "A_EoLGboBpE",
+        "0h5QM6Kzh1w",
+        "2v3XUO0l7eE",
+        "zRVjZ2DJ9Cg",
+        "LjmOX9jGoR4",
+        "Z-FRe5AKmCU",
+        "h2x54LWxdcI",
+        "cV_r1VZ5ivY",
+        "VjaPWC4VPPU",
+        "s7d2d8FhevU",
+        "CjJH7fpCg-g",
+        "Gk2ArbsrZwE",
+        "1_iNTFSw4Nc",
+        "ghB0pmnt7E8",
+        "bv56Cuq-fyY",
+        "OzUaKotnohY",
+        "f1NNmiz547U",
+        "n-2zE4RaU-w",
+        "ihRdK3x3cUY",
+        "Uzoe1RYVjiA",
+        "E56LSFCNdkI",
+        "NYFGCESmikA",
+        "58-k4F7-AoA",
+        "QP8Kpf1UQwM",
+        "P-h5WSQG1Sw",
+        "XmUVbu5BgiI",
+        "wbuPQPu-03Y",
+        "ULU0CCE-5Io",
+        "l6USUAIKJls",
+        "N5AQFYtqx8Q",
+        "JjI4o2w6D5A",
+        "XyXBwO5jYpw"
+      ],
+      "response_sha256": "bf74b5110ae4a5a5e98c8d2a41ad2c9aa2666c90a3985cc8a20b29f875edc837"
+    },
+    {
+      "params": {
+        "query": "",
+        "kind": "video",
+        "limit": 50,
+        "offset": 50
+      },
+      "equal_all_fields": true,
+      "total": 182,
+      "ids": [
+        "GdbjNGtWPe4",
+        "YJi5uH8YHG8",
+        "WmXE7IfqXQ8",
+        "KfT0UaO2mNc",
+        "Hhs23vxf8Y4",
+        "pv1TUJSEM2k",
+        "2_4gVjAR5CQ",
+        "PXC_PYeB6F8",
+        "LaOUkDBDjW8",
+        "QVpvmDYrnPo",
+        "qB6u-nqQ67w",
+        "Jtnz8GsmWCI",
+        "wvr7-pDJUOA",
+        "dE2TxYSDy4Y",
+        "PVAP82YqEPo",
+        "P5eGbZq7FKc",
+        "K5N_-OKBX0I",
+        "1M3Vdl6DRkU",
+        "nepKKz-MzFM",
+        "iKx3gAODybU",
+        "vif8NQcjVf0",
+        "H9rF1CSSh-w",
+        "SHlrUAkkWI0",
+        "1SJiTwbSI58",
+        "KGVpKPNUdzA",
+        "YFjfBk8HI5o",
+        "EV7WhVT270Q",
+        "-HzgcbRXUK8",
+        "-Qm1_On71Oo",
+        "-u2prz7WCNI",
+        "14OPT6CcsH4",
+        "1LoLysfmnR4",
+        "1WrrOJJ8-5g",
+        "2g_wpjzC_-c",
+        "3i_5N2dAEbU",
+        "3rdKBHzfJXY",
+        "4MIXQTyy9Fo",
+        "4aC1hryUe6o",
+        "7OLVwZeMCfY",
+        "916vhhUsmgE",
+        "9V6tWC4CdFQ",
+        "9tgelcI5X2Q",
+        "AtU3EvMzZDY",
+        "CH9hcEh1Lv4",
+        "CV0GtUlJ6NM",
+        "D1wxOiVXM_w",
+        "DRAU3uCjNFM",
+        "EIhilBpn8Ow",
+        "ESIxitOLYoQ",
+        "EcoBazUMkhY"
+      ],
+      "response_sha256": "ccf48d9c21e4d7fad37bb10450e2f880173e1b96b47f88f2658fe48aa2f03c7b"
+    },
+    {
+      "params": {
+        "query": "",
+        "author": "@coldemailchris",
+        "days": 7,
+        "capture_status": "complete",
+        "kind": "all",
+        "limit": 50,
+        "offset": 0
+      },
+      "equal_all_fields": true,
+      "total": 35,
+      "ids": [
+        "2109599732691804598",
+        "2109403868593299918",
+        "2109238589360058576",
+        "2109072003558948984",
+        "2108966289708655056",
+        "2108875950163398832",
+        "2108794970085744940",
+        "2108794970085744940",
+        "2108513630518186065",
+        "2108513618870632584",
+        "2108513607214658013",
+        "2108513595566997601",
+        "2108513583701385330",
+        "2108513571944665189",
+        "2108513558418117008",
+        "2108346209241063778",
+        "2108149820120813907",
+        "2107985325238960530",
+        "2107878492880941088",
+        "2107878481040412963",
+        "2107878469418074265",
+        "2107878457598423182",
+        "2107878445938356494",
+        "2107878434252943813",
+        "2107878422504759418",
+        "2107878410836128239",
+        "2107878399213810165",
+        "2107878387557834889",
+        "2107878375532704092",
+        "2107788528805638223",
+        "2107664952248992183",
+        "2107425386133180532",
+        "2107232540939727044",
+        "2107154823342952507",
+        "2107154102635401664"
+      ],
+      "response_sha256": "4269547c30f96d9003310800901c6f7bfe4a17285a3a91d781f98e8e6b44f878"
+    },
+    {
+      "params": {
+        "query": "",
+        "kind": "all",
+        "capture_status": "partial",
+        "limit": 50,
+        "offset": 0
+      },
+      "equal_all_fields": true,
+      "total": 35,
+      "ids": [
+        "2101310104490389997",
+        "2101340372525776934",
+        "2101344826998313312",
+        "2101371512863220167",
+        "2101419348480970916",
+        "2101671987634450712",
+        "2102024612112416806",
+        "2102079750416039943",
+        "2102084350456012821",
+        "2102092413061800438",
+        "2102094057392451632",
+        "2102094111352250491",
+        "2102102812716904686",
+        "2102107618005426459",
+        "2102136772922892488",
+        "2102151657786318918",
+        "2102415689307041933",
+        "2102536313010520125",
+        "2102814245230416280",
+        "2102827588444197269",
+        "2102833386947793355",
+        "2102833729739846127",
+        "2102847299432993107",
+        "2102847704296509842",
+        "2102851742929137722",
+        "2102863191504191575",
+        "2102895407177347463",
+        "2102915921098461653",
+        "2103169156451369196",
+        "2103182961600307296",
+        "2103214799819853878",
+        "2103283620609700084",
+        "2103542436983111803",
+        "2104662996374962212",
+        "2104663136951275632"
+      ],
+      "response_sha256": "85dd6e46dc40ceb63355f158006b57f07cbc45349c55a5ec74bbebe8dc854d1d"
+    }
+  ],
+  "focused_tests": 19,
+  "prepacking_probe": {
+    "enabled": [
+      {
+        "stage": "python",
+        "resident": 16285696,
+        "private": 9699328,
+        "peak_resident": 16285696,
+        "blas": "2"
+      },
+      {
+        "stage": "numpy",
+        "resident": 27508736,
+        "private": 52035584,
+        "peak_resident": 27508736,
+        "blas": "2"
+      },
+      {
+        "stage": "huggingface_hub",
+        "resident": 27545600,
+        "private": 52035584,
+        "peak_resident": 27545600,
+        "blas": "2"
+      },
+      {
+        "stage": "tokenizers",
+        "resident": 28717056,
+        "private": 53448704,
+        "peak_resident": 28717056,
+        "blas": "2"
+      },
+      {
+        "stage": "onnxruntime",
+        "resident": 51507200,
+        "private": 66899968,
+        "peak_resident": 51507200,
+        "blas": "2"
+      },
+      {
+        "stage": "model loaded",
+        "resident": 188669952,
+        "private": 197238784,
+        "peak_resident": 233070592,
+        "blas": "2"
+      },
+      {
+        "stage": "eight varied embeddings",
+        "resident": 190509056,
+        "private": 198455296,
+        "peak_resident": 245944320,
+        "blas": "2"
+      },
+      {
+        "elapsed": 0.8293261000071652,
+        "vector_sha256": "12b4278c9b479f118ff51b4780b3fab26b875599fd6a8690ca3707c62dbd2dfc",
+        "onnxruntime_version": "1.31.0"
+      }
+    ],
+    "disabled": [
+      {
+        "stage": "python",
+        "resident": 16564224,
+        "private": 10022912,
+        "peak_resident": 16564224,
+        "blas": "2"
+      },
+      {
+        "stage": "numpy",
+        "resident": 27717632,
+        "private": 52252672,
+        "peak_resident": 27717632,
+        "blas": "2"
+      },
+      {
+        "stage": "huggingface_hub",
+        "resident": 27779072,
+        "private": 52252672,
+        "peak_resident": 27779072,
+        "blas": "2"
+      },
+      {
+        "stage": "tokenizers",
+        "resident": 28946432,
+        "private": 53665792,
+        "peak_resident": 28946432,
+        "blas": "2"
+      },
+      {
+        "stage": "onnxruntime",
+        "resident": 51408896,
+        "private": 66695168,
+        "peak_resident": 51408896,
+        "blas": "2"
+      },
+      {
+        "stage": "model loaded",
+        "resident": 189685760,
+        "private": 198283264,
+        "peak_resident": 232964096,
+        "blas": "2"
+      },
+      {
+        "stage": "eight varied embeddings",
+        "resident": 191021056,
+        "private": 198578176,
+        "peak_resident": 246452224,
+        "blas": "2"
+      },
+      {
+        "elapsed": 0.716470900006243,
+        "vector_sha256": "1af5d979b54d210b60aa4683fb9f67e9184951a1caf252d08d2f807f38704e6d",
+        "onnxruntime_version": "1.31.0"
+      }
+    ],
+    "maximum_vector_difference": 1.573353074491024e-07,
+    "production_changed": false
+  },
+  "official_prepacking_source": "https://github.com/microsoft/onnxruntime/blob/main/include/onnxruntime/core/session/onnxruntime_session_options_config_keys.h",
+  "status_after": {
+    "service": "tweet-intelligence-core",
+    "version": "0.1.0",
+    "timestamp": "2026-10-12T16:18:31.437805+00:00",
+    "core_available": true,
+    "storage_state": "ok",
+    "x_state": "partial",
+    "youtube_state": "idle",
+    "active_runs": [],
+    "active_run": null,
+    "db": {
+      "status": "connected",
+      "path": "data/tweet_intelligence.duckdb"
+    },
+    "sources": {
+      "x": {
+        "status": "partial",
+        "last_attempted_at": "2026-10-12T10:40:10.441158-04:00",
+        "last_completed_at": "2026-10-12T10:38:14.867045-04:00",
+        "items_count": 547,
+        "coverage_until": null,
+        "errors": []
+      },
+      "youtube": {
+        "status": "idle",
+        "last_attempted_at": "2026-10-12T12:11:51.400407-04:00",
+        "last_completed_at": "2026-10-12T12:12:29.731739-04:00",
+        "items_count": 182,
+        "coverage_until": null,
+        "errors": []
+      }
+    },
+    "counters": {
+      "new_saved": 741,
+      "need_attention": 688,
+      "pending": 0
+    },
+    "schedule": {
+      "daily_run_time": "07:00",
+      "next_due_time": "2026-10-13T07:00:00-04:00",
+      "next_due_times": {
+        "x": "2026-10-13T07:00:00-04:00",
+        "youtube": "2026-10-13T09:30:00-04:00"
+      },
+      "time_zone": "America/New_York"
+    },
+    "accounts": {
+      "expected_x_handle": "@OverTimeBharat",
+      "detected_x_handle": "@OverTimeBharat",
+      "is_matched": true
+    },
+    "x_last_attempt_at": "2026-10-12T10:40:10.441158-04:00",
+    "x_last_complete_at": "2026-10-12T10:38:14.867045-04:00",
+    "youtube_last_attempt_at": "2026-10-12T12:11:51.400407-04:00",
+    "youtube_last_complete_at": "2026-10-12T12:12:29.731739-04:00",
+    "next_due_time": "2026-10-13T07:00:00-04:00",
+    "x_batch_activity": null,
+    "pending_outbox_count": 0,
+    "unresolved_error_count": 688
+  },
+  "native_video_listing": {
+    "target": "7D54AFA83E24D3A272FF8A8B2AF704D7",
+    "params": {
+      "query": "",
+      "kind": "video",
+      "limit": 50,
+      "offset": 0
+    },
+    "owner_total": 182,
+    "cards": [
+      {
+        "title": "End to End Walkthrough of My Agent-Driven GTM Workflow (Live Build)",
+        "text": "We started at about four PM. We went back and forth with maybe five prompts, and now we have an entire campaign live and another campaign pending liv\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Bringing Extinct Species Back to Life | Dr. Beth Shapiro",
+        "text": "So our direwolves, they have 20 edits that we picked and we sequenced genomes from fossil direwolves. We learned from those genomes what genetic chan\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Tools to Improve Your Focus & Concentration | Huberman Lab Essentials",
+        "text": "Welcome to Huberman Lab Essentials, [music] where we revisit past episodes for the most potent and actionable science-based tools for mental health,\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "What Humans, Animals and Plants Tell Us About Consciousness | Michael Pollan",
+        "text": "I came out of this experience of studying consciousness and looking at all the theories of consciousness. I don't want to give it away but we have no\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Dr. Arthur Brooks: The 3 Macronutrients of True Happiness",
+        "text": "There are three macronutrients to the happiest life. The happiest people have enjoyment, satisfaction, and meaning. Those are the three macronutrient\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "I Locked 3 GTM Experts In A Room Until They Agreed (5 Questions)",
+        "text": "Today we're taking three of the best go to market experts I know including Eronos Slovski, Jordan Crawford and Kellen Kpir and what I did is I took t\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Essentials: Optimal Protocols to Build Strength & Grow Muscles | Dr. Andy Galpin",
+        "text": "Welcome to Huberman Lab Essentials, where we revisit past episodes for the most potent and actionable science-based tools for mental health, physical\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "How Your Immune System Works & How to Improve It | Dr. Max Krummel",
+        "text": "A famous immunologist in the 1970s drew this parallel in wartime and said in World War II submarines had two sets of books. One of them was a book th\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Control Your Brain Chemistry for Focus, Motivation & Well-Being | Huberman Lab Essentials",
+        "text": "Welcome to Huberman Lab Essentials, [music] where we revisit past episodes for the most potent and actionable science-based tools for mental health,\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Advantage of Microdosing GLPs",
+        "text": "If you stop the GLP-1s, there's problems, right? This is not meant to be stopped. These are kind of lifelong medicines. Instead of stopping it, just\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Brutally Ranking 27 Outbound Offers",
+        "text": "In this video, we're brutally ranking twenty-seven outbound offers to see which one's the best. We're also gonna cover exactly how you can implement\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Best Tools for Gut Health & Weight Loss | Dr. Chris Thompson",
+        "text": "There's all sorts of evidence that if you don't have a lot of fiber, your microbiome is not healthy. Feed your microbes. You know, they need to be fe\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "38 years on, and the music video still hits \ud83d\udd7a # #rickastley #80smusic",
+        "text": "When we're together, we'll [music and singing] never fight. We got better [music] things to do tonight. She wants to dance with me. >> [music] >> Cuz\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "\u3010\u65e5\u672c\u8a9e\u5b57\u5e55\u3011Rick Astley - Never Gonna Give You Up",
+        "text": "[Music] We're no strangers to love. You know the rules and so do I. I feel commitments from what I'm thinking of. You wouldn't get this from any othe\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "\u3010\u65e5\u672c\u8a9e\u5b57\u5e55\u3011Rick Astley - Take Me To Your Heart",
+        "text": "Are we lovers or only just friends? On tomorrow, will I be lonely again? When you see me, is it love in your eyes? What you feeling deep down inside?\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Rick Astley - The Reflection Tour 2026 - Trailer",
+        "text": "Never give you let you down around you. I don't see [Music] baby. You know you got to have it back. Never going to change the fact this from together\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "\u3010\u65e5\u672c\u8a9e\u5b57\u5e55\u3011Rick Astley - Whenever You Need Somebody",
+        "text": "I'll bring my love to you. I'll bring my love to you. I've been stood up, messed around, and taken for a rules. But next time around, I'm going to ch\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "\u3010\u65e5\u672c\u8a9e\u5b57\u5e55\u3011Rick Astley - She Wants To Dance With Me",
+        "text": "[Music] Uh, this is it. The lunch. Yeah, this is the place. Yeah. >> So, it's great here. You'll have a really good time. Really great. Why don't I j\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Rick Astley - What's in your fridge?",
+        "text": "What have you got in your fridge? [music] I see from above [music] cuz that's the safest distance to judge. You think you're so special? Is there som\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "\u3010\u65e5\u672c\u8a9e\u5b57\u5e55\u3011Rick Astley - Cry For Help",
+        "text": "[Music] She's taken my time, convinced me she's mine. But when she leaves, I'm not so sure. It's always the same. She's playing her game. And when sh\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Absolutely!!! Rick \u2764\ufe0f",
+        "text": "Good morning. It's a beautiful morning here by the River Thames. Um so last night I had an absolutely amazing experience. I had the absolute honor of\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Rick Astley - Waiting On You (Official Video)",
+        "text": "[music] [music] [music] [music] [music] >> Through these alleys and long forgotten streets >> [music] >> Who'd have guessed by chance we'd meet? >> [\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Rick Astley - Raindrops (Official Video)",
+        "text": "Is this my Jerusalem Is this my Kingdom come If I hold you close will you let me know Is this my bitter end Are you my only friend If I hold you clos\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Paul Rosolie: Uncontacted Tribes in the Amazon Jungle | Lex Fridman Podcast #489",
+        "text": "- ... were standing there. Everyone is waiting, 'cause at any moment an arrow could just fly through your neck, and there's people holding shotguns.\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Benchmarking Jev for Go-To-Market Engineering",
+        "text": "Yesterday I talked about Jev, my good friend, and how excited I'm about this model for Go To Market engineering because of its ability to add a decis\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Jev Is Going to Change GTM Engineering Forever",
+        "text": "So this new model, Jev came out and I think it's the most paradigm shifting thing since opus 4.5, especially for Go To Market engineering and really\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Essentials: How to Assess & Improve All Aspects of Your Fitness | Dr. Andy Galpin",
+        "text": "Welcome to Huberman Lab Essentials, where we revisit past episodes for the most potent and actionable science-based tools for mental health, physical\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Psychiatry, Insane Asylums, Mental Illness, ECT, Lobotomies, Freud & Jung | Lex Fridman Podcast #502",
+        "text": "- The following is a conversation with Andrew Scull, a historian of psychiatry and mental health. He has authored many books that I highly recommend\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Building a Random Y Combinator Company An Outbound Strategy Without AI (LIVE)",
+        "text": "I went through Y Combinator to pick a random company to build a outbound campaign strategy for. We're gonna go through who to target, what to say, ex\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "The Art of True Happiness | Dr. Arthur Brooks",
+        "text": "There are three macronutrients to the happiest life. The happiest people have enjoyment, satisfaction, and meaning. Those are the three macronutrient\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Essentials: Genes & the Inheritance of Memories Across Generations | Dr. Oded Rechavi",
+        "text": "Welcome to Huberman Lab Essentials, [music] where we revisit past episodes for the most potent and actionable science-based tools for mental health,\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "I Reviewed the Cold Emails in My Spam Folder (It Was Brutal)",
+        "text": "What the fuck? Today we're gonna go through the pain of going through my spam folder, and I'm gonna walk you through one of the best exercises you ca\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "How Mitochondria Control Your Metabolism | Dr. Jared Rutter",
+        "text": "There's a widely accepted hypothesis that mitochondria with excess energy leads to problems. Many people that that are listening have probably heard\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Building an Autonomous Lead Gen System With Claude Code (LIVE)",
+        "text": "Over the last 11 months, we've used Outbound to generate 40% of LaunchClub's revenue. Today, I'm rebuilding the autonomous Claude Code system behind\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Essentials: Use Sleep to Enhance Learning, Memory & Emotional State | Dr. Gina Poe",
+        "text": "Welcome to Huberman Lab Essentials, [music] where we revisit past episodes for the most potent and actionable science-based tools for mental health,\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Brutally Ranking 47 GTM Tools",
+        "text": "I've done nothing but run go-to-market systems for the last three years, and I've coached hundreds of people on how to get customers with AI and outb\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "A message from Rick \u2665\ufe0f #rickastley",
+        "text": "Hi there. It's It's sunny sunny summery England right now.",
+        "status": "complete"
+      },
+      {
+        "title": "How to Accelerate Learning & Improve Education | Joe Liemandt",
+        "text": "We don't do the basics. We need to nail the basics. Just like in sports, my famous example I always use is if you lose the ball 20% of the time going\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Essentials: Diet & Nutrition for Mental Health | Dr. Chris Palmer",
+        "text": "Welcome to Huberman Lab Essentials, [music] where we revisit past episodes for the most potent and actionable science-based [music] tools for mental\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "DHH: Future of Programming, AI, Agentic Engineering, Vibe Coding & Linux | Lex Fridman Podcast #501",
+        "text": "- There are decades where nothing happens and weeks where decades happen. And we have seen decades of progress happen in the last nine months. If you\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "How to Improve Motivation & Overcome Procrastination | Dr. Masud Husain",
+        "text": "Almost every drug of addiction, whether we go from nicotine to alcohol to heroin to cocaine to amphetamine, almost every drug of addiction hijacks th\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Essentials: How to Access Your Creativity | Rick Rubin",
+        "text": "Welcome to Huberman Lab Essentials, [music] where we revisit past episodes for the most potent and actionable science-based tools for mental health,\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Neuroscience of Emotions & Tools for Improving Emotion Regulation | Dr. Ralph Adolphs",
+        "text": "I see somebody come up behind me. They can see I'm trying to park. They can move over. No, they come right up behind me, go on the horn, and you know\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Benevolent Uses of AI to Improve Your Life",
+        "text": "Maybe, Andrew, you look at this cup and say, \"It's a gray cup.\" What if it evoked an emotion in me, a childhood moment that a gray cup might mean som\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Essentials: How to Optimize Female Hormone Health for Vitality & Longevity | Dr. Sara Gottfried",
+        "text": "Welcome to Huberman Lab Essentials, [music] where we revisit past episodes for the most potent and actionable science-based tools for mental health,\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "The Psychology Behind Generating $726K With Boring Cold Emails",
+        "text": "I've generated millions for the most boring brands you could think of, brands that sell data center space, netcode solutions, and humidification equi\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Khabib Nurmagomedov: Dagestan, MMA, UFC, Islam, Conor, Fedor & Football | Lex Fridman Podcast #500",
+        "text": "- The following is a conversation with Khabib Nurmagomedov, one of the greatest fighters of all time, who retired from the UFC undefeated with a perf\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Using AI to Increase Your Intelligence & Enrich Humanity | Dr. Fei-Fei Li",
+        "text": "I think the biggest thing humanity never learns is the older generation lamenting about the future generation as if the future generation doesn't kno\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "We had a fantastic time in Cologne last night. Thanks for having us! \u2665\ufe0f\ud83c\udde9\ud83c\uddea",
+        "text": "Call me, I'll be around. >> [music] >> Whenever you need somebody, I'll bring [music] my love to you. You don't have to say >> [music] >> you love me\u2026",
+        "status": "complete"
+      },
+      {
+        "title": "Gary Gallagher: American Civil War, Slavery, Lincoln, Grant & Lee | Lex Fridman Podcast #499",
+        "text": "- You cannot control what a great military event can set loose. More battle casualties than US forces had suffered in every war combined down to that\u2026",
+        "status": "complete"
+      }
+    ],
+    "all_cards_match_owner": true,
+    "actual_ui_requests": [
+      {
+        "query": "",
+        "kind": "video",
+        "limit": 50,
+        "offset": 0
+      }
+    ]
+  },
+  "observer_notes": [
+    "Initial Video click occurred during disabled initial loading state; waited for readiness on the same window.",
+    "Next comparison used a PowerShell-stdin ellipsis literal decoded as mojibake. Actual UI ellipsis correct; comparison now uses chr(0x2026). No product change from these tool failures."
+  ],
+  "cleanup": {
+    "owned_window_closed": true,
+    "no_youtube_tabs": true,
+    "remaining_windows": [
+      {
+        "id": 1705407591,
+        "state": "minimized",
+        "focused": false,
+        "tabs": [
+          {
+            "id": 1705407843,
+            "url": "https://app.clay.com/workspaces/1213277/workbooks/wb_0tgbvyvvZvBCYMHnHaQ/tables/t_0tgyk81pK2j5NeUqDZW/views/gv_0tgbvyvZynyVkmEQt8T"
+          },
+          {
+            "id": 1705407593,
+            "url": "https://www.linkedin.com/sales/search/people?query=(filters%3AList((type%3ACURRENT_COMPANY%2Cvalues%3AList((id%3A102402229%2CselectionType%3AINCLUDED)))%2C(type%3ASENIORITY_LEVEL%2Cvalues%3AList((id%3A6%2CselectionType%3AINCLUDED)%2C(id%3A7%2CselectionType%3AINCLUDED)%2C(id%3A8%2CselectionType%3AINCLUDED)))))&sessionId=7pzAYkPYTSe9WGKaDpqtZQ%3D%3D"
+          },
+          {
+            "id": 1705407594,
+            "url": "https://www.linkedin.com/sales/search/people?query=(recentSearchParam%3A(id%3A4567281017%2CdoLogHistory%3Atrue)%2Cfilters%3AList((type%3ASENIORITY_LEVEL%2Cvalues%3AList((id%3A220%2Ctext%3ADirector%2CselectionType%3AINCLUDED)%2C(id%3A300%2Ctext%3AVice%2520President%2CselectionType%3AINCLUDED)%2C(id%3A310%2Ctext%3ACXO%2CselectionType%3AINCLUDED)%2C(id%3A320%2Ctext%3AOwner%2520%252F%2520Partner%2CselectionType%3AINCLUDED)))%2C(type%3ACOMPANY_HEADCOUNT%2Cvalues%3AList((id%3AC%2Ctext%3A11-50%2CselectionType%3AINCLUDED)%2C(id%3AD%2Ctext%3A51-200%2CselectionType%3AINCLUDED)))%2C(type%3ACOMPANY_HEADQUARTERS%2Cvalues%3AList((id%3A103644278%2Ctext%3AUnited%2520States%2CselectionType%3AINCLUDED)))%2C(type%3ACURRENT_TITLE%2Cvalues%3AList((id%3A8%2Ctext%3AChief%2520Executive%2520Officer%2CselectionType%3AINCLUDED)%2C(id%3A35%2Ctext%3AFounder%2CselectionType%3AINCLUDED)%2C(id%3A103%2Ctext%3ACo-Founder%2CselectionType%3AINCLUDED)%2C(id%3A280%2Ctext%3AChief%2520Operating%2520Officer%2CselectionType%3AINCLUDED)%2C(text%3Agrowth%2CselectionType%3AINCLUDED)%2C(text%3Ademand%2520generation%2CselectionType%3AINCLUDED)%2C(text%3Amarketing%2CselectionType%3AINCLUDED)%2C(text%3Asales%2CselectionType%3AINCLUDED)%2C(text%3Arevenue%2CselectionType%3AINCLUDED)%2C(text%3Arev%2520ops%2CselectionType%3AINCLUDED)))%2C(type%3AREGION%2Cvalues%3AList((id%3A102221843%2Ctext%3ANorth%2520America%2CselectionType%3AINCLUDED)))%2C(type%3APOSTED_ON_LINKEDIN%2Cvalues%3AList((id%3ARPOL%2Ctext%3APosted%2520on%2520LinkedIn%2CselectionType%3AINCLUDED)))%2C(type%3AACCOUNT_LIST%2Cvalues%3AList((id%3A7512208681707655168%2Ctext%3A%2527Seo%2527%2520search%2CselectionType%3AINCLUDED)))))&sessionId=LkC%2FIv3TRLqk6XaXdAkp2A%3D%3D&viewAllFilters=true"
+          },
+          {
+            "id": 1705407595,
+            "url": "https://www.linkedin.com/sales/search/company?page=2&query=(spellCorrectionEnabled%3Atrue%2Cfilters%3AList((type%3ACOMPANY_HEADCOUNT%2Cvalues%3AList((id%3AC%2Ctext%3A11-50%2CselectionType%3AINCLUDED)%2C(id%3AD%2Ctext%3A51-200%2CselectionType%3AINCLUDED)))%2C(type%3AREGION%2Cvalues%3AList((id%3A103644278%2Ctext%3AUnited%2520States%2CselectionType%3AINCLUDED)))%2C(type%3AANNUAL_REVENUE%2CrangeValue%3A(min%3A2.5%2Cmax%3A20)%2CselectedSubFilter%3AUSD))%2Ckeywords%3Aseo)&sessionId=W0eX3tAGRN6NbVdSFcRMFg%3D%3D"
+          },
+          {
+            "id": 1705407596,
+            "url": "https://www.linkedin.com/sales/company/18218950?_ntb=Vbi%2BmVG8S3eEfnTGGQXDlQ%3D%3D"
+          },
+          {
+            "id": 1705407597,
+            "url": "https://www.linkedin.com/sales/company/3121945?_ntb=W0eX3tAGRN6NbVdSFcRMFg%3D%3D"
+          },
+          {
+            "id": 1705407598,
+            "url": "https://www.linkedin.com/sales/inbox/2-NWM3N2FmOGMtYWJlMy00ZmI4LWJmZTgtZTFjOGE3ODQ0MjBhXzEwMA=="
+          },
+          {
+            "id": 1705407599,
+            "url": "https://docs.google.com/document/d/1trpxojmNkX71wQCcvssR1lCG_B3j5sClKBzYQTu2tyw/edit?pli=1&tab=t.0"
+          },
+          {
+            "id": 1705407600,
+            "url": "chrome://extensions/?id=jfifbdkieikenoclifikagoibdekehpf"
+          },
+          {
+            "id": 1705407663,
+            "url": "https://x.com/home"
+          },
+          {
+            "id": 1705407835,
+            "url": "chrome-extension://jfifbdkieikenoclifikagoibdekehpf/app.html#/settings"
+          }
+        ]
+      }
+    ]
+  },
+  "installed_process_memory_after": {
+    "Id": 17512,
+    "WorkingSet64": 526073856,
+    "PrivateMemorySize64": 537284608,
+    "PeakWorkingSet64": 540577792
+  },
+  "ram_gate": "OPEN: whole resident/private memory still exceeds150MiB idle; no same-workload memory-reduction percentage claimed."
+}

@@ -22,6 +22,8 @@ Current October12 reconciliation. Original acceptance clauses remain in the plan
 
 12. **Exact-video retries no longer claim full-channel recovery**: actual failing live warning preservation exposed an RSS side effect, now included in regression. Installed native Stop during isolated worker plus same-video successful recovery preserves pending warning/full-channel timestamp and unrelated source;242469char parent/3994cues/311unit vectors exact.48focused tests PASS. Full-channel and natural source-exception scopes remain separate. docs/YOUTUBE-TARGETED-SUCCESS-OCT12.json; OF087.
 
+13. **Blank listing reads bounded at source**:300019char parent previously materialized for200char result. SQL now bounds blank-parent excerpts and skips unused span JSON when no semantic vector; late keyword/full parent regression PASS.19focused tests,12exact installed response comparisons and native Video/Search50cards/182total PASS. ONNX prepacking probe rejected (no memory reduction); whole RAM target remains open. docs/BOUNDED-LISTING-LIVE-OCT12.json; OF070.
+
 ## Original23 gates: passed scope and remaining tests
 
 | Gate | Current scope/evidence | Remaining gate |
