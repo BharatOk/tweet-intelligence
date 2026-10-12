@@ -1,7 +1,7 @@
 """Search and retrieval engine for Tweet Intelligence.
 
 Implements hybrid semantic and keyword retrieval over DuckDB without persistent FTS tables:
-- EmbeddingEngine using SentenceTransformer("all-MiniLM-L6-v2", device="cpu") with 224-token
+- EmbeddingEngine using CPU ONNX all-MiniLM-L6-v2 with 224-token
   chunks, 32-token overlap, preserving character spans and cue timings.
 - resolve_author_filter matching authors by handle, name, and aliases (exact match first,
   then difflib SequenceMatcher >= 0.85 for inputs >= 4 chars, returning ambiguous candidates).
@@ -50,14 +50,12 @@ class EmbeddingEngine:
             self._load_model()
 
     def _load_model(self) -> None:
-        """Load SentenceTransformer model or enter degraded state on failure."""
+        """Load the pinned CPU model from cache or enter degraded state on failure."""
         try:
-            from sentence_transformers import SentenceTransformer
-
-            try:
-                self.model = SentenceTransformer(self.model_name, device=self.device, local_files_only=True)
-            except Exception:
-                self.model = SentenceTransformer(self.model_name, device=self.device)
+            from backend.tweet_intelligence.minilm import MiniLM, MODEL_REPO
+            if self.device != 'cpu' or self.model_name not in ('all-MiniLM-L6-v2', MODEL_REPO):
+                raise ValueError('Only CPU all-MiniLM-L6-v2 is supported.')
+            self.model = MiniLM()
             self.tokenizer = self.model.tokenizer
             self.degraded = False
         except Exception as exc:

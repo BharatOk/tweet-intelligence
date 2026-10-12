@@ -164,12 +164,13 @@ def run_doctor() -> int:
         msg = f"Profile 5 not found at '{profile_path}' (will be checked during X onboarding)"
     print(f"[{status}] Brave Profile 5: {msg}")
 
-    # 7. SentenceTransformer Model Download/Import
+    # 7. Same CPU model and inference runtime used by Core
     try:
-        from sentence_transformers import SentenceTransformer
-        model = SentenceTransformer("all-MiniLM-L6-v2")
-        test_vec = model.encode("preflight check", normalize_embeddings=True)
-        if len(test_vec) == 384:
+        from backend.tweet_intelligence.minilm import MiniLM
+        import numpy as np
+        model = MiniLM()
+        test_vec = model.encode(["preflight check"], normalize_embeddings=True)[0]
+        if len(test_vec) == 384 and abs(float(np.linalg.norm(test_vec)) - 1.0) < 1e-4:
             status = "PASS"
             msg = "all-MiniLM-L6-v2 ready and loaded (384 dimensions normalized)"
         else:
