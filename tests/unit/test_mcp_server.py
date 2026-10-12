@@ -314,6 +314,18 @@ class TestMCPServerSSE(unittest.TestCase):
         self.assertIn("Universal Search Results", res9)
         self.assertIn("art_deepdive", res9)
 
+    def test_transcript_status_describes_saved_track_not_next_fetch(self):
+        for acquisition, retained in [('pending', 'complete'), ('failed', 'complete'), ('complete', 'partial')]:
+            with self.subTest(acquisition=acquisition, retained=retained):
+                self.db.execute("UPDATE videos SET transcript_status=? WHERE video_id='vid_tokenizer'", [acquisition])
+                self.db.execute("UPDATE transcripts SET content_state=? WHERE video_id='vid_tokenizer'", [retained])
+                result = get_video_transcript('vid_tokenizer')
+                self.assertIn(f'Status: [{retained}]', result)
+                self.assertIn('byte-pair encoding algorithm', result)
+                self.assertEqual('Notice: This item contains media not transcribed/read.' in result, retained != 'complete')
+                if acquisition != 'complete':
+                    self.assertIn(f'Another transcript fetch is {acquisition}; this saved en transcript is {retained}.', result)
+
     def test_author_fuzzy_and_ambiguity(self):
         """Test exact match, fuzzy resolution, and ambiguity detection."""
         # Exact match

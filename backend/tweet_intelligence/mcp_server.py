@@ -545,8 +545,9 @@ def get_video_transcript(video_id: str) -> str:
         [video_id],
     ).fetchone()
 
+    capture_status = t_row[4] if t_row else t_status
     output = [
-        f"[YouTube] Title: {title} | Video ID: {vid} | Channel: {c_name} (@{(c_handle or '').lstrip('@')}) | Date: {date_str} | Status: [{t_status}]",
+        f"[YouTube] Title: {title} | Video ID: {vid} | Channel: {c_name} (@{(c_handle or '').lstrip('@')}) | Date: {date_str} | Status: [{capture_status}]",
         f"URL: {url}",
     ]
 
@@ -561,10 +562,12 @@ def get_video_transcript(video_id: str) -> str:
     output.append("")
     output.append(full_text or "")
 
-    if t_status != "complete" or state != "complete":
+    if state != "complete":
         output.append("")
         output.append("Notice: This item contains media not transcribed/read.")
-        output.append(f"Warning: Transcript status is '{t_status}' and content state is '{state}'.")
+        output.append(f"Warning: Saved transcript content state is '{state}'.")
+    if t_status != "complete":
+        output.append(f"Warning: Another transcript fetch is {t_status}; this saved {lang} transcript is {state}.")
 
     return "\n".join(output)
 

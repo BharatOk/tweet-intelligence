@@ -83,7 +83,8 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-079 | YouTube RSS feed-level ID omits UC prefix | FIXED live scoped | Four feeds + native coordinator | Other source exceptions separate |
 | OF-080 | Recovery ignores errors older than50runs | FIXED test scoped | Old-run/kind/code isolation | Installed recovery |
 | OF-081 | YouTube reports success despite missing embeddings | FIXED test scoped | Full parent/partial/no false outage | Installed outage/Retry |
-| OF-082 | Search confuses retained transcript with next fetch | FIXED test scoped |27search regressions | Installed Library/MCP |
+| OF-082 | Retrieval confuses retained transcript with next fetch | PARTIAL live scope | Library +39regressions | Installed MCP |
+| OF-083 | Installed Library search returns transient Core500 | OPEN | Native SEARCH_ERROR/Core access500 | Capture exact failing response |
 
 ## Mandatory update protocol
 
@@ -122,14 +123,22 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - Next: Actual transcript encoder-outage/source-card Retry remains open. Healthy installed Diagnostics Retry reaches owner backfill, returns0/errors=[], creates no run/outbox, and preserves full19031char article/168112char transcript plus21/203vectors exactly: docs/EMBEDDING-RECOVERY-OCT12.json.
 
 ## OF-082 - Transcript retrieval status follows a different acquisition attempt
-- Status: FIXED test scoped; product failure, installed scope NOTRUN.
-- Established cause: search reads retained track content_state but reports videos.transcript_status instead. A pending/failed new fetch makes a complete archived track look incomplete; complete fetch metadata can also hide a partial retained track.
-- Evidence: actual -HzgcbRXUK8 owner track complete/147846chars, search Pending/unread_media=true. docs/TRANSCRIPT-SEARCH-STATE-OCT12.json. Three fixture subcases FAIL-before after fixing initial missing required fixture fields.
-- Tried/results: Source badge and unread-transcript flag follow the retained track; separate warning retains next-fetch status and track language. No source content, rank, or fetch-state writes.
-- Result:27search/streaming/canonical/boundary regressions PASS (14.529s), including pending/failed acquisition versus complete retained source and complete acquisition versus partial retained source.
-- Not tried: Installed Library/MCP source-state retest.
-- Dependencies: preserve full parent/spans and genuine source warnings; owner HTTP only.
-- Next: Focused search regressions, idle backend install, native Library verification.
+- Status: FIXED Library live scoped; MCP regression PASS, installed MCP retest pending. Product failure.
+- Established cause: search and MCP full-parent retrieval reported videos.transcript_status instead of the retained track content_state. A pending/failed new fetch made a complete saved track appear incomplete; complete acquisition could hide partial retained content.
+- Evidence: actual -HzgcbRXUK8 complete/147846chars versus pending fetch. Native Library now COMPLETE, full dialog opens, whole owner parent SHA unchanged. docs/TRANSCRIPT-SEARCH-STATE-OCT12.json.
+- Tried/results: Retained-state badges/unread flags with separate truthful acquisition warning; no source/job/rank mutation.27search tests PASS; three MCP subcases FAIL-before/PASS-after and12MCP tests PASS.
+- Not tried: Installed MCP status/full-parent retest after current backend repair.
+- Dependencies: owner HTTP/SSE only; retain full source/spans and genuine partial warnings.
+- Next: Idle managed install, then exact live SSE transcript/search verification.
+
+## OF-083 - Installed Library search fails transiently while Core remains healthy
+- Status: OPEN; product failure, exact cause unknown.
+- Evidence: installed Video filter then native Demis Hassabis Search showed0items/SEARCH_ERROR. Current Core stdout contains POST /v1/search500, but stderr has no associated exception. Later direct POST for identical video and youtube kinds returns200/31items; /health ready throughout.
+- Hypothesis: concurrent searches/resource pressure are candidates only, not established. Do not label a healthy Core offline or restart it based on this observation.
+- Tried/results: Preserved failed UI attempt; native same-query Retry captured POST video/Demis Hassabis200/31items and correct complete card/dialog. First failing response was not captured. Successful retry does not establish a repair or cause.
+- Not tried: Exact first500 cause remains unproven; no traceback was logged.
+- Dependencies: keep current Core and browser targets; preserve archive and collect response before another repair.
+- Next: Preserve search exception traceback without logging source/query content, then capture actual failing response if it recurs; do not guess a cause.
 
 ## OF-001 - Core availability and durable startup
 Status: OPEN (live crash recovery verified; remaining gates NOTRUN)
