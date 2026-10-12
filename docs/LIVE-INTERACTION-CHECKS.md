@@ -544,3 +544,5 @@ Evidence: docs/ONBOARDING-LIVE-OCT11.json; installed app-DNh_J08N.js. Tests supp
 - UPGRADE-LIVE-OCT12.json: actual full installer with healthy sole owner and disposable assistant config; counts/settings hashes/manifest/origin/YourMemory preserved, same PID; different DataDir refused before changes. Installed Check Status connected/storage connected/outbox0. Fresh installation remains NOTRUN.
 
 Overview date/label follow-up: OVERVIEW-REPORTING-LIVE-OCT12.json; latest attempt uses max across X/YouTube and679 archive total labeled Saved items. Two regressions/build/native installed readback PASS. Historical unresolved issues are not lost-parent counts.
+
+Diagnostics recent-error follow-up: ERROR-ORDER-LIVE-OCT12.json. Actual newest unresolved first5 rows/date labels match owner HTTP; old undated rows remain honestly unknown. Three focused regressions/full build/native route PASS.

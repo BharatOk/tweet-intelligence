@@ -229,13 +229,13 @@ Installed latest receipts PASS: Check Status displays8e0bf5 success1/0; automati
 Tried recovery: new recovery-transition regression FAIL-before/PASS-after;5 UI tests/full build PASS. Installed transition retest pending.
 Live recovery PASS: held mounted view showed offline during managed install, then header/Core metric/Storage and latest receipts recovered without Check Status/remount. docs/YOUTUBE-LANGUAGES-LIVE-OCT11.json metrics_recovery_settled.
 Installed metrics/export PASS: actual Backup/read-only verified copy/receipt, disk5.07GB, exact verification timestamp; actual exported JSON parsed from browser download history; target-only offline Check Status shows DB/disk/backup Unavailable and unblock recovers while Core ready. docs/DIAGNOSTICS-BACKUP-OCT11.json.
-Next: verify newest unresolved error API pagination and installed actual occurrence date after fix.
+Next: remaining exceptional logging/UI fallback gates; keep legacy unknown occurrence dates explicit.
 Dependencies: X must be idle
 
 Current metrics cause: Diagnostics reads status.storage fields absent from Core response, so free disk is N/A and backup falsely Never. It also retains DB Connected while Core offline and announces download success before observing completion. Source confirmed.
 Tried: Metrics use sanitized diagnostics disk_space; offline DB/disk/backup show Unavailable; absent verification says No verification recorded. Export uses Core sanitized report and says Download requested; zero queue says No queued batches. 6UI regressions/full build PASS. Verified-backup receipt implemented;19temp-DB maintenance/diagnostics tests PASS. Installed gates pending.
 
-New confirmed reporting defect: Oct12 /v1/errors sorts last_seen_at ascending, placing old/undated records before recent failures; Diagnostics reads only timestamp, ignoring actual first_seen_at/last_seen_at. Existing midnight RSS failures are persisted with real dates, but recent-error UI shows old Time unavailable rows. Fix uses newest unresolved occurrence first with timezone-aware dates/unknowns last and uses stored occurrence fields in UI; no fabricated legacy timestamps. Three focused error tests/full production build PASS; actual installed verification pending.
+New confirmed reporting defect: Oct12 /v1/errors sorts last_seen_at ascending, placing old/undated records before recent failures; Diagnostics reads only timestamp, ignoring actual first_seen_at/last_seen_at. Existing midnight RSS failures are persisted with real dates, but recent-error UI shows old Time unavailable rows. Fix uses newest unresolved occurrence first with timezone-aware dates/unknowns last and uses stored occurrence fields in UI; no fabricated legacy timestamps. Three focused error tests/full production build PASS; actual installed Diagnostics shows newest00:03 failures with stored last_seen_at and exact Oct12 01:03AM, matching first five owner API rows. docs/ERROR-ORDER-LIVE-OCT12.json.
 
 ## OF-012 - See OF-005
 
