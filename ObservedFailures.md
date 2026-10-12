@@ -707,8 +707,10 @@ Next: focused keyboard regression, build/reload without active runs, exact live 
 - Related: OF-060/065/033.
 
 ## OF-067 - Hidden Overview retains old status and queue count
-- Status: OPEN; observed UI freshness failure.
-- Evidence: docs/STORAGE-FAILURE-LIVE-OCT11.json unknown_ack_live: committed response deliberately reset; actual IDB1 and Core partial/errors2 while mounted hidden app still shows prior run/errors0/queue0 after6s. Page reload displays correct data; exact Retry returns duplicate receipt/counts unchanged and resolves errors. No source loss.
-- Current hypothesis: hidden-page timer scheduling prevents timely polling; no proof of a Core/storage defect. Add standard visibility/focus refresh for status and outbox; retain existing polling.
-- Tried: Page reload recovered exact pending state; no collector restart. Network interception removed.
-- Next: Focused refresh regression, installed return-to-visible check; keep strict lost-ACK versus full-collector scope distinction.
+- Status: FIXED for installed app return-to-visible scope; popup supporting regression PASS.
+- Evidence: docs/STORAGE-FAILURE-LIVE-OCT11.json unknown_ack_live shows pre-fix hidden app old run/queue0 while actual IDB1/Core errors2; page reload exposes correct state. visibility_refresh_live on app-Z4lS3tvJ uses native browser activation: fresh Core errors2/queue1 displayed without page reload, same actual UI Retry recovers, previous selected tab restored.
+- Established cause: UI relied solely on timers for refresh; hidden-page timer throttling explains delayed refresh, with no evidence of archive or Core loss. Standard visibilitychange/window focus now refresh status and actual outbox; polling retained.
+- Tried/results: Ten app/popup regressions and full build PASS. Real prior source retained, network fault removed, managed Core healthy. Driver-created worker/UI test run is not collector traversal evidence.
+- Remaining: Popup hidden-to-visible branch not separately live-tested; normal popup fresh mount covered earlier.
+
+OF-040 current lost-ACK evidence: docs/STORAGE-FAILURE-LIVE-OCT11.json unknown_ack_live. Response200 paused only after Core committed records_processed1; ConnectionReset discards that response, actual worker returns queued=true and keeps full IDB1. Page reload required for stale hidden UI (OF067 now fixed); real Source Retry reaches duplicate receipt/phase replayed, counts unchanged/queue0/errors resolved. This is installed worker/Core/UI proof using a driver-created run and original collected source; process-loss/restart and oversized upload interruption remain separate gates.

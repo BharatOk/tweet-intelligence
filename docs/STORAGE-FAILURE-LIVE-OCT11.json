@@ -2100,5 +2100,154 @@
       "total_ms": 15.522900001087692
     },
     "ui_after_retry": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 576 issues need review.\nLast attempted: Oct 11, 2026, 09:14 PM\nLast complete: Oct 11, 2026, 08:50 PM\n679\nNew saved\n576\nNeed attention\n1\nQueued batches\nRun now\nX (Twitter)\nPARTIAL\nItems captured: 506\nCoverage: Unknown\nLast complete: Oct 11, 2026, 08:50 PM\nYouTube Channels\nERROR\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 03:28 PM\nErrors (1):\nYouTube transcript fetching is paused until 2026-10-12T00:00:00-04:00 after a source block.\nRetry available after Oct 12, 2026, 12:00 AM\nRetry"
+  },
+  "visibility_refresh_live": {
+    "scope": "Installed hidden-to-visible refresh with real worker transport failure and same prior captured source; driver-created test run",
+    "started": {
+      "ok": true,
+      "data": {
+        "run_id": "run_20261012_011754_b0274c",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-11",
+        "status": "running",
+        "started_at": "2026-10-11T21:17:54.526128-04:00",
+        "finished_at": null,
+        "coverage": {},
+        "errors": [],
+        "counts": {},
+        "stop_reason": null,
+        "retry_after": null
+      }
+    },
+    "before": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 576 issues need review.\nLast attempted: Oct 11, 2026, 09:14 PM\nLast complete: Oct 11, 2026, 08:50 PM\n679\nNew saved\n576\nNeed attention\n0\nQueued batches\nRun now\nX (Twitter)\nPARTIAL\nItems captured: 506\nCoverage: Unknown\nLast complete: Oct 11, 2026, 08:50 PM\nYouTube Channels\nERROR\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 03:28 PM\nErrors (1):\nYouTube transcript fetching is paused until 2026-10-12T00:00:00-04:00 after a source block.\nRetry available after Oct 12, 2026, 12:00 AM\nRetry",
+    "worker_failure": {
+      "ok": false,
+      "data": {
+        "queued": true,
+        "count": 1
+      },
+      "error": {
+        "code": "X_BATCH_QUEUED",
+        "message": "X records retained for retry; Core did not acknowledge storage: Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.",
+        "retryable": true
+      }
+    },
+    "partial": {
+      "ok": true,
+      "data": {
+        "run_id": "run_20261012_011754_b0274c",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-11",
+        "status": "partial",
+        "started_at": "2026-10-11T21:17:54.526128-04:00",
+        "finished_at": "2026-10-11T21:17:54.587494-04:00",
+        "coverage": {},
+        "errors": [
+          {
+            "source": "x",
+            "code": "X_BATCH_QUEUED",
+            "message": "X records retained for retry; Core did not acknowledge storage: Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.",
+            "stage": "capture",
+            "timestamp": "2026-10-12T01:17:54.573539+00:00",
+            "resolved": false,
+            "retryable": true,
+            "action": "Review this capture failure and retry the X run."
+          },
+          {
+            "source": "x",
+            "code": "MANUAL_RUN_FAILED",
+            "message": "X records retained for retry; Core did not acknowledge storage: Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.",
+            "action": "Review the run error and retry if appropriate.",
+            "technical_context": "",
+            "retryable": false,
+            "resolved": false
+          }
+        ],
+        "counts": {
+          "saved": 0,
+          "failed": 0,
+          "queued_at_finish": 1,
+          "updated": 0,
+          "records_processed": 0
+        },
+        "stop_reason": "X records retained for retry; Core did not acknowledge storage: Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.",
+        "retry_after": null,
+        "idempotent": false
+      }
+    },
+    "hidden_before_return": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 576 issues need review.\nLast attempted: Oct 11, 2026, 09:14 PM\nLast complete: Oct 11, 2026, 08:50 PM\n679\nNew saved\n576\nNeed attention\n0\nQueued batches\nRun now\nX (Twitter)\nPARTIAL\nItems captured: 506\nCoverage: Unknown\nLast complete: Oct 11, 2026, 08:50 PM\nYouTube Channels\nERROR\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 03:28 PM\nErrors (1):\nYouTube transcript fetching is paused until 2026-10-12T00:00:00-04:00 after a source block.\nRetry available after Oct 12, 2026, 12:00 AM\nRetry",
+    "native_activation": "55613118BDC3C24F8638360A4BB4A592",
+    "visible_after_return": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 578 issues need review.\nLast attempted: Oct 11, 2026, 09:17 PM\nLast complete: Oct 11, 2026, 08:50 PM\n679\nNew saved\n578\nNeed attention\n1\nQueued batches\nRun now\nX (Twitter)\nPARTIAL\nItems captured: 506\nCoverage: Unknown\nLast complete: Oct 11, 2026, 08:50 PM\nErrors (2):\nX records retained for retry; Core did not acknowledge storage: Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nReview this capture failure and retry the X run.\nRetry\nX records retained for retry; Core did not acknowledge storage: Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nReview the run error and retry if appropriate.\nYouTube Channels\nERROR\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 03:28 PM\nErrors (1):\nYouTube transcript fetching is paused until 2026-10-12T00:00:00-04:00 after a source block.\nRetry available after Oct 12, 2026, 12:00 AM\nRetry",
+    "visibility": {
+      "result": {
+        "type": "string",
+        "value": "visible"
+      }
+    },
+    "recovered": {
+      "ok": true,
+      "data": {
+        "run_id": "run_20261012_011754_b0274c",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-11",
+        "status": "partial",
+        "started_at": "2026-10-11T21:17:54.526128-04:00",
+        "finished_at": "2026-10-11T21:17:54.587494-04:00",
+        "coverage": {
+          "x_batch_receipts": {
+            "879f431bc799bde08c5f80fd023ebce1acd88322f546506e7e17a772c74b1905": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261012_011754_b0274c",
+              "timing_ms": {
+                "embedding": 18.31029999993916,
+                "database_lock_wait": 0.014799999917158857,
+                "record_writes": 70.39499999882537
+              }
+            }
+          },
+          "delivery_replayed_receipts": [
+            "879f431bc799bde08c5f80fd023ebce1acd88322f546506e7e17a772c74b1905"
+          ]
+        },
+        "errors": [
+          {
+            "source": "x",
+            "code": "X_BATCH_QUEUED",
+            "message": "X records retained for retry; Core did not acknowledge storage: Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.",
+            "stage": "capture",
+            "timestamp": "2026-10-12T01:17:54.573539+00:00",
+            "resolved": true,
+            "retryable": true,
+            "action": "Review this capture failure and retry the X run.",
+            "resolved_at": "2026-10-12T01:17:55.103032+00:00"
+          },
+          {
+            "source": "x",
+            "code": "MANUAL_RUN_FAILED",
+            "message": "X records retained for retry; Core did not acknowledge storage: Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.",
+            "action": "Review the run error and retry if appropriate.",
+            "technical_context": "",
+            "retryable": false,
+            "resolved": true,
+            "resolved_at": "2026-10-12T01:17:55.103044+00:00"
+          }
+        ],
+        "counts": {
+          "saved": 0,
+          "failed": 0,
+          "queued_at_finish": 1,
+          "updated": 1,
+          "records_processed": 1
+        },
+        "stop_reason": "X records retained for retry; Core did not acknowledge storage: Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.",
+        "retry_after": null
+      }
+    },
+    "ui_recovered": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 576 issues need review.\nLast attempted: Oct 11, 2026, 09:17 PM\nLast complete: Oct 11, 2026, 08:50 PM\n679\nNew saved\n576\nNeed attention\n0\nQueued batches\nRun now\nX (Twitter)\nPARTIAL\nItems captured: 506\nCoverage: Unknown\nLast complete: Oct 11, 2026, 08:50 PM\nYouTube Channels\nERROR\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 03:28 PM\nErrors (1):\nYouTube transcript fetching is paused until 2026-10-12T00:00:00-04:00 after a source block.\nRetry available after Oct 12, 2026, 12:00 AM\nRetry"
   }
 }
