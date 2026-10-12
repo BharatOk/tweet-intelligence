@@ -9,6 +9,23 @@ from backend.tweet_intelligence.db_owner import DatabaseOwner
 
 
 class IndexingFailureStatus(unittest.TestCase):
+    def test_delivery_resolution_requires_distinct_committed_receipts(self):
+        with tempfile.TemporaryDirectory() as folder:
+            db=DatabaseOwner(Path(folder)/'test.duckdb');db.init_schema()
+            try:
+                repository.create_run(db,run_id='delivery',source='x',trigger='manual')
+                for code,message in [('DB_COMMIT_FAILED','write failed'),('X_BATCH_QUEUED','queued'),('MANUAL_RUN_FAILED','X records retained for retry; no ACK'),('X_THREAD_FAILED','missing child')]:
+                    repository.append_run_error(db,'delivery',{'source':'x','code':code,'message':message,'resolved':False})
+                repository.update_run_status(db,'delivery',status='partial',counts={'queued_at_finish':2},coverage={'x_batch_receipts':{'a':{'accepted':1},'b':{'accepted':1}}})
+                repository.resolve_committed_delivery(db,'delivery','unknown')
+                for _ in range(2):repository.resolve_committed_delivery(db,'delivery','a')
+                self.assertFalse(any(e['resolved'] for e in repository.get_run(db,'delivery')['errors']))
+                repository.resolve_committed_delivery(db,'delivery','b')
+                run=repository.get_run(db,'delivery')
+                self.assertEqual([e['resolved'] for e in run['errors']],[True,True,True,False])
+                self.assertEqual(run['status'],'partial');self.assertEqual(run['counts']['queued_at_finish'],2)
+            finally:db.close()
+
     def test_same_id_tweet_and_article_errors_resolve_independently(self):
         with tempfile.TemporaryDirectory() as folder:
             db=DatabaseOwner(Path(folder)/'test.duckdb');db.init_schema()

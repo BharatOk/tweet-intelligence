@@ -1158,6 +1158,33 @@ def resolve_matching_errors(
     return resolved_count
 
 
+def resolve_committed_delivery(db: Any, run_id: str, batch_key: str) -> None:
+    """Resolve delivery failures once distinct replay receipts cover the queued records.
+
+    Called under the batch transaction. Preserve the historical partial outcome
+    and queued-at-finish count; unrelated capture/indexing failures stay unresolved.
+    """
+    run = get_run(db, run_id) or {}
+    queued = int((run.get('counts') or {}).get('queued_at_finish') or 0)
+    coverage = dict(run.get('coverage') or {})
+    receipts = coverage.get('x_batch_receipts') or {}
+    if not queued or run.get('status') not in ('partial', 'failed') or batch_key not in receipts:
+        return
+    keys = set(coverage.get('delivery_replayed_receipts') or [])
+    keys.add(batch_key)
+    coverage['delivery_replayed_receipts'] = sorted(keys)
+    errors = run.get('errors') or []
+    if sum(int(receipts[key].get('accepted') or 0) for key in keys if key in receipts) >= queued:
+        for error in errors:
+            if error.get('code') in ('DB_COMMIT_FAILED', 'X_BATCH_QUEUED') or (
+                error.get('code') == 'MANUAL_RUN_FAILED' and error.get('message', '').startswith('X records retained for retry;')
+            ):
+                error['resolved'] = True
+                error['resolved_at'] = datetime.now(timezone.utc).isoformat()
+    _execute(db, 'UPDATE runs SET coverage = ?, errors = ? WHERE run_id = ?',
+             [json.dumps(coverage), json.dumps(errors), run_id])
+
+
 def list_errors(db: Any, run_id: Optional[str] = None) -> List[Dict[str, Any]]:
     """List error objects. If run_id is provided, returns errors from that run.
 

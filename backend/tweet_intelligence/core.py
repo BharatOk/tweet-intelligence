@@ -1408,6 +1408,14 @@ def create_app(
                 return error_response(code="RUN_NOT_FOUND", message="Unknown run_id.", status_code=404)
             receipt = (run.get("coverage") or {}).get("x_batch_receipts", {}).get(batch_key)
             if receipt:
+                with db.transaction() if hasattr(db, "transaction") else nullcontext(db) as conn:
+                    conn.execute("BEGIN TRANSACTION")
+                    try:
+                        repository.resolve_committed_delivery(conn, run_id, batch_key)
+                        conn.execute("COMMIT")
+                    except Exception:
+                        conn.execute("ROLLBACK")
+                        raise
                 app.state.x_batch_activity = {**activity, "phase": "replayed", "total_ms": (perf_counter() - started) * 1000}
                 return success_response({**receipt, "replayed": True})
 
@@ -1540,6 +1548,7 @@ def create_app(
                         repository.update_run_status(conn, run_id, status=run["status"], counts=counts, coverage=coverage)
                     committing = perf_counter()
                     app.state.x_batch_activity = {**activity, "phase": "committing"}
+                    repository.resolve_committed_delivery(conn, run_id, batch_key)
                     conn.execute("COMMIT")
                     app.state.x_batch_activity = {**activity, "phase": "committed",
                         "commit_ms": (perf_counter() - committing) * 1000, "total_ms": (perf_counter() - started) * 1000}

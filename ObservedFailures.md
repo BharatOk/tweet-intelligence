@@ -429,6 +429,8 @@ Cause: Nested-vector binding7529ms/import probes; JSON33ms. Repair preserves FLO
 Next: Live collector batch; independent binding5587.6ms list/11.27ms JSON, exact floats retained. Transcript equivalent pending.
 Dependencies: OF-003,OF-033
 
+Current live recovery: dbda4d app/popup Retry retains IDB1 on controlled storage failure; removing fault and actual popup Retry commits once, IDB0, saved0/updated1/records_processed1, source fields unchanged. Original partial/queued_at_finish1 remains. Successful replay leaves seven delivery errors unresolved (new confirmed defect). Fix: track distinct committed replay receipt keys under batch transaction; resolve delivery-coded errors only when accepted counts cover queued records, retain unrelated errors and historical outcome. Eight focused Python regressions PASS; installed repair retest next. docs/STORAGE-FAILURE-LIVE-OCT11.json.
+
 ## OF-041 - X article preview/blank canonical root falsely complete
 Status: OPEN
 Hypothesis / established cause: Canonical bypass; body uses longformRichTextComponent, not tweetText.
