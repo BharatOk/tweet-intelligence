@@ -79,22 +79,22 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 - 2026-10-06: Pin browser-use cdp session_id/_response_timeout reads to ephemeral targets; never substitute unrelated pages.
 - Tests: node node_modules/vitest/vitest.mjs run --config config/vite.config.ts <file>; npm --prefix config test can fail file loading before collection. Python unittest: repo cwd, no PYTHONPATH override (duplicate imports break mocks). Explicit UTF-8 writes.
 
-- 2026-10-11: Same pinned fp32 MiniLM ONNX replaces unused Torch stack; vectors/spans unchanged. DuckDB256MB/2threads/data/tmp/256MBtemp bounds survive reconnect; search scores vectors in8-row batches. Package cap PASS; BLAS2/search equivalence PASS; RAM open. docs/BLAS-RESOURCE-LIVE-OCT12.json.
+- 2026-10-11: Pinned fp32 MiniLM ONNX replaces Torch without changing vectors/spans. DuckDB256MB/2threads/256MBtemp;8-row vector batches/BLAS2. Package PASS/RAM open: docs/BLAS-RESOURCE-LIVE-OCT12.json.
 
 ## Current state
 
-- X220retained/219observed roots; production saved stopping restored, same-run Pause/Resume scoped PASS. Preserve later43-root cursor; no prefix replay. docs/X-ACCEPTANCE-OCT10.jsonl.
-- Core recovery/absent-Core Start scoped PASS; reboot/logon/soak NOTRUN. docs/CORE-RELIABILITY-CHECKS-OCT09.md.
-- Controls: docs/LIVE-INTERACTION-CHECKS.md; nav PASS: NAV-ACCESSIBILITY-LIVE-OCT12.json; upgrade PASS: UPGRADE-LIVE-OCT12.json (docs/).
-- YouTube owner now reports182transcripts (exact source retry181→182); four-channel artifact summaries agree. Exact failed-source recovery/full parent/cues/vector PASS: docs/YOUTUBE-EXACT-RECOVERY-OCT12.json. Premiere rediscovery eligibility PASS; post-release/caption exceptions open: docs/YOUTUBE-PREMIERE-RECOVERY-OCT12.json.
-- Retrieval repairs installed PASS; oversized worker interruption/automatic replay/full parent equality PASS: docs/OVERSIZED-BATCH-LIVE-OCT12.json. Host scope: docs/RELEASE-GATES.md.
-- Local311backend collected/2skips and327frontend PASS: docs/LOCAL-REGRESSION-AUDIT-OCT12.json. Remaining features vs gates: docs/RELEASE-GATES.md.
-- Transcript search/MCP retained-state and bounded8track projection installed PASS; alternate-track ranking/optional MCP selectors repaired (natural multi-track live NOTRUN). native replay/3overlapping requests preserve baseline responses. docs/TRANSCRIPT-SEARCH-STATE-OCT12.json; LIBRARY-SEARCH-REPLAY-OCT12.json.
-- Transcript missing-vector reporting/history recovery installed;44focused regressions PASS. Healthy native Retry preserves checked sources; deliberate outage NOTRUN: docs/EMBEDDING-RECOVERY-OCT12.json.
-- Transcript modal200cue paging installed: all16668cues/84native pages/text/timestamps, Previous/Next boundaries, reopen reset and short-source behavior PASS; parent unchanged. docs/TRANSCRIPT-CUE-PAGING-LIVE-OCT12.json.
+- X220/219retained/observed; saved stopping restored/Pause-Resume PASS. Preserve later43-root cursor; no replay. docs/X-ACCEPTANCE-OCT10.jsonl.
+- Core recovery/absent Start PASS; reboot/logon/soak open. docs/CORE-RELIABILITY-CHECKS-OCT09.md.
+- Controls/navigation/upgrade scope: docs/LIVE-INTERACTION-CHECKS.md.
+- Owner182transcripts; exact failed-source/full-parent recovery PASS: docs/YOUTUBE-EXACT-RECOVERY-OCT12.json. Premiere eligibility PASS/post-release open: docs/YOUTUBE-PREMIERE-RECOVERY-OCT12.json.
+- Oversized replay/source equality PASS: docs/OVERSIZED-BATCH-LIVE-OCT12.json.
+- Last full regression audit: docs/LOCAL-REGRESSION-AUDIT-OCT12.json. Unfinished features vs gates: docs/RELEASE-GATES.md.
+- Bounded transcript search/MCP track repairs installed; natural multi-track open. docs/TRANSCRIPT-TRACK-IDENTITY-OCT12.json; LIBRARY-SEARCH-REPLAY-OCT12.json.
+- Indexing/history repair/healthy native Retry PASS; deliberate outage open: docs/EMBEDDING-RECOVERY-OCT12.json.
+-200cue paging/all16668cues/84native pages/link/reset/source equality PASS: docs/TRANSCRIPT-CUE-PAGING-LIVE-OCT12.json.
 
 ## Current next steps
 
 1. Complete remaining features/controls and exceptional tests separately in docs/RELEASE-GATES.md and docs/LIVE-INTERACTION-CHECKS.md.
-2. Preserve YouTube archive/45/bothtrue/en. Finish installed model outage/source-card recovery and exceptional caption gates; OF008/011/081. Use current owner counts rather than the stale184track note.
+2. Preserve YouTube archive/45/bothtrue/en. Finish model outage/source-card recovery and exceptional caption gates; OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.
