@@ -86,7 +86,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-082 | Retrieval confuses retained transcript with next fetch | FIXED live scoped | Library/owner/SSE full parent | None |
 | OF-083 | Transcript search exceeds DuckDB256MB | FIXED live scoped | Native replay/3overlapping searches | Broader resource gates |
 
-| OF-084 | Transcript score/span crosses saved track identity | FIXED test scoped |27search/MCP regressions | Installed preservation |
+| OF-084 | Transcript score/span crosses saved track identity | FIXED scoped | Ranking tests/live MCP selectors | Natural multi-track case |
 
 ## Mandatory update protocol
 
@@ -112,9 +112,10 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - Tried/results: Reproduced isolated two-track corruption without production mutation. Full video/language/generated keys preserve parent/score/span association through canonical selection. Alternate tracks share canonical branch ranks/top100slots; chosen transcript keeps its own completeness/unread state.27search/MCP regressions PASS, including102videos/204tracks, top100distinct sources and no false partial warning.
 - Installed normal archive: historical Video/Demis31 and All/outbound127 responses unchanged exactly; workflow78 still passes. docs/TRANSCRIPT-TRACK-IDENTITY-OCT12.json.
 - Related MCP boundary: search formatter omitted track identity and get_video_transcript accepted only video ID, so a full-parent expansion could select a different track. Optional language/generated selectors now filter exact saved track without fallback; search exposes both fields.13MCP tests PASS after correcting an incomplete fixture.
-- Not tried: Installed MCP exact-track/missing-track and naturally acquired live multi-track retrieval.
+- Installed MCP result: Nine tools retained; get_video_transcript exposes optional language/is_generated. Real en/manual147846char parent exact, search identifies its track, explicit nonexistent track returns notice without English fallback. docs/TRANSCRIPT-TRACK-IDENTITY-OCT12.json.
+- Not tried: Naturally acquired live multi-track retrieval (current summaries contain no multi-track video).
 - Dependencies: one video result per canonical source, chosen language/generated track must own score/span/full-parent lookup; unchanged source data.
-- Next: Install MCP selectors; verify actual track full-parent equality and missing-track no-fallback; keep naturally acquired multi-track scope unverified.
+- Next: Naturally acquired multi-track live case when available; no manufactured production parent or fixture-only full PASS.
 
 ## OF-080 - Recovery ignores retained errors beyond the latest50runs
 - Status: FIXED test scoped and installed; product failure, historical live recovery NOTRUN.

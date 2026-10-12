@@ -14,6 +14,8 @@ Current October12 reconciliation. Original acceptance clauses remain in the plan
 
 8. **Retained transcript status corrected**: installed Library/owner/SSE distinguish complete saved tracks from pending acquisition; full147846char parent preserved.39focused search/MCP regressions PASS. Separate Library500 was captured as transcript projection OOM; bounded8track execution passes exact native replay and3overlapping owner requests. Broader RAM targets stay open. docs/LIBRARY-SEARCH-REPLAY-OCT12.json. docs/TRANSCRIPT-SEARCH-STATE-OCT12.json; OF082/083.
 
+9. **Transcript track identity repaired**: scores/spans stay with video/language/generated identity; canonical top100 video slots and selected-track completeness retained.27search/MCP regressions plus13MCP tests PASS. Installed normal responses unchanged; real SSE exact147846char track/missing-track no-fallback PASS. Naturally acquired multi-track retrieval remains NOTRUN. docs/TRANSCRIPT-TRACK-IDENTITY-OCT12.json; OF084.
+
 ## Original23 gates: passed scope and remaining tests
 
 | Gate | Current scope/evidence | Remaining gate |
