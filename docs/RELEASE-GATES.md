@@ -4,9 +4,9 @@ Current October11 reconciliation. Original acceptance clauses remain in the plan
 
 ## Features still incomplete or not fully verified
 
-1. **Five-step onboarding absent**: source inventory has no onboarding component/route or Core write/read setup check. BUILD-PLAN requires Welcome/local-only/current browser, Core detection/install, selected X identity, optional channels, schedule/run verification. Finish must require health, real DB write/read and worker loopback; first collection remains separately unverified. Build next.
-2. **Assistant integration copy-config absent in Settings**: required by BUILD-PLAN; current SettingsView has no clipboard/config control. Preserve existing YourMemory configuration; expose only local copy, never overwrite it.
-3. **Mismatch-policy UI is misleading**: Settings offers Warn Only/Allow collection, but collector always requires expected account and specification requires wrong-account blocking. Correct unsupported UI promise; do not enable wrong-account capture.
+1. **Five-step onboarding implemented; exceptional scopes remain**: installed welcome/Core/fresh X confirmation/optional channels/schedule/storage roundtrip/failure-gated Finish PASS. First-run dispatch stays responsive; production saved-stop and owned cleanup PASS. docs/ONBOARDING-LIVE-OCT11.json. Fresh install, conflicting/sign-out identity, native time pickers and absent-Core wizard branch NOTRUN. Earlier200 proof remains separate.
+2. **Assistant integration copy-config implemented**: installed native click and Windows clipboard exact entry PASS; no assistant files changed, YourMemory merge and cloud boundary disclosed. Clipboard-denial regression PASS; native denied-access state NOTRUN.
+3. **Mismatch-policy UI corrected**: labels state mismatches blocked, legacy values preserved; setup retains existing visible_on_demand policy. Runtime identity guard unchanged.
 4. **Resource targets unmet**: measured isolated venv1,169,834,183bytes versus500MiB target; current Core private commit1,013,157,888bytes (resident50,995,200bytes) versus active350MiB target. Machine free virtual745,388KiB and bundled PowerShell failed0x800705AF. Native Windows PowerShell works. These do not establish a new Core crash; resource measurement/optimization remains open.
 5. Exceptional source/embedding scopes remain unverified as listed below; normal collection and retrieval have real evidence. No claim of a complete production release.
 

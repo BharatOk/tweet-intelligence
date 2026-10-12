@@ -83,11 +83,11 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 - Core recovery/absent-Core Start scoped PASS; reboot/logon/soak NOTRUN. docs/CORE-RELIABILITY-CHECKS-OCT09.md.
 - Installed UI: docs/LIVE-INTERACTION-CHECKS.md. Alias editor and exact/ambiguous MCP PASS: docs/AUTHOR-ALIASES-LIVE-OCT11.json. Channel input/focus PASS: docs/CHANNEL-INPUT-LIVE-OCT11.json; OF061/064.
 - YouTube source IpBlocked until Oct12 midnight NY; retain161tracks. Audit: docs/EMBEDDING-RETRY-DELTA-OCT11.json; no repeated retries.
-- Account reporting/mismatch UI and installed saved-stop PASS: docs/ACCOUNT-REPORTING-RETEST-OCT11.json. Backend baseline: docs/BACKEND-REGRESSIONS-OCT11.json.
+- Account/mismatch/saved-stop PASS; setup/storage roundtrip/failure-gated Finish/MCP clipboard scoped PASS: docs/ONBOARDING-LIVE-OCT11.json. Features vs remaining23+20 gates: docs/RELEASE-GATES.md.
 
 ## Current next steps
 
 1. Finish remaining controls/integration from docs/LIVE-INTERACTION-CHECKS.md, then reconcile original23+L01–L20 gates. 
 2. YouTube natural304/redirect/caption-unavailable/archived-live/reboot remain gates. Production45/bothtrue/en restored; OF008/011; docs/YOUTUBE-LANGUAGES-LIVE-OCT11.json.
-3. Model Core/SSE and installed X partial/recovery PASS; docs/INDEXING-RECOVERY-LIVE-OCT11.json. OF066 shared-ID/shortcut open; OF065 tuple temp PASS. OF059 storage recovery PASS; OF040 lost-ACK/process-loss open. docs/STORAGE-FAILURE-LIVE-OCT11.json.
+3. Model Core/SSE and installed X partial/recovery PASS; docs/INDEXING-RECOVERY-LIVE-OCT11.json. OF066 shared-ID/shortcut open; OF065 tuple temp PASS. OF059 initial storage and OF040 lost-ACK/worker-loss recovery PASS; oversized transfer open. docs/STORAGE-FAILURE-LIVE-OCT11.json.
 4. Remaining X exceptional scopes: docs/X-CONTENT-ACCEPTANCE.md. OF042 minimized retest PASS; scheduled cause unknown.

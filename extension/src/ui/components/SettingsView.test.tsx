@@ -16,6 +16,23 @@ describe('SettingsView background policy', () => {
     container = undefined;
   });
 
+  it('copies only the mergeable MCP entry and reports clipboard rejection', async () => {
+    const writeText = vi.fn().mockRejectedValueOnce(new Error('Denied')).mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    const api = { getSettings: vi.fn(async () => ({ ok: true, data: {} })) } as any;
+    container = document.createElement('div'); document.body.append(container); root = createRoot(container);
+    (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+    await act(async () => root?.render(<SettingsView api={api} />));
+    const button = [...container.querySelectorAll('button')].find(item => item.textContent === 'Copy MCP configuration')!;
+    await act(async () => button.click());
+    expect(container.textContent).toContain('Could not copy');
+    await act(async () => button.click());
+    expect(container.textContent).toContain('Copied MCP entry');
+    expect(JSON.parse(writeText.mock.calls[1][0])).toEqual({ mcpServers: { 'tweet-intelligence': {
+      command: 'npx', args: ['-y', 'mcp-remote', 'http://127.0.0.1:3010/sse'],
+    } } });
+  });
+
   it('shows failed loading with Retry and recovers when Core returns', async () => {
     const api = {getSettings:vi.fn().mockResolvedValueOnce({ok:false,error:{message:'Core unavailable'}}).mockResolvedValue({ok:true,data:{}})} as any;
     container=document.createElement('div');document.body.append(container);root=createRoot(container);
@@ -66,7 +83,7 @@ describe('SettingsView background policy', () => {
 
     const policySelect = container.querySelector('select');
     expect(policySelect?.value).toBe('visible_on_demand');
-    expect(policySelect?.selectedOptions[0]?.textContent).toBe('Visible on demand');
+    expect(policySelect?.selectedOptions[0]?.textContent).toBe('Visible on demand (mismatches blocked)');
 
     await act(async () => {
       container?.querySelector<HTMLButtonElement>('button[type="submit"]')?.dispatchEvent(

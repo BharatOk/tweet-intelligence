@@ -350,8 +350,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
               }
             >
               <option value="strict_match">Strict Match (Block collection on mismatch)</option>
-              <option value="warn_only">Warn Only (Allow collection but alert)</option>
-              <option value="visible_on_demand">Visible on demand</option>
+              <option value="warn_only">Legacy warn-only setting (mismatches blocked)</option>
+              <option value="visible_on_demand">Visible on demand (mismatches blocked)</option>
             </select>
           </div>
 

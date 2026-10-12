@@ -35,7 +35,14 @@ it('blocks Finish after a storage failure and does not mark extraction verified'
     send.mockImplementation(async (message: any) => message.type === 'GET_SETUP_ACCOUNT'
       ? { ok: true, data: { handle: '@ActualUser' } }
       : { ok: true, data: { core_ready: true, database_write_read: true, test_row_removed: true, worker_loopback: true, handle: '@ActualUser' } });
-    await click('Save and verify setup'); await click('Finish setup');
+    await click('Save and verify setup');
+    send.mockImplementation(async (message: any) => message.type === 'RUN_NOW' ? new Promise(() => {})
+      : message.type === 'GET_SETUP_ACCOUNT' ? { ok: true, data: { handle: '@ActualUser' } }
+      : { ok: true, data: { core_ready: true, database_write_read: true, test_row_removed: true, worker_loopback: true, handle: '@ActualUser' } });
+    await click('Run first X collection');
+    expect([...container.querySelectorAll('button')].find(item => item.textContent === 'Exit setup')?.disabled).toBe(false);
+    expect(api.putSettings.mock.calls.at(-1)[0].accounts).toEqual({ expected_x_handle: '@ActualUser' });
+    await click('Finish setup');
     expect(persist).toHaveBeenCalledOnce();
   } finally { await act(async () => root.unmount()); container.remove(); }
 });

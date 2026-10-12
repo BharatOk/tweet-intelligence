@@ -70,7 +70,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-065 | Model outage recapture loses vectors or retains stale spans | PARTIAL | Five focused tests PASS | Installed failure gate |
 | OF-066 | X successful capture hides missing embedding vectors | PARTIAL | Installed partial + recovery PASS | Verify shared-ID/shortcut |
 
-| OF-069 | Setup account read rejects an inaccessible X tab | OPEN | Installed failure | Identify exact queried host |
+| OF-069 | Setup account read tries unloaded X tab | FIXED | Loaded account recovery | Separate exceptional gates |
 
 ## Mandatory update protocol
 
@@ -729,11 +729,11 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 - Dependencies: sole Core owner; no historic error migration or unrelated capture failure resolution.
 
 ## OF-069 - Setup account read tries an unloaded X tab
-- Status: PARTIAL; product failure, installed retest pending.
+- Status: FIXED for installed unloaded-tab/read-recovery scope; product failure.
 - Established cause: worker queries an X Home tab whose chrome.tabs status is unloaded. GET_X_ACCOUNT has no receiver; script injection reports misleading host-permission denial although permissions.getAll includes x.com. Browser page read also times out; no loaded document exists to inspect.
 - Evidence: actual tab1705406340/status unloaded/discarded false, granted https://x.com/*; session onboarding-live-work.json retains original native Step3 failure.
 - Fix: read only complete, nondiscarded X documents. No usable document returns the existing signed-in-tab instruction. Setup now has Open X for setup, which opens a normal X tab through user click; no automatic restoration/navigation of working tabs.
-- Tried: focused setup and Settings tests PASS; initial build PASS. Latest two-line guard/control awaits build and exact native retest.
-- Not tried: unloaded-document regression and installed check/recovery.
+- Tried: focused setup/Settings/worker tests and full build PASS. Actual Open X creates complete tab1705406910; Check detects @OverTimeBharat while original unloaded tab stays untouched. docs/ONBOARDING-LIVE-OCT11.json.
+- Not tried: live multiple-account/sign-out exceptional scopes; native time pickers.
 - Dependencies: own extension profile, fresh identity only; no added permissions.
-- Next: regression/build then native Open X and account confirmation.
+- Next: None for unloaded document read; preserve separate setup exceptional coverage.
