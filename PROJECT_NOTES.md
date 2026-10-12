@@ -1,6 +1,6 @@
 # Tweet Intelligence - Project Instructions and Notes
 
-Last updated: 2026-10-12. Read at session start and after context compaction.
+Last updated: 2026-10-12.
 
 ## How to maintain this file
 
@@ -77,7 +77,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 - 2026-10-06: Pin browser-use cdp session_id/_response_timeout reads to ephemeral targets; never substitute unrelated pages.
 - Tests: node node_modules/vitest/vitest.mjs run --config config/vite.config.ts <file>; npm --prefix config test can fail file loading before collection. Python unittest: repo cwd, no PYTHONPATH override (duplicate imports break mocks). Explicit UTF-8 writes.
 
-- 2026-10-11: Same pinned fp32 MiniLM ONNX replaces unused Torch stack; vectors/spans unchanged. DuckDB256MB/2threads/data/tmp/256MBtemp bounds survive reconnect; search scores vectors in8-row batches. Package cap PASS; RAM open. docs/MINILM-ONNX-LIVE-OCT11.json.
+- 2026-10-11: Same pinned fp32 MiniLM ONNX replaces unused Torch stack; vectors/spans unchanged. DuckDB256MB/2threads/data/tmp/256MBtemp bounds survive reconnect; search scores vectors in8-row batches. Package cap PASS; BLAS2default saves65MiB private in isolated probe; live query equivalence PASS, RAM open. docs/BLAS-RESOURCE-LIVE-OCT12.json.
 
 ## Current state
 
