@@ -4,6 +4,8 @@ Current-state ledger of app failures. Exists so failure observations survive con
 
 | ID | Failure (one line) | Status | Verified-to | Next action |
 |---|---|---|---|---|
+| OF-092 | Small labels/primary text fail required contrast | OPEN | Actual computed styles/ratios | Installed contrast/native verification |
+| OF-093 | Full-app connection/main status lack live announcements | OPEN | Actual DOM has no live status region | Installed AX/live-region verification |
 | OF-091 | Cleanup deletes complete unacknowledged transcripts after24h | FIXED installed source | Three-day reuse/18worker tests/preservation | Natural aged recovery gate |
 | OF-090 | Transcript chunk timing rescans every cue per chunk | FIXED installed source | Exact751spans/preservation | Actual ingestion timing |
 | OF-089 | Stop/disable during YouTube embedding still commits | FIXED installed source | Fixture fence/installed preservation | Native actual-embedding gate |
@@ -1012,3 +1014,15 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 - Dependencies: only Core opens live archive; source/model/vectors are unchanged; preserve fallback cursor semantics and blank cue timing inclusion.
 - Installed preservation: managed idle restart ready; all18channel objects/settings SHA/two complete full-parent responses unchanged.205transcripts/577tweets retained; no active runs. Archive grew before our installation baseline; no attribution or acquisition PASS from counts alone.
 - Next: actual acquisition timing/native embedding-phase controls. docs/CUE-INDEX-EQUIVALENCE-OCT12.json.
+
+## OF-092 - Small labels and white primary text fail contrast
+- Status: OPEN; measured installed defect, repair awaiting installed verification.
+- Cause/evidence: actual Overview11px counter text rgb107,114,128 on31,41,55 gives3.036:1;13px white Run now/TI on59,130,246 gives3.678:1. BUILD-PLAN requires normal text4.5:1. Current-session accessibility-before-oct12.json retains computed colors/font sizes/weights.
+- Current fix: brighten shared muted text to existing secondary shade; darken primary button/logo backgrounds using existing accent-hover shade, darker button hover. Preserve light accent used for text/focus/navigation.
+- Next: build and verify actual installed app/popup colors and native navigation; disabled/gradient/state exceptions remain separate.
+
+## OF-093 - Full-app state changes have no polite live region
+- Status: OPEN; installed Overview contains no role=status/aria-live regions. Popup Header already has polite connection status; mismatch/run errors already assertive.
+- Cause: full-app connection pill and shared Overview status sentence omit live-region semantics.
+- Current fix: role=status, polite live, atomic text on those two small regions. Do not announce the entire changing error/counter/card subtree on every poll.
+- Next: installed AX/live-property verification and native routes. Actual assistive-technology spoken output remains a separate review scope.

@@ -9,7 +9,7 @@
   --border-strong: #374151;
   --text-primary: #F9FAFB;
   --text-secondary: #9CA3AF;
-  --text-muted: #6B7280;
+  --text-muted: #9CA3AF;
   --accent: #3B82F6;
   --accent-hover: #2563EB;
   --accent-light: #60A5FA;
@@ -90,7 +90,7 @@ body {
   justify-content: center;
   width: 28px;
   height: 28px;
-  background-color: var(--accent);
+  background-color: var(--accent-hover);
   color: #FFFFFF;
   font-weight: 700;
   font-size: 13px;
@@ -366,12 +366,12 @@ body {
 }
 
 .btn-primary {
-  background-color: var(--accent);
+  background-color: var(--accent-hover);
   color: #FFFFFF;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background-color: var(--accent-hover);
+  background-color: #1D4ED8;
 }
 
 .btn-secondary {

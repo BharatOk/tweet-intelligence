@@ -162,7 +162,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           </span>
         </div>
 
-        <div className="status-sentence">
+        <div className="status-sentence" role="status" aria-live="polite" aria-atomic="true">
           {statusSentence}
         </div>
 
