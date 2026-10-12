@@ -508,7 +508,7 @@ def run_youtube_pipeline(
                         break
                     if run_id and (repository.get_run(db, run_id) or {}).get('status') == 'paused':
                         continue
-                    repository.upsert_transcript(db, t_payload)
+                    repository.upsert_transcript(db, t_payload, return_stored=False)
                     repository.upsert_video(
                         db,
                         {
@@ -526,10 +526,14 @@ def run_youtube_pipeline(
                 repository._execute(db, "UPDATE videos SET transcript_status = 'pending' WHERE video_id = ? AND transcript_status = 'fetching'", [vid_id])
                 if not can_continue():
                     break
+                del res_data, t_payload, full_text, cues, embs, spans
                 continue
-            stored=repository.get_transcript(db,vid_id,t_payload['language'],t_payload['is_generated'])
+            stored=repository.get_transcript(db,vid_id,t_payload['language'],t_payload['is_generated'],include_embeddings=False)
             if not stored or any(stored.get(field)!=t_payload[field] for field in ('text','content_sha256','cues','raw_cues','source_cue_count','last_cue_end_ms')):
                 raise ValueError(f'Transcript durable readback mismatch for {vid_id}; staged candidate retained.')
+            stored_has_embeddings=bool(repository._execute(db,
+                'SELECT COALESCE(array_length(embeddings),0)>0 FROM transcripts WHERE video_id=? AND language=? AND is_generated=?',
+                [vid_id,t_payload['language'],t_payload['is_generated']]).fetchone()[0])
             if res_data.get('resumed_from_staging') and run_id:
                 with db.transaction():
                     run=repository.get_run(db,run_id) or {}
@@ -542,8 +546,8 @@ def run_youtube_pipeline(
             persist_progress()
             if run_id:
                 repository.resolve_matching_errors(db, item_id=vid_id, source="youtube",
-                    exclude_error_code='EMBEDDING_FAILED' if not stored.get('embeddings') else None)
-            if full_text.strip() and not stored.get('embeddings'):
+                    exclude_error_code='EMBEDDING_FAILED' if not stored_has_embeddings else None)
+            if full_text.strip() and not stored_has_embeddings:
                 error = {
                     'source': 'youtube', 'stage': 'embedding', 'code': 'EMBEDDING_FAILED',
                     'item_id': vid_id, 'item_kind': 'video', 'item_url': v_url,
@@ -554,6 +558,7 @@ def run_youtube_pipeline(
                 indexing_errors.append(error)
                 if run_id:
                     repository.append_run_error(db, run_id, error)
+            del res_data, t_payload, stored, full_text, cues, embs, spans
         else:
             # Mark video status and record error while preserving authentic RSS title
             repository.upsert_video(

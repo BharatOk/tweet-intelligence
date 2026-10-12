@@ -9,6 +9,51 @@ from backend.tweet_intelligence.config import ConfigManager
 
 
 class YouTubeRunControls(unittest.TestCase):
+    def test_completed_source_and_vectors_are_released_before_next_fetch(self):
+        import gc, weakref
+        from backend.tweet_intelligence import transcripts, search
+        class TrackedList(list):
+            pass
+        references={};fetched=[]
+        def fetch(vid,**kwargs):
+            if fetched:
+                gc.collect()
+                self.assertEqual([key for key,ref in references.items() if ref() is not None],[],
+                    'Previous committed item remains in memory during next source fetch')
+            fetched.append(vid)
+            payload=dict(transcripts.build_transcript_payload(vid,'en',False,
+                [{'text':'Complete source '+vid,'start':0.0,'duration':1.0}]),status='complete')
+            for key in ('cues','raw_cues'):
+                payload[key]=TrackedList(payload[key]);references[key]=weakref.ref(payload[key])
+            return payload
+        def encode(text,**kwargs):
+            vectors=TrackedList([[1.0]+[0.0]*383])
+            spans=TrackedList([{'text':text,'start_char':0,'end_char':len(text)}])
+            references['vectors']=weakref.ref(vectors);references['spans']=weakref.ref(spans)
+            return vectors,spans,'all-MiniLM-L6-v2'
+        with patch.object(core.rss,'sync_channel_feed',return_value={'channel_id':'UC_test','gap_detected':False}), \
+             patch.object(core.youtube_worker,'fetch_video_transcript',new=fetch), \
+             patch.object(search,'generate_content_embeddings',new=encode):
+            result=core.run_youtube_pipeline(self.db)
+        self.assertEqual(result['transcripts_completed'],2)
+        for vid in fetched:
+            stored=repository.get_transcript(self.db,vid,'en',False)
+            self.assertEqual(stored['text'],'Complete source '+vid)
+            self.assertEqual([list(vector) for vector in stored['embeddings']],[[1.0]+[0.0]*383])
+
+    def test_commit_readback_does_not_materialize_vectors(self):
+        from backend.tweet_intelligence import transcripts, search
+        def fetch(vid,**kwargs):
+            return dict(transcripts.build_transcript_payload(vid,'en',False,
+                [{'text':'Complete source','start':0,'duration':1}]),status='complete')
+        with patch.object(core.rss,'sync_channel_feed',return_value={'channel_id':'UC_test','gap_detected':False}), \
+             patch.object(core.youtube_worker,'fetch_video_transcript',new=fetch), \
+             patch.object(search,'generate_content_embeddings',return_value=([],[],'all-MiniLM-L6-v2')), \
+             patch.object(repository,'get_transcript',wraps=repository.get_transcript) as readback:
+            core.run_youtube_pipeline(self.db)
+        self.assertEqual(readback.call_count,2,'One source readback per committed item')
+        self.assertTrue(all(call.kwargs.get('include_embeddings') is False for call in readback.call_args_list))
+
     def test_pause_during_embedding_holds_commit_until_same_run_resumes(self):
         import threading
         from backend.tweet_intelligence import transcripts, search

@@ -630,7 +630,7 @@ def get_video_by_url(db: Any, url: str) -> Optional[Dict[str, Any]]:
 # ----------------------------------------------------------------------
 
 
-def upsert_transcript(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
+def upsert_transcript(db: Any, data: Dict[str, Any], *, return_stored: bool = True) -> Optional[Dict[str, Any]]:
     """Upsert transcript with composite key (video_id, language, is_generated).
 
     Computes content_sha256 = hashlib.sha256(text.encode('utf-8')).hexdigest().
@@ -705,7 +705,7 @@ def upsert_transcript(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
             model_name,
         ],
     )
-    return get_transcript(db, video_id, language, is_generated)  # type: ignore
+    return get_transcript(db, video_id, language, is_generated) if return_stored else None
 
 
 def get_transcript(
