@@ -74,3 +74,20 @@ for(const [name,Component] of [['app',FullApp],['popup',PopupApp]] as const){
   }finally{act(()=>root.unmount());vi.useRealTimers();mocks.outboxCount=0;}
  });
 }
+
+for(const [name,Component] of [['app',FullApp],['popup',PopupApp]] as const){
+ it(`${name} refreshes status and outbox on return without waiting for a throttled timer`,async()=>{
+  mocks.outboxCount=0;mocks.status={sources:{x:{status:'partial',items_count:1,errors:[]}},counters:{}};
+  vi.stubGlobal('chrome',{runtime:{sendMessage:vi.fn()}});
+  vi.spyOn(document,'hidden','get').mockReturnValue(false);
+  const container=document.createElement('div');const root=createRoot(container);
+  try{
+   await act(async()=>root.render(<Component/>));
+   mocks.outboxCount=1;mocks.status={sources:{x:{status:'partial',items_count:1,errors:[{code:'X_BATCH_QUEUED',message:'Fresh pending delivery',retryable:true}]}},counters:{}};
+   await act(async()=>document.dispatchEvent(new Event('visibilitychange')));
+   expect(container.textContent).toContain('Fresh pending delivery');
+   const counter=[...container.querySelectorAll('.counter-box')].find(e=>e.textContent?.includes('Queued batches'))!;
+   expect(counter.textContent).toContain('1');
+  }finally{act(()=>root.unmount());vi.restoreAllMocks();mocks.outboxCount=0;}
+ });
+}

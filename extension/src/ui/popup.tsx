@@ -68,6 +68,10 @@ export const PopupApp: React.FC = () => {
     fetchStatus();
     fetchChannels();
 
+    const refreshOnReturn = () => { if (!document.hidden) void fetchStatus(); };
+    document.addEventListener('visibilitychange', refreshOnReturn);
+    window.addEventListener('focus', refreshOnReturn);
+
     // Poll status every 5 seconds
     const statusInterval = setInterval(() => {
       fetchStatus();
@@ -79,6 +83,8 @@ export const PopupApp: React.FC = () => {
     }, 1000);
 
     return () => {
+      document.removeEventListener('visibilitychange', refreshOnReturn);
+      window.removeEventListener('focus', refreshOnReturn);
       clearInterval(statusInterval);
       clearInterval(clockInterval);
     };

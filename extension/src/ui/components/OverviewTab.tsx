@@ -51,8 +51,11 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
       catch { if (active) setQueuedBatches(null); }
     };
     void refresh();
+    const refreshOnReturn = () => { if (!document.hidden) void refresh(); };
+    document.addEventListener('visibilitychange', refreshOnReturn);
+    window.addEventListener('focus', refreshOnReturn);
     const timer = window.setInterval(() => void refresh(), 5000);
-    return () => { active = false; window.clearInterval(timer); };
+    return () => { active = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', refreshOnReturn); window.removeEventListener('focus', refreshOnReturn); };
   }, []);
   const mainState = computeMainSystemState(status, isOffline);
   const statusSentence = getStatusSentence(mainState, status, isOffline);

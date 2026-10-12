@@ -705,3 +705,10 @@ Next: focused keyboard regression, build/reload without active runs, exact live 
 - Dependencies: Sole Core owner; real model recovered, no fault flag; YouTube cooldown remains until Oct12midnightNY.
 - Next action: Build/reload idle extension; verify indexing shortcut and final managed readiness, then close this scoped failure.
 - Related: OF-060/065/033.
+
+## OF-067 - Hidden Overview retains old status and queue count
+- Status: OPEN; observed UI freshness failure.
+- Evidence: docs/STORAGE-FAILURE-LIVE-OCT11.json unknown_ack_live: committed response deliberately reset; actual IDB1 and Core partial/errors2 while mounted hidden app still shows prior run/errors0/queue0 after6s. Page reload displays correct data; exact Retry returns duplicate receipt/counts unchanged and resolves errors. No source loss.
+- Current hypothesis: hidden-page timer scheduling prevents timely polling; no proof of a Core/storage defect. Add standard visibility/focus refresh for status and outbox; retain existing polling.
+- Tried: Page reload recovered exact pending state; no collector restart. Network interception removed.
+- Next: Focused refresh regression, installed return-to-visible check; keep strict lost-ACK versus full-collector scope distinction.

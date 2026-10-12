@@ -115,10 +115,16 @@ export const FullApp: React.FC = () => {
     fetchStatus();
     fetchChannels();
 
+    const refreshOnReturn = () => { if (!document.hidden) void fetchStatus(); };
+    document.addEventListener('visibilitychange', refreshOnReturn);
+    window.addEventListener('focus', refreshOnReturn);
+
     const interval = setInterval(fetchStatus, 5000);
     const clock = setInterval(() => setNow(Date.now()), 1000);
 
     return () => {
+      document.removeEventListener('visibilitychange', refreshOnReturn);
+      window.removeEventListener('focus', refreshOnReturn);
       clearInterval(interval);
       clearInterval(clock);
     };
