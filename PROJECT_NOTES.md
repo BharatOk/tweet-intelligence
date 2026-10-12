@@ -92,6 +92,6 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current next steps
 
-1. RAM: installed peak419MB/idle274MB exceed targets. docs/STREAMED-KEYWORD-RETENTION-LIVE-OCT12.json. Compaction/source preservation and rejected model lifecycle probes: docs/ARCHIVE-COMPACTION-LIVE-OCT12.json; MODEL-LIFECYCLE-PROBES-OCT12.json.
+1. RAM: installed peak412MB/idle263MB exceed targets. docs/STREAMED-KEYWORD-RETENTION-LIVE-OCT12.json. Pinned cache fast path installed; copied isolation meets two sequential query limits only. Concurrent/content/fault cases before lifecycle changes: docs/PINNED-CACHE-FASTPATH-LIVE-OCT12.json.
 2. Preserve YouTube archive/45/bothtrue/en. Finish model outage/source-card recovery and exceptional caption gates; OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.
