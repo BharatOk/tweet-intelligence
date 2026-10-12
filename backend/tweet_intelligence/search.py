@@ -499,6 +499,7 @@ def search_content(
             return
         # Keep only the score/span needed for ranking, never archive-wide vectors.
         embs = item.pop('embeddings', None)
+        spans = item.pop('chunk_spans', [])
         if q_emb is not None and embs is not None and len(embs) > 0:
             try:
                 arr = np.array(embs, dtype=np.float32)
@@ -509,7 +510,8 @@ def search_content(
                     best_idx = int(np.argmax(sims))
                     max_sim = float(sims[best_idx])
                     if max_sim >= MIN_SEMANTIC_SIMILARITY:
-                        semantic_scores[key] = (max_sim, best_idx)
+                        semantic_scores[key] = (max_sim, 0)
+                        item['chunk_spans'] = spans[best_idx:best_idx + 1]
             except Exception as exc:
                 logger.debug('Error computing cosine similarity for item %s: %s', key, exc)
         candidates[key] = item

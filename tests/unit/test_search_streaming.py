@@ -53,6 +53,43 @@ class TestSearchStreaming(unittest.TestCase):
         self.assertEqual(fetched, [8, 8, 8, 1, 0])
         self.assertEqual(closed, [True])
 
+    def test_scored_sources_release_nonwinning_chunk_spans(self):
+        import gc
+        import weakref
+        from unittest.mock import patch
+        relevant = [1.0] + [0.0] * 383
+        unrelated = [0.0, 1.0] + [0.0] * 382
+        for identity in ('first', 'second', 'third'):
+            self.db.execute(
+                "INSERT INTO tweets (tweet_id,url,clean_text,raw_text,embeddings,chunk_spans,collected_at,content_state) VALUES (?,?,'parent','parent',?,?,current_timestamp,'complete')",
+                [identity, 'https://x.com/i/status/' + identity,
+                 [unrelated] * 16 + [relevant],
+                 json.dumps([{'text': f'{identity} span {index}'} for index in range(17)])],
+            )
+        class Span(dict):
+            pass
+        references, decoded = [], []
+        original_loads = json.loads
+        def track(value, *args, **kwargs):
+            result = original_loads(value, *args, **kwargs)
+            if isinstance(result, list) and result and isinstance(result[0], dict) and 'text' in result[0]:
+                gc.collect()
+                self.assertLessEqual(sum(ref() is not None for ref in references), len(decoded))
+                result = [Span(item) for item in result]
+                references.extend(weakref.ref(item) for item in result)
+                decoded.append(True)
+            return result
+        with patch('backend.tweet_intelligence.search.json.loads', side_effect=track):
+            result = search_content(self.db, 'semantic question', kind='tweet', historical=True,
+                                    engine=self.engine)
+        self.assertEqual(len(decoded), 3)
+        self.assertEqual(result['total'], 3)
+        for item in result['items']:
+            self.assertEqual(item['matched_spans'], [item['id'] + ' span 16'])
+            self.assertEqual(item['rank_components']['semantic_similarity'], 1.0)
+        gc.collect()
+        self.assertFalse(any(ref() is not None for ref in references))
+
     def test_empty_listing_all_kinds_never_encodes_query(self):
         result = search_content(self.db, '', kind='all', allow_empty=True, engine=self.engine)
         self.assertEqual(result['total'], 0)
