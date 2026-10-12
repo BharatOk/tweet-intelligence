@@ -1232,3 +1232,19 @@ def list_errors(db: Any, run_id: Optional[str] = None) -> List[Dict[str, Any]]:
                 else:
                     all_errors.append({"run_id": r_id, "error": err})
     return all_errors
+def verify_setup_storage(db):
+    """Prove owner-side write/read without leaving a synthetic archive row."""
+    import uuid
+    key = "setup_" + uuid.uuid4().hex
+    with db.transaction() as conn:
+        conn.execute("BEGIN TRANSACTION")
+        try:
+            conn.execute("INSERT INTO authors (author_id, platform) VALUES (?, 'x')", [key])
+            if conn.execute("SELECT author_id FROM authors WHERE author_id = ?", [key]).fetchone() != (key,):
+                raise RuntimeError("Setup database read did not match the test write.")
+        finally:
+            conn.execute("ROLLBACK")
+        if conn.execute("SELECT author_id FROM authors WHERE author_id = ?", [key]).fetchone():
+            raise RuntimeError("Setup test row was not rolled back.")
+    return {"database_write_read": True, "test_row_removed": True}
+

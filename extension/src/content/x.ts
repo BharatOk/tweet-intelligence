@@ -1358,6 +1358,11 @@ export function initializeContentScript(): XContentCoordinator {
       }
     }
     const messageListener = (message: any, sender: any, sendResponse: (res: any) => void) => {
+      if (message?.type === 'GET_X_ACCOUNT') {
+        if (sender?.id !== chrome.runtime.id) return false;
+        sendResponse({ ok: true, data: detectLoggedInAccount(document) });
+        return false;
+      }
       if (message?.type === 'NAVIGATE_X_DETAIL') {
         const { run_id, tweet_id, status_url } = message.payload || {};
         if (!run_id || !tweet_id || sender?.id !== chrome.runtime.id) {

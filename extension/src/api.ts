@@ -265,6 +265,10 @@ export class ApiClient {
     return this.request<{ status: string; timestamp: string }>('/health');
   }
 
+  async verifySetup(): Promise<ApiResponse<{ database_write_read: boolean; test_row_removed: boolean }>> {
+    return this.request('/v1/setup/check', { method: 'POST' });
+  }
+
   async getStatus(): Promise<ApiResponse<SystemStatusData>> {
     return this.request<SystemStatusData>('/v1/status');
   }

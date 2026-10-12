@@ -423,9 +423,12 @@ if (typeof self !== 'undefined' && 'addEventListener' in self) {
 
 // Extension installation & lifecycle
 if (typeof chrome !== 'undefined' && chrome.runtime?.onInstalled) {
-  chrome.runtime.onInstalled.addListener(async () => {
+  chrome.runtime.onInstalled.addListener(async (details: any) => {
     try {
       await setupAlarms();
+      if (details?.reason === 'install') {
+        await chrome.tabs.create({ url: chrome.runtime.getURL('app.html?setup=1#/settings') });
+      }
     } catch (err: any) {
       await cacheEmergencyError({
         message: `Failed to setup alarms: ${err?.message}`,
@@ -744,8 +747,47 @@ async function updateManualRunStatus(source: string, runId: string, status: stri
   }
 }
 
+export async function observeSetupAccount(): Promise<string> {
+  const tabs = await chrome.tabs.query({ url: ['https://x.com/*', 'https://www.x.com/*'] });
+  const handles = new Map<string, string>();
+  for (const tab of tabs) {
+    if (tab.id == null) continue;
+    let response;
+    try {
+      response = await chrome.tabs.sendMessage(tab.id, { type: 'GET_X_ACCOUNT' });
+    } catch {
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content_x.js'] });
+      response = await chrome.tabs.sendMessage(tab.id, { type: 'GET_X_ACCOUNT' });
+    }
+    const handle = response?.data?.handle;
+    if (response?.ok && response.data.loggedIn && /^@[A-Za-z0-9_]{1,15}$/.test(handle || '')) {
+      handles.set(handle.toLowerCase(), handle);
+    }
+  }
+  if (handles.size !== 1) throw new Error(handles.size ? 'Conflicting X accounts detected. Keep one signed-in X account in this browser profile.' : 'Open a signed-in X tab in this browser profile, then check again.');
+  return [...handles.values()][0];
+}
+
 export async function handleMessage(message: ExtensionMessage<any>, sender?: any): Promise<ExtensionResponse<any>> {
   switch (message.type) {
+    case 'GET_SETUP_ACCOUNT':
+    case 'VERIFY_SETUP': {
+      try {
+        const handle = await observeSetupAccount();
+        if (message.type === 'GET_SETUP_ACCOUNT') return { ok: true, data: { handle } };
+        if (handle.toLowerCase() !== String(message.payload?.expected_handle || '').toLowerCase()) {
+          return { ok: false, error: { code: 'WRONG_ACCOUNT', message: 'The current X account does not match the confirmed setup account.' } };
+        }
+        const health = await defaultApiClient.getHealth();
+        if (!health.ok || !(health.data as any)?.ready) return { ok: false, error: health.error || { code: 'CORE_NOT_READY', message: 'Core is not ready.' } };
+        const storage = await defaultApiClient.verifySetup();
+        if (!storage.ok) return storage;
+        if (!storage.data?.database_write_read || !storage.data.test_row_removed) return { ok: false, error: { code: 'SETUP_STORAGE_FAILED', message: 'Core did not confirm the database write/read check.' } };
+        return { ok: true, data: { ...storage.data, core_ready: true, worker_loopback: true, handle } };
+      } catch (error: any) {
+        return { ok: false, error: { code: 'SETUP_CHECK_FAILED', message: error?.message || 'Setup verification failed. Retry.' } };
+      }
+    }
     case 'X_ACCOUNT_STATE': {
       const handle = message.payload?.handle;
       if (sender?.id !== chrome.runtime.id || !/^https:\/\/(?:www\.)?x\.com(?:\/|$)/.test(sender?.tab?.url || '') ||

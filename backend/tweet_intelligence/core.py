@@ -776,6 +776,10 @@ def create_app(
             }
         )
 
+    @app.post("/v1/setup/check")
+    def setup_check():
+        return success_response(repository.verify_setup_storage(get_db()))
+
     @app.get("/v1/status")
     def get_status():
         """Respond during writes without presenting old counters as a fresh read."""

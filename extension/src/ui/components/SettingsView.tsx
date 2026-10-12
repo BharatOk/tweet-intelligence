@@ -7,6 +7,7 @@
 import React, { useState, useEffect } from 'react';
 import { Save, Database, Shield, Clock, Check, AlertCircle, Tv } from 'lucide-react';
 import { ApiClient, SettingsDoc } from '../../api';
+import { OnboardingWizard } from './OnboardingWizard';
 
 interface SettingsViewProps {
   api: ApiClient;
@@ -56,6 +57,7 @@ function isValidScheduleTime(value: string): boolean {
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected = true, onSaved }) => {
+  const [showSetup, setShowSetup] = useState(() => new URLSearchParams(window.location.search).has('setup'));
   const [settings, setSettings] = useState<SettingsDoc | null>(null);
   const [originalSettings, setOriginalSettings] = useState<SettingsDoc | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -174,10 +176,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
     }
   };
 
+  if (showSetup) return <OnboardingWizard api={api} onClose={() => {
+    setShowSetup(false); setSettings(null); setLoadRetry(count => count + 1);
+    const url = new URL(window.location.href); url.searchParams.delete('setup');
+    window.history.replaceState(null, '', url);
+  }} />;
+
   if (isLoading) {
     return (
       <div className="ti-card" style={{ textAlign: 'center', padding: '32px 16px', color: 'var(--text-muted)' }}>
         Loading configuration...
+        <button type="button" onClick={() => setShowSetup(true)}>Run setup</button>
       </div>
     );
   }
@@ -186,6 +195,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
     return <div className="ti-card" role="alert">
       <p>{loadError || 'Could not load settings.'}</p>
       <button type="button" onClick={() => setLoadRetry((count) => count + 1)}>Retry settings</button>
+      <button type="button" onClick={() => setShowSetup(true)}>Run setup</button>
     </div>;
   }
 
@@ -193,6 +203,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
     <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <h2 style={{ fontSize: '18px', fontWeight: 600 }}>Settings & Configuration</h2>
+        <button type="button" onClick={() => setShowSetup(true)}>Run setup</button>
         <button
           type="submit"
           className="btn btn-primary"

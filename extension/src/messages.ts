@@ -15,6 +15,8 @@ export type ExtensionMessageType =
   | 'CLEAR_EMERGENCY_ERROR'
   | 'PREFLIGHT_CHECK'
   | 'START_BACKEND'
+  | 'GET_SETUP_ACCOUNT'
+  | 'VERIFY_SETUP'
   | 'X_BATCH'
   | 'X_CAPTURE_ERROR'
   | 'EXTRACT_X_DETAIL'
