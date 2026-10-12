@@ -34,7 +34,7 @@ Current October12 reconciliation. Original acceptance clauses remain in the plan
 | 18 UI/accessibility | Per-control matrix, failure/recovery, focus/keyboard | Actual toolbar popup geometry; screen reader/contrast/reduced motion; onboarding |
 | 19 Library/settings/diagnostics | Actual full views/links/paging/save/reject/export/Start backend | Setup/integration copy and exceptional safety |
 | 20 MCP | All9actualSSEtools/aliases/date/full parents; MCP-LIVE-OCT11. Four-channel null-days and three search tools exact paginated order/full175543char parent/foreign request rejection PASS: MCP-HISTORY-PAGINATION-OCT12 | Remaining exceptional metadata and host-client scope |
-| 21 Host assistant | docs/assistant-instructions.md defines behavior | Actual/mock host scenario evidence audit; source presence does not prove synthesis |
+| 21 Host assistant | Actual3intent queries/full9post thread/full transcript/main-host synthesis and partial/date/media/no-memory boundaries: HOST-ASSISTANT-SCENARIOS-OCT12 | Available-memory/pronoun/ambiguity/direct-conflict/date-bound and other-client scenarios |
 | 22 Backup/upgrade/resources | Actual verified8table copy/download/managed startup and healthy-Core upgrade preservation; UPGRADE-LIVE-OCT12 | Copied-backup corruption/sole-usable pruning/preflight PASS: BACKUP-SAFETY-OCT12; installed lowdisk/recovery, fresh-install/reboot/soak/RAM targets open |
 | 23 No false completion | Partial/error retained through repair; live evidence separates scope | Actual311backend collected/2explicit skips and327frontend PASS; LOCAL-REGRESSION-AUDIT-OCT12. Release coverage still incomplete; do not mark production ready |
 

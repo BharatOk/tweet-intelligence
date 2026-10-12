@@ -85,7 +85,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 - Core recovery/absent-Core Start scoped PASS; reboot/logon/soak NOTRUN. docs/CORE-RELIABILITY-CHECKS-OCT09.md.
 - Controls: docs/LIVE-INTERACTION-CHECKS.md; nav PASS: NAV-ACCESSIBILITY-LIVE-OCT12.json; upgrade PASS: UPGRADE-LIVE-OCT12.json (docs/).
 - YouTube177tracks; natural cooldown automatic retry16/0/full parent audits PASS. Installed injected transport gate open. docs/YOUTUBE-NATURAL-RECOVERY-OCT12.json.
-- MCP all-history/pagination and bounded channel summaries installed PASS; docs/MCP-HISTORY-PAGINATION-OCT12.json, CHANNEL-SUMMARY-MEMORY-OCT12.json.
+- Retrieval paging/canonical/thread/media repairs installed PASS; MCP-HISTORY-PAGINATION-OCT12.json (docs/). Host-scenario scope: docs/RELEASE-GATES.md.
 - Local311backend collected/2skips and327frontend PASS: docs/LOCAL-REGRESSION-AUDIT-OCT12.json. Remaining features vs gates: docs/RELEASE-GATES.md.
 
 ## Current next steps

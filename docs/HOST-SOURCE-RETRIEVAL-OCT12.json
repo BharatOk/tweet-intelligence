@@ -52,5 +52,6 @@
       "sha256": "2ec261dbe17fd771323c3a458bf977915e3833108c06c3cd34b36a9f461c223f"
     }
   ],
-  "result": "Sources retrieved; synthesis review pending"
+  "result": "Main-host full-source scenario reviewed; HOST-ASSISTANT-SCENARIOS-OCT12.md. Partial host gate; actual YourMemory/other-client branches NOTRUN.",
+  "additional_full_thread": "THREAD-MEDIA-LIVE-OCT12.json"
 }
