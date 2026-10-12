@@ -5,7 +5,7 @@
  * original source link, capture state banner, and unread media notice.
  */
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X, ExternalLink, AlertCircle, FileText, Video, MessageSquare } from 'lucide-react';
 import { StoredItem, ApiClient } from '../../api';
 import { AuthorAliasesEditor } from './AuthorAliasesEditor';
@@ -27,6 +27,11 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
   api,
 }) => {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const cueListRef = useRef<HTMLDivElement>(null);
+  const [cuePage, setCuePage] = useState(0);
+  const cueStart = cuePage * 200;
+  useEffect(() => { setCuePage(0); }, [item.id, item.transcript_language, item.transcript_is_generated, item.cues]);
+  useEffect(() => { if (cueListRef.current) cueListRef.current.scrollTop = 0; }, [cuePage]);
   useEffect(() => {
     const previousFocus = document.activeElement as HTMLElement | null;
     dialogRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
@@ -257,6 +262,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                 TRANSCRIPT CUES ({item.cues.length})
               </h3>
               <div
+                ref={cueListRef}
                 style={{
                   display: 'flex',
                   flexDirection: 'column',
@@ -266,7 +272,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                   paddingRight: '4px',
                 }}
               >
-                {item.cues.map((cue: any) => {
+                {item.cues.slice(cueStart, cueStart + 200).map((cue: any) => {
                   const ytUrl = buildTranscriptTimestampUrl(item.id, cue.start_seconds);
                   return (
                     <div
@@ -302,6 +308,15 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                   );
                 })}
               </div>
+              {item.cues.length > 200 && <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                <button type="button" className="btn btn-secondary" aria-label="Previous transcript page"
+                  disabled={cuePage === 0} onClick={() => setCuePage(page => page - 1)}>Previous cues</button>
+                <span role="status" aria-live="polite" style={{ fontSize: '12px' }}>
+                  {cueStart + 1}–{Math.min(cueStart + 200, item.cues.length)} of {item.cues.length} cues
+                </span>
+                <button type="button" className="btn btn-secondary" aria-label="Next transcript page"
+                  disabled={cueStart + 200 >= item.cues.length} onClick={() => setCuePage(page => page + 1)}>Next cues</button>
+              </div>}
             </div>
           ) : (
             /* Plain Full Text View */

@@ -107,11 +107,12 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - Keep the existing git commit discipline: update and commit the relevant entry as part of the same change as the code it describes.
 
 ## OF-085 - Transcript modal ignores the200cue rendering requirement
-- Status: OPEN; confirmed product feature gap.
+- Status: FIXED source/regression scope; installed verification pending.
 - Cause: DocumentDetailModal maps item.cues without a bound. BUILD-PLAN requires lazy200cue pages. Actual native Library/Scott Horton modal renders16668timestamp links for jdCKiEJpwf4.
 - Simplest fix: Keep the complete parent/cues; render200at a time with Previous/Next and range/count. Reset page when source track changes; preserve timestamp links and modal keyboard focus.
 - Evidence: current-session cue-pagination-before.json; live actual16668links, not a fixture. Initial card lookup occurred before search settled; settled lookup worked without replaying collection.
-- Next: focused boundary/final-page/track-reset tests, build, installed first/next/previous/final cues and timestamp link/full-parent equality. No archive rewrite or collection run.
+- Result: first regression FAIL401instead200; bounded slicing and accessible Previous/Next/range implemented. Eight modal/Library tests PASS including final cue, same-video track reset and focus. Full TypeScript/Vite/content/native-host build PASS. Initial parallel Node run aborted with allocation failure; closing the obsolete16668cue test window and using one test worker passed. No Core restart or browser connection reset.
+- Next: installed first/next/previous/all final cues and timestamp link/full-parent equality. No archive rewrite or collection run.
 
 ## OF-084 - Transcript search mixes parent and vector tracks
 - Status: FIXED test scoped; product failure reproduced in temp owner, affected live multi-track case absent.
