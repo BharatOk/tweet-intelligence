@@ -2822,6 +2822,7 @@ def create_app(
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
         except Exception as exc:
+            logger.exception("POST search failed")
             return error_response(
                 code="SEARCH_ERROR",
                 message=f"Internal search error: {exc}",
@@ -2886,6 +2887,7 @@ def create_app(
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
         except Exception as exc:
+            logger.exception("GET search failed")
             return error_response(
                 code="SEARCH_ERROR",
                 message=f"Internal search error: {exc}",

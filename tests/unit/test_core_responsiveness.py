@@ -11,6 +11,29 @@ from backend.tweet_intelligence.db_owner import DatabaseOwner
 
 
 class TestCoreResponsiveness(unittest.TestCase):
+    def test_search_failure_keeps_traceback_and_error_response(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            owner = DatabaseOwner(root / 'test.duckdb')
+            owner.init_schema()
+            try:
+                with patch.object(search, 'get_default_engine', return_value=Mock()):
+                    from backend.tweet_intelligence.core import create_app
+                    app = create_app(db_owner=owner, config_manager=ConfigManager(root / 'settings.json'), staging_dir=root / 'staging', errors_log_path=root / 'errors.log', backup_dir=root / 'backups')
+                with TestClient(app) as client, patch.object(search, 'search_content', side_effect=RuntimeError('search allocation probe')):
+                    for verb in ('GET', 'POST'):
+                        with self.subTest(verb=verb), self.assertLogs('tweet_intelligence.core', level='ERROR') as captured:
+                            response = client.request(verb, '/v1/search', **({'json': {'query': 'private-query'}} if verb == 'POST' else {'params': {'query': 'private-query'}}))
+                        self.assertEqual(response.status_code, 500)
+                        self.assertEqual(response.json()['error']['code'], 'SEARCH_ERROR')
+                        record = captured.records[0]
+                        self.assertEqual(record.getMessage(), f'{verb} search failed')
+                        self.assertIsInstance(record.exc_info[1], RuntimeError)
+                        self.assertNotIn('private-query', record.getMessage())
+                        self.assertEqual(client.get('/health').status_code, 200)
+            finally:
+                owner.close()
+
     def test_health_responds_while_search_computation_is_blocked(self):
         for verb in ('GET', 'POST'):
             with self.subTest(verb=verb), tempfile.TemporaryDirectory() as folder:

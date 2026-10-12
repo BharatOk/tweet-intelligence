@@ -136,9 +136,10 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - Evidence: installed Video filter then native Demis Hassabis Search showed0items/SEARCH_ERROR. Current Core stdout contains POST /v1/search500, but stderr has no associated exception. Later direct POST for identical video and youtube kinds returns200/31items; /health ready throughout.
 - Hypothesis: concurrent searches/resource pressure are candidates only, not established. Do not label a healthy Core offline or restart it based on this observation.
 - Tried/results: Preserved failed UI attempt; native same-query Retry captured POST video/Demis Hassabis200/31items and correct complete card/dialog. First failing response was not captured. Successful retry does not establish a repair or cause.
-- Not tried: Exact first500 cause remains unproven; no traceback was logged.
+- Not tried: Exact first500 cause remains unproven. Actual failing response and installed traceback await recurrence.
 - Dependencies: keep current Core and browser targets; preserve archive and collect response before another repair.
-- Next: Preserve search exception traceback without logging source/query content, then capture actual failing response if it recurs; do not guess a cause.
+- Tried/results: Both search endpoints now log the original exception traceback with a fixed route label; no request/query/source added to the log message. Temp-owner regression proves500/SEARCH_ERROR, retained traceback and healthy Core for GET/POST. This is diagnosis support, not a fix for the unknown original exception.
+- Next: Capture actual response and installed traceback on recurrence; do not force restarts or guess a cause.
 
 ## OF-001 - Core availability and durable startup
 Status: OPEN (live crash recovery verified; remaining gates NOTRUN)
