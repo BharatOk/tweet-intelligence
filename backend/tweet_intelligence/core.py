@@ -569,7 +569,15 @@ def run_youtube_pipeline(
                     with db.transaction():
                         run = repository.get_run(db, run_id) or {}
                         if run.get('status') in ('running', 'paused'):
+                            coverage = dict(run.get('coverage') or {})
+                            retry = dict(coverage.get('youtube_retry_pending') or {})
+                            remaining_channels = [row[1] for row in pending_videos
+                                                  if (repository.get_video(db, row[0]) or {}).get('transcript_status') == 'pending']
+                            retry['channel_ids'] = list(dict.fromkeys((retry.get('channel_ids') or []) + remaining_channels))
+                            retry['all_videos'] = True
+                            coverage['youtube_retry_pending'] = retry
                             repository.update_run_status(db, run_id, run['status'],
+                                coverage=coverage,
                                 retry_after=next_retry or datetime.now(timezone.utc) + timedelta(minutes=1))
                 break
             if st == "blocked":

@@ -18,7 +18,34 @@ class YouTubeRunControls(unittest.TestCase):
         statuses = sorted(repository.get_video(self.db, vid)['transcript_status'] for vid in ('first','second'))
         self.assertEqual(statuses, ['failed','pending'])
         self.assertIsNotNone(repository.get_run(self.db,'network_outage')['retry_after'])
+        self.assertEqual(repository.get_run(self.db,'network_outage')['coverage']['youtube_retry_pending']['channel_ids'], ['UC_test'])
         self.assertEqual(repository.get_run(self.db,'network_outage')['errors'][0]['code'],'NETWORK_UNAVAILABLE')
+
+    def test_network_queue_recovers_after_deadline_without_refetching_complete_parent(self):
+        from datetime import timedelta
+        from backend.tweet_intelligence import transcripts, youtube_retries
+        repository.upsert_video(self.db, {'video_id':'archived','channel_id':'UC_test','title':'Archived','url':'https://youtube.com/watch?v=archived','transcript_status':'complete'})
+        repository.upsert_transcript(self.db, transcripts.build_transcript_payload('archived','en',False,[{'text':'Existing complete parent','start':0.0,'duration':1.0}]))
+        repository.create_run(self.db, run_id='network_recovery', source='youtube', trigger='manual')
+        with tempfile.TemporaryDirectory() as directory:
+            config = ConfigManager(directory+'/settings.json')
+            with patch.object(core.rss,'sync_channel_feed',return_value={'channel_id':'UC_test','gap_detected':False}), patch.object(core.youtube_worker,'fetch_video_transcript',return_value={'status':'failed','error_code':'NETWORK_UNAVAILABLE','error':'temporary outage'}):
+                core._run_manual_youtube_pipeline(self.db,'network_recovery')
+            deadline = repository.get_run(self.db,'network_recovery')['retry_after']
+            before = config.load_settings()['youtube'].get('last_automatic_date')
+            fetches = []
+            def fetch(vid, **kwargs):
+                fetches.append(vid)
+                return dict(transcripts.build_transcript_payload(vid,'en',False,[{'text':'Recovered full source','start':0.0,'duration':1.0}]),status='complete')
+            with patch.object(core.rss,'sync_channel_feed',return_value={'channel_id':'UC_test','gap_detected':False}), patch.object(core.youtube_worker,'fetch_video_transcript',side_effect=fetch), patch.object(core,'_youtube_cooldown',return_value=None):
+                recovered = youtube_retries.dispatch_due(self.db,config,core.run_youtube_pipeline,now=deadline+timedelta(seconds=1))
+            self.assertCountEqual(fetches,['first','second'])
+            self.assertEqual(repository.get_run(self.db,recovered)['status'],'success')
+            self.assertEqual(repository.get_run(self.db,'network_recovery')['coverage']['youtube_channels']['forwarded_to'],recovered)
+            self.assertEqual(config.load_settings()['youtube'].get('last_automatic_date'),before)
+            self.assertEqual(repository.get_transcript(self.db,'first','en',False)['text'],'Recovered full source')
+            self.assertEqual(repository.get_transcript(self.db,'second','en',False)['text'],'Recovered full source')
+            self.assertEqual(repository.get_transcript(self.db,'archived','en',False)['text'],'Existing complete parent')
 
     def setUp(self):
         self.db = DatabaseOwner(':memory:')
