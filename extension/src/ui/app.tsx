@@ -262,7 +262,7 @@ export const FullApp: React.FC = () => {
 
         {/* Connection status indicator */}
         <div style={{ padding: '0 10px 14px 10px' }}>
-          <div className="connection-pill" style={{ width: '100%', justifyContent: 'center' }}>
+          <div className="connection-pill" role="status" aria-live="polite" aria-atomic="true" style={{ width: '100%', justifyContent: 'center' }}>
             <span className={`connection-dot ${connectionState}`} />
             <span>{connectionState === 'connected' ? 'Core Connected' : connectionState === 'stale' ? 'Core Stale' : 'Core Offline'}</span>
           </div>
