@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Tweet Intelligence: Comprehensive Acceptance Tests for Content Scripts (Packets 4 & 5).
  *
@@ -375,10 +376,11 @@ describe('Packet 4 & 5: Twitter / X Content Scripts & Collection Engine', () => 
         runId: 'run_no_home_fallback',
       });
       try {
-        await vi.advanceTimersByTimeAsync(8500);
+        await vi.advanceTimersByTimeAsync(31000);
         const res = await pending;
         expect(res.ok).toBe(false);
         expect(res.error).toContain('Refusing Home fallback');
+        expect(docWithoutPosts.defaultView?.location.pathname).not.toBe('/home');
       } finally { vi.useRealTimers(); }
     });
 

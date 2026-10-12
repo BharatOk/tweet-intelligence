@@ -6,17 +6,14 @@ import json
 import os
 from pathlib import Path
 import subprocess
-import sys
 import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
-
-from tweet_intelligence import youtube_worker
-from tweet_intelligence.db_owner import DatabaseOwner
-from tweet_intelligence import repository
-from tweet_intelligence.core import run_youtube_pipeline
+from backend.tweet_intelligence import youtube_worker, transcripts
+from backend.tweet_intelligence.db_owner import DatabaseOwner
+from backend.tweet_intelligence import repository
+from backend.tweet_intelligence.core import run_youtube_pipeline
 
 
 class TestSubprocessErrorIsolation(unittest.TestCase):
@@ -34,7 +31,8 @@ class TestSubprocessErrorIsolation(unittest.TestCase):
             ntf = youtube_worker.NoTranscriptFound("vid_nc", ["en"], MagicMock())
             ntf._transcript_data = {}
             mock_list = MagicMock()
-            mock_list.find_transcript.side_effect = ntf
+            mock_inst.fetch.side_effect = ntf
+            mock_list.__iter__.return_value = iter([])
             mock_inst.list.return_value = mock_list
             mock_api.return_value = mock_inst
 
@@ -51,7 +49,7 @@ class TestSubprocessErrorIsolation(unittest.TestCase):
         out_file = str(Path(self.temp_dir.name) / "unavailable.json")
         with patch.object(youtube_worker, "YouTubeTranscriptApi", create=True) as mock_api:
             mock_inst = MagicMock()
-            mock_inst.list.side_effect = youtube_worker.VideoUnavailable("vid_unavail")
+            mock_inst.fetch.side_effect = youtube_worker.VideoUnavailable("vid_unavail")
             mock_api.return_value = mock_inst
 
             youtube_worker.run_worker("vid_unavail", ["en"], out_file)
@@ -66,7 +64,7 @@ class TestSubprocessErrorIsolation(unittest.TestCase):
         out_file = str(Path(self.temp_dir.name) / "captions_disabled.json")
         with patch.object(youtube_worker, "YouTubeTranscriptApi", create=True) as mock_api:
             mock_inst = MagicMock()
-            mock_inst.list.side_effect = youtube_worker.TranscriptsDisabled("vid_cd")
+            mock_inst.fetch.side_effect = youtube_worker.TranscriptsDisabled("vid_cd")
             mock_api.return_value = mock_inst
 
             youtube_worker.run_worker("vid_cd", ["en"], out_file)
@@ -85,7 +83,7 @@ class TestSubprocessErrorIsolation(unittest.TestCase):
             ]
             mock_popen_cls.return_value = mock_proc
 
-            res = youtube_worker.fetch_video_transcript("vid_to", timeout=1)
+            res = youtube_worker.fetch_video_transcript("vid_to", timeout=0.5, staging_dir=self.temp_dir.name)
             self.assertEqual(res["status"], "timeout")
             self.assertIn("timed out", res["error"])
             mock_proc.kill.assert_called_once()
@@ -115,21 +113,11 @@ class TestSubprocessErrorIsolation(unittest.TestCase):
             })
 
             # Mock fetch_video_transcript: first video fails as unavailable, second succeeds
-            def mock_fetch(vid_id, languages=None, timeout=120):
+            def mock_fetch(vid_id, **kwargs):
                 if vid_id == "vid_bad_01":
                     return {"video_id": vid_id, "status": "unavailable", "error": "Video unavailable"}
-                return {
-                    "video_id": vid_id,
-                    "status": "complete",
-                    "language": "en",
-                    "is_generated": False,
-                    "text": "Good transcript text",
-                    "cues": [{"text": "Good transcript text", "start_ms": 0, "duration_ms": 1000, "end_ms": 1000}],
-                    "raw_cues": [],
-                    "content_sha256": "sha_good_02",
-                    "source_cue_count": 1,
-                    "last_cue_end_ms": 1000,
-                }
+                return dict(transcripts.build_transcript_payload(vid_id, 'en', False,
+                            [{'text':'Good transcript text','start':0.0,'duration':1.0}]), status='complete')
 
             with patch("backend.tweet_intelligence.rss.sync_channel_feed", return_value={"channel_id": chan_id, "gap_detected": False, "videos": []}):
                 with patch("backend.tweet_intelligence.youtube_worker.fetch_video_transcript", side_effect=mock_fetch):

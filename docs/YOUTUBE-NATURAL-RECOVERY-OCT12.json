@@ -1,0 +1,444 @@
+{
+  "scope": "Natural installed cooldown recovery, not injected transport failure or whole YouTube acceptance",
+  "run": {
+    "run_id": "run_20261012_071216_ec4eaf",
+    "source": "youtube",
+    "trigger": "manual",
+    "relevant_date": "2026-10-12",
+    "status": "success",
+    "started_at": "2026-10-12T03:12:16.647508-04:00",
+    "finished_at": "2026-10-12T03:13:05.519151-04:00",
+    "coverage": {
+      "launch_origin": "automatic_retry",
+      "youtube_retry": {
+        "video_ids": [
+          "_MgdBhihj2A",
+          "4MIXQTyy9Fo",
+          "CH9hcEh1Lv4",
+          "zF9lcau3_to",
+          "gkWk11WKeVc",
+          "QwK8ChEcV2Q",
+          "jFXTc_rCTj4",
+          "9tgelcI5X2Q",
+          "D1wxOiVXM_w",
+          "oDRffy7sTBU",
+          "2g_wpjzC_-c",
+          "itDBS3zefuI",
+          "vXVGAanRWQM",
+          "eRx6rcJefVI",
+          "c-35hs95O18",
+          "FncQhrEnTEU"
+        ],
+        "channel_ids": []
+      },
+      "youtube_channels": {
+        "requested": [
+          "UC2D2CMWXMOVWx7giW1n3LIg"
+        ],
+        "processed": [
+          "UC2D2CMWXMOVWx7giW1n3LIg"
+        ]
+      }
+    },
+    "errors": [],
+    "counts": {
+      "channels_synced": 1,
+      "transcripts_completed": 16,
+      "transcripts_failed": 0,
+      "gaps_detected": []
+    },
+    "stop_reason": null,
+    "retry_after": null
+  },
+  "stored_parent_audits": [
+    {
+      "video_id": "_MgdBhihj2A",
+      "language": "en",
+      "is_generated": false,
+      "text_chars": 609,
+      "cues": 15,
+      "vectors": 1,
+      "sha256": "44942d5d370c9d609966418e1816f8bbcdac4eecbd268272740d8a1f334f8f3a",
+      "checks": {
+        "text": true,
+        "cues": true,
+        "source_cue_count": true,
+        "last_cue_end_ms": true,
+        "content_sha256": true,
+        "complete": true,
+        "model": true,
+        "vectors": true,
+        "spans": true
+      }
+    },
+    {
+      "video_id": "4MIXQTyy9Fo",
+      "language": "en",
+      "is_generated": false,
+      "text_chars": 1235,
+      "cues": 34,
+      "vectors": 2,
+      "sha256": "2d9d2376cdff56baf15f0cd4541bed0be49bee0d87c69d58405d1f4fceb59965",
+      "checks": {
+        "text": true,
+        "cues": true,
+        "source_cue_count": true,
+        "last_cue_end_ms": true,
+        "content_sha256": true,
+        "complete": true,
+        "model": true,
+        "vectors": true,
+        "spans": true
+      }
+    },
+    {
+      "video_id": "CH9hcEh1Lv4",
+      "language": "en",
+      "is_generated": false,
+      "text_chars": 540,
+      "cues": 30,
+      "vectors": 1,
+      "sha256": "b925f96c432a3dc0ad00c95b212e2ddb8d9948de58b781eff5e7b0f6050a3360",
+      "checks": {
+        "text": true,
+        "cues": true,
+        "source_cue_count": true,
+        "last_cue_end_ms": true,
+        "content_sha256": true,
+        "complete": true,
+        "model": true,
+        "vectors": true,
+        "spans": true
+      }
+    },
+    {
+      "video_id": "zF9lcau3_to",
+      "language": "en",
+      "is_generated": false,
+      "text_chars": 893,
+      "cues": 22,
+      "vectors": 2,
+      "sha256": "8daeceda232944f2a5e1b6c6994796c0128819eff5cffb83d32252270bc7a25f",
+      "checks": {
+        "text": true,
+        "cues": true,
+        "source_cue_count": true,
+        "last_cue_end_ms": true,
+        "content_sha256": true,
+        "complete": true,
+        "model": true,
+        "vectors": true,
+        "spans": true
+      }
+    },
+    {
+      "video_id": "gkWk11WKeVc",
+      "language": "en",
+      "is_generated": true,
+      "text_chars": 953,
+      "cues": 27,
+      "vectors": 2,
+      "sha256": "ab9ab741ae7aa950920c1b549a48520101ba6490de8a6f82dd9014ff23e419e0",
+      "checks": {
+        "text": true,
+        "cues": true,
+        "source_cue_count": true,
+        "last_cue_end_ms": true,
+        "content_sha256": true,
+        "complete": true,
+        "model": true,
+        "vectors": true,
+        "spans": true
+      }
+    },
+    {
+      "video_id": "QwK8ChEcV2Q",
+      "language": "en",
+      "is_generated": true,
+      "text_chars": 1029,
+      "cues": 27,
+      "vectors": 2,
+      "sha256": "db741b1ff0626a133044e26bd775088cf1badde6ae4be3fe30fc21d5d8749e04",
+      "checks": {
+        "text": true,
+        "cues": true,
+        "source_cue_count": true,
+        "last_cue_end_ms": true,
+        "content_sha256": true,
+        "complete": true,
+        "model": true,
+        "vectors": true,
+        "spans": true
+      }
+    },
+    {
+      "video_id": "jFXTc_rCTj4",
+      "language": "en",
+      "is_generated": false,
+      "text_chars": 1191,
+      "cues": 28,
+      "vectors": 2,
+      "sha256": "ccd2a186a224b0dc37e9e0cc959a008e3e84b99e5acadbbad563f37c191ebec2",
+      "checks": {
+        "text": true,
+        "cues": true,
+        "source_cue_count": true,
+        "last_cue_end_ms": true,
+        "content_sha256": true,
+        "complete": true,
+        "model": true,
+        "vectors": true,
+        "spans": true
+      }
+    },
+    {
+      "video_id": "9tgelcI5X2Q",
+      "language": "en",
+      "is_generated": false,
+      "text_chars": 383,
+      "cues": 10,
+      "vectors": 1,
+      "sha256": "a54f7033f65f2e0367fbb73155c86b1bbb4c686050aa7ac0319c9a4641efead6",
+      "checks": {
+        "text": true,
+        "cues": true,
+        "source_cue_count": true,
+        "last_cue_end_ms": true,
+        "content_sha256": true,
+        "complete": true,
+        "model": true,
+        "vectors": true,
+        "spans": true
+      }
+    },
+    {
+      "video_id": "D1wxOiVXM_w",
+      "language": "en",
+      "is_generated": false,
+      "text_chars": 517,
+      "cues": 15,
+      "vectors": 1,
+      "sha256": "cbc878d8492800fc40bdb437144377216b407956f42f7149636685f93249a97c",
+      "checks": {
+        "text": true,
+        "cues": true,
+        "source_cue_count": true,
+        "last_cue_end_ms": true,
+        "content_sha256": true,
+        "complete": true,
+        "model": true,
+        "vectors": true,
+        "spans": true
+      }
+    },
+    {
+      "video_id": "oDRffy7sTBU",
+      "language": "en",
+      "is_generated": false,
+      "text_chars": 944,
+      "cues": 24,
+      "vectors": 2,
+      "sha256": "6fde1aa59572df3cc4f7358eb8246d9b24fbef05161bb2f752fc27f575098e57",
+      "checks": {
+        "text": true,
+        "cues": true,
+        "source_cue_count": true,
+        "last_cue_end_ms": true,
+        "content_sha256": true,
+        "complete": true,
+        "model": true,
+        "vectors": true,
+        "spans": true
+      }
+    },
+    {
+      "video_id": "2g_wpjzC_-c",
+      "language": "en",
+      "is_generated": true,
+      "text_chars": 905,
+      "cues": 29,
+      "vectors": 2,
+      "sha256": "45a4803ad8784df6b9934a2359fad059d14b1ae39e2bbfd96161d18773755b3f",
+      "checks": {
+        "text": true,
+        "cues": true,
+        "source_cue_count": true,
+        "last_cue_end_ms": true,
+        "content_sha256": true,
+        "complete": true,
+        "model": true,
+        "vectors": true,
+        "spans": true
+      }
+    },
+    {
+      "video_id": "itDBS3zefuI",
+      "language": "en",
+      "is_generated": false,
+      "text_chars": 382,
+      "cues": 10,
+      "vectors": 1,
+      "sha256": "b8d9151612db520280388444a47f35e705e59e10a294002da5ed23542337baf2",
+      "checks": {
+        "text": true,
+        "cues": true,
+        "source_cue_count": true,
+        "last_cue_end_ms": true,
+        "content_sha256": true,
+        "complete": true,
+        "model": true,
+        "vectors": true,
+        "spans": true
+      }
+    },
+    {
+      "video_id": "vXVGAanRWQM",
+      "language": "en",
+      "is_generated": false,
+      "text_chars": 456,
+      "cues": 12,
+      "vectors": 1,
+      "sha256": "8b7d0ffaa9779c54036a51b93910afa02ecf5b33c398bfadbff62bb4e752ba74",
+      "checks": {
+        "text": true,
+        "cues": true,
+        "source_cue_count": true,
+        "last_cue_end_ms": true,
+        "content_sha256": true,
+        "complete": true,
+        "model": true,
+        "vectors": true,
+        "spans": true
+      }
+    },
+    {
+      "video_id": "eRx6rcJefVI",
+      "language": "en",
+      "is_generated": false,
+      "text_chars": 702,
+      "cues": 10,
+      "vectors": 1,
+      "sha256": "6538be450ff8b19b206642dc9fed1bd24b61a90b55897f877119664e42ea0457",
+      "checks": {
+        "text": true,
+        "cues": true,
+        "source_cue_count": true,
+        "last_cue_end_ms": true,
+        "content_sha256": true,
+        "complete": true,
+        "model": true,
+        "vectors": true,
+        "spans": true
+      }
+    },
+    {
+      "video_id": "c-35hs95O18",
+      "language": "en",
+      "is_generated": false,
+      "text_chars": 685,
+      "cues": 18,
+      "vectors": 1,
+      "sha256": "6924a1e7c2b3b1c1966dd06568bf26e1f14cde45611c714e3a357d4fa3694603",
+      "checks": {
+        "text": true,
+        "cues": true,
+        "source_cue_count": true,
+        "last_cue_end_ms": true,
+        "content_sha256": true,
+        "complete": true,
+        "model": true,
+        "vectors": true,
+        "spans": true
+      }
+    },
+    {
+      "video_id": "FncQhrEnTEU",
+      "language": "en",
+      "is_generated": false,
+      "text_chars": 750,
+      "cues": 19,
+      "vectors": 1,
+      "sha256": "e9585da96203e5185b7b054b0979f312963c15a635fadf05e4aa7782a12b6b9f",
+      "checks": {
+        "text": true,
+        "cues": true,
+        "source_cue_count": true,
+        "last_cue_end_ms": true,
+        "content_sha256": true,
+        "complete": true,
+        "model": true,
+        "vectors": true,
+        "spans": true
+      }
+    }
+  ],
+  "status_after": {
+    "ok": true,
+    "data": {
+      "service": "tweet-intelligence-core",
+      "version": "0.1.0",
+      "timestamp": "2026-10-12T07:14:39.754520+00:00",
+      "core_available": true,
+      "storage_state": "ok",
+      "x_state": "idle",
+      "youtube_state": "idle",
+      "active_runs": [],
+      "active_run": null,
+      "db": {
+        "status": "connected",
+        "path": "data/tweet_intelligence.duckdb"
+      },
+      "sources": {
+        "x": {
+          "status": "idle",
+          "last_attempted_at": "2026-10-11T21:48:03.564034-04:00",
+          "last_completed_at": "2026-10-11T21:48:09.242947-04:00",
+          "items_count": 506,
+          "coverage_until": null,
+          "errors": []
+        },
+        "youtube": {
+          "status": "idle",
+          "last_attempted_at": "2026-10-12T03:12:16.647508-04:00",
+          "last_completed_at": "2026-10-12T03:13:05.519151-04:00",
+          "items_count": 177,
+          "coverage_until": null,
+          "errors": []
+        }
+      },
+      "counters": {
+        "new_saved": 695,
+        "need_attention": 741,
+        "pending": 0
+      },
+      "schedule": {
+        "daily_run_time": "07:00",
+        "next_due_time": "2026-10-12T07:00:00-04:00",
+        "next_due_times": {
+          "x": "2026-10-12T07:00:00-04:00",
+          "youtube": "2026-10-12T09:30:00-04:00"
+        },
+        "time_zone": "America/New_York"
+      },
+      "accounts": {
+        "expected_x_handle": "@OverTimeBharat",
+        "detected_x_handle": "@OverTimeBharat",
+        "is_matched": true
+      },
+      "x_last_attempt_at": "2026-10-11T21:48:03.564034-04:00",
+      "x_last_complete_at": "2026-10-11T21:48:09.242947-04:00",
+      "youtube_last_attempt_at": "2026-10-12T03:12:16.647508-04:00",
+      "youtube_last_complete_at": "2026-10-12T03:13:05.519151-04:00",
+      "next_due_time": "2026-10-12T07:00:00-04:00",
+      "x_batch_activity": null,
+      "pending_outbox_count": 0,
+      "unresolved_error_count": 741
+    }
+  },
+  "no_launch_click": true,
+  "native_view_progress": {
+    "method": "AX View progress button; browser-use native CDP mouse input",
+    "body": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nX \u00b7 run_20261012_014803_6c2020\nStatus: success\nCounts: saved: 0 \u00b7 failed: 0 \u00b7 timeline_items_examined: 1 \u00b7 updated: 0 \u00b7 records_processed: 0\nYouTube \u00b7 run_20261012_071216_ec4eaf\nStatus: success\nCounts: channels_synced: 1 \u00b7 transcripts_completed: 16 \u00b7 transcripts_failed: 0 \u00b7 gaps_detected:\nCore API (127.0.0.1:3010)\nConnected\nDuckDB Storage\nConnected\ndata/tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nNo queued batches\nFree Disk Space\n13.57 GB\nData dir: C:\\Users\\mohit\\OneDrive\\Documents\\Gemini CLI\\data\nLast Verified Backup\nOct 11, 2026, 09:53 AM\nRecent Error Logs\nRetry missing embeddings\nFAILED\nOct 12, 2026, 01:03 AM\nHTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /watch?v=QJjrf9RkzGo (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))\nAction: Check logs and retry\nFAILED\nOct 12, 2026, 01:03 AM\nHTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /watch?v=1hCm58jzquQ (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))\nAction: Check logs and retry\nFAILED\nOct 12, 2026, 01:03 AM\nHTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /watch?v=mIHHfNVfhPk (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))\nAction: Check logs and retry\nFAILED\nOct 12, 2026, 01:03 AM\nHTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /watch?v=qQDrqV5Hw4c (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))\nAction: Check logs and retry\nFAILED\nOct 12, 2026, 01:03 AM\nHTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /watch?v=sLxjflOyXkY (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))\nAction: Check logs and retry",
+    "matching_run_and_terminal_counts": true
+  }
+}

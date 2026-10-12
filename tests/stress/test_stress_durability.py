@@ -126,8 +126,11 @@ class TestStressDurabilityAndRecovery(unittest.TestCase):
             res_replay = self.client.post("/v1/x/ingest", json=payload)
             self.assertEqual(res_replay.status_code, 200)
             data_replay = res_replay.json()["data"]
-            self.assertEqual(data_replay["saved"], 0, f"Attempt {attempt} created duplicate rows!")
-            self.assertEqual(data_replay["updated"], 10)
+            self.assertTrue(data_replay['replayed'], f'Attempt {attempt} lost its original receipt')
+            self.assertEqual(data_replay['saved'], data1['saved'])
+            self.assertEqual(data_replay['updated'], data1['updated'])
+            run = repository.get_run(self.db, run_id)
+            self.assertEqual(run['counts']['saved'], 10)
 
         # Strict DB Verification: total count must remain exactly 10
         total_tweets = self.db.fetchone("SELECT count(*) FROM tweets WHERE tweet_id LIKE 'tw_soak_%'")[0]

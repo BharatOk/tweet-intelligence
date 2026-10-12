@@ -35,12 +35,12 @@ it('opens the real no-href quoted thread control and preserves the surrounding p
 });
 it('carries a quoted thread control from the timeline into its detail request', async () => {
   document.body.innerHTML='<a data-testid="AppTabBar_Profile_Link" href="/OverTimeBharat"></a><h2 role="heading">Posts</h2>'+quotedThread;
-  vi.stubGlobal('chrome',{runtime:{sendMessage:(m:any,cb:any)=>{
+  vi.stubGlobal('chrome',{runtime:{sendMessage:(m:any,cb?:any)=>{
     if(m.type==='EXTRACT_X_DETAIL') {
       expect(m.payload.expect_quoted_thread).toBe(true);
       expect(m.payload.expect_thread).toBe(false);
       cb({ok:true,data:{record:{kind:'tweet',tweet_id:m.payload.tweet_id,content_state:'complete'}}});
-    } else cb({ok:true,data:{saved:1}});
+    } else { const response={ok:true,data:{saved:1}}; cb?.(response); return Promise.resolve(response); }
   }}});
   expect((await new XContentCoordinator().executeTimelineScrape(document,{runId:'quote-intent',maxPostsPerRun:1})).totalTimelineItems).toBe(1);
 });
@@ -49,12 +49,12 @@ it('recognizes thread labels after whitespace and class changes', async () => {
   const label=[...document.querySelectorAll('span')].find(e=>e.textContent==='Show this thread')!;
   label.textContent='Show\nthis\u00a0thread';
   label.className='unrelated-new-style';
-  vi.stubGlobal('chrome',{runtime:{sendMessage:(m:any,cb:any)=>{
+  vi.stubGlobal('chrome',{runtime:{sendMessage:(m:any,cb?:any)=>{
     if(m.type==='EXTRACT_X_DETAIL') {
       expect(m.payload.expect_quoted_thread).toBe(true);
       expect(m.payload.expect_thread).toBe(false);
       cb({ok:true,data:{record:{kind:'tweet',tweet_id:m.payload.tweet_id,content_state:'complete'}}});
-    } else cb({ok:true,data:{saved:1}});
+    } else { const response={ok:true,data:{saved:1}}; cb?.(response); return Promise.resolve(response); }
   }}});
   expect((await new XContentCoordinator().executeTimelineScrape(document,{runId:'quote-intent',maxPostsPerRun:1})).totalTimelineItems).toBe(1);
 });
@@ -66,7 +66,7 @@ it('rejects a quoted thread whose opening control never navigates', async () => 
   document.querySelector('[data-testid="tweetText"]')!.textContent='Full surrounding post';
   const pending=extractXDetailRecord(document,{tweetId:'2107985325238960530',expectThread:false});
   await vi.advanceTimersByTimeAsync(25000);
-  expect((await pending).error).toContain('Quoted thread');
+  expect((await pending).error).toContain('Quoted post in 2107985325238960530 did not open');
 });
 
 it('halts detail traversal immediately when the requested page navigates to Explore', async () => {
@@ -85,7 +85,7 @@ it('rejects an unopened quoted article instead of declaring the surrounding twee
   document.body.innerHTML = '<a data-testid="AppTabBar_Profile_Link" href="/OverTimeBharat"></a>' + quotedPreview;
   const pending = extractXDetailRecord(document, {tweetId:'2107924196764586474', expectThread:false});
   await vi.advanceTimersByTimeAsync(20000);
-  expect((await pending).error).toMatch(/article.*(open|navigation|full)/i);
+  expect((await pending).error).toContain('Quoted post in 2107924196764586474 did not open');
 });
 
 it('opens a quoted article and retains both original post and canonical article identity', async () => {
@@ -102,9 +102,14 @@ it('opens a quoted article and retains both original post and canonical article 
   expect(record.tweet_id).toBe('2107924196764586474');
   expect(record.raw_text).toContain('Your marketing team after installing this system');
   expect(record.quote_tweet_id).toBe('2107433841732317652');
-  expect(record.related_records.map((r:any)=>r.kind)).toEqual(['tweet','article']);
-  expect(record.related_records[0].raw_text).toContain('book a call at buzzlead.io.');
-  expect(record.related_records[1]).toMatchObject({article_id:'2107433841732317652',linked_tweet_id:'2107433841732317652',content_state:'complete'});
+  expect(record.quoted_detail).toMatchObject({tweet_id:'2107433841732317652',expect_article:true,expect_thread:false});
+  // The worker follows this canonical request in a separate extraction step.
+  const canonicalPending=extractXDetailRecord(document,{tweetId:record.quoted_detail.tweet_id,expectThread:false,expectArticle:true});
+  await vi.advanceTimersByTimeAsync(20000);
+  const canonical=await canonicalPending;
+  expect(canonical.error).toBeUndefined();
+  expect(canonical.record.raw_text).toContain('book a call at buzzlead.io.');
+  expect(canonical.record.article).toMatchObject({article_id:'2107433841732317652',linked_tweet_id:'2107433841732317652',content_state:'complete',full_body_source_end_observed:true});
 });
 
 it('opens an unquoted attached article link without assigning a quote identity', async () => {
@@ -135,13 +140,13 @@ it('delivers a quoted article and its canonical parent without nesting or counti
   const quoted = {kind:'tweet',tweet_id:'2107866062280708527',raw_text:'Full canonical article',content_state:'complete'};
   const article = {kind:'article',article_id:quoted.tweet_id,linked_tweet_id:quoted.tweet_id,content_text:'Full canonical article',content_state:'complete'};
   let records:any[]=[];
-  vi.stubGlobal('chrome',{runtime:{sendMessage:(m:any,cb:any)=>{
+  vi.stubGlobal('chrome',{runtime:{sendMessage:(m:any,cb?:any)=>{
     if(m.type==='EXTRACT_X_DETAIL') {
       expect(m.payload.expect_article).toBe(true);
       cb({ok:true,data:{record:{kind:'tweet',tweet_id:'2107924196764586474',quote_tweet_id:quoted.tweet_id,related_records:[quoted,article]}}});
     }
     else if(m.type==='X_BATCH'){records=m.payload.records;cb({ok:true,data:{saved:records.length}});}
-    else cb({ok:true});
+    else { const response={ok:true}; cb?.(response); return Promise.resolve(response); }
   }}});
   const result=await new XContentCoordinator().executeTimelineScrape(document,{runId:'quoted-article-delivery',maxPostsPerRun:1});
   expect(result.totalTimelineItems).toBe(1);
@@ -189,10 +194,10 @@ it('sends a linked article exactly once without duplicating its blocks inside pa
   const root = {tweet_id:'2106847718639632443',detail_checked_at:'2026-10-07T09:48:00Z',raw_text:article.content_text,
     article:{...metadata,blocks:article_blocks}};
   let records:any[] = [];
-  vi.stubGlobal('chrome', {runtime:{sendMessage:(m:any, cb:any)=> {
+  vi.stubGlobal('chrome', {runtime:{sendMessage:(m:any, cb?:any)=> {
     if(m.type==='EXTRACT_X_DETAIL') cb({ok:true,data:{record:{kind:'thread',thread_id:root.tweet_id,root_tweet_id:root.tweet_id,members:[root],coverage_state:'complete'}}});
     else if(m.type==='X_BATCH') { records=m.payload.records;cb({ok:true,data:{saved:records.length}}); }
-    else cb({ok:true});
+    else { const response={ok:true}; cb?.(response); return Promise.resolve(response); }
   }}});
   await new XContentCoordinator().executeTimelineScrape(document,{runId:'article-delivery',maxPostsPerRun:1});
   expect(records.filter(r=>r.kind==='article')).toHaveLength(1);

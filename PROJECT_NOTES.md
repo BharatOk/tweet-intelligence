@@ -84,11 +84,11 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 - X220retained/219observed roots; production saved stopping restored, same-run Pause/Resume scoped PASS. Preserve later43-root cursor; no prefix replay. docs/X-ACCEPTANCE-OCT10.jsonl.
 - Core recovery/absent-Core Start scoped PASS; reboot/logon/soak NOTRUN. docs/CORE-RELIABILITY-CHECKS-OCT09.md.
 - Installed controls/aliases/channel input: docs/LIVE-INTERACTION-CHECKS.md. Responsive five-route labels PASS: docs/NAV-ACCESSIBILITY-LIVE-OCT12.json. Healthy-Core upgrade preservation PASS: docs/UPGRADE-LIVE-OCT12.json.
-- YouTube161tracks retained; source block until03:12EDT. Transport failure stops first fetch; durable queue/recovery tests PASS, installed transport gate open. docs/YOUTUBE-NETWORK-OCT12.json.
-- Account/saved stop/setup/MCP copy scoped PASS: docs/ONBOARDING-LIVE-OCT11.json. Remaining features vs gates: docs/RELEASE-GATES.md.
+- YouTube177tracks; natural cooldown automatic retry16/0/full parent audits PASS. Installed injected transport gate open. docs/YOUTUBE-NATURAL-RECOVERY-OCT12.json.
+- Local311backend collected/2skips and327frontend PASS: docs/LOCAL-REGRESSION-AUDIT-OCT12.json. Remaining features vs gates: docs/RELEASE-GATES.md.
 
 ## Current next steps
 
 1. Complete remaining features/controls and exceptional tests separately in docs/RELEASE-GATES.md and docs/LIVE-INTERACTION-CHECKS.md.
-2. YouTube source blocked; retain161tracks/45/bothtrue/en. Finish installed transport recovery when available; OF008/011.
+2. Retain YouTube177tracks/45/bothtrue/en. Finish installed transport recovery and exceptional caption gates; OF008/011.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.

@@ -1,0 +1,43 @@
+{
+  "scope": "Actual local regression suites; no whole installed release certification",
+  "backend": {
+    "commands": [
+      ".venv/Scripts/python.exe -m unittest discover -s tests/unit -t . -p test_*.py",
+      ".venv/Scripts/python.exe -m unittest discover -s tests/stress -t . -p test_*.py",
+      ".venv/Scripts/python.exe -m unittest tests.test_tc_yt_02_html_fallback tests.test_tc_yt_04_error_isolation"
+    ],
+    "unit": {
+      "collected": 289,
+      "exit": 0
+    },
+    "stress": {
+      "collected": 14,
+      "skipped": 1,
+      "exit": 0
+    },
+    "root": {
+      "collected": 8,
+      "skipped": 1,
+      "exit": 0
+    }
+  },
+  "frontend": {
+    "command": ".venv/Scripts/python.exe scripts/run_acceptance_gates.py --suite frontend",
+    "files": 34,
+    "passed": 327,
+    "exit": 0,
+    "seconds": 81
+  },
+  "resource_bounds": "Fresh sequential backend processes; frontend one worker, no file parallelism; no unrelated user process terminated",
+  "test_repairs": "Current public fetch, valid transcript payload, original duplicate receipt, Promise/callback messaging, jsdom and 30s entry deadline. Quoted article still requires full canonical body/source end.",
+  "logs": [
+    {
+      "path": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-22\\all-right-in-another-codex-conversation\\bounded-local-audit-oct12.log",
+      "sha256": "378bddcc9e53765c32bc6d58bd788477a9657b936e19309f6bb1215732c9e176"
+    },
+    {
+      "path": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-22\\all-right-in-another-codex-conversation\\final-frontend-audit-oct12.log",
+      "sha256": "0e95d6676123c5c7c81d09e7b15db5b8a5a5d0413483daf7005dd9cc04fc5034"
+    }
+  ]
+}

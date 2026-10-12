@@ -4,17 +4,14 @@
 from datetime import datetime, timezone
 import os
 from pathlib import Path
-import sys
 import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
 import urllib.error
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
-
-from tweet_intelligence.db_owner import DatabaseOwner
-from tweet_intelligence import repository
-from tweet_intelligence.rss import sync_channel_feed, parse_channel_videos_html
+from backend.tweet_intelligence.db_owner import DatabaseOwner
+from backend.tweet_intelligence import repository
+from backend.tweet_intelligence.rss import sync_channel_feed, parse_channel_videos_html
 
 
 class TestRSS404HTMLFallback(unittest.TestCase):
@@ -61,7 +58,7 @@ class TestRSS404HTMLFallback(unittest.TestCase):
         }
 
         # Mock urllib.request.urlopen to raise HTTPError 404
-        with patch("backend.tweet_intelligence.rss.urllib.request.urlopen") as mock_url:
+        with patch("backend.tweet_intelligence.rss.urllib.request.urlopen") as mock_url, patch("backend.tweet_intelligence.rss.video_publication_date", return_value=datetime.now(timezone.utc)):
             mock_url.side_effect = urllib.error.HTTPError(
                 url="https://youtube.com/feeds/videos.xml",
                 code=404,
@@ -73,7 +70,8 @@ class TestRSS404HTMLFallback(unittest.TestCase):
                 res = sync_channel_feed(self.db, chan_id)
 
                 # Verify parse_channel_videos_html was called
-                mock_html_parse.assert_called_once()
+                self.assertEqual(mock_html_parse.call_count, 3)
+                self.assertEqual({call.kwargs['surface'] for call in mock_html_parse.call_args_list}, {'videos','shorts','streams'})
                 self.assertEqual(res["videos_found"], 2)
 
         # Verify videos committed to DuckDB with transcript_status='pending'
@@ -84,6 +82,7 @@ class TestRSS404HTMLFallback(unittest.TestCase):
         self.assertEqual(v1["transcript_status"], "pending")
         self.assertEqual(v2["transcript_status"], "pending")
 
+    @unittest.skipUnless(os.environ.get('TI_LIVE_TESTS') == '1', 'Live upstream probe requires TI_LIVE_TESTS=1; no network in local regression suite')
     def test_real_world_parse_channel_videos_html_extraction(self):
         """Live test: parse_channel_videos_html against live YouTube channel page extracts video IDs."""
         chan = {

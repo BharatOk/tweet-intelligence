@@ -1,6 +1,6 @@
 # Release coverage and remaining build work
 
-Current October11 reconciliation. Original acceptance clauses remain in the planning outputs. A scoped PASS is not a whole-gate PASS. Written artifacts record exact controls and fault boundaries. Keep unresolved features separate from remaining verification.
+Current October12 reconciliation. Original acceptance clauses remain in the planning outputs. A scoped PASS is not a whole-gate PASS. Written artifacts record exact controls and fault boundaries. Keep unresolved features separate from remaining verification.
 
 ## Features still incomplete or not fully verified
 
@@ -29,21 +29,21 @@ Current October11 reconciliation. Original acceptance clauses remain in the plan
 | 13 Channels | Actual controls/accepted add/configured cap/full-parent/service persistence | Disable during fetch and machine restart |
 | 14 RSS | Public feed sync/isolated source errors | Natural304/redirect/malformed/timeout and unrelated-channel continuation |
 | 15 Transcripts |161tracks/full cues/long source/languages/source cooldown; YOUTUBE-LANGUAGES-LIVE-OCT11 | Natural no-caption/disabled/unavailable/timeout/malformed and archived live |
-| 16 YouTube isolation | Backend RSS/library only; no product browser transcript path | Final manifest/runtime boundary review |
+| 16 YouTube isolation | Actual installed/source/dist manifests match; no YouTube browser permission/script; worker imports no DB owner. ISOLATION-PERMISSIONS-OCT12 | Runtime boundary/debugger exception fault review |
 | 17 Scheduling | Actual scheduled attempts, independent source dates, pause/resume | Sleep/DST/clock/reboot/logon transitions |
 | 18 UI/accessibility | Per-control matrix, failure/recovery, focus/keyboard | Actual toolbar popup geometry; screen reader/contrast/reduced motion; onboarding |
 | 19 Library/settings/diagnostics | Actual full views/links/paging/save/reject/export/Start backend | Setup/integration copy and exceptional safety |
 | 20 MCP | All9actualSSEtools/aliases/date/full parents; MCP-LIVE-OCT11 | Final pagination/degraded metadata contract reconciliation |
 | 21 Host assistant | docs/assistant-instructions.md defines behavior | Actual/mock host scenario evidence audit; source presence does not prove synthesis |
 | 22 Backup/upgrade/resources | Actual verified8table copy/download/managed startup and healthy-Core upgrade preservation; UPGRADE-LIVE-OCT12 | Copied-backup corruption/sole-usable pruning/preflight PASS: BACKUP-SAFETY-OCT12; installed lowdisk/recovery, fresh-install/reboot/soak/RAM targets open |
-| 23 No false completion | Partial/error retained through repair; live evidence separates scope | Release coverage still incomplete; do not mark production ready |
+| 23 No false completion | Partial/error retained through repair; live evidence separates scope | Actual311backend collected/2explicit skips and327frontend PASS; LOCAL-REGRESSION-AUDIT-OCT12. Release coverage still incomplete; do not mark production ready |
 
 ## Supplemental20 tests, mapped without losing scope
 
 L01/L02/L19: docs/LIVE-INTERACTION-CHECKS.md; remaining conditional branches/toolbar/accessibility/onboarding.
 L03–L09: X-CONTENT-ACCEPTANCE.md + X continuation evidence; preserve200proof, finish exceptional scopes without prefix replay.
 L10: STORAGE-FAILURE-LIVE-OCT11 actual collector fault plus installed worker unknown ACK/process loss/recovery; disk/oversized gates open.
-L11–L13: YouTube language/add/persistence evidence; midnight DNS retries failed/four public feeds404; YOUTUBE-NETWORK-OCT12, no caption retry flood.
+L11–L13: YouTube language/add/persistence evidence; natural automatic cooldown recovery16/0/full parents PASS; YOUTUBE-NATURAL-RECOVERY-OCT12. Injected transport/exception gates open.
 L14/L15: Semantic/indexing/model/alias evidence; kind-specific outage and popup shortcut scopes open.
 L16: Settings persistence/actual X220/capped YouTube source work; remaining over-cap/exception combinations.
 L17/L18: CORE-RELIABILITY-CHECKS-OCT09 and actual Start receipt; real logon/battery/port/runtime exception scopes open. Do not reboot working machine merely to close a row.

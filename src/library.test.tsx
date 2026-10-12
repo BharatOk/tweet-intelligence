@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
@@ -27,7 +28,7 @@ describe('LibraryView search failures', () => {
       await act(async () => {
         Array.from(rootElement.querySelectorAll('button')).find((button) => button.textContent === 'thread')!.click();
       });
-      expect(api.search).toHaveBeenLastCalledWith({ query: '', kind: 'thread', limit: 50 });
+      expect(api.search).toHaveBeenLastCalledWith({ query: '', kind: 'thread', limit: 50, offset: 0 });
       expect(rootElement.textContent).toContain('1 items');
       await act(async () => {
         rootElement.querySelector('[role="button"].ti-card')!.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
@@ -65,7 +66,7 @@ describe('LibraryView search failures', () => {
       await act(async () => Array.from(rootElement.querySelectorAll('button')).find(button => button.textContent === 'thread')!.click());
       expect(rootElement.textContent).toContain('OFFLINE');
       await act(async () => root.render(React.createElement(LibraryView, { api, coreConnected: true })));
-      expect(api.search).toHaveBeenLastCalledWith({ query: '', kind: 'thread', limit: 50 });
+      expect(api.search).toHaveBeenLastCalledWith({ query: '', kind: 'thread', limit: 50, offset: 0 });
       expect(rootElement.textContent).toContain('Recovered thread');
       expect(rootElement.textContent).not.toContain('OFFLINE');
       await act(async () => root.render(React.createElement(LibraryView, { api, coreConnected: true })));

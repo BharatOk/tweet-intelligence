@@ -371,7 +371,7 @@ describe('4. Status Sentence & "Never All Synced on Error" Rule', () => {
     const mainState = computeMainSystemState(status);
     const sentence = getStatusSentence(mainState, status, false);
 
-    expect(sentence).toBe('Attention needed — 3 items were not saved.');
+    expect(sentence).toBe('Attention needed — 3 issues need review.');
     expect(sentence.toLowerCase()).not.toContain('all synced');
   });
 

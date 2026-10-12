@@ -214,7 +214,7 @@ describe('Vector 4: Extension UI & Error Handling Stress Suite', () => {
       });
       const state = computeMainSystemState(status);
       expect(state).toBe('error');
-      expect(getStatusSentence(state, status, false)).toBe('Attention needed — 3 items were not saved.');
+      expect(getStatusSentence(state, status, false)).toBe('Attention needed — 3 issues need review.');
     });
 
     // 10. Needs User / Blocker

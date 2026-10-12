@@ -74,6 +74,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-070 | Package/RAM budgets and DuckDB limits unmet | PARTIAL | Package/DB bounds/search equivalence PASS | Attribute remaining RAM |
 | OF-071 | Upgrade opens owned archive; invalid assistant config overwritten | FIXED scoped | Live preservation PASS | Fresh installation gate |
 | OF-072 | Narrow navigation icons have no accessible name | FIXED live | Five native routes PASS | Broader accessibility gate |
+| OF-073 | Acceptance command reports unexecuted tests as passed | FIXED local scope | 311backend/327frontend collected | Remaining live release gates |
 
 ## Mandatory update protocol
 
@@ -206,7 +207,7 @@ Next: await an available source feed before another transcript request; validate
 
 Current scoped evidence: already-active144345 retry observed8â†’28completed/1new IpBlocked(7OLVwZeMCfY), terminalpartial; current Overview correctly disables Retry until11:53AM. Launch provenance not retained in this artifact, so no new launch-click PASS. docs/YOUTUBE-RETRY-ACTIVE-OCT11.json.27new tracks plus3new X parents pass exact SHA/cues/span/model384-normalized vector audits,0failures: docs/EMBEDDING-RETRY-DELTA-OCT11.json.
 
-Current upstream evidence: Oct12 midnight retries exhausted3 persisted DNS failures. At00:47EDT all four approved public feeds returnedHTTP404 in one read-only sweep; no source cause inferred, no caption retry. Installed Overview correctly shows YouTubeERROR and exact DNS error; archive161 retained. docs/YOUTUBE-NETWORK-OCT12.json.
+Current upstream evidence: earlier Oct12 DNS/feed404 and one-hour block preserved161tracks. Natural deadline03:12:15EDT expired; automatic_retry ec4eaf completed16/0 at03:13:05, archive177. All16 parent SHA/raw-normalized cues/count/end/spans/model384vectors PASS; installed View progress matches terminal run/counts. docs/YOUTUBE-NATURAL-RECOVERY-OCT12.json. This closes natural cooldown recovery only; injected transport outage and other exceptional gates remain open.
 
 Confirmed network handling gap: run_20261012_050042_29adfa completed1/failed29 while many failures were the same DNS outage. Worker classified transport exceptions as generic FAILED and Core continued through the queue. Fix distinguishes requests ConnectionError/Timeout as NETWORK_UNAVAILABLE, stops after first such failure, retains untouched pending videos and persists existing retry deadline. Automatic retry dispatcher uses the manual helper to avoid consuming the daily date; coverage now records launch_origin=automatic_retry so future provenance is explicit. No historical launch cause is asserted from this source pattern alone. 62 focused worker/coordinator/retry tests PASS, including one-fetch pending preservation and no next-channel dispatch. First regression assertion wrongly assumed video ordering; corrected to assert failed/pending statuses irrespective of order. Follow-up44 coordinator/retry regressions PASS; deadline-recovery test PASS with both pending videos committed, existing complete parent unchanged, queue forwarded once and daily date unchanged. Installed source-block Retry is disabled through03:12EDT; native click creates no job,161tracks retained. Untouched pending channel scopes now use existing durable retry_pending queue. Installed transport-failure recovery remains NOTRUN; no forced source calls. docs/YOUTUBE-NETWORK-OCT12.json.
 
@@ -775,3 +776,11 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 - Not tried: complete screen-reader/contrast/reduced-motion gate; unrelated to this label fix.
 - Dependencies: same extension origin, preserve working tabs and idle collector.
 - Next: remaining accessibility gate in release matrix.
+
+## OF-073 - Acceptance command reports unexecuted tests as passed
+- Status: FIXED command; broad audit remains open.
+- Established cause: old script returned hardcoded PASSED strings for six test families and synthesized a fixed 20-pass summary without executing those suites.
+- Change: explicit --suite backend/frontend/all runs actual tests and propagates failure; default NOTRUN/exit2, historical ACCEPTANCE_REPORT.md hash preserved. Local results never certify installed release gates.
+- Results: first real325-test audit exposed6failures/2errors. Verified stale public-fetch mocks, duplicate package imports, fake transcript hash, timeout polling and original replay-receipt expectations;16focused cases pass/2explicit live probes skipped. UI60PASS after current error wording/offset and jsdom environment corrections.
+- Resource evidence: broad retry ended backend native0xC00000FD (cause unproven), frontend explicit Node Zone Allocation out-of-memory/channel closed. Windows8GB/free virtual648640KiB; no unrelated process stopped. CLI now runs unit/stress/root in separate processes and Vitest one worker. Bounded backend audit PASS:289unit +14stress +8root collected,2explicit upstream skips. Final frontend34files/327tests PASS, no unhandled error. Failed mocks corrected without reducing full-body/safety requirements; no production collector changes.
+- Evidence: current-session backend-audit-oct12.log, local-audit-oct12.log, repaired-regressions-oct12.log, ui-regressions-oct12.log; docs/LOCAL-REGRESSION-AUDIT-OCT12.json. Gate23 remains partial until actual release coverage closes.
