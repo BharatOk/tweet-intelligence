@@ -1,0 +1,374 @@
+{
+  "run_id": "run_20261012_144010_a21c39",
+  "source_id": "2102077622444494910",
+  "before_parent_sha256": "52e65bfc7ce8387e65d3f532975c7c9ca37b19419a40fc820d60e7118143d7a8",
+  "before_status": {
+    "ok": true,
+    "data": {
+      "service": "tweet-intelligence-core",
+      "version": "0.1.0",
+      "timestamp": "2026-10-12T14:40:22.301734+00:00",
+      "core_available": true,
+      "storage_state": "ok",
+      "x_state": "running",
+      "youtube_state": "partial",
+      "active_runs": [
+        {
+          "run_id": "run_20261012_144010_a21c39",
+          "source": "x",
+          "trigger": "manual",
+          "relevant_date": "2026-10-12",
+          "status": "running",
+          "started_at": "2026-10-12T10:40:10.441158-04:00",
+          "finished_at": null,
+          "coverage": {},
+          "errors": [],
+          "counts": {},
+          "stop_reason": null,
+          "retry_after": null
+        }
+      ],
+      "active_run": {
+        "run_id": "run_20261012_144010_a21c39",
+        "source": "x",
+        "status": "running",
+        "created_at": "2026-10-12T10:40:10.441158-04:00",
+        "items_total": 0,
+        "items_saved": 0,
+        "items_updated": 0,
+        "items_failed": 0
+      },
+      "db": {
+        "status": "connected",
+        "path": "data/tweet_intelligence.duckdb"
+      },
+      "sources": {
+        "x": {
+          "status": "running",
+          "last_attempted_at": "2026-10-12T10:40:10.441158-04:00",
+          "last_completed_at": "2026-10-12T10:38:14.867045-04:00",
+          "items_count": 547,
+          "coverage_until": null,
+          "errors": []
+        },
+        "youtube": {
+          "status": "partial",
+          "last_attempted_at": "2026-10-12T10:32:32.134484-04:00",
+          "last_completed_at": "2026-10-12T03:13:05.519151-04:00",
+          "items_count": 180,
+          "coverage_until": null,
+          "errors": [
+            {
+              "source": "youtube",
+              "code": "UNAVAILABLE",
+              "stage": "fetch_transcript",
+              "technical_context": "",
+              "message": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=CVQm9a_RMT4! This is most likely caused by:\n\nThe video is unplayable for the following reason: Premieres in 22 hours\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+              "item_id": "CVQm9a_RMT4",
+              "item_url": "https://www.youtube.com/watch?v=CVQm9a_RMT4",
+              "retry_after": null,
+              "retryable": false,
+              "resolved": false,
+              "action": "Check logs and retry",
+              "first_seen_at": "2026-10-12T14:34:08.478329+00:00",
+              "last_seen_at": "2026-10-12T14:34:08.478329+00:00"
+            }
+          ]
+        }
+      },
+      "counters": {
+        "new_saved": 739,
+        "need_attention": 741,
+        "pending": 0
+      },
+      "schedule": {
+        "daily_run_time": "07:00",
+        "next_due_time": "2026-10-13T07:00:00-04:00",
+        "next_due_times": {
+          "x": "2026-10-13T07:00:00-04:00",
+          "youtube": "2026-10-13T09:30:00-04:00"
+        },
+        "time_zone": "America/New_York"
+      },
+      "accounts": {
+        "expected_x_handle": "@OverTimeBharat",
+        "detected_x_handle": "@OverTimeBharat",
+        "is_matched": true
+      },
+      "x_last_attempt_at": "2026-10-12T10:40:10.441158-04:00",
+      "x_last_complete_at": "2026-10-12T10:38:14.867045-04:00",
+      "youtube_last_attempt_at": "2026-10-12T10:32:32.134484-04:00",
+      "youtube_last_complete_at": "2026-10-12T03:13:05.519151-04:00",
+      "next_due_time": "2026-10-13T07:00:00-04:00",
+      "x_batch_activity": null,
+      "pending_outbox_count": 0,
+      "unresolved_error_count": 741
+    }
+  },
+  "requests": [
+    {
+      "ordinal": 0,
+      "bytes": 87563,
+      "final": false
+    },
+    {
+      "ordinal": 1,
+      "bytes": 87563,
+      "final": false
+    }
+  ],
+  "interrupted_result": {
+    "ok": false,
+    "data": {
+      "queued": true,
+      "count": 1
+    },
+    "error": {
+      "code": "X_BATCH_QUEUED",
+      "message": "X records retained for retry; Core did not acknowledge storage: Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.",
+      "retryable": true
+    }
+  },
+  "staging_files": [
+    {
+      "name": "batch_6a355b9778c84a4debc10b13f97931f5071269337347adabab389173b3aa30ba.batch.staged",
+      "bytes": 87612
+    }
+  ],
+  "after_interruption_run": {
+    "ok": true,
+    "data": {
+      "run_id": "run_20261012_144010_a21c39",
+      "source": "x",
+      "trigger": "manual",
+      "relevant_date": "2026-10-12",
+      "status": "running",
+      "started_at": "2026-10-12T10:40:10.441158-04:00",
+      "finished_at": null,
+      "coverage": {},
+      "errors": [],
+      "counts": {},
+      "stop_reason": null,
+      "retry_after": null
+    }
+  },
+  "after_interruption_parent_equal": true,
+  "capture_error": {
+    "ok": true,
+    "data": {
+      "run_id": "run_20261012_144010_a21c39",
+      "recorded": true,
+      "duplicate": false
+    }
+  },
+  "partial_finish": {
+    "ok": true,
+    "data": {
+      "run_id": "run_20261012_144010_a21c39",
+      "source": "x",
+      "trigger": "manual",
+      "relevant_date": "2026-10-12",
+      "status": "partial",
+      "started_at": "2026-10-12T10:40:10.441158-04:00",
+      "finished_at": "2026-10-12T10:40:45.357079-04:00",
+      "coverage": {},
+      "errors": [
+        {
+          "source": "x",
+          "code": "X_BATCH_QUEUED",
+          "message": "X records retained for retry; Core did not acknowledge storage: Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.",
+          "stage": "capture",
+          "timestamp": "2026-10-12T14:40:45.343513+00:00",
+          "resolved": false,
+          "retryable": true,
+          "action": "Review this capture failure and retry the X run.",
+          "item_id": "2102077622444494910",
+          "technical_context": "",
+          "first_seen_at": "2026-10-12T14:40:45.343513+00:00",
+          "last_seen_at": "2026-10-12T14:40:45.343513+00:00"
+        },
+        {
+          "source": "x",
+          "code": "MANUAL_RUN_FAILED",
+          "message": "X records retained for retry; Core did not acknowledge storage: Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.",
+          "action": "Review the run error and retry if appropriate.",
+          "technical_context": "",
+          "retryable": false,
+          "resolved": false,
+          "first_seen_at": "2026-10-12T14:40:45.367272+00:00",
+          "last_seen_at": "2026-10-12T14:40:45.367272+00:00"
+        }
+      ],
+      "counts": {
+        "saved": 0,
+        "failed": 0,
+        "queued_at_finish": 1,
+        "updated": 0,
+        "records_processed": 0
+      },
+      "stop_reason": "X records retained for retry; Core did not acknowledge storage: Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.",
+      "retry_after": null,
+      "idempotent": false
+    }
+  },
+  "recovery_run": {
+    "ok": true,
+    "data": {
+      "run_id": "run_20261012_144010_a21c39",
+      "source": "x",
+      "trigger": "manual",
+      "relevant_date": "2026-10-12",
+      "status": "partial",
+      "started_at": "2026-10-12T10:40:10.441158-04:00",
+      "finished_at": "2026-10-12T10:40:45.357079-04:00",
+      "coverage": {
+        "x_batch_receipts": {
+          "472c8da885aa27bb118d5b4fd9927756b0c8655bb2ab46c64d1a877acc9af060": {
+            "accepted": 1,
+            "saved": 0,
+            "updated": 1,
+            "run_id": "run_20261012_144010_a21c39",
+            "timing_ms": {
+              "embedding": 0.008799994247965515,
+              "database_lock_wait": 0.009899995347950608,
+              "record_writes": 73.20099999924423
+            }
+          }
+        },
+        "delivery_replayed_receipts": [
+          "472c8da885aa27bb118d5b4fd9927756b0c8655bb2ab46c64d1a877acc9af060"
+        ]
+      },
+      "errors": [
+        {
+          "source": "x",
+          "code": "X_BATCH_QUEUED",
+          "message": "X records retained for retry; Core did not acknowledge storage: Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.",
+          "stage": "capture",
+          "timestamp": "2026-10-12T14:40:45.343513+00:00",
+          "resolved": true,
+          "retryable": true,
+          "action": "Review this capture failure and retry the X run.",
+          "item_id": "2102077622444494910",
+          "technical_context": "",
+          "first_seen_at": "2026-10-12T14:40:45.343513+00:00",
+          "last_seen_at": "2026-10-12T14:40:45.343513+00:00",
+          "resolved_at": "2026-10-12T14:40:58.593306+00:00"
+        },
+        {
+          "source": "x",
+          "code": "MANUAL_RUN_FAILED",
+          "message": "X records retained for retry; Core did not acknowledge storage: Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.",
+          "action": "Review the run error and retry if appropriate.",
+          "technical_context": "",
+          "retryable": false,
+          "resolved": true,
+          "first_seen_at": "2026-10-12T14:40:45.367272+00:00",
+          "last_seen_at": "2026-10-12T14:40:45.367272+00:00",
+          "resolved_at": "2026-10-12T14:40:58.593317+00:00"
+        }
+      ],
+      "counts": {
+        "saved": 0,
+        "failed": 0,
+        "queued_at_finish": 1,
+        "updated": 1,
+        "records_processed": 1
+      },
+      "stop_reason": "X records retained for retry; Core did not acknowledge storage: Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.",
+      "retry_after": null
+    }
+  },
+  "after_recovery_parent_equal": true,
+  "remaining_staging_files": [],
+  "after_status": {
+    "ok": true,
+    "data": {
+      "service": "tweet-intelligence-core",
+      "version": "0.1.0",
+      "timestamp": "2026-10-12T14:41:35.748356+00:00",
+      "core_available": true,
+      "storage_state": "ok",
+      "x_state": "partial",
+      "youtube_state": "partial",
+      "active_runs": [],
+      "active_run": null,
+      "db": {
+        "status": "connected",
+        "path": "data/tweet_intelligence.duckdb"
+      },
+      "sources": {
+        "x": {
+          "status": "partial",
+          "last_attempted_at": "2026-10-12T10:40:10.441158-04:00",
+          "last_completed_at": "2026-10-12T10:38:14.867045-04:00",
+          "items_count": 547,
+          "coverage_until": null,
+          "errors": []
+        },
+        "youtube": {
+          "status": "partial",
+          "last_attempted_at": "2026-10-12T10:32:32.134484-04:00",
+          "last_completed_at": "2026-10-12T03:13:05.519151-04:00",
+          "items_count": 180,
+          "coverage_until": null,
+          "errors": [
+            {
+              "source": "youtube",
+              "code": "UNAVAILABLE",
+              "stage": "fetch_transcript",
+              "technical_context": "",
+              "message": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=CVQm9a_RMT4! This is most likely caused by:\n\nThe video is unplayable for the following reason: Premieres in 22 hours\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+              "item_id": "CVQm9a_RMT4",
+              "item_url": "https://www.youtube.com/watch?v=CVQm9a_RMT4",
+              "retry_after": null,
+              "retryable": false,
+              "resolved": false,
+              "action": "Check logs and retry",
+              "first_seen_at": "2026-10-12T14:34:08.478329+00:00",
+              "last_seen_at": "2026-10-12T14:34:08.478329+00:00"
+            }
+          ]
+        }
+      },
+      "counters": {
+        "new_saved": 739,
+        "need_attention": 741,
+        "pending": 0
+      },
+      "schedule": {
+        "daily_run_time": "07:00",
+        "next_due_time": "2026-10-13T07:00:00-04:00",
+        "next_due_times": {
+          "x": "2026-10-13T07:00:00-04:00",
+          "youtube": "2026-10-13T09:30:00-04:00"
+        },
+        "time_zone": "America/New_York"
+      },
+      "accounts": {
+        "expected_x_handle": "@OverTimeBharat",
+        "detected_x_handle": "@OverTimeBharat",
+        "is_matched": true
+      },
+      "x_last_attempt_at": "2026-10-12T10:40:10.441158-04:00",
+      "x_last_complete_at": "2026-10-12T10:38:14.867045-04:00",
+      "youtube_last_attempt_at": "2026-10-12T10:32:32.134484-04:00",
+      "youtube_last_complete_at": "2026-10-12T03:13:05.519151-04:00",
+      "next_due_time": "2026-10-13T07:00:00-04:00",
+      "x_batch_activity": {
+        "run_id": "run_20261012_144010_a21c39",
+        "batch_key": "472c8da885aa27bb118d5b4fd9927756b0c8655bb2ab46c64d1a877acc9af060",
+        "records": 1,
+        "started_at": "2026-10-12T14:40:58.512259+00:00",
+        "phase": "committed",
+        "embedding_ms": 0.008799994247965515,
+        "lock_wait_ms": 0.009899995347950608,
+        "commit_ms": 9.402700001373887,
+        "total_ms": 88.94940000027418
+      },
+      "pending_outbox_count": 0,
+      "unresolved_error_count": 741
+    }
+  },
+  "scope": "Installed worker interruption/automatic outbox replay/full source equality PASS. Native Retry NOTRUN because periodic replay recovered before the click. Driver-created run replays retained real source; no collector traversal claim."
+}

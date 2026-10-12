@@ -18,6 +18,13 @@ Verification: temporary-owner regression passes interrupted/out-of-order/
 duplicate/missing ordinal, commit failure with rollback, complete Unicode
 readback, and replay with stable counts. Five client tests pass, including
 bounded wire requests and rejection propagation. Full production build passes.
-Installed transport, deliberate interruption and native Retry remain NOTRUN.
+Installed worker transport/interruption/automatic replay/full-parent equality PASS:
+OVERSIZED-BATCH-LIVE-OCT12.json. First chunk persisted; second ConnectionReset
+retained IDB and unchanged parent; automatic replay updates once, removes staging,
+resolves delivery errors and preserves every parent field. Driver-created run uses
+an original retained article, not a new collector traversal. Native Retry and
+collector-produced oversized source remain NOTRUN. A harness IPC size limit
+prevented passing the parent as CDP arguments; fetching it inside the extension
+avoided that harness limit without changing the source or product protocol.
 This is an extension of the original per-item chunk contract, using its endpoint
 to preserve an entire batch and the already established atomic receipt path.

@@ -9,7 +9,7 @@ Current October12 reconciliation. Original acceptance clauses remain in the plan
 3. **Mismatch-policy UI corrected**: labels state mismatches blocked, legacy values preserved; setup retains existing visible_on_demand policy. Runtime identity guard unchanged.
 4. **Package cap PASS; RAM targets unmet**: same pinned fp32 ONNX vectors match nine real sources within1.72e-7; venv387,785,906bytes below500MiB. Actual DuckDB limits/reconnect PASS;278backend tests and31streaming regressions PASS. Nine actual owner responses including listing are exactly equal after streaming; native installed search PASS. Query peak fell719,273,984→563,429,376bytes in this probe; idle150MiB/active350MiB compliance remains open. docs/MINILM-ONNX-LIVE-OCT11.json.
 5. Exceptional source/embedding scopes remain unverified as listed below; normal collection and retrieval have real evidence. No claim of a complete production release.
-6. **Oversized X transport repaired locally; installation pending**: client stages complete envelopes rather than sending an oversized request; Core reuses atomic batch receipt. Interruption/ordering/rollback/Unicode/replay regressions and build PASS. Installed worker/UI fault gate remains NOTRUN. docs/OVERSIZED-BATCH-TRANSPORT.md.
+6. **Oversized X worker transport installed**: complete envelopes reuse atomic receipt; interrupted ordinal1/automatic replay/full parent equality PASS with retained real article. Ordering/rollback/Unicode/unknown-ACK regressions PASS. Collector-produced oversized source/native Retry remain NOTRUN. docs/OVERSIZED-BATCH-TRANSPORT.md.
 
 ## Original23 gates: passed scope and remaining tests
 
