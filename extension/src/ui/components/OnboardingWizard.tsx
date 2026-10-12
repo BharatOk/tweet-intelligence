@@ -72,6 +72,9 @@ export const OnboardingWizard: React.FC<{ api: ApiClient; onClose: () => void }>
     {step === 2 && <>
       <p>Open a signed-in X tab in this browser profile. Collection always blocks an account mismatch.</p>
       <button type="button" disabled={busy} onClick={() => perform(async () => {
+        await chrome.tabs.create({ url: 'https://x.com/home' });
+      })}>Open X for setup</button>
+      <button type="button" disabled={busy} onClick={() => perform(async () => {
         setConfirmed(false); setHandle(''); setVerified(false);
         const result = await chrome.runtime.sendMessage({ type: 'GET_SETUP_ACCOUNT' });
         if (!result?.ok || !result.data?.handle) throw new Error(result?.error?.message || 'No signed-in X account detected.');

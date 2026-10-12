@@ -751,7 +751,7 @@ export async function observeSetupAccount(): Promise<string> {
   const tabs = await chrome.tabs.query({ url: ['https://x.com/*', 'https://www.x.com/*'] });
   const handles = new Map<string, string>();
   for (const tab of tabs) {
-    if (tab.id == null) continue;
+    if (tab.id == null || tab.status !== 'complete' || tab.discarded) continue;
     let response;
     try {
       response = await chrome.tabs.sendMessage(tab.id, { type: 'GET_X_ACCOUNT' });

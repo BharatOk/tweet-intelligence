@@ -70,6 +70,8 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-065 | Model outage recapture loses vectors or retains stale spans | PARTIAL | Five focused tests PASS | Installed failure gate |
 | OF-066 | X successful capture hides missing embedding vectors | PARTIAL | Installed partial + recovery PASS | Verify shared-ID/shortcut |
 
+| OF-069 | Setup account read rejects an inaccessible X tab | OPEN | Installed failure | Identify exact queried host |
+
 ## Mandatory update protocol
 
 Purpose, kept in the file header: this ledger exists so failure observations survive context compaction. No app-related failure, however small, should ever need to be re-diagnosed from scratch.
@@ -725,3 +727,13 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 - Result: 11focused regressions PASS; managed install healthy. Actual installed worker transport error recorded twice: one capture error, duplicate=true, first occurrence unchanged/last advances; terminal error also contains all required fields. Actual UI Retry resolves both matching delivery errors. docs/STORAGE-FAILURE-LIVE-OCT11.json durable_error_contract_live.
 - Next: None for these writers; fallback/emergency and source-specific exceptional gates remain separate.
 - Dependencies: sole Core owner; no historic error migration or unrelated capture failure resolution.
+
+## OF-069 - Setup account read tries an unloaded X tab
+- Status: PARTIAL; product failure, installed retest pending.
+- Established cause: worker queries an X Home tab whose chrome.tabs status is unloaded. GET_X_ACCOUNT has no receiver; script injection reports misleading host-permission denial although permissions.getAll includes x.com. Browser page read also times out; no loaded document exists to inspect.
+- Evidence: actual tab1705406340/status unloaded/discarded false, granted https://x.com/*; session onboarding-live-work.json retains original native Step3 failure.
+- Fix: read only complete, nondiscarded X documents. No usable document returns the existing signed-in-tab instruction. Setup now has Open X for setup, which opens a normal X tab through user click; no automatic restoration/navigation of working tabs.
+- Tried: focused setup and Settings tests PASS; initial build PASS. Latest two-line guard/control awaits build and exact native retest.
+- Not tried: unloaded-document regression and installed check/recovery.
+- Dependencies: own extension profile, fresh identity only; no added permissions.
+- Next: regression/build then native Open X and account confirmation.
