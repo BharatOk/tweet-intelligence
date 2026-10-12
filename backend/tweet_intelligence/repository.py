@@ -841,6 +841,27 @@ def record_x_network_state(db: Any, run_id: str, waiting: bool, now: datetime) -
     return "recorded"
 
 
+def _merge_run_error(errors: List[Dict[str, Any]], error: Dict[str, Any]) -> None:
+    now = datetime.now(timezone.utc).isoformat()
+    normalized = {
+        **error, "source": error.get("source", "core"), "code": error.get("code", "INTERNAL_ERROR"),
+        "message": error.get("message", "An unexpected error occurred"),
+        "action": error.get("action", "Check logs and retry"),
+        "technical_context": error.get("technical_context", ""),
+        "retryable": bool(error.get("retryable", False)), "resolved": bool(error.get("resolved", False)),
+        "first_seen_at": error.get("first_seen_at") or error.get("timestamp") or now,
+        "last_seen_at": error.get("last_seen_at") or error.get("timestamp") or now,
+    }
+    identity = ("source", "code", "message", "item_id", "item_key", "item_kind", "stage")
+    for previous in errors:
+        if not previous.get("resolved") and all(previous.get(key) == normalized.get(key) for key in identity):
+            first = previous.get("first_seen_at") or normalized["first_seen_at"]
+            previous.update(normalized)
+            previous["first_seen_at"] = first
+            return
+    errors.append(normalized)
+
+
 def append_run_error(db: Any, run_id: str, error_obj: Dict[str, Any]) -> None:
     """Append a structured error object to the runs.errors JSON array."""
     row = _fetchone(db, "SELECT errors FROM runs WHERE run_id = ?", [run_id])
@@ -861,7 +882,7 @@ def append_run_error(db: Any, run_id: str, error_obj: Dict[str, Any]) -> None:
     else:
         cur_errors = []
 
-    cur_errors.append(error_obj)
+    _merge_run_error(cur_errors, error_obj)
     _execute(db, "UPDATE runs SET errors = ? WHERE run_id = ?", [json.dumps(cur_errors), run_id])
 
 
@@ -924,7 +945,7 @@ def finish_manual_run(
                             current_errors = list(raw_errors)
                         else:
                             current_errors = []
-                        current_errors.append(error)
+                        _merge_run_error(current_errors, error)
                         conn.execute(
                             "UPDATE runs SET errors = ? WHERE run_id = ?",
                             [json.dumps(current_errors), run_id],
@@ -994,7 +1015,7 @@ def finish_manual_youtube_run(
                     row = conn.execute("SELECT errors FROM runs WHERE run_id = ?", [run_id]).fetchone()
                     raw_errors = row[0] if row else None
                     current_errors = json.loads(raw_errors) if isinstance(raw_errors, str) else list(raw_errors or [])
-                    current_errors.append(error)
+                    _merge_run_error(current_errors, error)
                     conn.execute("UPDATE runs SET errors = ? WHERE run_id = ?", [json.dumps(current_errors), run_id])
                 conn.execute("COMMIT")
                 outcome = ("finished", get_run(db, run_id))

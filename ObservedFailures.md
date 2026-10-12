@@ -716,3 +716,11 @@ Next: focused keyboard regression, build/reload without active runs, exact live 
 OF-040 current lost-ACK evidence: docs/STORAGE-FAILURE-LIVE-OCT11.json unknown_ack_live. Response200 paused only after Core committed records_processed1; ConnectionReset discards that response, actual worker returns queued=true and keeps full IDB1. Page reload required for stale hidden UI (OF067 now fixed); real Source Retry reaches duplicate receipt/phase replayed, counts unchanged/queue0/errors resolved. This is installed worker/Core/UI proof using a driver-created run and original collected source; process-loss/restart and oversized upload interruption remain separate gates.
 
 OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FAILURE-LIVE-OCT11.json. Pause actual200response after Core commit, exact installed Reload destroys old worker target, replacement worker retains identical full IDB batch. Real UI Retry reaches duplicate receipt, IDB0/counts unchanged. Driver-created run/original captured source, not whole collector restart. No archive duplication, active runs empty, managed Core ready. Oversized/chunk transport interruption remains separate.
+
+## OF-068 - Durable error fields and repeated occurrences vary by writer
+- Status: OPEN; source/live-receipt-confirmed contract failure, repair tests pending.
+- Evidence: actual dbda4d/d7d36f capture and terminal errors lack first_seen_at/last_seen_at; repeated storage Retry adds DB_COMMIT_FAILED duplicates. tests/unit/test_durable_error_contract.py reproduces missing fields in both writers (2FAIL).
+- Established cause: log_error normalizes but repository append/manual terminal writers bypass that normalization; capture duplicate guard drops new occurrence time.
+- Fix: existing repository write boundary fills required fields and merges matching unresolved identities, preserves first occurrence/item kind/stage, updates last occurrence. Terminal X/YouTube writers use same merge; resolved history remains distinct. Capture API always records occurrence and retains duplicate receipt flag.
+- Next: focused regressions, idle managed install, actual error/retry receipt and duplicate readback.
+- Dependencies: sole Core owner; no historic error migration or unrelated capture failure resolution.

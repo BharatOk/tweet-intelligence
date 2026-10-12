@@ -1107,8 +1107,7 @@ def create_app(
             if run.get("source") != "x" or run.get("status") not in ("running", "paused"):
                 return error_response(code="RUN_NOT_ACTIVE", message="Capture errors require an active X run.", status_code=409)
             duplicate = any(e.get("code") == error["code"] and e.get("message") == message and e.get("item_id") == item_id for e in (run.get("errors") or []))
-            if not duplicate:
-                repository.append_run_error(conn, run_id, error)
+            repository.append_run_error(conn, run_id, error)
         return success_response({"run_id": run_id, "recorded": True, "duplicate": duplicate})
 
     @app.post("/v1/runs/{run_id}/pause")
