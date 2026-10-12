@@ -2512,5 +2512,228 @@
       "phase": "replayed",
       "total_ms": 17.14720000018133
     }
+  },
+  "durable_error_contract_live": {
+    "scope": "Actual installed worker failure/API error and UI Retry; driver-created run/original real source",
+    "started": {
+      "ok": true,
+      "data": {
+        "run_id": "run_20261012_012703_f12433",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-11",
+        "status": "running",
+        "started_at": "2026-10-11T21:27:03.056216-04:00",
+        "finished_at": null,
+        "coverage": {},
+        "errors": [],
+        "counts": {},
+        "stop_reason": null,
+        "retry_after": null
+      }
+    },
+    "first_receipt": {
+      "ok": true,
+      "data": {
+        "run_id": "run_20261012_012703_f12433",
+        "recorded": true,
+        "duplicate": false
+      }
+    },
+    "first_run": {
+      "ok": true,
+      "data": {
+        "run_id": "run_20261012_012703_f12433",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-11",
+        "status": "running",
+        "started_at": "2026-10-11T21:27:03.056216-04:00",
+        "finished_at": null,
+        "coverage": {},
+        "errors": [
+          {
+            "source": "x",
+            "code": "X_BATCH_QUEUED",
+            "message": "X records retained for retry; Core did not acknowledge storage: Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.",
+            "stage": "capture",
+            "timestamp": "2026-10-12T01:27:03.127647+00:00",
+            "resolved": false,
+            "retryable": true,
+            "action": "Review this capture failure and retry the X run.",
+            "technical_context": "",
+            "first_seen_at": "2026-10-12T01:27:03.127647+00:00",
+            "last_seen_at": "2026-10-12T01:27:03.127647+00:00"
+          }
+        ],
+        "counts": {},
+        "stop_reason": null,
+        "retry_after": null
+      }
+    },
+    "duplicate_receipt": {
+      "ok": true,
+      "data": {
+        "run_id": "run_20261012_012703_f12433",
+        "recorded": true,
+        "duplicate": true
+      }
+    },
+    "repeated_run": {
+      "ok": true,
+      "data": {
+        "run_id": "run_20261012_012703_f12433",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-11",
+        "status": "running",
+        "started_at": "2026-10-11T21:27:03.056216-04:00",
+        "finished_at": null,
+        "coverage": {},
+        "errors": [
+          {
+            "source": "x",
+            "code": "X_BATCH_QUEUED",
+            "message": "X records retained for retry; Core did not acknowledge storage: Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.",
+            "stage": "capture",
+            "timestamp": "2026-10-12T01:27:03.143086+00:00",
+            "resolved": false,
+            "retryable": true,
+            "action": "Review this capture failure and retry the X run.",
+            "technical_context": "",
+            "first_seen_at": "2026-10-12T01:27:03.127647+00:00",
+            "last_seen_at": "2026-10-12T01:27:03.143086+00:00"
+          }
+        ],
+        "counts": {},
+        "stop_reason": null,
+        "retry_after": null
+      }
+    },
+    "partial": {
+      "ok": true,
+      "data": {
+        "run_id": "run_20261012_012703_f12433",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-11",
+        "status": "partial",
+        "started_at": "2026-10-11T21:27:03.056216-04:00",
+        "finished_at": "2026-10-11T21:27:03.161741-04:00",
+        "coverage": {},
+        "errors": [
+          {
+            "source": "x",
+            "code": "X_BATCH_QUEUED",
+            "message": "X records retained for retry; Core did not acknowledge storage: Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.",
+            "stage": "capture",
+            "timestamp": "2026-10-12T01:27:03.143086+00:00",
+            "resolved": false,
+            "retryable": true,
+            "action": "Review this capture failure and retry the X run.",
+            "technical_context": "",
+            "first_seen_at": "2026-10-12T01:27:03.127647+00:00",
+            "last_seen_at": "2026-10-12T01:27:03.143086+00:00"
+          },
+          {
+            "source": "x",
+            "code": "MANUAL_RUN_FAILED",
+            "message": "X records retained for retry; Core did not acknowledge storage: Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.",
+            "action": "Review the run error and retry if appropriate.",
+            "technical_context": "",
+            "retryable": false,
+            "resolved": false,
+            "first_seen_at": "2026-10-12T01:27:03.173228+00:00",
+            "last_seen_at": "2026-10-12T01:27:03.173228+00:00"
+          }
+        ],
+        "counts": {
+          "saved": 0,
+          "failed": 0,
+          "queued_at_finish": 1,
+          "updated": 0,
+          "records_processed": 0
+        },
+        "stop_reason": "X records retained for retry; Core did not acknowledge storage: Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.",
+        "retry_after": null,
+        "idempotent": false
+      }
+    },
+    "recovered": {
+      "ok": true,
+      "data": {
+        "run_id": "run_20261012_012703_f12433",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-11",
+        "status": "partial",
+        "started_at": "2026-10-11T21:27:03.056216-04:00",
+        "finished_at": "2026-10-11T21:27:03.161741-04:00",
+        "coverage": {
+          "x_batch_receipts": {
+            "879f431bc799bde08c5f80fd023ebce1acd88322f546506e7e17a772c74b1905": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261012_012703_f12433",
+              "timing_ms": {
+                "embedding": 105.67959999934828,
+                "database_lock_wait": 0.020400000721565448,
+                "record_writes": 77.27319999867177
+              }
+            }
+          },
+          "delivery_replayed_receipts": [
+            "879f431bc799bde08c5f80fd023ebce1acd88322f546506e7e17a772c74b1905"
+          ]
+        },
+        "errors": [
+          {
+            "source": "x",
+            "code": "X_BATCH_QUEUED",
+            "message": "X records retained for retry; Core did not acknowledge storage: Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.",
+            "stage": "capture",
+            "timestamp": "2026-10-12T01:27:03.143086+00:00",
+            "resolved": true,
+            "retryable": true,
+            "action": "Review this capture failure and retry the X run.",
+            "technical_context": "",
+            "first_seen_at": "2026-10-12T01:27:03.127647+00:00",
+            "last_seen_at": "2026-10-12T01:27:03.143086+00:00",
+            "resolved_at": "2026-10-12T01:27:04.000255+00:00"
+          },
+          {
+            "source": "x",
+            "code": "MANUAL_RUN_FAILED",
+            "message": "X records retained for retry; Core did not acknowledge storage: Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.",
+            "action": "Review the run error and retry if appropriate.",
+            "technical_context": "",
+            "retryable": false,
+            "resolved": true,
+            "first_seen_at": "2026-10-12T01:27:03.173228+00:00",
+            "last_seen_at": "2026-10-12T01:27:03.173228+00:00",
+            "resolved_at": "2026-10-12T01:27:04.000266+00:00"
+          }
+        ],
+        "counts": {
+          "saved": 0,
+          "failed": 0,
+          "queued_at_finish": 1,
+          "updated": 1,
+          "records_processed": 1
+        },
+        "stop_reason": "X records retained for retry; Core did not acknowledge storage: Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.",
+        "retry_after": null
+      }
+    },
+    "health": {
+      "ok": true,
+      "data": {
+        "product": "Tweet Intelligence",
+        "version": "0.1.0",
+        "ready": true,
+        "message": "OK"
+      }
+    }
   }
 }

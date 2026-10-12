@@ -1,0 +1,50 @@
+# Release coverage and remaining build work
+
+Current October11 reconciliation. Original acceptance clauses remain in the planning outputs. A scoped PASS is not a whole-gate PASS. Written artifacts record exact controls and fault boundaries. Keep unresolved features separate from remaining verification.
+
+## Features still incomplete or not fully verified
+
+1. **Five-step onboarding absent**: source inventory has no onboarding component/route or Core write/read setup check. BUILD-PLAN requires Welcome/local-only/current browser, Core detection/install, selected X identity, optional channels, schedule/run verification. Finish must require health, real DB write/read and worker loopback; first collection remains separately unverified. Build next.
+2. **Assistant integration copy-config absent in Settings**: required by BUILD-PLAN; current SettingsView has no clipboard/config control. Preserve existing YourMemory configuration; expose only local copy, never overwrite it.
+3. **Mismatch-policy UI is misleading**: Settings offers Warn Only/Allow collection, but collector always requires expected account and specification requires wrong-account blocking. Correct unsupported UI promise; do not enable wrong-account capture.
+4. **Resource targets unmet**: measured isolated venv1,169,834,183bytes versus500MiB target; current Core private commit1,013,157,888bytes (resident50,995,200bytes) versus active350MiB target. Machine free virtual745,388KiB and bundled PowerShell failed0x800705AF. Native Windows PowerShell works. These do not establish a new Core crash; resource measurement/optimization remains open.
+5. Exceptional source/embedding scopes remain unverified as listed below; normal collection and retrieval have real evidence. No claim of a complete production release.
+
+## Original23 gates: passed scope and remaining tests
+
+| Gate | Current scope/evidence | Remaining gate |
+|---|---|---|
+| 1 Schema ownership | Sole managed owner/verified8table backup; CORE-RELIABILITY-CHECKS-OCT09, DIAGNOSTICS-BACKUP-OCT11 | Fresh installation and bounded second-owner refusal |
+| 2 Integrity | Live duplicate receipts/stable counts/source preservation/service restart; STORAGE-FAILURE-LIVE-OCT11 | Complete cross-kind no-downgrade/restart exceptional matrix |
+| 3 Embeddings | Real384unit vectors/full spans; SEMANTIC-LIVE/INDEXING-RECOVERY-LIVE-OCT11 | Resource target; shared-kind/transcript outage recapture |
+| 4 Retrieval | Real paraphrases/date/aliases/Core+SSE degradation/recovery; SEMANTIC/MODEL-OUTAGE-LIVE-OCT11 | App/popup model shortcut and ranking exceptional scopes |
+| 5 Long content | Real full articles/619582char transcript and cues; source-preserving readbacks | Oversized staged transport interruption/duplicate/out-of-order live |
+| 6 Outbox | Actual collector storage fault; installed lost ACK and worker reload then actual UI Retry; STORAGE-FAILURE-LIVE-OCT11 | Disk threshold/pause and oversized transfer fault |
+| 7 Errors | Live normal/terminal complete fields/duplicate occurrence and matching resolution; same artifact | Actual DB logging failure/emergency/UI fallback |
+| 8 X login/route | Actual owned Notifications→timeline/identity/mismatch; ACCOUNT-REPORTING-RETEST-OCT11 | Sign-out/account switch during collection/missing ambiguous entry |
+| 9 Guards | Actual offline pause/reconnection; X acceptance artifacts | Rate/challenge and all automatic retry boundaries |
+| 10 Tweets/threads |220retained/219observed, ordered full threads, no prefix replay; X-CONTINUATION-RESULT-OCT10 | Exceptional missing descendants/control-no-growth/unsupported locale |
+| 11 Articles/coverage | Actual direct/quoted full article hashes; minimized continuation | Reordered/deleted anchors/lazy failure/hash mismatch exceptional live |
+| 12 Safe actions | Actual observed runs/owned cleanup; source safety guards | Full permission/detach/unexpected-navigation fault review |
+| 13 Channels | Actual controls/accepted add/configured cap/full-parent/service persistence | Disable during fetch and machine restart |
+| 14 RSS | Public feed sync/isolated source errors | Natural304/redirect/malformed/timeout and unrelated-channel continuation |
+| 15 Transcripts |161tracks/full cues/long source/languages/source cooldown; YOUTUBE-LANGUAGES-LIVE-OCT11 | Natural no-caption/disabled/unavailable/timeout/malformed and archived live |
+| 16 YouTube isolation | Backend RSS/library only; no product browser transcript path | Final manifest/runtime boundary review |
+| 17 Scheduling | Actual scheduled attempts, independent source dates, pause/resume | Sleep/DST/clock/reboot/logon transitions |
+| 18 UI/accessibility | Per-control matrix, failure/recovery, focus/keyboard | Actual toolbar popup geometry; screen reader/contrast/reduced motion; onboarding |
+| 19 Library/settings/diagnostics | Actual full views/links/paging/save/reject/export/Start backend | Setup/integration copy and exceptional safety |
+| 20 MCP | All9actualSSEtools/aliases/date/full parents; MCP-LIVE-OCT11 | Final pagination/degraded metadata contract reconciliation |
+| 21 Host assistant | docs/assistant-instructions.md defines behavior | Actual/mock host scenario evidence audit; source presence does not prove synthesis |
+| 22 Backup/upgrade/resources | Actual verified8table copy/download/managed startup; CORE/DIAGNOSTICS artifacts | Corruption/lowdisk/pruning/upgrade/reboot/soak/resource targets |
+| 23 No false completion | Partial/error retained through repair; live evidence separates scope | Release coverage still incomplete; do not mark production ready |
+
+## Supplemental20 tests, mapped without losing scope
+
+L01/L02/L19: docs/LIVE-INTERACTION-CHECKS.md; remaining conditional branches/toolbar/accessibility/onboarding.
+L03–L09: X-CONTENT-ACCEPTANCE.md + X continuation evidence; preserve200proof, finish exceptional scopes without prefix replay.
+L10: STORAGE-FAILURE-LIVE-OCT11 actual collector fault plus installed worker unknown ACK/process loss/recovery; disk/oversized gates open.
+L11–L13: YouTube language/add/persistence evidence; source blocked until Oct12midnightNY, no repeated retries before guard.
+L14/L15: Semantic/indexing/model/alias evidence; kind-specific outage and popup shortcut scopes open.
+L16: Settings persistence/actual X220/capped YouTube source work; remaining over-cap/exception combinations.
+L17/L18: CORE-RELIABILITY-CHECKS-OCT09 and actual Start receipt; real logon/battery/port/runtime exception scopes open. Do not reboot working machine merely to close a row.
+L20: This reconciliation plus live-control/failure files; no blanket release PASS.
