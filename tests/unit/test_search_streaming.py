@@ -58,6 +58,43 @@ class TestSearchStreaming(unittest.TestCase):
         self.assertEqual(result['total'], 0)
         self.engine.model.encode.assert_not_called()
 
+    def test_listing_bounds_long_parent_projection_but_late_keyword_stays_searchable(self):
+        from backend.tweet_intelligence import channels, repository, transcripts
+        channels.add_channel(self.db, 'UC_long', handle='long', name='Long')
+        repository.upsert_video(self.db, {'video_id':'long','channel_id':'UC_long',
+            'url':'https://youtube.com/watch?v=long','title':'Long parent','transcript_status':'complete'})
+        source='Full Unicode हिन्दी 😀 source. ' * 10000 + ' unique_tail_keyword'
+        payload=transcripts.build_transcript_payload('long','en',False,
+            [{'text':source,'start':0,'duration':1}])
+        repository.upsert_transcript(self.db,{**payload,'embeddings':[[1.0]+[0.0]*383],
+            'chunk_spans':[{'text':payload['text'],'start_char':0,'end_char':len(payload['text'])}]})
+        execute=self.db.execute
+        observed=[]
+        class ListingResult:
+            def __init__(self,result):self.result=result
+            def fetchmany(self,size):
+                rows=self.result.fetchmany(size)
+                for row in rows:
+                    self_outer.assertLessEqual(len(row[6]),200)
+                    self_outer.assertIsNone(row[10])
+                    observed.append(row[0])
+                return rows
+            def close(self):self.result.close()
+        self_outer=self
+        def bounded(sql,parameters=None):
+            result=execute(sql,parameters)
+            return ListingResult(result) if 'FROM transcripts t' in sql else result
+        self.db.execute=bounded
+        listing=search_content(self.db,'',kind='video',allow_empty=True,engine=self.engine)
+        self.assertEqual(observed,['long'])
+        self.assertEqual(listing['items'][0]['clean_text'],payload['text'][:200])
+        self.db.execute=execute
+        self.engine.model=None
+        result=search_content(self.db,'unique_tail_keyword',kind='video',engine=self.engine)
+        self.assertEqual(result['total'],1)
+        self.assertIn('unique_tail_keyword',result['items'][0]['clean_text'])
+        self.assertEqual(repository.get_transcript(self.db,'long','en',False)['text'],payload['text'])
+
     def test_degraded_all_kind_search_accepts_vector_free_projection(self):
         self.engine.model = None
         result = search_content(self.db, 'keyword', kind='all', engine=self.engine)

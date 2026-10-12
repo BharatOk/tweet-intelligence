@@ -518,6 +518,11 @@ def search_content(
         # Listing/keyword-only retrieval does not need to deserialize vectors.
         if q_emb is None:
             sql = re.sub(r'\b(?:t\.)?embeddings,', 'NULL AS embeddings,', sql)
+            sql = re.sub(r'\b(?:t\.)?chunk_spans\b', 'NULL AS chunk_spans', sql)
+        if not query or not query.strip():
+            # A listing only needs the same200character excerpt it returns.
+            sql = re.sub(r'\b(t\.text|clean_text|raw_text|text)\b',
+                         lambda match: f"substring({match.group()}, 1, 200) AS {match.group().split('.')[-1]}", sql)
         result = db.execute(sql, parameters)
         try:
             while batch := result.fetchmany(8):
