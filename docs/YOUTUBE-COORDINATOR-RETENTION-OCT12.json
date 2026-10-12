@@ -79,5 +79,29 @@
     "production_changed": false
   },
   "limits": "Real full source/vectors on temporary verified-backup copy through actual coordinator; controlled acquisition and encoder, no actual source fetch or inference. Overall peak barely changed; remaining whole-workload resources unchanged.",
-  "test_harness_corrections": "New numeric equality test normalized DuckDB tuple shape. A diagnostic logging.disable call invalidated assertLogs; removed and final fresh full47case run PASS."
+  "test_harness_corrections": "New numeric equality test normalized DuckDB tuple shape. A diagnostic logging.disable call invalidated assertLogs; removed and final fresh full47case run PASS.",
+  "installed_preservation": {
+    "commit": "e6af31a",
+    "health": {
+      "ok": true,
+      "data": {
+        "product": "Tweet Intelligence",
+        "version": "0.1.0",
+        "ready": true,
+        "message": "OK"
+      }
+    },
+    "channels_every_field_equal": true,
+    "settings_sha_equal": true,
+    "parents_every_field_equal": {
+      "SvKv7D4pBjE": true,
+      "jdCKiEJpwf4": true
+    },
+    "counts": {
+      "x": 577,
+      "youtube": 205
+    },
+    "active_runs": [],
+    "scope": "Installed coordinator and exact source/config preservation; natural source acquisition remains blocked by recorded upstream cooldown, not overridden."
+  }
 }

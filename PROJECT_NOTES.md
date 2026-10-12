@@ -89,7 +89,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 - Owner205transcripts/18channels; original4/config/source survive natural reboot. Native18row postboot visibility PASS (docs/CHANNELS-POSTBOOT-UI-OCT12.json). Extra14 acquisition unverified; commit fence installed (OF-089). docs/YOUTUBE-TARGETED-SUCCESS-OCT12.json.
 - Gates: docs/RELEASE-GATES.md; UI: docs/LIVE-INTERACTION-CHECKS.md; browser access restored: docs/BROWSER-ACCESS-OCT12.json.
 - Regression: docs/LOCAL-REGRESSION-AUDIT-OCT12.json.
-- Cue indexing/search retention fixed; full sources preserved (OF-090). RAM unmet: docs/STREAMED-KEYWORD-RETENTION-LIVE-OCT12.json.
+- Cue indexing/search/coordinator retention fixed; full sources preserved. Latest installed source: e6af31a; docs/YOUTUBE-COORDINATOR-RETENTION-OCT12.json. Whole RAM remains unmet (OF070).
 
 ## Current next steps
 
