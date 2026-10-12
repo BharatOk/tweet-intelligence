@@ -117,12 +117,14 @@ class DatabaseOwner:
                     )
 
         # Ensure parent directory exists for file-backed database
+        self._connection_config = {'memory_limit': '256MB', 'threads': 2, 'max_temp_directory_size': '256MB'}
         if self._canonical_path != ":memory:":
             self.db_path.parent.mkdir(parents=True, exist_ok=True)
+            self._connection_config['temp_directory'] = str(self.db_path.resolve().parent / 'tmp')
 
         try:
             # DuckDB opens in read-write mode by default (read_only=False)
-            self._conn = duckdb.connect(database=self._canonical_path, read_only=False)
+            self._conn = duckdb.connect(database=self._canonical_path, read_only=False, config=self._connection_config)
         except (duckdb.IOException, duckdb.Error, Exception) as exc:
             msg = str(exc).lower()
             if "used by another process" in msg or "lock" in msg or "conflict" in msg or isinstance(exc, duckdb.IOException):
@@ -284,7 +286,7 @@ class DatabaseOwner:
             try:
                 shutil.copy2(source_file, temp_backup_file)
             finally:
-                self._conn = duckdb.connect(database=self._canonical_path, read_only=False)
+                self._conn = duckdb.connect(database=self._canonical_path, read_only=False, config=self._connection_config)
 
         # Verify backup copy in read-only mode
         try:

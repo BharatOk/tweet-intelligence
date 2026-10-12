@@ -142,12 +142,16 @@ def collect_diagnostic_report(
 
     # 4. DuckDB Tables & Row Counts
     duckdb_tables: Dict[str, Any] = {}
+    duckdb_resources: Dict[str, Any] = {}
     active_runs: List[Dict[str, Any]] = []
     latest_runs: List[Dict[str, Any]] = []
     recent_runs_errors: List[Dict[str, Any]] = []
 
     if db_owner is not None:
         try:
+            names = ['memory_limit', 'threads', 'temp_directory', 'max_temp_directory_size']
+            settings_row = db_owner.execute("SELECT current_setting('memory_limit'), current_setting('threads'), current_setting('temp_directory'), current_setting('max_temp_directory_size')").fetchone()
+            duckdb_resources = dict(zip(names, settings_row))
             for source in ('x', 'youtube'):
                 latest = repository.get_latest_run(db_owner, source)
                 if latest and not any(row['run_id'] == latest['run_id'] for row in latest_runs):
@@ -239,6 +243,7 @@ def collect_diagnostic_report(
         "backup": backup_info,
         "port_3010": port_info,
         "duckdb_tables": duckdb_tables,
+        "duckdb_resources": duckdb_resources,
         "active_runs": active_runs,
         "latest_runs": latest_runs,
         "recent_errors": {

@@ -71,6 +71,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-066 | X successful capture hides missing embedding vectors | PARTIAL | Installed partial + recovery PASS | Verify shared-ID/shortcut |
 
 | OF-069 | Setup account read tries unloaded X tab | FIXED | Loaded account recovery | Separate exceptional gates |
+| OF-070 | Package/RAM budgets and DuckDB limits unmet | PARTIAL | Package under500MiB | Enforce DB bounds; measure Core |
 
 ## Mandatory update protocol
 
@@ -737,3 +738,12 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 - Not tried: live multiple-account/sign-out exceptional scopes; native time pickers.
 - Dependencies: own extension profile, fresh identity only; no added permissions.
 - Next: None for unloaded document read; preserve separate setup exceptional coverage.
+
+## OF-070 - Runtime package/RAM targets and missing DuckDB bounds
+- Status: PARTIAL; product resource gap.
+- Established cause: obsolete PyTorch/Transformers/SciPy stack occupies over800MB of the venv; db_owner opens and backup-reopens DuckDB without specified memory/threads/temp bounds. Total Core memory has multiple contributors; package size does not prove each contributor.
+- Evidence: initial venv1,169,834,183bytes/private Core1,013,157,888bytes; ONNX same-revision sampled live vectors differ at most1.72e-7 across nine real tweet/article/transcript parents. New managed Core healthy; venv387,785,906bytes after five unused packages removed; pip check PASS. Current Core working set434,483,200/private498,761,728 still exceeds design RAM targets.
+- Tried: pinned fp32 ONNX MiniLM/unchanged pooling/tokenizer/normalization, bounded batches/CPU threads/cache-first startup,24focused regressions PASS. No source reindex or live DB direct open.
+- Not tried: configured DuckDB bounds/reconnect proof; final installed search and active/idle measurements after bounds.
+- Dependencies: same384vector model, full source/cue/span preservation, sole owner. No claim that memory_limit caps total process memory.
+- Next: enforce the four originally specified DuckDB settings and expose their actual values in Diagnostics.
