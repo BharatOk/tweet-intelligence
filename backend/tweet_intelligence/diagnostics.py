@@ -152,6 +152,13 @@ def collect_diagnostic_report(
             names = ['memory_limit', 'threads', 'temp_directory', 'max_temp_directory_size']
             settings_row = db_owner.execute("SELECT current_setting('memory_limit'), current_setting('threads'), current_setting('temp_directory'), current_setting('max_temp_directory_size')").fetchone()
             duckdb_resources = dict(zip(names, settings_row))
+            duckdb_resources['memory_by_tag'] = [
+                {'tag': tag, 'memory_bytes': memory, 'temporary_bytes': temporary}
+                for tag, memory, temporary in db_owner.execute(
+                    'SELECT tag, memory_usage_bytes, temporary_storage_bytes FROM duckdb_memory()'
+                ).fetchall()
+                if memory or temporary
+            ]
             for source in ('x', 'youtube'):
                 latest = repository.get_latest_run(db_owner, source)
                 if latest and not any(row['run_id'] == latest['run_id'] for row in latest_runs):

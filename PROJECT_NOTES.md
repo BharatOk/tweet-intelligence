@@ -77,14 +77,15 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 - 2026-10-06: Pin browser-use cdp session_id/_response_timeout reads to ephemeral targets; never substitute unrelated pages.
 - Tests: node node_modules/vitest/vitest.mjs run --config config/vite.config.ts <file>; npm --prefix config test can fail file loading before collection. Python unittest: repo cwd, no PYTHONPATH override (duplicate imports break mocks). Explicit UTF-8 writes.
 
-- 2026-10-11: Same pinned fp32 MiniLM ONNX replaces unused Torch stack; vectors/spans unchanged. DuckDB256MB/2threads/data/tmp/256MBtemp bounds survive reconnect; search scores vectors in8-row batches. Package cap PASS; BLAS2default saves65MiB private in isolated probe; live query equivalence PASS, RAM open. docs/BLAS-RESOURCE-LIVE-OCT12.json.
+- 2026-10-11: Same pinned fp32 MiniLM ONNX replaces unused Torch stack; vectors/spans unchanged. DuckDB256MB/2threads/data/tmp/256MBtemp bounds survive reconnect; search scores vectors in8-row batches. Package cap PASS; BLAS2/search equivalence PASS; RAM open. docs/BLAS-RESOURCE-LIVE-OCT12.json.
 
 ## Current state
 
 - X220retained/219observed roots; production saved stopping restored, same-run Pause/Resume scoped PASS. Preserve later43-root cursor; no prefix replay. docs/X-ACCEPTANCE-OCT10.jsonl.
 - Core recovery/absent-Core Start scoped PASS; reboot/logon/soak NOTRUN. docs/CORE-RELIABILITY-CHECKS-OCT09.md.
-- Installed controls/aliases/channel input: docs/LIVE-INTERACTION-CHECKS.md. Responsive five-route labels PASS: docs/NAV-ACCESSIBILITY-LIVE-OCT12.json. Healthy-Core upgrade preservation PASS: docs/UPGRADE-LIVE-OCT12.json.
+- Controls: docs/LIVE-INTERACTION-CHECKS.md; nav PASS: NAV-ACCESSIBILITY-LIVE-OCT12.json; upgrade PASS: UPGRADE-LIVE-OCT12.json (docs/).
 - YouTube177tracks; natural cooldown automatic retry16/0/full parent audits PASS. Installed injected transport gate open. docs/YOUTUBE-NATURAL-RECOVERY-OCT12.json.
+- MCP all-history/pagination and bounded channel summaries installed PASS; docs/MCP-HISTORY-PAGINATION-OCT12.json, CHANNEL-SUMMARY-MEMORY-OCT12.json.
 - Local311backend collected/2skips and327frontend PASS: docs/LOCAL-REGRESSION-AUDIT-OCT12.json. Remaining features vs gates: docs/RELEASE-GATES.md.
 
 ## Current next steps

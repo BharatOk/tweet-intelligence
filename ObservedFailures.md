@@ -75,6 +75,8 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-071 | Upgrade opens owned archive; invalid assistant config overwritten | FIXED scoped | Live preservation PASS | Fresh installation gate |
 | OF-072 | Narrow navigation icons have no accessible name | FIXED live | Five native routes PASS | Broader accessibility gate |
 | OF-073 | Acceptance command reports unexecuted tests as passed | FIXED local scope | 311backend/327frontend collected | Remaining live release gates |
+| OF-074 | MCP channel all-history rejects days=null | FIXED live scope | Four-channel complete pagination | Separate assistant gate |
+| OF-075 | 100-video channel page exceeds DuckDB256MB | FIXED live scope | All177summaries/warmed pages | Remaining RAM target OF070 |
 
 ## Mandatory update protocol
 
@@ -784,3 +786,22 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 - Results: first real325-test audit exposed6failures/2errors. Verified stale public-fetch mocks, duplicate package imports, fake transcript hash, timeout polling and original replay-receipt expectations;16focused cases pass/2explicit live probes skipped. UI60PASS after current error wording/offset and jsdom environment corrections.
 - Resource evidence: broad retry ended backend native0xC00000FD (cause unproven), frontend explicit Node Zone Allocation out-of-memory/channel closed. Windows8GB/free virtual648640KiB; no unrelated process stopped. CLI now runs unit/stress/root in separate processes and Vitest one worker. Bounded backend audit PASS:289unit +14stress +8root collected,2explicit upstream skips. Final frontend34files/327tests PASS, no unhandled error. Failed mocks corrected without reducing full-body/safety requirements; no production collector changes.
 - Evidence: current-session backend-audit-oct12.log, local-audit-oct12.log, repaired-regressions-oct12.log, ui-regressions-oct12.log; docs/LOCAL-REGRESSION-AUDIT-OCT12.json. Gate23 remains partial until actual release coverage closes.
+
+## OF-074 - MCP channel all-history rejects documented null days
+- Status: FIXED installed contract scope; product failure.
+- Established cause: integer schema and unconditional cutoff rejected the documented null for all saved dates.
+- Fix: nullable days omits date predicate; default30 retained; stable dated/unknown ordering and pagination.
+- Evidence: docs/MCP-HISTORY-PAGINATION-OCT12.json. Real SSE all-history totals67/56/45/68 equal owner HTTP exact order without gaps/duplicates, including unknown dates. Search pagination66/76/136 exact, complete175543char parent, foreignHost421/Origin403.67focused tests PASS including null-date fixture.
+- Not tried: Actual host-assistant synthesis remains gate21; separate from server contract.
+- Dependencies: Sole Core owner; retained settings/archive.
+- Next: None for null-days contract; release matrix owns remaining MCP/assistant coverage.
+
+## OF-075 - Channel page transcript summaries exhaust bounded DuckDB memory
+- Status: FIXED live summary scope; product failure. Broader RAM target remains OF070.
+- Established observation: Actual100-video request failed at236.3/244.1MiB,12MiB allocation. Direct-ID replacement failed8MiB at241.8MiB;8-video batching alone also failed12MiB at240.3MiB. First8video subset passed; it did not prove the complete page.
+- Cause / limits: Combined nested-vector and JSON summary projection has higher peak than separated projections. Exact cause of live/copy peak difference remains unknown; join-only and page-size-only theories were disproved by current-backup TestClient passes.
+- Tried/results: Current verified backup copied in isolation at128MB: combined projection OOM16MiB at118.1/122.0MiB; JSON-only and vector-count-only each PASS65tracks. Final8-video direct-ID reads separate projections and join scalar counts by full track key. Original256MB cap retained.
+- Evidence: docs/CHANNEL-SUMMARY-MEMORY-OCT12.json. Installed all4channel100-video pages exactly equal8-video paginated summaries, all177tracks after semantic/MCP searches; memory tags record193724416byte base cache.67focused regressions PASS, including11video/22track full-page counts/order and beyond-end page. No archive mutation; original695saved/177tracks preserved.
+- Not tried: Future larger archives/concurrent memory stress; no whole-process RAM target claim.
+- Dependencies: Sole production owner; source/cues/spans/vector counts retained. Diagnostics now exposes owner memory-by-tag for evidence-based diagnosis.
+- Next: Remaining process resource attribution in OF070; no further summary repair indicated.

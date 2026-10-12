@@ -1370,6 +1370,41 @@ class TestApiCore(unittest.TestCase):
         self.assertEqual(missing.status_code, 404)
         self.assertEqual(missing.json()["error"]["code"], "CHANNEL_NOT_FOUND")
 
+    def test_channel_page_preserves_multiple_tracks_across_large_page(self):
+        repository.upsert_channel(self.db, {
+            'channel_id': 'chan_page', 'name': 'Paged channel', 'rss_url': 'https://youtube.com/rss',
+        })
+        for index in range(11):
+            video_id = f'vid_page_{index:02}'
+            repository.upsert_video(self.db, {
+                'video_id': video_id, 'channel_id': 'chan_page',
+                'url': f'https://youtube.com/watch?v={video_id}', 'title': video_id,
+            })
+            for language in ('en', 'es'):
+                repository.upsert_transcript(self.db, {
+                    'video_id': video_id, 'language': language, 'is_generated': language == 'es',
+                    'text': 'Complete parent.',
+                    'cues': [{'start_ms': 0, 'end_ms': 1000, 'text': 'Complete parent.'}],
+                    'chunk_spans': [{'chunk_index': 0, 'start_char': 0, 'end_char': 16, 'text': 'Complete parent.'}],
+                    'embeddings': [[0.1] * 384], 'model_name': 'test-model',
+                })
+        response = self.client.get('/v1/channels/chan_page/videos?limit=100')
+        self.assertEqual(response.status_code, 200)
+        data = response.json()['data']
+        self.assertEqual(data['total'], 11)
+        self.assertEqual([item['video_id'] for item in data['items']], [f'vid_page_{i:02}' for i in range(11)])
+        for item in data['items']:
+            self.assertEqual([t['language'] for t in item['transcripts']], ['en', 'es'])
+            for track in item['transcripts']:
+                self.assertEqual(track['parent_text_chars'], 16)
+                self.assertEqual(track['cue_count'], 1)
+                self.assertEqual(track['chunk_count'], 1)
+                self.assertEqual(track['embedding_count'], 1)
+                self.assertTrue(track['chunks_match_embeddings'])
+        empty = self.client.get('/v1/channels/chan_page/videos?limit=100&offset=11').json()['data']
+        self.assertEqual(empty['items'], [])
+        self.assertEqual(empty['total'], 11)
+
     def test_transcripts_retrieval_all_and_single_track(self):
         """GET /v1/transcripts/{id} returns all retained tracks by default, or single track with language/is_generated."""
         # Insert channel and video first

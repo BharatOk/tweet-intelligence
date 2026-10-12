@@ -2314,28 +2314,35 @@ def create_app(
         tracks_by_video: Dict[str, List[Dict[str, Any]]] = {video_id: [] for video_id in page_ids}
 
         if page_ids:
-            track_rows = db.execute(
-                """
-                WITH page AS (
-                    SELECT video_id
-                    FROM videos
-                    WHERE channel_id = ?
-                    ORDER BY published_at DESC NULLS LAST, video_id ASC
-                    LIMIT ? OFFSET ?
-                )
-                SELECT t.video_id, t.language, t.is_generated, t.content_sha256,
-                       t.fetched_at, t.source_cue_count, t.last_cue_end_ms,
-                       t.content_state, t.completion_error, t.model_name,
-                       COALESCE(length(t.text), 0) AS parent_text_chars,
-                       COALESCE(json_array_length(t.cues), 0) AS cue_count,
-                       COALESCE(json_array_length(t.chunk_spans), 0) AS chunk_count,
-                       COALESCE(array_length(t.embeddings), 0) AS embedding_count
-                FROM transcripts t
-                JOIN page p ON p.video_id = t.video_id
-                ORDER BY t.video_id, t.language, t.is_generated
-                """,
-                [channel_id, limit, offset],
-            ).fetchall()
+            # Keep nested transcript decoding within the same small batch as search.
+            track_rows = []
+            for start in range(0, len(page_ids), 8):
+                track_ids = page_ids[start:start + 8]
+                placeholders = ','.join('?' for _ in track_ids)
+                with db.transaction():
+                    # Do not decode nested vectors alongside the JSON source artifacts.
+                    vector_counts = {
+                        (video_id, language, generated): count
+                        for video_id, language, generated, count in db.execute(
+                            f'SELECT video_id, language, is_generated, COALESCE(array_length(embeddings), 0) '
+                            f'FROM transcripts WHERE video_id IN ({placeholders})', track_ids,
+                        ).fetchall()
+                    }
+                    summaries = db.execute(
+                        f"""
+                        SELECT t.video_id, t.language, t.is_generated, t.content_sha256,
+                               t.fetched_at, t.source_cue_count, t.last_cue_end_ms,
+                               t.content_state, t.completion_error, t.model_name,
+                               COALESCE(length(t.text), 0) AS parent_text_chars,
+                               COALESCE(json_array_length(t.cues), 0) AS cue_count,
+                               COALESCE(json_array_length(t.chunk_spans), 0) AS chunk_count
+                        FROM transcripts t
+                        WHERE t.video_id IN ({placeholders})
+                        ORDER BY t.video_id, t.language, t.is_generated
+                        """,
+                        track_ids,
+                    ).fetchall()
+                track_rows.extend((*row, vector_counts[row[:3]]) for row in summaries)
             for row in track_rows:
                 (
                     video_id, language, is_generated, content_sha256, fetched_at,

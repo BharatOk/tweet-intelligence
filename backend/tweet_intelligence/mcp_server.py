@@ -575,11 +575,11 @@ def get_video_transcript(video_id: str) -> str:
 @mcp.tool()
 def get_channel_videos(
     channel: str,
-    days: int = 30,
+    days: Optional[int] = 30,
     limit: int = 50,
     offset: int = 0,
 ) -> str:
-    """List videos discovered for a YouTube channel within the given number of days."""
+    """List channel videos; days=None includes all saved history and unknown dates."""
     db = get_db()
     limit = max(1, min(limit, 100))
     offset = max(0, offset)
@@ -601,30 +601,30 @@ def get_channel_videos(
         return f"YouTube channel '{channel}' not found."
 
     c_id, name, handle, rss_url = ch_row
-    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
-
-    count_row = db.execute(
-        "SELECT count(*) FROM videos WHERE channel_id = ? AND published_at >= ?",
-        [c_id, cutoff],
-    ).fetchone()
+    where = "channel_id = ?"
+    parameters: List[Any] = [c_id]
+    if days is not None:
+        where += " AND published_at >= ?"
+        parameters.append(datetime.now(timezone.utc) - timedelta(days=days))
+    period = "All saved dates" if days is None else f"Last {days} days"
+    count_row = db.execute(f"SELECT count(*) FROM videos WHERE {where}", parameters).fetchone()
     total = count_row[0] if count_row else 0
-
     rows = db.execute(
-        """
+        f"""
         SELECT video_id, url, title, duration_ms, published_at, transcript_status
         FROM videos
-        WHERE channel_id = ? AND published_at >= ?
-        ORDER BY published_at DESC, video_id ASC
+        WHERE {where}
+        ORDER BY published_at DESC NULLS LAST, video_id ASC
         LIMIT ? OFFSET ?
         """,
-        [c_id, cutoff, limit, offset],
+        [*parameters, limit, offset],
     ).fetchall()
 
     if not rows:
-        return f"No videos found for channel '{name}' in the last {days} days."
+        return f"No videos found for channel '{name}' ({period}, total {total}, offset {offset})."
 
     output = [
-        f"=== Videos for Channel '{name}' (@{(handle or '').lstrip('@')}) (Last {days} days, total {total}, showing {len(rows)}, offset {offset}) ===",
+        f"=== Videos for Channel '{name}' (@{(handle or '').lstrip('@')}) ({period}, total {total}, showing {len(rows)}, offset {offset}) ===",
         "",
     ]
 

@@ -386,6 +386,23 @@ class TestMCPServerSSE(unittest.TestCase):
         self.assertIn("showing 5", page2)
         self.assertIn("offset 5", page2)
 
+    def test_channel_all_history_includes_old_unknown_and_pages(self):
+        for video_id, date in [('vid_old', self.now - timedelta(days=45)), ('vid_unknown', None)]:
+            self.db.execute("INSERT INTO videos (video_id, channel_id, url, title, published_at, discovered_at, transcript_status) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                            [video_id, 'chan_ai', 'https://www.youtube.com/watch?v='+video_id, video_id, date, self.now, 'complete'])
+        recent = get_channel_videos('AndrejKarpathy')
+        self.assertIn('total 1', recent)
+        self.assertNotIn('Video ID: vid_old', recent)
+        self.assertNotIn('Video ID: vid_unknown', recent)
+        first = get_channel_videos('AndrejKarpathy', days=None, limit=2)
+        second = get_channel_videos('AndrejKarpathy', days=None, limit=2, offset=2)
+        self.assertIn('All saved dates, total 3, showing 2, offset 0', first)
+        self.assertIn('Video ID: vid_tokenizer', first)
+        self.assertIn('Video ID: vid_old', first)
+        self.assertIn('showing 1, offset 2', second)
+        self.assertIn('Video ID: vid_unknown | Date: unknown date', second)
+        self.assertNotIn('Video ID: vid_tokenizer', second)
+
     def test_unread_media_flag(self):
         """Verify unread media notice appears when items contain unparsed images or video media."""
         # Tweet 1 has image -> unread media notice must appear
