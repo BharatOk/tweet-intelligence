@@ -93,6 +93,8 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current next steps
 
-1. RAM412MBpeak/263MBidle unmet. Separate chunk/model workers fit357.3MB sampled partial boundary; wrappers/storage/concurrency/idle and diagnostic8MB cache assumptions remain unverified. Experimental only: docs/ISOLATED-INFERENCE-WORKLOADS-OCT12.json.
+1. Finish remaining functional behavior and integration gates; investigate Overview Saved items794 versus Library All798 using the actual counting rules (OF035).
 2. Preserve YouTube archive/45/bothtrue/en. Aged complete staging retention installed/preservation PASS (OF091), natural recovery gate open. Finish model outage/source-card recovery and exceptional caption gates; OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.
+
+4. RAM gate LAST (user,2026-10-12): deferred until functional work/integration is complete. Resume OF070 from its measured results, rejected hypotheses, installed fixes and evidence pointers; do not restart diagnosis or claim the experimental partial process boundary passes the whole-service gate.
