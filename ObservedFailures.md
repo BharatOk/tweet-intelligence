@@ -4,7 +4,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 
 | ID | Failure (one line) | Status | Verified-to | Next action |
 |---|---|---|---|---|
-| OF-091 | Cleanup deletes complete unacknowledged transcripts after24h | FIXED source | Three-day reuse/18worker tests | Installed recovery gate |
+| OF-091 | Cleanup deletes complete unacknowledged transcripts after24h | FIXED installed source | Three-day reuse/18worker tests/preservation | Natural aged recovery gate |
 | OF-090 | Transcript chunk timing rescans every cue per chunk | FIXED installed source | Exact751spans/preservation | Actual ingestion timing |
 | OF-089 | Stop/disable during YouTube embedding still commits | FIXED installed source | Fixture fence/installed preservation | Native actual-embedding gate |
 | OF-087 | Exact-video retry claims full-channel success | FIXED live scoped | Native Stop/exact recovery | Full-run exceptional gates |
@@ -104,13 +104,14 @@ Current-state ledger of app failures. Exists so failure observations survive con
 
 ## OF-091 - Complete staged transcripts expire before acknowledgement
 
-- Status: FIXED source; installed recovery gate NOTRUN. Product failure.
+- Status: FIXED installed source; natural aged recovery gate NOTRUN. Product failure.
 - Established cause: cleanup_failed_staging unconditionally deletes every owned candidate older than24hours before fetch_video_transcript attempts recovery. This contradicts BUILD-PLAN's failed-staging retention and complete-candidate acknowledgement contract.
 - Evidence: existing valid-parent reuse regression aged to three days FAILS at forbidden subprocess launch; the complete source was deleted before reuse. No production data or upstream request used.
 - Tried/results: preserve old complete candidates only when nonempty video identity and existing full-payload validator succeed. Three-day complete source is reused without launching a child, retains exact raw cues, and is removed only after acknowledgement. Expired failed/truncated/missing-identity/array/malformed candidates are pruned; fresh and unrelated files remain.18 focused worker tests PASS, including cancellation/timeout/isolation.
+- Installed preservation: managed idle restart ready; every field in18channel objects, settings SHA and two full transcript responses unchanged;205transcripts/577tweets retained, no active runs. docs/STAGING-RETENTION-INSTALL-OCT12.json.
 - Not yet tried: installed coordinator recovery after a real long pause. The upstream subprocess test was excluded from this focused no-network run.
 - Dependencies: preserve validated full cues/text/hash/identity; failed/corrupt candidates retain24hour cleanup; only Core owns archive.
-- Next: install at an idle maintenance boundary and verify real staged-source recovery; no synthetic content in production archive.
+- Next: verify naturally aged staged-source recovery; no synthetic content in production archive.
 
 ## Mandatory update protocol
 
