@@ -83,19 +83,15 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current state
 
-- X220/219retained/observed; saved stopping restored/Pause-Resume PASS. Preserve later43-root cursor; no replay. docs/X-ACCEPTANCE-OCT10.jsonl.
+- X220/219retained/observed; saved stopping/Pause-Resume PASS. Retain43-root cursor/no replay. docs/X-ACCEPTANCE-OCT10.jsonl.
 - Core recovery/absent Start PASS; reboot/logon/soak open. docs/CORE-RELIABILITY-CHECKS-OCT09.md.
-- Controls/Library author-date-status/upgrade: docs/LIVE-INTERACTION-CHECKS.md; LIBRARY-FILTERS-LIVE-OCT12.json.
-- Owner182transcripts; exact failed-source/full-parent recovery PASS: docs/YOUTUBE-EXACT-RECOVERY-OCT12.json. Premiere eligibility PASS/post-release open: docs/YOUTUBE-PREMIERE-RECOVERY-OCT12.json.
-- Oversized replay/source equality PASS: docs/OVERSIZED-BATCH-LIVE-OCT12.json.
-- Last full regression audit: docs/LOCAL-REGRESSION-AUDIT-OCT12.json. Unfinished features vs gates: docs/RELEASE-GATES.md.
-- Bounded transcript search/MCP track repairs installed; natural multi-track open. docs/TRANSCRIPT-TRACK-IDENTITY-OCT12.json; LIBRARY-SEARCH-REPLAY-OCT12.json.
-- Indexing/history repair/healthy native Retry PASS; deliberate outage open: docs/EMBEDDING-RECOVERY-OCT12.json.
-- Cue paging/full-source projection PASS; RAM open (lower cap/checkpoint rejected). docs/TRANSCRIPT-CUE-PAGING-LIVE-OCT12.json; TRANSCRIPT-PROJECTION-LIVE-OCT12.json.
-- Targeted YouTube recovery preserves channel completion/error; native Stop/child cleanup PASS: docs/YOUTUBE-TARGETED-SUCCESS-OCT12.json.
+- Owner182transcripts; targeted Stop/recovery PASS, premiere post-release open. docs/YOUTUBE-TARGETED-SUCCESS-OCT12.json; YOUTUBE-PREMIERE-RECOVERY-OCT12.json.
+- Feature coverage/gates: docs/RELEASE-GATES.md; control proof: docs/LIVE-INTERACTION-CHECKS.md.
+- Regression: docs/LOCAL-REGRESSION-AUDIT-OCT12.json.
+- Search transient text/span retention fixed; full sources preserved. RAM unmet: docs/STREAMED-KEYWORD-RETENTION-LIVE-OCT12.json.
 
 ## Current next steps
 
-1. RAM: bounded fresh-owner compaction installed; all sources preserved and physical-order ranking ties repaired. Nonwinning spans/full transient parents released; exact installed/native search/full source preserved, query peak419MB still over target. docs/STREAMED-KEYWORD-RETENTION-LIVE-OCT12.json. Measured unload/isolated inference do not establish compliance; no production lifecycle change. docs/ARCHIVE-COMPACTION-LIVE-OCT12.json; MODEL-LIFECYCLE-PROBES-OCT12.json. Release/control gates remain separate.
+1. RAM: installed peak419MB/idle274MB exceed targets. docs/STREAMED-KEYWORD-RETENTION-LIVE-OCT12.json. Compaction/source preservation and rejected model lifecycle probes: docs/ARCHIVE-COMPACTION-LIVE-OCT12.json; MODEL-LIFECYCLE-PROBES-OCT12.json.
 2. Preserve YouTube archive/45/bothtrue/en. Finish model outage/source-card recovery and exceptional caption gates; OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.
