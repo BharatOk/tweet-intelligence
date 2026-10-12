@@ -58,6 +58,7 @@ function isValidScheduleTime(value: string): boolean {
 
 export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected = true, onSaved }) => {
   const [showSetup, setShowSetup] = useState(() => new URLSearchParams(window.location.search).has('setup'));
+  const [copyStatus, setCopyStatus] = useState('');
   const [settings, setSettings] = useState<SettingsDoc | null>(null);
   const [originalSettings, setOriginalSettings] = useState<SettingsDoc | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -498,6 +499,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
             </label>
           </div>
         </div>
+      </div>
+
+      <div className="ti-card">
+        <h3>Assistant connection</h3>
+        <p>Merge this MCP entry into your assistant configuration. Preserve existing entries, including YourMemory. Core must be running. A cloud assistant may send selected archive results outside this computer.</p>
+        <button type="button" onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(JSON.stringify({ mcpServers: { 'tweet-intelligence': {
+              command: 'npx', args: ['-y', 'mcp-remote', 'http://127.0.0.1:3010/sse'],
+            } } }, null, 2));
+            setCopyStatus('Copied MCP entry. Merge it into your existing configuration; do not replace other entries.');
+          } catch { setCopyStatus('Could not copy. Allow clipboard access and retry.'); }
+        }}>Copy MCP configuration</button>
+        {copyStatus && <p role="status">{copyStatus}</p>}
       </div>
 
       {/* Storage & Maintenance */}

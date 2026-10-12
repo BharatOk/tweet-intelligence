@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ApiClient } from '../../api';
+import { ExtensionResponse } from '../../messages';
 
 const steps = ['Welcome', 'Core connection', 'X account', 'YouTube channels', 'Schedule and verification'];
 
@@ -14,6 +15,7 @@ export const OnboardingWizard: React.FC<{ api: ApiClient; onClose: () => void }>
   const [schedule, setSchedule] = useState({ enabled: true, x_time: '09:00', youtube_time: '09:30', time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone });
   const [verified, setVerified] = useState(false);
   const [collection, setCollection] = useState('First collection not yet verified.');
+  const [collectionRequested, setCollectionRequested] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); setError(''); }, [step]);
 
@@ -43,7 +45,7 @@ export const OnboardingWizard: React.FC<{ api: ApiClient; onClose: () => void }>
     // Recheck the current identity before changing the binding.
     const observed = await chrome.runtime.sendMessage({ type: 'GET_SETUP_ACCOUNT' });
     if (!observed?.ok || observed.data?.handle?.toLowerCase() !== handle.toLowerCase()) throw new Error(observed?.error?.message || 'X account changed. Go back and confirm it again.');
-    const saved = await api.putSettings({ schedule, accounts: { expected_x_handle: handle, background_policy: 'strict_match' } } as any);
+    const saved = await api.putSettings({ schedule, accounts: { expected_x_handle: handle } } as any);
     if (!saved.ok) throw new Error(saved.error?.message || 'Could not save setup settings.');
     const result = await chrome.runtime.sendMessage({ type: 'VERIFY_SETUP', payload: { expected_handle: handle } });
     if (!result?.ok || !result.data?.core_ready || !result.data?.database_write_read || !result.data?.worker_loopback || !result.data?.test_row_removed) throw new Error(result?.error?.message || 'Setup checks did not all pass.');
@@ -103,11 +105,14 @@ export const OnboardingWizard: React.FC<{ api: ApiClient; onClose: () => void }>
       <button type="button" disabled={busy} onClick={() => perform(async () => { await verify(); })}>Save and verify setup</button>
       <p role="status">{verified ? 'PASS: Core ready, database write/read and rollback, worker-to-Core connection, confirmed X account.' : 'Setup checks not yet passed.'}</p>
       <p role="status">{collection}</p>
-      <button type="button" disabled={busy || !verified} onClick={() => perform(async () => {
-        const result = await chrome.runtime.sendMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
-        if (!result?.ok) throw new Error(result?.error?.message || 'Could not start first collection.');
+      <button type="button" disabled={busy || !verified || collectionRequested} onClick={() => {
+        setCollectionRequested(true); setError('');
         setCollection('X collection requested. Open Overview to observe progress; extraction is not yet verified.');
-      })}>Run first X collection</button>
+        // RUN_NOW resolves when collection ends; keep setup navigation responsive meanwhile.
+        chrome.runtime.sendMessage({ type: 'RUN_NOW', payload: { source: 'x' } }).then((result: ExtensionResponse) => {
+          if (!result?.ok) { setError(result?.error?.message || 'Could not start first collection.'); setCollectionRequested(false); }
+        }).catch((error: Error) => { setError(error?.message || 'Could not start first collection.'); setCollectionRequested(false); });
+      }}>Run first X collection</button>
     </>}
     {error && <p role="alert">{error}</p>}
     <div style={{ display: 'flex', gap: 10 }}>
