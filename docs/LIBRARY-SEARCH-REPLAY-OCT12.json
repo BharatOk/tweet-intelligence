@@ -56,5 +56,111 @@
       "message": "OK"
     }
   },
-  "result": "FAIL"
+  "result": "PASS native replay plus3overlapping owner searches with unchanged256MB cap; broader archive/resource gates remain",
+  "bounded_projection_owner": [
+    {
+      "request": {
+        "query": "Demis Hassabis",
+        "kind": "video",
+        "historical": true,
+        "limit": 100,
+        "offset": 0
+      },
+      "total": 31,
+      "prior_success_exactly_equal": true,
+      "previous_failure": null,
+      "response_sha256": "cd1e7b8db714506d46b14831aee664f6fe4d261087bb628632b71d09b8c67f8e"
+    },
+    {
+      "request": {
+        "query": "outbound",
+        "kind": "all",
+        "historical": true,
+        "limit": 100,
+        "offset": 0
+      },
+      "total": 127,
+      "prior_success_exactly_equal": true,
+      "previous_failure": null,
+      "response_sha256": "02c9c2510f5197a4f64ac4dc6847ffa765c19e6315ddc252f09dd72360488b0d"
+    },
+    {
+      "request": {
+        "query": "workflow",
+        "kind": "youtube",
+        "historical": true,
+        "limit": 100,
+        "offset": 0
+      },
+      "total": 78,
+      "prior_success_exactly_equal": false,
+      "previous_failure": "HTTP Error 500: Internal Server Error",
+      "response_sha256": "672c166d4103d08889eaee6872f33fa945a8731589fa5ee963b5fac1e5cedc55"
+    }
+  ],
+  "bounded_projection_native": {
+    "result": "PASS exact interaction replay",
+    "controls": [
+      {
+        "native_control": "All",
+        "responses": [
+          {
+            "request": "{\"query\":\"Demis Hassabis\",\"kind\":\"all\",\"limit\":50,\"offset\":0}",
+            "reply": {
+              "ok": true,
+              "total": 32
+            }
+          }
+        ]
+      },
+      {
+        "native_control": "Video",
+        "responses": [
+          {
+            "request": "{\"query\":\"Demis Hassabis\",\"kind\":\"video\",\"limit\":50,\"offset\":0}",
+            "reply": {
+              "ok": true,
+              "total": 31
+            }
+          }
+        ]
+      },
+      {
+        "native_control": "Search",
+        "responses": [
+          {
+            "request": "{\"query\":\"Demis Hassabis\",\"kind\":\"video\",\"limit\":50,\"offset\":0}",
+            "reply": {
+              "ok": true,
+              "total": 31
+            }
+          }
+        ]
+      }
+    ],
+    "body": "TI\nTweet Intelligence\nCore Offline\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSearch\nAll\nTweet\nThread\nArticle\nVideo\n31 items\nDemis Hassabis: Future of AI, Simulating Reality, Physics and Video Games | Lex Fridman Podcast #475\nUnknown date\n\nTo be just a little less arrogant. To have just a little more critical awareness about myself and my certainties. Because a huge percentage of the st\u2026\n\nCOMPLETE\nView full \u2192\nSundar Pichai: CEO of Google and Alphabet | Lex Fridman Podcast #471\nUnknown date\n\n",
+    "health": {
+      "ok": true,
+      "data": {
+        "product": "Tweet Intelligence",
+        "version": "0.1.0",
+        "ready": true,
+        "message": "OK"
+      }
+    }
+  },
+  "bounded_projection_concurrent": {
+    "requests": 3,
+    "body": {
+      "query": "Demis Hassabis",
+      "kind": "all",
+      "historical": true,
+      "limit": 50,
+      "offset": 0
+    },
+    "all_ok": true,
+    "exactly_equal": true,
+    "total": 32,
+    "response_sha256": "9596e61f86d7352e114d0f87f6dc0d42372aaf71a1148f6b6e58f266a165c3d6"
+  }
 }

@@ -37,7 +37,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-036 | Parent metadata misidentified | FIXED (test-verified) | Tests/source | Compare parent |
 | OF-037 | Empty threads falsely complete | FIXED (test-verified) | Tests/source | Read repaired rows |
 | OF-038 | Semantic thread negatives fail | OPEN | Partial | Expose similarity |
-| OF-039 | Library remains offline on recovery | FIXED (test-verified) | Tests/source | Verify recovery |
+| OF-039 | Library remains offline on recovery | OPEN | Native CoreOffline/HTTP ready | Trace status recovery |
 | OF-040 | Queued saves/replays miscounted | OPEN | Partial | Correlate replay |
 | OF-041 | Article body blank/preview complete | OPEN | Partial | Fix article body |
 | OF-042 | Background rendering/cancel failure | OPEN | Partial | Verify background |
@@ -84,7 +84,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-080 | Recovery ignores errors older than50runs | FIXED test scoped | Old-run/kind/code isolation | Installed recovery |
 | OF-081 | YouTube reports success despite missing embeddings | FIXED test scoped | Full parent/partial/no false outage | Installed outage/Retry |
 | OF-082 | Retrieval confuses retained transcript with next fetch | FIXED live scoped | Library/owner/SSE full parent | None |
-| OF-083 | Installed Library search returns transient Core500 | OPEN | Native SEARCH_ERROR/Core access500 | Capture exact failing response |
+| OF-083 | Transcript search exceeds DuckDB256MB | FIXED live scoped | Native replay/3overlapping searches | Broader resource gates |
 
 ## Mandatory update protocol
 
@@ -133,14 +133,15 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - Next: None for this status defect; broader source exceptions remain in release matrix.
 
 ## OF-083 - Installed Library search exhausts bounded DuckDB memory
-- Status: OPEN; product failure, actual allocation identified.
+- Status: FIXED installed bounded-projection scope; product failure, broader RAM target remains OF070.
 - Evidence: docs/LIBRARY-SEARCH-REPLAY-OCT12.json records native All/filter/Search interactions. One All search returns SEARCH_ERROR/OOM612KiB at243.7/244.1MiB; neighboring All requests200/32 and Video200/31. Core stays ready. Installed traceback locates search.py743 → iter_rows514 → transcript joined projection execute.
 - Established cause: Actual transcript candidate query allocation exceeds the unchanged256MB DB bound. Multiple All requests overlapped; their causal contribution is not yet isolated. Prior resource-pressure hypothesis now has allocation evidence; original uncaptured500 cannot be proven identical.
 - Tried/results: GET/POST now retain exception tracebacks; regression verifies error response/health and no query added to log label. Exact native replay captures real OOM; successful retry alone did not close failure.
 - Tried/results: Restrict nested transcript projection before execution to8full track keys (video/language/generated), rather than merely fetchmany after execution.17search/MCP regressions PASS including34tracks across17videos and bounded-key enforcement; before-repair projection regression FAIL.
-- Not tried: Installed repeat and live rank/span/source equivalence after bounded projection.
+- Installed result: Exact All→Video→Search native replay returns200/32,31,31. Three overlapping All searches return identical200/32 responses. Successful baseline historical Video/Demis and All/outbound responses remain byte-equivalent as JSON (rank/span/source included); previously failing workflow now200/78. DB256MB unchanged. docs/LIBRARY-SEARCH-REPLAY-OCT12.json.
+- Not tried: Larger-archive concurrency/resource stress; no blanket RAM compliance claim.
 - Dependencies: sole Core owner, full parent/vector/span/rank preservation, specified256MB cap unchanged.
-- Next: Idle managed install, compare retained historical responses, then retest exact native sequence.
+- Next: None for observed transcript projection allocation; broader memory requirements stay OF070.
 
 ## OF-001 - Core availability and durable startup
 Status: OPEN (live crash recovery verified; remaining gates NOTRUN)
@@ -470,7 +471,7 @@ Installed scoped PASS: actual Tweet/Thread/Article filters+Search show zero matc
 Dependencies: X-first order; no guessed threshold
 
 ## OF-039 - Library remains OFFLINE after Core recovery
-Status: FIXED (test-verified)
+Status: FIXED prior Library recovery at source; header refresh observation remains PARTIAL live scope.
 Hypothesis / established cause: Library never received Core recovery transition.
 Evidence: After controlled restart header Core Connected while Library OFFLINE/0 without user Search..
 Tried: Connected transition refetch preserving query/filter/latest owner; four Library tests/build PASS.
