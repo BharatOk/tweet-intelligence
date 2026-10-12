@@ -87,9 +87,10 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 - YouTube184tracks; current RSS identity/native coordinator4full parents PASS. docs/RSS-COORDINATOR-LIVE-OCT12.json. Source exceptions open.
 - Retrieval repairs installed PASS; oversized worker interruption/automatic replay/full parent equality PASS: docs/OVERSIZED-BATCH-LIVE-OCT12.json. Host scope: docs/RELEASE-GATES.md.
 - Local311backend collected/2skips and327frontend PASS: docs/LOCAL-REGRESSION-AUDIT-OCT12.json. Remaining features vs gates: docs/RELEASE-GATES.md.
+- Transcript missing-vector reporting/history recovery installed;44focused regressions PASS. Healthy native Retry preserves checked sources; deliberate outage NOTRUN: docs/EMBEDDING-RECOVERY-OCT12.json.
 
 ## Current next steps
 
 1. Complete remaining features/controls and exceptional tests separately in docs/RELEASE-GATES.md and docs/LIVE-INTERACTION-CHECKS.md.
-2. Retain YouTube177tracks/45/bothtrue/en. Finish installed transport recovery and exceptional caption gates; OF008/011.
+2. Retain YouTube184tracks/45/bothtrue/en. Finish installed model outage/source-card recovery and exceptional caption gates; OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.

@@ -102,23 +102,23 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - Keep the existing git commit discipline: update and commit the relevant entry as part of the same change as the code it describes.
 
 ## OF-080 - Recovery ignores retained errors beyond the latest50runs
-- Status: FIXED test scoped; product failure, installed recovery NOTRUN.
+- Status: FIXED test scoped and installed; product failure, historical live recovery NOTRUN.
 - Established cause: resolve_matching_errors reads only the50newest runs when no explicit run ID is supplied, although retained sources and errors persist across all history.
 - Evidence: test_recovery_resolves_old_errors_without_crossing_kind_or_code uses51later runs; correct target remains unresolved (0instead1) before repair.
-- Tried/results: Remove arbitrary history cutoff; preserve item/kind/code filters and idempotent resolution. No source content or old run outcome changes.
+- Tried/results: Remove arbitrary history cutoff; preserve item/kind/code filters and idempotent resolution. Ten focused error/recapture/capture tests PASS, then44pipeline/recapture/error tests PASS. Installed through idle managed restart, Core ready. No source content or old run outcome changes.
 - Not tried: Installed historical recovery and native source-card Retry.
 - Dependencies: sole Core owner, idle backend install; preserve unrelated errors.
-- Next: Run focused regression, then install and verify retained error recovery through owner API.
+- Next: Verify an actual eligible historical recovery when available; current retained embedding errors are already resolved. Healthy native Retry/source preservation PASS: docs/EMBEDDING-RECOVERY-OCT12.json.
 
 ## OF-081 - Complete transcript hides failed semantic indexing
-- Status: FIXED test scoped; product failure, installed outage NOTRUN.
+- Status: FIXED test scoped and installed; product failure, installed outage NOTRUN.
 - Established cause: transcript pipeline preserves source on encode failure but reports only transcript completion and resolves all matching errors, including embedding failures. No missing-vector error reaches coordinator or source card.
 - Evidence: test_model_outage_preserves_parent_but_reports_partial_indexing reproduces success instead of partial while the full parent has no vectors. Unchanged-parent recapture already retains valid vectors correctly.
 - Tried/results: Inspect durable stored vectors after source acknowledgment; keep capture complete, report retryable EMBEDDING_FAILED for video identity, retain prior indexing failures and return errors for explicit sync/coordinator. Channel completion ignores resolved historical errors.
 - Result:44focused pipeline/recapture/error tests PASS (10.079s), including unchanged-source retained vectors without a false outage. New missing-vector case FAIL-before/PASS-after.
-- Not tried: Installed outage/native Retry.
+- Not tried: Installed outage/source-card Retry. Automatic approval review rejected launching the session-only encoder fault driver without a specific reason; no fault owner was launched. Normal idle managed install succeeded, no active run interrupted.
 - Dependencies: full parent/cues/source hash preserved; no refetch required for indexing recovery.
-- Next: Verify focused tests, install idle and exercise actual source-card Retry.
+- Next: Actual transcript encoder-outage/source-card Retry remains open. Healthy installed Diagnostics Retry reaches owner backfill, returns0/errors=[], creates no run/outbox, and preserves full19031char article/168112char transcript plus21/203vectors exactly: docs/EMBEDDING-RECOVERY-OCT12.json.
 
 ## OF-001 - Core availability and durable startup
 Status: OPEN (live crash recovery verified; remaining gates NOTRUN)

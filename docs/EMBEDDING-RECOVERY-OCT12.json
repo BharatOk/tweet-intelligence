@@ -1,0 +1,176 @@
+{
+  "scope": "Installed native Diagnostics indexing control on healthy archive; no model fault or source-card Retry proof",
+  "before_status": {
+    "ok": true,
+    "data": {
+      "service": "tweet-intelligence-core",
+      "version": "0.1.0",
+      "timestamp": "2026-10-12T15:01:23.181256+00:00",
+      "core_available": true,
+      "storage_state": "ok",
+      "x_state": "partial",
+      "youtube_state": "idle",
+      "active_runs": [],
+      "active_run": null,
+      "db": {
+        "status": "connected",
+        "path": "data/tweet_intelligence.duckdb"
+      },
+      "sources": {
+        "x": {
+          "status": "partial",
+          "last_attempted_at": "2026-10-12T10:40:10.441158-04:00",
+          "last_completed_at": "2026-10-12T10:38:14.867045-04:00",
+          "items_count": 547,
+          "coverage_until": null,
+          "errors": []
+        },
+        "youtube": {
+          "status": "idle",
+          "last_attempted_at": "2026-10-12T10:48:59.182472-04:00",
+          "last_completed_at": "2026-10-12T10:50:20.985302-04:00",
+          "items_count": 181,
+          "coverage_until": null,
+          "errors": []
+        }
+      },
+      "counters": {
+        "new_saved": 740,
+        "need_attention": 733,
+        "pending": 0
+      },
+      "schedule": {
+        "daily_run_time": "07:00",
+        "next_due_time": "2026-10-13T07:00:00-04:00",
+        "next_due_times": {
+          "x": "2026-10-13T07:00:00-04:00",
+          "youtube": "2026-10-13T09:30:00-04:00"
+        },
+        "time_zone": "America/New_York"
+      },
+      "accounts": {
+        "expected_x_handle": "@OverTimeBharat",
+        "detected_x_handle": "@OverTimeBharat",
+        "is_matched": true
+      },
+      "x_last_attempt_at": "2026-10-12T10:40:10.441158-04:00",
+      "x_last_complete_at": "2026-10-12T10:38:14.867045-04:00",
+      "youtube_last_attempt_at": "2026-10-12T10:48:59.182472-04:00",
+      "youtube_last_complete_at": "2026-10-12T10:50:20.985302-04:00",
+      "next_due_time": "2026-10-13T07:00:00-04:00",
+      "x_batch_activity": null,
+      "pending_outbox_count": 0,
+      "unresolved_error_count": 733
+    }
+  },
+  "before_parents": {
+    "/v1/articles/2102077622444494910": {
+      "sha256": "52e65bfc7ce8387e65d3f532975c7c9ca37b19419a40fc820d60e7118143d7a8",
+      "vectors": 21,
+      "chars": 19031
+    },
+    "/v1/transcripts/7OLVwZeMCfY?language=en&is_generated=false": {
+      "sha256": "45362b13f3b1ea464ebd92bad2609d781cbf99c074272f0bbc9f87015fcfbea9",
+      "vectors": 203,
+      "chars": 168112
+    }
+  },
+  "local_regression": {
+    "cases": 44,
+    "result": "PASS",
+    "seconds": 10.079
+  },
+  "controlled_live_outage": "NOTRUN: automatic approval review rejected launching session-only fault driver; no specific reason returned",
+  "request": {
+    "url": "http://127.0.0.1:3010/v1/maintenance/backfill-embeddings",
+    "method": "POST"
+  },
+  "response": {
+    "ok": true,
+    "data": {
+      "tweets_backfilled": 0,
+      "articles_backfilled": 0,
+      "transcripts_backfilled": 0,
+      "total_backfilled": 0,
+      "empty_parents_cleared": 0,
+      "errors": []
+    }
+  },
+  "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nX \u00b7 run_20261012_144010_a21c39\nStatus: partial\nCounts: saved: 0 \u00b7 failed: 0 \u00b7 queued_at_finish: 1 \u00b7 updated: 1 \u00b7 records_processed: 1\nResolved: X records retained for retry; Core did not acknowledge storage: Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nResolved: X records retained for retry; Core did not acknowledge storage: Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nYouTube \u00b7 run_20261012_144859_74696a\nStatus: success\nCounts: channels_synced: 1 \u00b7 transcripts_completed: 4 \u00b7 transcripts_failed: 0 \u00b7 gaps_detected:\nCore API (127.0.0.1:3010)\nConnected\nDuckDB Storage\nConnected\ndata/tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nNo queued batches\nFree Disk Space\n13.36 GB\nData dir: C:\\Users\\mohit\\OneDrive\\Documents\\Gemini CLI\\data\nLast Verified Backup\nOct 12, 2026, 03:46 AM\nRecent Error Logs\nRetry missing embeddings\nIndexed 0 saved items. No indexing failures reported.\nUNAVAILABLE\nOct 12, 2026, 10:34 AM\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=CVQm9a_RMT4! This is most likely caused by: The video is unplayable for the following reason: Premieres in 22 hours If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nAction: Check logs and retry\nRSS_SYNC_FAILED\nOct 12, 2026, 10:31 AM\nChannel UCuAXFkgsw1L7xaCfnd5JJOw feed sync failed: HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /feeds/videos.xml?channel_id=UCuAXFkgsw1L7xaCfnd5JJOw (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))\nAction: Check logs and retry\nRSS_SYNC_FAILED\nOct 12, 2026, 10:31 AM\nChannel UCCGG9j6abrpdKNgKlMBh6Ag feed sync failed: HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /feeds/videos.xml?channel_id=UCCGG9j6abrpdKNgKlMBh6Ag (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))\nAction: Check logs and retry\nRSS_SYNC_FAILED\nOct 12, 2026, 10:31 AM\nChannel UCSHZKyawb77ixDdsGog4iWA feed sync failed: HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))\nAction: Check logs and retry\nFAILED\nOct 12, 2026, 01:03 AM\nHTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /watch?v=QJjrf9RkzGo (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))\nAction: Check logs and retry",
+  "after_status": {
+    "ok": true,
+    "data": {
+      "service": "tweet-intelligence-core",
+      "version": "0.1.0",
+      "timestamp": "2026-10-12T15:01:24.798552+00:00",
+      "core_available": true,
+      "storage_state": "ok",
+      "x_state": "partial",
+      "youtube_state": "idle",
+      "active_runs": [],
+      "active_run": null,
+      "db": {
+        "status": "connected",
+        "path": "data/tweet_intelligence.duckdb"
+      },
+      "sources": {
+        "x": {
+          "status": "partial",
+          "last_attempted_at": "2026-10-12T10:40:10.441158-04:00",
+          "last_completed_at": "2026-10-12T10:38:14.867045-04:00",
+          "items_count": 547,
+          "coverage_until": null,
+          "errors": []
+        },
+        "youtube": {
+          "status": "idle",
+          "last_attempted_at": "2026-10-12T10:48:59.182472-04:00",
+          "last_completed_at": "2026-10-12T10:50:20.985302-04:00",
+          "items_count": 181,
+          "coverage_until": null,
+          "errors": []
+        }
+      },
+      "counters": {
+        "new_saved": 740,
+        "need_attention": 733,
+        "pending": 0
+      },
+      "schedule": {
+        "daily_run_time": "07:00",
+        "next_due_time": "2026-10-13T07:00:00-04:00",
+        "next_due_times": {
+          "x": "2026-10-13T07:00:00-04:00",
+          "youtube": "2026-10-13T09:30:00-04:00"
+        },
+        "time_zone": "America/New_York"
+      },
+      "accounts": {
+        "expected_x_handle": "@OverTimeBharat",
+        "detected_x_handle": "@OverTimeBharat",
+        "is_matched": true
+      },
+      "x_last_attempt_at": "2026-10-12T10:40:10.441158-04:00",
+      "x_last_complete_at": "2026-10-12T10:38:14.867045-04:00",
+      "youtube_last_attempt_at": "2026-10-12T10:48:59.182472-04:00",
+      "youtube_last_complete_at": "2026-10-12T10:50:20.985302-04:00",
+      "next_due_time": "2026-10-13T07:00:00-04:00",
+      "x_batch_activity": null,
+      "pending_outbox_count": 0,
+      "unresolved_error_count": 733
+    }
+  },
+  "after_parents": {
+    "/v1/articles/2102077622444494910": {
+      "sha256": "52e65bfc7ce8387e65d3f532975c7c9ca37b19419a40fc820d60e7118143d7a8",
+      "vectors": 21,
+      "chars": 19031
+    },
+    "/v1/transcripts/7OLVwZeMCfY?language=en&is_generated=false": {
+      "sha256": "45362b13f3b1ea464ebd92bad2609d781cbf99c074272f0bbc9f87015fcfbea9",
+      "vectors": 203,
+      "chars": 168112
+    }
+  },
+  "result": "PASS healthy native control/owner response/source preservation only"
+}
