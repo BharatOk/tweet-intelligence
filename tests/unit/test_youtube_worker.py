@@ -80,11 +80,24 @@ class TestYouTubeWorkerAndTranscripts(unittest.TestCase):
         from pathlib import Path
         result=dict(transcripts.build_transcript_payload('retained','en',False,[{'text':'Preserved complete source','start':0.0,'duration':1.0}]),status='complete')
         candidate=Path(self.temp_dir)/'transcript-retained.json';candidate.write_text(json.dumps(result),encoding='utf-8')
-        with patch('subprocess.Popen') as process:
+        old=time.time()-3*24*60*60;os.utime(candidate,(old,old))
+        with patch('subprocess.Popen',side_effect=AssertionError('Complete staged source must not be refetched')) as process:
             actual=youtube_worker.fetch_video_transcript('retained',languages=['en'],staging_dir=self.temp_dir)
         process.assert_not_called();self.assertTrue(actual['resumed_from_staging']);self.assertTrue(candidate.exists())
         self.assertEqual(actual['raw_cues'],result['raw_cues'])
         youtube_worker.acknowledge_staged(actual,self.temp_dir);self.assertFalse(candidate.exists())
+
+    def test_expired_invalid_complete_candidates_are_pruned(self):
+        from pathlib import Path
+        valid=dict(transcripts.build_transcript_payload('retained','en',False,[{'text':'Full source','start':0,'duration':1}]),status='complete')
+        now=time.time()
+        for name, payload in [('failed', {'status':'failed'}), ('truncated',dict(valid,text='clipped')), ('identity',dict(valid,video_id=None)), ('array',[]), ('broken',None)]:
+            with self.subTest(name=name):
+                candidate=Path(self.temp_dir)/f'transcript-{name}.json'
+                candidate.write_text('{' if payload is None else json.dumps(payload),encoding='utf-8')
+                os.utime(candidate,(now-90000,now-90000))
+                youtube_worker.cleanup_failed_staging(self.temp_dir,now=now)
+                self.assertFalse(candidate.exists())
 
     def test_worker_has_zero_duckdb_imports_or_ownership(self):
         """Gate 16: youtube_worker.py must have zero DuckDB imports or database connections."""

@@ -4,6 +4,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 
 | ID | Failure (one line) | Status | Verified-to | Next action |
 |---|---|---|---|---|
+| OF-091 | Cleanup deletes complete unacknowledged transcripts after24h | FIXED source | Three-day reuse/18worker tests | Installed recovery gate |
 | OF-090 | Transcript chunk timing rescans every cue per chunk | FIXED installed source | Exact751spans/preservation | Actual ingestion timing |
 | OF-089 | Stop/disable during YouTube embedding still commits | FIXED installed source | Fixture fence/installed preservation | Native actual-embedding gate |
 | OF-087 | Exact-video retry claims full-channel success | FIXED live scoped | Native Stop/exact recovery | Full-run exceptional gates |
@@ -100,6 +101,16 @@ Current-state ledger of app failures. Exists so failure observations survive con
 - Fix/evidence: candidate key breaks branch ties; kind breaks final equal-score/date/canonical ties. Regression with two opposite insertion orders FAIL before/PASS after;16focused tests PASS. Installed compacted archive and fresh original-layout recovery copy under the SAME code return every field/order exactly equal for blank745/outbound127/workflow99 totals. docs/ARCHIVE-COMPACTION-LIVE-OCT12.json.
 - Dependencies: full source/vector/model identity retained; compaction preserves all eight complete table hashes. Prior accidentally ordered tied ranks are intentionally replaced by deterministic ranks.
 - Next: None for this defect; whole RAM/host/release gates remain separate.
+
+## OF-091 - Complete staged transcripts expire before acknowledgement
+
+- Status: FIXED source; installed recovery gate NOTRUN. Product failure.
+- Established cause: cleanup_failed_staging unconditionally deletes every owned candidate older than24hours before fetch_video_transcript attempts recovery. This contradicts BUILD-PLAN's failed-staging retention and complete-candidate acknowledgement contract.
+- Evidence: existing valid-parent reuse regression aged to three days FAILS at forbidden subprocess launch; the complete source was deleted before reuse. No production data or upstream request used.
+- Tried/results: preserve old complete candidates only when nonempty video identity and existing full-payload validator succeed. Three-day complete source is reused without launching a child, retains exact raw cues, and is removed only after acknowledgement. Expired failed/truncated/missing-identity/array/malformed candidates are pruned; fresh and unrelated files remain.18 focused worker tests PASS, including cancellation/timeout/isolation.
+- Not yet tried: installed coordinator recovery after a real long pause. The upstream subprocess test was excluded from this focused no-network run.
+- Dependencies: preserve validated full cues/text/hash/identity; failed/corrupt candidates retain24hour cleanup; only Core owns archive.
+- Next: install at an idle maintenance boundary and verify real staged-source recovery; no synthetic content in production archive.
 
 ## Mandatory update protocol
 

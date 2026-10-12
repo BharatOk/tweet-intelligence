@@ -25,6 +25,7 @@ Failures → ObservedFailures.md; control/gate evidence → docs/LIVE-INTERACTIO
 - Commit every repository file change; inspect status and stage only intended edits.
 - A shell tool session ID means the command is still running. Wait for its exit before any dependent edit/build/reload/interaction; verify prerequisites directly.
 - Oct11 user: use the accessible signed-in browser; profile selection is not a blocker. Use browser-use and the latest installed extension. Preserve working tabs; pin each test target/context to its actual owning extension.
+- Oct12 consent watcher: C:\Scripts\Watcher.ps1 must run before connecting; pass -BrowserProcess chrome,brave (default is Chrome only). Current access evidence: docs/BROWSER-ACCESS-OCT12.json.
 - Follow ObservedFailures.md protocol. Written live evidence required for all acceptance criteria.
 - X automation must tolerate future DOM changes: detect expansion controls by user-facing text, not CSS classes/test identifiers; preserve post/quote scope and fail explicitly when identity/completeness cannot be established. See considerations.md.
 - X network outages must pause online-time budgets, preserve the current item/committed archive, resume automatically after reconnection, and keep Stop responsive. Brief and >40s outage live evidence required; never infer source end while offline.
@@ -93,5 +94,5 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 ## Current next steps
 
 1. RAM412MBpeak/263MBidle unmet. Single-worker isolation385.8MB fails; full-workload memory and lifecycle proof remain. Experimental only: docs/ISOLATED-INFERENCE-WORKLOADS-OCT12.json.
-2. Preserve YouTube archive/45/bothtrue/en. Finish model outage/source-card recovery and exceptional caption gates; OF008/011/081.
+2. Preserve YouTube archive/45/bothtrue/en. Aged complete staging retention repaired/tested (OF091), installation pending. Finish model outage/source-card recovery and exceptional caption gates; OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.

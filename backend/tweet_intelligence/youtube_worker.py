@@ -265,10 +265,19 @@ def _write_output(out_path: str, data: Dict[str, Any]) -> None:
 
 
 def cleanup_failed_staging(directory: str | Path, now: Optional[float] = None) -> None:
-    """Prune only owned candidates older than the 24-hour retention window."""
+    """Prune expired failed candidates; complete sources await acknowledgement."""
     cutoff=(time.time() if now is None else now)-24*60*60
     for candidate in Path(directory).glob('transcript-*.json'):
         if candidate.stat().st_mtime < cutoff:
+            try:
+                result=json.loads(candidate.read_text(encoding='utf-8'))
+                if isinstance(result,dict) and result.get('status')=='complete':
+                    video_id=result.get('video_id')
+                    if isinstance(video_id,str) and video_id:
+                        validate_complete_payload(result,video_id)
+                        continue
+            except (ValueError,TypeError,KeyError,OverflowError):
+                pass  # Expired corrupt candidates follow failed-staging retention.
             candidate.unlink()
 
 
