@@ -445,14 +445,15 @@ Next: Restore/verify checkpoint after wide gate.
 Dependencies: cap220/checkpoint bypass
 
 ## OF-035 - Status uses wrong states/times/counters
-- Status: PARTIAL; live date/archive-label repairs pass, busy wording defect observed.
+- Status: FIXED live scoped date/archive-label/busy wording; broader reporting gates separate.
 - Established cause: Last attempted formerly preferred X regardless of later YouTube attempt; archive count formerly labeled New saved. Current storage_busy text claims Saving content even though the busy flag can mean a concurrent read.
 - Evidence: OVERVIEW-REPORTING-LIVE-OCT12.json corrected timestamp and679Saved items; STATUS-LABELS-LIVE-OCT11.json issue count/Unknown coverage. POPUP-MISMATCH-OPEN-X-OCT12.json actual popup Saving content while no active run.
 - Tried/results: Select latest source attempt, label archive total Saved items; two regressions/build/native check PASS. Historical unresolved issues remain issue counts, not lost-parent counts.
 - Tried/results: Generic Storage is busy wording replaces unproven write claim; known account/DB blockers retain headline priority. Three focused tests/full production build PASS.
-- Not tried: Installed busy-snapshot wording retest.
+- Installed result: Actual420x600toolbar popup during3concurrent read-only owner searches displays Storage is busy, never Saving content; all searches succeed and Core remains ready. Original window remains minimized. docs/STORAGE-BUSY-WORDING-OCT12.json.
+- Not tried: Broader reporting/clock exceptions in release matrix.
 - Dependencies: Do not infer a write or Core outage from owner read contention; preserve cached-snapshot disclosure. Related OF040.
-- Next: Verify the compiled popup busy snapshot without changing production source data.
+- Next: Remaining exceptional reporting gates; no open observed busy-wording defect.
 
 
 ## OF-036 - Parent identity/date and quoted text ownership
