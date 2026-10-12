@@ -28,6 +28,8 @@ Current October12 reconciliation. Original acceptance clauses remain in the plan
 
 ## Original23 gates: passed scope and remaining tests
 
+Archive layout follow-up: verified lossless backup compaction reduces ready383.2MB→278.7MB and peak592.0MB→469.7MB. Production maintenance remains unbuilt/unverified; complete RAM targets remain open. docs/ARCHIVE-LAYOUT-RESOURCE-OCT12.md owns the evidence and separate remaining feature/gate sections.
+
 | Gate | Current scope/evidence | Remaining gate |
 |---|---|---|
 | 1 Schema ownership | Sole managed owner/verified8table backup; CORE-RELIABILITY-CHECKS-OCT09, DIAGNOSTICS-BACKUP-OCT11 | Fresh installation and bounded second-owner refusal |

@@ -96,6 +96,6 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current next steps
 
-1. Complete remaining features/controls and exceptional tests separately in docs/RELEASE-GATES.md and docs/LIVE-INTERACTION-CHECKS.md.
+1. RAM: copy compaction reduces startup/peak but remains over target. Build safe fresh-owner maintenance; never install stale probe copy. docs/ARCHIVE-LAYOUT-RESOURCE-OCT12.md. Release/control gates remain separate.
 2. Preserve YouTube archive/45/bothtrue/en. Finish model outage/source-card recovery and exceptional caption gates; OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.
