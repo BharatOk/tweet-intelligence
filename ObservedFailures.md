@@ -511,8 +511,8 @@ Dependencies: cap220/checkpoint bypass
 - Not tried: Broader reporting/clock exceptions in release matrix.
 - Dependencies: Do not infer a write or Core outage from owner read contention; preserve cached-snapshot disclosure. Related OF040.
 - Current observation: installed Overview794 versus unfiltered Library798. Status sums raw tweet/article/transcript rows, omits thread-only sources and overcounts alternate caption tracks/orphans. API kind totals577tweets/56threads/12articles/205videos confirm differing rules.
-- Current fix: scalar canonical-family union uses the same tweet/thread and transcript joins as Library; raw source-row counters stay unchanged. Regression includes shared tweet/thread root, thread-only source, article sharing its numeric identity, three caption tracks and an orphan transcript; FAIL-before status7 versus Library5. Installed/native verification pending.
-- Next: focused regression, owner-preserving installation and native Overview/Library equality; broader reporting exceptions stay separate.
+- Current fix: scalar canonical-family union uses the same tweet/thread and transcript joins as Library; raw source-row counters stay unchanged. Regression includes shared tweet/thread root, thread-only source, article sharing its numeric identity, three caption tracks and an orphan transcript; FAIL-before status7 versus Library5. 51focused API/reporting/responsiveness tests PASS. Installed owner Saved items798 equals unfiltered Library798; channels/settings SHA/two full parents/source counts unchanged and no active runs. Native Overview798 and Library798 PASS; owned window closed and original windows exactly unchanged. docs/SAVED-SOURCE-COUNTER-OCT12.json.
+- Next: broader reporting exceptions only; canonical saved-total mismatch fixed and live verified.
 
 
 ## OF-036 - Parent identity/date and quoted text ownership

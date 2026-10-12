@@ -89,11 +89,11 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 - Owner205transcripts/18channels; original4/config/source survive natural reboot. Native18row postboot visibility PASS (docs/CHANNELS-POSTBOOT-UI-OCT12.json). Extra14 acquisition unverified; commit fence installed (OF-089). docs/YOUTUBE-TARGETED-SUCCESS-OCT12.json.
 - Gates: docs/RELEASE-GATES.md; UI: docs/LIVE-INTERACTION-CHECKS.md; browser access restored: docs/BROWSER-ACCESS-OCT12.json.
 - Regression: docs/LOCAL-REGRESSION-AUDIT-OCT12.json.
-- Cue indexing/search/coordinator retention fixed; full sources preserved. Latest installed source: e6af31a; docs/YOUTUBE-COORDINATOR-RETENTION-OCT12.json. Whole RAM remains unmet (OF070).
+- Cue indexing/search/coordinator retention fixed; full sources preserved. Latest installed source: 6b7c6c1; docs/YOUTUBE-COORDINATOR-RETENTION-OCT12.json. Whole RAM remains unmet (OF070).
 
 ## Current next steps
 
-1. Finish remaining functional behavior and integration gates; investigate Overview Saved items794 versus Library All798 using the actual counting rules (OF035).
+1. Finish remaining functional behavior and integration gates. Overview/Library canonical saved total798 now agrees live; archive/config preserved (OF035, docs/SAVED-SOURCE-COUNTER-OCT12.json).
 2. Preserve YouTube archive/45/bothtrue/en. Aged complete staging retention installed/preservation PASS (OF091), natural recovery gate open. Finish model outage/source-card recovery and exceptional caption gates; OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.
 
