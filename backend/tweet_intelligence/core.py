@@ -2814,6 +2814,7 @@ def create_app(
                 offset=offset,
                 engine=engine,
                 allow_empty=True,
+                capture_status=body.get('capture_status'),
             )
         except ValueError as exc:
             return error_response(
@@ -2848,6 +2849,7 @@ def create_app(
         historical: bool = Query(False),
         limit: int = Query(50),
         offset: int = Query(0),
+        capture_status: Optional[str] = Query(None),
         db: Any = Depends(get_db),
     ):
         """Hybrid semantic + keyword search via GET query parameters."""
@@ -2879,6 +2881,7 @@ def create_app(
                 offset=offset,
                 engine=engine,
                 allow_empty=True,
+                capture_status=capture_status,
             )
         except ValueError as exc:
             return error_response(

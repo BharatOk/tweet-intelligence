@@ -12,6 +12,39 @@ async function render(api: any) {
 }
 afterEach(() => {if (root) act(() => root.unmount()); container?.remove();});
 
+it('applies author/date/status criteria before paging and keeps unsubmitted drafts separate', async () => {
+  const search=vi.fn(async (_params:any) => ({ok:true,data:{total:101,items:Array.from({length:50},(_,i)=>({id:String(i),kind:'tweet',clean_text:'Source'}))}}));
+  await render({search});
+  const setValue=async(label:string,value:string)=>{
+    const field=container.querySelector<HTMLInputElement|HTMLSelectElement>(`[aria-label="${label}"]`)!;
+    await act(async()=>{Object.getOwnPropertyDescriptor(field.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype,'value')!.set!.call(field,value);field.dispatchEvent(new Event(field.tagName==='SELECT'?'change':'input',{bubbles:true}));});
+  };
+  await setValue('Author handle, name, or alias','@sama');
+  await setValue('Published within the last days','7');
+  await setValue('Capture status','partial');
+  await act(async()=>container.querySelector('form')!.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
+  expect(search.mock.calls.at(-1)![0]).toMatchObject({author:'@sama',days:7,capture_status:'partial',offset:0});
+  await setValue('Author handle, name, or alias','unsent draft');
+  await act(async()=>container.querySelector<HTMLButtonElement>('[aria-label="Next page"]')!.click());
+  expect(search.mock.calls.at(-1)![0]).toMatchObject({author:'@sama',days:7,capture_status:'partial',offset:50});
+});
+
+it('shows author ambiguity candidates rather than an empty-library claim', async () => {
+  await render({search:async()=>({ok:false,error:{code:'AMBIGUOUS_AUTHOR',details:{candidates:['alex_ai','alex_ais']}}})});
+  expect(container.textContent).toContain('alex_ai');expect(container.textContent).toContain('alex_ais');
+  expect(container.textContent).not.toContain('No matching documents found.');
+});
+
+it('rejects fractional date windows without issuing a broader search', async () => {
+  const search=vi.fn(async (_params:any)=>({ok:true,data:{total:0,items:[]}}));
+  await render({search});
+  const field=container.querySelector<HTMLInputElement>('[aria-label="Published within the last days"]')!;
+  await act(async()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(field,'1.5');field.dispatchEvent(new Event('input',{bubbles:true}));});
+  await act(async()=>container.querySelector('form')!.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
+  expect(search).toHaveBeenCalledTimes(1);
+  expect(container.textContent).toContain('Enter a whole number of days');
+});
+
 it('requests fresh owner status when Library succeeds while connection state is offline', async () => {
   container = document.createElement('div'); document.body.append(container);
   root = createRoot(container); (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;

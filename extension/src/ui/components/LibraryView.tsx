@@ -6,7 +6,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Search, Filter, MessageSquare, FileText, Video } from 'lucide-react';
-import { StoredItem, ApiClient } from '../../api';
+import { StoredItem, ApiClient, SearchParams } from '../../api';
 import { truncateSnippet, formatFriendlyDate } from '../state';
 import { DocumentDetailModal } from './DocumentDetailModal';
 
@@ -18,6 +18,12 @@ interface LibraryViewProps {
 
 export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = true, onCoreReady }) => {
   const [query, setQuery] = useState('');
+  const [author, setAuthor] = useState('');
+  const [days, setDays] = useState('');
+  const [captureStatus, setCaptureStatus] = useState<SearchParams['capture_status'] | ''>('');
+  const [appliedFilters, setAppliedFilters] = useState<SearchParams>({query:''});
+  const [filterError, setFilterError] = useState<string | null>(null);
+  const [authorCandidates, setAuthorCandidates] = useState<string[]>([]);
   const [selectedKind, setSelectedKind] = useState<'all' | 'tweet' | 'thread' | 'article' | 'video'>('all');
   const [results, setResults] = useState<StoredItem[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -99,10 +105,11 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
     const requestId = ++latestRequestId.current;
     setIsLoading(true);
     setErrorCode(null);
+    setAuthorCandidates([]);
     let stage: 'request' | 'mapping' = 'request';
     try {
       const res = await api.search({
-        query: query.trim(),
+        ...appliedFilters,
         kind: selectedKind,
         limit: 50,
         offset,
@@ -145,6 +152,10 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
         setTotalCount(0);
         const code = res.error?.code;
         setErrorCode(code && /^[A-Z0-9_]{1,64}$/.test(code) ? code : 'SEARCH_FAILED');
+        if (code === 'AMBIGUOUS_AUTHOR') {
+          const candidates = res.error?.details?.candidates;
+          setAuthorCandidates(Array.isArray(candidates) ? candidates.filter((value: unknown): value is string => typeof value === 'string') : []);
+        }
       }
     } catch {
       if (requestId !== latestRequestId.current) return;
@@ -158,12 +169,18 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
 
   useEffect(() => {
     fetchResults();
-  }, [selectedKind, coreConnected, pageOffset]);
+  }, [selectedKind, coreConnected, pageOffset, appliedFilters]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (days && (!/^\d+$/.test(days) || Number(days) < 1 || Number(days) > 36500)) {
+      setFilterError('Enter a whole number of days from 1 to 36500, or leave it empty for all dates.');
+      return;
+    }
+    setFilterError(null);
     setPageOffset(0);
-    if (pageOffset === 0) fetchResults(0);
+    setAppliedFilters({query:query.trim(),author:author.trim() || undefined,
+      days:days ? Number(days) : undefined,capture_status:captureStatus || undefined});
   };
 
   const getKindIcon = (kind: string) => {
@@ -182,7 +199,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       {/* Top Search & Filter Bar */}
-      <form onSubmit={handleSearchSubmit} style={{ display: 'flex', gap: '8px' }}>
+      <form onSubmit={handleSearchSubmit} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
         <div style={{ position: 'relative', flex: 1 }}>
           <input
             type="text"
@@ -208,6 +225,24 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
         <button type="submit" className="btn btn-primary" disabled={isLoading}>
           Search
         </button>
+        <div style={{width:'100%',display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(180px, 1fr))',gap:'8px'}}>
+          <label>Author
+            <input className="form-input" aria-label="Author handle, name, or alias" placeholder="Any author" maxLength={200}
+              value={author} onChange={event=>setAuthor(event.target.value)}/>
+          </label>
+          <label>Published in last (days)
+            <input className="form-input" aria-label="Published within the last days" type="number" min={1} max={36500} step={1} placeholder="All dates"
+              value={days} onChange={event=>setDays(event.target.value)}/>
+          </label>
+          <label>Capture status
+            <select className="form-input" aria-label="Capture status" value={captureStatus}
+              onChange={event=>setCaptureStatus(event.target.value as typeof captureStatus)}>
+              <option value="">Any status</option>
+              {(['complete','partial','preview','unavailable','failed'] as const).map(status=><option key={status} value={status}>{status}</option>)}
+            </select>
+          </label>
+        </div>
+        {filterError && <div role="alert">{filterError}</div>}
       </form>
 
       {/* Filter Chips */}
@@ -242,6 +277,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
         ) : errorCode ? (
           <div className="ti-card" role="alert" style={{ textAlign: 'center', padding: '32px 16px', color: 'var(--text-muted)' }}>
             Could not load library items ({errorCode}). Try Search again.
+            {authorCandidates.length > 0 && <div>More than one author matches. Enter a specific handle: {authorCandidates.join(', ')}.</div>}
           </div>
         ) : results.length === 0 ? (
           <div className="ti-card" style={{ textAlign: 'center', padding: '32px 16px', color: 'var(--text-muted)' }}>

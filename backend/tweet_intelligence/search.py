@@ -421,6 +421,7 @@ def search_content(
     offset: int = 0,
     engine: Optional[EmbeddingEngine] = None,
     allow_empty: bool = False,
+    capture_status: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Execute hybrid semantic + keyword retrieval across DuckDB tables.
 
@@ -439,6 +440,8 @@ def search_content(
         raise ValueError("Query exceeds maximum length of 1000 characters.")
     if days is not None and not (1 <= days <= 36500):
         raise ValueError("Days must be between 1 and 36500.")
+    if capture_status is not None and (not isinstance(capture_status, str) or capture_status not in ('complete', 'partial', 'preview', 'unavailable', 'failed')):
+        raise ValueError("Capture status must be complete, partial, preview, unavailable, or failed.")
 
     limit = max(1, min(limit, 100))
     offset = max(0, offset)
@@ -492,6 +495,8 @@ def search_content(
     q_emb = engine.embed_query(query) if query and query.strip() else None
 
     def add_candidate(key: str, item: Dict[str, Any]) -> None:
+        if capture_status is not None and item['capture_status'] != capture_status:
+            return
         # Keep only the score/span needed for ranking, never archive-wide vectors.
         embs = item.pop('embeddings', None)
         if q_emb is not None and embs is not None and len(embs) > 0:

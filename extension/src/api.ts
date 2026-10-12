@@ -10,6 +10,7 @@ export interface ApiErrorDetail {
   message: string;
   retryable?: boolean;
   action?: string;
+  details?: Record<string, unknown>;
 }
 
 export interface ApiResponse<T = unknown> {
@@ -167,6 +168,7 @@ export interface SearchParams {
   kind?: 'all' | 'tweet' | 'thread' | 'article' | 'video';
   author?: string;
   days?: number;
+  capture_status?: 'complete' | 'partial' | 'preview' | 'unavailable' | 'failed';
   historical?: boolean;
   limit?: number;
   offset?: number;
