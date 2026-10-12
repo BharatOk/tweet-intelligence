@@ -1,0 +1,191 @@
+{
+  "scope": "Post-natural-reboot installed Channels UI; no acquisition attribution for newer rows",
+  "native_navigation": "Clicked Channels AX button through Input mouse",
+  "count": 18,
+  "checks": {
+    "UCAr7M4Pz-c1WCpIz3YAJQeQ": {
+      "name_present": true,
+      "handle_present": true,
+      "language_equal": true,
+      "enabled_equal": true,
+      "status_equal_within_channel_card": true,
+      "checked_label": "Checked: Oct 12, 2026, 06:43 PM"
+    },
+    "UC2D2CMWXMOVWx7giW1n3LIg": {
+      "name_present": true,
+      "handle_present": true,
+      "language_equal": true,
+      "enabled_equal": true,
+      "status_equal_within_channel_card": true,
+      "checked_label": "Checked: Oct 12, 2026, 06:43 PM"
+    },
+    "UCgoHnHvO87agpiMN3gziT4w": {
+      "name_present": true,
+      "handle_present": true,
+      "language_equal": true,
+      "enabled_equal": true,
+      "status_equal_within_channel_card": true,
+      "checked_label": "Checked: Oct 12, 2026, 06:43 PM"
+    },
+    "UCpemlhj4JGC6X4BAsBWFd6g": {
+      "name_present": true,
+      "handle_present": true,
+      "language_equal": true,
+      "enabled_equal": true,
+      "status_equal_within_channel_card": true,
+      "checked_label": "Checked: Oct 12, 2026, 06:14 PM"
+    },
+    "UCjNrOMGm7_ODMMBS-71xBcA": {
+      "name_present": true,
+      "handle_present": true,
+      "language_equal": true,
+      "enabled_equal": true,
+      "status_equal_within_channel_card": true,
+      "checked_label": "Checked: Oct 12, 2026, 06:43 PM"
+    },
+    "UCVYV8I6I0gu-LupCZVjEuWg": {
+      "name_present": true,
+      "handle_present": true,
+      "language_equal": true,
+      "enabled_equal": true,
+      "status_equal_within_channel_card": true,
+      "checked_label": "Checked: Oct 12, 2026, 06:43 PM"
+    },
+    "UCHw2Es0h8FsZDdt7x4Ibxwg": {
+      "name_present": true,
+      "handle_present": true,
+      "language_equal": true,
+      "enabled_equal": true,
+      "status_equal_within_channel_card": true,
+      "checked_label": "Checked: Oct 12, 2026, 06:32 PM"
+    },
+    "UC6ef5yDFz7gm8rARwX3HaDw": {
+      "name_present": true,
+      "handle_present": true,
+      "language_equal": true,
+      "enabled_equal": true,
+      "status_equal_within_channel_card": true,
+      "checked_label": "Checked: Oct 12, 2026, 06:43 PM"
+    },
+    "UC8XY6x6lftuFVel2oKPs3Hg": {
+      "name_present": true,
+      "handle_present": true,
+      "language_equal": true,
+      "enabled_equal": true,
+      "status_equal_within_channel_card": true,
+      "checked_label": "Checked: Oct 12, 2026, 06:43 PM"
+    },
+    "UC9E-b8Fz7JyPKjlKQlSQZdA": {
+      "name_present": true,
+      "handle_present": true,
+      "language_equal": true,
+      "enabled_equal": true,
+      "status_equal_within_channel_card": true,
+      "checked_label": "Checked: Oct 12, 2026, 06:43 PM"
+    },
+    "UCianSIoXHKGiYtg-mcdXmqg": {
+      "name_present": true,
+      "handle_present": true,
+      "language_equal": true,
+      "enabled_equal": true,
+      "status_equal_within_channel_card": true,
+      "checked_label": "Checked: Oct 12, 2026, 06:43 PM"
+    },
+    "UCSHZKyawb77ixDdsGog4iWA": {
+      "name_present": true,
+      "handle_present": true,
+      "language_equal": true,
+      "enabled_equal": true,
+      "status_equal_within_channel_card": true,
+      "checked_label": "Checked: Oct 12, 2026, 06:44 PM"
+    },
+    "UCCGG9j6abrpdKNgKlMBh6Ag": {
+      "name_present": true,
+      "handle_present": true,
+      "language_equal": true,
+      "enabled_equal": true,
+      "status_equal_within_channel_card": true,
+      "checked_label": "Checked: Oct 12, 2026, 06:44 PM"
+    },
+    "UC_qSyKExMf1DPr8CeMmaLxw": {
+      "name_present": true,
+      "handle_present": true,
+      "language_equal": true,
+      "enabled_equal": true,
+      "status_equal_within_channel_card": true,
+      "checked_label": "Checked: Oct 12, 2026, 06:44 PM"
+    },
+    "UCtxj6PpRTLW6WipKNHBaXOQ": {
+      "name_present": true,
+      "handle_present": true,
+      "language_equal": true,
+      "enabled_equal": true,
+      "status_equal_within_channel_card": true,
+      "checked_label": "Checked: Oct 12, 2026, 06:44 PM"
+    },
+    "UCuAXFkgsw1L7xaCfnd5JJOw": {
+      "name_present": true,
+      "handle_present": true,
+      "language_equal": true,
+      "enabled_equal": true,
+      "status_equal_within_channel_card": true,
+      "checked_label": "Checked: Oct 12, 2026, 06:44 PM"
+    },
+    "UCMVj6aJIWiGMO4r5Ls6X0uw": {
+      "name_present": true,
+      "handle_present": true,
+      "language_equal": true,
+      "enabled_equal": true,
+      "status_equal_within_channel_card": true,
+      "checked_label": "Checked: Oct 12, 2026, 06:44 PM"
+    },
+    "UCNN9wM55yaNI-KEZCfh66_A": {
+      "name_present": true,
+      "handle_present": true,
+      "language_equal": true,
+      "enabled_equal": true,
+      "status_equal_within_channel_card": true,
+      "checked_label": "Checked: Oct 12, 2026, 06:44 PM"
+    }
+  },
+  "working_window_before": [
+    {
+      "alwaysOnTop": false,
+      "focused": false,
+      "height": 725,
+      "id": 1705408161,
+      "incognito": false,
+      "left": 32,
+      "state": "minimized",
+      "top": 9,
+      "type": "normal",
+      "width": 834
+    }
+  ],
+  "youtube_acquisition_tabs_created": 0,
+  "library": {
+    "video_filter_native_click": true,
+    "saved_video_total": 205,
+    "native_view_full": true,
+    "video_id": "EIvVydd6vkI",
+    "track": "en/generated",
+    "all_17_cue_texts_and_links_equal": true,
+    "owner_full_parent_characters": 653,
+    "owner_hash": "006445366666dd465bf04ab3d60a58208bb5b7bec552226acd15a9e87b6b5d7f"
+  },
+  "windows_after": [
+    {
+      "alwaysOnTop": false,
+      "focused": false,
+      "height": 725,
+      "id": 1705408161,
+      "incognito": false,
+      "left": 32,
+      "state": "minimized",
+      "top": 9,
+      "type": "normal",
+      "width": 834
+    }
+  ],
+  "owned_window_closed_original_unchanged": true
+}

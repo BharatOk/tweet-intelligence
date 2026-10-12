@@ -87,9 +87,9 @@
   "launch_evidence": "core.lifecycle.jsonl records launches17:43:02/17:43:03local after17:42:15boot, second exit1/retry_wait15. Logon trigger registered/enabled. Task history disabled, so automatic initiation vs other actor cannot be proved. Current managed run started18:06:54through this task deliberate maintenance.",
   "additional_channels": "Ten additional enabled rows appear beyond preboot four; original four every field unchanged. Settings file hash unchanged. Addition cause not established; preserve all14, do not remove extra rows or claim they were fetched/tested.",
   "remaining": [
-    "Native postboot Channels view (browser permission currently pending)",
     "Automatic boot/logon launch causation and readiness timing",
     "Soak/sleep/DST/battery and other startup exceptions",
     "Acquisition/persistence for additional ten channel rows"
-  ]
+  ],
+  "native_ui_followup": "CHANNELS-POSTBOOT-UI-OCT12.json: actual installed native Channels navigation verifies all18current rows, exact handles/enabled/languages/status scoped to each card; Video filter205, full17cue retained track text/timestamp links exact. Owned window closed, original minimized/unfocused window unchanged. This closes native postboot visibility only; extra-row acquisition and startup causation remain open."
 }
