@@ -326,6 +326,22 @@ class TestMCPServerSSE(unittest.TestCase):
                 if acquisition != 'complete':
                     self.assertIn(f'Another transcript fetch is {acquisition}; this saved en transcript is {retained}.', result)
 
+    def test_full_transcript_can_follow_exact_search_track_identity(self):
+        from backend.tweet_intelligence import repository, transcripts
+        payload = transcripts.build_transcript_payload('vid_tokenizer', 'es', True,
+            [{'text':'Fuente espanola completa', 'start':0, 'duration':1}])
+        repository.upsert_transcript(self.db, payload)
+        result = get_video_transcript('vid_tokenizer', language='es', is_generated=True)
+        self.assertIn('Fuente espanola completa', result)
+        self.assertIn('Language=es, Auto-generated=True', result)
+        self.assertNotIn('byte-pair encoding algorithm', result)
+        missing = get_video_transcript('vid_tokenizer', language='es', is_generated=False)
+        self.assertIn('Requested saved track is not available', missing)
+        self.assertNotIn('Fuente espanola completa', missing)
+        self.assertNotIn('byte-pair encoding algorithm', missing)
+        formatted = _format_item({'kind':'youtube', 'id':'vid_tokenizer', 'language':'es', 'is_generated':True})
+        self.assertIn('Track: Language=es, Auto-generated=True', formatted)
+
     def test_author_fuzzy_and_ambiguity(self):
         """Test exact match, fuzzy resolution, and ambiguity detection."""
         # Exact match

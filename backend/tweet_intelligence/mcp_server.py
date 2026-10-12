@@ -125,6 +125,8 @@ def _format_item(item: Dict[str, Any]) -> str:
     title = item.get("title")
     if title:
         header += f"\nTitle: {title}"
+    if kind in ("youtube", "transcript") and item.get('language'):
+        header += f"\nTrack: Language={item['language']}, Auto-generated={item.get('is_generated')}"
 
     body_lines = []
     clean_text = item.get("clean_text") or ""
@@ -513,8 +515,8 @@ def search_youtube_transcripts(
 # MCP Tool 7: get_video_transcript
 # ---------------------------------------------------------------------
 @mcp.tool()
-def get_video_transcript(video_id: str) -> str:
-    """Retrieve the full transcript text, cues, and metadata for a specific YouTube video."""
+def get_video_transcript(video_id: str, language: Optional[str] = None, is_generated: Optional[bool] = None) -> str:
+    """Retrieve a full saved transcript; use search track metadata for exact language/manual selection."""
     db = get_db()
     v_row = db.execute(
         """
@@ -534,15 +536,22 @@ def get_video_transcript(video_id: str) -> str:
     date_str = pub.isoformat() if pub and isinstance(pub, datetime) else "unknown date"
 
     # Query transcript
+    track_filters, track_parameters = ["video_id = ?"], [video_id]
+    if language is not None:
+        track_filters.append("language = ?")
+        track_parameters.append(language)
+    if is_generated is not None:
+        track_filters.append("is_generated = ?")
+        track_parameters.append(is_generated)
     t_row = db.execute(
         """
         SELECT language, is_generated, content_sha256, text, content_state
         FROM transcripts
-        WHERE video_id = ?
+        WHERE """ + " AND ".join(track_filters) + """
         ORDER BY is_generated ASC, fetched_at DESC
         LIMIT 1
         """,
-        [video_id],
+        track_parameters,
     ).fetchone()
 
     capture_status = t_row[4] if t_row else t_status
@@ -553,6 +562,10 @@ def get_video_transcript(video_id: str) -> str:
 
     if not t_row:
         output.append("")
+        if language is not None or is_generated is not None:
+            output.append(f"Notice: Requested saved track is not available (language={language}, auto-generated={is_generated}).")
+            output.append("Notice: This item contains media not transcribed/read.")
+            return "\n".join(output)
         output.append(f"Notice: Transcript is not available for this video (status: {t_status}).")
         output.append("Notice: This item contains media not transcribed/read.")
         return "\n".join(output)

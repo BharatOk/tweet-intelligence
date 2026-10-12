@@ -1,0 +1,41 @@
+{
+  "scope": "Installed normal archive preservation after source-track ranking repair; no live multi-track case claimed",
+  "cases": [
+    {
+      "request": {
+        "query": "Demis Hassabis",
+        "kind": "video",
+        "historical": true,
+        "limit": 100,
+        "offset": 0
+      },
+      "total": 31,
+      "prior_success_exactly_equal": true,
+      "response_sha256": "cd1e7b8db714506d46b14831aee664f6fe4d261087bb628632b71d09b8c67f8e"
+    },
+    {
+      "request": {
+        "query": "outbound",
+        "kind": "all",
+        "historical": true,
+        "limit": 100,
+        "offset": 0
+      },
+      "total": 127,
+      "prior_success_exactly_equal": true,
+      "response_sha256": "02c9c2510f5197a4f64ac4dc6847ffa765c19e6315ddc252f09dd72360488b0d"
+    },
+    {
+      "request": {
+        "query": "workflow",
+        "kind": "youtube",
+        "historical": true,
+        "limit": 100,
+        "offset": 0
+      },
+      "total": 78,
+      "prior_success_exactly_equal": false,
+      "response_sha256": "672c166d4103d08889eaee6872f33fa945a8731589fa5ee963b5fac1e5cedc55"
+    }
+  ]
+}

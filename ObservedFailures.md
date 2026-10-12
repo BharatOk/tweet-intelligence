@@ -110,9 +110,11 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - Established cause: candidates and semantic_scores share youtube:video_id for multiple language/generated tracks. Later track overwrites parent/spans but a below-threshold vector does not remove the earlier score.
 - Evidence: test_transcript_track_keeps_its_own_semantic_score_and_span returns hi/Unrelated Hindi parent using en semantic similarity1.0; fails expected en parent. Current owner channel summaries show no multiple-track videos; live affected case not established.
 - Tried/results: Reproduced isolated two-track corruption without production mutation. Full video/language/generated keys preserve parent/score/span association through canonical selection. Alternate tracks share canonical branch ranks/top100slots; chosen transcript keeps its own completeness/unread state.27search/MCP regressions PASS, including102videos/204tracks, top100distinct sources and no false partial warning.
-- Not tried: Installed normal-archive preservation and naturally acquired live multi-track retrieval.
+- Installed normal archive: historical Video/Demis31 and All/outbound127 responses unchanged exactly; workflow78 still passes. docs/TRANSCRIPT-TRACK-IDENTITY-OCT12.json.
+- Related MCP boundary: search formatter omitted track identity and get_video_transcript accepted only video ID, so a full-parent expansion could select a different track. Optional language/generated selectors now filter exact saved track without fallback; search exposes both fields.13MCP tests PASS after correcting an incomplete fixture.
+- Not tried: Installed MCP exact-track/missing-track and naturally acquired live multi-track retrieval.
 - Dependencies: one video result per canonical source, chosen language/generated track must own score/span/full-parent lookup; unchanged source data.
-- Next: Idle install, verify current archive responses unchanged, and keep live multi-track scope explicitly unverified.
+- Next: Install MCP selectors; verify actual track full-parent equality and missing-track no-fallback; keep naturally acquired multi-track scope unverified.
 
 ## OF-080 - Recovery ignores retained errors beyond the latest50runs
 - Status: FIXED test scoped and installed; product failure, historical live recovery NOTRUN.
