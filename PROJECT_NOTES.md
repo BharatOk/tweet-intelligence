@@ -77,6 +77,8 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 - 2026-10-06: Pin browser-use cdp session_id/_response_timeout reads to ephemeral targets; never substitute unrelated pages.
 - Tests: node node_modules/vitest/vitest.mjs run --config config/vite.config.ts <file>; npm --prefix config test can fail file loading before collection. Python unittest: repo cwd, no PYTHONPATH override (duplicate imports break mocks). Explicit UTF-8 writes.
 
+- 2026-10-11: Same pinned fp32 MiniLM ONNX replaces unused Torch stack; vectors/spans unchanged. DuckDB256MB/2threads/data/tmp/256MBtemp bounds survive reconnect; search scores vectors in8-row batches. Package cap PASS; RAM open. docs/MINILM-ONNX-LIVE-OCT11.json.
+
 ## Current state
 
 - X220retained/219observed roots; production saved stopping restored, same-run Pause/Resume scoped PASS. Preserve later43-root cursor; no prefix replay. docs/X-ACCEPTANCE-OCT10.jsonl.
@@ -87,7 +89,6 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current next steps
 
-1. Finish remaining controls/integration from docs/LIVE-INTERACTION-CHECKS.md, then reconcile original23+L01–L20 gates. 
-2. YouTube natural304/redirect/caption-unavailable/archived-live/reboot remain gates. Production45/bothtrue/en restored; OF008/011; docs/YOUTUBE-LANGUAGES-LIVE-OCT11.json.
-3. Model Core/SSE and installed X partial/recovery PASS; docs/INDEXING-RECOVERY-LIVE-OCT11.json. OF066 shared-ID/shortcut open; OF065 tuple temp PASS. OF059 initial storage and OF040 lost-ACK/worker-loss recovery PASS; oversized transfer open. docs/STORAGE-FAILURE-LIVE-OCT11.json.
-4. Remaining X exceptional scopes: docs/X-CONTENT-ACCEPTANCE.md. OF042 minimized retest PASS; scheduled cause unknown.
+1. Complete remaining features/controls and exceptional tests separately in docs/RELEASE-GATES.md and docs/LIVE-INTERACTION-CHECKS.md.
+2. YouTube source cooldown lasts until Oct12midnightNY; retain161tracks and45/bothtrue/en settings. OF008/011.
+3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.
