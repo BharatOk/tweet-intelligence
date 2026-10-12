@@ -25,7 +25,7 @@ Failures → ObservedFailures.md; control/gate evidence → docs/LIVE-INTERACTIO
 - Commit every repository file change; inspect status and stage only intended edits.
 - A shell tool session ID means the command is still running. Wait for its exit before any dependent edit/build/reload/interaction; verify prerequisites directly.
 - Oct11 user: use the accessible signed-in browser; profile selection is not a blocker. Use browser-use and the latest installed extension. Preserve working tabs; pin each test target/context to its actual owning extension.
-- Oct12 consent watcher: C:\Scripts\Watcher.ps1 must run before connecting; pass -BrowserProcess chrome,brave (default is Chrome only). Current access evidence: docs/BROWSER-ACCESS-OCT12.json.
+- Oct12 browser: run C:\Scripts\Watcher.ps1 before connecting with -BrowserProcess chrome,brave. Default discovery picked windowless Chrome; verified Brave port9222 works with process-local BU_CDP_URL=http://127.0.0.1:9222. Reuse BH_REQUIRE_EXISTING_DAEMON=1; revalidate endpoint ownership after restart. docs/BROWSER-ACCESS-OCT12.json.
 - Follow ObservedFailures.md protocol. Written live evidence required for all acceptance criteria.
 - X automation must tolerate future DOM changes: detect expansion controls by user-facing text, not CSS classes/test identifiers; preserve post/quote scope and fail explicitly when identity/completeness cannot be established. See considerations.md.
 - X network outages must pause online-time budgets, preserve the current item/committed archive, resume automatically after reconnection, and keep Stop responsive. Brief and >40s outage live evidence required; never infer source end while offline.
@@ -87,7 +87,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 - X220/219retained/observed; saved stopping/Pause-Resume PASS. Retain43-root cursor/no replay. docs/X-ACCEPTANCE-OCT10.jsonl.
 - Core recovery/absent Start PASS; logon/soak open. docs/CORE-RELIABILITY-CHECKS-OCT09.md.
 - Owner205transcripts/18channels; original4/config/source survive natural reboot (docs/NATURAL-REBOOT-PERSISTENCE-OCT12.json). Extra14 acquisition unverified; commit fence installed (OF-089). docs/YOUTUBE-TARGETED-SUCCESS-OCT12.json; YOUTUBE-PREMIERE-RECOVERY-OCT12.json.
-- Gates: docs/RELEASE-GATES.md; UI: docs/LIVE-INTERACTION-CHECKS.md; browser blocked: docs/BROWSER-ACCESS-OCT12.json.
+- Gates: docs/RELEASE-GATES.md; UI: docs/LIVE-INTERACTION-CHECKS.md; browser access restored: docs/BROWSER-ACCESS-OCT12.json.
 - Regression: docs/LOCAL-REGRESSION-AUDIT-OCT12.json.
 - Cue indexing/search retention fixed; full sources preserved (OF-090). RAM unmet: docs/STREAMED-KEYWORD-RETENTION-LIVE-OCT12.json.
 
