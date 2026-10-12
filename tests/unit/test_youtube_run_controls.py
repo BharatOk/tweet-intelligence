@@ -9,6 +9,17 @@ from backend.tweet_intelligence.config import ConfigManager
 
 
 class YouTubeRunControls(unittest.TestCase):
+    def test_network_outage_stops_after_one_fetch_and_retains_remaining_queue(self):
+        repository.create_run(self.db, run_id='network_outage', source='youtube', trigger='manual')
+        with patch.object(core.rss,'sync_channel_feed',return_value={'channel_id':'UC_test','gap_detected':False}), patch.object(core.youtube_worker,'fetch_video_transcript',return_value={'status':'failed','error_code':'NETWORK_UNAVAILABLE','error':'temporary DNS outage'}) as fetch:
+            result=core.run_youtube_pipeline(self.db,run_id='network_outage')
+        fetch.assert_called_once()
+        self.assertEqual(result['transcripts_failed'],1)
+        statuses = sorted(repository.get_video(self.db, vid)['transcript_status'] for vid in ('first','second'))
+        self.assertEqual(statuses, ['failed','pending'])
+        self.assertIsNotNone(repository.get_run(self.db,'network_outage')['retry_after'])
+        self.assertEqual(repository.get_run(self.db,'network_outage')['errors'][0]['code'],'NETWORK_UNAVAILABLE')
+
     def setUp(self):
         self.db = DatabaseOwner(':memory:')
         self.db.init_schema()
@@ -242,6 +253,21 @@ class YouTubeRunControls(unittest.TestCase):
         work.assert_called_once()
         run = repository.get_run(self.db, 'run_queue_block')
         self.assertEqual(run['status'], 'failed')
+        self.assertIn('UC_second', run['coverage']['youtube_channels']['requested'])
+
+    def test_network_outage_does_not_dispatch_queued_channel(self):
+        repository.create_run(self.db, run_id='queued_network', source='youtube', trigger='manual')
+        scheduler.queue_youtube_channel(self.db, 'queued_network', 'UC_test')
+        def pipeline(db, run_id, **kwargs):
+            scheduler.queue_youtube_channel(db, run_id, 'UC_second')
+            repository.append_run_error(db, run_id, {'code':'NETWORK_UNAVAILABLE','resolved':False})
+            return {'transcripts_completed':0, 'transcripts_failed':1}
+        with patch.object(core, 'run_youtube_pipeline', side_effect=pipeline) as work:
+            core._run_manual_youtube_pipeline(self.db, 'queued_network', channel_ids=['UC_test'])
+        work.assert_called_once()
+        run = repository.get_run(self.db, 'queued_network')
+        self.assertEqual(run['status'], 'failed')
+        self.assertNotIn('UC_second', run['coverage']['youtube_channels']['processed'])
         self.assertIn('UC_second', run['coverage']['youtube_channels']['requested'])
 
     def test_corrupt_complete_payload_never_commits_parent(self):

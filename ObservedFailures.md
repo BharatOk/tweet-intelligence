@@ -208,6 +208,8 @@ Current scoped evidence: already-active144345 retry observed8â†’28completed
 
 Current upstream evidence: Oct12 midnight retries exhausted3 persisted DNS failures. At00:47EDT all four approved public feeds returnedHTTP404 in one read-only sweep; no source cause inferred, no caption retry. Installed Overview correctly shows YouTubeERROR and exact DNS error; archive161 retained. docs/YOUTUBE-NETWORK-OCT12.json.
 
+Confirmed network handling gap: run_20261012_050042_29adfa completed1/failed29 while many failures were the same DNS outage. Worker classified transport exceptions as generic FAILED and Core continued through the queue. Fix distinguishes requests ConnectionError/Timeout as NETWORK_UNAVAILABLE, stops after first such failure, retains untouched pending videos and persists existing retry deadline. Automatic retry dispatcher uses the manual helper to avoid consuming the daily date; coverage now records launch_origin=automatic_retry so future provenance is explicit. No historical launch cause is asserted from this source pattern alone. 62 focused worker/coordinator/retry tests PASS, including one-fetch pending preservation and no next-channel dispatch. First regression assertion wrongly assumed video ordering; corrected to assert failed/pending statuses irrespective of order. Installed network-fault/recovery gate remains NOTRUN; upstream returned RequestBlocked at02:12EDT, so preserve cooldown rather than force source calls.
+
 ## OF-009 - Extension Start backend fails
 Status: FIXED (live-verified for absent-Core start and UI recovery)
 Established cause: Launcher ownership/time budget and missing shared refresh; parallel receipt reads collided on sole DB lock. Fixed Managed task launch, explicit shared refresh, serialized receipt reads.

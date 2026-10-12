@@ -562,6 +562,16 @@ def run_youtube_pipeline(
 
             # A source-wide block is not a per-video absence. Retain the remaining
             # queue instead of issuing the same rejected request for every video.
+            if res_data.get('error_code') == 'NETWORK_UNAVAILABLE':
+                # One transport failure already establishes an unavailable source.
+                # Preserve the untouched queue and existing per-video retry budget.
+                if run_id:
+                    with db.transaction():
+                        run = repository.get_run(db, run_id) or {}
+                        if run.get('status') in ('running', 'paused'):
+                            repository.update_run_status(db, run_id, run['status'],
+                                retry_after=next_retry or datetime.now(timezone.utc) + timedelta(minutes=1))
+                break
             if st == "blocked":
                 if run_id:
                     with db.transaction():
@@ -840,7 +850,7 @@ def create_app(
             reports = active or ([latest] if latest else [])
             source_errors[source] = [
                 {**e, 'retry_after': r['retry_after'].isoformat() if isinstance(r['retry_after'], datetime) else r['retry_after'], 'retryable': True}
-                if source == 'youtube' and e.get('code') == 'BLOCKED' and r.get('retry_after') else e
+                if source == 'youtube' and e.get('code') in ('BLOCKED','NETWORK_UNAVAILABLE') and r.get('retry_after') else e
                 for r in reports for e in (r.get("errors") or []) if not e.get("resolved")
             ]
             states = {r.get("status") for r in active}

@@ -28,6 +28,7 @@ import sys
 import tempfile
 import time
 from typing import Any, Callable, Dict, List, Optional
+from requests.exceptions import ConnectionError as SourceConnectionError, Timeout as SourceTimeout
 
 try:
     from .transcripts import normalize_cues, reconstruct_text
@@ -243,6 +244,8 @@ def run_worker(video_id: str, languages: List[str], out_path: str) -> None:
         _write_output(out_path, {
             "video_id": video_id,
             "status": "failed",
+            "error_code": "NETWORK_UNAVAILABLE" if isinstance(e, (SourceConnectionError, SourceTimeout)) else "FAILED",
+            "error_type": type(e).__name__,
             "error": str(e),
             "language": languages[0] if languages else "en",
             "is_generated": False,

@@ -44,6 +44,7 @@ class YouTubeRetries(unittest.TestCase):
         worker=Mock(return_value={'channels_synced':1,'transcripts_completed':1,'transcripts_failed':0,'gaps_detected':[]})
         run=youtube_retries.dispatch_due(self.db,self.config,worker,now=self.now+timedelta(minutes=2))
         self.assertIsNotNone(run);self.assertEqual(worker.call_args.kwargs['video_ids'],['retry'])
+        self.assertEqual(repository.get_run(self.db,run)['coverage']['launch_origin'],'automatic_retry')
         self.assertEqual(repository.get_video(self.db,'retry')['retry_attempts'],1)
         self.assertEqual(self.config.load_settings()['youtube'].get('last_automatic_date'),before)
         # Simulate a restart before this claimed pending video finishes.

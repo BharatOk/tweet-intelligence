@@ -50,7 +50,7 @@ def dispatch_due(db, config, pipeline, *, now=None):
         selected=list(dict.fromkeys(channels+[repository.get_video(db,vid)['channel_id'] for vid in videos]))
         request=scheduler.execute_manual_run(db,config,'youtube')
         run_id=request['run_id']
-        repository.update_run_status(db,run_id,'running',coverage={'youtube_retry':{'video_ids':videos,'channel_ids':channels},'youtube_channels':{'requested':selected,'processed':[]}})
+        repository.update_run_status(db,run_id,'running',coverage={'launch_origin':'automatic_retry','youtube_retry':{'video_ids':videos,'channel_ids':channels},'youtube_channels':{'requested':selected,'processed':[]}})
         for old,_ in backlog:
             coverage=dict(old.get('coverage') or {});queue=dict(coverage.get('youtube_channels') or {})
             queue['forwarded_to']=run_id;coverage['youtube_channels']=queue

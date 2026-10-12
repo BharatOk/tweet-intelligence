@@ -31,6 +31,20 @@ from youtube_transcript_api import (
 
 
 class TestYouTubeWorkerAndTranscripts(unittest.TestCase):
+    def test_transport_failure_is_identified_without_treating_it_as_missing_captions(self):
+        from requests.exceptions import ConnectionError
+        with tempfile.TemporaryDirectory() as directory:
+            output = os.path.join(directory, 'network.json')
+            with patch.object(youtube_worker, 'YouTubeTranscriptApi') as api:
+                api.return_value.fetch.side_effect = ConnectionError('temporary DNS outage')
+                youtube_worker.run_worker('network_test', ['en'], output)
+            with open(output, encoding='utf-8') as result_file:
+                result = json.load(result_file)
+            self.assertEqual(result['status'], 'failed')
+            self.assertEqual(result['error_code'], 'NETWORK_UNAVAILABLE')
+            self.assertEqual(result['error_type'], 'ConnectionError')
+            self.assertEqual(result['text'], '')
+
     def setUp(self):
         self.temp_dir = tempfile.mkdtemp()
 
