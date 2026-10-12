@@ -104,10 +104,6 @@ export function getStatusSentence(
     return 'Connecting to Tweet Intelligence...';
   }
 
-  if (status.storage_busy) {
-    return 'Saving content — displayed counters are from the last verified storage read.';
-  }
-
   if (mainState === 'blocker') {
     if (status.accounts && status.accounts.is_matched === false) {
       return `Different X account detected (${status.accounts.detected_x_handle || 'None'}). Expected ${status.accounts.expected_x_handle}.`;
@@ -116,6 +112,10 @@ export function getStatusSentence(
       return 'Database error — unable to write to DuckDB storage.';
     }
     return 'Action required — system is blocked.';
+  }
+
+  if (status.storage_busy) {
+    return 'Storage is busy — displayed counters are from the last verified storage read.';
   }
 
   if (mainState === 'error') {

@@ -445,14 +445,15 @@ Next: Restore/verify checkpoint after wide gate.
 Dependencies: cap220/checkpoint bypass
 
 ## OF-035 - Status uses wrong states/times/counters
-Current observed display defect: Oct12 installed Overview Last attempted21:48X despite latest YouTube00:25 attempt; expression chose X whenever non-null. New saved679 was archive total506tweets+12articles+161transcripts, not a new-run count. Existing unresolved716 count remains a historical issue count, not proven lost sources. Surgical fix selects newest valid timestamp across sources and labels archive total Saved items. Two focused regressions/full production build PASS. Installed native Overview now shows Oct12 00:25 latest YouTube attempt and Saved items679 matching owner HTTP. docs/OVERVIEW-REPORTING-LIVE-OCT12.json. Prior issue-count/Unknown coverage scoped fix remains valid: docs/STATUS-LABELS-LIVE-OCT11.json.
-Status: FIXED (live scoped date/label); historical issue semantics remain explicit.
-Hypothesis / established cause: Wrong success state/schedule/date and worker-ack counters.
-Evidence: Overview Last complete Never after successful4 transcripts; Next due02:00 versus X07:00/YT09:30; recapture saved1 with unchanged archive.; refs: 09:25:00.264Z,09:25:01.058421,09:25:50.814807,09:27:14.987698,20:00,run_20260924_035501_9a7540. Exact: Historical discrepancies: saved=22 versus New saved=114; records_processed=10/updated=10; records_processed=12, saved=0, updated=12; items_total/saved/updated/failed=0; records_processed=4/saved=4/updated=4/failed=1. Exact numeric discrepancies: ACLineStatus=1,LastTaskResult=0,LastTaskResult=2147943467,LastTaskResult=267009,TaskState=2,channels_synced=4,items_count=60,items_count=73,items_count=74,items_count=76,items_count=79,items_count=86,items_count=90,items_failed=0,items_saved=0,items_total=4,items_updated=4,need_attention=25,need_attention=30,need_attention=41,need_attention=42,need_attention=44,need_attention=47,need_attention=50,need_attention=52,need_attention=56,new_saved=103,new_saved=113,new_saved=116,new_saved=119,new_saved=138,new_saved=152,new_saved=163,new_saved=166,new_saved=88,pending=0,pending_outbox_count=0,saved=7,scrollY=0,showMore=1,total=166,transcripts_completed=0,transcripts_completed=10,transcripts_failed=0,transcripts_failed=2,unresolved_error_count=0.
-Tried: Success lookup, both active runs, actual timestamps/canonical timezone due and committed finish counters; six isolated tests PASS.
-Unverified: Reporting/schedule runtime/UI NOTRUN.
-Next: remaining exceptional reporting gates, preserve truthful source dates and issue/archive semantics.
-Dependencies: OF-016,OF-040
+- Status: PARTIAL; live date/archive-label repairs pass, busy wording defect observed.
+- Established cause: Last attempted formerly preferred X regardless of later YouTube attempt; archive count formerly labeled New saved. Current storage_busy text claims Saving content even though the busy flag can mean a concurrent read.
+- Evidence: OVERVIEW-REPORTING-LIVE-OCT12.json corrected timestamp and679Saved items; STATUS-LABELS-LIVE-OCT11.json issue count/Unknown coverage. POPUP-MISMATCH-OPEN-X-OCT12.json actual popup Saving content while no active run.
+- Tried/results: Select latest source attempt, label archive total Saved items; two regressions/build/native check PASS. Historical unresolved issues remain issue counts, not lost-parent counts.
+- Tried/results: Generic Storage is busy wording replaces unproven write claim; known account/DB blockers retain headline priority. Three focused tests/full production build PASS.
+- Not tried: Installed busy-snapshot wording retest.
+- Dependencies: Do not infer a write or Core outage from owner read contention; preserve cached-snapshot disclosure. Related OF040.
+- Next: Verify the compiled popup busy snapshot without changing production source data.
+
 
 ## OF-036 - Parent identity/date and quoted text ownership
 Status: OPEN
