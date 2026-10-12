@@ -49,6 +49,35 @@ body {
   }
 }
 
+/* Keep compact inline styles from shrinking interactive hit areas. */
+.app-container button, .popup-root button,
+.app-container input:not([type="checkbox"]):not([type="radio"]),
+.app-container select, .app-container textarea,
+.popup-root input:not([type="checkbox"]):not([type="radio"]),
+.popup-root select, .popup-root textarea {
+  min-width: 36px !important;
+  min-height: 36px !important;
+}
+
+.app-container label:has(input[type="checkbox"]),
+.popup-root label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+}
+
+@media (max-width: 640px) {
+  .app-container button,
+  .app-container input:not([type="checkbox"]):not([type="radio"]),
+  .app-container select, .app-container textarea,
+  .app-container label:has(input[type="checkbox"]) {
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+}
+
 /* Focus styles for keyboard accessibility */
 :focus-visible {
   outline: 2px solid var(--accent-light);
@@ -399,7 +428,7 @@ body {
   width: 100%;
   min-height: 36px;
   background-color: var(--bg-app);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--text-secondary);
   border-radius: 6px;
   color: var(--text-primary);
   padding: 6px 12px;

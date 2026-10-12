@@ -4,6 +4,8 @@ Current-state ledger of app failures. Exists so failure observations survive con
 
 | ID | Failure (one line) | Status | Verified-to | Next action |
 |---|---|---|---|---|
+| OF-094 | Controls shrink below specified36/44px hit areas | OPEN | Live16/32/30px targets | Installed desktop/compact native checks |
+| OF-095 | Form boundaries fail3:1 UI contrast | OPEN | Live55,65,81 on11,15,25 | Installed border/focus contrast |
 | OF-092 | Small labels/primary text fail required contrast | FIXED live scoped | Actual app/popup ratios5.17/5.78 | Remaining full contrast/state review |
 | OF-093 | Full-app connection/main status lack live announcements | FIXED live semantics | Actual AX polite/atomic; popup retained | Spoken screen-reader review |
 | OF-091 | Cleanup deletes complete unacknowledged transcripts after24h | FIXED installed source | Three-day reuse/18worker tests/preservation | Natural aged recovery gate |
@@ -1028,3 +1030,15 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 - Current fix: role=status, polite live, atomic text on those two small regions. Do not announce the entire changing error/counter/card subtree on every poll.
 - Result: installed full-app AX exposes two status nodes with live=polite, atomic=true; DOM associates connection text and main sentence with those regions. Popup existing Header and new sentence both polite. All native navigation/reduced-motion checks and owned cleanup PASS. docs/ACCESSIBILITY-STATUS-CONTRAST-OCT12.json.
 - Next: actual assistive-technology spoken output remains a separate review scope; do not infer spoken announcements from AX alone.
+
+## OF-094 - Compact controls violate minimum hit targets
+- Status: OPEN; measured installed Channels checkbox label16x16/remove32x32 and Library five kind filters30px high. Plan requires36px desktop/44px responsive targets.
+- Cause: compact inline heights override normal button minimum; checkbox labels have no separate hit area.
+- Current fix: UI-scoped minimum dimensions for buttons/form controls; checkbox labels provide36px clickable area around16px glyph; compact full app uses44px. Fixed420x600 desktop popup retains36px controls. No collector/browser window behavior changed.
+- Next: installed desktop/compact measurements and actual padded-label click with owner persistence/restore; preserve user windows.
+
+## OF-095 - Form input boundaries fail control contrast
+- Status: OPEN; installed Library four form borders rgb55,65,81 against11,15,25 are below3:1 UI requirement. Current-session input-borders-before-oct12.json.
+- Cause: decorative border-strong palette reused for required control boundaries.
+- Current fix: use existing text-secondary border on form inputs; focus accent retained. Decorative card/panel borders unchanged.
+- Next: actual installed form border/focus contrast; no blanket whole-UI contrast claim.
