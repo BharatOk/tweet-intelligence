@@ -83,7 +83,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-079 | YouTube RSS feed-level ID omits UC prefix | FIXED live scoped | Four feeds + native coordinator | Other source exceptions separate |
 | OF-080 | Recovery ignores errors older than50runs | FIXED test scoped | Old-run/kind/code isolation | Installed recovery |
 | OF-081 | YouTube reports success despite missing embeddings | FIXED test scoped | Full parent/partial/no false outage | Installed outage/Retry |
-| OF-082 | Retrieval confuses retained transcript with next fetch | PARTIAL live scope | Library +39regressions | Installed MCP |
+| OF-082 | Retrieval confuses retained transcript with next fetch | FIXED live scoped | Library/owner/SSE full parent | None |
 | OF-083 | Installed Library search returns transient Core500 | OPEN | Native SEARCH_ERROR/Core access500 | Capture exact failing response |
 
 ## Mandatory update protocol
@@ -123,13 +123,14 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - Next: Actual transcript encoder-outage/source-card Retry remains open. Healthy installed Diagnostics Retry reaches owner backfill, returns0/errors=[], creates no run/outbox, and preserves full19031char article/168112char transcript plus21/203vectors exactly: docs/EMBEDDING-RECOVERY-OCT12.json.
 
 ## OF-082 - Transcript retrieval status follows a different acquisition attempt
-- Status: FIXED Library live scoped; MCP regression PASS, installed MCP retest pending. Product failure.
+- Status: FIXED installed Library/owner/SSE scope. Product failure.
 - Established cause: search and MCP full-parent retrieval reported videos.transcript_status instead of the retained track content_state. A pending/failed new fetch made a complete saved track appear incomplete; complete acquisition could hide partial retained content.
 - Evidence: actual -HzgcbRXUK8 complete/147846chars versus pending fetch. Native Library now COMPLETE, full dialog opens, whole owner parent SHA unchanged. docs/TRANSCRIPT-SEARCH-STATE-OCT12.json.
 - Tried/results: Retained-state badges/unread flags with separate truthful acquisition warning; no source/job/rank mutation.27search tests PASS; three MCP subcases FAIL-before/PASS-after and12MCP tests PASS.
-- Not tried: Installed MCP status/full-parent retest after current backend repair.
+- Installed result: Actual SSE search and get_video_transcript return complete saved state without false unread notice; separate pending fetch warning. Full147846char parent present, exact owner JSON SHA unchanged.12MCP tests PASS.
+- Not tried: Other acquisition/retained-state combinations live; covered by focused regressions.
 - Dependencies: owner HTTP/SSE only; retain full source/spans and genuine partial warnings.
-- Next: Idle managed install, then exact live SSE transcript/search verification.
+- Next: None for this status defect; broader source exceptions remain in release matrix.
 
 ## OF-083 - Installed Library search fails transiently while Core remains healthy
 - Status: OPEN; product failure, exact cause unknown.

@@ -94,5 +94,23 @@
   ],
   "parent_sha256_after": "a7663cd4a28f0d0eb65cdc33618465e6b489885a4b02986c293c80b329f234b8",
   "video_fetch_status_after": "pending",
-  "result": "PASS owner and installed native Library state/full-parent preservation; new fetch remains pending"
+  "result": "PASS owner/native Library and installed SSE full-parent/search status; pending acquisition remains truthful",
+  "installed_mcp_full_parent": {
+    "header": "[YouTube] Title: Demis Hassabis: Future of AI, Simulating Reality, Physics and Video Games | Lex Fridman Podcast #475 | Video ID: -HzgcbRXUK8 | Channel: Lex Fridman (@lexfridman) | Date: unknown date | Status: [complete]",
+    "chars": 147846,
+    "whole_parent_included": true,
+    "response_chars": 148260,
+    "pending_fetch_separate_warning": true,
+    "false_unread_notice": false,
+    "response_sha256": "60dc15a8bd9b84fc5587c7a4da8050fa7dc3eb6d29b1861f84860eca4d2bb537"
+  },
+  "installed_mcp_search": {
+    "target_section": "[YouTube] ID: -HzgcbRXUK8 | Author: @lexfridman | Date: unknown | Status: [complete]\nURL: https://www.youtube.com/watch?v=-HzgcbRXUK8\nTitle: Demis Hassabis: Future of AI, Simulating Reality, Physics and Video Games | Lex Fridman Podcast #475\nTo be just a little less arrogant. To have just a little more critical awareness about myself and my certainties. Because a huge percentage of the stuff that I tend to be automatically certain of is, it turns out, totally wrong and deluded.\" All right, back to me, Lex speaking. S\n[Score: 1.0 | Semantic Rank: 1 | Keyword Rank: 1]\nWarning: Another transcript fetch is pending; this saved en transcript is complete.\n---",
+    "response_sha256": "3975a05c5516aeccad38332a4ad66aa21a999b182652956c6a00cfec0b2d337c"
+  },
+  "mcp_parent_preserved": {
+    "before_sha256": "a7663cd4a28f0d0eb65cdc33618465e6b489885a4b02986c293c80b329f234b8",
+    "after_sha256": "a7663cd4a28f0d0eb65cdc33618465e6b489885a4b02986c293c80b329f234b8",
+    "exact": true
+  }
 }

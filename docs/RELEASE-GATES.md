@@ -12,6 +12,8 @@ Current October12 reconciliation. Original acceptance clauses remain in the plan
 6. **Oversized X worker transport installed**: complete envelopes reuse atomic receipt; interrupted ordinal1/automatic replay/full parent equality PASS with retained real article. Ordering/rollback/Unicode/unknown-ACK regressions PASS. Collector-produced oversized source/native Retry remain NOTRUN. docs/OVERSIZED-BATCH-TRANSPORT.md.
 7. **Transcript indexing-failure reporting installed**: complete parents remain stored while missing vectors produce retryable EMBEDDING_FAILED and partial coordinator results. Unchanged-source recapture retains valid vectors without a false error. Historical recovery no longer ignores runs beyond the latest50.44focused regressions PASS; healthy native Diagnostics Retry/source preservation PASS. Deliberate live outage/source-card shortcut remains NOTRUN after automatic approval review rejected the fault driver. docs/EMBEDDING-RECOVERY-OCT12.json; OF080/081.
 
+8. **Retained transcript status corrected**: installed Library/owner/SSE distinguish complete saved tracks from pending acquisition; full147846char parent preserved.39focused search/MCP regressions PASS. Separate transient Library500 remains OPEN, traceback capture installed; successful retry is not proof of a fix. docs/TRANSCRIPT-SEARCH-STATE-OCT12.json; OF082/083.
+
 ## Original23 gates: passed scope and remaining tests
 
 | Gate | Current scope/evidence | Remaining gate |
@@ -30,7 +32,7 @@ Current October12 reconciliation. Original acceptance clauses remain in the plan
 | 12 Safe actions | Actual observed runs/owned cleanup; source safety guards | Full permission/detach/unexpected-navigation fault review |
 | 13 Channels | Actual controls/accepted add/configured cap/full-parent/service persistence; active-item disable/checkpoint/restore and retained parent PASS: YOUTUBE-DISABLE-FETCH-OCT12 | Actual child-network cancellation and machine restart |
 | 14 RSS | Canonical/author agreement normalizes current short root IDs; four feeds/60entries plus installed native re-add/synced1/4full parents PASS: RSS-CANONICAL-FEEDS-OCT12, RSS-COORDINATOR-LIVE-OCT12 | Natural304/redirect/malformed/timeout and unrelated-channel continuation |
-| 15 Transcripts |177tracks/full cues/long source/languages/source cooldown; YOUTUBE-LANGUAGES-LIVE-OCT11 | Natural no-caption/disabled/unavailable/timeout/malformed and archived live |
+| 15 Transcripts |184tracks/full cues/long source/languages/source cooldown; YOUTUBE-LANGUAGES-LIVE-OCT11 | Natural no-caption/disabled/unavailable/timeout/malformed and archived live |
 | 16 YouTube isolation | Actual installed/source/dist manifests match; no YouTube browser permission/script; worker imports no DB owner. ISOLATION-PERMISSIONS-OCT12 | Runtime boundary/debugger exception fault review |
 | 17 Scheduling | Actual scheduled attempts, independent source dates, pause/resume | Sleep/DST/clock/reboot/logon transitions |
 | 18 UI/accessibility | Per-control matrix, failure/recovery, focus/keyboard; actual420x600toolbar popup scroll/native navigation PASS: TOOLBAR-POPUP-LIVE-OCT12 | Screen reader/contrast/reduced motion; onboarding exceptional scopes |
