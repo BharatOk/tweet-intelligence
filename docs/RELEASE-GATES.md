@@ -27,7 +27,7 @@ Current October12 reconciliation. Original acceptance clauses remain in the plan
 | 5 Long content | Real full articles/619582char transcript and cues; source-preserving readbacks | Oversized staged transport interruption/duplicate/out-of-order live |
 | 6 Outbox | Actual collector storage fault; installed lost ACK and worker reload then actual UI Retry; STORAGE-FAILURE-LIVE-OCT11 | Disk threshold/pause and oversized transfer fault |
 | 7 Errors | Live normal/terminal complete fields/duplicate occurrence and matching resolution; same artifact | Actual DB logging failure/emergency/UI fallback |
-| 8 X login/route | Actual owned Notifications→timeline/identity/mismatch; ACCOUNT-REPORTING-RETEST-OCT11 | Sign-out/account switch during collection/missing ambiguous entry |
+| 8 X login/route | Actual owned Notifications→timeline/identity; native changed expected account updates aliases/mismatch guard/Open X/fresh @OverTimeBharat/restore PASS: ACCOUNT-MISMATCH-OPEN-X-OCT12 | Sign-out/account switch during collection/missing ambiguous entry |
 | 9 Guards | Actual offline pause/reconnection; X acceptance artifacts | Rate/challenge and all automatic retry boundaries |
 | 10 Tweets/threads |220retained/219observed, ordered full threads, no prefix replay; X-CONTINUATION-RESULT-OCT10 | Exceptional missing descendants/control-no-growth/unsupported locale |
 | 11 Articles/coverage | Actual direct/quoted full article hashes; minimized continuation | Reordered/deleted anchors/lazy failure/hash mismatch exceptional live |

@@ -1,0 +1,34 @@
+{
+  "scope": "Native Settings mismatch guard and App Open X; no run launched; signed-in account unchanged",
+  "original_expected": "@OverTimeBharat",
+  "mismatch": {
+    "accounts": {
+      "expected_x_handle": "@OverTimeBharatTest",
+      "detected_x_handle": "@OverTimeBharat",
+      "is_matched": false
+    },
+    "run_now_disabled": true,
+    "body": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nDifferent X account detected\n\nDetected: @OverTimeBharat | Expected: @OverTimeBharatTest. Ingestion blocked until account is switched or bound in Settings.\n\nOpen X\nBLOCKER\nNext due: Oct 13, 2026, 07:00 AM\nDifferent X account detected (@OverTimeBharat). Expected @OverTimeBharatTest.\nLast attempted: Oct 12, 2026, 10:48 AM\nLast complete: Oct 12, 2026, 10:50 AM\n740\nSaved items\n733\nNeed attention\n0\nQueued batches\nRun now\nX (Twitter)\nPARTIAL\nItems captured: 547\nCoverage: Unknown\nLast complete: Oct 12, 2026, 10:38 AM\nY"
+  },
+  "open_x": {
+    "target": "61DD2F43B5E16CB0E2AAAE9C44AFD152",
+    "account_present": false,
+    "account_excerpt": ""
+  },
+  "settings_restored_exact": true,
+  "settings_sha256": "b3b81120c8cb3c4322b4148c524f2c71c9c251efdda61dae7ceb41bbf08586e4",
+  "no_active_runs": true,
+  "open_x_identity_retest": {
+    "tab_id": 1705407845,
+    "url": "https://x.com/home",
+    "content_script_account": {
+      "ok": true,
+      "data": {
+        "loggedIn": true,
+        "handle": "@OverTimeBharat"
+      }
+    },
+    "native_open_x": true
+  },
+  "result": "PASS native mismatch guard/changed aliases/App Open X/fresh content account"
+}
