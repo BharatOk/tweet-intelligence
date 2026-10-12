@@ -9,6 +9,46 @@ from backend.tweet_intelligence.config import ConfigManager
 
 
 class YouTubeRunControls(unittest.TestCase):
+    def test_model_outage_preserves_parent_but_reports_partial_indexing(self):
+        from backend.tweet_intelligence import transcripts, search
+        repository.create_run(self.db, run_id='model_outage', source='youtube', trigger='manual')
+        payload = dict(transcripts.build_transcript_payload('first', 'en', False,
+            [{'text': 'Whole source survives encoder failure.', 'start': 0.0, 'duration': 2.0}]), status='complete')
+        with patch.object(core.rss, 'sync_channel_feed', return_value={'channel_id':'UC_test','gap_detected':False}), \
+             patch.object(core.youtube_worker, 'fetch_video_transcript', return_value=payload), \
+             patch.object(search, 'generate_content_embeddings', return_value=([], [], 'all-MiniLM-L6-v2')):
+            core._run_manual_youtube_pipeline(self.db, 'model_outage', video_ids=['first'])
+        stored = repository.get_transcript(self.db, 'first', 'en', False)
+        for field in ('text', 'cues', 'raw_cues', 'content_sha256'):
+            self.assertEqual(stored[field], payload[field])
+        self.assertFalse(stored['embeddings'])
+        self.assertEqual(repository.get_video(self.db, 'first')['transcript_status'], 'complete')
+        run = repository.get_run(self.db, 'model_outage')
+        self.assertEqual(run['status'], 'partial')
+        error = next(e for e in run['errors'] if e['code'] == 'EMBEDDING_FAILED')
+        self.assertEqual(error['item_kind'], 'video')
+        self.assertFalse(error['resolved'])
+        self.assertTrue(error['retryable'])
+
+    def test_model_outage_recapture_retains_matching_vectors_without_false_error(self):
+        from backend.tweet_intelligence import transcripts, search
+        payload = dict(transcripts.build_transcript_payload('first', 'en', False,
+            [{'text': 'Unchanged complete source.', 'start': 0.0, 'duration': 2.0}]), status='complete')
+        vectors = [[1.0] + [0.0] * 383]
+        repository.upsert_transcript(self.db, {**payload, 'embeddings':vectors,
+            'chunk_spans':[{'text':payload['text'],'start_char':0,'end_char':len(payload['text'])}],
+            'model_name':'all-MiniLM-L6-v2'})
+        before = repository.get_transcript(self.db, 'first', 'en', False)
+        repository.create_run(self.db, run_id='model_recapture', source='youtube', trigger='manual')
+        with patch.object(core.rss, 'sync_channel_feed', return_value={'channel_id':'UC_test','gap_detected':False}), \
+             patch.object(core.youtube_worker, 'fetch_video_transcript', return_value=payload), \
+             patch.object(search, 'generate_content_embeddings', return_value=([], [], 'all-MiniLM-L6-v2')):
+            core._run_manual_youtube_pipeline(self.db, 'model_recapture', video_ids=['first'])
+        stored = repository.get_transcript(self.db, 'first', 'en', False)
+        self.assertEqual(stored['embeddings'], before['embeddings'])
+        self.assertEqual(stored['chunk_spans'], before['chunk_spans'])
+        self.assertEqual(repository.get_run(self.db, 'model_recapture')['status'], 'success')
+
     def test_network_outage_stops_after_one_fetch_and_retains_remaining_queue(self):
         repository.create_run(self.db, run_id='network_outage', source='youtube', trigger='manual')
         with patch.object(core.rss,'sync_channel_feed',return_value={'channel_id':'UC_test','gap_detected':False}), patch.object(core.youtube_worker,'fetch_video_transcript',return_value={'status':'failed','error_code':'NETWORK_UNAVAILABLE','error':'temporary DNS outage'}) as fetch:

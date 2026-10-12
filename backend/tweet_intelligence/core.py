@@ -303,6 +303,7 @@ def run_youtube_pipeline(
     gaps_detected: List[str] = []
     transcripts_completed = 0
     transcripts_failed = 0
+    indexing_errors = []
 
     def can_continue() -> bool:
         if not run_id:
@@ -524,7 +525,19 @@ def run_youtube_pipeline(
             transcripts_completed += 1
             persist_progress()
             if run_id:
-                repository.resolve_matching_errors(db, item_id=vid_id, source="youtube")
+                repository.resolve_matching_errors(db, item_id=vid_id, source="youtube",
+                    exclude_error_code='EMBEDDING_FAILED' if not stored.get('embeddings') else None)
+            if full_text.strip() and not stored.get('embeddings'):
+                error = {
+                    'source': 'youtube', 'stage': 'embedding', 'code': 'EMBEDDING_FAILED',
+                    'item_id': vid_id, 'item_kind': 'video', 'item_url': v_url,
+                    'message': f'Transcript {vid_id} is saved completely, but semantic indexing failed.',
+                    'action': 'Restore the embedding model, then retry missing embeddings in Diagnostics.',
+                    'retryable': True, 'resolved': False,
+                }
+                indexing_errors.append(error)
+                if run_id:
+                    repository.append_run_error(db, run_id, error)
         else:
             # Mark video status and record error while preserving authentic RSS title
             repository.upsert_video(
@@ -601,7 +614,7 @@ def run_youtube_pipeline(
         current_run = repository.get_run(db, run_id) if run_id else None
         stopped = bool(current_run and current_run.get('status') != 'running')
         synced = {result.get('channel_id') for result in feed_results}
-        errors = (current_run or {}).get('errors') or []
+        errors = [err for err in ((current_run or {}).get('errors') or []) if not err.get('resolved')] + indexing_errors
         for channel in target_channels:
             cid = channel['channel_id']
             latest = repository.get_channel(db, cid) or {}
@@ -623,6 +636,7 @@ def run_youtube_pipeline(
         "gaps_detected": gaps_detected,
         "transcripts_completed": transcripts_completed,
         "transcripts_failed": transcripts_failed,
+        "errors": indexing_errors,
     }
 
 

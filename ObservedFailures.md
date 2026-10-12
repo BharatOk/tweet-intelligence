@@ -82,6 +82,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-078 | Oversized X batches have no worker transport path | FIXED live scoped | Interrupted automatic recovery | Native Retry/collector oversize separate |
 | OF-079 | YouTube RSS feed-level ID omits UC prefix | FIXED live scoped | Four feeds + native coordinator | Other source exceptions separate |
 | OF-080 | Recovery ignores errors older than50runs | FIXED test scoped | Old-run/kind/code isolation | Installed recovery |
+| OF-081 | YouTube reports success despite missing embeddings | FIXED test scoped | Full parent/partial/no false outage | Installed outage/Retry |
 
 ## Mandatory update protocol
 
@@ -108,6 +109,16 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - Not tried: Installed historical recovery and native source-card Retry.
 - Dependencies: sole Core owner, idle backend install; preserve unrelated errors.
 - Next: Run focused regression, then install and verify retained error recovery through owner API.
+
+## OF-081 - Complete transcript hides failed semantic indexing
+- Status: FIXED test scoped; product failure, installed outage NOTRUN.
+- Established cause: transcript pipeline preserves source on encode failure but reports only transcript completion and resolves all matching errors, including embedding failures. No missing-vector error reaches coordinator or source card.
+- Evidence: test_model_outage_preserves_parent_but_reports_partial_indexing reproduces success instead of partial while the full parent has no vectors. Unchanged-parent recapture already retains valid vectors correctly.
+- Tried/results: Inspect durable stored vectors after source acknowledgment; keep capture complete, report retryable EMBEDDING_FAILED for video identity, retain prior indexing failures and return errors for explicit sync/coordinator. Channel completion ignores resolved historical errors.
+- Result:44focused pipeline/recapture/error tests PASS (10.079s), including unchanged-source retained vectors without a false outage. New missing-vector case FAIL-before/PASS-after.
+- Not tried: Installed outage/native Retry.
+- Dependencies: full parent/cues/source hash preserved; no refetch required for indexing recovery.
+- Next: Verify focused tests, install idle and exercise actual source-card Retry.
 
 ## OF-001 - Core availability and durable startup
 Status: OPEN (live crash recovery verified; remaining gates NOTRUN)
