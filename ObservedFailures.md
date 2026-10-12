@@ -81,6 +81,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-077 | Thread search hides unread member media | FIXED live scope | Owner/SSE/native Thread filter | None |
 | OF-078 | Oversized X batches have no worker transport path | FIXED live scoped | Interrupted automatic recovery | Native Retry/collector oversize separate |
 | OF-079 | YouTube RSS feed-level ID omits UC prefix | FIXED live scoped | Four feeds + native coordinator | Other source exceptions separate |
+| OF-080 | Recovery ignores errors older than50runs | FIXED test scoped | Old-run/kind/code isolation | Installed recovery |
 
 ## Mandatory update protocol
 
@@ -98,6 +99,15 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - Record results, not intentions. No "pre-retry" or "about to try" entries; update the entry after the result exists.
 - Git history is the audit trail. Never preserve narration inside this file to prove what was done; commit messages do that.
 - Keep the existing git commit discipline: update and commit the relevant entry as part of the same change as the code it describes.
+
+## OF-080 - Recovery ignores retained errors beyond the latest50runs
+- Status: FIXED test scoped; product failure, installed recovery NOTRUN.
+- Established cause: resolve_matching_errors reads only the50newest runs when no explicit run ID is supplied, although retained sources and errors persist across all history.
+- Evidence: test_recovery_resolves_old_errors_without_crossing_kind_or_code uses51later runs; correct target remains unresolved (0instead1) before repair.
+- Tried/results: Remove arbitrary history cutoff; preserve item/kind/code filters and idempotent resolution. No source content or old run outcome changes.
+- Not tried: Installed historical recovery and native source-card Retry.
+- Dependencies: sole Core owner, idle backend install; preserve unrelated errors.
+- Next: Run focused regression, then install and verify retained error recovery through owner API.
 
 ## OF-001 - Core availability and durable startup
 Status: OPEN (live crash recovery verified; remaining gates NOTRUN)

@@ -6,6 +6,31 @@ from backend.tweet_intelligence import repository
 from backend.tweet_intelligence.db_owner import DatabaseOwner
 
 class DurableErrorContract(unittest.TestCase):
+    def test_recovery_resolves_old_errors_without_crossing_kind_or_code(self):
+        db = DatabaseOwner(':memory:'); db.init_schema()
+        try:
+            repository.create_run(db, run_id='old', source='x', trigger='manual',
+                                  started_at=datetime(2020, 1, 1, tzinfo=timezone.utc))
+            for kind, code in [('tweet', 'EMBEDDING_FAILED'), ('article', 'EMBEDDING_FAILED'),
+                               ('tweet', 'DB_COMMIT_FAILED')]:
+                repository.append_run_error(db, 'old', {
+                    'source': 'x', 'item_id': '123', 'item_kind': kind,
+                    'code': code, 'message': 'Retained source needs recovery',
+                })
+            for index in range(51):
+                repository.create_run(db, run_id=f'new_{index}', source='x', trigger='manual')
+            self.assertEqual(repository.resolve_matching_errors(
+                db, item_id='123', item_kind='tweet', error_code='EMBEDDING_FAILED'), 1)
+            errors = repository.get_run(db, 'old')['errors']
+            self.assertTrue(errors[0]['resolved'])
+            self.assertIn('resolved_at', errors[0])
+            self.assertFalse(errors[1]['resolved'])
+            self.assertFalse(errors[2]['resolved'])
+            self.assertEqual(repository.resolve_matching_errors(
+                db, item_id='123', item_kind='tweet', error_code='EMBEDDING_FAILED'), 0)
+        finally:
+            db.close()
+
     def test_error_api_returns_newest_unresolved_before_legacy_and_resolved(self):
         from unittest.mock import patch
         from fastapi.testclient import TestClient

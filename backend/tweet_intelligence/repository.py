@@ -1132,7 +1132,7 @@ def resolve_matching_errors(
     if run_id:
         rows = _fetchall(db, "SELECT run_id, errors FROM runs WHERE run_id = ?", [run_id])
     else:
-        rows = _fetchall(db, "SELECT run_id, errors FROM runs ORDER BY started_at DESC LIMIT 50")
+        rows = _fetchall(db, "SELECT run_id, errors FROM runs WHERE errors IS NOT NULL ORDER BY started_at DESC")
 
     resolved_count = 0
     for r_id, raw_errors in rows:
