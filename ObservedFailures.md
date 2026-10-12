@@ -4,6 +4,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 
 | ID | Failure (one line) | Status | Verified-to | Next action |
 |---|---|---|---|---|
+| OF-085 | Transcript modal renders all cues instead of200 per page | OPEN | Live16668cue links | Page cues; verify full-source traversal |
 | OF-001 | Core availability unreliable | OPEN | Start UI/crash recovery | Observe logon/delay |
 | OF-002 | X stalls without terminal failure | OPEN | Partial | Verify deadline |
 | OF-003 | Active progress/errors/Stop incomplete | OPEN | Partial | Diagnose Stop ACK |
@@ -104,6 +105,13 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - Record results, not intentions. No "pre-retry" or "about to try" entries; update the entry after the result exists.
 - Git history is the audit trail. Never preserve narration inside this file to prove what was done; commit messages do that.
 - Keep the existing git commit discipline: update and commit the relevant entry as part of the same change as the code it describes.
+
+## OF-085 - Transcript modal ignores the200cue rendering requirement
+- Status: OPEN; confirmed product feature gap.
+- Cause: DocumentDetailModal maps item.cues without a bound. BUILD-PLAN requires lazy200cue pages. Actual native Library/Scott Horton modal renders16668timestamp links for jdCKiEJpwf4.
+- Simplest fix: Keep the complete parent/cues; render200at a time with Previous/Next and range/count. Reset page when source track changes; preserve timestamp links and modal keyboard focus.
+- Evidence: current-session cue-pagination-before.json; live actual16668links, not a fixture. Initial card lookup occurred before search settled; settled lookup worked without replaying collection.
+- Next: focused boundary/final-page/track-reset tests, build, installed first/next/previous/final cues and timestamp link/full-parent equality. No archive rewrite or collection run.
 
 ## OF-084 - Transcript search mixes parent and vector tracks
 - Status: FIXED test scoped; product failure reproduced in temp owner, affected live multi-track case absent.
