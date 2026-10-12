@@ -85,13 +85,13 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 - X220/219retained/observed; saved stopping/Pause-Resume PASS. Retain43-root cursor/no replay. docs/X-ACCEPTANCE-OCT10.jsonl.
 - Core recovery/absent Start PASS; reboot/logon/soak open. docs/CORE-RELIABILITY-CHECKS-OCT09.md.
-- Owner182transcripts; targeted Stop/recovery PASS, premiere post-release open. docs/YOUTUBE-TARGETED-SUCCESS-OCT12.json; YOUTUBE-PREMIERE-RECOVERY-OCT12.json.
+- Owner182transcripts/14channels; original4/config/source survive natural reboot (docs/NATURAL-REBOOT-PERSISTENCE-OCT12.json). Extra10 acquisition unverified. docs/YOUTUBE-TARGETED-SUCCESS-OCT12.json; YOUTUBE-PREMIERE-RECOVERY-OCT12.json.
 - Feature coverage/gates: docs/RELEASE-GATES.md; control proof: docs/LIVE-INTERACTION-CHECKS.md.
 - Regression: docs/LOCAL-REGRESSION-AUDIT-OCT12.json.
 - Search transient text/span retention fixed; full sources preserved. RAM unmet: docs/STREAMED-KEYWORD-RETENTION-LIVE-OCT12.json.
 
 ## Current next steps
 
-1. RAM: installed peak412MB/idle263MB exceed targets. Cache fast path installed. Full-metadata/concurrent isolation cannot certify cap; coordinate complete heavy operations before DB locks, preserve status/Stop. No proxy installed. docs/ISOLATED-INFERENCE-WORKLOADS-OCT12.json.
+1. RAM412MBpeak/263MBidle unmet. Full-metadata/concurrent isolation needs complete-operation coordination before DB locks/status/Stop proof. Experimental only: docs/ISOLATED-INFERENCE-WORKLOADS-OCT12.json.
 2. Preserve YouTube archive/45/bothtrue/en. Finish model outage/source-card recovery and exceptional caption gates; OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.
