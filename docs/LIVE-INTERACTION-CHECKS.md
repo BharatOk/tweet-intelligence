@@ -525,3 +525,15 @@ UI-011/UI-035 PASS for DB_COMMIT_FAILED/X_BATCH_QUEUED Retry: actual collector d
 Installed lost acknowledgement PASS for worker/Core/UI: response200 intercepted after committed count1, response reset, IDB retains1fullrecord, UI Retry returns duplicate receipt with counts unchanged and errors resolved. Full collector not rerun for this probe; original collector storage-failure evidence retained. Installed app-Z4lS3tvJ native return-to-visible refresh updates actual pending count/Core errors without reload; prior selected tab restored. docs/STORAGE-FAILURE-LIVE-OCT11.json unknown_ack_live/visibility_refresh_live. Process-loss, oversized transport and popup visibility branch remain unpassed scopes.
 
 Installed worker loss after commit/before receipt PASS: actual Reload replaces worker target; identical IDB batch survives, actual UI Retry returns existing receipt and stable counts. STORAGE-FAILURE-LIVE-OCT11.json worker_loss_after_commit_live; no standalone capture or full collector restart claim. Fault interception removed, only Core owns live DB.
+
+## Setup and assistant integration controls (October11)
+
+Evidence: docs/ONBOARDING-LIVE-OCT11.json; installed app-DNh_J08N.js. Tests supplement native control outcomes.
+
+- Run setup/Exit/Next/Back: native navigation; completion only persisted by Finish. PASS scoped.
+- Check Core/Start backend: actual ready Core/settings and healthy native host. Absent-Core wizard NOTRUN; existing Start UI evidence separate.
+- Open X/Check account/confirmation: fresh signed-in @OverTimeBharat gates Next; original unloaded tab untouched. Multiple-account/sign-out live NOTRUN.
+- Channel manager/Check channels/Continue: own-profile manager, four stored channels and optional skip. Existing add-path evidence separate.
+- Save and verify/Finish: worker setup endpoint transport failure blocks Finish; recovery confirms DB write/read/rollback and persists checks. Invalid time zone rejected without settings write; schedule disabled/restored with Core readback. Native time pickers NOTRUN.
+- Run first X collection: native click keeps navigation enabled; observed Notifications/timeline, saved-stop/one examined/zero writes/success/cleanup. Not replacement200 proof; extraction remains explicitly unverified in wizard.
+- Copy MCP configuration: native click plus exact Windows clipboard JSON; no assistant files changed. Merge/YourMemory/cloud boundary visible; clipboard denial fixture PASS, native denial NOTRUN.
