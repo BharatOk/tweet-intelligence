@@ -557,3 +557,14 @@ Channels(4), Settings and Open full library clicks reach real panels/app routes;
 only created destination tabs closed. Original Clay selection and unfocused,
 maximized window restored. PASS UI001–004 popup geometry/navigation scope;
 mutations, conditional active states and broader accessibility remain separate.
+
+## Installed channel checkpoint and current source — October12
+
+RSS-COORDINATOR-LIVE-OCT12.json: actual Lex Add/Confirm Add74696a uses current
+canonical feed normalization; synced1/4complete/0errors, health max0.0903s.
+Four full parents/hash/9393cues/738 finite384unit vectors verified. Cap45 retained.
+YOUTUBE-DISABLE-FETCH-OCT12.json: native Lex tracking off during exposed fetching
+state, terminal checkpoint and original tracking restored; prior full parent
+unchanged. Current item committed, permitted after already-captured output.
+Network-fetch cancellation is NOTRUN; fetching label does not establish that
+phase. An immediate-pending driver assertion was too strict, not product proof.

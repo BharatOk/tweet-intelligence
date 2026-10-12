@@ -84,7 +84,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 - X220retained/219observed roots; production saved stopping restored, same-run Pause/Resume scoped PASS. Preserve later43-root cursor; no prefix replay. docs/X-ACCEPTANCE-OCT10.jsonl.
 - Core recovery/absent-Core Start scoped PASS; reboot/logon/soak NOTRUN. docs/CORE-RELIABILITY-CHECKS-OCT09.md.
 - Controls: docs/LIVE-INTERACTION-CHECKS.md; nav PASS: NAV-ACCESSIBILITY-LIVE-OCT12.json; upgrade PASS: UPGRADE-LIVE-OCT12.json (docs/).
-- YouTube180tracks after scheduled work; natural cooldown retry16/0/full parent audit PASS. Source exceptions open. docs/YOUTUBE-NATURAL-RECOVERY-OCT12.json.
+- YouTube184tracks; current RSS identity/native coordinator4full parents PASS. docs/RSS-COORDINATOR-LIVE-OCT12.json. Source exceptions open.
 - Retrieval repairs installed PASS; oversized worker interruption/automatic replay/full parent equality PASS: docs/OVERSIZED-BATCH-LIVE-OCT12.json. Host scope: docs/RELEASE-GATES.md.
 - Local311backend collected/2skips and327frontend PASS: docs/LOCAL-REGRESSION-AUDIT-OCT12.json. Remaining features vs gates: docs/RELEASE-GATES.md.
 

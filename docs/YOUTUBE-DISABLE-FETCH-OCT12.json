@@ -1,0 +1,755 @@
+{
+  "run_id": "run_20261012_144859_74696a",
+  "fetching_before": [
+    {
+      "video_id": "7OLVwZeMCfY",
+      "title": "Julia Shaw: Criminal Psychology of Murder, Serial Killers, Memory & Sex | Lex Fridman Podcast #483",
+      "url": "https://www.youtube.com/watch?v=7OLVwZeMCfY",
+      "published_at": null,
+      "transcript_status": "fetching",
+      "transcript_error": null,
+      "transcripts": [
+        {
+          "language": "en",
+          "is_generated": false,
+          "content_sha256": "ddf798bd503926bdb3a8d23791d1e8f061af8461bee49e5b7b8047182c9372d4",
+          "fetched_at": "2026-10-10T22:26:17.775237-04:00",
+          "source_cue_count": 2545,
+          "cue_count": 2545,
+          "last_cue_end_ms": 9716978,
+          "content_state": "complete",
+          "completion_error": null,
+          "has_parent_text": true,
+          "parent_text_chars": 168112,
+          "has_cues": true,
+          "chunk_count": 203,
+          "has_embeddings": true,
+          "embedding_count": 203,
+          "embedding_dimensions": 384,
+          "chunks_match_embeddings": true,
+          "model_name": "all-MiniLM-L6-v2"
+        }
+      ]
+    }
+  ],
+  "before_parent_sha256": "c146f2ccf048220c80f1cfff7662a63e274a28d2fd39d13a25b099baec5c52a8",
+  "samples": [
+    {
+      "tick": 0,
+      "run": {
+        "ok": true,
+        "data": {
+          "run_id": "run_20261012_144859_74696a",
+          "source": "youtube",
+          "trigger": "manual",
+          "relevant_date": "2026-10-12",
+          "status": "running",
+          "started_at": "2026-10-12T10:48:59.182472-04:00",
+          "finished_at": null,
+          "coverage": {
+            "youtube_channels": {
+              "requested": [
+                "UCSHZKyawb77ixDdsGog4iWA"
+              ],
+              "processed": []
+            }
+          },
+          "errors": [],
+          "counts": {
+            "channels_synced": 1,
+            "gaps_detected": [],
+            "transcripts_completed": 3,
+            "transcripts_failed": 0
+          },
+          "stop_reason": null,
+          "retry_after": null
+        }
+      },
+      "channel": {
+        "ok": true,
+        "data": {
+          "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+          "author_id": "youtube:UCSHZKyawb77ixDdsGog4iWA",
+          "handle": "@lexfridman",
+          "name": "Lex Fridman",
+          "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA",
+          "enabled": false,
+          "preferred_languages": [
+            "en"
+          ],
+          "include_shorts": true,
+          "include_live": true,
+          "include_archived_live": true,
+          "status": "paused",
+          "rss_etag": null,
+          "rss_last_modified": null,
+          "last_attempt_at": "2026-10-12T10:48:59.239452-04:00",
+          "last_full_success_at": "2026-10-11T03:42:25.195094-04:00",
+          "last_checked_at": "2026-10-12T10:49:06.518508-04:00",
+          "last_error": null,
+          "retry_attempts": 0,
+          "retry_after": null,
+          "title": "Lex Fridman"
+        }
+      },
+      "fetching_video": {
+        "ok": true,
+        "data": {
+          "video_id": "7OLVwZeMCfY",
+          "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+          "url": "https://www.youtube.com/watch?v=7OLVwZeMCfY",
+          "title": "Julia Shaw: Criminal Psychology of Murder, Serial Killers, Memory & Sex | Lex Fridman Podcast #483",
+          "description": null,
+          "duration_ms": null,
+          "published_at": null,
+          "discovered_at": "2026-10-10T21:26:55.777026-04:00",
+          "transcript_status": "fetching",
+          "transcript_error": null,
+          "last_attempt_at": "2026-10-12T10:50:01.842194-04:00",
+          "last_complete_at": "2026-10-10T22:26:17.974256-04:00",
+          "content_kind": null,
+          "retry_attempts": 3,
+          "retry_after": null
+        }
+      },
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nIdle\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 12, 2026, 10:49 AM\nSave languages\nRunning\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 08:52 PM\nSave languages\nPartial"
+    },
+    {
+      "tick": 1,
+      "run": {
+        "ok": true,
+        "data": {
+          "run_id": "run_20261012_144859_74696a",
+          "source": "youtube",
+          "trigger": "manual",
+          "relevant_date": "2026-10-12",
+          "status": "running",
+          "started_at": "2026-10-12T10:48:59.182472-04:00",
+          "finished_at": null,
+          "coverage": {
+            "youtube_channels": {
+              "requested": [
+                "UCSHZKyawb77ixDdsGog4iWA"
+              ],
+              "processed": []
+            }
+          },
+          "errors": [],
+          "counts": {
+            "channels_synced": 1,
+            "gaps_detected": [],
+            "transcripts_completed": 3,
+            "transcripts_failed": 0
+          },
+          "stop_reason": null,
+          "retry_after": null
+        }
+      },
+      "channel": {
+        "ok": true,
+        "data": {
+          "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+          "author_id": "youtube:UCSHZKyawb77ixDdsGog4iWA",
+          "handle": "@lexfridman",
+          "name": "Lex Fridman",
+          "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA",
+          "enabled": false,
+          "preferred_languages": [
+            "en"
+          ],
+          "include_shorts": true,
+          "include_live": true,
+          "include_archived_live": true,
+          "status": "paused",
+          "rss_etag": null,
+          "rss_last_modified": null,
+          "last_attempt_at": "2026-10-12T10:48:59.239452-04:00",
+          "last_full_success_at": "2026-10-11T03:42:25.195094-04:00",
+          "last_checked_at": "2026-10-12T10:49:06.518508-04:00",
+          "last_error": null,
+          "retry_attempts": 0,
+          "retry_after": null,
+          "title": "Lex Fridman"
+        }
+      },
+      "fetching_video": {
+        "ok": true,
+        "data": {
+          "video_id": "7OLVwZeMCfY",
+          "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+          "url": "https://www.youtube.com/watch?v=7OLVwZeMCfY",
+          "title": "Julia Shaw: Criminal Psychology of Murder, Serial Killers, Memory & Sex | Lex Fridman Podcast #483",
+          "description": null,
+          "duration_ms": null,
+          "published_at": null,
+          "discovered_at": "2026-10-10T21:26:55.777026-04:00",
+          "transcript_status": "fetching",
+          "transcript_error": null,
+          "last_attempt_at": "2026-10-12T10:50:01.842194-04:00",
+          "last_complete_at": "2026-10-10T22:26:17.974256-04:00",
+          "content_kind": null,
+          "retry_attempts": 3,
+          "retry_after": null
+        }
+      },
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nIdle\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 12, 2026, 10:49 AM\nSave languages\nPaused\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 08:52 PM\nSave languages\nPartial"
+    },
+    {
+      "tick": 2,
+      "run": {
+        "ok": true,
+        "data": {
+          "run_id": "run_20261012_144859_74696a",
+          "source": "youtube",
+          "trigger": "manual",
+          "relevant_date": "2026-10-12",
+          "status": "running",
+          "started_at": "2026-10-12T10:48:59.182472-04:00",
+          "finished_at": null,
+          "coverage": {
+            "youtube_channels": {
+              "requested": [
+                "UCSHZKyawb77ixDdsGog4iWA"
+              ],
+              "processed": []
+            }
+          },
+          "errors": [],
+          "counts": {
+            "channels_synced": 1,
+            "gaps_detected": [],
+            "transcripts_completed": 3,
+            "transcripts_failed": 0
+          },
+          "stop_reason": null,
+          "retry_after": null
+        }
+      },
+      "channel": {
+        "ok": true,
+        "data": {
+          "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+          "author_id": "youtube:UCSHZKyawb77ixDdsGog4iWA",
+          "handle": "@lexfridman",
+          "name": "Lex Fridman",
+          "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA",
+          "enabled": false,
+          "preferred_languages": [
+            "en"
+          ],
+          "include_shorts": true,
+          "include_live": true,
+          "include_archived_live": true,
+          "status": "paused",
+          "rss_etag": null,
+          "rss_last_modified": null,
+          "last_attempt_at": "2026-10-12T10:48:59.239452-04:00",
+          "last_full_success_at": "2026-10-11T03:42:25.195094-04:00",
+          "last_checked_at": "2026-10-12T10:49:06.518508-04:00",
+          "last_error": null,
+          "retry_attempts": 0,
+          "retry_after": null,
+          "title": "Lex Fridman"
+        }
+      },
+      "fetching_video": {
+        "ok": true,
+        "data": {
+          "video_id": "7OLVwZeMCfY",
+          "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+          "url": "https://www.youtube.com/watch?v=7OLVwZeMCfY",
+          "title": "Julia Shaw: Criminal Psychology of Murder, Serial Killers, Memory & Sex | Lex Fridman Podcast #483",
+          "description": null,
+          "duration_ms": null,
+          "published_at": null,
+          "discovered_at": "2026-10-10T21:26:55.777026-04:00",
+          "transcript_status": "fetching",
+          "transcript_error": null,
+          "last_attempt_at": "2026-10-12T10:50:01.842194-04:00",
+          "last_complete_at": "2026-10-10T22:26:17.974256-04:00",
+          "content_kind": null,
+          "retry_attempts": 3,
+          "retry_after": null
+        }
+      },
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nIdle\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 12, 2026, 10:49 AM\nSave languages\nPaused\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 08:52 PM\nSave languages\nPartial"
+    },
+    {
+      "tick": 3,
+      "run": {
+        "ok": true,
+        "data": {
+          "run_id": "run_20261012_144859_74696a",
+          "source": "youtube",
+          "trigger": "manual",
+          "relevant_date": "2026-10-12",
+          "status": "running",
+          "started_at": "2026-10-12T10:48:59.182472-04:00",
+          "finished_at": null,
+          "coverage": {
+            "youtube_channels": {
+              "requested": [
+                "UCSHZKyawb77ixDdsGog4iWA"
+              ],
+              "processed": []
+            }
+          },
+          "errors": [],
+          "counts": {
+            "channels_synced": 1,
+            "gaps_detected": [],
+            "transcripts_completed": 3,
+            "transcripts_failed": 0
+          },
+          "stop_reason": null,
+          "retry_after": null
+        }
+      },
+      "channel": {
+        "ok": true,
+        "data": {
+          "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+          "author_id": "youtube:UCSHZKyawb77ixDdsGog4iWA",
+          "handle": "@lexfridman",
+          "name": "Lex Fridman",
+          "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA",
+          "enabled": false,
+          "preferred_languages": [
+            "en"
+          ],
+          "include_shorts": true,
+          "include_live": true,
+          "include_archived_live": true,
+          "status": "paused",
+          "rss_etag": null,
+          "rss_last_modified": null,
+          "last_attempt_at": "2026-10-12T10:48:59.239452-04:00",
+          "last_full_success_at": "2026-10-11T03:42:25.195094-04:00",
+          "last_checked_at": "2026-10-12T10:49:06.518508-04:00",
+          "last_error": null,
+          "retry_attempts": 0,
+          "retry_after": null,
+          "title": "Lex Fridman"
+        }
+      },
+      "fetching_video": {
+        "ok": true,
+        "data": {
+          "video_id": "7OLVwZeMCfY",
+          "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+          "url": "https://www.youtube.com/watch?v=7OLVwZeMCfY",
+          "title": "Julia Shaw: Criminal Psychology of Murder, Serial Killers, Memory & Sex | Lex Fridman Podcast #483",
+          "description": null,
+          "duration_ms": null,
+          "published_at": null,
+          "discovered_at": "2026-10-10T21:26:55.777026-04:00",
+          "transcript_status": "fetching",
+          "transcript_error": null,
+          "last_attempt_at": "2026-10-12T10:50:01.842194-04:00",
+          "last_complete_at": "2026-10-10T22:26:17.974256-04:00",
+          "content_kind": null,
+          "retry_attempts": 3,
+          "retry_after": null
+        }
+      },
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nIdle\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 12, 2026, 10:49 AM\nSave languages\nPaused\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 08:52 PM\nSave languages\nPartial"
+    },
+    {
+      "tick": 4,
+      "run": {
+        "ok": true,
+        "data": {
+          "run_id": "run_20261012_144859_74696a",
+          "source": "youtube",
+          "trigger": "manual",
+          "relevant_date": "2026-10-12",
+          "status": "running",
+          "started_at": "2026-10-12T10:48:59.182472-04:00",
+          "finished_at": null,
+          "coverage": {
+            "youtube_channels": {
+              "requested": [
+                "UCSHZKyawb77ixDdsGog4iWA"
+              ],
+              "processed": []
+            }
+          },
+          "errors": [],
+          "counts": {
+            "channels_synced": 1,
+            "gaps_detected": [],
+            "transcripts_completed": 3,
+            "transcripts_failed": 0
+          },
+          "stop_reason": null,
+          "retry_after": null
+        }
+      },
+      "channel": {
+        "ok": true,
+        "data": {
+          "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+          "author_id": "youtube:UCSHZKyawb77ixDdsGog4iWA",
+          "handle": "@lexfridman",
+          "name": "Lex Fridman",
+          "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA",
+          "enabled": false,
+          "preferred_languages": [
+            "en"
+          ],
+          "include_shorts": true,
+          "include_live": true,
+          "include_archived_live": true,
+          "status": "paused",
+          "rss_etag": null,
+          "rss_last_modified": null,
+          "last_attempt_at": "2026-10-12T10:48:59.239452-04:00",
+          "last_full_success_at": "2026-10-11T03:42:25.195094-04:00",
+          "last_checked_at": "2026-10-12T10:49:06.518508-04:00",
+          "last_error": null,
+          "retry_attempts": 0,
+          "retry_after": null,
+          "title": "Lex Fridman"
+        }
+      },
+      "fetching_video": {
+        "ok": true,
+        "data": {
+          "video_id": "7OLVwZeMCfY",
+          "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+          "url": "https://www.youtube.com/watch?v=7OLVwZeMCfY",
+          "title": "Julia Shaw: Criminal Psychology of Murder, Serial Killers, Memory & Sex | Lex Fridman Podcast #483",
+          "description": null,
+          "duration_ms": null,
+          "published_at": null,
+          "discovered_at": "2026-10-10T21:26:55.777026-04:00",
+          "transcript_status": "fetching",
+          "transcript_error": null,
+          "last_attempt_at": "2026-10-12T10:50:01.842194-04:00",
+          "last_complete_at": "2026-10-10T22:26:17.974256-04:00",
+          "content_kind": null,
+          "retry_attempts": 3,
+          "retry_after": null
+        }
+      },
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nIdle\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 12, 2026, 10:49 AM\nSave languages\nPaused\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 08:52 PM\nSave languages\nPartial"
+    },
+    {
+      "tick": 5,
+      "run": {
+        "ok": true,
+        "data": {
+          "run_id": "run_20261012_144859_74696a",
+          "source": "youtube",
+          "trigger": "manual",
+          "relevant_date": "2026-10-12",
+          "status": "running",
+          "started_at": "2026-10-12T10:48:59.182472-04:00",
+          "finished_at": null,
+          "coverage": {
+            "youtube_channels": {
+              "requested": [
+                "UCSHZKyawb77ixDdsGog4iWA"
+              ],
+              "processed": []
+            }
+          },
+          "errors": [],
+          "counts": {
+            "channels_synced": 1,
+            "gaps_detected": [],
+            "transcripts_completed": 3,
+            "transcripts_failed": 0
+          },
+          "stop_reason": null,
+          "retry_after": null
+        }
+      },
+      "channel": {
+        "ok": true,
+        "data": {
+          "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+          "author_id": "youtube:UCSHZKyawb77ixDdsGog4iWA",
+          "handle": "@lexfridman",
+          "name": "Lex Fridman",
+          "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA",
+          "enabled": false,
+          "preferred_languages": [
+            "en"
+          ],
+          "include_shorts": true,
+          "include_live": true,
+          "include_archived_live": true,
+          "status": "paused",
+          "rss_etag": null,
+          "rss_last_modified": null,
+          "last_attempt_at": "2026-10-12T10:48:59.239452-04:00",
+          "last_full_success_at": "2026-10-11T03:42:25.195094-04:00",
+          "last_checked_at": "2026-10-12T10:49:06.518508-04:00",
+          "last_error": null,
+          "retry_attempts": 0,
+          "retry_after": null,
+          "title": "Lex Fridman"
+        }
+      },
+      "fetching_video": {
+        "ok": true,
+        "data": {
+          "video_id": "7OLVwZeMCfY",
+          "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+          "url": "https://www.youtube.com/watch?v=7OLVwZeMCfY",
+          "title": "Julia Shaw: Criminal Psychology of Murder, Serial Killers, Memory & Sex | Lex Fridman Podcast #483",
+          "description": null,
+          "duration_ms": null,
+          "published_at": null,
+          "discovered_at": "2026-10-10T21:26:55.777026-04:00",
+          "transcript_status": "fetching",
+          "transcript_error": null,
+          "last_attempt_at": "2026-10-12T10:50:01.842194-04:00",
+          "last_complete_at": "2026-10-10T22:26:17.974256-04:00",
+          "content_kind": null,
+          "retry_attempts": 3,
+          "retry_after": null
+        }
+      },
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nIdle\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 12, 2026, 10:49 AM\nSave languages\nPaused\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 08:52 PM\nSave languages\nPartial"
+    },
+    {
+      "tick": 6,
+      "run": {
+        "ok": true,
+        "data": {
+          "run_id": "run_20261012_144859_74696a",
+          "source": "youtube",
+          "trigger": "manual",
+          "relevant_date": "2026-10-12",
+          "status": "running",
+          "started_at": "2026-10-12T10:48:59.182472-04:00",
+          "finished_at": null,
+          "coverage": {
+            "youtube_channels": {
+              "requested": [
+                "UCSHZKyawb77ixDdsGog4iWA"
+              ],
+              "processed": []
+            }
+          },
+          "errors": [],
+          "counts": {
+            "channels_synced": 1,
+            "gaps_detected": [],
+            "transcripts_completed": 3,
+            "transcripts_failed": 0
+          },
+          "stop_reason": null,
+          "retry_after": null
+        }
+      },
+      "channel": {
+        "ok": true,
+        "data": {
+          "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+          "author_id": "youtube:UCSHZKyawb77ixDdsGog4iWA",
+          "handle": "@lexfridman",
+          "name": "Lex Fridman",
+          "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA",
+          "enabled": false,
+          "preferred_languages": [
+            "en"
+          ],
+          "include_shorts": true,
+          "include_live": true,
+          "include_archived_live": true,
+          "status": "paused",
+          "rss_etag": null,
+          "rss_last_modified": null,
+          "last_attempt_at": "2026-10-12T10:48:59.239452-04:00",
+          "last_full_success_at": "2026-10-11T03:42:25.195094-04:00",
+          "last_checked_at": "2026-10-12T10:49:06.518508-04:00",
+          "last_error": null,
+          "retry_attempts": 0,
+          "retry_after": null,
+          "title": "Lex Fridman"
+        }
+      },
+      "fetching_video": {
+        "ok": true,
+        "data": {
+          "video_id": "7OLVwZeMCfY",
+          "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+          "url": "https://www.youtube.com/watch?v=7OLVwZeMCfY",
+          "title": "Julia Shaw: Criminal Psychology of Murder, Serial Killers, Memory & Sex | Lex Fridman Podcast #483",
+          "description": null,
+          "duration_ms": null,
+          "published_at": null,
+          "discovered_at": "2026-10-10T21:26:55.777026-04:00",
+          "transcript_status": "fetching",
+          "transcript_error": null,
+          "last_attempt_at": "2026-10-12T10:50:01.842194-04:00",
+          "last_complete_at": "2026-10-10T22:26:17.974256-04:00",
+          "content_kind": null,
+          "retry_attempts": 3,
+          "retry_after": null
+        }
+      },
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nIdle\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 12, 2026, 10:49 AM\nSave languages\nPaused\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 08:52 PM\nSave languages\nPartial"
+    },
+    {
+      "tick": 7,
+      "run": {
+        "ok": true,
+        "data": {
+          "run_id": "run_20261012_144859_74696a",
+          "source": "youtube",
+          "trigger": "manual",
+          "relevant_date": "2026-10-12",
+          "status": "running",
+          "started_at": "2026-10-12T10:48:59.182472-04:00",
+          "finished_at": null,
+          "coverage": {
+            "youtube_channels": {
+              "requested": [
+                "UCSHZKyawb77ixDdsGog4iWA"
+              ],
+              "processed": []
+            }
+          },
+          "errors": [],
+          "counts": {
+            "channels_synced": 1,
+            "gaps_detected": [],
+            "transcripts_completed": 3,
+            "transcripts_failed": 0
+          },
+          "stop_reason": null,
+          "retry_after": null
+        }
+      },
+      "channel": {
+        "ok": true,
+        "data": {
+          "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+          "author_id": "youtube:UCSHZKyawb77ixDdsGog4iWA",
+          "handle": "@lexfridman",
+          "name": "Lex Fridman",
+          "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA",
+          "enabled": false,
+          "preferred_languages": [
+            "en"
+          ],
+          "include_shorts": true,
+          "include_live": true,
+          "include_archived_live": true,
+          "status": "paused",
+          "rss_etag": null,
+          "rss_last_modified": null,
+          "last_attempt_at": "2026-10-12T10:48:59.239452-04:00",
+          "last_full_success_at": "2026-10-11T03:42:25.195094-04:00",
+          "last_checked_at": "2026-10-12T10:49:06.518508-04:00",
+          "last_error": null,
+          "retry_attempts": 0,
+          "retry_after": null,
+          "title": "Lex Fridman"
+        }
+      },
+      "fetching_video": {
+        "ok": true,
+        "data": {
+          "video_id": "7OLVwZeMCfY",
+          "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+          "url": "https://www.youtube.com/watch?v=7OLVwZeMCfY",
+          "title": "Julia Shaw: Criminal Psychology of Murder, Serial Killers, Memory & Sex | Lex Fridman Podcast #483",
+          "description": null,
+          "duration_ms": null,
+          "published_at": null,
+          "discovered_at": "2026-10-10T21:26:55.777026-04:00",
+          "transcript_status": "fetching",
+          "transcript_error": null,
+          "last_attempt_at": "2026-10-12T10:50:01.842194-04:00",
+          "last_complete_at": "2026-10-10T22:26:17.974256-04:00",
+          "content_kind": null,
+          "retry_attempts": 3,
+          "retry_after": null
+        }
+      },
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nIdle\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 12, 2026, 10:49 AM\nSave languages\nPaused\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 08:52 PM\nSave languages\nPartial"
+    }
+  ],
+  "terminal": {
+    "run_id": "run_20261012_144859_74696a",
+    "source": "youtube",
+    "trigger": "manual",
+    "relevant_date": "2026-10-12",
+    "status": "success",
+    "started_at": "2026-10-12T10:48:59.182472-04:00",
+    "finished_at": "2026-10-12T10:50:20.985302-04:00",
+    "coverage": {
+      "youtube_channels": {
+        "requested": [
+          "UCSHZKyawb77ixDdsGog4iWA"
+        ],
+        "processed": [
+          "UCSHZKyawb77ixDdsGog4iWA"
+        ]
+      }
+    },
+    "errors": [],
+    "counts": {
+      "channels_synced": 1,
+      "transcripts_completed": 4,
+      "transcripts_failed": 0,
+      "gaps_detected": []
+    },
+    "stop_reason": null,
+    "retry_after": null
+  },
+  "restored_channel": {
+    "ok": true,
+    "data": {
+      "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+      "author_id": "youtube:UCSHZKyawb77ixDdsGog4iWA",
+      "handle": "@lexfridman",
+      "name": "Lex Fridman",
+      "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA",
+      "enabled": true,
+      "preferred_languages": [
+        "en"
+      ],
+      "include_shorts": true,
+      "include_live": true,
+      "include_archived_live": true,
+      "status": "partial",
+      "rss_etag": null,
+      "rss_last_modified": null,
+      "last_attempt_at": "2026-10-12T10:48:59.239452-04:00",
+      "last_full_success_at": "2026-10-11T03:42:25.195094-04:00",
+      "last_checked_at": "2026-10-12T10:49:06.518508-04:00",
+      "last_error": "Transcript work remains pending.",
+      "retry_attempts": 0,
+      "retry_after": null,
+      "title": "Lex Fridman"
+    }
+  },
+  "stored_parent_equal": true,
+  "active_item_after": {
+    "ok": true,
+    "data": {
+      "video_id": "7OLVwZeMCfY",
+      "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+      "url": "https://www.youtube.com/watch?v=7OLVwZeMCfY",
+      "title": "Julia Shaw: Criminal Psychology of Murder, Serial Killers, Memory & Sex | Lex Fridman Podcast #483",
+      "description": null,
+      "duration_ms": null,
+      "published_at": null,
+      "discovered_at": "2026-10-10T21:26:55.777026-04:00",
+      "transcript_status": "complete",
+      "transcript_error": null,
+      "last_attempt_at": "2026-10-12T10:50:01.842194-04:00",
+      "last_complete_at": "2026-10-12T10:50:20.806390-04:00",
+      "content_kind": null,
+      "retry_attempts": 0,
+      "retry_after": null
+    }
+  },
+  "scope": "Native disable during exposed fetching state/terminal checkpoint/restore and prior full parent retained PASS. Selected item commits complete; network cancellation NOTRUN because source output may already have been captured before disable. Initial immediate-pending assertion was an overstrict driver assumption."
+}

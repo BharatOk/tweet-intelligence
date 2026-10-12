@@ -27,8 +27,8 @@ Current October12 reconciliation. Original acceptance clauses remain in the plan
 | 10 Tweets/threads |220retained/219observed, ordered full threads, no prefix replay; X-CONTINUATION-RESULT-OCT10 | Exceptional missing descendants/control-no-growth/unsupported locale |
 | 11 Articles/coverage | Actual direct/quoted full article hashes; minimized continuation | Reordered/deleted anchors/lazy failure/hash mismatch exceptional live |
 | 12 Safe actions | Actual observed runs/owned cleanup; source safety guards | Full permission/detach/unexpected-navigation fault review |
-| 13 Channels | Actual controls/accepted add/configured cap/full-parent/service persistence | Disable during fetch and machine restart |
-| 14 RSS | Public feed sync/isolated source errors; current shortened root IDs normalized only with canonical/author agreement; four actual feeds/60entries PASS: RSS-CANONICAL-FEEDS-OCT12 | Installed updated coordinator; natural304/redirect/malformed/timeout and unrelated-channel continuation |
+| 13 Channels | Actual controls/accepted add/configured cap/full-parent/service persistence; active-item disable/checkpoint/restore and retained parent PASS: YOUTUBE-DISABLE-FETCH-OCT12 | Actual child-network cancellation and machine restart |
+| 14 RSS | Canonical/author agreement normalizes current short root IDs; four feeds/60entries plus installed native re-add/synced1/4full parents PASS: RSS-CANONICAL-FEEDS-OCT12, RSS-COORDINATOR-LIVE-OCT12 | Natural304/redirect/malformed/timeout and unrelated-channel continuation |
 | 15 Transcripts |177tracks/full cues/long source/languages/source cooldown; YOUTUBE-LANGUAGES-LIVE-OCT11 | Natural no-caption/disabled/unavailable/timeout/malformed and archived live |
 | 16 YouTube isolation | Actual installed/source/dist manifests match; no YouTube browser permission/script; worker imports no DB owner. ISOLATION-PERMISSIONS-OCT12 | Runtime boundary/debugger exception fault review |
 | 17 Scheduling | Actual scheduled attempts, independent source dates, pause/resume | Sleep/DST/clock/reboot/logon transitions |

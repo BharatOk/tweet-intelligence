@@ -1,0 +1,1564 @@
+{
+  "before": {
+    "ok": true,
+    "data": {
+      "service": "tweet-intelligence-core",
+      "version": "0.1.0",
+      "timestamp": "2026-10-12T14:48:59.084415+00:00",
+      "core_available": true,
+      "storage_state": "ok",
+      "x_state": "partial",
+      "youtube_state": "partial",
+      "active_runs": [],
+      "active_run": null,
+      "db": {
+        "status": "connected",
+        "path": "data/tweet_intelligence.duckdb"
+      },
+      "sources": {
+        "x": {
+          "status": "partial",
+          "last_attempted_at": "2026-10-12T10:40:10.441158-04:00",
+          "last_completed_at": "2026-10-12T10:38:14.867045-04:00",
+          "items_count": 547,
+          "coverage_until": null,
+          "errors": []
+        },
+        "youtube": {
+          "status": "partial",
+          "last_attempted_at": "2026-10-12T10:32:32.134484-04:00",
+          "last_completed_at": "2026-10-12T03:13:05.519151-04:00",
+          "items_count": 180,
+          "coverage_until": null,
+          "errors": [
+            {
+              "source": "youtube",
+              "code": "UNAVAILABLE",
+              "stage": "fetch_transcript",
+              "technical_context": "",
+              "message": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=CVQm9a_RMT4! This is most likely caused by:\n\nThe video is unplayable for the following reason: Premieres in 22 hours\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+              "item_id": "CVQm9a_RMT4",
+              "item_url": "https://www.youtube.com/watch?v=CVQm9a_RMT4",
+              "retry_after": null,
+              "retryable": false,
+              "resolved": false,
+              "action": "Check logs and retry",
+              "first_seen_at": "2026-10-12T14:34:08.478329+00:00",
+              "last_seen_at": "2026-10-12T14:34:08.478329+00:00"
+            }
+          ]
+        }
+      },
+      "counters": {
+        "new_saved": 739,
+        "need_attention": 741,
+        "pending": 0
+      },
+      "schedule": {
+        "daily_run_time": "07:00",
+        "next_due_time": "2026-10-13T07:00:00-04:00",
+        "next_due_times": {
+          "x": "2026-10-13T07:00:00-04:00",
+          "youtube": "2026-10-13T09:30:00-04:00"
+        },
+        "time_zone": "America/New_York"
+      },
+      "accounts": {
+        "expected_x_handle": "@OverTimeBharat",
+        "detected_x_handle": "@OverTimeBharat",
+        "is_matched": true
+      },
+      "x_last_attempt_at": "2026-10-12T10:40:10.441158-04:00",
+      "x_last_complete_at": "2026-10-12T10:38:14.867045-04:00",
+      "youtube_last_attempt_at": "2026-10-12T10:32:32.134484-04:00",
+      "youtube_last_complete_at": "2026-10-12T03:13:05.519151-04:00",
+      "next_due_time": "2026-10-13T07:00:00-04:00",
+      "x_batch_activity": null,
+      "pending_outbox_count": 0,
+      "unresolved_error_count": 741
+    }
+  },
+  "action": "Native existing Lex canonical re-add/Confirm Add; cap45 unchanged",
+  "samples": [
+    {
+      "tick": 0,
+      "health": {
+        "ok": true,
+        "data": {
+          "product": "Tweet Intelligence",
+          "version": "0.1.0",
+          "ready": true,
+          "message": "OK"
+        }
+      },
+      "health_seconds": 0.0902152999988175,
+      "status": {
+        "ok": true,
+        "data": {
+          "service": "tweet-intelligence-core",
+          "version": "0.1.0",
+          "timestamp": "2026-10-12T14:48:59.084415+00:00",
+          "core_available": true,
+          "storage_state": "ok",
+          "x_state": "partial",
+          "youtube_state": "partial",
+          "active_runs": [],
+          "active_run": null,
+          "db": {
+            "status": "connected",
+            "path": "data/tweet_intelligence.duckdb"
+          },
+          "sources": {
+            "x": {
+              "status": "partial",
+              "last_attempted_at": "2026-10-12T10:40:10.441158-04:00",
+              "last_completed_at": "2026-10-12T10:38:14.867045-04:00",
+              "items_count": 547,
+              "coverage_until": null,
+              "errors": []
+            },
+            "youtube": {
+              "status": "partial",
+              "last_attempted_at": "2026-10-12T10:32:32.134484-04:00",
+              "last_completed_at": "2026-10-12T03:13:05.519151-04:00",
+              "items_count": 180,
+              "coverage_until": null,
+              "errors": [
+                {
+                  "source": "youtube",
+                  "code": "UNAVAILABLE",
+                  "stage": "fetch_transcript",
+                  "technical_context": "",
+                  "message": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=CVQm9a_RMT4! This is most likely caused by:\n\nThe video is unplayable for the following reason: Premieres in 22 hours\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+                  "item_id": "CVQm9a_RMT4",
+                  "item_url": "https://www.youtube.com/watch?v=CVQm9a_RMT4",
+                  "retry_after": null,
+                  "retryable": false,
+                  "resolved": false,
+                  "action": "Check logs and retry",
+                  "first_seen_at": "2026-10-12T14:34:08.478329+00:00",
+                  "last_seen_at": "2026-10-12T14:34:08.478329+00:00"
+                }
+              ]
+            }
+          },
+          "counters": {
+            "new_saved": 739,
+            "need_attention": 741,
+            "pending": 0
+          },
+          "schedule": {
+            "daily_run_time": "07:00",
+            "next_due_time": "2026-10-13T07:00:00-04:00",
+            "next_due_times": {
+              "x": "2026-10-13T07:00:00-04:00",
+              "youtube": "2026-10-13T09:30:00-04:00"
+            },
+            "time_zone": "America/New_York"
+          },
+          "accounts": {
+            "expected_x_handle": "@OverTimeBharat",
+            "detected_x_handle": "@OverTimeBharat",
+            "is_matched": true
+          },
+          "x_last_attempt_at": "2026-10-12T10:40:10.441158-04:00",
+          "x_last_complete_at": "2026-10-12T10:38:14.867045-04:00",
+          "youtube_last_attempt_at": "2026-10-12T10:32:32.134484-04:00",
+          "youtube_last_complete_at": "2026-10-12T03:13:05.519151-04:00",
+          "next_due_time": "2026-10-13T07:00:00-04:00",
+          "x_batch_activity": null,
+          "pending_outbox_count": 0,
+          "unresolved_error_count": 741,
+          "storage_busy": true,
+          "status_observed_at": "2026-10-12T14:48:59.084415+00:00"
+        }
+      },
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nIdle\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 08:51 PM\nSave languages\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 08:52 PM\nSave languages\nPartial\nConfirm Channel Addition\nL\nLex Fridman\n@lexfridman\nChannel ID: UCSHZKyawb77ixDdsGog4iWA\nVerified at: Oct 12, 2026, 10:48 AM\nCanonical URL: https://www.youtube.com/channel/UCSHZKyawb77ixDdsGog4iWA\n\nAdding this channel will immediately initiate a 7-day bootstrap discovery for recent videos.\n\nCancel\nAdding..."
+    },
+    {
+      "tick": 1,
+      "health": {
+        "ok": true,
+        "data": {
+          "product": "Tweet Intelligence",
+          "version": "0.1.0",
+          "ready": true,
+          "message": "OK"
+        }
+      },
+      "health_seconds": 0.0021025000023655593,
+      "status": {
+        "ok": true,
+        "data": {
+          "service": "tweet-intelligence-core",
+          "version": "0.1.0",
+          "timestamp": "2026-10-12T14:49:01.262395+00:00",
+          "core_available": true,
+          "storage_state": "ok",
+          "x_state": "partial",
+          "youtube_state": "running",
+          "active_runs": [
+            {
+              "run_id": "run_20261012_144859_74696a",
+              "source": "youtube",
+              "trigger": "manual",
+              "relevant_date": "2026-10-12",
+              "status": "running",
+              "started_at": "2026-10-12T10:48:59.182472-04:00",
+              "finished_at": null,
+              "coverage": {
+                "youtube_channels": {
+                  "requested": [
+                    "UCSHZKyawb77ixDdsGog4iWA"
+                  ],
+                  "processed": []
+                }
+              },
+              "errors": [],
+              "counts": {
+                "channels_synced": 0,
+                "gaps_detected": [],
+                "transcripts_completed": 0,
+                "transcripts_failed": 0
+              },
+              "stop_reason": null,
+              "retry_after": null
+            }
+          ],
+          "active_run": {
+            "run_id": "run_20261012_144859_74696a",
+            "source": "youtube",
+            "status": "running",
+            "created_at": "2026-10-12T10:48:59.182472-04:00",
+            "items_total": 0,
+            "items_saved": 0,
+            "items_updated": 0,
+            "items_failed": 0
+          },
+          "db": {
+            "status": "connected",
+            "path": "data/tweet_intelligence.duckdb"
+          },
+          "sources": {
+            "x": {
+              "status": "partial",
+              "last_attempted_at": "2026-10-12T10:40:10.441158-04:00",
+              "last_completed_at": "2026-10-12T10:38:14.867045-04:00",
+              "items_count": 547,
+              "coverage_until": null,
+              "errors": []
+            },
+            "youtube": {
+              "status": "running",
+              "last_attempted_at": "2026-10-12T10:48:59.182472-04:00",
+              "last_completed_at": "2026-10-12T03:13:05.519151-04:00",
+              "items_count": 180,
+              "coverage_until": null,
+              "errors": []
+            }
+          },
+          "counters": {
+            "new_saved": 739,
+            "need_attention": 741,
+            "pending": 0
+          },
+          "schedule": {
+            "daily_run_time": "07:00",
+            "next_due_time": "2026-10-13T07:00:00-04:00",
+            "next_due_times": {
+              "x": "2026-10-13T07:00:00-04:00",
+              "youtube": "2026-10-13T09:30:00-04:00"
+            },
+            "time_zone": "America/New_York"
+          },
+          "accounts": {
+            "expected_x_handle": "@OverTimeBharat",
+            "detected_x_handle": "@OverTimeBharat",
+            "is_matched": true
+          },
+          "x_last_attempt_at": "2026-10-12T10:40:10.441158-04:00",
+          "x_last_complete_at": "2026-10-12T10:38:14.867045-04:00",
+          "youtube_last_attempt_at": "2026-10-12T10:48:59.182472-04:00",
+          "youtube_last_complete_at": "2026-10-12T03:13:05.519151-04:00",
+          "next_due_time": "2026-10-13T07:00:00-04:00",
+          "x_batch_activity": null,
+          "pending_outbox_count": 0,
+          "unresolved_error_count": 741
+        }
+      },
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nIdle\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 08:51 PM\nSave languages\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 08:52 PM\nSave languages\nPartial"
+    },
+    {
+      "tick": 2,
+      "health": {
+        "ok": true,
+        "data": {
+          "product": "Tweet Intelligence",
+          "version": "0.1.0",
+          "ready": true,
+          "message": "OK"
+        }
+      },
+      "health_seconds": 0.0016596000059507787,
+      "status": {
+        "ok": true,
+        "data": {
+          "service": "tweet-intelligence-core",
+          "version": "0.1.0",
+          "timestamp": "2026-10-12T14:49:03.321822+00:00",
+          "core_available": true,
+          "storage_state": "ok",
+          "x_state": "partial",
+          "youtube_state": "running",
+          "active_runs": [
+            {
+              "run_id": "run_20261012_144859_74696a",
+              "source": "youtube",
+              "trigger": "manual",
+              "relevant_date": "2026-10-12",
+              "status": "running",
+              "started_at": "2026-10-12T10:48:59.182472-04:00",
+              "finished_at": null,
+              "coverage": {
+                "youtube_channels": {
+                  "requested": [
+                    "UCSHZKyawb77ixDdsGog4iWA"
+                  ],
+                  "processed": []
+                }
+              },
+              "errors": [],
+              "counts": {
+                "channels_synced": 0,
+                "gaps_detected": [],
+                "transcripts_completed": 0,
+                "transcripts_failed": 0
+              },
+              "stop_reason": null,
+              "retry_after": null
+            }
+          ],
+          "active_run": {
+            "run_id": "run_20261012_144859_74696a",
+            "source": "youtube",
+            "status": "running",
+            "created_at": "2026-10-12T10:48:59.182472-04:00",
+            "items_total": 0,
+            "items_saved": 0,
+            "items_updated": 0,
+            "items_failed": 0
+          },
+          "db": {
+            "status": "connected",
+            "path": "data/tweet_intelligence.duckdb"
+          },
+          "sources": {
+            "x": {
+              "status": "partial",
+              "last_attempted_at": "2026-10-12T10:40:10.441158-04:00",
+              "last_completed_at": "2026-10-12T10:38:14.867045-04:00",
+              "items_count": 547,
+              "coverage_until": null,
+              "errors": []
+            },
+            "youtube": {
+              "status": "running",
+              "last_attempted_at": "2026-10-12T10:48:59.182472-04:00",
+              "last_completed_at": "2026-10-12T03:13:05.519151-04:00",
+              "items_count": 180,
+              "coverage_until": null,
+              "errors": []
+            }
+          },
+          "counters": {
+            "new_saved": 739,
+            "need_attention": 741,
+            "pending": 0
+          },
+          "schedule": {
+            "daily_run_time": "07:00",
+            "next_due_time": "2026-10-13T07:00:00-04:00",
+            "next_due_times": {
+              "x": "2026-10-13T07:00:00-04:00",
+              "youtube": "2026-10-13T09:30:00-04:00"
+            },
+            "time_zone": "America/New_York"
+          },
+          "accounts": {
+            "expected_x_handle": "@OverTimeBharat",
+            "detected_x_handle": "@OverTimeBharat",
+            "is_matched": true
+          },
+          "x_last_attempt_at": "2026-10-12T10:40:10.441158-04:00",
+          "x_last_complete_at": "2026-10-12T10:38:14.867045-04:00",
+          "youtube_last_attempt_at": "2026-10-12T10:48:59.182472-04:00",
+          "youtube_last_complete_at": "2026-10-12T03:13:05.519151-04:00",
+          "next_due_time": "2026-10-13T07:00:00-04:00",
+          "x_batch_activity": null,
+          "pending_outbox_count": 0,
+          "unresolved_error_count": 741
+        }
+      },
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nIdle\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 08:51 PM\nSave languages\nPartial\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 08:52 PM\nSave languages\nPartial"
+    },
+    {
+      "tick": 3,
+      "health": {
+        "ok": true,
+        "data": {
+          "product": "Tweet Intelligence",
+          "version": "0.1.0",
+          "ready": true,
+          "message": "OK"
+        }
+      },
+      "health_seconds": 0.0032417000038549304,
+      "status": {
+        "ok": true,
+        "data": {
+          "service": "tweet-intelligence-core",
+          "version": "0.1.0",
+          "timestamp": "2026-10-12T14:49:05.365144+00:00",
+          "core_available": true,
+          "storage_state": "ok",
+          "x_state": "partial",
+          "youtube_state": "running",
+          "active_runs": [
+            {
+              "run_id": "run_20261012_144859_74696a",
+              "source": "youtube",
+              "trigger": "manual",
+              "relevant_date": "2026-10-12",
+              "status": "running",
+              "started_at": "2026-10-12T10:48:59.182472-04:00",
+              "finished_at": null,
+              "coverage": {
+                "youtube_channels": {
+                  "requested": [
+                    "UCSHZKyawb77ixDdsGog4iWA"
+                  ],
+                  "processed": []
+                }
+              },
+              "errors": [],
+              "counts": {
+                "channels_synced": 0,
+                "gaps_detected": [],
+                "transcripts_completed": 0,
+                "transcripts_failed": 0
+              },
+              "stop_reason": null,
+              "retry_after": null
+            }
+          ],
+          "active_run": {
+            "run_id": "run_20261012_144859_74696a",
+            "source": "youtube",
+            "status": "running",
+            "created_at": "2026-10-12T10:48:59.182472-04:00",
+            "items_total": 0,
+            "items_saved": 0,
+            "items_updated": 0,
+            "items_failed": 0
+          },
+          "db": {
+            "status": "connected",
+            "path": "data/tweet_intelligence.duckdb"
+          },
+          "sources": {
+            "x": {
+              "status": "partial",
+              "last_attempted_at": "2026-10-12T10:40:10.441158-04:00",
+              "last_completed_at": "2026-10-12T10:38:14.867045-04:00",
+              "items_count": 547,
+              "coverage_until": null,
+              "errors": []
+            },
+            "youtube": {
+              "status": "running",
+              "last_attempted_at": "2026-10-12T10:48:59.182472-04:00",
+              "last_completed_at": "2026-10-12T03:13:05.519151-04:00",
+              "items_count": 180,
+              "coverage_until": null,
+              "errors": []
+            }
+          },
+          "counters": {
+            "new_saved": 739,
+            "need_attention": 741,
+            "pending": 0
+          },
+          "schedule": {
+            "daily_run_time": "07:00",
+            "next_due_time": "2026-10-13T07:00:00-04:00",
+            "next_due_times": {
+              "x": "2026-10-13T07:00:00-04:00",
+              "youtube": "2026-10-13T09:30:00-04:00"
+            },
+            "time_zone": "America/New_York"
+          },
+          "accounts": {
+            "expected_x_handle": "@OverTimeBharat",
+            "detected_x_handle": "@OverTimeBharat",
+            "is_matched": true
+          },
+          "x_last_attempt_at": "2026-10-12T10:40:10.441158-04:00",
+          "x_last_complete_at": "2026-10-12T10:38:14.867045-04:00",
+          "youtube_last_attempt_at": "2026-10-12T10:48:59.182472-04:00",
+          "youtube_last_complete_at": "2026-10-12T03:13:05.519151-04:00",
+          "next_due_time": "2026-10-13T07:00:00-04:00",
+          "x_batch_activity": null,
+          "pending_outbox_count": 0,
+          "unresolved_error_count": 741
+        }
+      },
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nIdle\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 08:51 PM\nSave languages\nRunning\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 08:52 PM\nSave languages\nPartial"
+    },
+    {
+      "tick": 4,
+      "health": {
+        "ok": true,
+        "data": {
+          "product": "Tweet Intelligence",
+          "version": "0.1.0",
+          "ready": true,
+          "message": "OK"
+        }
+      },
+      "health_seconds": 0.0017685999991954304,
+      "status": {
+        "ok": true,
+        "data": {
+          "service": "tweet-intelligence-core",
+          "version": "0.1.0",
+          "timestamp": "2026-10-12T14:49:07.424284+00:00",
+          "core_available": true,
+          "storage_state": "ok",
+          "x_state": "partial",
+          "youtube_state": "running",
+          "active_runs": [
+            {
+              "run_id": "run_20261012_144859_74696a",
+              "source": "youtube",
+              "trigger": "manual",
+              "relevant_date": "2026-10-12",
+              "status": "running",
+              "started_at": "2026-10-12T10:48:59.182472-04:00",
+              "finished_at": null,
+              "coverage": {
+                "youtube_channels": {
+                  "requested": [
+                    "UCSHZKyawb77ixDdsGog4iWA"
+                  ],
+                  "processed": []
+                }
+              },
+              "errors": [],
+              "counts": {
+                "channels_synced": 1,
+                "gaps_detected": [],
+                "transcripts_completed": 0,
+                "transcripts_failed": 0
+              },
+              "stop_reason": null,
+              "retry_after": null
+            }
+          ],
+          "active_run": {
+            "run_id": "run_20261012_144859_74696a",
+            "source": "youtube",
+            "status": "running",
+            "created_at": "2026-10-12T10:48:59.182472-04:00",
+            "items_total": 0,
+            "items_saved": 0,
+            "items_updated": 0,
+            "items_failed": 0
+          },
+          "db": {
+            "status": "connected",
+            "path": "data/tweet_intelligence.duckdb"
+          },
+          "sources": {
+            "x": {
+              "status": "partial",
+              "last_attempted_at": "2026-10-12T10:40:10.441158-04:00",
+              "last_completed_at": "2026-10-12T10:38:14.867045-04:00",
+              "items_count": 547,
+              "coverage_until": null,
+              "errors": []
+            },
+            "youtube": {
+              "status": "running",
+              "last_attempted_at": "2026-10-12T10:48:59.182472-04:00",
+              "last_completed_at": "2026-10-12T03:13:05.519151-04:00",
+              "items_count": 180,
+              "coverage_until": null,
+              "errors": []
+            }
+          },
+          "counters": {
+            "new_saved": 739,
+            "need_attention": 741,
+            "pending": 0
+          },
+          "schedule": {
+            "daily_run_time": "07:00",
+            "next_due_time": "2026-10-13T07:00:00-04:00",
+            "next_due_times": {
+              "x": "2026-10-13T07:00:00-04:00",
+              "youtube": "2026-10-13T09:30:00-04:00"
+            },
+            "time_zone": "America/New_York"
+          },
+          "accounts": {
+            "expected_x_handle": "@OverTimeBharat",
+            "detected_x_handle": "@OverTimeBharat",
+            "is_matched": true
+          },
+          "x_last_attempt_at": "2026-10-12T10:40:10.441158-04:00",
+          "x_last_complete_at": "2026-10-12T10:38:14.867045-04:00",
+          "youtube_last_attempt_at": "2026-10-12T10:48:59.182472-04:00",
+          "youtube_last_complete_at": "2026-10-12T03:13:05.519151-04:00",
+          "next_due_time": "2026-10-13T07:00:00-04:00",
+          "x_batch_activity": null,
+          "pending_outbox_count": 0,
+          "unresolved_error_count": 741
+        }
+      },
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nIdle\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 11, 2026, 08:51 PM\nSave languages\nRunning\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 08:52 PM\nSave languages\nPartial"
+    },
+    {
+      "tick": 5,
+      "health": {
+        "ok": true,
+        "data": {
+          "product": "Tweet Intelligence",
+          "version": "0.1.0",
+          "ready": true,
+          "message": "OK"
+        }
+      },
+      "health_seconds": 0.0017780999987735413,
+      "status": {
+        "ok": true,
+        "data": {
+          "service": "tweet-intelligence-core",
+          "version": "0.1.0",
+          "timestamp": "2026-10-12T14:49:09.467510+00:00",
+          "core_available": true,
+          "storage_state": "ok",
+          "x_state": "partial",
+          "youtube_state": "running",
+          "active_runs": [
+            {
+              "run_id": "run_20261012_144859_74696a",
+              "source": "youtube",
+              "trigger": "manual",
+              "relevant_date": "2026-10-12",
+              "status": "running",
+              "started_at": "2026-10-12T10:48:59.182472-04:00",
+              "finished_at": null,
+              "coverage": {
+                "youtube_channels": {
+                  "requested": [
+                    "UCSHZKyawb77ixDdsGog4iWA"
+                  ],
+                  "processed": []
+                }
+              },
+              "errors": [],
+              "counts": {
+                "channels_synced": 1,
+                "gaps_detected": [],
+                "transcripts_completed": 0,
+                "transcripts_failed": 0
+              },
+              "stop_reason": null,
+              "retry_after": null
+            }
+          ],
+          "active_run": {
+            "run_id": "run_20261012_144859_74696a",
+            "source": "youtube",
+            "status": "running",
+            "created_at": "2026-10-12T10:48:59.182472-04:00",
+            "items_total": 0,
+            "items_saved": 0,
+            "items_updated": 0,
+            "items_failed": 0
+          },
+          "db": {
+            "status": "connected",
+            "path": "data/tweet_intelligence.duckdb"
+          },
+          "sources": {
+            "x": {
+              "status": "partial",
+              "last_attempted_at": "2026-10-12T10:40:10.441158-04:00",
+              "last_completed_at": "2026-10-12T10:38:14.867045-04:00",
+              "items_count": 547,
+              "coverage_until": null,
+              "errors": []
+            },
+            "youtube": {
+              "status": "running",
+              "last_attempted_at": "2026-10-12T10:48:59.182472-04:00",
+              "last_completed_at": "2026-10-12T03:13:05.519151-04:00",
+              "items_count": 180,
+              "coverage_until": null,
+              "errors": []
+            }
+          },
+          "counters": {
+            "new_saved": 739,
+            "need_attention": 741,
+            "pending": 0
+          },
+          "schedule": {
+            "daily_run_time": "07:00",
+            "next_due_time": "2026-10-13T07:00:00-04:00",
+            "next_due_times": {
+              "x": "2026-10-13T07:00:00-04:00",
+              "youtube": "2026-10-13T09:30:00-04:00"
+            },
+            "time_zone": "America/New_York"
+          },
+          "accounts": {
+            "expected_x_handle": "@OverTimeBharat",
+            "detected_x_handle": "@OverTimeBharat",
+            "is_matched": true
+          },
+          "x_last_attempt_at": "2026-10-12T10:40:10.441158-04:00",
+          "x_last_complete_at": "2026-10-12T10:38:14.867045-04:00",
+          "youtube_last_attempt_at": "2026-10-12T10:48:59.182472-04:00",
+          "youtube_last_complete_at": "2026-10-12T03:13:05.519151-04:00",
+          "next_due_time": "2026-10-13T07:00:00-04:00",
+          "x_batch_activity": null,
+          "pending_outbox_count": 0,
+          "unresolved_error_count": 741
+        }
+      },
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nIdle\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 12, 2026, 10:49 AM\nSave languages\nRunning\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 08:52 PM\nSave languages\nPartial"
+    },
+    {
+      "tick": 6,
+      "health": {
+        "ok": true,
+        "data": {
+          "product": "Tweet Intelligence",
+          "version": "0.1.0",
+          "ready": true,
+          "message": "OK"
+        }
+      },
+      "health_seconds": 0.0015986999933375046,
+      "status": {
+        "ok": true,
+        "data": {
+          "service": "tweet-intelligence-core",
+          "version": "0.1.0",
+          "timestamp": "2026-10-12T14:49:11.524016+00:00",
+          "core_available": true,
+          "storage_state": "ok",
+          "x_state": "partial",
+          "youtube_state": "running",
+          "active_runs": [
+            {
+              "run_id": "run_20261012_144859_74696a",
+              "source": "youtube",
+              "trigger": "manual",
+              "relevant_date": "2026-10-12",
+              "status": "running",
+              "started_at": "2026-10-12T10:48:59.182472-04:00",
+              "finished_at": null,
+              "coverage": {
+                "youtube_channels": {
+                  "requested": [
+                    "UCSHZKyawb77ixDdsGog4iWA"
+                  ],
+                  "processed": []
+                }
+              },
+              "errors": [],
+              "counts": {
+                "channels_synced": 1,
+                "gaps_detected": [],
+                "transcripts_completed": 0,
+                "transcripts_failed": 0
+              },
+              "stop_reason": null,
+              "retry_after": null
+            }
+          ],
+          "active_run": {
+            "run_id": "run_20261012_144859_74696a",
+            "source": "youtube",
+            "status": "running",
+            "created_at": "2026-10-12T10:48:59.182472-04:00",
+            "items_total": 0,
+            "items_saved": 0,
+            "items_updated": 0,
+            "items_failed": 0
+          },
+          "db": {
+            "status": "connected",
+            "path": "data/tweet_intelligence.duckdb"
+          },
+          "sources": {
+            "x": {
+              "status": "partial",
+              "last_attempted_at": "2026-10-12T10:40:10.441158-04:00",
+              "last_completed_at": "2026-10-12T10:38:14.867045-04:00",
+              "items_count": 547,
+              "coverage_until": null,
+              "errors": []
+            },
+            "youtube": {
+              "status": "running",
+              "last_attempted_at": "2026-10-12T10:48:59.182472-04:00",
+              "last_completed_at": "2026-10-12T03:13:05.519151-04:00",
+              "items_count": 180,
+              "coverage_until": null,
+              "errors": []
+            }
+          },
+          "counters": {
+            "new_saved": 739,
+            "need_attention": 741,
+            "pending": 0
+          },
+          "schedule": {
+            "daily_run_time": "07:00",
+            "next_due_time": "2026-10-13T07:00:00-04:00",
+            "next_due_times": {
+              "x": "2026-10-13T07:00:00-04:00",
+              "youtube": "2026-10-13T09:30:00-04:00"
+            },
+            "time_zone": "America/New_York"
+          },
+          "accounts": {
+            "expected_x_handle": "@OverTimeBharat",
+            "detected_x_handle": "@OverTimeBharat",
+            "is_matched": true
+          },
+          "x_last_attempt_at": "2026-10-12T10:40:10.441158-04:00",
+          "x_last_complete_at": "2026-10-12T10:38:14.867045-04:00",
+          "youtube_last_attempt_at": "2026-10-12T10:48:59.182472-04:00",
+          "youtube_last_complete_at": "2026-10-12T03:13:05.519151-04:00",
+          "next_due_time": "2026-10-13T07:00:00-04:00",
+          "x_batch_activity": null,
+          "pending_outbox_count": 0,
+          "unresolved_error_count": 741
+        }
+      },
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nIdle\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 12, 2026, 10:49 AM\nSave languages\nRunning\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 08:52 PM\nSave languages\nPartial"
+    },
+    {
+      "tick": 7,
+      "health": {
+        "ok": true,
+        "data": {
+          "product": "Tweet Intelligence",
+          "version": "0.1.0",
+          "ready": true,
+          "message": "OK"
+        }
+      },
+      "health_seconds": 0.0023322999986703508,
+      "status": {
+        "ok": true,
+        "data": {
+          "service": "tweet-intelligence-core",
+          "version": "0.1.0",
+          "timestamp": "2026-10-12T14:49:13.586505+00:00",
+          "core_available": true,
+          "storage_state": "ok",
+          "x_state": "partial",
+          "youtube_state": "running",
+          "active_runs": [
+            {
+              "run_id": "run_20261012_144859_74696a",
+              "source": "youtube",
+              "trigger": "manual",
+              "relevant_date": "2026-10-12",
+              "status": "running",
+              "started_at": "2026-10-12T10:48:59.182472-04:00",
+              "finished_at": null,
+              "coverage": {
+                "youtube_channels": {
+                  "requested": [
+                    "UCSHZKyawb77ixDdsGog4iWA"
+                  ],
+                  "processed": []
+                }
+              },
+              "errors": [],
+              "counts": {
+                "channels_synced": 1,
+                "gaps_detected": [],
+                "transcripts_completed": 0,
+                "transcripts_failed": 0
+              },
+              "stop_reason": null,
+              "retry_after": null
+            }
+          ],
+          "active_run": {
+            "run_id": "run_20261012_144859_74696a",
+            "source": "youtube",
+            "status": "running",
+            "created_at": "2026-10-12T10:48:59.182472-04:00",
+            "items_total": 0,
+            "items_saved": 0,
+            "items_updated": 0,
+            "items_failed": 0
+          },
+          "db": {
+            "status": "connected",
+            "path": "data/tweet_intelligence.duckdb"
+          },
+          "sources": {
+            "x": {
+              "status": "partial",
+              "last_attempted_at": "2026-10-12T10:40:10.441158-04:00",
+              "last_completed_at": "2026-10-12T10:38:14.867045-04:00",
+              "items_count": 547,
+              "coverage_until": null,
+              "errors": []
+            },
+            "youtube": {
+              "status": "running",
+              "last_attempted_at": "2026-10-12T10:48:59.182472-04:00",
+              "last_completed_at": "2026-10-12T03:13:05.519151-04:00",
+              "items_count": 180,
+              "coverage_until": null,
+              "errors": []
+            }
+          },
+          "counters": {
+            "new_saved": 739,
+            "need_attention": 741,
+            "pending": 0
+          },
+          "schedule": {
+            "daily_run_time": "07:00",
+            "next_due_time": "2026-10-13T07:00:00-04:00",
+            "next_due_times": {
+              "x": "2026-10-13T07:00:00-04:00",
+              "youtube": "2026-10-13T09:30:00-04:00"
+            },
+            "time_zone": "America/New_York"
+          },
+          "accounts": {
+            "expected_x_handle": "@OverTimeBharat",
+            "detected_x_handle": "@OverTimeBharat",
+            "is_matched": true
+          },
+          "x_last_attempt_at": "2026-10-12T10:40:10.441158-04:00",
+          "x_last_complete_at": "2026-10-12T10:38:14.867045-04:00",
+          "youtube_last_attempt_at": "2026-10-12T10:48:59.182472-04:00",
+          "youtube_last_complete_at": "2026-10-12T03:13:05.519151-04:00",
+          "next_due_time": "2026-10-13T07:00:00-04:00",
+          "x_batch_activity": null,
+          "pending_outbox_count": 0,
+          "unresolved_error_count": 741
+        }
+      },
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nIdle\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 12, 2026, 10:49 AM\nSave languages\nRunning\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 08:52 PM\nSave languages\nPartial"
+    },
+    {
+      "tick": 8,
+      "health": {
+        "ok": true,
+        "data": {
+          "product": "Tweet Intelligence",
+          "version": "0.1.0",
+          "ready": true,
+          "message": "OK"
+        }
+      },
+      "health_seconds": 0.002136900002369657,
+      "status": {
+        "ok": true,
+        "data": {
+          "service": "tweet-intelligence-core",
+          "version": "0.1.0",
+          "timestamp": "2026-10-12T14:49:15.662608+00:00",
+          "core_available": true,
+          "storage_state": "ok",
+          "x_state": "partial",
+          "youtube_state": "running",
+          "active_runs": [
+            {
+              "run_id": "run_20261012_144859_74696a",
+              "source": "youtube",
+              "trigger": "manual",
+              "relevant_date": "2026-10-12",
+              "status": "running",
+              "started_at": "2026-10-12T10:48:59.182472-04:00",
+              "finished_at": null,
+              "coverage": {
+                "youtube_channels": {
+                  "requested": [
+                    "UCSHZKyawb77ixDdsGog4iWA"
+                  ],
+                  "processed": []
+                }
+              },
+              "errors": [],
+              "counts": {
+                "channels_synced": 1,
+                "gaps_detected": [],
+                "transcripts_completed": 0,
+                "transcripts_failed": 0
+              },
+              "stop_reason": null,
+              "retry_after": null
+            }
+          ],
+          "active_run": {
+            "run_id": "run_20261012_144859_74696a",
+            "source": "youtube",
+            "status": "running",
+            "created_at": "2026-10-12T10:48:59.182472-04:00",
+            "items_total": 0,
+            "items_saved": 0,
+            "items_updated": 0,
+            "items_failed": 0
+          },
+          "db": {
+            "status": "connected",
+            "path": "data/tweet_intelligence.duckdb"
+          },
+          "sources": {
+            "x": {
+              "status": "partial",
+              "last_attempted_at": "2026-10-12T10:40:10.441158-04:00",
+              "last_completed_at": "2026-10-12T10:38:14.867045-04:00",
+              "items_count": 547,
+              "coverage_until": null,
+              "errors": []
+            },
+            "youtube": {
+              "status": "running",
+              "last_attempted_at": "2026-10-12T10:48:59.182472-04:00",
+              "last_completed_at": "2026-10-12T03:13:05.519151-04:00",
+              "items_count": 180,
+              "coverage_until": null,
+              "errors": []
+            }
+          },
+          "counters": {
+            "new_saved": 739,
+            "need_attention": 741,
+            "pending": 0
+          },
+          "schedule": {
+            "daily_run_time": "07:00",
+            "next_due_time": "2026-10-13T07:00:00-04:00",
+            "next_due_times": {
+              "x": "2026-10-13T07:00:00-04:00",
+              "youtube": "2026-10-13T09:30:00-04:00"
+            },
+            "time_zone": "America/New_York"
+          },
+          "accounts": {
+            "expected_x_handle": "@OverTimeBharat",
+            "detected_x_handle": "@OverTimeBharat",
+            "is_matched": true
+          },
+          "x_last_attempt_at": "2026-10-12T10:40:10.441158-04:00",
+          "x_last_complete_at": "2026-10-12T10:38:14.867045-04:00",
+          "youtube_last_attempt_at": "2026-10-12T10:48:59.182472-04:00",
+          "youtube_last_complete_at": "2026-10-12T03:13:05.519151-04:00",
+          "next_due_time": "2026-10-13T07:00:00-04:00",
+          "x_batch_activity": null,
+          "pending_outbox_count": 0,
+          "unresolved_error_count": 741
+        }
+      },
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nIdle\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 12, 2026, 10:49 AM\nSave languages\nRunning\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 08:52 PM\nSave languages\nPartial"
+    },
+    {
+      "tick": 9,
+      "health": {
+        "ok": true,
+        "data": {
+          "product": "Tweet Intelligence",
+          "version": "0.1.0",
+          "ready": true,
+          "message": "OK"
+        }
+      },
+      "health_seconds": 0.0021972000031382777,
+      "status": {
+        "ok": true,
+        "data": {
+          "service": "tweet-intelligence-core",
+          "version": "0.1.0",
+          "timestamp": "2026-10-12T14:49:17.775015+00:00",
+          "core_available": true,
+          "storage_state": "ok",
+          "x_state": "partial",
+          "youtube_state": "running",
+          "active_runs": [
+            {
+              "run_id": "run_20261012_144859_74696a",
+              "source": "youtube",
+              "trigger": "manual",
+              "relevant_date": "2026-10-12",
+              "status": "running",
+              "started_at": "2026-10-12T10:48:59.182472-04:00",
+              "finished_at": null,
+              "coverage": {
+                "youtube_channels": {
+                  "requested": [
+                    "UCSHZKyawb77ixDdsGog4iWA"
+                  ],
+                  "processed": []
+                }
+              },
+              "errors": [],
+              "counts": {
+                "channels_synced": 1,
+                "gaps_detected": [],
+                "transcripts_completed": 0,
+                "transcripts_failed": 0
+              },
+              "stop_reason": null,
+              "retry_after": null
+            }
+          ],
+          "active_run": {
+            "run_id": "run_20261012_144859_74696a",
+            "source": "youtube",
+            "status": "running",
+            "created_at": "2026-10-12T10:48:59.182472-04:00",
+            "items_total": 0,
+            "items_saved": 0,
+            "items_updated": 0,
+            "items_failed": 0
+          },
+          "db": {
+            "status": "connected",
+            "path": "data/tweet_intelligence.duckdb"
+          },
+          "sources": {
+            "x": {
+              "status": "partial",
+              "last_attempted_at": "2026-10-12T10:40:10.441158-04:00",
+              "last_completed_at": "2026-10-12T10:38:14.867045-04:00",
+              "items_count": 547,
+              "coverage_until": null,
+              "errors": []
+            },
+            "youtube": {
+              "status": "running",
+              "last_attempted_at": "2026-10-12T10:48:59.182472-04:00",
+              "last_completed_at": "2026-10-12T03:13:05.519151-04:00",
+              "items_count": 180,
+              "coverage_until": null,
+              "errors": []
+            }
+          },
+          "counters": {
+            "new_saved": 739,
+            "need_attention": 741,
+            "pending": 0
+          },
+          "schedule": {
+            "daily_run_time": "07:00",
+            "next_due_time": "2026-10-13T07:00:00-04:00",
+            "next_due_times": {
+              "x": "2026-10-13T07:00:00-04:00",
+              "youtube": "2026-10-13T09:30:00-04:00"
+            },
+            "time_zone": "America/New_York"
+          },
+          "accounts": {
+            "expected_x_handle": "@OverTimeBharat",
+            "detected_x_handle": "@OverTimeBharat",
+            "is_matched": true
+          },
+          "x_last_attempt_at": "2026-10-12T10:40:10.441158-04:00",
+          "x_last_complete_at": "2026-10-12T10:38:14.867045-04:00",
+          "youtube_last_attempt_at": "2026-10-12T10:48:59.182472-04:00",
+          "youtube_last_complete_at": "2026-10-12T03:13:05.519151-04:00",
+          "next_due_time": "2026-10-13T07:00:00-04:00",
+          "x_batch_activity": null,
+          "pending_outbox_count": 0,
+          "unresolved_error_count": 741
+        }
+      },
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nIdle\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 12, 2026, 10:49 AM\nSave languages\nRunning\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 08:52 PM\nSave languages\nPartial"
+    },
+    {
+      "tick": 10,
+      "health": {
+        "ok": true,
+        "data": {
+          "product": "Tweet Intelligence",
+          "version": "0.1.0",
+          "ready": true,
+          "message": "OK"
+        }
+      },
+      "health_seconds": 0.001963800001249183,
+      "status": {
+        "ok": true,
+        "data": {
+          "service": "tweet-intelligence-core",
+          "version": "0.1.0",
+          "timestamp": "2026-10-12T14:49:19.845188+00:00",
+          "core_available": true,
+          "storage_state": "ok",
+          "x_state": "partial",
+          "youtube_state": "running",
+          "active_runs": [
+            {
+              "run_id": "run_20261012_144859_74696a",
+              "source": "youtube",
+              "trigger": "manual",
+              "relevant_date": "2026-10-12",
+              "status": "running",
+              "started_at": "2026-10-12T10:48:59.182472-04:00",
+              "finished_at": null,
+              "coverage": {
+                "youtube_channels": {
+                  "requested": [
+                    "UCSHZKyawb77ixDdsGog4iWA"
+                  ],
+                  "processed": []
+                }
+              },
+              "errors": [],
+              "counts": {
+                "channels_synced": 1,
+                "gaps_detected": [],
+                "transcripts_completed": 0,
+                "transcripts_failed": 0
+              },
+              "stop_reason": null,
+              "retry_after": null
+            }
+          ],
+          "active_run": {
+            "run_id": "run_20261012_144859_74696a",
+            "source": "youtube",
+            "status": "running",
+            "created_at": "2026-10-12T10:48:59.182472-04:00",
+            "items_total": 0,
+            "items_saved": 0,
+            "items_updated": 0,
+            "items_failed": 0
+          },
+          "db": {
+            "status": "connected",
+            "path": "data/tweet_intelligence.duckdb"
+          },
+          "sources": {
+            "x": {
+              "status": "partial",
+              "last_attempted_at": "2026-10-12T10:40:10.441158-04:00",
+              "last_completed_at": "2026-10-12T10:38:14.867045-04:00",
+              "items_count": 547,
+              "coverage_until": null,
+              "errors": []
+            },
+            "youtube": {
+              "status": "running",
+              "last_attempted_at": "2026-10-12T10:48:59.182472-04:00",
+              "last_completed_at": "2026-10-12T03:13:05.519151-04:00",
+              "items_count": 180,
+              "coverage_until": null,
+              "errors": []
+            }
+          },
+          "counters": {
+            "new_saved": 739,
+            "need_attention": 741,
+            "pending": 0
+          },
+          "schedule": {
+            "daily_run_time": "07:00",
+            "next_due_time": "2026-10-13T07:00:00-04:00",
+            "next_due_times": {
+              "x": "2026-10-13T07:00:00-04:00",
+              "youtube": "2026-10-13T09:30:00-04:00"
+            },
+            "time_zone": "America/New_York"
+          },
+          "accounts": {
+            "expected_x_handle": "@OverTimeBharat",
+            "detected_x_handle": "@OverTimeBharat",
+            "is_matched": true
+          },
+          "x_last_attempt_at": "2026-10-12T10:40:10.441158-04:00",
+          "x_last_complete_at": "2026-10-12T10:38:14.867045-04:00",
+          "youtube_last_attempt_at": "2026-10-12T10:48:59.182472-04:00",
+          "youtube_last_complete_at": "2026-10-12T03:13:05.519151-04:00",
+          "next_due_time": "2026-10-13T07:00:00-04:00",
+          "x_batch_activity": null,
+          "pending_outbox_count": 0,
+          "unresolved_error_count": 741
+        }
+      },
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nIdle\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 12, 2026, 10:49 AM\nSave languages\nRunning\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 08:52 PM\nSave languages\nPartial"
+    },
+    {
+      "tick": 11,
+      "health": {
+        "ok": true,
+        "data": {
+          "product": "Tweet Intelligence",
+          "version": "0.1.0",
+          "ready": true,
+          "message": "OK"
+        }
+      },
+      "health_seconds": 0.00162830000044778,
+      "status": {
+        "ok": true,
+        "data": {
+          "service": "tweet-intelligence-core",
+          "version": "0.1.0",
+          "timestamp": "2026-10-12T14:49:21.995322+00:00",
+          "core_available": true,
+          "storage_state": "ok",
+          "x_state": "partial",
+          "youtube_state": "running",
+          "active_runs": [
+            {
+              "run_id": "run_20261012_144859_74696a",
+              "source": "youtube",
+              "trigger": "manual",
+              "relevant_date": "2026-10-12",
+              "status": "running",
+              "started_at": "2026-10-12T10:48:59.182472-04:00",
+              "finished_at": null,
+              "coverage": {
+                "youtube_channels": {
+                  "requested": [
+                    "UCSHZKyawb77ixDdsGog4iWA"
+                  ],
+                  "processed": []
+                }
+              },
+              "errors": [],
+              "counts": {
+                "channels_synced": 1,
+                "gaps_detected": [],
+                "transcripts_completed": 1,
+                "transcripts_failed": 0
+              },
+              "stop_reason": null,
+              "retry_after": null
+            }
+          ],
+          "active_run": {
+            "run_id": "run_20261012_144859_74696a",
+            "source": "youtube",
+            "status": "running",
+            "created_at": "2026-10-12T10:48:59.182472-04:00",
+            "items_total": 1,
+            "items_saved": 1,
+            "items_updated": 0,
+            "items_failed": 0
+          },
+          "db": {
+            "status": "connected",
+            "path": "data/tweet_intelligence.duckdb"
+          },
+          "sources": {
+            "x": {
+              "status": "partial",
+              "last_attempted_at": "2026-10-12T10:40:10.441158-04:00",
+              "last_completed_at": "2026-10-12T10:38:14.867045-04:00",
+              "items_count": 547,
+              "coverage_until": null,
+              "errors": []
+            },
+            "youtube": {
+              "status": "running",
+              "last_attempted_at": "2026-10-12T10:48:59.182472-04:00",
+              "last_completed_at": "2026-10-12T03:13:05.519151-04:00",
+              "items_count": 180,
+              "coverage_until": null,
+              "errors": []
+            }
+          },
+          "counters": {
+            "new_saved": 739,
+            "need_attention": 739,
+            "pending": 0
+          },
+          "schedule": {
+            "daily_run_time": "07:00",
+            "next_due_time": "2026-10-13T07:00:00-04:00",
+            "next_due_times": {
+              "x": "2026-10-13T07:00:00-04:00",
+              "youtube": "2026-10-13T09:30:00-04:00"
+            },
+            "time_zone": "America/New_York"
+          },
+          "accounts": {
+            "expected_x_handle": "@OverTimeBharat",
+            "detected_x_handle": "@OverTimeBharat",
+            "is_matched": true
+          },
+          "x_last_attempt_at": "2026-10-12T10:40:10.441158-04:00",
+          "x_last_complete_at": "2026-10-12T10:38:14.867045-04:00",
+          "youtube_last_attempt_at": "2026-10-12T10:48:59.182472-04:00",
+          "youtube_last_complete_at": "2026-10-12T03:13:05.519151-04:00",
+          "next_due_time": "2026-10-13T07:00:00-04:00",
+          "x_batch_activity": null,
+          "pending_outbox_count": 0,
+          "unresolved_error_count": 739
+        }
+      },
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (4)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nIdle\nLex Fridman\n@lexfridman\n\u2022\nChecked: Oct 12, 2026, 10:49 AM\nSave languages\nRunning\nMitchell Keller\n@MitchellKeller_\n\u2022\nChecked: Oct 12, 2026, 10:32 AM\nSave languages\nPartial\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Oct 11, 2026, 08:52 PM\nSave languages\nPartial"
+    }
+  ],
+  "terminal": {
+    "run_id": "run_20261012_144859_74696a",
+    "source": "youtube",
+    "trigger": "manual",
+    "relevant_date": "2026-10-12",
+    "status": "success",
+    "started_at": "2026-10-12T10:48:59.182472-04:00",
+    "finished_at": "2026-10-12T10:50:20.985302-04:00",
+    "coverage": {
+      "youtube_channels": {
+        "requested": [
+          "UCSHZKyawb77ixDdsGog4iWA"
+        ],
+        "processed": [
+          "UCSHZKyawb77ixDdsGog4iWA"
+        ]
+      }
+    },
+    "errors": [],
+    "counts": {
+      "channels_synced": 1,
+      "transcripts_completed": 4,
+      "transcripts_failed": 0,
+      "gaps_detected": []
+    },
+    "stop_reason": null,
+    "retry_after": null
+  },
+  "status_after": {
+    "ok": true,
+    "data": {
+      "service": "tweet-intelligence-core",
+      "version": "0.1.0",
+      "timestamp": "2026-10-12T14:51:10.521195+00:00",
+      "core_available": true,
+      "storage_state": "ok",
+      "x_state": "partial",
+      "youtube_state": "idle",
+      "active_runs": [],
+      "active_run": null,
+      "db": {
+        "status": "connected",
+        "path": "data/tweet_intelligence.duckdb"
+      },
+      "sources": {
+        "x": {
+          "status": "partial",
+          "last_attempted_at": "2026-10-12T10:40:10.441158-04:00",
+          "last_completed_at": "2026-10-12T10:38:14.867045-04:00",
+          "items_count": 547,
+          "coverage_until": null,
+          "errors": []
+        },
+        "youtube": {
+          "status": "idle",
+          "last_attempted_at": "2026-10-12T10:48:59.182472-04:00",
+          "last_completed_at": "2026-10-12T10:50:20.985302-04:00",
+          "items_count": 181,
+          "coverage_until": null,
+          "errors": []
+        }
+      },
+      "counters": {
+        "new_saved": 740,
+        "need_attention": 733,
+        "pending": 0
+      },
+      "schedule": {
+        "daily_run_time": "07:00",
+        "next_due_time": "2026-10-13T07:00:00-04:00",
+        "next_due_times": {
+          "x": "2026-10-13T07:00:00-04:00",
+          "youtube": "2026-10-13T09:30:00-04:00"
+        },
+        "time_zone": "America/New_York"
+      },
+      "accounts": {
+        "expected_x_handle": "@OverTimeBharat",
+        "detected_x_handle": "@OverTimeBharat",
+        "is_matched": true
+      },
+      "x_last_attempt_at": "2026-10-12T10:40:10.441158-04:00",
+      "x_last_complete_at": "2026-10-12T10:38:14.867045-04:00",
+      "youtube_last_attempt_at": "2026-10-12T10:48:59.182472-04:00",
+      "youtube_last_complete_at": "2026-10-12T10:50:20.985302-04:00",
+      "next_due_time": "2026-10-13T07:00:00-04:00",
+      "x_batch_activity": null,
+      "pending_outbox_count": 0,
+      "unresolved_error_count": 733
+    }
+  },
+  "caption_scope": "Native existing-channel re-add dispatch: RSS synced1,4complete/0failure, managed health responsive. Disable checkpoint proof separate; natural exception gates remain open.",
+  "new_full_parent_audits": [
+    {
+      "video_id": "7OLVwZeMCfY",
+      "language": "en",
+      "generated": false,
+      "text_chars": 168112,
+      "sha256": "ddf798bd503926bdb3a8d23791d1e8f061af8461bee49e5b7b8047182c9372d4",
+      "cue_count": 2545,
+      "vectors": 203,
+      "all_384_finite_unit_norm": true,
+      "model": "all-MiniLM-L6-v2",
+      "state": "complete"
+    },
+    {
+      "video_id": "_bBRVNkAfkQ",
+      "language": "en",
+      "generated": false,
+      "text_chars": 114158,
+      "sha256": "dca52b35a3aeef6a005146bfc915d48bc70a2fab0ec77aa43c598ccff474b14a",
+      "cue_count": 1807,
+      "vectors": 141,
+      "all_384_finite_unit_norm": true,
+      "model": "all-MiniLM-L6-v2",
+      "state": "complete"
+    },
+    {
+      "video_id": "m_CFCyc2Shs",
+      "language": "en",
+      "generated": false,
+      "text_chars": 153342,
+      "sha256": "581f01f2e083e7d3348781a4bbdc7da4cba0007cb4e34ded376142eba5ea3cb8",
+      "cue_count": 2379,
+      "vectors": 181,
+      "all_384_finite_unit_norm": true,
+      "model": "all-MiniLM-L6-v2",
+      "state": "complete"
+    },
+    {
+      "video_id": "o3gbXDjNWyI",
+      "language": "en",
+      "generated": false,
+      "text_chars": 164675,
+      "sha256": "1965c31f779e05ec04ce6f60a005e62f76adc34038a315ff3f0974de36eaba53",
+      "cue_count": 2662,
+      "vectors": 213,
+      "all_384_finite_unit_norm": true,
+      "model": "all-MiniLM-L6-v2",
+      "state": "complete"
+    }
+  ]
+}
