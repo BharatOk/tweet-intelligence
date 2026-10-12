@@ -1,0 +1,44 @@
+{
+  "scope": "Real retained complete transcript vs pending acquisition state; no archive source mutation",
+  "target": "-HzgcbRXUK8",
+  "before": [
+    {
+      "id": "-HzgcbRXUK8",
+      "canonical_id": "-HzgcbRXUK8",
+      "author_id": "youtube:UCSHZKyawb77ixDdsGog4iWA",
+      "kind": "youtube",
+      "url": "https://www.youtube.com/watch?v=-HzgcbRXUK8",
+      "date": "unknown",
+      "author": "@lexfridman",
+      "capture_status": "pending",
+      "thread_nodes": null,
+      "coverage_state": null,
+      "clean_text": "To be just a little less arrogant. To have just a little more critical awareness about myself and my certainties. Because a huge percentage of the stuff that I tend to be automatically certain of is, it turns out, totally wrong and deluded.\" All right, back to me, Lex speaking. S",
+      "language": "en",
+      "is_generated": false,
+      "title": "Demis Hassabis: Future of AI, Simulating Reality, Physics and Video Games | Lex Fridman Podcast #475",
+      "matched_spans": [
+        "To be just a little less arrogant. To have just a little more critical awareness about myself and my certainties. Because a huge percentage of the stuff that I tend to be automatically certain of is, it turns out, totally wrong and deluded.\" All right, back to me, Lex speaking. S"
+      ],
+      "unread_media": true,
+      "coverage_warnings": [
+        "Transcript status: pending"
+      ],
+      "rank_components": {
+        "semantic_similarity": 0.315415,
+        "semantic_rank": 1,
+        "keyword_rank": 1,
+        "fused_score": 0.016393,
+        "normalized_fusion": 1.0,
+        "recency_decay": null,
+        "final_score": 1.0
+      },
+      "final_score": 0.9999999999999998
+    }
+  ],
+  "parent": {
+    "state": "complete",
+    "chars": 147846,
+    "sha256": "a7663cd4a28f0d0eb65cdc33618465e6b489885a4b02986c293c80b329f234b8"
+  }
+}

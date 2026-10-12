@@ -83,6 +83,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-079 | YouTube RSS feed-level ID omits UC prefix | FIXED live scoped | Four feeds + native coordinator | Other source exceptions separate |
 | OF-080 | Recovery ignores errors older than50runs | FIXED test scoped | Old-run/kind/code isolation | Installed recovery |
 | OF-081 | YouTube reports success despite missing embeddings | FIXED test scoped | Full parent/partial/no false outage | Installed outage/Retry |
+| OF-082 | Search confuses retained transcript with next fetch | FIXED test scoped |27search regressions | Installed Library/MCP |
 
 ## Mandatory update protocol
 
@@ -119,6 +120,16 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - Not tried: Installed outage/source-card Retry. Automatic approval review rejected launching the session-only encoder fault driver without a specific reason; no fault owner was launched. Normal idle managed install succeeded, no active run interrupted.
 - Dependencies: full parent/cues/source hash preserved; no refetch required for indexing recovery.
 - Next: Actual transcript encoder-outage/source-card Retry remains open. Healthy installed Diagnostics Retry reaches owner backfill, returns0/errors=[], creates no run/outbox, and preserves full19031char article/168112char transcript plus21/203vectors exactly: docs/EMBEDDING-RECOVERY-OCT12.json.
+
+## OF-082 - Transcript retrieval status follows a different acquisition attempt
+- Status: FIXED test scoped; product failure, installed scope NOTRUN.
+- Established cause: search reads retained track content_state but reports videos.transcript_status instead. A pending/failed new fetch makes a complete archived track look incomplete; complete fetch metadata can also hide a partial retained track.
+- Evidence: actual -HzgcbRXUK8 owner track complete/147846chars, search Pending/unread_media=true. docs/TRANSCRIPT-SEARCH-STATE-OCT12.json. Three fixture subcases FAIL-before after fixing initial missing required fixture fields.
+- Tried/results: Source badge and unread-transcript flag follow the retained track; separate warning retains next-fetch status and track language. No source content, rank, or fetch-state writes.
+- Result:27search/streaming/canonical/boundary regressions PASS (14.529s), including pending/failed acquisition versus complete retained source and complete acquisition versus partial retained source.
+- Not tried: Installed Library/MCP source-state retest.
+- Dependencies: preserve full parent/spans and genuine source warnings; owner HTTP only.
+- Next: Focused search regressions, idle backend install, native Library verification.
 
 ## OF-001 - Core availability and durable startup
 Status: OPEN (live crash recovery verified; remaining gates NOTRUN)
@@ -786,7 +797,8 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 - Dependencies: same384vectors and full source/cue/span preservation, sole owner. DuckDB buffer cap does not cap total process memory.
 - Additional source gap fixed: thread branch read all threaded vectors; now reads only canonical current-thread members in8-row batches.24focused tests PASS; four installed query responses exactly equal. Thread customer acquisition now includes one stored NULL-thread_id member previously excluded; all prior source fields/similarities unchanged. docs/THREAD-VECTOR-STREAMING-OCT12.json. Private/peak memory did not materially improve; RAM remains open.
 - Attribution: docs/CORE-MEMORY-ATTRIBUTION-OCT12.json isolated actual Core/lifespan/search:152305664bytes DuckDB base cache; DB close releases169MB resident, model release105MB. Residual185233408resident still exceeds150MiB. Model unload alone cannot meet idle target; no speculative lifecycle change adopted.
-- Next: identify residual framework/runtime allocation before changing architecture; whole RAM target remains open.
+- Attribution refinement: isolated lazy-model import probe measures110002176resident/124264448private without model,252948480resident/253980672private with one model (peak297308160). No Torch/Pandas/PyArrow/SciPy loaded. docs/FRAMEWORK-MEMORY-ATTRIBUTION-OCT12.json.
+- Next: evaluate actual model/runtime plus retained DB-buffer lifetime without changing vectors or hiding child-process memory; whole RAM target remains open.
 
 ## OF-071 - Installer upgrade violates ownership and configuration preservation
 - Status: FIXED (live upgrade scope); fresh offline installation remains a separate gate.

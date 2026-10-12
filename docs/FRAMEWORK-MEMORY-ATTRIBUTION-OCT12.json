@@ -1,0 +1,61 @@
+{
+  "scope": "Isolated import attribution with lazy singleton until final real MiniLM load. No live owner/model changes.",
+  "measurements": [
+    {
+      "stage": "Python",
+      "resident": 16797696,
+      "private": 9777152,
+      "peak_resident": 16797696,
+      "blas": null
+    },
+    {
+      "stage": "FastAPI",
+      "resident": 42209280,
+      "private": 31469568,
+      "peak_resident": 42209280,
+      "blas": null
+    },
+    {
+      "stage": "DuckDB import",
+      "resident": 54636544,
+      "private": 38449152,
+      "peak_resident": 54636544,
+      "blas": null
+    },
+    {
+      "stage": "NumPy/search without model",
+      "resident": 63361024,
+      "private": 78446592,
+      "peak_resident": 63361024,
+      "blas": "2"
+    },
+    {
+      "stage": "Complete Core/MCP imports without model",
+      "resident": 110002176,
+      "private": 124264448,
+      "peak_resident": 110002176,
+      "blas": "2"
+    },
+    {
+      "stage": "Single real model",
+      "resident": 252948480,
+      "private": 253980672,
+      "peak_resident": 297308160,
+      "blas": "2"
+    },
+    {
+      "model_modules": [
+        "huggingface_hub",
+        "onnxruntime"
+      ],
+      "engine_id": 2015715228848
+    }
+  ],
+  "log_sha256": "777e1e22d06617259217c624fed232f42ac5eec3b4d354e7a3c1661c2a92c968",
+  "findings": [
+    "Core imports without model resident110002176/private124264448bytes.",
+    "Single loaded model resident252948480/private253980672bytes, peak297308160bytes.",
+    "No Torch/Pandas/PyArrow/SciPy loaded; package-removal hypothesis does not explain remaining footprint.",
+    "No resource-lifecycle workaround adopted. Idle150MiB/active350MiB remain NOTPASSED."
+  ]
+}

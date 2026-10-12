@@ -63,3 +63,25 @@ class TestSearchStreaming(unittest.TestCase):
         result = search_content(self.db, 'keyword', kind='all', engine=self.engine)
         self.assertEqual(result['total'], 0)
         self.assertTrue(result['degraded'])
+
+    def test_saved_transcript_status_is_independent_of_next_fetch(self):
+        from backend.tweet_intelligence import channels, repository, transcripts
+        channels.add_channel(self.db, 'UC_saved', handle='@saved', name='Saved')
+        repository.upsert_video(self.db, {'video_id':'saved', 'channel_id':'UC_saved',
+            'url':'https://youtube.com/watch?v=saved', 'title':'Retained caption', 'transcript_status':'pending'})
+        payload = transcripts.build_transcript_payload('saved','en',False,
+            [{'text':'Whole retained source','start':0.0,'duration':1.0}])
+        repository.upsert_transcript(self.db, {**payload, 'embeddings':[[1.0] + [0.0] * 383],
+            'chunk_spans':[{'text':'Whole retained source'}]})
+        for fetch_status, state in [('pending', 'complete'), ('failed', 'complete'), ('complete', 'partial')]:
+            with self.subTest(fetch_status=fetch_status, state=state):
+                self.db.execute('UPDATE videos SET transcript_status=?', [fetch_status])
+                self.db.execute('UPDATE transcripts SET content_state=?', [state])
+                for query in ('', 'retained'):
+                    result = search_content(self.db, query, kind='youtube', historical=True,
+                                            allow_empty=True, engine=self.engine)
+                    row = result['items'][0]
+                    self.assertEqual(row['capture_status'], state)
+                    self.assertEqual(row['unread_media'], state != 'complete')
+                    if fetch_status != 'complete':
+                        self.assertTrue(any(fetch_status in warning for warning in row['coverage_warnings']))

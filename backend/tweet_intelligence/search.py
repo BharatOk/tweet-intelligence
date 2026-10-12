@@ -757,7 +757,7 @@ def search_content(
                 elif isinstance(spans, list):
                     spans_list = spans
 
-            has_unread_media = (t_status != "complete" or state != "complete")
+            has_unread_media = state != "complete"
 
             add_candidate(f"youtube:{v_id}", {
                 "id": v_id,
@@ -773,11 +773,11 @@ def search_content(
                 "raw_text": txt or "",
                 "search_text": f"{title or ''} {txt or ''}",
                 "date": pub,
-                "capture_status": t_status or state or "complete",
+                "capture_status": state or "partial",
                 "embeddings": embs,
                 "chunk_spans": spans_list,
                 "unread_media": has_unread_media,
-                "warnings": [f"Transcript status: {t_status}"] if t_status != "complete" else [],
+                "warnings": [f"Another transcript fetch is {t_status}; this saved {language} transcript is {state}."] if t_status != "complete" else [],
             })
 
     # If query is empty and allow_empty is True, return all matching candidates sorted by date desc
