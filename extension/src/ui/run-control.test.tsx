@@ -2,12 +2,12 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
-const mocks=vi.hoisted(()=>({status:{} as any,pause:vi.fn(),resume:vi.fn()}));
+const mocks=vi.hoisted(()=>({status:{} as any,pause:vi.fn(),resume:vi.fn(),outboxCount:0}));
 vi.mock('../api',()=>({defaultApiClient:{
   getStatus:async()=>({ok:true,data:mocks.status}),getChannels:async()=>({ok:true,data:[]}),
   pauseRun:mocks.pause,resumeRun:mocks.resume,
 }}));
-vi.mock('../outbox',()=>({defaultOutbox:{count:async()=>0}}));
+vi.mock('../outbox',()=>({defaultOutbox:{count:async()=>mocks.outboxCount}}));
 import { FullApp } from './app';
 import { PopupApp } from './popup';
 afterEach(()=>vi.unstubAllGlobals());
@@ -30,4 +30,25 @@ for(const [name,Component] of [['app',FullApp],['popup',PopupApp]] as const){
       }finally{act(()=>root.unmount());}
     });
   }
+}
+
+for(const [name,Component] of [['app',FullApp],['popup',PopupApp]] as const){
+ it(`${name} shows real queued batches and retries storage through the worker`,async()=>{
+  mocks.outboxCount=1;
+  mocks.status={sources:{x:{status:'partial',items_count:1,errors:[{code:'DB_COMMIT_FAILED',message:'Source queued',retryable:true}]}},counters:{pending:0}};
+  const sendMessage=vi.fn().mockResolvedValueOnce({ok:true,data:{replayed:0,failed:1}}).mockResolvedValue({ok:true,data:{replayed:1,failed:0}});
+  vi.stubGlobal('chrome',{runtime:{sendMessage}});(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+  const container=document.createElement('div');const root=createRoot(container);
+  try{
+   await act(async()=>root.render(<Component/>));
+   const counter=[...container.querySelectorAll('.counter-box')].find(e=>e.textContent?.includes('Queued batches'))!;
+   expect(counter.textContent).toContain('1');
+   const retry=container.querySelector('button[aria-label="Retry X (Twitter) error"]')!;
+   await act(async()=>retry.dispatchEvent(new MouseEvent('click',{bubbles:true})));
+   expect(sendMessage).toHaveBeenCalledWith({type:'REPLAY_OUTBOX'});
+   expect(container.textContent).toContain('1 queued batches remain unacknowledged');
+   await act(async()=>retry.dispatchEvent(new MouseEvent('click',{bubbles:true})));
+   expect(container.textContent).not.toContain('remain unacknowledged');
+  }finally{act(()=>root.unmount());mocks.outboxCount=0;}
+ });
 }

@@ -1,0 +1,747 @@
+{
+  "checkpoint_only_attempt": {
+    "scope": "Installed collector/worker outbox, controlled Core initial-read failure before writes",
+    "observations": [
+      {
+        "at": 1791766142.717132,
+        "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 573 issues need review.\nLast attempted: Oct 11, 2026, 06:01 PM\nLast complete: Oct 11, 2026, 05:51 PM\n679\nNew saved\n573\nNeed attention\n0\nPending\nStarting run...\nView progress\nX (Twitter)\nPARTIAL\nItems captured: 506\nCoverage: Unknown\nLast complete: Oct 11, 2026, 05:51 PM\nYouTube Channels\nERROR\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 03:28 PM\nErrors (1):\nYouTube transcript fetching is paused until 2026-10-12T00:00:00-04:00 after a source block.\nRetry available after Oct 12, 2026, 12:00 AM\nRetry",
+        "run": {
+          "ok": true,
+          "data": {
+            "run_id": "run_20261012_004902_76a3d6",
+            "source": "x",
+            "trigger": "manual",
+            "relevant_date": "2026-10-11",
+            "status": "running",
+            "started_at": "2026-10-11T20:49:02.682876-04:00",
+            "finished_at": null,
+            "coverage": {},
+            "errors": [],
+            "counts": {},
+            "stop_reason": null,
+            "retry_after": null
+          }
+        },
+        "tabs": [
+          {
+            "target": {
+              "targetId": "328480599F8622728D96FE2F51235248",
+              "type": "page",
+              "title": "",
+              "url": "https://x.com/notifications",
+              "attached": false,
+              "canAccessOpener": false,
+              "browserContextId": "417DC02F6F55DE65776FDE07C2FC0705"
+            },
+            "dom": {
+              "result": {
+                "type": "object",
+                "value": {
+                  "url": "about:blank",
+                  "text": ""
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "at": 1791766145.5197525,
+        "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 573 issues need review.\nLast attempted: Oct 11, 2026, 06:01 PM\nLast complete: Oct 11, 2026, 05:51 PM\n679\nNew saved\n573\nNeed attention\n0\nPending\nStarting run...\nView progress\nX (Twitter)\nPARTIAL\nItems captured: 506\nCoverage: Unknown\nLast complete: Oct 11, 2026, 05:51 PM\nYouTube Channels\nERROR\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 03:28 PM\nErrors (1):\nYouTube transcript fetching is paused until 2026-10-12T00:00:00-04:00 after a source block.\nRetry available after Oct 12, 2026, 12:00 AM\nRetry",
+        "run": {
+          "ok": true,
+          "data": {
+            "run_id": "run_20261012_004902_76a3d6",
+            "source": "x",
+            "trigger": "manual",
+            "relevant_date": "2026-10-11",
+            "status": "running",
+            "started_at": "2026-10-11T20:49:02.682876-04:00",
+            "finished_at": null,
+            "coverage": {
+              "network_wait": {
+                "waiting": false,
+                "since": "2026-10-12T00:49:04.937600+00:00",
+                "last_seen": "2026-10-12T00:49:04.937600+00:00",
+                "paused_ms": 0
+              }
+            },
+            "errors": [],
+            "counts": {},
+            "stop_reason": null,
+            "retry_after": null
+          }
+        },
+        "tabs": [
+          {
+            "target": {
+              "targetId": "328480599F8622728D96FE2F51235248",
+              "type": "page",
+              "title": "Notifications / X",
+              "url": "https://x.com/notifications",
+              "attached": true,
+              "canAccessOpener": false,
+              "browserContextId": "417DC02F6F55DE65776FDE07C2FC0705"
+            },
+            "dom": {
+              "result": {
+                "type": "object",
+                "value": {
+                  "url": "https://x.com/notifications",
+                  "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nNotifications\nAll\nMentions\nSee new posts\nTerms\n \u00b7\nPrivacy\n \u00b7\nCookies\n \u00b7\nAccessibility\n \u00b7\nAds Info\n \u00b7\nMore\n\u00a9 2026 X Corp."
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "at": 1791766204.6883745,
+        "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nSaving content \u2014 displayed counters are from the last verified storage read.\nLast attempted: Oct 11, 2026, 08:49 PM\nLast complete: Oct 11, 2026, 05:51 PM\n679\nNew saved\n575\nNeed attention\n0\nPending\nResume\nX (Twitter)\nPAUSED\nItems captured: 506\nCoverage: Unknown\nLast complete: Oct 11, 2026, 05:51 PM\nYouTube Channels\nERROR\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 03:28 PM\nErrors (2):\nChannel UC2D2CMWXMOVWx7giW1n3LIg feed sync failed: 500 Server Error: Internal Server Error for url: https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg\nRetry\nYouTube transcript fetching is paused until 2026-10-12T00:00:00-04:00 after a source block.\nRetry available after Oct 12, 2026, 12:00 AM\nRetry",
+        "run": {
+          "ok": true,
+          "data": {
+            "run_id": "run_20261012_004902_76a3d6",
+            "source": "x",
+            "trigger": "manual",
+            "relevant_date": "2026-10-11",
+            "status": "running",
+            "started_at": "2026-10-11T20:49:02.682876-04:00",
+            "finished_at": null,
+            "coverage": {
+              "network_wait": {
+                "waiting": false,
+                "since": "2026-10-12T00:50:04.661600+00:00",
+                "last_seen": "2026-10-12T00:50:04.661600+00:00",
+                "paused_ms": 0
+              },
+              "collector_pause": {
+                "paused_ms": 55241.337999999996
+              }
+            },
+            "errors": [],
+            "counts": {},
+            "stop_reason": null,
+            "retry_after": null
+          }
+        },
+        "tabs": [
+          {
+            "target": {
+              "targetId": "328480599F8622728D96FE2F51235248",
+              "type": "page",
+              "title": "(1) Posts / X",
+              "url": "https://x.com/i/timeline",
+              "attached": true,
+              "canAccessOpener": false,
+              "browserContextId": "417DC02F6F55DE65776FDE07C2FC0705"
+            },
+            "dom": {
+              "result": {
+                "type": "object",
+                "value": {
+                  "url": "https://x.com/i/timeline",
+                  "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\n1\nPosts\nSee new posts\nPosts\nNick Abraham reposted\nNick Abraham\n@NickAbraham12\n\u00b7\n3h\nAaron Ross helped create the outbound process that helped add $100 million in recurring revenue at Salesforce.\n\nMy favorites from his outbound playbook:\n3\n3\n40\n2.1K\nMitchell Keller\n@MitchellKeller_\n\u00b7\n1h\nStudy Hill climbing, loops, wakeups and state machines \n\nWatch your quality output 10x\n4\nChristian\n@coldemailchris\n\u00b7\n2h\nHormozi sold 2.9M copies of $100M Money Models in 24 hours...\n\nWeeks of free lessons, newsletters and training went out before he pitched anything.\n\nThen the biggest offer was a bundle of 200 books to give away.\n\nThe offer did the heavy lifting, and cold outbound works the exact\u2026\nQuote\nWill Breton\n@bretonwill\n\u00b7\n4h\n Article\nHow To Actually Build An Offer That Works With Cold Outbound\nIn my last role I was managing 3.5M+ cold emails a month.\nAt Pipeline Tech we've sent 10M+ cold emails for 100+ B2B companies, and booked 30,000+ leads off them.\nWhen a campaign stalls, the first thing I'd check used to be the list.\nScratch that.\nIt's the offer.\nA good enough offer gets replies off a mediocre list, and even off infra that's seen better days (I wouldn't recommend testing that).\nOne of our clients right now is getting a positive reply for every sub-100 emails, and the offer is doing almost all of the work.\nThis is how we build offers, what makes one a no-brainer, and how to test it before you spend a month on copy.\n \nThe offer decides your ceiling:\n \nCopy is where everyone starts and it's the last thing I'd touch.\nThe order we work in:\n1. The offer \n2. The targeting \n3. The copy\nA strong offer to the right people works fine with average copy.\nThe 4 tiers.\nThe way we think about it at Pipeline is prospects-to-lead (PTL): how many prospects it takes to get 1 positive reply.\nDifficult offer - 1 positive per 1,000-10,000 prospects (SEO, cyber security, recruiting) \nDecent offer - 1 per 500-1,000 (email marketing, ad creative) \nGood offer - 1 per 200-500 (TikTok Shop, SaaS w/ proven product-market fit) \nIncredible offer - 1 per 25-200 (blue ocean, one of a kind)\nAnything under 500 is extremely solid.\nThe goal is to get it as close to 1 as you can.\nSame scripts, same infra, completely different numbers, purely because of the offer.\nWhat that means for your rules.\nThe weaker the offer, the more strictly you HAVE to follow every cold email rule.\nAn incredible offer can break half of them and still book.\n \nWhat makes an offer a no-brainer:\nThe biggest thing is whether saying yes feels like a free win for the prospect.\n3 pieces get you there.\n1. Something free up front.\nHormozi has an example in $100M Money Models: \n2 gyms, 1 with a free front-end offer and 1 without.\nThe gym with the free offer got 9X more leads at the same close rate (this is Hormozi's example, not ours).\nWe saw the same thing on our own content: \n20-30 leads a month went to a consistent 100+ once a free offer went on it, and the close rate stayed the same.\nFree feels cheap to some founders.\nRich people still want free stuff, it just has to be the right stuff.\n2. Less risk for them.\nA free trial, a guarantee, or a pilot they can walk away from.\nEvery bit of risk you take off the table makes the yes easier.\n3. Proof they believe.\nA case study from a company like theirs, at their level, in their industry.\n\"We did this for X\" works when X is someone they recognize or someone just like them.\nPut the proof in the PS, so the body stays about them.\nWhere the proof goes.\nA PS like this does the job:\n\"PS - we booked Eden Studio 53 meetings in 50 days.\"\nIt's specific, it's checkable, and it sits after the offer, so the body stays about them.\nFor enterprise buyers, the proof has to be specialized.\nA generic \"we've worked with companies like yours\" adds nothing.\n \nThe free offers that work:\nThese are the front-end offers we've seen work across accounts:\nA free audit of something they care about A free sample of the actual work A free mock-up of their finished product A free list of 50 accounts that fit their ICP A free campaign, built and launched for them A short case study doc or video A sub 5 minute demo video A free month or free credits\nShorter and easier to digest wins.\nThe 3 CTA types we lean on.\nThe audit - a number does the selling The teardown - useful even if they never reply The sample - they see the result before they pay\n\"Got 15 minutes?\" kills reply rates.\n\"Want the audit? It's free\" earns the meeting.\nTo be fair, the CTA with the best reply rate is ALWAYS the one that books the most calls downstream, so check both before you crown a winner.\nA demo video CTA at 1 lead per 250 can lose to a direct call CTA at 1 per 1,000 if the intent behind those calls is higher.\n \nWhat an incredible offer looks like:\n \nThe mock-up shape.\nThe client I mentioned at the top is a branded cups manufacturer.\nThe offer shape is a free mock-up of the prospect's own branding on the product, plus time w/ a designer.\nThe same shape works anywhere a business has never seen its brand on something.\nA signage company showing a shop its new storefront sign before they've paid anything is the same play.\nIt's an easy yes, because the prospect gets something they've never had, for free, w/ zero effort on their side.\nAfter about a week live: \n~160 positive replies, and a positive for every sub-100 emails.\nWe're just printing for this guy.\nThe sample shape.\nFor Eden Studio, we led w/ a concise offer tied to faster, lower-cost landscape design, plus a project-specific sample.\nThat ran across 41,150 emails and 32,577 dials.\n53 meetings booked in 50 days for them.\nBoth offers do the same thing: they show the prospect the result before asking for anything.\nBuilding yours, piece by piece:\nPiece 1: start from what they want.\nSell the outcome, then deliver the mechanism.\n\"We build AI agents for your business\" is one of the worst-converting pitches out there right now.\nLocal owners want more jobs booked and more 5-star reviews (the AI is just how you get them there).\nLead with what they want, sell what they need.\nPiece 2: pick the smallest free piece that proves it.\nWhat's the 1 thing you could give away that shows them the outcome is real?\nFor an agency, it's an audit or a sample.\nFor software, it's a short demo or free credits.\nFor a product, it's a mock-up or a sample.\nPiece 3: take the risk off.\nDecide what happens if it doesn't work for them.\nA trial, a guarantee, or a small paid pilot.\nPiece 4: attach proof at their level.\nPick the case study closest to their industry and size.\nPiece 5: say it in 2 lines.\nIf the offer needs a paragraph to explain, it's not ready.\nA prospect should understand what they get and why it's free in under 10 seconds.\n3 offers written this way:\nAgency: \"We took a lending company from 1 SQL a day to 6+. Want a free audit of your outbound?\" \nSaaS: \"Want 50 accounts in your market that match your best customers? Free, no call needed.\" \nSignage: \"Want to see your storefront w/ a new sign before you spend anything? We'll mock it up free.\"\nEach one is 1 outcome, 1 free piece, and an easy yes.\nWhere AI fits.\nI'm building a campaign builder that looks at every client's winning variants and drafts a first offer for a new client from the best ones.\nThe piece I'm adding: only pull winners from clients similar to the one we're building for, so an agency offer starts from other agency offers.\nThe AI drafts.\nA person still decides which offer is the no-brainer.\n \nTesting the offer:\n \nPTL is the scoreboard.\nTrack prospects-to-lead for every offer you test.\nRun 2-3 offers to the same segment at the same time, w/ the same copy structure, so the offer is the only thing changing.\nKill anything sitting over 1,000.\nScale anything under 500.\nHow to tell it's the offer.\nOpens are healthy, bounces are low, and replies are still flat.\nThe replies you do get are \"not interested\" or \"who are you\".\nPTL sits over 1,000 across every segment you've tried.\nWhen all 3 show up together, the infra and the list are fine, and the offer is the problem.\nThen test the segments.\nThe same offer can land completely differently w/ 2 segments of the same market.\nOnce 1 offer wins, run it against new segments before you write new offers.\nThen make sure the yes turns into a meeting.\nA great offer gets the positive reply.\nSpeed books the meeting.\nOn accounts where replies go out in under 5 minutes, positive reply to meeting booked goes from around 20% to around 80%.\nTake over a day and you've already lost the lead.\nCheck the offer first.\n \n- Will\nIf you want an in-house GTM team running this full system in a full outbound service that contacts your entire market every 90 days,\nDM me \"OFFER or book a call @ cal.link/chris-article\nWe have booked 30,000+ meetings and generated $70M in pipeline across 100+ B2B companies....\n1\n5\nChristian\n@coldemailchris\n\u00b7\n2h\nHormozi sold 2.9M copies of $100M Money Models in 24 hours...\n\nWeeks of free lessons, newsletters and training went out before he pitched anything.\n\nThen the biggest offer was a bundle of 200 books to give away.\n\nThe offer did the heavy lifting, and cold outbound works the exact\u2026\nQuote\nWill Breton\n@bretonwill\n\u00b7\n4h\n Article\nHow To Actually Build An Offer That Works With Cold Outbound\nIn my last role I was managing 3.5M+ cold emails a month.\nAt Pipeline Tech we've sent 10M+ cold emails for 100+ B2B companies, and booked 30,000+ leads off them.\nWhen a campaign stalls, the first thing I'd check used to be the list.\nScratch that.\nIt's the offer.\nA good enough offer gets replies off a mediocre list, and even off infra that's seen better days (I wouldn't recommend testing that).\nOne of our clients right now is getting a positive reply for every sub-100 emails, and the offer is doing almost all of the work.\nThis is how we build offers, what makes one a no-brainer, and how to test it before you spend a month on copy.\n \nThe offer decides your ceiling:\n \nCopy is where everyone starts and it's the last thing I'd touch.\nThe order we work in:\n1. The offer \n2. The targeting \n3. The copy\nA strong offer to the right people works fine with average copy.\nThe 4 tiers.\nThe way we think about it at Pipeline is prospects-to-lead (PTL): how many prospects it takes to get 1 positive reply.\nDifficult offer - 1 positive per 1,000-10,000 prospects (SEO, cyber security, recruiting) \nDecent offer - 1 per 500-1,000 (email marketing, ad creative) \nGood offer - 1 per 200-500 (TikTok Shop, SaaS w/ proven product-market fit) \nIncredible offer - 1 per 25-200 (blue ocean, one of a kind)\nAnything under 500 is extremely solid.\nThe goal is to get it as close to 1 as you can.\nSame scripts, same infra, completely different numbers, purely because of the offer.\nWhat that means for your rules.\nThe weaker the offer, the more strictly you HAVE to follow every cold email rule.\nAn incredible offer can break half of them and still book.\n \nWhat makes an offer a no-brainer:\nThe biggest thing is whether saying yes feels like a free win for the prospect.\n3 pieces get you there.\n1. Something free up front.\nHormozi has an example in $100M Money Models: \n2 gyms, 1 with a free front-end offer and 1 without.\nThe gym with the free offer got 9X more leads at the same close rate (this is Hormozi's example, not ours).\nWe saw the same thing on our own content: \n20-30 leads a month went to a consistent 100+ once a free offer went on it, and the close rate stayed the same.\nFree feels cheap to some founders.\nRich people still want free stuff, it just has to be the right stuff.\n2. Less risk for them.\nA free trial, a guarantee, or a pilot they can walk away from.\nEvery bit of risk you take off the table makes the yes easier.\n3. Proof they believe.\nA case study from a company like theirs, at their level, in their industry.\n\"We did this for X\" works when X is someone they recognize or someone just like them.\nPut the proof in the PS, so the body stays about them.\nWhere the proof goes.\nA PS like this does the job:\n\"PS - we booked Eden Studio 53 meetings in 50 days.\"\nIt's specific, it's checkable, and it sits after the offer, so the body stays about them.\nFor enterprise buyers, the proof has to be specialized.\nA generic \"we've worked with companies like yours\" adds nothing.\n \nThe free offers that work:\nThese are the front-end offers we've seen work across accounts:\nA free audit of something they care about A free sample of the actual work A free mock-up of their finished product A free list of 50 accounts that fit their ICP A free campaign, built and launched for them A short case study doc or video A sub 5 minute demo video A free month or free credits\nShorter and easier to digest wins.\nThe 3 CTA types we lean on.\nThe audit - a number does the selling The teardown - useful even if they never reply The sample - they see the result before they pay\n\"Got 15 minutes?\" kills reply rates.\n\"Want the audit? It's free\" earns the meeting.\nTo be fair, the CTA with the best reply rate is ALWAYS the one that books the most calls downstream, so check both before you crown a winner.\nA demo video CTA at 1 lead per 250 can lose to a direct call CTA at 1 per 1,000 if the intent behind those calls is higher.\n \nWhat an incredible offer looks like:\n \nThe mock-up shape.\nThe client I mentioned at the top is a branded cups manufacturer.\nThe offer shape is a free mock-up of the prospect's own branding on the product, plus time w/ a designer.\nThe same shape works anywhere a business has never seen its brand on something.\nA signage company showing a shop its new storefront sign before they've paid anything is the same play.\nIt's an easy yes, because the prospect gets something they've never had, for free, w/ zero effort on their side.\nAfter about a week live: \n~160 positive replies, and a positive for every sub-100 emails.\nWe're just printing for this guy.\nThe sample shape.\nFor Eden Studio, we led w/ a concise offer tied to faster, lower-cost landscape design, plus a project-specific sample.\nThat ran across 41,150 emails and 32,577 dials.\n53 meetings booked in 50 days for them.\nBoth offers do the same thing: they show the prospect the result before asking for anything.\nBuilding yours, piece by piece:\nPiece 1: start from what they want.\nSell the outcome, then deliver the mechanism.\n\"We build AI agents for your business\" is one of the worst-converting pitches out there right now.\nLocal owners want more jobs booked and more 5-star reviews (the AI is just how you get them there).\nLead with what they want, sell what they need.\nPiece 2: pick the smallest free piece that proves it.\nWhat's the 1 thing you could give away that shows them the outcome is real?\nFor an agency, it's an audit or a sample.\nFor software, it's a short demo or free credits.\nFor a product, it's a mock-up or a sample.\nPiece 3: take the risk off.\nDecide what happens if it doesn't work for them.\nA trial, a guarantee, or a small paid pilot.\nPiece 4: attach proof at their level.\nPick the case study closest to their industry and size.\nPiece 5: say it in 2 lines.\nIf the offer needs a paragraph to explain, it's not ready.\nA prospect should understand what they get and why it's free in under 10 seconds.\n3 offers written this way:\nAgency: \"We took a lending company from 1 SQL a day to 6+. Want a free audit of your outbound?\" \nSaaS: \"Want 50 accounts in your market that match your best customers? Free, no call needed.\" \nSignage: \"Want to see your storefront w/ a new sign before you spend anything? We'll mock it up free.\"\nEach one is 1 outcome, 1 free piece, and an easy yes.\nWhere AI fits.\nI'm building a campaign builder that looks at every client's winning variants and drafts a first offer for a new client from the best ones.\nThe piece I'm adding: only pull winners from clients similar to the one we're building for, so an agency offer starts from other agency offers.\nThe AI drafts.\nA person still decides which offer is the no-brainer.\n \nTesting the offer:\n \nPTL is the scoreboard.\nTrack prospects-to-lead for every offer you test.\nRun 2-3 offers to the same segment at the same time, w/ the same copy structure, so the offer is the only thing changing.\nKill anything sitting over 1,000.\nScale anything under 500.\nHow to tell it's the offer.\nOpens are healthy, bounces are low, and replies are still flat.\nThe replies you do get are \"not interested\" or \"who are you\".\nPTL sits over 1,000 across every segment you've tried.\nWhen all 3 show up together, the infra and the list are fine, and the offer is the problem.\nThen test the segments.\nThe same offer can land completely differently w/ 2 segments of the same market.\nOnce 1 offer wins, run it against new segments before you write new offers.\nThen make sure the yes turns into a meeting.\nA great offer gets the positive reply.\nSpeed books the meeting.\nOn accounts where replies go out in under 5 minutes, positive reply to meeting booked goes from around 20% to around 80%.\nTake over a day and you've already lost the lead.\nCheck the offer first.\n \n- Will\nIf you want an in-house GTM team running this full system in a full outbound service that contacts your entire market every 90 days,\nDM me \"OFFER or book a call @ cal.link/chris-article\nWe have booked 30,000+ meetings and generated $70M in pipeline across 100+ B2B companies...."
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "at": 1791766206.720719,
+        "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 575 issues need review.\nLast attempted: Oct 11, 2026, 08:49 PM\nLast complete: Oct 11, 2026, 08:50 PM\n679\nNew saved\n575\nNeed attention\n0\nPending\nRun now\nX (Twitter)\nREADY\nItems captured: 506\nCoverage: Unknown\nLast complete: Oct 11, 2026, 08:50 PM\nYouTube Channels\nERROR\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 03:28 PM\nErrors (2):\nChannel UC2D2CMWXMOVWx7giW1n3LIg feed sync failed: 500 Server Error: Internal Server Error for url: https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg\nRetry\nYouTube transcript fetching is paused until 2026-10-12T00:00:00-04:00 after a source block.\nRetry available after Oct 12, 2026, 12:00 AM\nRetry",
+        "run": {
+          "ok": true,
+          "data": {
+            "run_id": "run_20261012_004902_76a3d6",
+            "source": "x",
+            "trigger": "manual",
+            "relevant_date": "2026-10-11",
+            "status": "success",
+            "started_at": "2026-10-11T20:49:02.682876-04:00",
+            "finished_at": "2026-10-11T20:50:04.921950-04:00",
+            "coverage": {
+              "network_wait": {
+                "waiting": false,
+                "since": "2026-10-12T00:50:04.661600+00:00",
+                "last_seen": "2026-10-12T00:50:04.661600+00:00",
+                "paused_ms": 0
+              },
+              "collector_pause": {
+                "paused_ms": 55241.337999999996
+              }
+            },
+            "errors": [],
+            "counts": {
+              "saved": 0,
+              "failed": 0,
+              "timeline_items_examined": 1,
+              "updated": 0,
+              "records_processed": 0
+            },
+            "stop_reason": null,
+            "retry_after": null
+          }
+        },
+        "tabs": []
+      }
+    ],
+    "clicked_at": 1791766142.6027284,
+    "actual_run_id": "run_20261012_004902_76a3d6",
+    "observer_pause": {
+      "result": {
+        "type": "object",
+        "value": {
+          "ok": true,
+          "data": {
+            "run_id": "run_20261012_004902_76a3d6",
+            "source": "x",
+            "trigger": "manual",
+            "relevant_date": "2026-10-11",
+            "status": "paused",
+            "started_at": "2026-10-11T20:49:02.682876-04:00",
+            "finished_at": null,
+            "coverage": {
+              "network_wait": {
+                "waiting": false,
+                "since": "2026-10-12T00:49:09.398711+00:00",
+                "last_seen": "2026-10-12T00:49:09.398711+00:00",
+                "paused_ms": 0
+              },
+              "collector_pause": {
+                "since": "2026-10-12T00:49:09.398711+00:00"
+              }
+            },
+            "errors": [],
+            "counts": {},
+            "stop_reason": null,
+            "retry_after": null,
+            "collector_pause_acknowledged": true
+          }
+        }
+      }
+    },
+    "resumed_at": 1791766204.6290932,
+    "terminal": {
+      "ok": true,
+      "data": {
+        "run_id": "run_20261012_004902_76a3d6",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-11",
+        "status": "success",
+        "started_at": "2026-10-11T20:49:02.682876-04:00",
+        "finished_at": "2026-10-11T20:50:04.921950-04:00",
+        "coverage": {
+          "network_wait": {
+            "waiting": false,
+            "since": "2026-10-12T00:50:04.661600+00:00",
+            "last_seen": "2026-10-12T00:50:04.661600+00:00",
+            "paused_ms": 0
+          },
+          "collector_pause": {
+            "paused_ms": 55241.337999999996
+          }
+        },
+        "errors": [],
+        "counts": {
+          "saved": 0,
+          "failed": 0,
+          "timeline_items_examined": 1,
+          "updated": 0,
+          "records_processed": 0
+        },
+        "stop_reason": null,
+        "retry_after": null
+      }
+    }
+  },
+  "scope": "Installed collector with cap1, checkpoint bypass and failed initial Core storage read",
+  "observations": [
+    {
+      "at": 1791766298.8332913,
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 575 issues need review.\nLast attempted: Oct 11, 2026, 08:49 PM\nLast complete: Oct 11, 2026, 08:50 PM\n679\nNew saved\n575\nNeed attention\n0\nPending\nStarting run...\nView progress\nX (Twitter)\nREADY\nItems captured: 506\nCoverage: Unknown\nLast complete: Oct 11, 2026, 08:50 PM\nYouTube Channels\nERROR\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 03:28 PM\nErrors (2):\nChannel UC2D2CMWXMOVWx7giW1n3LIg feed sync failed: 500 Server Error: Internal Server Error for url: https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg\nRetry\nYouTube transcript fetching is paused until 2026-10-12T00:00:00-04:00 after a source block.\nRetry available after Oct 12, 2026, 12:00 AM\nRetry",
+      "run": {
+        "ok": true,
+        "data": {
+          "run_id": "run_20261012_005138_dbda4d",
+          "source": "x",
+          "trigger": "manual",
+          "relevant_date": "2026-10-11",
+          "status": "running",
+          "started_at": "2026-10-11T20:51:38.380898-04:00",
+          "finished_at": null,
+          "coverage": {},
+          "errors": [],
+          "counts": {},
+          "stop_reason": null,
+          "retry_after": null
+        }
+      },
+      "tabs": []
+    },
+    {
+      "at": 1791766300.8611603,
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 575 issues need review.\nLast attempted: Oct 11, 2026, 08:49 PM\nLast complete: Oct 11, 2026, 08:50 PM\n679\nNew saved\n575\nNeed attention\n0\nPending\nStarting run...\nView progress\nX (Twitter)\nREADY\nItems captured: 506\nCoverage: Unknown\nLast complete: Oct 11, 2026, 08:50 PM\nYouTube Channels\nERROR\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 03:28 PM\nErrors (2):\nChannel UC2D2CMWXMOVWx7giW1n3LIg feed sync failed: 500 Server Error: Internal Server Error for url: https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg\nRetry\nYouTube transcript fetching is paused until 2026-10-12T00:00:00-04:00 after a source block.\nRetry available after Oct 12, 2026, 12:00 AM\nRetry",
+      "run": {
+        "ok": true,
+        "data": {
+          "run_id": "run_20261012_005138_dbda4d",
+          "source": "x",
+          "trigger": "manual",
+          "relevant_date": "2026-10-11",
+          "status": "running",
+          "started_at": "2026-10-11T20:51:38.380898-04:00",
+          "finished_at": null,
+          "coverage": {},
+          "errors": [],
+          "counts": {},
+          "stop_reason": null,
+          "retry_after": null
+        }
+      },
+      "tabs": [
+        {
+          "target": {
+            "targetId": "E80877139BD5CA9F408651B0B16A3B4F",
+            "type": "page",
+            "title": "x.com/notifications",
+            "url": "https://x.com/notifications",
+            "attached": true,
+            "canAccessOpener": false,
+            "browserContextId": "417DC02F6F55DE65776FDE07C2FC0705"
+          },
+          "dom": {
+            "result": {
+              "type": "object",
+              "value": {
+                "url": "https://x.com/notifications",
+                "text": ""
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": 1791766302.9026527,
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 575 issues need review.\nLast attempted: Oct 11, 2026, 08:49 PM\nLast complete: Oct 11, 2026, 08:50 PM\n679\nNew saved\n575\nNeed attention\n0\nPending\nStarting run...\nView progress\nX (Twitter)\nREADY\nItems captured: 506\nCoverage: Unknown\nLast complete: Oct 11, 2026, 08:50 PM\nYouTube Channels\nERROR\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 03:28 PM\nErrors (2):\nChannel UC2D2CMWXMOVWx7giW1n3LIg feed sync failed: 500 Server Error: Internal Server Error for url: https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg\nRetry\nYouTube transcript fetching is paused until 2026-10-12T00:00:00-04:00 after a source block.\nRetry available after Oct 12, 2026, 12:00 AM\nRetry",
+      "run": {
+        "ok": true,
+        "data": {
+          "run_id": "run_20261012_005138_dbda4d",
+          "source": "x",
+          "trigger": "manual",
+          "relevant_date": "2026-10-11",
+          "status": "running",
+          "started_at": "2026-10-11T20:51:38.380898-04:00",
+          "finished_at": null,
+          "coverage": {},
+          "errors": [],
+          "counts": {},
+          "stop_reason": null,
+          "retry_after": null
+        }
+      },
+      "tabs": [
+        {
+          "target": {
+            "targetId": "E80877139BD5CA9F408651B0B16A3B4F",
+            "type": "page",
+            "title": "x.com/notifications",
+            "url": "https://x.com/notifications",
+            "attached": true,
+            "canAccessOpener": false,
+            "browserContextId": "417DC02F6F55DE65776FDE07C2FC0705"
+          },
+          "dom": {
+            "result": {
+              "type": "object",
+              "value": {
+                "url": "https://x.com/notifications",
+                "text": ""
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": 1791766305.1091716,
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 575 issues need review.\nLast attempted: Oct 11, 2026, 08:49 PM\nLast complete: Oct 11, 2026, 08:50 PM\n679\nNew saved\n575\nNeed attention\n0\nPending\nStarting run...\nView progress\nX (Twitter)\nREADY\nItems captured: 506\nCoverage: Unknown\nLast complete: Oct 11, 2026, 08:50 PM\nYouTube Channels\nERROR\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 03:28 PM\nErrors (2):\nChannel UC2D2CMWXMOVWx7giW1n3LIg feed sync failed: 500 Server Error: Internal Server Error for url: https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg\nRetry\nYouTube transcript fetching is paused until 2026-10-12T00:00:00-04:00 after a source block.\nRetry available after Oct 12, 2026, 12:00 AM\nRetry",
+      "run": {
+        "ok": false,
+        "error": {
+          "code": "STORAGE_BUSY",
+          "message": "Storage is busy; the run receipt has not been read.",
+          "retryable": true,
+          "action": "Wait for the current storage operation and retry."
+        }
+      },
+      "tabs": [
+        {
+          "target": {
+            "targetId": "E80877139BD5CA9F408651B0B16A3B4F",
+            "type": "page",
+            "title": "Notifications / X",
+            "url": "https://x.com/notifications",
+            "attached": true,
+            "canAccessOpener": false,
+            "browserContextId": "417DC02F6F55DE65776FDE07C2FC0705"
+          },
+          "dom": {
+            "result": {
+              "type": "object",
+              "value": {
+                "url": "https://x.com/notifications",
+                "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\n1\nNotifications\nAll\nMentions\nSee new posts"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": 1791766308.1891603,
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 575 issues need review.\nLast attempted: Oct 11, 2026, 08:49 PM\nLast complete: Oct 11, 2026, 08:50 PM\n679\nNew saved\n575\nNeed attention\n0\nPending\nStarting run...\nView progress\nX (Twitter)\nREADY\nItems captured: 506\nCoverage: Unknown\nLast complete: Oct 11, 2026, 08:50 PM\nYouTube Channels\nERROR\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 03:28 PM\nErrors (2):\nChannel UC2D2CMWXMOVWx7giW1n3LIg feed sync failed: 500 Server Error: Internal Server Error for url: https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg\nRetry\nYouTube transcript fetching is paused until 2026-10-12T00:00:00-04:00 after a source block.\nRetry available after Oct 12, 2026, 12:00 AM\nRetry",
+      "run": {
+        "ok": true,
+        "data": {
+          "run_id": "run_20261012_005138_dbda4d",
+          "source": "x",
+          "trigger": "manual",
+          "relevant_date": "2026-10-11",
+          "status": "running",
+          "started_at": "2026-10-11T20:51:38.380898-04:00",
+          "finished_at": null,
+          "coverage": {
+            "network_wait": {
+              "waiting": false,
+              "since": "2026-10-12T00:51:43.556285+00:00",
+              "last_seen": "2026-10-12T00:51:43.556285+00:00",
+              "paused_ms": 0
+            }
+          },
+          "errors": [],
+          "counts": {},
+          "stop_reason": null,
+          "retry_after": null
+        }
+      },
+      "tabs": [
+        {
+          "target": {
+            "targetId": "E80877139BD5CA9F408651B0B16A3B4F",
+            "type": "page",
+            "title": "(1) Notifications / X",
+            "url": "https://x.com/i/timeline",
+            "attached": true,
+            "canAccessOpener": false,
+            "browserContextId": "417DC02F6F55DE65776FDE07C2FC0705"
+          },
+          "dom": {
+            "result": {
+              "type": "object",
+              "value": {
+                "url": "https://x.com/i/timeline",
+                "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": 1791766310.4983625,
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 575 issues need review.\nLast attempted: Oct 11, 2026, 08:49 PM\nLast complete: Oct 11, 2026, 08:50 PM\n679\nNew saved\n575\nNeed attention\n0\nPending\nStarting run...\nView progress\nX (Twitter)\nREADY\nItems captured: 506\nCoverage: Unknown\nLast complete: Oct 11, 2026, 08:50 PM\nYouTube Channels\nERROR\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 03:28 PM\nErrors (2):\nChannel UC2D2CMWXMOVWx7giW1n3LIg feed sync failed: 500 Server Error: Internal Server Error for url: https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg\nRetry\nYouTube transcript fetching is paused until 2026-10-12T00:00:00-04:00 after a source block.\nRetry available after Oct 12, 2026, 12:00 AM\nRetry",
+      "run": {
+        "ok": false,
+        "error": {
+          "code": "STORAGE_BUSY",
+          "message": "Storage is busy; the run receipt has not been read.",
+          "retryable": true,
+          "action": "Wait for the current storage operation and retry."
+        }
+      },
+      "tabs": [
+        {
+          "target": {
+            "targetId": "E80877139BD5CA9F408651B0B16A3B4F",
+            "type": "page",
+            "title": "Posts / X",
+            "url": "https://x.com/i/timeline",
+            "attached": true,
+            "canAccessOpener": false,
+            "browserContextId": "417DC02F6F55DE65776FDE07C2FC0705"
+          },
+          "dom": {
+            "result": {
+              "type": "object",
+              "value": {
+                "url": "https://x.com/i/timeline",
+                "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPosts\nSee new posts\nPosts\nNick Abraham reposted\nNick Abraham\n@NickAbraham12\n\u00b7\n3h\nAaron Ross helped create the outbound process that helped add $100 million in recurring revenue at Salesforce.\n\nMy favorites from his outbound playbook:\n4\n3\n40\nMitchell Keller\n@MitchellKeller_\n\u00b7\n1h\nStudy Hill climbing, loops, wakeups and state machines \n\nWatch your quality output 10x\n4\nChristian\n@coldemailchris\n\u00b7\n2h\nHormozi sold 2.9M copies of $100M Money Models in 24 hours...\n\nWeeks of free lessons, newsletters and training went out before he pitched anything.\n\nThen the biggest offer was a bundle of 200 books to give away.\n\nThe offer did the heavy lifting, and cold outbound works the exact\u2026\nQuote\nWill Breton\n@bretonwill\n\u00b7\n5h\n Article\nHow To Actually Build An Offer That Works With Cold Outbound\nIn my last role I was managing 3.5M+ cold emails a month.\nAt Pipeline Tech we've sent 10M+ cold emails for 100+ B2B companies, and booked 30,000+ leads off them.\nWhen a campaign stalls, the first thing I'd check used to be the list.\nScratch that.\nIt's the offer.\nA good enough offer gets replies off a mediocre list, and even off infra that's seen better days (I wouldn't recommend testing that).\nOne of our clients right now is getting a positive reply for every sub-100 emails, and the offer is doing almost all of the work.\nThis is how we build offers, what makes one a no-brainer, and how to test it before you spend a month on copy.\n \nThe offer decides your ceiling:\n \nCopy is where everyone starts and it's the last thing I'd touch.\nThe order we work in:\n1. The offer \n2. The targeting \n3. The copy\nA strong offer to the right people works fine with average copy.\nThe 4 tiers.\nThe way we think about it at Pipeline is prospects-to-lead (PTL): how many prospects it takes to get 1 positive reply.\nDifficult offer - 1 positive per 1,000-10,000 prospects (SEO, cyber security, recruiting) \nDecent offer - 1 per 500-1,000 (email marketing, ad creative) \nGood offer - 1 per 200-500 (TikTok Shop, SaaS w/ proven product-market fit) \nIncredible offer - 1 per 25-200 (blue ocean, one of a kind)\nAnything under 500 is extremely solid.\nThe goal is to get it as close to 1 as you can.\nSame scripts, same infra, completely different numbers, purely because of the offer.\nWhat that means for your rules.\nThe weaker the offer, the more strictly you HAVE to follow every cold email rule.\nAn incredible offer can break half of them and still book.\n \nWhat makes an offer a no-brainer:\nThe biggest thing is whether saying yes feels like a free win for the prospect.\n3 pieces get you there.\n1. Something free up front.\nHormozi has an example in $100M Money Models: \n2 gyms, 1 with a free front-end offer and 1 without.\nThe gym with the free offer got 9X more leads at the same close rate (this is Hormozi's example, not ours).\nWe saw the same thing on our own content: \n20-30 leads a month went to a consistent 100+ once a free offer went on it, and the close rate stayed the same.\nFree feels cheap to some founders.\nRich people still want free stuff, it just has to be the right stuff.\n2. Less risk for them.\nA free trial, a guarantee, or a pilot they can walk away from.\nEvery bit of risk you take off the table makes the yes easier.\n3. Proof they believe.\nA case study from a company like theirs, at their level, in their industry.\n\"We did this for X\" works when X is someone they recognize or someone just like them.\nPut the proof in the PS, so the body stays about them.\nWhere the proof goes.\nA PS like this does the job:\n\"PS - we booked Eden Studio 53 meetings in 50 days.\"\nIt's specific, it's checkable, and it sits after the offer, so the body stays about them.\nFor enterprise buyers, the proof has to be specialized.\nA generic \"we've worked with companies like yours\" adds nothing.\n \nThe free offers that work:\nThese are the front-end offers we've seen work across accounts:\nA free audit of something they care about A free sample of the actual work A free mock-up of their finished product A free list of 50 accounts that fit their ICP A free campaign, built and launched for them A short case study doc or video A sub 5 minute demo video A free month or free credits\nShorter and easier to digest wins.\nThe 3 CTA types we lean on.\nThe audit - a number does the selling The teardown - useful even if they never reply The sample - they see the result before they pay\n\"Got 15 minutes?\" kills reply rates.\n\"Want the audit? It's free\" earns the meeting.\nTo be fair, the CTA with the best reply rate is ALWAYS the one that books the most calls downstream, so check both before you crown a winner.\nA demo video CTA at 1 lead per 250 can lose to a direct call CTA at 1 per 1,000 if the intent behind those calls is higher.\n \nWhat an incredible offer looks like:\n \nThe mock-up shape.\nThe client I mentioned at the top is a branded cups manufacturer.\nThe offer shape is a free mock-up of the prospect's own branding on the product, plus time w/ a designer.\nThe same shape works anywhere a business has never seen its brand on something.\nA signage company showing a shop its new storefront sign before they've paid anything is the same play.\nIt's an easy yes, because the prospect gets something they've never had, for free, w/ zero effort on their side.\nAfter about a week live: \n~160 positive replies, and a positive for every sub-100 emails.\nWe're just printing for this guy.\nThe sample shape.\nFor Eden Studio, we led w/ a concise offer tied to faster, lower-cost landscape design, plus a project-specific sample.\nThat ran across 41,150 emails and 32,577 dials.\n53 meetings booked in 50 days for them.\nBoth offers do the same thing: they show the prospect the result before asking for anything.\nBuilding yours, piece by piece:\nPiece 1: start from what they want.\nSell the outcome, then deliver the mechanism.\n\"We build AI agents for your business\" is one of the worst-converting pitches out there right now.\nLocal owners want more jobs booked and more 5-star reviews (the AI is just how you get them there).\nLead with what they want, sell what they need.\nPiece 2: pick the smallest free piece that proves it.\nWhat's the 1 thing you could give away that shows them the outcome is real?\nFor an agency, it's an audit or a sample.\nFor software, it's a short demo or free credits.\nFor a product, it's a mock-up or a sample.\nPiece 3: take the risk off.\nDecide what happens if it doesn't work for them.\nA trial, a guarantee, or a small paid pilot.\nPiece 4: attach proof at their level.\nPick the case study closest to their industry and size.\nPiece 5: say it in 2 lines.\nIf the offer needs a paragraph to explain, it's not ready.\nA prospect should understand what they get and why it's free in under 10 seconds.\n3 offers written this way:\nAgency: \"We took a lending company from 1 SQL a day to 6+. Want a free audit of your outbound?\" \nSaaS: \"Want 50 accounts in your market that match your best customers? Free, no call needed.\" \nSignage: \"Want to see your storefront w/ a new sign before you spend anything? We'll mock it up free.\"\nEach one is 1 outcome, 1 free piece, and an easy yes.\nWhere AI fits.\nI'm building a campaign builder that looks at every client's winning variants and drafts a first offer for a new client from the best ones.\nThe piece I'm adding: only pull winners from clients similar to the one we're building for, so an agency offer starts from other agency offers.\nThe AI drafts.\nA person still decides which offer is the no-brainer.\n \nTesting the offer:\n \nPTL is the scoreboard.\nTrack prospects-to-lead for every offer you test.\nRun 2-3 offers to the same segment at the same time, w/ the same copy structure, so the offer is the only thing changing.\nKill anything sitting over 1,000.\nScale anything under 500.\nHow to tell it's the offer.\nOpens are healthy, bounces are low, and replies are still flat.\nThe replies you do get are \"not interested\" or \"who are you\".\nPTL sits over 1,000 across every segment you've tried.\nWhen all 3 show up together, the infra and the list are fine, and the offer is the problem.\nThen test the segments.\nThe same offer can land completely differently w/ 2 segments of the same market.\nOnce 1 offer wins, run it against new segments before you write new offers.\nThen make sure the yes turns into a meeting.\nA great offer gets the positive reply.\nSpeed books the meeting.\nOn accounts where replies go out in under 5 minutes, positive reply to meeting booked goes from around 20% to around 80%.\nTake over a day and you've already lost the lead.\nCheck the offer first.\n \n- Will\nIf you want an in-house GTM team running this full system in a full outbound service that contacts your entire market every 90 days,\nDM me \"OFFER or book a call @ cal.link/chris-article\nWe have booked 30,000+ meetings and generated $70M in pipeline across 100+ B2B companies....\n1\n5\nChristian\n@coldemailchris\n\u00b7\n2h\nHormozi sold 2.9M copies of $100M Money Models in 24 hours...\n\nWeeks of free lessons, newsletters and training went out before he pitched anything.\n\nThen the biggest offer was a bundle of 200 books to give away.\n\nThe offer did the heavy lifting, and cold outbound works the exact\u2026\nQuote\nWill Breton\n@bretonwill\n\u00b7\n5h\n Article\nHow To Actually Build An Offer That Works With Cold Outbound\nIn my last role I was managing 3.5M+ cold emails a month.\nAt Pipeline Tech we've sent 10M+ cold emails for 100+ B2B companies, and booked 30,000+ leads off them.\nWhen a campaign stalls, the first thing I'd check used to be the list.\nScratch that.\nIt's the offer.\nA good enough offer gets replies off a mediocre list, and even off infra that's seen better days (I wouldn't recommend testing that).\nOne of our clients right now is getting a positive reply for every sub-100 emails, and the offer is doing almost all of the work.\nThis is how we build offers, what makes one a no-brainer, and how to test it before you spend a month on copy.\n \nThe offer decides your ceiling:\n \nCopy is where everyone starts and it's the last thing I'd touch.\nThe order we work in:\n1. The offer \n2. The targeting \n3. The copy\nA strong offer to the right people works fine with average copy.\nThe 4 tiers.\nThe way we think about it at Pipeline is prospects-to-lead (PTL): how many prospects it takes to get 1 positive reply.\nDifficult offer - 1 positive per 1,000-10,000 prospects (SEO, cyber security, recruiting) \nDecent offer - 1 per 500-1,000 (email marketing, ad creative) \nGood offer - 1 per 200-500 (TikTok Shop, SaaS w/ proven product-market fit) \nIncredible offer - 1 per 25-200 (blue ocean, one of a kind)\nAnything under 500 is extremely solid.\nThe goal is to get it as close to 1 as you can.\nSame scripts, same infra, completely different numbers, purely because of the offer.\nWhat that means for your rules.\nThe weaker the offer, the more strictly you HAVE to follow every cold email rule.\nAn incredible offer can break half of them and still book.\n \nWhat makes an offer a no-brainer:\nThe biggest thing is whether saying yes feels like a free win for the prospect.\n3 pieces get you there.\n1. Something free up front.\nHormozi has an example in $100M Money Models: \n2 gyms, 1 with a free front-end offer and 1 without.\nThe gym with the free offer got 9X more leads at the same close rate (this is Hormozi's example, not ours).\nWe saw the same thing on our own content: \n20-30 leads a month went to a consistent 100+ once a free offer went on it, and the close rate stayed the same.\nFree feels cheap to some founders.\nRich people still want free stuff, it just has to be the right stuff.\n2. Less risk for them.\nA free trial, a guarantee, or a pilot they can walk away from.\nEvery bit of risk you take off the table makes the yes easier.\n3. Proof they believe.\nA case study from a company like theirs, at their level, in their industry.\n\"We did this for X\" works when X is someone they recognize or someone just like them.\nPut the proof in the PS, so the body stays about them.\nWhere the proof goes.\nA PS like this does the job:\n\"PS - we booked Eden Studio 53 meetings in 50 days.\"\nIt's specific, it's checkable, and it sits after the offer, so the body stays about them.\nFor enterprise buyers, the proof has to be specialized.\nA generic \"we've worked with companies like yours\" adds nothing.\n \nThe free offers that work:\nThese are the front-end offers we've seen work across accounts:\nA free audit of something they care about A free sample of the actual work A free mock-up of their finished product A free list of 50 accounts that fit their ICP A free campaign, built and launched for them A short case study doc or video A sub 5 minute demo video A free month or free credits\nShorter and easier to digest wins.\nThe 3 CTA types we lean on.\nThe audit - a number does the selling The teardown - useful even if they never reply The sample - they see the result before they pay\n\"Got 15 minutes?\" kills reply rates.\n\"Want the audit? It's free\" earns the meeting.\nTo be fair, the CTA with the best reply rate is ALWAYS the one that books the most calls downstream, so check both before you crown a winner.\nA demo video CTA at 1 lead per 250 can lose to a direct call CTA at 1 per 1,000 if the intent behind those calls is higher.\n \nWhat an incredible offer looks like:\n \nThe mock-up shape.\nThe client I mentioned at the top is a branded cups manufacturer.\nThe offer shape is a free mock-up of the prospect's own branding on the product, plus time w/ a designer.\nThe same shape works anywhere a business has never seen its brand on something.\nA signage company showing a shop its new storefront sign before they've paid anything is the same play.\nIt's an easy yes, because the prospect gets something they've never had, for free, w/ zero effort on their side.\nAfter about a week live: \n~160 positive replies, and a positive for every sub-100 emails.\nWe're just printing for this guy.\nThe sample shape.\nFor Eden Studio, we led w/ a concise offer tied to faster, lower-cost landscape design, plus a project-specific sample.\nThat ran across 41,150 emails and 32,577 dials.\n53 meetings booked in 50 days for them.\nBoth offers do the same thing: they show the prospect the result before asking for anything.\nBuilding yours, piece by piece:\nPiece 1: start from what they want.\nSell the outcome, then deliver the mechanism.\n\"We build AI agents for your business\" is one of the worst-converting pitches out there right now.\nLocal owners want more jobs booked and more 5-star reviews (the AI is just how you get them there).\nLead with what they want, sell what they need.\nPiece 2: pick the smallest free piece that proves it.\nWhat's the 1 thing you could give away that shows them the outcome is real?\nFor an agency, it's an audit or a sample.\nFor software, it's a short demo or free credits.\nFor a product, it's a mock-up or a sample.\nPiece 3: take the risk off.\nDecide what happens if it doesn't work for them.\nA trial, a guarantee, or a small paid pilot.\nPiece 4: attach proof at their level.\nPick the case study closest to their industry and size.\nPiece 5: say it in 2 lines.\nIf the offer needs a paragraph to explain, it's not ready.\nA prospect should understand what they get and why it's free in under 10 seconds.\n3 offers written this way:\nAgency: \"We took a lending company from 1 SQL a day to 6+. Want a free audit of your outbound?\" \nSaaS: \"Want 50 accounts in your market that match your best customers? Free, no call needed.\" \nSignage: \"Want to see your storefront w/ a new sign before you spend anything? We'll mock it up free.\"\nEach one is 1 outcome, 1 free piece, and an easy yes.\nWhere AI fits.\nI'm building a campaign builder that looks at every client's winning variants and drafts a first offer for a new client from the best ones.\nThe piece I'm adding: only pull winners from clients similar to the one we're building for, so an agency offer starts from other agency offers.\nThe AI drafts.\nA person still decides which offer is the no-brainer.\n \nTesting the offer:\n \nPTL is the scoreboard.\nTrack prospects-to-lead for every offer you test.\nRun 2-3 offers to the same segment at the same time, w/ the same copy structure, so the offer is the only thing changing.\nKill anything sitting over 1,000.\nScale anything under 500.\nHow to tell it's the offer.\nOpens are healthy, bounces are low, and replies are still flat.\nThe replies you do get are \"not interested\" or \"who are you\".\nPTL sits over 1,000 across every segment you've tried.\nWhen all 3 show up together, the infra and the list are fine, and the offer is the problem.\nThen test the segments.\nThe same offer can land completely differently w/ 2 segments of the same market.\nOnce 1 offer wins, run it against new segments before you write new offers.\nThen make sure the yes turns into a meeting.\nA great offer gets the positive reply.\nSpeed books the meeting.\nOn accounts where replies go out in under 5 minutes, positive reply to meeting booked goes from around 20% to around 80%.\nTake over a day and you've already lost the lead.\nCheck the offer first.\n \n- Will\nIf you want an in-house GTM team running this full system in a full outbound service that contacts your entire market every 90 days,\nDM me \"OFFER or book a call @ cal.link/chris-article\nWe have booked 30,000+ meetings and generated $70M in pipeline across 100+ B2B companies....\nNick Abraham\n@NickAbraham12\n\u00b7\n3h\nAaron Ross helped create the outbound process that helped add $100 million in recurring revenue at Salesforce.\n\nMy favorites from his outbound playbook:\n4\n3\n40"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": 1791766313.1229289,
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 575 issues need review.\nLast attempted: Oct 11, 2026, 08:49 PM\nLast complete: Oct 11, 2026, 08:50 PM\n679\nNew saved\n575\nNeed attention\n0\nPending\nStarting run...\nView progress\nX (Twitter)\nREADY\nItems captured: 506\nCoverage: Unknown\nLast complete: Oct 11, 2026, 08:50 PM\nYouTube Channels\nERROR\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 03:28 PM\nErrors (2):\nChannel UC2D2CMWXMOVWx7giW1n3LIg feed sync failed: 500 Server Error: Internal Server Error for url: https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg\nRetry\nYouTube transcript fetching is paused until 2026-10-12T00:00:00-04:00 after a source block.\nRetry available after Oct 12, 2026, 12:00 AM\nRetry",
+      "run": {
+        "ok": true,
+        "data": {
+          "run_id": "run_20261012_005138_dbda4d",
+          "source": "x",
+          "trigger": "manual",
+          "relevant_date": "2026-10-11",
+          "status": "running",
+          "started_at": "2026-10-11T20:51:38.380898-04:00",
+          "finished_at": null,
+          "coverage": {
+            "network_wait": {
+              "waiting": false,
+              "since": "2026-10-12T00:51:43.556285+00:00",
+              "last_seen": "2026-10-12T00:51:43.556285+00:00",
+              "paused_ms": 0
+            }
+          },
+          "errors": [],
+          "counts": {},
+          "stop_reason": null,
+          "retry_after": null
+        }
+      },
+      "tabs": [
+        {
+          "target": {
+            "targetId": "065275A61740448951742267572E25F3",
+            "type": "page",
+            "title": "X",
+            "url": "https://x.com/NickAbraham12/status/2109392115067240728",
+            "attached": false,
+            "canAccessOpener": false,
+            "browserContextId": "417DC02F6F55DE65776FDE07C2FC0705"
+          },
+          "dom": {
+            "result": {
+              "type": "object",
+              "value": {
+                "url": "https://x.com/NickAbraham12/status/2109392115067240728",
+                "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPost\nSee new posts"
+              }
+            }
+          }
+        },
+        {
+          "target": {
+            "targetId": "E80877139BD5CA9F408651B0B16A3B4F",
+            "type": "page",
+            "title": "Posts / X",
+            "url": "https://x.com/i/timeline",
+            "attached": true,
+            "canAccessOpener": false,
+            "browserContextId": "417DC02F6F55DE65776FDE07C2FC0705"
+          },
+          "dom": {
+            "result": {
+              "type": "object",
+              "value": {
+                "url": "https://x.com/i/timeline",
+                "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPosts\nSee new posts\nPosts\nNick Abraham reposted\nNick Abraham\n@NickAbraham12\n\u00b7\n3h\nAaron Ross helped create the outbound process that helped add $100 million in recurring revenue at Salesforce.\n\nMy favorites from his outbound playbook:\n4\n3\n40\nMitchell Keller\n@MitchellKeller_\n\u00b7\n1h\nStudy Hill climbing, loops, wakeups and state machines \n\nWatch your quality output 10x\n4\nChristian\n@coldemailchris\n\u00b7\n2h\nHormozi sold 2.9M copies of $100M Money Models in 24 hours...\n\nWeeks of free lessons, newsletters and training went out before he pitched anything.\n\nThen the biggest offer was a bundle of 200 books to give away.\n\nThe offer did the heavy lifting, and cold outbound works the exact\u2026\nQuote\nWill Breton\n@bretonwill\n\u00b7\n5h\n Article\nHow To Actually Build An Offer That Works With Cold Outbound\nIn my last role I was managing 3.5M+ cold emails a month.\nAt Pipeline Tech we've sent 10M+ cold emails for 100+ B2B companies, and booked 30,000+ leads off them.\nWhen a campaign stalls, the first thing I'd check used to be the list.\nScratch that.\nIt's the offer.\nA good enough offer gets replies off a mediocre list, and even off infra that's seen better days (I wouldn't recommend testing that).\nOne of our clients right now is getting a positive reply for every sub-100 emails, and the offer is doing almost all of the work.\nThis is how we build offers, what makes one a no-brainer, and how to test it before you spend a month on copy.\n \nThe offer decides your ceiling:\n \nCopy is where everyone starts and it's the last thing I'd touch.\nThe order we work in:\n1. The offer \n2. The targeting \n3. The copy\nA strong offer to the right people works fine with average copy.\nThe 4 tiers.\nThe way we think about it at Pipeline is prospects-to-lead (PTL): how many prospects it takes to get 1 positive reply.\nDifficult offer - 1 positive per 1,000-10,000 prospects (SEO, cyber security, recruiting) \nDecent offer - 1 per 500-1,000 (email marketing, ad creative) \nGood offer - 1 per 200-500 (TikTok Shop, SaaS w/ proven product-market fit) \nIncredible offer - 1 per 25-200 (blue ocean, one of a kind)\nAnything under 500 is extremely solid.\nThe goal is to get it as close to 1 as you can.\nSame scripts, same infra, completely different numbers, purely because of the offer.\nWhat that means for your rules.\nThe weaker the offer, the more strictly you HAVE to follow every cold email rule.\nAn incredible offer can break half of them and still book.\n \nWhat makes an offer a no-brainer:\nThe biggest thing is whether saying yes feels like a free win for the prospect.\n3 pieces get you there.\n1. Something free up front.\nHormozi has an example in $100M Money Models: \n2 gyms, 1 with a free front-end offer and 1 without.\nThe gym with the free offer got 9X more leads at the same close rate (this is Hormozi's example, not ours).\nWe saw the same thing on our own content: \n20-30 leads a month went to a consistent 100+ once a free offer went on it, and the close rate stayed the same.\nFree feels cheap to some founders.\nRich people still want free stuff, it just has to be the right stuff.\n2. Less risk for them.\nA free trial, a guarantee, or a pilot they can walk away from.\nEvery bit of risk you take off the table makes the yes easier.\n3. Proof they believe.\nA case study from a company like theirs, at their level, in their industry.\n\"We did this for X\" works when X is someone they recognize or someone just like them.\nPut the proof in the PS, so the body stays about them.\nWhere the proof goes.\nA PS like this does the job:\n\"PS - we booked Eden Studio 53 meetings in 50 days.\"\nIt's specific, it's checkable, and it sits after the offer, so the body stays about them.\nFor enterprise buyers, the proof has to be specialized.\nA generic \"we've worked with companies like yours\" adds nothing.\n \nThe free offers that work:\nThese are the front-end offers we've seen work across accounts:\nA free audit of something they care about A free sample of the actual work A free mock-up of their finished product A free list of 50 accounts that fit their ICP A free campaign, built and launched for them A short case study doc or video A sub 5 minute demo video A free month or free credits\nShorter and easier to digest wins.\nThe 3 CTA types we lean on.\nThe audit - a number does the selling The teardown - useful even if they never reply The sample - they see the result before they pay\n\"Got 15 minutes?\" kills reply rates.\n\"Want the audit? It's free\" earns the meeting.\nTo be fair, the CTA with the best reply rate is ALWAYS the one that books the most calls downstream, so check both before you crown a winner.\nA demo video CTA at 1 lead per 250 can lose to a direct call CTA at 1 per 1,000 if the intent behind those calls is higher.\n \nWhat an incredible offer looks like:\n \nThe mock-up shape.\nThe client I mentioned at the top is a branded cups manufacturer.\nThe offer shape is a free mock-up of the prospect's own branding on the product, plus time w/ a designer.\nThe same shape works anywhere a business has never seen its brand on something.\nA signage company showing a shop its new storefront sign before they've paid anything is the same play.\nIt's an easy yes, because the prospect gets something they've never had, for free, w/ zero effort on their side.\nAfter about a week live: \n~160 positive replies, and a positive for every sub-100 emails.\nWe're just printing for this guy.\nThe sample shape.\nFor Eden Studio, we led w/ a concise offer tied to faster, lower-cost landscape design, plus a project-specific sample.\nThat ran across 41,150 emails and 32,577 dials.\n53 meetings booked in 50 days for them.\nBoth offers do the same thing: they show the prospect the result before asking for anything.\nBuilding yours, piece by piece:\nPiece 1: start from what they want.\nSell the outcome, then deliver the mechanism.\n\"We build AI agents for your business\" is one of the worst-converting pitches out there right now.\nLocal owners want more jobs booked and more 5-star reviews (the AI is just how you get them there).\nLead with what they want, sell what they need.\nPiece 2: pick the smallest free piece that proves it.\nWhat's the 1 thing you could give away that shows them the outcome is real?\nFor an agency, it's an audit or a sample.\nFor software, it's a short demo or free credits.\nFor a product, it's a mock-up or a sample.\nPiece 3: take the risk off.\nDecide what happens if it doesn't work for them.\nA trial, a guarantee, or a small paid pilot.\nPiece 4: attach proof at their level.\nPick the case study closest to their industry and size.\nPiece 5: say it in 2 lines.\nIf the offer needs a paragraph to explain, it's not ready.\nA prospect should understand what they get and why it's free in under 10 seconds.\n3 offers written this way:\nAgency: \"We took a lending company from 1 SQL a day to 6+. Want a free audit of your outbound?\" \nSaaS: \"Want 50 accounts in your market that match your best customers? Free, no call needed.\" \nSignage: \"Want to see your storefront w/ a new sign before you spend anything? We'll mock it up free.\"\nEach one is 1 outcome, 1 free piece, and an easy yes.\nWhere AI fits.\nI'm building a campaign builder that looks at every client's winning variants and drafts a first offer for a new client from the best ones.\nThe piece I'm adding: only pull winners from clients similar to the one we're building for, so an agency offer starts from other agency offers.\nThe AI drafts.\nA person still decides which offer is the no-brainer.\n \nTesting the offer:\n \nPTL is the scoreboard.\nTrack prospects-to-lead for every offer you test.\nRun 2-3 offers to the same segment at the same time, w/ the same copy structure, so the offer is the only thing changing.\nKill anything sitting over 1,000.\nScale anything under 500.\nHow to tell it's the offer.\nOpens are healthy, bounces are low, and replies are still flat.\nThe replies you do get are \"not interested\" or \"who are you\".\nPTL sits over 1,000 across every segment you've tried.\nWhen all 3 show up together, the infra and the list are fine, and the offer is the problem.\nThen test the segments.\nThe same offer can land completely differently w/ 2 segments of the same market.\nOnce 1 offer wins, run it against new segments before you write new offers.\nThen make sure the yes turns into a meeting.\nA great offer gets the positive reply.\nSpeed books the meeting.\nOn accounts where replies go out in under 5 minutes, positive reply to meeting booked goes from around 20% to around 80%.\nTake over a day and you've already lost the lead.\nCheck the offer first.\n \n- Will\nIf you want an in-house GTM team running this full system in a full outbound service that contacts your entire market every 90 days,\nDM me \"OFFER or book a call @ cal.link/chris-article\nWe have booked 30,000+ meetings and generated $70M in pipeline across 100+ B2B companies....\n1\n5\nChristian\n@coldemailchris\n\u00b7\n2h\nHormozi sold 2.9M copies of $100M Money Models in 24 hours...\n\nWeeks of free lessons, newsletters and training went out before he pitched anything.\n\nThen the biggest offer was a bundle of 200 books to give away.\n\nThe offer did the heavy lifting, and cold outbound works the exact\u2026\nQuote\nWill Breton\n@bretonwill\n\u00b7\n5h\n Article\nHow To Actually Build An Offer That Works With Cold Outbound\nIn my last role I was managing 3.5M+ cold emails a month.\nAt Pipeline Tech we've sent 10M+ cold emails for 100+ B2B companies, and booked 30,000+ leads off them.\nWhen a campaign stalls, the first thing I'd check used to be the list.\nScratch that.\nIt's the offer.\nA good enough offer gets replies off a mediocre list, and even off infra that's seen better days (I wouldn't recommend testing that).\nOne of our clients right now is getting a positive reply for every sub-100 emails, and the offer is doing almost all of the work.\nThis is how we build offers, what makes one a no-brainer, and how to test it before you spend a month on copy.\n \nThe offer decides your ceiling:\n \nCopy is where everyone starts and it's the last thing I'd touch.\nThe order we work in:\n1. The offer \n2. The targeting \n3. The copy\nA strong offer to the right people works fine with average copy.\nThe 4 tiers.\nThe way we think about it at Pipeline is prospects-to-lead (PTL): how many prospects it takes to get 1 positive reply.\nDifficult offer - 1 positive per 1,000-10,000 prospects (SEO, cyber security, recruiting) \nDecent offer - 1 per 500-1,000 (email marketing, ad creative) \nGood offer - 1 per 200-500 (TikTok Shop, SaaS w/ proven product-market fit) \nIncredible offer - 1 per 25-200 (blue ocean, one of a kind)\nAnything under 500 is extremely solid.\nThe goal is to get it as close to 1 as you can.\nSame scripts, same infra, completely different numbers, purely because of the offer.\nWhat that means for your rules.\nThe weaker the offer, the more strictly you HAVE to follow every cold email rule.\nAn incredible offer can break half of them and still book.\n \nWhat makes an offer a no-brainer:\nThe biggest thing is whether saying yes feels like a free win for the prospect.\n3 pieces get you there.\n1. Something free up front.\nHormozi has an example in $100M Money Models: \n2 gyms, 1 with a free front-end offer and 1 without.\nThe gym with the free offer got 9X more leads at the same close rate (this is Hormozi's example, not ours).\nWe saw the same thing on our own content: \n20-30 leads a month went to a consistent 100+ once a free offer went on it, and the close rate stayed the same.\nFree feels cheap to some founders.\nRich people still want free stuff, it just has to be the right stuff.\n2. Less risk for them.\nA free trial, a guarantee, or a pilot they can walk away from.\nEvery bit of risk you take off the table makes the yes easier.\n3. Proof they believe.\nA case study from a company like theirs, at their level, in their industry.\n\"We did this for X\" works when X is someone they recognize or someone just like them.\nPut the proof in the PS, so the body stays about them.\nWhere the proof goes.\nA PS like this does the job:\n\"PS - we booked Eden Studio 53 meetings in 50 days.\"\nIt's specific, it's checkable, and it sits after the offer, so the body stays about them.\nFor enterprise buyers, the proof has to be specialized.\nA generic \"we've worked with companies like yours\" adds nothing.\n \nThe free offers that work:\nThese are the front-end offers we've seen work across accounts:\nA free audit of something they care about A free sample of the actual work A free mock-up of their finished product A free list of 50 accounts that fit their ICP A free campaign, built and launched for them A short case study doc or video A sub 5 minute demo video A free month or free credits\nShorter and easier to digest wins.\nThe 3 CTA types we lean on.\nThe audit - a number does the selling The teardown - useful even if they never reply The sample - they see the result before they pay\n\"Got 15 minutes?\" kills reply rates.\n\"Want the audit? It's free\" earns the meeting.\nTo be fair, the CTA with the best reply rate is ALWAYS the one that books the most calls downstream, so check both before you crown a winner.\nA demo video CTA at 1 lead per 250 can lose to a direct call CTA at 1 per 1,000 if the intent behind those calls is higher.\n \nWhat an incredible offer looks like:\n \nThe mock-up shape.\nThe client I mentioned at the top is a branded cups manufacturer.\nThe offer shape is a free mock-up of the prospect's own branding on the product, plus time w/ a designer.\nThe same shape works anywhere a business has never seen its brand on something.\nA signage company showing a shop its new storefront sign before they've paid anything is the same play.\nIt's an easy yes, because the prospect gets something they've never had, for free, w/ zero effort on their side.\nAfter about a week live: \n~160 positive replies, and a positive for every sub-100 emails.\nWe're just printing for this guy.\nThe sample shape.\nFor Eden Studio, we led w/ a concise offer tied to faster, lower-cost landscape design, plus a project-specific sample.\nThat ran across 41,150 emails and 32,577 dials.\n53 meetings booked in 50 days for them.\nBoth offers do the same thing: they show the prospect the result before asking for anything.\nBuilding yours, piece by piece:\nPiece 1: start from what they want.\nSell the outcome, then deliver the mechanism.\n\"We build AI agents for your business\" is one of the worst-converting pitches out there right now.\nLocal owners want more jobs booked and more 5-star reviews (the AI is just how you get them there).\nLead with what they want, sell what they need.\nPiece 2: pick the smallest free piece that proves it.\nWhat's the 1 thing you could give away that shows them the outcome is real?\nFor an agency, it's an audit or a sample.\nFor software, it's a short demo or free credits.\nFor a product, it's a mock-up or a sample.\nPiece 3: take the risk off.\nDecide what happens if it doesn't work for them.\nA trial, a guarantee, or a small paid pilot.\nPiece 4: attach proof at their level.\nPick the case study closest to their industry and size.\nPiece 5: say it in 2 lines.\nIf the offer needs a paragraph to explain, it's not ready.\nA prospect should understand what they get and why it's free in under 10 seconds.\n3 offers written this way:\nAgency: \"We took a lending company from 1 SQL a day to 6+. Want a free audit of your outbound?\" \nSaaS: \"Want 50 accounts in your market that match your best customers? Free, no call needed.\" \nSignage: \"Want to see your storefront w/ a new sign before you spend anything? We'll mock it up free.\"\nEach one is 1 outcome, 1 free piece, and an easy yes.\nWhere AI fits.\nI'm building a campaign builder that looks at every client's winning variants and drafts a first offer for a new client from the best ones.\nThe piece I'm adding: only pull winners from clients similar to the one we're building for, so an agency offer starts from other agency offers.\nThe AI drafts.\nA person still decides which offer is the no-brainer.\n \nTesting the offer:\n \nPTL is the scoreboard.\nTrack prospects-to-lead for every offer you test.\nRun 2-3 offers to the same segment at the same time, w/ the same copy structure, so the offer is the only thing changing.\nKill anything sitting over 1,000.\nScale anything under 500.\nHow to tell it's the offer.\nOpens are healthy, bounces are low, and replies are still flat.\nThe replies you do get are \"not interested\" or \"who are you\".\nPTL sits over 1,000 across every segment you've tried.\nWhen all 3 show up together, the infra and the list are fine, and the offer is the problem.\nThen test the segments.\nThe same offer can land completely differently w/ 2 segments of the same market.\nOnce 1 offer wins, run it against new segments before you write new offers.\nThen make sure the yes turns into a meeting.\nA great offer gets the positive reply.\nSpeed books the meeting.\nOn accounts where replies go out in under 5 minutes, positive reply to meeting booked goes from around 20% to around 80%.\nTake over a day and you've already lost the lead.\nCheck the offer first.\n \n- Will\nIf you want an in-house GTM team running this full system in a full outbound service that contacts your entire market every 90 days,\nDM me \"OFFER or book a call @ cal.link/chris-article\nWe have booked 30,000+ meetings and generated $70M in pipeline across 100+ B2B companies...."
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": 1791766319.9024396,
+      "ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 575 issues need review.\nLast attempted: Oct 11, 2026, 08:49 PM\nLast complete: Oct 11, 2026, 08:50 PM\n679\nNew saved\n575\nNeed attention\n0\nPending\nStarting run...\nView progress\nX (Twitter)\nREADY\nItems captured: 506\nCoverage: Unknown\nLast complete: Oct 11, 2026, 08:50 PM\nYouTube Channels\nERROR\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 03:28 PM\nErrors (2):\nChannel UC2D2CMWXMOVWx7giW1n3LIg feed sync failed: 500 Server Error: Internal Server Error for url: https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg\nRetry\nYouTube transcript fetching is paused until 2026-10-12T00:00:00-04:00 after a source block.\nRetry available after Oct 12, 2026, 12:00 AM\nRetry",
+      "run": {
+        "ok": true,
+        "data": {
+          "run_id": "run_20261012_005138_dbda4d",
+          "source": "x",
+          "trigger": "manual",
+          "relevant_date": "2026-10-11",
+          "status": "running",
+          "started_at": "2026-10-11T20:51:38.380898-04:00",
+          "finished_at": null,
+          "coverage": {
+            "network_wait": {
+              "waiting": false,
+              "since": "2026-10-12T00:51:58.075860+00:00",
+              "last_seen": "2026-10-12T00:51:58.075860+00:00",
+              "paused_ms": 0
+            }
+          },
+          "errors": [],
+          "counts": {},
+          "stop_reason": null,
+          "retry_after": null
+        }
+      },
+      "tabs": [
+        {
+          "target": {
+            "targetId": "065275A61740448951742267572E25F3",
+            "type": "page",
+            "title": "Nick Abraham on X: \"Aaron Ross helped create the outbound process that helped add $100 million in recurring revenue at Salesforce. My favorites from his outbound playbook: https://t.co/zo9gOQppnv\" / X",
+            "url": "https://x.com/NickAbraham12/status/2109392115067240728",
+            "attached": true,
+            "canAccessOpener": false,
+            "browserContextId": "417DC02F6F55DE65776FDE07C2FC0705"
+          },
+          "dom": {
+            "result": {
+              "type": "object",
+              "value": {
+                "url": "https://x.com/NickAbraham12/status/2109392115067240728",
+                "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPost\nSee new posts\nConversation\nNick Abraham\n@NickAbraham12\nAaron Ross helped create the outbound process that helped add $100 million in recurring revenue at Salesforce.\n\nMy favorites from his outbound playbook:\n5:14 PM \u00b7 Oct 11, 2026\n\u00b7\n2,183\n Views\n4\n3\n40\n59\nRelevant\nAdam Tank \n@artank\n\u00b7\n1m\nI\u2019d add at least one more - RESEARCH the ever loving hell out of the account to understand how they make money and who makes decisions. It\u2019s never been easier to find that data and reps get so lazy.\n1\nAileen\n@ItsAileen_Wu\n\u00b7\n1h\nhow much of it still works tho, back then nobody else was sending cold emails\n22"
+              }
+            }
+          }
+        },
+        {
+          "target": {
+            "targetId": "E80877139BD5CA9F408651B0B16A3B4F",
+            "type": "page",
+            "title": "Posts / X",
+            "url": "https://x.com/i/timeline",
+            "attached": true,
+            "canAccessOpener": false,
+            "browserContextId": "417DC02F6F55DE65776FDE07C2FC0705"
+          },
+          "dom": {
+            "result": {
+              "type": "object",
+              "value": {
+                "url": "https://x.com/i/timeline",
+                "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPosts\nSee new posts\nPosts\nNick Abraham reposted\nNick Abraham\n@NickAbraham12\n\u00b7\n3h\nAaron Ross helped create the outbound process that helped add $100 million in recurring revenue at Salesforce.\n\nMy favorites from his outbound playbook:\n4\n3\n40\nMitchell Keller\n@MitchellKeller_\n\u00b7\n1h\nStudy Hill climbing, loops, wakeups and state machines \n\nWatch your quality output 10x\n4\nChristian\n@coldemailchris\n\u00b7\n2h\nHormozi sold 2.9M copies of $100M Money Models in 24 hours...\n\nWeeks of free lessons, newsletters and training went out before he pitched anything.\n\nThen the biggest offer was a bundle of 200 books to give away.\n\nThe offer did the heavy lifting, and cold outbound works the exact\u2026\nQuote\nWill Breton\n@bretonwill\n\u00b7\n5h\n Article\nHow To Actually Build An Offer That Works With Cold Outbound\nIn my last role I was managing 3.5M+ cold emails a month.\nAt Pipeline Tech we've sent 10M+ cold emails for 100+ B2B companies, and booked 30,000+ leads off them.\nWhen a campaign stalls, the first thing I'd check used to be the list.\nScratch that.\nIt's the offer.\nA good enough offer gets replies off a mediocre list, and even off infra that's seen better days (I wouldn't recommend testing that).\nOne of our clients right now is getting a positive reply for every sub-100 emails, and the offer is doing almost all of the work.\nThis is how we build offers, what makes one a no-brainer, and how to test it before you spend a month on copy.\n \nThe offer decides your ceiling:\n \nCopy is where everyone starts and it's the last thing I'd touch.\nThe order we work in:\n1. The offer \n2. The targeting \n3. The copy\nA strong offer to the right people works fine with average copy.\nThe 4 tiers.\nThe way we think about it at Pipeline is prospects-to-lead (PTL): how many prospects it takes to get 1 positive reply.\nDifficult offer - 1 positive per 1,000-10,000 prospects (SEO, cyber security, recruiting) \nDecent offer - 1 per 500-1,000 (email marketing, ad creative) \nGood offer - 1 per 200-500 (TikTok Shop, SaaS w/ proven product-market fit) \nIncredible offer - 1 per 25-200 (blue ocean, one of a kind)\nAnything under 500 is extremely solid.\nThe goal is to get it as close to 1 as you can.\nSame scripts, same infra, completely different numbers, purely because of the offer.\nWhat that means for your rules.\nThe weaker the offer, the more strictly you HAVE to follow every cold email rule.\nAn incredible offer can break half of them and still book.\n \nWhat makes an offer a no-brainer:\nThe biggest thing is whether saying yes feels like a free win for the prospect.\n3 pieces get you there.\n1. Something free up front.\nHormozi has an example in $100M Money Models: \n2 gyms, 1 with a free front-end offer and 1 without.\nThe gym with the free offer got 9X more leads at the same close rate (this is Hormozi's example, not ours).\nWe saw the same thing on our own content: \n20-30 leads a month went to a consistent 100+ once a free offer went on it, and the close rate stayed the same.\nFree feels cheap to some founders.\nRich people still want free stuff, it just has to be the right stuff.\n2. Less risk for them.\nA free trial, a guarantee, or a pilot they can walk away from.\nEvery bit of risk you take off the table makes the yes easier.\n3. Proof they believe.\nA case study from a company like theirs, at their level, in their industry.\n\"We did this for X\" works when X is someone they recognize or someone just like them.\nPut the proof in the PS, so the body stays about them.\nWhere the proof goes.\nA PS like this does the job:\n\"PS - we booked Eden Studio 53 meetings in 50 days.\"\nIt's specific, it's checkable, and it sits after the offer, so the body stays about them.\nFor enterprise buyers, the proof has to be specialized.\nA generic \"we've worked with companies like yours\" adds nothing.\n \nThe free offers that work:\nThese are the front-end offers we've seen work across accounts:\nA free audit of something they care about A free sample of the actual work A free mock-up of their finished product A free list of 50 accounts that fit their ICP A free campaign, built and launched for them A short case study doc or video A sub 5 minute demo video A free month or free credits\nShorter and easier to digest wins.\nThe 3 CTA types we lean on.\nThe audit - a number does the selling The teardown - useful even if they never reply The sample - they see the result before they pay\n\"Got 15 minutes?\" kills reply rates.\n\"Want the audit? It's free\" earns the meeting.\nTo be fair, the CTA with the best reply rate is ALWAYS the one that books the most calls downstream, so check both before you crown a winner.\nA demo video CTA at 1 lead per 250 can lose to a direct call CTA at 1 per 1,000 if the intent behind those calls is higher.\n \nWhat an incredible offer looks like:\n \nThe mock-up shape.\nThe client I mentioned at the top is a branded cups manufacturer.\nThe offer shape is a free mock-up of the prospect's own branding on the product, plus time w/ a designer.\nThe same shape works anywhere a business has never seen its brand on something.\nA signage company showing a shop its new storefront sign before they've paid anything is the same play.\nIt's an easy yes, because the prospect gets something they've never had, for free, w/ zero effort on their side.\nAfter about a week live: \n~160 positive replies, and a positive for every sub-100 emails.\nWe're just printing for this guy.\nThe sample shape.\nFor Eden Studio, we led w/ a concise offer tied to faster, lower-cost landscape design, plus a project-specific sample.\nThat ran across 41,150 emails and 32,577 dials.\n53 meetings booked in 50 days for them.\nBoth offers do the same thing: they show the prospect the result before asking for anything.\nBuilding yours, piece by piece:\nPiece 1: start from what they want.\nSell the outcome, then deliver the mechanism.\n\"We build AI agents for your business\" is one of the worst-converting pitches out there right now.\nLocal owners want more jobs booked and more 5-star reviews (the AI is just how you get them there).\nLead with what they want, sell what they need.\nPiece 2: pick the smallest free piece that proves it.\nWhat's the 1 thing you could give away that shows them the outcome is real?\nFor an agency, it's an audit or a sample.\nFor software, it's a short demo or free credits.\nFor a product, it's a mock-up or a sample.\nPiece 3: take the risk off.\nDecide what happens if it doesn't work for them.\nA trial, a guarantee, or a small paid pilot.\nPiece 4: attach proof at their level.\nPick the case study closest to their industry and size.\nPiece 5: say it in 2 lines.\nIf the offer needs a paragraph to explain, it's not ready.\nA prospect should understand what they get and why it's free in under 10 seconds.\n3 offers written this way:\nAgency: \"We took a lending company from 1 SQL a day to 6+. Want a free audit of your outbound?\" \nSaaS: \"Want 50 accounts in your market that match your best customers? Free, no call needed.\" \nSignage: \"Want to see your storefront w/ a new sign before you spend anything? We'll mock it up free.\"\nEach one is 1 outcome, 1 free piece, and an easy yes.\nWhere AI fits.\nI'm building a campaign builder that looks at every client's winning variants and drafts a first offer for a new client from the best ones.\nThe piece I'm adding: only pull winners from clients similar to the one we're building for, so an agency offer starts from other agency offers.\nThe AI drafts.\nA person still decides which offer is the no-brainer.\n \nTesting the offer:\n \nPTL is the scoreboard.\nTrack prospects-to-lead for every offer you test.\nRun 2-3 offers to the same segment at the same time, w/ the same copy structure, so the offer is the only thing changing.\nKill anything sitting over 1,000.\nScale anything under 500.\nHow to tell it's the offer.\nOpens are healthy, bounces are low, and replies are still flat.\nThe replies you do get are \"not interested\" or \"who are you\".\nPTL sits over 1,000 across every segment you've tried.\nWhen all 3 show up together, the infra and the list are fine, and the offer is the problem.\nThen test the segments.\nThe same offer can land completely differently w/ 2 segments of the same market.\nOnce 1 offer wins, run it against new segments before you write new offers.\nThen make sure the yes turns into a meeting.\nA great offer gets the positive reply.\nSpeed books the meeting.\nOn accounts where replies go out in under 5 minutes, positive reply to meeting booked goes from around 20% to around 80%.\nTake over a day and you've already lost the lead.\nCheck the offer first.\n \n- Will\nIf you want an in-house GTM team running this full system in a full outbound service that contacts your entire market every 90 days,\nDM me \"OFFER or book a call @ cal.link/chris-article\nWe have booked 30,000+ meetings and generated $70M in pipeline across 100+ B2B companies....\n1\n5\nChristian\n@coldemailchris\n\u00b7\n2h\nHormozi sold 2.9M copies of $100M Money Models in 24 hours...\n\nWeeks of free lessons, newsletters and training went out before he pitched anything.\n\nThen the biggest offer was a bundle of 200 books to give away.\n\nThe offer did the heavy lifting, and cold outbound works the exact\u2026\nQuote\nWill Breton\n@bretonwill\n\u00b7\n5h\n Article\nHow To Actually Build An Offer That Works With Cold Outbound\nIn my last role I was managing 3.5M+ cold emails a month.\nAt Pipeline Tech we've sent 10M+ cold emails for 100+ B2B companies, and booked 30,000+ leads off them.\nWhen a campaign stalls, the first thing I'd check used to be the list.\nScratch that.\nIt's the offer.\nA good enough offer gets replies off a mediocre list, and even off infra that's seen better days (I wouldn't recommend testing that).\nOne of our clients right now is getting a positive reply for every sub-100 emails, and the offer is doing almost all of the work.\nThis is how we build offers, what makes one a no-brainer, and how to test it before you spend a month on copy.\n \nThe offer decides your ceiling:\n \nCopy is where everyone starts and it's the last thing I'd touch.\nThe order we work in:\n1. The offer \n2. The targeting \n3. The copy\nA strong offer to the right people works fine with average copy.\nThe 4 tiers.\nThe way we think about it at Pipeline is prospects-to-lead (PTL): how many prospects it takes to get 1 positive reply.\nDifficult offer - 1 positive per 1,000-10,000 prospects (SEO, cyber security, recruiting) \nDecent offer - 1 per 500-1,000 (email marketing, ad creative) \nGood offer - 1 per 200-500 (TikTok Shop, SaaS w/ proven product-market fit) \nIncredible offer - 1 per 25-200 (blue ocean, one of a kind)\nAnything under 500 is extremely solid.\nThe goal is to get it as close to 1 as you can.\nSame scripts, same infra, completely different numbers, purely because of the offer.\nWhat that means for your rules.\nThe weaker the offer, the more strictly you HAVE to follow every cold email rule.\nAn incredible offer can break half of them and still book.\n \nWhat makes an offer a no-brainer:\nThe biggest thing is whether saying yes feels like a free win for the prospect.\n3 pieces get you there.\n1. Something free up front.\nHormozi has an example in $100M Money Models: \n2 gyms, 1 with a free front-end offer and 1 without.\nThe gym with the free offer got 9X more leads at the same close rate (this is Hormozi's example, not ours).\nWe saw the same thing on our own content: \n20-30 leads a month went to a consistent 100+ once a free offer went on it, and the close rate stayed the same.\nFree feels cheap to some founders.\nRich people still want free stuff, it just has to be the right stuff.\n2. Less risk for them.\nA free trial, a guarantee, or a pilot they can walk away from.\nEvery bit of risk you take off the table makes the yes easier.\n3. Proof they believe.\nA case study from a company like theirs, at their level, in their industry.\n\"We did this for X\" works when X is someone they recognize or someone just like them.\nPut the proof in the PS, so the body stays about them.\nWhere the proof goes.\nA PS like this does the job:\n\"PS - we booked Eden Studio 53 meetings in 50 days.\"\nIt's specific, it's checkable, and it sits after the offer, so the body stays about them.\nFor enterprise buyers, the proof has to be specialized.\nA generic \"we've worked with companies like yours\" adds nothing.\n \nThe free offers that work:\nThese are the front-end offers we've seen work across accounts:\nA free audit of something they care about A free sample of the actual work A free mock-up of their finished product A free list of 50 accounts that fit their ICP A free campaign, built and launched for them A short case study doc or video A sub 5 minute demo video A free month or free credits\nShorter and easier to digest wins.\nThe 3 CTA types we lean on.\nThe audit - a number does the selling The teardown - useful even if they never reply The sample - they see the result before they pay\n\"Got 15 minutes?\" kills reply rates.\n\"Want the audit? It's free\" earns the meeting.\nTo be fair, the CTA with the best reply rate is ALWAYS the one that books the most calls downstream, so check both before you crown a winner.\nA demo video CTA at 1 lead per 250 can lose to a direct call CTA at 1 per 1,000 if the intent behind those calls is higher.\n \nWhat an incredible offer looks like:\n \nThe mock-up shape.\nThe client I mentioned at the top is a branded cups manufacturer.\nThe offer shape is a free mock-up of the prospect's own branding on the product, plus time w/ a designer.\nThe same shape works anywhere a business has never seen its brand on something.\nA signage company showing a shop its new storefront sign before they've paid anything is the same play.\nIt's an easy yes, because the prospect gets something they've never had, for free, w/ zero effort on their side.\nAfter about a week live: \n~160 positive replies, and a positive for every sub-100 emails.\nWe're just printing for this guy.\nThe sample shape.\nFor Eden Studio, we led w/ a concise offer tied to faster, lower-cost landscape design, plus a project-specific sample.\nThat ran across 41,150 emails and 32,577 dials.\n53 meetings booked in 50 days for them.\nBoth offers do the same thing: they show the prospect the result before asking for anything.\nBuilding yours, piece by piece:\nPiece 1: start from what they want.\nSell the outcome, then deliver the mechanism.\n\"We build AI agents for your business\" is one of the worst-converting pitches out there right now.\nLocal owners want more jobs booked and more 5-star reviews (the AI is just how you get them there).\nLead with what they want, sell what they need.\nPiece 2: pick the smallest free piece that proves it.\nWhat's the 1 thing you could give away that shows them the outcome is real?\nFor an agency, it's an audit or a sample.\nFor software, it's a short demo or free credits.\nFor a product, it's a mock-up or a sample.\nPiece 3: take the risk off.\nDecide what happens if it doesn't work for them.\nA trial, a guarantee, or a small paid pilot.\nPiece 4: attach proof at their level.\nPick the case study closest to their industry and size.\nPiece 5: say it in 2 lines.\nIf the offer needs a paragraph to explain, it's not ready.\nA prospect should understand what they get and why it's free in under 10 seconds.\n3 offers written this way:\nAgency: \"We took a lending company from 1 SQL a day to 6+. Want a free audit of your outbound?\" \nSaaS: \"Want 50 accounts in your market that match your best customers? Free, no call needed.\" \nSignage: \"Want to see your storefront w/ a new sign before you spend anything? We'll mock it up free.\"\nEach one is 1 outcome, 1 free piece, and an easy yes.\nWhere AI fits.\nI'm building a campaign builder that looks at every client's winning variants and drafts a first offer for a new client from the best ones.\nThe piece I'm adding: only pull winners from clients similar to the one we're building for, so an agency offer starts from other agency offers.\nThe AI drafts.\nA person still decides which offer is the no-brainer.\n \nTesting the offer:\n \nPTL is the scoreboard.\nTrack prospects-to-lead for every offer you test.\nRun 2-3 offers to the same segment at the same time, w/ the same copy structure, so the offer is the only thing changing.\nKill anything sitting over 1,000.\nScale anything under 500.\nHow to tell it's the offer.\nOpens are healthy, bounces are low, and replies are still flat.\nThe replies you do get are \"not interested\" or \"who are you\".\nPTL sits over 1,000 across every segment you've tried.\nWhen all 3 show up together, the infra and the list are fine, and the offer is the problem.\nThen test the segments.\nThe same offer can land completely differently w/ 2 segments of the same market.\nOnce 1 offer wins, run it against new segments before you write new offers.\nThen make sure the yes turns into a meeting.\nA great offer gets the positive reply.\nSpeed books the meeting.\nOn accounts where replies go out in under 5 minutes, positive reply to meeting booked goes from around 20% to around 80%.\nTake over a day and you've already lost the lead.\nCheck the offer first.\n \n- Will\nIf you want an in-house GTM team running this full system in a full outbound service that contacts your entire market every 90 days,\nDM me \"OFFER or book a call @ cal.link/chris-article\nWe have booked 30,000+ meetings and generated $70M in pipeline across 100+ B2B companies...."
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "clicked_at": 1791766298.288032,
+  "actual_run_id": "run_20261012_005138_dbda4d",
+  "observer_pause": {
+    "result": {
+      "type": "object",
+      "value": {
+        "ok": false,
+        "error": {
+          "code": "COLLECTOR_UNAVAILABLE",
+          "message": "This run has no live collector to pause or resume."
+        }
+      }
+    }
+  },
+  "terminal": {
+    "ok": true,
+    "data": {
+      "run_id": "run_20261012_005138_dbda4d",
+      "source": "x",
+      "trigger": "manual",
+      "relevant_date": "2026-10-11",
+      "status": "partial",
+      "started_at": "2026-10-11T20:51:38.380898-04:00",
+      "finished_at": "2026-10-11T20:52:01.617484-04:00",
+      "coverage": {
+        "network_wait": {
+          "waiting": false,
+          "since": "2026-10-12T00:51:58.075860+00:00",
+          "last_seen": "2026-10-12T00:51:58.075860+00:00",
+          "paused_ms": 0
+        }
+      },
+      "errors": [
+        {
+          "source": "x",
+          "code": "DB_COMMIT_FAILED",
+          "message": "DuckDB batch commit failed: Controlled acceptance storage read failure; no archive operation attempted.",
+          "action": "Retain batch in IndexedDB outbox and retry.",
+          "technical_context": "Controlled acceptance storage read failure; no archive operation attempted.",
+          "retryable": true,
+          "first_seen_at": "2026-10-12T00:52:01.518973+00:00",
+          "last_seen_at": "2026-10-12T00:52:01.518973+00:00",
+          "resolved": false
+        },
+        {
+          "source": "x",
+          "code": "X_BATCH_QUEUED",
+          "message": "X records retained for retry; Core did not acknowledge storage: Database commit failed: Controlled acceptance storage read failure; no archive operation attempted.",
+          "stage": "capture",
+          "timestamp": "2026-10-12T00:52:01.567894+00:00",
+          "resolved": false,
+          "retryable": true,
+          "action": "Review this capture failure and retry the X run."
+        },
+        {
+          "source": "x",
+          "code": "MANUAL_RUN_FAILED",
+          "message": "X records retained for retry; Core did not acknowledge storage: Database commit failed: Controlled acceptance storage read failure; no archive operation attempted.",
+          "action": "Review the run error and retry if appropriate.",
+          "technical_context": "",
+          "retryable": false,
+          "resolved": false
+        }
+      ],
+      "counts": {
+        "saved": 0,
+        "failed": 0,
+        "queued_at_finish": 1,
+        "timeline_items_examined": 1,
+        "updated": 0,
+        "records_processed": 0
+      },
+      "stop_reason": "X records retained for retry; Core did not acknowledge storage: Database commit failed: Controlled acceptance storage read failure; no archive operation attempted.",
+      "retry_after": null
+    }
+  },
+  "ui_after_failure": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nX: X records retained for retry; Core did not acknowledge storage: Database commit failed: Controlled acceptance storage read failure; no archive operation attempted.\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 579 issues need review.\nLast attempted: Oct 11, 2026, 08:51 PM\nLast complete: Oct 11, 2026, 08:50 PM\n679\nNew saved\n579\nNeed attention\n0\nPending\nRun now\nX (Twitter)\nPARTIAL\nItems captured: 506\nCoverage: Unknown\nLast complete: Oct 11, 2026, 08:50 PM\nErrors (3):\nDuckDB batch commit failed: Controlled acceptance storage read failure; no archive operation attempted.\nRetain batch in IndexedDB outbox and retry.\nRetry\nX records retained for retry; Core did not acknowledge storage: Database commit failed: Controlled acceptance storage read failure; no archive operation attempted.\nReview this capture failure and retry the X run.\nRetry\nX records retained for retry; Core did not acknowledge storage: Database commit failed: Controlled acceptance storage read failure; no archive operation attempted.\nReview the run error and retry if appropriate.\nYouTube Channels\nERROR\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 03:28 PM\nErrors (1):\nYouTube transcript fetching is paused until 2026-10-12T00:00:00-04:00 after a source block.\nRetry available after Oct 12, 2026, 12:00 AM\nRetry",
+  "outbox_after_failure": [
+    {
+      "id": "batch_1791766321490_udna0hb",
+      "run_id": "run_20261012_005138_dbda4d",
+      "source": "x",
+      "items": [
+        {
+          "kind": "tweet",
+          "tweet_id": "2109392115067240728",
+          "url": "https://x.com/NickAbraham12/status/2109392115067240728",
+          "author_handle": "@NickAbraham12",
+          "author_name": "Nick Abraham",
+          "raw_text": "Aaron Ross helped create the outbound process that helped add $100 million in recurring revenue at Salesforce.\n\nMy favorites from his outbound playbook:",
+          "clean_text": "Aaron Ross helped create the outbound process that helped add $100 million in recurring revenue at Salesforce. My favorites from his outbound playbook:",
+          "timestamp": "2026-10-11T21:14:05.000Z",
+          "posted_at": "2026-10-11T21:14:05.000Z",
+          "likes": 40,
+          "replies": 4,
+          "reposts": 3,
+          "metrics": {
+            "likes": 40,
+            "replies": 4,
+            "reposts": 3
+          },
+          "media": [
+            "https://pbs.twimg.com/media/HUYQ8ufXYAAvwkN?format=png&name=small"
+          ],
+          "hashtags": [],
+          "links": [],
+          "article_links": [],
+          "content_state": "complete",
+          "detail_checked_at": "2026-10-12T00:52:01.483Z"
+        }
+      ],
+      "created_at": "2026-10-12T00:52:01.490Z",
+      "attempts": 0
+    }
+  ],
+  "active_after_failure": []
+}

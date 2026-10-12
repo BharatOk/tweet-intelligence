@@ -5,7 +5,8 @@
  * account mismatch blocker alert, and two source cards (X & YouTube).
  */
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { defaultOutbox } from '../../outbox';
 import { Play, Pause, ExternalLink, RefreshCw, AlertTriangle } from 'lucide-react';
 import { SystemStatusData } from '../../api';
 import {
@@ -24,7 +25,7 @@ interface OverviewTabProps {
   onPauseRun: () => void;
   onResumeRun: () => void;
   onRetryConnection: () => void;
-  onRetrySourceError: (source: string, itemUrl?: string) => void;
+  onRetrySourceError: (source: string, itemUrl?: string, errorCode?: string) => void;
   onOpenXAccount?: () => void;
   onViewProgress?: () => void;
 }
@@ -42,6 +43,17 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   onOpenXAccount,
   onViewProgress,
 }) => {
+  const [queuedBatches, setQueuedBatches] = useState<number | null>(null);
+  useEffect(() => {
+    let active = true;
+    const refresh = async () => {
+      try { const count = await defaultOutbox.count(); if (active) setQueuedBatches(count); }
+      catch { if (active) setQueuedBatches(null); }
+    };
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 5000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, []);
   const mainState = computeMainSystemState(status, isOffline);
   const statusSentence = getStatusSentence(mainState, status, isOffline);
 
@@ -190,9 +202,9 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
 
           <div className="counter-box">
             <span className="counter-value">
-              {status?.counters?.pending ?? 0}
+              {queuedBatches ?? 'Unavailable'}
             </span>
-            <span className="counter-label">Pending</span>
+            <span className="counter-label">Queued batches</span>
           </div>
         </div>
 

@@ -1,0 +1,12 @@
+import { ApiClient } from '../api';
+
+export async function retrySource(api: ApiClient, source: string, itemUrl?: string, errorCode?: string) {
+  if (errorCode === 'EMBEDDING_FAILED') return api.retryMissingEmbeddings();
+  if (errorCode === 'DB_COMMIT_FAILED' || errorCode === 'X_BATCH_QUEUED') {
+    if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) throw new Error('Extension worker is unavailable; queued source is preserved.');
+    const result = await chrome.runtime.sendMessage({ type: 'REPLAY_OUTBOX' });
+    if (result?.data?.failed) throw new Error(`${result.data.failed} queued batches remain unacknowledged. Saved source is retained for retry.`);
+    return result;
+  }
+  return api.retryError(source, itemUrl);
+}

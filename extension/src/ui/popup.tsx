@@ -1,3 +1,4 @@
+import { retrySource } from './retry-source';
 /**
  * Popup entry point for Tweet Intelligence (420px x 600px).
  * Encapsulates Header, Tab Bar (Overview, Channels), Tab Content, StatusStrip,
@@ -134,9 +135,7 @@ export const PopupApp: React.FC = () => {
   const handleRetrySourceError = async (source: string, itemUrl?: string, errorCode?: string) => {
     setRunError(null);
     try {
-      const response = errorCode === 'EMBEDDING_FAILED'
-        ? await defaultApiClient.retryMissingEmbeddings()
-        : await defaultApiClient.retryError(source, itemUrl);
+      const response = await retrySource(defaultApiClient, source, itemUrl, errorCode);
       if (response.ok && response.data?.errors?.length) throw new Error(response.data.errors.join('; '));
       if (!response.ok) throw new Error(response.error?.message || 'Could not retry this source.');
       await fetchStatus();

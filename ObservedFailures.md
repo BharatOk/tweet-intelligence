@@ -418,6 +418,7 @@ Next: Verify offline→online Library recovery.
 Dependencies: X inactive
 
 ## OF-040 - Queued delivery falsely counted saved / replay counter inflation
+Latest installed failure: dbda4d storage-read fault returns PARTIAL/saved0/queued1 and IDB retains full parent; Overview hardcodes0Pending and source-card Retry calls recollection. UI now reads actual queued batches and routes DB_COMMIT_FAILED/X_BATCH_QUEUED to existing REPLAY_OUTBOX;8focused UI tests PASS, installed retest next. docs/STORAGE-FAILURE-LIVE-OCT11.json.
 Status: OPEN
 Hypothesis / established cause: False saved/receipt gaps; nested-vector binding slow.
 Evidence: run_20261007_032015_cd0074 success/saved7 but seven IDB records queued; eventual replay49processed/48updated/saved8 for seven records.; refs: batch_1791343298605_1pic8n4,e459545.
@@ -622,12 +623,12 @@ Test limitation: ACCOUNT-RUN-LIVE/HOLD/OBSERVATION artifacts used an older exten
 Next: Observe remaining exact X failure/lifecycle cases with target/context and installed version pinned.
 
 ## OF-059 - Batch initial storage failure bypasses outbox failure envelope
-Status: FIXED (focused temporary-DB regression; installed fault gate open)
+Status: PARTIAL (installed initial storage fault PASS; browser recovery pending)
 Established cause: ingest_batch initial get_run executes outside the existing exception handler; FailingDB raises to TestClient instead of structured500 DB_COMMIT_FAILED.
 Evidence: backend-regression-oct11.log in Codex session; test_outbox_failure_does_not_acknowledge errors before repair. Initial suite12failures/2errors; corrected stale contracts/import environment. Full256 PASS; docs/BACKEND-REGRESSIONS-OCT11.json.
 Tried: extend existing batch failure boundary to run read and preparation. Existing failure regression ERROR-before/PASS-after; structured500/retryable/outbox action and fallback errors.log preserved. No new retry mechanism.
-Unverified: installed fault response and browser outbox preservation/recovery. Temporary failure test and seven fault-suite cases PASS.
-Dependencies: Core sole production DB owner; reproduce I/O faults only with temporary/test owner.
+Installed: dbda4d actual collector cap1/checkpoint bypass, controlled IOException before any archive operation. Core DB_COMMIT_FAILED, partial/saved0/queued1; real IDB full tweet retained. docs/STORAGE-FAILURE-LIVE-OCT11.json. Unverified: actual UI recovery/replay; seven fault-suite cases remain supporting tests.
+Dependencies: Core sole owner; controlled fault raises before archive I/O, never damages bytes. Restore cap220/managed task and remove acceptance flag after recovery.
 Next: focused regression then installed live safe failure/recovery verification.
 
 ## OF-060 - Runtime model encoding aborts keyword retrieval

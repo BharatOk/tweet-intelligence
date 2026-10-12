@@ -1,3 +1,4 @@
+import { retrySource } from './retry-source';
 /**
  * Full-screen tab app entry point for Tweet Intelligence (app.html).
  * Features responsive navigation (sidebar / icon rail / top nav),
@@ -182,9 +183,7 @@ export const FullApp: React.FC = () => {
   const handleRetrySourceError = async (source: string, itemUrl?: string, errorCode?: string) => {
     setRunError(null);
     try {
-      const response = errorCode === 'EMBEDDING_FAILED'
-        ? await defaultApiClient.retryMissingEmbeddings()
-        : await defaultApiClient.retryError(source, itemUrl);
+      const response = await retrySource(defaultApiClient, source, itemUrl, errorCode);
       if (response.ok && response.data?.errors?.length) throw new Error(response.data.errors.join('; '));
       if (!response.ok) throw new Error(response.error?.message || 'Could not retry this source.');
       await fetchStatus();
