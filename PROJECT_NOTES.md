@@ -96,6 +96,6 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current next steps
 
-1. RAM: bounded fresh-owner compaction installed; all sources preserved and physical-order ranking ties repaired. Startup275MB/query peak478MB still exceed targets; next model lifecycle/active peaks. docs/ARCHIVE-COMPACTION-LIVE-OCT12.json. Release/control gates remain separate.
+1. RAM: bounded fresh-owner compaction installed; all sources preserved and physical-order ranking ties repaired. Startup275MB/query peak478MB still exceed targets. Measured unload/isolated inference do not establish compliance; no production lifecycle change. docs/ARCHIVE-COMPACTION-LIVE-OCT12.json; MODEL-LIFECYCLE-PROBES-OCT12.json. Release/control gates remain separate.
 2. Preserve YouTube archive/45/bothtrue/en. Finish model outage/source-card recovery and exceptional caption gates; OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.
