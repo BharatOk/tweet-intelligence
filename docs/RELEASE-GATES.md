@@ -35,7 +35,7 @@ Current October11 reconciliation. Original acceptance clauses remain in the plan
 | 19 Library/settings/diagnostics | Actual full views/links/paging/save/reject/export/Start backend | Setup/integration copy and exceptional safety |
 | 20 MCP | All9actualSSEtools/aliases/date/full parents; MCP-LIVE-OCT11 | Final pagination/degraded metadata contract reconciliation |
 | 21 Host assistant | docs/assistant-instructions.md defines behavior | Actual/mock host scenario evidence audit; source presence does not prove synthesis |
-| 22 Backup/upgrade/resources | Actual verified8table copy/download/managed startup and healthy-Core upgrade preservation; UPGRADE-LIVE-OCT12 | Corruption/lowdisk/pruning/fresh-install/reboot/soak/RAM targets |
+| 22 Backup/upgrade/resources | Actual verified8table copy/download/managed startup and healthy-Core upgrade preservation; UPGRADE-LIVE-OCT12 | Copied-backup corruption/sole-usable pruning/preflight PASS: BACKUP-SAFETY-OCT12; installed lowdisk/recovery, fresh-install/reboot/soak/RAM targets open |
 | 23 No false completion | Partial/error retained through repair; live evidence separates scope | Release coverage still incomplete; do not mark production ready |
 
 ## Supplemental20 tests, mapped without losing scope

@@ -160,6 +160,16 @@ def prune_backups(
     if len(all_backups) <= keep_limit:
         return []
 
+    verified = []
+    for backup in all_backups:
+        try:
+            if verify_backup_file(backup):
+                verified.append(backup)
+        except BackupVerificationError as exc:
+            logger.warning("Backup is not usable for retention: %s", exc)
+    # File count and timestamps alone cannot prove a usable recovery copy.
+    protected_backup = (protected_backup if protected_backup in verified
+                        else verified[-1] if verified else None)
     candidates = [p for p in all_backups if p != protected_backup]
     to_prune = candidates[: len(all_backups) - keep_limit]
     pruned: List[Path] = []

@@ -591,7 +591,8 @@ Established cause: copy2 preserves source mtime; newly verified copy could sort 
 Evidence: Source inspection and new future-mtime retained-backup regression; explicit simulated InsufficientDiskSpaceError endpoint test.
 Tried: Exclude just-verified final copy from pruning; persist atomic last_verified_backup.json only after verified finalize; Diagnostics reports retained matching-size receipt; correct typed API/path and catch MaintenanceError.19temp-DB tests PASS,6UI regressions/full build PASS; final receipt-OSError guard compile PASS.
 Installed scope PASS: actual Create Backup Nowâ†’returned exact backup path; retained receipt matches Diagnostics; independent readonly COPY verification all8tables/runs query; X494/YouTube134counts unchanged. docs/DIAGNOSTICS-BACKUP-OCT11.json.
-Unverified: Release low-disk/corruption/prune exceptional cases.
+Confirmed standalone pruning defect: a newer corrupt file displaced the sole valid backup at max_backups=1; temporary-file regression FAIL-before. Pruning now verifies candidates read-only and protects a usable copy. 12 maintenance regressions PASS. Copies of the actual verified backup reject corruption and retain the sole usable copy during max_backups=1 pruning; retained/original SHA256 unchanged. Actual-space preflight with required free bytes above availability rejects before creating a backup/temp file; Core ready/no active runs. docs/BACKUP-SAFETY-OCT12.json. Probe originally tried full read_bytes and hit MemoryError; streaming SHA256 completed, no archive bytes changed.
+Unverified: Installed low-disk UI/recovery and broader release gates; corruption/sole-usable pruning on copied real backup PASS.
 Next: Remaining release backup exceptional gates; preserve current verified copy.
 Dependencies: Sole live DB owner; tests never open production archive; protected backups retained.
 

@@ -181,6 +181,17 @@ class TestMaintenance(unittest.TestCase):
         self.assertEqual(len(pruned_one), 0)
         self.assertTrue(single_backup.exists(), "Sole backup must NEVER be pruned when max_backups=1")
 
+    def test_newer_corrupt_copy_cannot_displace_sole_verified_backup(self):
+        good = self.backup_dir / 'older_verified.duckdb'
+        bad = self.backup_dir / 'newer_corrupt.duckdb'
+        shutil.copy2(self.db_path, good)
+        bad.write_bytes(b'not a DuckDB database')
+        os.utime(good, (time.time()-100, time.time()-100))
+        os.utime(bad, (time.time(), time.time()))
+        prune_backups(self.backup_dir, max_backups=1)
+        self.assertTrue(good.exists(), 'A corrupt file cannot replace the only usable backup')
+        self.assertTrue(verify_backup_file(good))
+
     def test_run_daily_backup_refuses_when_disk_shortage(self):
         """Backup halts cleanly before writing if available disk space is insufficient."""
         with self.assertRaises(InsufficientDiskSpaceError):
