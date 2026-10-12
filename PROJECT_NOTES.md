@@ -85,10 +85,10 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 - X220/219retained/observed; saved stopping/Pause-Resume PASS. Retain43-root cursor/no replay. docs/X-ACCEPTANCE-OCT10.jsonl.
 - Core recovery/absent Start PASS; reboot/logon/soak open. docs/CORE-RELIABILITY-CHECKS-OCT09.md.
-- Owner200transcripts/14channels; original4/config/source survive natural reboot (docs/NATURAL-REBOOT-PERSISTENCE-OCT12.json). Extra10 acquisition unverified; Stop/disable commit fence installed (OF-089). docs/YOUTUBE-TARGETED-SUCCESS-OCT12.json; YOUTUBE-PREMIERE-RECOVERY-OCT12.json.
+- Owner205transcripts/18channels; original4/config/source survive natural reboot (docs/NATURAL-REBOOT-PERSISTENCE-OCT12.json). Extra14 acquisition unverified; Stop/disable commit fence installed (OF-089). docs/YOUTUBE-TARGETED-SUCCESS-OCT12.json; YOUTUBE-PREMIERE-RECOVERY-OCT12.json.
 - Feature coverage/gates: docs/RELEASE-GATES.md; control proof: docs/LIVE-INTERACTION-CHECKS.md.
 - Regression: docs/LOCAL-REGRESSION-AUDIT-OCT12.json.
-- Search transient text/span retention fixed; full sources preserved. RAM unmet: docs/STREAMED-KEYWORD-RETENTION-LIVE-OCT12.json.
+- Cue indexing/search retention fixed; full sources preserved (OF-090). RAM unmet: docs/STREAMED-KEYWORD-RETENTION-LIVE-OCT12.json.
 
 ## Current next steps
 

@@ -28,6 +28,30 @@
     ],
     "focused_tests_pass": 20
   },
-  "installation": "pending",
+  "installation": {
+    "installed_commit": "409f6bf",
+    "health": {
+      "ok": true,
+      "data": {
+        "product": "Tweet Intelligence",
+        "version": "0.1.0",
+        "ready": true,
+        "message": "OK"
+      }
+    },
+    "channels_every_field_equal": true,
+    "settings_sha256_equal": true,
+    "counts": {
+      "transcripts": 205,
+      "tweets": 577
+    },
+    "parents_every_field_equal": {
+      "SvKv7D4pBjE": true,
+      "jdCKiEJpwf4": true
+    },
+    "active_runs": [],
+    "channel_count": 18,
+    "limitation": "Actual new ingestion timing/native control gates remain NOTRUN; readonly source/config preservation only."
+  },
   "whole_RAM_gate": "OPEN; no isolated inference architecture installed"
 }

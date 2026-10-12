@@ -4,7 +4,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 
 | ID | Failure (one line) | Status | Verified-to | Next action |
 |---|---|---|---|---|
-| OF-090 | Transcript chunk timing rescans every cue per chunk | FIXED test/source | Exact751stored spans | Install/actual ingestion |
+| OF-090 | Transcript chunk timing rescans every cue per chunk | FIXED installed source | Exact751spans/preservation | Actual ingestion timing |
 | OF-089 | Stop/disable during YouTube embedding still commits | FIXED installed source | Fixture fence/installed preservation | Native actual-embedding gate |
 | OF-087 | Exact-video retry claims full-channel success | FIXED live scoped | Native Stop/exact recovery | Full-run exceptional gates |
 | OF-086 | Library omits planned author/date/status filters | FIXED live scoped | Native controls/exact owner | Exceptional ambiguity/accessibility |
@@ -985,10 +985,11 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 
 ## OF-090 - Transcript chunk timing repeatedly rescans every cue
 
-- Status: FIXED source and copied-source equivalence; installed ingestion timing NOTRUN.
+- Status: FIXED installed source and copied-source equivalence; actual installed ingestion timing NOTRUN.
 - Established cause: chunk_text and fallback chunking located all cue strings again for every chunk. Longest stored source751chunks/16668cues implied12.5million scans.
 - Evidence: counted-source regression FAIL-before6400/38400find calls for400cues; PASS-after400 in both paths. Blank/repeated/missing/Unicode cue positions and exact overlap timing match an independent slow replay.
 - Tried/results: one local ordered starts/ends index with binary overlap bounds; no global parent cache.20 focused search/span/index tests PASS. Verified backup copy's complete619582char source/16668cues regenerates751span dictionaries EXACTLY, every field/timestamp included, in0.7696s without loading model.
 - Not yet tried: installed acquisition with native Stop while encoding; whole RAM gate remains OF-070.
 - Dependencies: only Core opens live archive; source/model/vectors are unchanged; preserve fallback cursor semantics and blank cue timing inclusion.
-- Next: install idle Core and verify source/config preservation. docs/CUE-INDEX-EQUIVALENCE-OCT12.json.
+- Installed preservation: managed idle restart ready; all18channel objects/settings SHA/two complete full-parent responses unchanged.205transcripts/577tweets retained; no active runs. Archive grew before our installation baseline; no attribution or acquisition PASS from counts alone.
+- Next: actual acquisition timing/native embedding-phase controls. docs/CUE-INDEX-EQUIVALENCE-OCT12.json.
