@@ -52,3 +52,25 @@ for(const [name,Component] of [['app',FullApp],['popup',PopupApp]] as const){
   }finally{act(()=>root.unmount());mocks.outboxCount=0;}
  });
 }
+
+for(const [name,Component] of [['app',FullApp],['popup',PopupApp]] as const){
+ it(`${name} clears a failed delivery banner after another view recovers the queue`,async()=>{
+  vi.useFakeTimers();mocks.outboxCount=1;
+  mocks.status={sources:{x:{status:'partial',items_count:1,errors:[{code:'DB_COMMIT_FAILED',message:'Source queued',retryable:true}]}},counters:{}};
+  vi.stubGlobal('chrome',{runtime:{sendMessage:vi.fn(async()=>({ok:true,data:{failed:1}}))}});
+  const container=document.createElement('div');const root=createRoot(container);
+  try{
+   await act(async()=>root.render(<Component/>));
+   await act(async()=>container.querySelector('button[aria-label="Retry X (Twitter) error"]')!.dispatchEvent(new MouseEvent('click',{bubbles:true})));
+   expect(container.textContent).toContain('remain unacknowledged');
+   await act(async()=>vi.advanceTimersByTime(5000));
+   expect(container.textContent).toContain('remain unacknowledged');
+   mocks.status={sources:{x:{status:'partial',items_count:1,errors:[]}},counters:{}};
+   await act(async()=>vi.advanceTimersByTime(5000));
+   expect(container.textContent).toContain('remain unacknowledged');
+   mocks.outboxCount=0;
+   await act(async()=>vi.advanceTimersByTime(5000));
+   expect(container.textContent).not.toContain('remain unacknowledged');
+  }finally{act(()=>root.unmount());vi.useRealTimers();mocks.outboxCount=0;}
+ });
+}

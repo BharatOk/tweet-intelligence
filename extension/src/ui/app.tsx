@@ -1,4 +1,5 @@
 import { retrySource } from './retry-source';
+import { defaultOutbox } from '../outbox';
 /**
  * Full-screen tab app entry point for Tweet Intelligence (app.html).
  * Features responsive navigation (sidebar / icon rail / top nav),
@@ -6,7 +7,7 @@ import { retrySource } from './retry-source';
  * and is wrapped in ErrorBoundary.
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   LayoutDashboard,
@@ -38,6 +39,7 @@ export const FullApp: React.FC = () => {
   const [now, setNow] = useState<number>(Date.now());
   const [channels, setChannels] = useState<ChannelItem[]>([]);
   const [isLoadingChannels, setIsLoadingChannels] = useState(false);
+  const deliveryRetryError = useRef(false);
   const [latestRuns, setLatestRuns] = useState<Record<string, { run_id: string; status?: string }>>({});
 
   useEffect(() => {
@@ -79,6 +81,11 @@ export const FullApp: React.FC = () => {
       const res = await defaultApiClient.getStatus();
       if (res.ok && res.data) {
         setStatus(res.data);
+        const xErrors = res.data.sources?.x?.errors;
+        if (deliveryRetryError.current && Array.isArray(xErrors) && !xErrors.some(e => ['DB_COMMIT_FAILED', 'X_BATCH_QUEUED'].includes(e.code)) && await defaultOutbox.count().catch(() => null) === 0) {
+          deliveryRetryError.current = false;
+          setRunError(null);
+        }
         setIsOffline(false);
         setLastSnapshotTime(Date.now());
       } else {
@@ -137,6 +144,7 @@ export const FullApp: React.FC = () => {
 
   const handleRunNow = async () => {
     setIsStartingRun(true);
+    deliveryRetryError.current = false;
     setRunError(null);
     try {
       if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
@@ -165,6 +173,7 @@ export const FullApp: React.FC = () => {
   const handleRunControl = async (type: 'PAUSE_RUN' | 'RESUME_RUN') => {
     const runId = status?.active_run?.run_id;
     if (!runId) return;
+    deliveryRetryError.current = false;
     setRunError(null);
     try {
       if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
@@ -181,6 +190,7 @@ export const FullApp: React.FC = () => {
   const handleResumeRun = () => handleRunControl('RESUME_RUN');
 
   const handleRetrySourceError = async (source: string, itemUrl?: string, errorCode?: string) => {
+    deliveryRetryError.current = false;
     setRunError(null);
     try {
       const response = await retrySource(defaultApiClient, source, itemUrl, errorCode);
@@ -188,6 +198,7 @@ export const FullApp: React.FC = () => {
       if (!response.ok) throw new Error(response.error?.message || 'Could not retry this source.');
       await fetchStatus();
     } catch (error: any) {
+      deliveryRetryError.current = ['DB_COMMIT_FAILED', 'X_BATCH_QUEUED'].includes(errorCode || '');
       setRunError(error?.message || 'Could not retry this source.');
     }
   };
