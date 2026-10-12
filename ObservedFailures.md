@@ -4,6 +4,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 
 | ID | Failure (one line) | Status | Verified-to | Next action |
 |---|---|---|---|---|
+| OF-087 | Exact-video retry claims full-channel success | OPEN | Live owner/source | Preserve full-channel metadata |
 | OF-086 | Library omits planned author/date/status filters | FIXED live scoped | Native controls/exact owner | Exceptional ambiguity/accessibility |
 | OF-085 | Transcript modal renders all cues instead of200 per page | FIXED live scoped | All16668cues/84pages | Broader accessibility gates |
 | OF-001 | Core availability unreliable | OPEN | Start UI/crash recovery | Observe logon/delay |
@@ -106,6 +107,14 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - Record results, not intentions. No "pre-retry" or "about to try" entries; update the entry after the result exists.
 - Git history is the audit trail. Never preserve narration inside this file to prove what was done; commit messages do that.
 - Keep the existing git commit discipline: update and commit the relevant entry as part of the same change as the code it describes.
+
+## OF-087 - Exact-video retry claims full-channel success
+- Status: OPEN.
+- Observation: live Rick channel last_full_success_at advanced to the one-video tJBSRSxbfsU retry completion while its video listing still contains43pending/23failed acquisition states (some retain complete parents). Owner reports idle and no last_error. These counts alone do not establish what a normal capped full run should do.
+- Confirmed cause: run_youtube_pipeline derives full_success only from selected pending_videos, including when video_ids restricts selection to one target. The targeted success then overwrites channel timestamp/error and resolves channel-wide failures.
+- Simplest fix: successful explicit-video work updates its run/video/source-error evidence, but does not advance full-channel timestamp or clear unrelated channel warning. Keep full-run completion logic unchanged; preserve existing partial warning on a targeted success.
+- Verification: two-video in-memory regression reproduced an incorrect full-success timestamp after targeted success. Repair preserves channel warning/status and full-success timestamp while the exact run reports its own success.48run-control/retry regressions PASS, including normal full-channel success.
+- Next: idle install/exact live retry, unchanged channel metadata and unrelated complete parent. Native UI source-wide Retry remains a separate control scope.
 
 ## OF-086 - Library omits planned author/date/status filters
 - Status: FIXED installed normal filter scope; original gap was in BUILD-PLAN Library requirements.

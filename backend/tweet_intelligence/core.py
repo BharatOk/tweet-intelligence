@@ -622,11 +622,15 @@ def run_youtube_pipeline(
             unsettled = [vid for vid in selected if (repository.get_video(db, vid) or {}).get('transcript_status') != 'complete']
             channel_errors = [err for err in errors if err.get('item_id') == cid or err.get('item_id') in selected]
             deferred_live = repository._execute(db, "SELECT COUNT(*) FROM videos WHERE channel_id=? AND content_kind='live_pending' AND transcript_status!='complete'", [cid]).fetchone()[0]
-            full_success = cid in synced and not (stopped or unsettled or channel_errors or cooldown or deferred_live or cid in gaps_detected) and latest.get('enabled')
-            status = 'paused' if stopped or not latest.get('enabled') else ('idle' if full_success else 'partial')
+            scope_success = cid in synced and not (stopped or unsettled or channel_errors or cooldown or deferred_live or cid in gaps_detected) and latest.get('enabled')
+            full_success = scope_success and video_ids is None
+            status = 'paused' if stopped or not latest.get('enabled') else ('idle' if scope_success and (full_success or not latest.get('last_error')) else 'partial')
             if full_success:
                 repository._execute(db, "UPDATE youtube_channels SET status=?,last_full_success_at=?,last_error=NULL WHERE channel_id=?", [status,datetime.now(timezone.utc),cid])
                 repository.resolve_matching_errors(db,item_id=cid,source='youtube')
+            elif scope_success:
+                # An exact-video retry proves only that item, not channel recovery.
+                repository._execute(db, "UPDATE youtube_channels SET status=? WHERE channel_id=?", [status,cid])
             else:
                 message = channel_errors[-1].get('message') if channel_errors else (latest.get('last_error') or ('Transcript work remains pending.' if unsettled or cooldown or deferred_live else None))
                 repository._execute(db, "UPDATE youtube_channels SET status=?,last_error=? WHERE channel_id=?", [status,message,cid])

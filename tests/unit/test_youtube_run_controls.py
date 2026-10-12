@@ -118,6 +118,21 @@ class YouTubeRunControls(unittest.TestCase):
         self.assertEqual(channel['status'],'partial')
         self.assertIsNone(channel['last_full_success_at'])
 
+    def test_exact_video_success_does_not_claim_full_channel_recovery(self):
+        from backend.tweet_intelligence import transcripts
+        self.db.execute("UPDATE youtube_channels SET status='partial',last_error='Other transcript work remains pending.' WHERE channel_id='UC_test'")
+        repository.create_run(self.db, run_id='targeted_success', source='youtube', trigger='manual')
+        payload = dict(transcripts.build_transcript_payload('first','en',False,
+            [{'text':'Full requested source','start':0.0,'duration':1.0}]),status='complete')
+        with patch.object(core.rss,'sync_channel_feed',return_value={'channel_id':'UC_test','gap_detected':False}), patch.object(core.youtube_worker,'fetch_video_transcript',return_value=payload):
+            core._run_manual_youtube_pipeline(self.db,'targeted_success',video_ids=['first'])
+        self.assertEqual(repository.get_run(self.db,'targeted_success')['status'],'success')
+        channel=repository.get_channel(self.db,'UC_test')
+        self.assertIsNone(channel['last_full_success_at'])
+        self.assertEqual(channel['status'],'partial')
+        self.assertEqual(channel['last_error'],'Other transcript work remains pending.')
+        self.assertEqual(repository.get_video(self.db,'second')['transcript_status'],'pending')
+
     def test_success_timestamp_only_after_valid_selected_transcripts(self):
         from backend.tweet_intelligence import transcripts
         repository.create_run(self.db,run_id='channel_success',source='youtube',trigger='manual')
