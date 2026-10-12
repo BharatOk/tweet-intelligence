@@ -30,6 +30,37 @@ class YouTubeDiscoveryFailures(unittest.TestCase):
         self.assertIsNone(channel['last_full_success_at'])
         self.assertIn('offline', channel['last_error'])
 
+    def test_rediscovery_requeues_unavailable_premiere_without_downgrading_saved_video(self):
+        self.db.execute("UPDATE youtube_channels SET last_checked_at=CURRENT_TIMESTAMP WHERE channel_id='UC_test'")
+        for vid, status in [('premiere', 'unavailable'), ('saved', 'complete')]:
+            repository.upsert_video(self.db, {'video_id':vid, 'channel_id':'UC_test',
+                'title':vid, 'url':f'https://www.youtube.com/watch?v={vid}',
+                'transcript_status':status,
+                'transcript_error':'Premieres in 22 hours' if status == 'unavailable' else None})
+        xml = '<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015"><yt:channelId>UC_test</yt:channelId>' + ''.join(
+            f'<entry><yt:videoId>{vid}</yt:videoId><title>{vid}</title></entry>'
+            for vid in ['premiere', 'saved']) + '</feed>'
+        result = rss.sync_channel_feed(self.db, 'UC_test', xml_content=xml)
+        self.assertEqual(result['videos_found'], 2)
+        premiere = repository.get_video(self.db, 'premiere')
+        self.assertEqual(premiere['transcript_status'], 'pending')
+        self.assertIsNone(premiere['transcript_error'])
+        self.assertEqual(repository.get_video(self.db, 'saved')['transcript_status'], 'complete')
+
+    def test_rediscovery_updates_pending_broadcast_to_archived_live(self):
+        self.db.execute("UPDATE youtube_channels SET last_checked_at=CURRENT_TIMESTAMP WHERE channel_id='UC_test'")
+        repository.upsert_video(self.db, {'video_id':'broadcast', 'channel_id':'UC_test',
+            'title':'Broadcast', 'url':'https://www.youtube.com/watch?v=broadcast',
+            'content_kind':'live_pending'})
+        with patch.object(rss, 'fetch_channel_feed', return_value=(None, {}, 404)), patch.object(
+                rss, 'discover_channel_surfaces', return_value={'gap_detected':False, 'entries':[
+                    {'video_id':'broadcast', 'title':'Replay', 'url':'https://www.youtube.com/watch?v=broadcast',
+                     'content_kind':'archived_live'}]}):
+            rss.sync_channel_feed(self.db, 'UC_test')
+        video = repository.get_video(self.db, 'broadcast')
+        self.assertEqual(video['content_kind'], 'archived_live')
+        self.assertEqual(video['transcript_status'], 'pending')
+
     def html_response(self, data):
         response = MagicMock()
         response.__enter__.return_value = response

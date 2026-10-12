@@ -1,0 +1,107 @@
+{
+  "at": "2026-10-12T15:39:52.276656+00:00",
+  "video_before": {
+    "ok": true,
+    "data": {
+      "video_id": "CVQm9a_RMT4",
+      "channel_id": "UCCGG9j6abrpdKNgKlMBh6Ag",
+      "url": "https://www.youtube.com/watch?v=CVQm9a_RMT4",
+      "title": "I Closed a 100-Location Franchise With Zero Case Studies (Walkthrough)",
+      "description": null,
+      "duration_ms": null,
+      "published_at": null,
+      "discovered_at": "2026-10-12T10:32:55.497600-04:00",
+      "transcript_status": "unavailable",
+      "transcript_error": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=CVQm9a_RMT4! This is most likely caused by:\n\nThe video is unplayable for the following reason: Premieres in 22 hours\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+      "last_attempt_at": "2026-10-12T10:34:08.322391-04:00",
+      "last_complete_at": null,
+      "content_kind": null,
+      "retry_attempts": 0,
+      "retry_after": null
+    }
+  },
+  "worker_returncode": 0,
+  "actual_isolated_worker_result": {
+    "video_id": "CVQm9a_RMT4",
+    "status": "unavailable",
+    "error": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=CVQm9a_RMT4! This is most likely caused by:\n\nThe video is unplayable for the following reason: Premieres in 21 hours\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+    "language": "en",
+    "is_generated": false,
+    "text": "",
+    "cues": [],
+    "raw_cues": [],
+    "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source_cue_count": 0,
+    "last_cue_end_ms": 0
+  },
+  "worker_stderr": "",
+  "channel_grid_count": 45,
+  "matching_current_grid_entries": [
+    {
+      "video_id": "CVQm9a_RMT4",
+      "url": "https://www.youtube.com/watch?v=CVQm9a_RMT4",
+      "title": "I Closed a 100-Location Franchise With Zero Case Studies (Walkthrough)",
+      "published_at": null,
+      "content_kind": null
+    }
+  ],
+  "video_after": {
+    "ok": true,
+    "data": {
+      "video_id": "CVQm9a_RMT4",
+      "channel_id": "UCCGG9j6abrpdKNgKlMBh6Ag",
+      "url": "https://www.youtube.com/watch?v=CVQm9a_RMT4",
+      "title": "I Closed a 100-Location Franchise With Zero Case Studies (Walkthrough)",
+      "description": null,
+      "duration_ms": null,
+      "published_at": null,
+      "discovered_at": "2026-10-12T10:32:55.497600-04:00",
+      "transcript_status": "unavailable",
+      "transcript_error": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=CVQm9a_RMT4! This is most likely caused by:\n\nThe video is unplayable for the following reason: Premieres in 22 hours\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+      "last_attempt_at": "2026-10-12T10:34:08.322391-04:00",
+      "last_complete_at": null,
+      "content_kind": null,
+      "retry_attempts": 0,
+      "retry_after": null
+    }
+  },
+  "production_video_unchanged": true,
+  "health": {
+    "ok": true,
+    "data": {
+      "product": "Tweet Intelligence",
+      "version": "0.1.0",
+      "ready": true,
+      "message": "OK"
+    }
+  },
+  "active_runs": [],
+  "regression": {
+    "command": "python -m unittest tests.unit.test_youtube_discovery_failures tests.unit.test_youtube_retries -q",
+    "tests": 25,
+    "result": "PASS"
+  },
+  "scope": "Actual source unavailable premiere classification and current rediscovery eligibility verified; isolated regression proves unavailable-to-pending and live-pending-to-archived transitions. Actual post-release transcript acquisition NOTRUN; video still not released. No Core restart, production DB connection, synthetic transcript, channel policy change, or browser interaction.",
+  "native_diagnostics": {
+    "initial_visible_notice": "UNAVAILABLE; CVQm9a_RMT4; Premieres in 22 hours; Action: Check logs and retry",
+    "initial_core": "Core Connected",
+    "initial_storage": "DuckDB Storage Connected",
+    "initial_outbox": "0 batches; No queued batches",
+    "native_check_status_clicked": true,
+    "post_click_read": "Completed before window removal; text was not persisted, so exact post-click comparison NOTRUN",
+    "cleanup_tool_timeout": "Runtime.evaluate chrome.windows.remove awaited destruction of its own context; timed out after 8s. Separate target inventory confirms removal; no product failure inferred."
+  },
+  "owned_window_closed": true,
+  "original_window_after_cleanup": {
+    "alwaysOnTop": false,
+    "focused": false,
+    "height": 724,
+    "id": 1705407591,
+    "incognito": false,
+    "left": 32,
+    "state": "minimized",
+    "top": 9,
+    "type": "normal",
+    "width": 834
+  }
+}
