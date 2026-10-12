@@ -86,6 +86,8 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-082 | Retrieval confuses retained transcript with next fetch | FIXED live scoped | Library/owner/SSE full parent | None |
 | OF-083 | Transcript search exceeds DuckDB256MB | FIXED live scoped | Native replay/3overlapping searches | Broader resource gates |
 
+| OF-084 | Transcript score/span crosses saved track identity | FIXED test scoped |27search/MCP regressions | Installed preservation |
+
 ## Mandatory update protocol
 
 Purpose, kept in the file header: this ledger exists so failure observations survive context compaction. No app-related failure, however small, should ever need to be re-diagnosed from scratch.
@@ -102,6 +104,15 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - Record results, not intentions. No "pre-retry" or "about to try" entries; update the entry after the result exists.
 - Git history is the audit trail. Never preserve narration inside this file to prove what was done; commit messages do that.
 - Keep the existing git commit discipline: update and commit the relevant entry as part of the same change as the code it describes.
+
+## OF-084 - Transcript search mixes parent and vector tracks
+- Status: FIXED test scoped; product failure reproduced in temp owner, affected live multi-track case absent.
+- Established cause: candidates and semantic_scores share youtube:video_id for multiple language/generated tracks. Later track overwrites parent/spans but a below-threshold vector does not remove the earlier score.
+- Evidence: test_transcript_track_keeps_its_own_semantic_score_and_span returns hi/Unrelated Hindi parent using en semantic similarity1.0; fails expected en parent. Current owner channel summaries show no multiple-track videos; live affected case not established.
+- Tried/results: Reproduced isolated two-track corruption without production mutation. Full video/language/generated keys preserve parent/score/span association through canonical selection. Alternate tracks share canonical branch ranks/top100slots; chosen transcript keeps its own completeness/unread state.27search/MCP regressions PASS, including102videos/204tracks, top100distinct sources and no false partial warning.
+- Not tried: Installed normal-archive preservation and naturally acquired live multi-track retrieval.
+- Dependencies: one video result per canonical source, chosen language/generated track must own score/span/full-parent lookup; unchanged source data.
+- Next: Idle install, verify current archive responses unchanged, and keep live multi-track scope explicitly unverified.
 
 ## OF-080 - Recovery ignores retained errors beyond the latest50runs
 - Status: FIXED test scoped and installed; product failure, historical live recovery NOTRUN.

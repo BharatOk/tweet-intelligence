@@ -113,3 +113,43 @@ class TestSearchStreaming(unittest.TestCase):
         self.assertEqual(actual['total'], 17)
         self.assertEqual(sum(batches), 34)
         self.assertGreater(len(batches), 1)
+
+    def test_transcript_track_keeps_its_own_semantic_score_and_span(self):
+        from backend.tweet_intelligence import channels, repository, transcripts
+        channels.add_channel(self.db, 'UC_tracks', handle='tracks', name='Tracks')
+        repository.upsert_video(self.db, {'video_id':'tracks', 'channel_id':'UC_tracks',
+            'url':'https://youtube.com/watch?v=tracks', 'title':'Two saved languages', 'transcript_status':'complete'})
+        for language, text, vector in [('en', 'Relevant English parent', [1.0] + [0.0] * 383),
+                                       ('hi', 'Unrelated Hindi parent', [0.0, 1.0] + [0.0] * 382)]:
+            payload = transcripts.build_transcript_payload('tracks', language, False,
+                [{'text':text, 'start':0.0, 'duration':1.0}])
+            repository.upsert_transcript(self.db, {**payload, 'embeddings':[vector],
+                'chunk_spans':[{'text':text}]})
+        result = search_content(self.db, 'question without keyword overlap', kind='youtube', historical=True, engine=self.engine)
+        self.assertEqual(result['total'], 1)
+        item = result['items'][0]
+        self.assertEqual(item['language'], 'en')
+        self.assertEqual(item['matched_spans'], ['Relevant English parent'])
+        self.assertEqual(item['rank_components']['semantic_similarity'], 1.0)
+
+    def test_alternate_tracks_do_not_consume_canonical_top100_slots(self):
+        from backend.tweet_intelligence import channels, repository, transcripts
+        channels.add_channel(self.db, 'UC_limit', handle='limit', name='Limit')
+        for index in range(102):
+            vid = f'limit-{index:03}'
+            repository.upsert_video(self.db, {'video_id':vid, 'channel_id':'UC_limit',
+                'url':f'https://youtube.com/watch?v={vid}', 'title':'Bounded retrieval', 'transcript_status':'complete'})
+            for generated, vector, state in [(False, [1.0] + [0.0] * 383, 'complete'),
+                                              (True, [0.8, 0.6] + [0.0] * 382, 'partial')]:
+                payload = transcripts.build_transcript_payload(vid, 'en', generated,
+                    [{'text':f'Parent {index} generated={generated}', 'start':0, 'duration':1}])
+                repository.upsert_transcript(self.db, {**payload, 'content_state':state, 'embeddings':[vector],
+                    'chunk_spans':[{'text':payload['text']}]})
+        result = search_content(self.db, 'bounded retrieval', kind='youtube', historical=True, limit=100, engine=self.engine)
+        self.assertEqual(result['total'], 100)
+        self.assertEqual(len({item['id'] for item in result['items']}), 100)
+        for item in result['items']:
+            self.assertFalse(item['is_generated'])
+            self.assertFalse(item['unread_media'])
+            self.assertEqual(item['capture_status'], 'complete')
+            self.assertEqual(item['rank_components']['semantic_similarity'], 1.0)

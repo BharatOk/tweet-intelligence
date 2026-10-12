@@ -402,8 +402,10 @@ def _deduplicate_sources(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
             continue
         winner = max((previous, item), key=lambda row: (
             row['final_score'], bool(row.get('thread_nodes')),
+            (row.get('rank_components', {}).get('semantic_similarity') or 0.0) if family == 'youtube' else 0.0,
         ))
-        winner['unread_media'] = bool(previous['unread_media'] or item['unread_media'])
+        if family != 'youtube':
+            winner['unread_media'] = bool(previous['unread_media'] or item['unread_media'])
         sources[key] = winner
     return list(sources.values())
 
@@ -770,7 +772,7 @@ def search_content(
 
             has_unread_media = state != "complete"
 
-            add_candidate(f"youtube:{v_id}", {
+            add_candidate(f"youtube:{v_id}:{language}:{is_generated}", {
                 "id": v_id,
                 "canonical_id": v_id,
                 "kind": "youtube",
@@ -858,8 +860,21 @@ def search_content(
     # 4. Semantic Retrieval Branch
     # -----------------------------------------------------------------
     # Sort semantic branch top 100
-    sorted_semantic = sorted(semantic_scores.items(), key=lambda x: x[1][0], reverse=True)[:100]
-    semantic_ranks: Dict[str, int] = {k: rank + 1 for rank, (k, _) in enumerate(sorted_semantic)}
+    def branch_ranks(keys):
+        # Alternate caption tracks do not consume separate video ranks/slots.
+        sources, ranks = {}, {}
+        for key in keys:
+            item = candidates[key]
+            source = ('youtube', item['canonical_id']) if item['kind'] == 'youtube' else key
+            if source not in sources:
+                if len(sources) >= 100:
+                    continue
+                sources[source] = len(sources) + 1
+            ranks[key] = sources[source]
+        return ranks
+
+    sorted_semantic = sorted(semantic_scores.items(), key=lambda x: x[1][0], reverse=True)
+    semantic_ranks = branch_ranks(k for k, _ in sorted_semantic)
 
     # -----------------------------------------------------------------
     # 5. Keyword Retrieval Branch
@@ -906,8 +921,7 @@ def search_content(
         return (tier, -exact_cnt, -w_hits, -total_occ, -dt_ts)
 
     keyword_scored_items.sort(key=_kw_sort_key)
-    top_keyword = keyword_scored_items[:100]
-    keyword_ranks: Dict[str, int] = {entry[0]: rank + 1 for rank, entry in enumerate(top_keyword)}
+    keyword_ranks = branch_ranks(entry[0] for entry in keyword_scored_items)
 
     # -----------------------------------------------------------------
     # 6. Rank Fusion (0.7 / 0.3 Reciprocal Rank Fusion)
