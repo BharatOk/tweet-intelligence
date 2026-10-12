@@ -79,6 +79,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-075 | 100-video channel page exceeds DuckDB256MB | FIXED live scope | All177summaries/warmed pages | Remaining RAM target OF070 |
 | OF-076 | Search duplicates tweet/thread canonical IDs | FIXED live scope | Owner/SSE/native Library paging | Separate assistant gate |
 | OF-077 | Thread search hides unread member media | FIXED live scope | Owner/SSE/native Thread filter | None |
+| OF-078 | Oversized X batches have no worker transport path | OPEN | Source finding | Verify staged atomic replay |
 
 ## Mandatory update protocol
 
@@ -828,3 +829,12 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 - Not tried: Broader exceptional source and host-assistant cases remain in release matrix.
 - Dependencies: Full retained source text and source-date metadata unchanged; archive untouched.
 - Next: None for thread media flag.
+
+## OF-078 - Oversized captures cannot reach Core
+- Status: PARTIAL; focused regressions and full build PASS, installed verification pending.
+- Cause: worker X_BATCH and outbox replay only call postBatches; client submits one JSON request regardless of size. Core rejects above128KiB. Existing postChunk has no caller.
+- Fix: stage the complete oversized envelope in64KiB UTF8 pieces, verify SHA256, then use existing atomic batch upsert/receipt. Preserve text, metadata and relationships; retain IDB until final commit receipt.
+- Verification pending: interruption/duplicate/out-of-order/unknown final ACK, full source readback, installed worker retry and archive preservation.
+- Local result: temp owner preserves Unicode/full metadata, duplicate/out-of-order chunks, missing-piece failure and atomic rollback; final unknown-ACK replay leaves counts unchanged. Two Python/five client tests PASS. Initial attempts failed from Windows memory exhaustion before validation; idle Core stop freed memory and the same checks passed. Full build exit0. docs/OVERSIZED-BATCH-TRANSPORT.md.
+- Dependencies: sole Core owner, idle installation, no fabricated live source content.
+- Next: focused regressions then installed transport with retained real sources.

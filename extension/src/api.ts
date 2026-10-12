@@ -337,13 +337,24 @@ export class ApiClient {
 
   async postBatches(batch: { run_id: string; source?: string; items?: any[]; records?: any[] }): Promise<ApiResponse<any>> {
     // Live article+parent commit measured 12.8s; keep ingestion bounded separately from health/status.
-    return this.request('/v1/x/batches', {
-      method: 'POST',
-      body: JSON.stringify({
-        run_id: batch.run_id,
-        records: batch.records || batch.items || [],
-      }),
-    }, Math.max(this.timeoutMs, 30000));
+    const body = JSON.stringify({run_id: batch.run_id, records: batch.records || batch.items || []});
+    const bytes = new TextEncoder().encode(body);
+    if (bytes.length <= 131072) {
+      return this.request('/v1/x/batches', {method: 'POST', body}, Math.max(this.timeoutMs, 30000));
+    }
+    // Stage the whole envelope, including capture metadata and relationships.
+    const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)))
+      .map(value => value.toString(16).padStart(2, '0')).join('');
+    for (let start = 0, ordinal = 0; start < bytes.length; start += 65536, ordinal++) {
+      const part = bytes.subarray(start, start + 65536);
+      const final = start + part.length === bytes.length;
+      let binary = '';
+      for (const value of part) binary += String.fromCharCode(value);
+      const response = await this.postChunk({run_id: batch.run_id, item_key: `batch_${digest}`,
+        kind: 'batch', ordinal, final, bytes_b64: btoa(binary), ...(final ? {final_sha256: digest} : {})});
+      if (!response.ok || final) return response;
+    }
+    throw new Error('Oversized batch contains no transport bytes');
   }
 
   async postChunk(chunk: {
@@ -359,7 +370,7 @@ export class ApiClient {
     return this.request('/v1/x/content-chunks', {
       method: 'POST',
       body: JSON.stringify(chunk),
-    });
+    }, Math.max(this.timeoutMs, 30000));
   }
 
   async getXCheckpoints(limit: number = 100): Promise<ApiResponse<{ checkpoints: string[]; total: number }>> {

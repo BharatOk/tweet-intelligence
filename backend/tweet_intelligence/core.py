@@ -1641,7 +1641,12 @@ def create_app(
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
 
-        if ordinal is None or not isinstance(ordinal, int) or ordinal < 0:
+        if kind not in ("tweet", "article", "batch"):
+            return error_response(code="INVALID_RECORD", message="Unsupported staged content kind.", status_code=400)
+        if kind == "batch" and not re.fullmatch(r"batch_[0-9a-f]{64}", item_key):
+            return error_response(code="INVALID_ITEM_KEY", message="Batch staging requires its SHA-256 item key.", status_code=400)
+
+        if ordinal is None or type(ordinal) is not int or ordinal < 0:
             return error_response(
                 code="INVALID_ORDINAL",
                 message="ordinal must be a non-negative integer.",
@@ -1649,7 +1654,7 @@ def create_app(
             )
 
         try:
-            chunk_raw = base64.b64decode(bytes_b64)
+            chunk_raw = base64.b64decode(bytes_b64, validate=True)
         except Exception as exc:
             return error_response(
                 code="INVALID_BASE64",
@@ -1668,7 +1673,7 @@ def create_app(
         staging_dir = Path(app.state.staging_dir)
         staging_dir.mkdir(parents=True, exist_ok=True)
         safe_name = "".join(c if c.isalnum() or c in ("-", "_", ".") else "_" for c in item_key)
-        staging_file = staging_dir / f"{safe_name}.staged"
+        staging_file = staging_dir / f"{safe_name}{'.batch' if kind == 'batch' else ''}.staged"
 
         chunk_record = {
             "ordinal": ordinal,
@@ -1866,6 +1871,21 @@ def create_app(
                 action="Re-chunk and re-upload item.",
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
+
+        # Use the normal atomic ingest and durable receipt for staged envelopes.
+        if kind == "batch":
+            if item_key != f"batch_{calculated_sha}":
+                return error_response(code="CHUNK_SHA256_MISMATCH", message="Batch key does not match verified bytes.", status_code=400)
+            try:
+                batch_payload = json.loads(reassembled_bytes.decode("utf-8"))
+                if not isinstance(batch_payload, dict) or batch_payload.get("run_id") != run_id:
+                    raise ValueError("Staged batch run does not match upload run")
+            except (ValueError, UnicodeError) as exc:
+                return error_response(code="INVALID_JSON", message=str(exc), status_code=400)
+            response = ingest_batch(raw_body=reassembled_bytes, db=db)
+            if response.status_code == 200:
+                staging_file.unlink(missing_ok=True)
+            return response
 
         # Full content verified! Reassemble text and commit atomically
         full_text = reassembled_bytes.decode("utf-8", errors="replace")
