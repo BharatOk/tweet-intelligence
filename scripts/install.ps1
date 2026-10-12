@@ -14,6 +14,40 @@ param (
 )
 
 $ErrorActionPreference = "Stop"
+$ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+if ([System.IO.Path]::IsPathRooted($DataDir)) {
+    $ResolvedDataDir = [System.IO.Path]::GetFullPath($DataDir)
+} else {
+    $ResolvedDataDir = [System.IO.Path]::GetFullPath((Join-Path $ProjectRoot $DataDir))
+}
+
+# A healthy existing Core keeps ownership of its archive during an upgrade.
+# Refuse before rebuilding assets when collection is active or identity is unknown.
+$ReuseRunningCore = $false
+$PortProbe = New-Object System.Net.Sockets.TcpClient
+try {
+    try { $PortProbe.Connect('127.0.0.1', 3010) } catch [System.Net.Sockets.SocketException] { }
+    if ($PortProbe.Connected) {
+        $Health = Invoke-RestMethod 'http://127.0.0.1:3010/health' -TimeoutSec 5
+        if (-not $Health.ok -or $Health.data.product -ne 'Tweet Intelligence' -or -not $Health.data.ready) {
+            throw 'Port3010 is not a ready Tweet Intelligence Core. Installer made no changes.'
+        }
+        $ExistingCore = (Invoke-RestMethod 'http://127.0.0.1:3010/v1/diagnostics' -TimeoutSec 5).data
+        if ([System.IO.Path]::GetFullPath($ExistingCore.disk_space.target_dir) -ne $ResolvedDataDir) {
+            throw 'Running Core uses a different data directory. Installer made no changes.'
+        }
+        if (@($ExistingCore.active_runs).Count -gt 0) {
+            throw 'Pause/finish the active collection before upgrading. Installer made no changes.'
+        }
+        $ExpectedTables = @('articles', 'authors', 'runs', 'threads', 'transcripts', 'tweets', 'videos', 'youtube_channels')
+        $ActualTables = @($ExistingCore.duckdb_tables.PSObject.Properties.Name | Sort-Object)
+        if (($ActualTables -join ',') -ne (($ExpectedTables | Sort-Object) -join ',') -or
+            @($ExistingCore.duckdb_tables.PSObject.Properties | Where-Object { $_.Value -like 'error:*' }).Count -gt 0) {
+            throw 'Running Core schema verification failed. Installer made no changes.'
+        }
+        $ReuseRunningCore = $true
+    }
+} finally { $PortProbe.Dispose() }
 
 Write-Host "==========================================" -ForegroundColor Cyan
 Write-Host "Tweet Intelligence - Installer" -ForegroundColor Cyan
@@ -50,11 +84,15 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 # 4. Initialize DuckDB Database
-Write-Host "`nInitializing database in '$DataDir'..." -ForegroundColor Cyan
-& $VenvPython -m tweet_intelligence init-db --data-dir $DataDir
-if ($LASTEXITCODE -ne 0) {
-    Write-Host "[FAIL] Database initialization failed." -ForegroundColor Red
-    exit 1
+if ($ReuseRunningCore) {
+    Write-Host '[PASS] Existing archive verified through Core HTTP; database and settings retained.' -ForegroundColor Green
+} else {
+    Write-Host "`nInitializing database in '$ResolvedDataDir'..." -ForegroundColor Cyan
+    & $VenvPython -m tweet_intelligence init-db --data-dir $ResolvedDataDir
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "[FAIL] Database initialization failed." -ForegroundColor Red
+        exit 1
+    }
 }
 
 # 5. Merge Claude Desktop MCP Config (Non-Destructive)
@@ -62,7 +100,7 @@ Write-Host "`nConfiguring Claude Desktop MCP..." -ForegroundColor Cyan
 $MergeScript = @"
 from backend.tweet_intelligence.mcp_server import merge_claude_desktop_config
 import sys
-path = r'$ClaudeConfigPath'
+path = sys.argv[1]
 try:
     merged = merge_claude_desktop_config(path)
     print(f'[PASS] Claude Desktop configuration updated successfully at {path}')
@@ -71,9 +109,10 @@ except Exception as e:
     sys.exit(1)
 "@
 
-& $VenvPython -c $MergeScript
+& $VenvPython -c $MergeScript $ClaudeConfigPath
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "[WARN] Claude Desktop configuration merge encountered an issue." -ForegroundColor Yellow
+    Write-Host "[FAIL] Claude Desktop configuration merge failed; existing configuration was retained." -ForegroundColor Red
+    exit 1
 }
 
 # 6. Register the per-user sign-in task and fixed Brave native host.
@@ -88,7 +127,7 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host "`n==========================================" -ForegroundColor Cyan
 Write-Host "Installation Complete! [PASS]" -ForegroundColor Green
 Write-Host "Next steps:" -ForegroundColor White
-Write-Host "1. Load the unpacked extension in Brave Profile 5 from: dist/" -ForegroundColor White
+Write-Host "1. Load/reload the unpacked extension in your signed-in browser from: $ProjectRoot\dist" -ForegroundColor White
 Write-Host "2. Open Tweet Intelligence Diagnostics and click Start backend to verify the native host roundtrip." -ForegroundColor White
 Write-Host "The core is scheduled to start at the current user's next sign-in. The native messaging bridge remains PENDING until the button roundtrip succeeds." -ForegroundColor Yellow
 Write-Host "==========================================" -ForegroundColor Cyan

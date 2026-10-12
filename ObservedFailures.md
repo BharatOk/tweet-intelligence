@@ -71,7 +71,8 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-066 | X successful capture hides missing embedding vectors | PARTIAL | Installed partial + recovery PASS | Verify shared-ID/shortcut |
 
 | OF-069 | Setup account read tries unloaded X tab | FIXED | Loaded account recovery | Separate exceptional gates |
-| OF-070 | Package/RAM budgets and DuckDB limits unmet | PARTIAL | Package under500MiB | Enforce DB bounds; measure Core |
+| OF-070 | Package/RAM budgets and DuckDB limits unmet | PARTIAL | Package/DB bounds/search equivalence PASS | Attribute remaining RAM |
+| OF-071 | Upgrade opens owned archive; invalid assistant config overwritten | FIXED scoped | Live preservation PASS | Fresh installation gate |
 
 ## Mandatory update protocol
 
@@ -747,3 +748,13 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 - Not tried: whole-process150MiB idle/350MiB active compliance not proven.
 - Dependencies: same384vectors and full source/cue/span preservation, sole owner. DuckDB buffer cap does not cap total process memory.
 - Next: attribute remaining model/database/process baseline memory before any further tuning; avoid speculative changes.
+
+## OF-071 - Installer upgrade violates ownership and configuration preservation
+- Status: FIXED (live upgrade scope); fresh offline installation remains a separate gate.
+- Established cause: install.ps1 unconditionally invokes init-db even after doctor accepts an already running Core; MCP merge replaced malformed/non-object existing configuration with a new object, and installer reported completion after merge failure.
+- Evidence: scripts/install.ps1 and backend/tweet_intelligence/mcp_server.py original branches. No second production database open attempted for reproduction.
+- Tried: verify ready product/path/eight tables and no active runs before build; reuse owner HTTP during upgrade; anchor DataDir to repository; pass assistant path as argv; reject malformed configuration without writes and stop installer on merge failure.
+- Not tried: fresh offline install and actual assistant-client scenario.
+- Result: two preservation tests PASS; actual full installer exit0 with apostrophe-path disposable config; archive counts/settings response/settings file hash/manifest/native origins unchanged, YourMemory preserved, same CorePID18148. Different DataDir rejected before build/directory creation. Installed native Check Status shows connected/storage connected/outbox0. docs/UPGRADE-LIVE-OCT12.json.
+- Dependencies: preserve sole owner, no active collector, fixed extension ID and owned startup registration; actual user assistant config untouched during test.
+- Next: fresh offline installation gate; do not reopen production DB while Core owns it.

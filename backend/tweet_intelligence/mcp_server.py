@@ -736,13 +736,15 @@ def merge_claude_desktop_config(
         try:
             with open(config_path, "r", encoding="utf-8") as f:
                 loaded = json.load(f)
-                if isinstance(loaded, dict):
-                    config_data = loaded
+                if not isinstance(loaded, dict):
+                    raise ValueError('Existing assistant configuration must be a JSON object.')
+                config_data = loaded
         except Exception as exc:
-            logger.warning("Could not read %s: %s", config_path, exc)
+            raise ValueError(f'Existing assistant configuration was not changed: {exc}') from exc
 
-    if "mcpServers" not in config_data or not isinstance(config_data["mcpServers"], dict):
-        config_data["mcpServers"] = {}
+    if 'mcpServers' in config_data and not isinstance(config_data['mcpServers'], dict):
+        raise ValueError('Existing mcpServers must be a JSON object; configuration was not changed.')
+    config_data.setdefault('mcpServers', {})
 
     had_your_memory = "YourMemory" in config_data["mcpServers"]
     original_your_memory = (
