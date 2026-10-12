@@ -2249,5 +2249,268 @@
       }
     },
     "ui_recovered": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 576 issues need review.\nLast attempted: Oct 11, 2026, 09:17 PM\nLast complete: Oct 11, 2026, 08:50 PM\n679\nNew saved\n576\nNeed attention\n0\nQueued batches\nRun now\nX (Twitter)\nPARTIAL\nItems captured: 506\nCoverage: Unknown\nLast complete: Oct 11, 2026, 08:50 PM\nYouTube Channels\nERROR\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 03:28 PM\nErrors (1):\nYouTube transcript fetching is paused until 2026-10-12T00:00:00-04:00 after a source block.\nRetry available after Oct 12, 2026, 12:00 AM\nRetry"
+  },
+  "worker_loss_after_commit_live": {
+    "scope": "Installed extension process loss after actual Core commit/before receipt; real prior source, driver-created run, no new collector",
+    "started": {
+      "ok": true,
+      "data": {
+        "run_id": "run_20261012_012007_d343d6",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-11",
+        "status": "running",
+        "started_at": "2026-10-11T21:20:07.951051-04:00",
+        "finished_at": null,
+        "coverage": {},
+        "errors": [],
+        "counts": {},
+        "stop_reason": null,
+        "retry_after": null
+      }
+    },
+    "commit_before_reload": {
+      "ok": true,
+      "data": {
+        "run_id": "run_20261012_012007_d343d6",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-11",
+        "status": "running",
+        "started_at": "2026-10-11T21:20:07.951051-04:00",
+        "finished_at": null,
+        "coverage": {
+          "x_batch_receipts": {
+            "879f431bc799bde08c5f80fd023ebce1acd88322f546506e7e17a772c74b1905": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261012_012007_d343d6",
+              "timing_ms": {
+                "embedding": 17.613300000448362,
+                "database_lock_wait": 0.018599999748403206,
+                "record_writes": 71.07480000013311
+              }
+            }
+          }
+        },
+        "errors": [],
+        "counts": {
+          "records_processed": 1,
+          "saved": 0,
+          "updated": 1
+        },
+        "stop_reason": null,
+        "retry_after": null
+      }
+    },
+    "outbox_before_reload": [
+      {
+        "id": "batch_1791768007996_apvq5hh",
+        "run_id": "run_20261012_012007_d343d6",
+        "source": "x",
+        "items": [
+          {
+            "kind": "tweet",
+            "tweet_id": "2109392115067240728",
+            "url": "https://x.com/NickAbraham12/status/2109392115067240728",
+            "author_handle": "@NickAbraham12",
+            "author_name": "Nick Abraham",
+            "raw_text": "Aaron Ross helped create the outbound process that helped add $100 million in recurring revenue at Salesforce.\n\nMy favorites from his outbound playbook:",
+            "clean_text": "Aaron Ross helped create the outbound process that helped add $100 million in recurring revenue at Salesforce. My favorites from his outbound playbook:",
+            "timestamp": "2026-10-11T21:14:05.000Z",
+            "posted_at": "2026-10-11T21:14:05.000Z",
+            "likes": 40,
+            "replies": 4,
+            "reposts": 3,
+            "metrics": {
+              "likes": 40,
+              "replies": 4,
+              "reposts": 3
+            },
+            "media": [
+              "https://pbs.twimg.com/media/HUYQ8ufXYAAvwkN?format=png&name=small"
+            ],
+            "hashtags": [],
+            "links": [],
+            "article_links": [],
+            "content_state": "complete",
+            "detail_checked_at": "2026-10-12T00:52:01.483Z"
+          }
+        ],
+        "created_at": "2026-10-12T01:20:07.996Z",
+        "attempts": 0
+      }
+    ],
+    "worker_before": "48787168DDA910044C07BE5254C7D175",
+    "worker_after": "74D97A3586C6D69E60616F61EBAE9B12",
+    "outbox_after_reload": [
+      {
+        "id": "batch_1791768007996_apvq5hh",
+        "run_id": "run_20261012_012007_d343d6",
+        "source": "x",
+        "items": [
+          {
+            "kind": "tweet",
+            "tweet_id": "2109392115067240728",
+            "url": "https://x.com/NickAbraham12/status/2109392115067240728",
+            "author_handle": "@NickAbraham12",
+            "author_name": "Nick Abraham",
+            "raw_text": "Aaron Ross helped create the outbound process that helped add $100 million in recurring revenue at Salesforce.\n\nMy favorites from his outbound playbook:",
+            "clean_text": "Aaron Ross helped create the outbound process that helped add $100 million in recurring revenue at Salesforce. My favorites from his outbound playbook:",
+            "timestamp": "2026-10-11T21:14:05.000Z",
+            "posted_at": "2026-10-11T21:14:05.000Z",
+            "likes": 40,
+            "replies": 4,
+            "reposts": 3,
+            "metrics": {
+              "likes": 40,
+              "replies": 4,
+              "reposts": 3
+            },
+            "media": [
+              "https://pbs.twimg.com/media/HUYQ8ufXYAAvwkN?format=png&name=small"
+            ],
+            "hashtags": [],
+            "links": [],
+            "article_links": [],
+            "content_state": "complete",
+            "detail_checked_at": "2026-10-12T00:52:01.483Z"
+          }
+        ],
+        "created_at": "2026-10-12T01:20:07.996Z",
+        "attempts": 0
+      }
+    ],
+    "partial": {
+      "ok": true,
+      "data": {
+        "run_id": "run_20261012_012007_d343d6",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-11",
+        "status": "partial",
+        "started_at": "2026-10-11T21:20:07.951051-04:00",
+        "finished_at": "2026-10-11T21:20:09.664001-04:00",
+        "coverage": {
+          "x_batch_receipts": {
+            "879f431bc799bde08c5f80fd023ebce1acd88322f546506e7e17a772c74b1905": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261012_012007_d343d6",
+              "timing_ms": {
+                "embedding": 17.613300000448362,
+                "database_lock_wait": 0.018599999748403206,
+                "record_writes": 71.07480000013311
+              }
+            }
+          }
+        },
+        "errors": [
+          {
+            "source": "x",
+            "code": "X_BATCH_QUEUED",
+            "message": "X records retained for retry; extension process reloaded after commit before receipt.",
+            "stage": "capture",
+            "timestamp": "2026-10-12T01:20:09.651636+00:00",
+            "resolved": false,
+            "retryable": true,
+            "action": "Review this capture failure and retry the X run."
+          },
+          {
+            "source": "x",
+            "code": "MANUAL_RUN_FAILED",
+            "message": "X records retained for retry; extension process reloaded after commit before receipt.",
+            "action": "Review the run error and retry if appropriate.",
+            "technical_context": "",
+            "retryable": false,
+            "resolved": false
+          }
+        ],
+        "counts": {
+          "saved": 0,
+          "failed": 0,
+          "queued_at_finish": 1,
+          "records_processed": 1,
+          "updated": 1
+        },
+        "stop_reason": "X records retained for retry; extension process reloaded after commit before receipt.",
+        "retry_after": null,
+        "idempotent": false
+      }
+    },
+    "ui_pending": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 578 issues need review.\nLast attempted: Oct 11, 2026, 09:20 PM\nLast complete: Oct 11, 2026, 08:50 PM\n679\nNew saved\n578\nNeed attention\n1\nQueued batches\nRun now\nX (Twitter)\nPARTIAL\nItems captured: 506\nCoverage: Unknown\nLast complete: Oct 11, 2026, 08:50 PM\nErrors (2):\nX records retained for retry; extension process reloaded after commit before receipt.\nReview this capture failure and retry the X run.\nRetry\nX records retained for retry; extension process reloaded after commit before receipt.\nReview the run error and retry if appropriate.\nYouTube Channels\nERROR\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 03:28 PM\nErrors (1):\nYouTube transcript fetching is paused until 2026-10-12T00:00:00-04:00 after a source block.\nRetry available after Oct 12, 2026, 12:00 AM\nRetry",
+    "recovered": {
+      "ok": true,
+      "data": {
+        "run_id": "run_20261012_012007_d343d6",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-11",
+        "status": "partial",
+        "started_at": "2026-10-11T21:20:07.951051-04:00",
+        "finished_at": "2026-10-11T21:20:09.664001-04:00",
+        "coverage": {
+          "x_batch_receipts": {
+            "879f431bc799bde08c5f80fd023ebce1acd88322f546506e7e17a772c74b1905": {
+              "accepted": 1,
+              "saved": 0,
+              "updated": 1,
+              "run_id": "run_20261012_012007_d343d6",
+              "timing_ms": {
+                "embedding": 17.613300000448362,
+                "database_lock_wait": 0.018599999748403206,
+                "record_writes": 71.07480000013311
+              }
+            }
+          },
+          "delivery_replayed_receipts": [
+            "879f431bc799bde08c5f80fd023ebce1acd88322f546506e7e17a772c74b1905"
+          ]
+        },
+        "errors": [
+          {
+            "source": "x",
+            "code": "X_BATCH_QUEUED",
+            "message": "X records retained for retry; extension process reloaded after commit before receipt.",
+            "stage": "capture",
+            "timestamp": "2026-10-12T01:20:09.651636+00:00",
+            "resolved": true,
+            "retryable": true,
+            "action": "Review this capture failure and retry the X run.",
+            "resolved_at": "2026-10-12T01:20:10.314521+00:00"
+          },
+          {
+            "source": "x",
+            "code": "MANUAL_RUN_FAILED",
+            "message": "X records retained for retry; extension process reloaded after commit before receipt.",
+            "action": "Review the run error and retry if appropriate.",
+            "technical_context": "",
+            "retryable": false,
+            "resolved": true,
+            "resolved_at": "2026-10-12T01:20:10.314535+00:00"
+          }
+        ],
+        "counts": {
+          "saved": 0,
+          "failed": 0,
+          "queued_at_finish": 1,
+          "records_processed": 1,
+          "updated": 1
+        },
+        "stop_reason": "X records retained for retry; extension process reloaded after commit before receipt.",
+        "retry_after": null
+      }
+    },
+    "outbox_after_retry": [],
+    "activity": {
+      "run_id": "run_20261012_012007_d343d6",
+      "batch_key": "879f431bc799bde08c5f80fd023ebce1acd88322f546506e7e17a772c74b1905",
+      "records": 1,
+      "started_at": "2026-10-12T01:20:10.306423+00:00",
+      "phase": "replayed",
+      "total_ms": 17.14720000018133
+    }
   }
 }
