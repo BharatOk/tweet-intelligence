@@ -2278,7 +2278,7 @@ def create_app(
         timeout = body.get("timeout_per_video", 120) if isinstance(body, dict) else 120
         run_id = body.get("run_id") if isinstance(body, dict) else None
 
-        summary = run_youtube_pipeline(
+        summary = await asyncio.to_thread(run_youtube_pipeline,
             db,
             run_id=run_id,
             channel_ids=channel_ids,

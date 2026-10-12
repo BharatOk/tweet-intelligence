@@ -370,5 +370,76 @@
       "unresolved_error_count": 741
     }
   },
-  "scope": "Installed worker interruption/automatic outbox replay/full source equality PASS. Native Retry NOTRUN because periodic replay recovered before the click. Driver-created run replays retained real source; no collector traversal claim."
+  "scope": "Installed worker interruption/automatic outbox replay/full source equality PASS. Native Retry NOTRUN because periodic replay recovered before the click. Driver-created run replays retained real source; no collector traversal claim.",
+  "unknown_final_ack": {
+    "before_counts": {
+      "saved": 0,
+      "failed": 0,
+      "queued_at_finish": 1,
+      "updated": 1,
+      "records_processed": 1
+    },
+    "responses": [
+      {
+        "ordinal": 0,
+        "final": false,
+        "status": 200
+      },
+      {
+        "ordinal": 1,
+        "final": false,
+        "status": 200
+      },
+      {
+        "ordinal": 2,
+        "final": false,
+        "status": 200
+      },
+      {
+        "ordinal": 3,
+        "final": false,
+        "status": 200
+      },
+      {
+        "ordinal": 4,
+        "final": true,
+        "status": 200
+      }
+    ],
+    "before_lost_ack_counts": {
+      "saved": 0,
+      "failed": 0,
+      "queued_at_finish": 1,
+      "updated": 1,
+      "records_processed": 1
+    },
+    "lost_ack_result": {
+      "ok": false,
+      "data": {
+        "queued": true,
+        "count": 1
+      },
+      "error": {
+        "code": "X_BATCH_QUEUED",
+        "message": "X records retained for retry; Core did not acknowledge storage: Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.",
+        "retryable": true
+      }
+    },
+    "replay": {
+      "ok": true,
+      "data": {
+        "replayed": 1,
+        "failed": 0
+      }
+    },
+    "after_counts": {
+      "saved": 0,
+      "failed": 0,
+      "queued_at_finish": 1,
+      "updated": 1,
+      "records_processed": 1
+    },
+    "full_parent_equal": true,
+    "scope": "Installed staged final200 response lost after committed replay; retained outbox explicitly replayed through real worker; counts/full source stable. Native Retry not invoked."
+  }
 }
