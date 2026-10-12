@@ -88,7 +88,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 - Core recovery/absent Start PASS; logon/soak open. docs/CORE-RELIABILITY-CHECKS-OCT09.md.
 - Owner205transcripts/18channels; original4/config/source survive natural reboot. Native18row postboot visibility PASS (docs/CHANNELS-POSTBOOT-UI-OCT12.json). Extra14 acquisition unverified; commit fence installed (OF-089). docs/YOUTUBE-TARGETED-SUCCESS-OCT12.json.
 - Gates: docs/RELEASE-GATES.md; UI: docs/LIVE-INTERACTION-CHECKS.md; browser access restored: docs/BROWSER-ACCESS-OCT12.json.
-- Regression: docs/LOCAL-REGRESSION-AUDIT-OCT12.json.
+- Regression: docs/LOCAL-REGRESSION-AUDIT-OCT12.json. Contrast/status semantics and reduced-motion native routes repaired/verified: docs/ACCESSIBILITY-STATUS-CONTRAST-OCT12.json; spoken screen-reader/full-state review open.
 - Cue indexing/search/coordinator retention fixed; full sources preserved. Latest installed source: 6b7c6c1; docs/YOUTUBE-COORDINATOR-RETENTION-OCT12.json. Whole RAM remains unmet (OF070).
 
 ## Current next steps

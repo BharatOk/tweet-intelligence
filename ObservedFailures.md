@@ -4,8 +4,8 @@ Current-state ledger of app failures. Exists so failure observations survive con
 
 | ID | Failure (one line) | Status | Verified-to | Next action |
 |---|---|---|---|---|
-| OF-092 | Small labels/primary text fail required contrast | OPEN | Actual computed styles/ratios | Installed contrast/native verification |
-| OF-093 | Full-app connection/main status lack live announcements | OPEN | Actual DOM has no live status region | Installed AX/live-region verification |
+| OF-092 | Small labels/primary text fail required contrast | FIXED live scoped | Actual app/popup ratios5.17/5.78 | Remaining full contrast/state review |
+| OF-093 | Full-app connection/main status lack live announcements | FIXED live semantics | Actual AX polite/atomic; popup retained | Spoken screen-reader review |
 | OF-091 | Cleanup deletes complete unacknowledged transcripts after24h | FIXED installed source | Three-day reuse/18worker tests/preservation | Natural aged recovery gate |
 | OF-090 | Transcript chunk timing rescans every cue per chunk | FIXED installed source | Exact751spans/preservation | Actual ingestion timing |
 | OF-089 | Stop/disable during YouTube embedding still commits | FIXED installed source | Fixture fence/installed preservation | Native actual-embedding gate |
@@ -1016,13 +1016,15 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 - Next: actual acquisition timing/native embedding-phase controls. docs/CUE-INDEX-EQUIVALENCE-OCT12.json.
 
 ## OF-092 - Small labels and white primary text fail contrast
-- Status: OPEN; measured installed defect, repair awaiting installed verification.
+- Status: FIXED installed selected text scope; full contrast/state review remains separate.
 - Cause/evidence: actual Overview11px counter text rgb107,114,128 on31,41,55 gives3.036:1;13px white Run now/TI on59,130,246 gives3.678:1. BUILD-PLAN requires normal text4.5:1. Current-session accessibility-before-oct12.json retains computed colors/font sizes/weights.
 - Current fix: brighten shared muted text to existing secondary shade; darken primary button/logo backgrounds using existing accent-hover shade, darker button hover. Preserve light accent used for text/focus/navigation.
-- Next: build and verify actual installed app/popup colors and native navigation; disabled/gradient/state exceptions remain separate.
+- Result: TypeScript/Vite/native build exit0; actual new app-MqT1Yo7I bundle uses primary/logo5.169:1 and muted labels5.782:1, nav6.98:1. Installed popup.html colors agree. Reduced-motion styles limit every rendered transition to0.00001s through native Channels/Library/Settings/Diagnostics clicks; owned window closed/original windows exactly equal. docs/ACCESSIBILITY-STATUS-CONTRAST-OCT12.json.
+- Next: remaining contrast/state review; no blanket accessibility PASS.
 
 ## OF-093 - Full-app state changes have no polite live region
-- Status: OPEN; installed Overview contains no role=status/aria-live regions. Popup Header already has polite connection status; mismatch/run errors already assertive.
+- Status: FIXED installed browser semantics; actual spoken screen-reader output NOTRUN. Before repair Overview contained no role=status/aria-live regions. Popup Header already had polite connection status; mismatch/run errors already assertive.
 - Cause: full-app connection pill and shared Overview status sentence omit live-region semantics.
 - Current fix: role=status, polite live, atomic text on those two small regions. Do not announce the entire changing error/counter/card subtree on every poll.
-- Next: installed AX/live-property verification and native routes. Actual assistive-technology spoken output remains a separate review scope.
+- Result: installed full-app AX exposes two status nodes with live=polite, atomic=true; DOM associates connection text and main sentence with those regions. Popup existing Header and new sentence both polite. All native navigation/reduced-motion checks and owned cleanup PASS. docs/ACCESSIBILITY-STATUS-CONTRAST-OCT12.json.
+- Next: actual assistive-technology spoken output remains a separate review scope; do not infer spoken announcements from AX alone.
