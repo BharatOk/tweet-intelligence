@@ -78,6 +78,14 @@ class _LockedResult:
         with self._lock:
             return self._cursor.fetchone()
 
+    def fetchmany(self, size: int = 1) -> List[Tuple]:
+        with self._lock:
+            return self._cursor.fetchmany(size)
+
+    def close(self) -> None:
+        with self._lock:
+            self._cursor.close()
+
     @property
     def description(self) -> Any:
         with self._lock:

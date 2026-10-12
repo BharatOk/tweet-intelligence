@@ -740,10 +740,10 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 - Next: None for unloaded document read; preserve separate setup exceptional coverage.
 
 ## OF-070 - Runtime package/RAM targets and missing DuckDB bounds
-- Status: PARTIAL; product resource gap.
-- Established cause: obsolete PyTorch/Transformers/SciPy stack occupies over800MB of the venv; db_owner opens and backup-reopens DuckDB without specified memory/threads/temp bounds. Total Core memory has multiple contributors; package size does not prove each contributor.
-- Evidence: initial venv1,169,834,183bytes/private Core1,013,157,888bytes; ONNX same-revision sampled live vectors differ at most1.72e-7 across nine real tweet/article/transcript parents. New managed Core healthy; venv387,785,906bytes after five unused packages removed; pip check PASS. Current Core working set434,483,200/private498,761,728 still exceeds design RAM targets.
-- Tried: pinned fp32 ONNX MiniLM/unchanged pooling/tokenizer/normalization, bounded batches/CPU threads/cache-first startup,24focused regressions PASS. No source reindex or live DB direct open.
-- Not tried: configured DuckDB bounds/reconnect proof; final installed search and active/idle measurements after bounds.
-- Dependencies: same384vector model, full source/cue/span preservation, sole owner. No claim that memory_limit caps total process memory.
-- Next: enforce the four originally specified DuckDB settings and expose their actual values in Diagnostics.
+- Status: PARTIAL; product resource gap. Package cap PASS; RAM targets remain open.
+- Established cause: obsolete PyTorch/Transformers/SciPy stack occupied over800MB of the venv; DuckDB opens/reopens lacked specified bounds. Search retained archive-wide Python vectors. Whole Core memory has multiple contributors; their individual costs are not established.
+- Evidence: docs/MINILM-ONNX-LIVE-OCT11.json. Venv387,785,906bytes; pip check PASS. Same-revision fp32 vectors differ at most1.72e-7 across nine real parents. Actual DuckDB256MB memory/temp,2threads,data/tmp confirmed via owner HTTP. Pre-streaming query peak719,273,984bytes; post-query resident378,019,840/private573,792,256 still exceeds RAM targets.
+- Tried: same-model ONNX, bounded batches/threads/cache-first;278backend tests PASS. DuckDB bounds survive backup reconnect. Eight actual queries/three SSE tools/installed Library positive+negative PASS. Disabled prepacking brought no material benefit and was not adopted. Search now scores/releases vectors in eight-row batches;31focused regressions PASS, including later-batch best-span and empty/degraded all-kind projections.
+- Not tried: installed streaming-result equivalence and fresh peak/idle measurement; whole-process150MiB idle/350MiB active compliance not proven.
+- Dependencies: same384vectors and full source/cue/span preservation, sole owner. DuckDB buffer cap does not cap total process memory.
+- Next: compare nine saved actual owner search responses after loading streaming change and record active/idle memory.

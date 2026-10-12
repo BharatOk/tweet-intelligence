@@ -468,6 +468,37 @@ def search_content(
     include_youtube = normalized_kind in ("", "all", "transcript", "transcripts", "youtube", "video", "videos")
 
     candidates: Dict[str, Dict[str, Any]] = {}
+    semantic_scores: Dict[str, Tuple[float, int]] = {}
+    q_emb = engine.embed_query(query) if query and query.strip() else None
+
+    def add_candidate(key: str, item: Dict[str, Any]) -> None:
+        # Keep only the score/span needed for ranking, never archive-wide vectors.
+        embs = item.pop('embeddings', None)
+        if q_emb is not None and embs is not None and len(embs) > 0:
+            try:
+                arr = np.array(embs, dtype=np.float32)
+                if arr.ndim == 2 and arr.shape[1] == 384:
+                    norms = np.linalg.norm(arr, axis=1, keepdims=True)
+                    norms[norms == 0] = 1.0
+                    sims = np.dot(arr / norms, q_emb)
+                    best_idx = int(np.argmax(sims))
+                    max_sim = float(sims[best_idx])
+                    if max_sim >= MIN_SEMANTIC_SIMILARITY:
+                        semantic_scores[key] = (max_sim, best_idx)
+            except Exception as exc:
+                logger.debug('Error computing cosine similarity for item %s: %s', key, exc)
+        candidates[key] = item
+
+    def iter_rows(sql: str):
+        # Listing/keyword-only retrieval does not need to deserialize vectors.
+        if q_emb is None:
+            sql = re.sub(r'\b(?:t\.)?embeddings,', 'NULL AS embeddings,', sql)
+        result = db.execute(sql)
+        try:
+            while batch := result.fetchmany(8):
+                yield from batch
+        finally:
+            result.close()
 
     # Fetch tweets
     if include_tweets:
@@ -477,7 +508,7 @@ def search_content(
                embeddings, chunk_spans
         FROM tweets
         """
-        rows = db.execute(sql).fetchall()
+        rows = iter_rows(sql)
         for r in rows:
             t_id, url, a_id, handle, name, clean_txt, raw_txt, posted, media_raw, state, embs, spans = r
             if author_id and a_id != author_id:
@@ -507,7 +538,7 @@ def search_content(
 
             has_unread_media = bool(media_list)
 
-            candidates[f"tweet:{t_id}"] = {
+            add_candidate(f"tweet:{t_id}", {
                 "id": t_id,
                 "canonical_id": t_id,
                 "kind": "tweet",
@@ -523,7 +554,7 @@ def search_content(
                 "chunk_spans": spans_list,
                 "unread_media": has_unread_media,
                 "warnings": [f"Capture state: {state}"] if state != "complete" else [],
-            }
+            })
 
     # Thread results come from stored thread records only. A thread row is the
     # authoritative source for thread identity and traversal coverage; tweets
@@ -535,7 +566,7 @@ def search_content(
                 'SELECT tweet_id, embeddings, chunk_spans FROM tweets WHERE thread_id IS NOT NULL AND model_name = ?',
                 [engine.model_name],
             ).fetchall()
-        }
+        } if q_emb is not None else {}
         rows = db.execute(
             """
             SELECT th.thread_id, th.root_tweet_id, th.members, th.coverage_state,
@@ -604,7 +635,7 @@ def search_content(
             warnings = [] if state == "complete" else [f"Thread coverage: {state}"]
             if coverage:
                 warnings.append(f"Coverage details: {json.dumps(coverage, sort_keys=True)}")
-            candidates[f"thread:{thread_id}"] = {
+            add_candidate(f"thread:{thread_id}", {
                 "id": str(thread_id), "canonical_id": str(thread_id), "kind": "thread",
                 "url": url or (f"https://x.com/i/status/{root_tweet_id}" if root_tweet_id else ""),
                 "author": handle or name or "unknown", "author_id": a_id,
@@ -613,7 +644,8 @@ def search_content(
                 "embeddings": thread_embeddings, "chunk_spans": thread_spans, "unread_media": False,
                 "warnings": warnings, "thread_nodes": thread_nodes,
                 "coverage_state": state,
-            }
+            })
+        del member_vectors
 
     # Fetch articles
     if include_articles:
@@ -623,7 +655,7 @@ def search_content(
                embeddings, chunk_spans
         FROM articles
         """
-        rows = db.execute(sql).fetchall()
+        rows = iter_rows(sql)
         for r in rows:
             a_id_val, url, a_id, handle, name, title, txt, raw_txt, pub, blocks_raw, state, embs, spans = r
             if author_id and a_id != author_id:
@@ -653,7 +685,7 @@ def search_content(
 
             has_unread_media = any(isinstance(b, dict) and b.get("type") in ("image", "media", "video") for b in blocks_list)
 
-            candidates[f"article:{a_id_val}"] = {
+            add_candidate(f"article:{a_id_val}", {
                 "id": a_id_val,
                 "canonical_id": a_id_val,
                 "kind": "article",
@@ -670,7 +702,7 @@ def search_content(
                 "chunk_spans": spans_list,
                 "unread_media": has_unread_media,
                 "warnings": [f"Capture state: {state}"] if state != "complete" else [],
-            }
+            })
 
     # Fetch YouTube transcripts
     if include_youtube:
@@ -682,7 +714,7 @@ def search_content(
         JOIN videos v ON t.video_id = v.video_id
         JOIN youtube_channels y ON v.channel_id = y.channel_id
         """
-        rows = db.execute(sql).fetchall()
+        rows = iter_rows(sql)
         for r in rows:
             v_id, url, a_id, handle, name, title, txt, pub, state, embs, spans, t_status, language, is_generated = r
             if author_id and a_id != author_id:
@@ -702,7 +734,7 @@ def search_content(
 
             has_unread_media = (t_status != "complete" or state != "complete")
 
-            candidates[f"youtube:{v_id}"] = {
+            add_candidate(f"youtube:{v_id}", {
                 "id": v_id,
                 "canonical_id": v_id,
                 "kind": "youtube",
@@ -721,7 +753,7 @@ def search_content(
                 "chunk_spans": spans_list,
                 "unread_media": has_unread_media,
                 "warnings": [f"Transcript status: {t_status}"] if t_status != "complete" else [],
-            }
+            })
 
     # If query is empty and allow_empty is True, return all matching candidates sorted by date desc
     if not query or len(query.strip()) == 0:
@@ -788,28 +820,6 @@ def search_content(
     # -----------------------------------------------------------------
     # 4. Semantic Retrieval Branch
     # -----------------------------------------------------------------
-    semantic_scores: Dict[str, Tuple[float, int]] = {}  # key -> (max_similarity, best_chunk_idx)
-    q_emb = engine.embed_query(query)
-
-    if q_emb is not None:
-        for c_key, item in candidates.items():
-            embs = item.get("embeddings")
-            if embs is not None and len(embs) > 0:
-                try:
-                    arr = np.array(embs, dtype=np.float32)
-                    if arr.ndim == 2 and arr.shape[1] == 384:
-                        # Normalize if needed
-                        norms = np.linalg.norm(arr, axis=1, keepdims=True)
-                        norms[norms == 0] = 1.0
-                        arr_norm = arr / norms
-                        sims = np.dot(arr_norm, q_emb)
-                        best_idx = int(np.argmax(sims))
-                        max_sim = float(sims[best_idx])
-                        if max_sim >= MIN_SEMANTIC_SIMILARITY:
-                            semantic_scores[c_key] = (max_sim, best_idx)
-                except Exception as exc:
-                    logger.debug("Error computing cosine similarity for item %s: %s", c_key, exc)
-
     # Sort semantic branch top 100
     sorted_semantic = sorted(semantic_scores.items(), key=lambda x: x[1][0], reverse=True)[:100]
     semantic_ranks: Dict[str, int] = {k: rank + 1 for rank, (k, _) in enumerate(sorted_semantic)}

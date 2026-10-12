@@ -648,8 +648,32 @@
   },
   "clipboard_provenance": "Actual Windows Get-Clipboard -Raw after native installed click.",
   "scope_limitations": [
-    "Fresh install, multiple live accounts, native time pickers and absent-Core wizard branch NOTRUN.",
+    "Fresh install, multiple live accounts, browser time-picker popup, and absent-Core wizard branch NOTRUN; native time editing and persistence PASS.",
     "First X dispatch uses production saved stopping: 1 examined, 0 writes; not replacement volume proof.",
     "Failed setup check is real worker endpoint transport denial; not disk damage."
-  ]
+  ],
+  "time_controls_changed": [
+    "08:00",
+    "10:30"
+  ],
+  "changed_times_core": {
+    "x_time": "08:00",
+    "youtube_time": "10:30",
+    "timezone": "America/New_York",
+    "automatic_enabled": true,
+    "enabled": true,
+    "local_hour": 8,
+    "local_minute": 0,
+    "time_zone": "America/New_York"
+  },
+  "restored_times_core": {
+    "x_time": "07:00",
+    "youtube_time": "09:30",
+    "timezone": "America/New_York",
+    "automatic_enabled": true,
+    "enabled": true,
+    "local_hour": 7,
+    "local_minute": 0,
+    "time_zone": "America/New_York"
+  }
 }
