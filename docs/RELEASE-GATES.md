@@ -18,6 +18,8 @@ Current October12 reconciliation. Original acceptance clauses remain in the plan
 
 10. **Required200cue pages implemented**: prior modal rendered all16668links. Installed native84pages now expose all16668cue texts/timestamp URLs exactly,200maximum/68final; Previous/Next boundaries, original619582char parent, reopen reset and12cue source PASS. Native timestamp opens correct video/second; owned test tabs closed. Eight focused tests/full build PASS. docs/TRANSCRIPT-CUE-PAGING-LIVE-OCT12.json; OF085. Natural multi-track reset/accessibility exceptional scopes remain separate.
 
+11. **Planned Library author/date/status filters installed**: native controls, combined criteria, draft/applied separation, kind/paging/offset reset, numeric rejection, exact owner cards and all five status options PASS. GET/POST invalid-status rejection agrees.11Python/8Library regressions/full build PASS. Natural ambiguity/accessibility exceptional scopes remain NOTRUN. docs/LIBRARY-FILTERS-LIVE-OCT12.json; OF086.
+
 ## Original23 gates: passed scope and remaining tests
 
 | Gate | Current scope/evidence | Remaining gate |
@@ -36,7 +38,7 @@ Current October12 reconciliation. Original acceptance clauses remain in the plan
 | 12 Safe actions | Actual observed runs/owned cleanup; source safety guards | Full permission/detach/unexpected-navigation fault review |
 | 13 Channels | Actual controls/accepted add/configured cap/full-parent/service persistence; active-item disable/checkpoint/restore and retained parent PASS: YOUTUBE-DISABLE-FETCH-OCT12 | Actual child-network cancellation and machine restart |
 | 14 RSS | Canonical/author agreement normalizes current short root IDs; four feeds/60entries plus installed native re-add/synced1/4full parents PASS: RSS-CANONICAL-FEEDS-OCT12, RSS-COORDINATOR-LIVE-OCT12 | Natural304/redirect/malformed/timeout and unrelated-channel continuation |
-| 15 Transcripts |184tracks/full cues/long source/languages/source cooldown; YOUTUBE-LANGUAGES-LIVE-OCT11. Actual unreleased CVQm9a_RMT4 worker returns unavailable/empty source; Diagnostics reports its premiere reason. Current45-grid eligibility and25rediscovery/retry regressions PASS: YOUTUBE-PREMIERE-RECOVERY-OCT12 | Post-release premiere acquisition; natural no-caption/disabled/timeout/malformed and archived live; other unavailable causes |
+| 15 Transcripts |182current tracks/full cues/long source/languages/source cooldown; YOUTUBE-LANGUAGES-LIVE-OCT11. Actual unreleased CVQm9a_RMT4 worker returns unavailable/empty source; Diagnostics reports its premiere reason. Current45-grid eligibility and25rediscovery/retry regressions PASS: YOUTUBE-PREMIERE-RECOVERY-OCT12 | Post-release premiere acquisition; natural no-caption/disabled/timeout/malformed and archived live; other unavailable causes |
 | 16 YouTube isolation | Actual installed/source/dist manifests match; no YouTube browser permission/script; worker imports no DB owner. ISOLATION-PERMISSIONS-OCT12 | Runtime boundary/debugger exception fault review |
 | 17 Scheduling | Actual scheduled attempts, independent source dates, pause/resume | Sleep/DST/clock/reboot/logon transitions |
 | 18 UI/accessibility | Per-control matrix, failure/recovery, focus/keyboard; actual420x600toolbar popup scroll/native navigation PASS: TOOLBAR-POPUP-LIVE-OCT12 | Screen reader/contrast/reduced motion; onboarding exceptional scopes |

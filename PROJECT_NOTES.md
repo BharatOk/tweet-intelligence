@@ -85,7 +85,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 - X220/219retained/observed; saved stopping restored/Pause-Resume PASS. Preserve later43-root cursor; no replay. docs/X-ACCEPTANCE-OCT10.jsonl.
 - Core recovery/absent Start PASS; reboot/logon/soak open. docs/CORE-RELIABILITY-CHECKS-OCT09.md.
-- Controls/navigation/upgrade scope: docs/LIVE-INTERACTION-CHECKS.md.
+- Controls/Library author-date-status/upgrade: docs/LIVE-INTERACTION-CHECKS.md; LIBRARY-FILTERS-LIVE-OCT12.json.
 - Owner182transcripts; exact failed-source/full-parent recovery PASS: docs/YOUTUBE-EXACT-RECOVERY-OCT12.json. Premiere eligibility PASS/post-release open: docs/YOUTUBE-PREMIERE-RECOVERY-OCT12.json.
 - Oversized replay/source equality PASS: docs/OVERSIZED-BATCH-LIVE-OCT12.json.
 - Last full regression audit: docs/LOCAL-REGRESSION-AUDIT-OCT12.json. Unfinished features vs gates: docs/RELEASE-GATES.md.

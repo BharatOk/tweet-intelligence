@@ -582,3 +582,13 @@ timestamp navigation, not transcript acquisition. Owned app/YouTube test tabs
 are absent in final Chrome inventory; original window remains minimized;
 owner active runs empty. Eight focused regressions and full build PASS.
 Natural multi-track reset is test-only; broader accessibility gates remain open.
+
+## Installed Library criteria controls — October12
+
+| ID | Interaction | Cascading failures checked | Evidence/status |
+|---|---|---|---|
+| UI-093 | Author handle/name/alias input | Input retained; actual author parameter; no-match vs request failure; applied criteria stay separate from drafts; offset reset and kind retention | LIBRARY-FILTERS-LIVE-OCT12.json: native @coldemailchris35combined/58all/55tweets; unknown author0; unsent draft does not affect Next. PASS normal scope; naturally ambiguous candidate rendering NOTRUN (focused fixture PASS) |
+| UI-094 | Published within last days | Native numeric editing; fraction rejected without broader search; original-source dates; combined filtering; blank removes restriction | Same artifact:7days/complete/author35matches;1day/tweet/author2; native1.5 stepMismatch sends no request; clearing restores baseline. PASS scoped |
+| UI-095 | Capture status select | Every option actually chosen; parameter forwarded; status filtering before ranking/paging; empty/no-match distinction; no archive mutation | Same artifact: complete709/partial35/preview2/unavailable0/failed0; rendered cards agree with owner; Any status restores745; GET/POST identical, unknown/empty400. PASS normal scope; zero unavailable/failed saved parents stated |
+
+Search/kind/Next controls were also clicked with the new criteria; request tuples and rendered cards are captured in the same artifact. Full production build,11focused Python and8Library UI checks PASS. User window remains minimized; owned test window closed and no YouTube tab opened. Acquisition remains API-only.

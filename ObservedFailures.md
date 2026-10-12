@@ -4,7 +4,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 
 | ID | Failure (one line) | Status | Verified-to | Next action |
 |---|---|---|---|---|
-| OF-086 | Library omits planned author/date/status filters | OPEN | Source/UI inventory | Wire filters before ranking/pagination |
+| OF-086 | Library omits planned author/date/status filters | FIXED live scoped | Native controls/exact owner | Exceptional ambiguity/accessibility |
 | OF-085 | Transcript modal renders all cues instead of200 per page | FIXED live scoped | All16668cues/84pages | Broader accessibility gates |
 | OF-001 | Core availability unreliable | OPEN | Start UI/crash recovery | Observe logon/delay |
 | OF-002 | X stalls without terminal failure | OPEN | Partial | Verify deadline |
@@ -108,11 +108,12 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - Keep the existing git commit discipline: update and commit the relevant entry as part of the same change as the code it describes.
 
 ## OF-086 - Library omits planned author/date/status filters
-- Status: OPEN; feature gap in BUILD-PLAN Library requirements.
+- Status: FIXED installed normal filter scope; original gap was in BUILD-PLAN Library requirements.
 - Cause: Library submits only query/kind/limit/offset. Existing author/days consumers are not exposed; Core/search have no capture-status parameter. Actual installed Library inventory has only Search/text/kind/paging controls.
 - Simplest fix: labelled author input, last-N-days input, capture-status select; commit criteria on Search, retain applied criteria through paging/kind changes, reset offset on new criteria. Existing author ambiguity must be visible; status filtering must happen before branch caps/ranking/paging and reject unknown values.
 - Verification: failing owner/UI regressions reproduced the missing contract; surgical implementation now passes11 focused Python checks and8 Library UI checks, plus the full production build. Applied criteria stay separate from drafts; status filtering precedes scoring/caps/pagination.
-- Next: install at idle; native author/date/status controls and exact owner readback. Preserve archive, source collection checkpoints and all existing search defaults.
+- Live: LIBRARY-FILTERS-LIVE-OCT12.json records native combined author/7days/complete35matches; all five status choices; actual requests/cards/status/title/excerpt agree with owner. Paging retains applied criteria despite unsent author; new criteria reset offset.1day author/tweet/complete yields2; unknown author genuine0; fractional days sends no search. Seven GET/POST status comparisons agree, unknown/empty400. Baseline745restored, Corehealthy/idle182transcripts; owned window closed/original stays minimized/no YouTube tabs.
+- Next: naturally ambiguous saved-author native candidate display and broader accessibility scopes remain NOTRUN; fixture candidate-detail rendering PASS. Zero unavailable/failed retained-parent matches are reported honestly.
 
 ## OF-085 - Transcript modal ignores the200cue rendering requirement
 - Status: FIXED installed cue-pagination scope.
