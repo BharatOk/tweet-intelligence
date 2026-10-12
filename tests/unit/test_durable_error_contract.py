@@ -6,6 +6,30 @@ from backend.tweet_intelligence import repository
 from backend.tweet_intelligence.db_owner import DatabaseOwner
 
 class DurableErrorContract(unittest.TestCase):
+    def test_error_api_returns_newest_unresolved_before_legacy_and_resolved(self):
+        from unittest.mock import patch
+        from fastapi.testclient import TestClient
+        from backend.tweet_intelligence.core import create_app
+        from backend.tweet_intelligence.config import ConfigManager
+        with tempfile.TemporaryDirectory() as folder:
+            db = DatabaseOwner(':memory:'); db.init_schema()
+            try:
+                app = create_app(db_owner=db, config_manager=ConfigManager(Path(folder)/'settings.json'))
+                errors = [
+                    {'code':'legacy','resolved':False},
+                    {'code':'older','last_seen_at':'2026-10-12T03:00:00Z'},
+                    {'code':'newest','last_seen_at':'2026-10-12T00:25:51-04:00'},
+                    {'code':'resolved','last_seen_at':'2026-10-12T05:00:00Z','resolved':True},
+                    {'code':'invalid','timestamp':'bad date'},
+                ]
+                with patch.object(repository,'list_errors',return_value=errors):
+                    result=TestClient(app).get('/v1/errors?limit=3').json()['data']
+                self.assertEqual([e['code'] for e in result['items']],['newest','older','legacy'])
+                self.assertEqual(result['total'],5)
+                self.assertTrue(result['has_more'])
+                self.assertNotIn('timestamp',result['items'][2])
+            finally: db.close()
+
     def test_duplicate_observations_update_occurrence_without_losing_item_kind(self):
         with tempfile.TemporaryDirectory() as folder:
             db=DatabaseOwner(Path(folder)/'test.duckdb');db.init_schema()

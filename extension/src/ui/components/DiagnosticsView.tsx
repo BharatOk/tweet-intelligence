@@ -428,7 +428,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: '#F87171', fontWeight: 600 }}>
                   <span>{err.code || 'ERROR'}</span>
                   <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 400 }}>
-                    {formatErrorTimestamp(err.timestamp)}
+                    {formatErrorTimestamp(err.last_seen_at || err.timestamp || err.first_seen_at)}
                   </span>
                 </div>
                 <div style={{ color: 'var(--text-primary)' }}>{err.message}</div>

@@ -2425,13 +2425,20 @@ def create_app(
     ):
         """List errors with unresolved first, then older errors."""
         all_errors = repository.list_errors(db, run_id=run_id)
-        # Sort: unresolved (resolved=False) first, then by last_seen_at desc safely
+        # Unresolved first, newest occurrence first; legacy unknown dates last.
+        def error_sort_key(error):
+            value = error.get('last_seen_at') or error.get('timestamp') or error.get('first_seen_at')
+            try:
+                date = datetime.fromisoformat(str(value))
+                if date.tzinfo is None:
+                    date = date.replace(tzinfo=timezone.utc)
+                recency = -date.timestamp()
+            except (ValueError, TypeError, OverflowError):
+                recency = float('inf')
+            return (bool(error.get('resolved', False)), recency)
         sorted_errors = sorted(
             all_errors,
-            key=lambda e: (
-                1 if e.get("resolved", False) else 0,
-                str(e.get("last_seen_at") or ""),
-            ),
+            key=error_sort_key,
         )
         total = len(sorted_errors)
         items = sorted_errors[offset : offset + limit]
