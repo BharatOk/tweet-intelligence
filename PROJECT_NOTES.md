@@ -92,6 +92,6 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current next steps
 
-1. RAM412MBpeak/263MBidle unmet. Full-metadata/concurrent isolation needs complete-operation coordination before DB locks/status/Stop proof. Experimental only: docs/ISOLATED-INFERENCE-WORKLOADS-OCT12.json.
+1. RAM412MBpeak/263MBidle unmet. Single full-staged worker395.9MB also fails; reduce chunking overlap before coordination/status/Stop proof. Experimental only: docs/ISOLATED-INFERENCE-WORKLOADS-OCT12.json.
 2. Preserve YouTube archive/45/bothtrue/en. Finish model outage/source-card recovery and exceptional caption gates; OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.

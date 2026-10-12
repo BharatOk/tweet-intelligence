@@ -211,7 +211,7 @@
     }
   ],
   "conclusion": "Two concurrent results are exact, but uncontrolled concurrent model processes cannot be certified under350MiB from these figures. Stored chunks alone fit364093440bytes; full16668cues+16668rawcues+regenerated751chunks preserve spans/unit vectors but conservative bound408309760exceeds limit. Actual simultaneous peak remains NOTRUN; no blanket FAIL peak assertion from upper-bound-only measurement. Full-parent idle132042752below150MiB.",
-  "next_required": "Bound complete heavy operations with safe lock ordering before DB transactions; preserve lightweight status/Stop responsiveness and include full metadata/storage/fault/child cleanup in acceptance. Do not adopt independent per-request workers/cache eviction without coordination.",
+  "next_required": "Reduce staged/chunking transient overlap before selecting architecture; complete-operation serialization alone cannot fix the measured single-worker full-source peak. Then verify safe DB lock ordering, concurrent status/Stop/storage/fault/cleanup and whole service process accounting.",
   "production_preserved": {
     "storage_state": "ok",
     "active_runs": [],
@@ -230,6 +230,29 @@
     {
       "path": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-22\\all-right-in-another-codex-conversation\\isolated-full-parent-probe.log",
       "sha256": "c7661d8ea5cc85e99ccc34e9ee6acd7270456969c995128ed71bdc68d6db8e74"
+    },
+    {
+      "path": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-22\\all-right-in-another-codex-conversation\\full-staged-inference-probe.log",
+      "sha256": "a771df1a18e6eb2ce65ca1ad82f0a065618a324bb0176dc1a999345478822580"
     }
-  ]
+  ],
+  "full_staged_worker": {
+    "scope": "isolated full-staged metadata/chunking/inference worker; no production change",
+    "video_id": "jdCKiEJpwf4",
+    "chunks": 751,
+    "span_maps_exact": true,
+    "max_abs_vector_difference": 2.384185791015625e-07,
+    "sampled_parent_actual_worker_and_worker_launcher_peak": 395948032,
+    "samples": 4032,
+    "elapsed_seconds": 87.43703890000006,
+    "worker_memory": {
+      "pid": 17920,
+      "resident": 208887808,
+      "peak": 268402688
+    },
+    "limits": "Main interpreter launcher, PowerShell wrapper, concurrent work and subsequent storage not included. Sampling can miss short peaks; whole service gate remains open.",
+    "process_cleanup": "CIM after terminal exit found no matching parent/worker interpreter or launcher.",
+    "probe_correction": "First invocation lacked repo sys.path; after correcting that, completed worker output reached readback but diagnostic8MB cache caused copy-only DuckDB OOM. Restoring256MB before readback yielded exact spans/vectors. No production failure or alteration from either probe error.",
+    "result": "FAIL active350MiB for this tested isolated boundary: observed sum395948032bytes is above367001600, even excluding remaining wrappers/storage/concurrency. No production architecture adopted."
+  }
 }

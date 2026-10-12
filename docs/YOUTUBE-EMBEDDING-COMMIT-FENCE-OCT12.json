@@ -62,5 +62,9 @@
     ]
   },
   "native_embedding_phase": "NOTRUN",
-  "browser_tab_report": "User clarified that they were browsing YouTube themselves; no product tab defect is asserted."
+  "browser_tab_report": "User clarified that they were browsing YouTube themselves; no product tab defect is asserted.",
+  "historical_parent_comparison": {
+    "SvKv7D4pBjE": true,
+    "basis": "Every field exact against streamed-keyword-parent-baseline.json captured before this installation; not a fresh immediate baseline."
+  }
 }

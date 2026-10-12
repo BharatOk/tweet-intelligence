@@ -858,6 +858,8 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 - Next: None for unloaded document read; preserve separate setup exceptional coverage.
 
 ## OF-070 - Runtime package/RAM targets and missing DuckDB bounds
+
+- Latest measured scope: whole staged metadata/chunking/inference inside one temporary worker preserves all751span maps/vectors (max2.384e-7) but parent+actual worker+worker launcher sampled395948032bytes, above350MiB, in87.44s/4032samples. Remaining wrappers/storage/concurrency excluded; this lower scope already FAILS, unlike earlier upper-bound-only figures. No prototype adopted; no surviving owned processes. First source-path and diagnostic8MB readback errors were probe defects, corrected before comparison. Next: reduce chunking/metadata transient overlap; serialization alone is insufficient for this single-workload peak. docs/ISOLATED-INFERENCE-WORKLOADS-OCT12.json.
 - Status: PARTIAL; product resource gap. Package cap PASS; RAM targets remain open.
 - Broader isolation scope: concurrent exact outbound/workflow responses need BOTH model workers counted; family conservative bound552046592bytes cannot certify350MiB (not a measured simultaneous peak). Longest stored751chunks alone fits364093440, but full619582char parent+16668cues/raw cues+regenerated751exact spans has408309760conservative bound. All unit vectors match within2.384e-7, idle132042752fits150MiB. No prototype adopted. Main diagnostic launcher/PowerShell excluded from these bounds and must be addressed in production service scope; no hidden-process RAM PASS. Next: complete heavy-operation coordination before DB locks, status/Stop/cleanup/fault proof. docs/ISOLATED-INFERENCE-WORKLOADS-OCT12.json.
 
