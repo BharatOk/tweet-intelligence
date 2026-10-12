@@ -37,7 +37,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-036 | Parent metadata misidentified | FIXED (test-verified) | Tests/source | Compare parent |
 | OF-037 | Empty threads falsely complete | FIXED (test-verified) | Tests/source | Read repaired rows |
 | OF-038 | Semantic thread negatives fail | OPEN | Partial | Expose similarity |
-| OF-039 | Library remains offline on recovery | OPEN | Native CoreOffline/HTTP ready | Trace status recovery |
+| OF-039 | Library/header remains offline on recovery | FIXED live scoped | Native Search/status recovery | Broader recovery gates |
 | OF-040 | Queued saves/replays miscounted | OPEN | Partial | Correlate replay |
 | OF-041 | Article body blank/preview complete | OPEN | Partial | Fix article body |
 | OF-042 | Background rendering/cancel failure | OPEN | Partial | Verify background |
@@ -471,7 +471,7 @@ Installed scoped PASS: actual Tweet/Thread/Article filters+Search show zero matc
 Dependencies: X-first order; no guessed threshold
 
 ## OF-039 - Library remains OFFLINE after Core recovery
-Status: FIXED prior Library recovery at source; header refresh observation remains PARTIAL live scope.
+Status: FIXED installed Library/header recovery scope.
 Hypothesis / established cause: Library never received Core recovery transition.
 Evidence: After controlled restart header Core Connected while Library OFFLINE/0 without user Search..
 Tried: Connected transition refetch preserving query/filter/latest owner; four Library tests/build PASS.

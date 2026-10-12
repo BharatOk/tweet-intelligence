@@ -162,5 +162,22 @@
     "exactly_equal": true,
     "total": 32,
     "response_sha256": "9596e61f86d7352e114d0f87f6dc0d42372aaf71a1148f6b6e58f266a165c3d6"
+  },
+  "library_status_recovery": {
+    "scope": "Real native Search after harness-only status503; actual Core stays healthy",
+    "intercepted": 2,
+    "offline_header_before_search": "TI\nTweet Intelligence\nCore Offline\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSearch\nAll\nTweet\nThread\nArticle\nVideo\n744 items\n@andrehaykaljr\nOct 12, 2026, 10:19 AM\n\nListKit customer just dropped t",
+    "actual_core_before": {
+      "ok": true,
+      "data": {
+        "product": "Tweet Intelligence",
+        "version": "0.1.0",
+        "ready": true,
+        "message": "OK"
+      }
+    },
+    "restored_status_request": true,
+    "header_after_search": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSearch\nAll\nTweet\nThread\nArticle\nVideo\n744 items\nLoading library items...\nPrevious\n1\u201350 of 744\nNext",
+    "result": "PASS real status recovery after native Search"
   }
 }
