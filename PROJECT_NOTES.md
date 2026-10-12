@@ -87,7 +87,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current next steps
 
-1. Finish remaining controls/integration from docs/LIVE-INTERACTION-CHECKS.md, then reconcile original23+L01–L20 gates. No whole-project completion claim.
+1. Finish remaining controls/integration from docs/LIVE-INTERACTION-CHECKS.md, then reconcile original23+L01–L20 gates. 
 2. YouTube natural304/redirect/caption-unavailable/archived-live/reboot remain gates. Production45/bothtrue/en restored; OF008/011; docs/YOUTUBE-LANGUAGES-LIVE-OCT11.json.
-3. Model Core/SSE and installed X partial/recovery PASS; docs/INDEXING-RECOVERY-LIVE-OCT11.json. OF066 shared-ID/shortcut open; OF065 tuple temp PASS. OF059 live failed batch retained; outbox UI recovery next.
-4. Remaining X exceptional scopes: docs/X-CONTENT-ACCEPTANCE.md. Scheduled viewport failure unreproduced on exact minimized post; retest captured2roots/saved-stop. OF-042.
+3. Model Core/SSE and installed X partial/recovery PASS; docs/INDEXING-RECOVERY-LIVE-OCT11.json. OF066 shared-ID/shortcut open; OF065 tuple temp PASS. OF059 storage recovery PASS; OF040 lost-ACK/process-loss open. docs/STORAGE-FAILURE-LIVE-OCT11.json.
+4. Remaining X exceptional scopes: docs/X-CONTENT-ACCEPTANCE.md. OF042 minimized retest PASS; scheduled cause unknown.

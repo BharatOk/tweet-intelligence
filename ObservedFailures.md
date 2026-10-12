@@ -431,7 +431,7 @@ Dependencies: OF-003,OF-033
 
 Current live recovery: dbda4d app/popup Retry retains IDB1 on controlled storage failure; removing fault and actual popup Retry commits once, IDB0, saved0/updated1/records_processed1, source fields unchanged. Original partial/queued_at_finish1 remains. Successful replay leaves seven delivery errors unresolved (new confirmed defect). Fix: track distinct committed replay receipt keys under batch transaction; resolve delivery-coded errors only when accepted counts cover queued records, retain unrelated errors and historical outcome. Eight focused Python regressions PASS; installed repair retest next. docs/STORAGE-FAILURE-LIVE-OCT11.json.
 
-Installed managed repair PASS: same actual captured batch sent twice through installed X_BATCH returns replayed:true; run counts unchanged, IDB0, all seven delivery errors resolved, historical partial/queued1 retained. Diagnostics labels all seven Resolved. Remaining discovered UI defect: app's failed Retry banner persists after popup recovery; clear only a tracked delivery Retry error when fresh Core status no longer reports delivery errors. Eight app/popup regressions PASS; production typecheck initially rejected an unnecessary resolved field (source status already filters resolved errors); remove that check, build/retest next.
+Installed managed repair PASS: same actual captured batch sent twice through installed X_BATCH returns replayed:true; run counts unchanged, IDB0, all seven delivery errors resolved, historical partial/queued1 retained. Diagnostics labels all seven Resolved. Remaining discovered UI defect: app's failed Retry banner persists after popup recovery; clear only a tracked delivery Retry error when fresh Core status no longer reports delivery errors. Eight app/popup regressions and production build PASS. Clear requires fresh Core no delivery errors AND actual IDB0; IDB failure cannot falsely clear. Installed exact same-view failure remains across poll; popup Retry commits once and mounted app banner clears. Managed Core remains healthy; network fault removed.
 
 ## OF-041 - X article preview/blank canonical root falsely complete
 Status: OPEN
@@ -627,13 +627,13 @@ Test limitation: ACCOUNT-RUN-LIVE/HOLD/OBSERVATION artifacts used an older exten
 Next: Observe remaining exact X failure/lifecycle cases with target/context and installed version pinned.
 
 ## OF-059 - Batch initial storage failure bypasses outbox failure envelope
-Status: PARTIAL (installed initial storage fault PASS; browser recovery pending)
+Status: FIXED (installed initial storage failure and app/popup recovery scope; broader unknown-ACK gate open)
 Established cause: ingest_batch initial get_run executes outside the existing exception handler; FailingDB raises to TestClient instead of structured500 DB_COMMIT_FAILED.
 Evidence: backend-regression-oct11.log in Codex session; test_outbox_failure_does_not_acknowledge errors before repair. Initial suite12failures/2errors; corrected stale contracts/import environment. Full256 PASS; docs/BACKEND-REGRESSIONS-OCT11.json.
 Tried: extend existing batch failure boundary to run read and preparation. Existing failure regression ERROR-before/PASS-after; structured500/retryable/outbox action and fallback errors.log preserved. No new retry mechanism.
-Installed: dbda4d actual collector cap1/checkpoint bypass, controlled IOException before any archive operation. Core DB_COMMIT_FAILED, partial/saved0/queued1; real IDB full tweet retained. docs/STORAGE-FAILURE-LIVE-OCT11.json. Unverified: actual UI recovery/replay; seven fault-suite cases remain supporting tests.
+Installed: dbda4d actual collector cap1/checkpoint bypass, controlled IOException before any archive operation. Core DB_COMMIT_FAILED, partial/saved0/queued1; real IDB full tweet retained. docs/STORAGE-FAILURE-LIVE-OCT11.json. Actual app/popup UI recovery/replay PASS: retained full parent, queue1→0, counts updated once, original partial preserved. Managed Core duplicate-receipt retest twice leaves counts unchanged and resolves all seven delivery errors. Cross-view mounted app banner recovery PASS on app-B_ImWvbp. Driver-created5a09c4 transport-fault probe is worker/UI integration, not a new collector or deliberately lost ACK. Seven fault-suite cases remain supporting tests.
 Dependencies: Core sole owner; controlled fault raises before archive I/O, never damages bytes. Restore cap220/managed task and remove acceptance flag after recovery.
-Next: focused regression then installed live safe failure/recovery verification.
+Next: No further work for observed initial storage envelope; deliberately lost response/process-boundary gate remains OF-040.
 
 ## OF-060 - Runtime model encoding aborts keyword retrieval
 Status: PARTIAL (query/content/MCP regression PASS; installed fault gate open)
