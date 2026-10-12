@@ -211,7 +211,7 @@
     }
   ],
   "conclusion": "Two concurrent results are exact, but uncontrolled concurrent model processes cannot be certified under350MiB from these figures. Stored chunks alone fit364093440bytes; full16668cues+16668rawcues+regenerated751chunks preserve spans/unit vectors but conservative bound408309760exceeds limit. Actual simultaneous peak remains NOTRUN; no blanket FAIL peak assertion from upper-bound-only measurement. Full-parent idle132042752below150MiB.",
-  "next_required": "Reduce staged/chunking transient overlap before selecting architecture; complete-operation serialization alone cannot fix the measured single-worker full-source peak. Then verify safe DB lock ordering, concurrent status/Stop/storage/fault/cleanup and whole service process accounting.",
+  "next_required": "Separate workers now fit the limited sampled boundary. Before any architecture installation, verify startup wrappers, subsequent storage/idle retention and complete-operation concurrency/Stop/fault cleanup. Do not represent the diagnostic8MB cache as production settings.",
   "production_preserved": {
     "storage_state": "ok",
     "active_runs": [],
@@ -276,5 +276,43 @@
     "limits": "Main interpreter launcher, PowerShell wrapper, concurrent work and subsequent storage not included. Sampling can miss short peaks; whole service gate remains open.",
     "result": "FAIL active350MiB in tested isolated boundary: sampled385814528bytes exceeds367001600. Exact751span maps and vectors retained. No production isolated inference change.",
     "method": "Actual pinned tokenizer chunks full staged text/cues before loading unchanged MiniLM; worker drops parsed input and runs gc before encoding. Source staged file remains intact."
+  },
+  "separate_chunk_and_encode_workers": {
+    "scope": "sequential source/chunking then fresh fp32 inference worker on backup copy; no production change",
+    "video_id": "jdCKiEJpwf4",
+    "chunks": 751,
+    "span_maps_exact": true,
+    "max_abs_vector_difference": 2.384185791015625e-07,
+    "sampled_parent_actual_worker_and_worker_launcher_peak": 357347328,
+    "samples": 3148,
+    "elapsed_seconds": 65.58464319999985,
+    "phases": [
+      {
+        "mode": "chunk",
+        "elapsed_seconds": 1.289886500000648,
+        "sampled_family_peak": 274599936,
+        "samples": 62,
+        "worker_memory": {
+          "pid": 5780,
+          "resident": 73433088,
+          "peak": 141225984
+        }
+      },
+      {
+        "mode": "encode",
+        "elapsed_seconds": 63.98848530000032,
+        "sampled_family_peak": 357347328,
+        "samples": 3086,
+        "worker_memory": {
+          "pid": 1316,
+          "resident": 183328768,
+          "peak": 221032448
+        }
+      }
+    ],
+    "limits": "Main interpreter launcher, PowerShell wrapper, concurrent work and subsequent storage not included. Sampling can miss short peaks; whole service gate remains open.",
+    "result": "PARTIAL only: measured boundary357347328 below367001600, excluding main launcher/PowerShell, subsequent storage and concurrency. No production change.",
+    "method": "Source text/cues/raw cues are parsed/chunked in one disposable worker; it exits before a fresh model-only worker parses751chunks and runs unchanged pinned fp32 MiniLM. Test copy cache8MB during inference, restored256MB for source comparison.",
+    "process_cleanup": "Terminal probe exit0; no matching owned probe/worker process afterward."
   }
 }
