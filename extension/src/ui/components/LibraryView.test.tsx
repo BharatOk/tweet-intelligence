@@ -12,6 +12,18 @@ async function render(api: any) {
 }
 afterEach(() => {if (root) act(() => root.unmount()); container?.remove();});
 
+it('requests fresh owner status when Library succeeds while connection state is offline', async () => {
+  container = document.createElement('div'); document.body.append(container);
+  root = createRoot(container); (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  const onCoreReady = vi.fn();
+  const api = {search: vi.fn(async () => ({ok:true, data:{total:0, items:[]}}))};
+  await act(async () => root.render(<LibraryView api={api as any} coreConnected={false} onCoreReady={onCoreReady}/>));
+  expect(onCoreReady).toHaveBeenCalledTimes(1);
+  api.search.mockResolvedValueOnce({ok:false, error:{code:'SEARCH_ERROR'}} as any);
+  await act(async () => container.querySelector('form')!.dispatchEvent(new Event('submit', {bubbles:true, cancelable:true})));
+  expect(onCoreReady).toHaveBeenCalledTimes(1);
+});
+
 it('loads the exact stored transcript track and exposes real timestamp links', async () => {
   const api = {search: vi.fn(async () => ({ok:true, data:{total:1, items:[{id:'video1',kind:'youtube',title:'Video title',clean_text:'Search excerpt',url:'https://www.youtube.com/watch?v=video1',language:'en',is_generated:false}]}})),
     getTranscript: vi.fn(async () => ({ok:true,data:{text:'Full source parent',language:'en',is_generated:false,content_state:'complete',cues:[{text:'First source cue',start_ms:1200,end_ms:2300},{text:'Final source cue',start_ms:6100,end_ms:8200}]}}))};

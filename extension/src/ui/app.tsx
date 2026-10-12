@@ -355,7 +355,7 @@ export const FullApp: React.FC = () => {
         )}
 
         {currentRoute === 'library' && (
-          <LibraryView api={defaultApiClient} coreConnected={connectionState === 'connected'} />
+          <LibraryView api={defaultApiClient} coreConnected={connectionState === 'connected'} onCoreReady={fetchStatus} />
         )}
 
         {currentRoute === 'settings' && (
