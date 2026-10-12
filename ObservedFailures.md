@@ -114,7 +114,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - Confirmed cause: run_youtube_pipeline derives full_success only from selected pending_videos, including when video_ids restricts selection to one target. The targeted success then overwrites channel timestamp/error and resolves channel-wide failures.
 - Simplest fix: successful explicit-video work updates its run/video/source-error evidence, but does not advance full-channel timestamp or clear unrelated channel warning. Keep full-run completion logic unchanged; preserve existing partial warning on a targeted success.
 - Verification: two-video in-memory regression reproduced an incorrect full-success timestamp after targeted success. Repair preserves channel warning/status and full-success timestamp while the exact run reports its own success.48run-control/retry regressions PASS, including normal full-channel success.
-- Next: idle install/exact live retry, unchanged channel metadata and unrelated complete parent. Native UI source-wide Retry remains a separate control scope.
+- Installed FAIL: actual -HzgcbRXUK8 targeted run7ba259 succeeded1/0 and preserved full-success timestamp, but last_error was cleared and channel became idle. RSS refresh independently clears last_error before finalization; mocked discovery omitted this real side effect. Revised fix restores the pre-discovery channel warning on successful explicit-video scope, and regression now models that side effect.
+- Next: repeat live against a current real premiere-warning channel; prove targeted success preserves that warning/timestamp and unrelated parent. Native UI source-wide Retry remains a separate control scope.
 
 ## OF-086 - Library omits planned author/date/status filters
 - Status: FIXED installed normal filter scope; original gap was in BUILD-PLAN Library requirements.

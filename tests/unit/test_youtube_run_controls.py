@@ -124,7 +124,11 @@ class YouTubeRunControls(unittest.TestCase):
         repository.create_run(self.db, run_id='targeted_success', source='youtube', trigger='manual')
         payload = dict(transcripts.build_transcript_payload('first','en',False,
             [{'text':'Full requested source','start':0.0,'duration':1.0}]),status='complete')
-        with patch.object(core.rss,'sync_channel_feed',return_value={'channel_id':'UC_test','gap_detected':False}), patch.object(core.youtube_worker,'fetch_video_transcript',return_value=payload):
+        def refresh_feed(*args, **kwargs):
+            # Real successful discovery clears its feed error before fetching.
+            self.db.execute("UPDATE youtube_channels SET last_error=NULL WHERE channel_id='UC_test'")
+            return {'channel_id':'UC_test','gap_detected':False}
+        with patch.object(core.rss,'sync_channel_feed',side_effect=refresh_feed), patch.object(core.youtube_worker,'fetch_video_transcript',return_value=payload):
             core._run_manual_youtube_pipeline(self.db,'targeted_success',video_ids=['first'])
         self.assertEqual(repository.get_run(self.db,'targeted_success')['status'],'success')
         channel=repository.get_channel(self.db,'UC_test')
