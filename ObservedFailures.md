@@ -77,7 +77,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-073 | Acceptance command reports unexecuted tests as passed | FIXED local scope | 311backend/327frontend collected | Remaining live release gates |
 | OF-074 | MCP channel all-history rejects days=null | FIXED live scope | Four-channel complete pagination | Separate assistant gate |
 | OF-075 | 100-video channel page exceeds DuckDB256MB | FIXED live scope | All177summaries/warmed pages | Remaining RAM target OF070 |
-| OF-076 | Search duplicates tweet/thread canonical IDs | OPEN | Actual SSE duplicate IDs | Deduplicate X source family |
+| OF-076 | Search duplicates tweet/thread canonical IDs | FIXED live scope | Owner/SSE/native Library paging | Separate assistant gate |
 
 ## Mandatory update protocol
 
@@ -810,10 +810,10 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 - Next: Remaining process resource attribution in OF070; no further summary repair indicated.
 
 ## OF-076 - Universal search duplicates root tweet and thread
-- Status: OPEN; installed retrieval contract failure.
-- Established cause: Final deduplication key includes kind, so tweet and thread representations of the same X root survive as two results. Separate article/tweet identities with equal numeric IDs still require separate source namespaces.
-- Evidence: actual SSE personalized cold outreach result repeats2108180871165448380 and2108320639744606331. Current-session host-intent-2-oct12.txt. API-CONTRACTS.md requires canonical item ID deduplication before pagination.
-- Tried/results: Read actual result and ranker; no repair yet.
-- Not tried: X-family deduplication regression and installed search/page/UI retest.
-- Dependencies: Preserve cross-source shared-ID isolation, best score, full thread metadata and kind-specific filtering.
-- Next: Focused reproduce/fix final canonical source-family identity, then live result comparison.
+- Status: FIXED installed canonical dedup scope; product failure.
+- Established cause: Final kind+ID key treated tweet and thread representations of one X root as separate canonical sources; empty listing omitted deduplication.
+- Fix: Group tweet/thread in one X family; retain other kind namespaces, greatest final score, richer thread on ties, union unread-media state. Deduplicate before sorting/pagination in search and listing.
+- Evidence: docs/CANONICAL-SEARCH-LIVE-OCT12.json. Two tests FAIL-before(3instead2),37focused tests PASS. Real142-item all-history search pages50/50/42/0 have no source-family duplicates; both previously repeated roots appear once. Actual9-tool SSE audit PASS; outbound universal total127. Native Library settled root card once, unread-media label retained, native Next shows51–100of142 and Previous invoked.
+- Not tried: Full host synthesis and complete release matrix remain separate. An initial2-second UI read occurred during loading; later settled results were checked, no product failure inferred.
+- Dependencies: Preserve article/tweet sharing numeric IDs, source fields and kind-specific filters; original archive retained.
+- Next: None for canonical dedup; assistant scenario review and broader gates remain.

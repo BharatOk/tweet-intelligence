@@ -409,26 +409,26 @@
     },
     {
       "tool": "search_all",
-      "total": 136,
+      "total": 127,
       "owner_order_exact": true,
       "pages": [
         {
           "offset": 0,
           "count": 50,
-          "header": "=== Universal Search Results for 'outbound' (Found 136, showing 50, offset 0) ===",
-          "sha256": "d465299836662ec7a47dda063676840899b0755e9549fa374b8408dfd852b131"
+          "header": "=== Universal Search Results for 'outbound' (Found 127, showing 50, offset 0) ===",
+          "sha256": "26209c79a226cd209cf88f4f3195c370496d2b263349e17b029c25d651d9023b"
         },
         {
           "offset": 50,
           "count": 50,
-          "header": "=== Universal Search Results for 'outbound' (Found 136, showing 50, offset 50) ===",
-          "sha256": "63b6ffde69c7f364fa8587ee38d0f3241490b42fdba1503e563682933bf696df"
+          "header": "=== Universal Search Results for 'outbound' (Found 127, showing 50, offset 50) ===",
+          "sha256": "885e0e823fa0bda0b600f79bf628abe1f4ebe22670ca04adcb4d695e454c9cab"
         },
         {
           "offset": 100,
-          "count": 36,
-          "header": "=== Universal Search Results for 'outbound' (Found 136, showing 36, offset 100) ===",
-          "sha256": "000704b94326a8dc6cd5f390401702728dc4331d7bd687e96e7dea81da52811d"
+          "count": 27,
+          "header": "=== Universal Search Results for 'outbound' (Found 127, showing 27, offset 100) ===",
+          "sha256": "13ab1ebd1ee0da7f4d6e8c44c1f6e33b59aa033f04f038222451bdab86b59934"
         }
       ]
     }

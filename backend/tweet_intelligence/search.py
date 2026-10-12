@@ -390,6 +390,24 @@ def resolve_author_filter(db: Any, author_input: str) -> Dict[str, Any]:
     return {"ambiguous": False, "author_id": None}
 
 
+def _deduplicate_sources(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """A root tweet and its thread share an X identity; other source kinds do not."""
+    sources = {}
+    for item in items:
+        family = 'tweet' if item['kind'] == 'thread' else item['kind']
+        key = (family, item['canonical_id'])
+        previous = sources.get(key)
+        if previous is None:
+            sources[key] = item
+            continue
+        winner = max((previous, item), key=lambda row: (
+            row['final_score'], bool(row.get('thread_nodes')),
+        ))
+        winner['unread_media'] = bool(previous['unread_media'] or item['unread_media'])
+        sources[key] = winner
+    return list(sources.values())
+
+
 def search_content(
     db: Any,
     query: str,
@@ -806,6 +824,7 @@ def search_content(
             dt_ts = dt.timestamp() if dt and isinstance(dt, datetime) else -1e12
             return (-dt_ts, str(it["canonical_id"]))
 
+        empty_results = _deduplicate_sources(empty_results)
         empty_results.sort(key=_empty_q_sort)
         total_matches = len(empty_results)
         paged_items = empty_results[offset : offset + limit]
@@ -975,14 +994,7 @@ def search_content(
     # -----------------------------------------------------------------
     # 8. Deduplication, Sorting, and Pagination
     # -----------------------------------------------------------------
-    # Deduplicate by canonical item ID
-    deduped: Dict[str, Dict[str, Any]] = {}
-    for r in fused_results:
-        cid = (r["kind"], r["canonical_id"])
-        if cid not in deduped or r["final_score"] > deduped[cid]["final_score"]:
-            deduped[cid] = r
-
-    unique_results = list(deduped.values())
+    unique_results = _deduplicate_sources(fused_results)
 
     def _final_sort_key(item: Dict[str, Any]):
         f_score = item["final_score"]
