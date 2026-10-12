@@ -1,0 +1,60 @@
+{
+  "scope": "Native Library filter and Search replay; original transient500 not assumed fixed",
+  "responses": [
+    {
+      "request": "{\"query\":\"Demis Hassabis\",\"kind\":\"video\",\"limit\":50,\"offset\":0}",
+      "reply": {
+        "ok": true,
+        "total": 31
+      }
+    }
+  ],
+  "responses_all": [
+    {
+      "request": "{\"query\":\"Demis Hassabis\",\"kind\":\"all\",\"limit\":50,\"offset\":0}",
+      "reply": {
+        "ok": true,
+        "total": 32
+      }
+    },
+    {
+      "request": "{\"query\":\"Demis Hassabis\",\"kind\":\"all\",\"limit\":50,\"offset\":0}",
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "SEARCH_ERROR",
+          "message": "Internal search error: Out of Memory Error: could not allocate block of size 612.0 KiB (243.7 MiB/244.1 MiB used)\n\nPossible solutions:\n* Reducing the number of threads (SET threads=X)\n* Disabling insertion-order preservation (SET preserve_insertion_order=false)\n* Increasing the memory limit (SET memory_limit='...GB')\n\nSee also https://duckdb.org/docs/stable/guides/performance/how_to_tune_workloads",
+          "retryable": false,
+          "action": ""
+        }
+      }
+    },
+    {
+      "request": "{\"query\":\"Demis Hassabis\",\"kind\":\"all\",\"limit\":50,\"offset\":0}",
+      "reply": {
+        "ok": true,
+        "total": 32
+      }
+    }
+  ],
+  "responses_filter": [
+    {
+      "request": "{\"query\":\"Demis Hassabis\",\"kind\":\"video\",\"limit\":50,\"offset\":0}",
+      "reply": {
+        "ok": true,
+        "total": 31
+      }
+    }
+  ],
+  "body": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSearch\nAll\nTweet\nThread\nArticle\nVideo\n31 items\nDemis Hassabis: Future of AI, Simulating Reality, Physics and Video Games | Lex Fridman Podcast #475\nUnknown date\n\nTo be just a little less arrogant. To have just a little more critical awareness about myself and my certainties. Because a huge percentage of the st\u2026\n\nCOMPLETE\nView full \u2192\nSundar Pichai: CEO of Google and Alphabet | Lex Fridman Podcast #471\nUnknown date\n\ncherished micro kitchen conversation once in a while I have it, (Lex laughing) but you know, like when Demis is visiting, or you know, Demis, Koray,\u2026\n\nCOMPLETE\nView full \u2192\nRobert Rodriguez: Sin City, Desperado, El Mariachi, Alita, and Filmmaking | Lex Fridman Podcast #465\nUnknown date\n\ncalled her in my office and I videotaped our first meeting together. So I have that somewhere just telling me about and it's Salma. It's Salma. She's\u2026\n\nCOMPLETE\nView full \u2192\nJack Weatherford: Genghis Khan and the",
+  "healthy": {
+    "ok": true,
+    "data": {
+      "product": "Tweet Intelligence",
+      "version": "0.1.0",
+      "ready": true,
+      "message": "OK"
+    }
+  },
+  "result": "FAIL"
+}

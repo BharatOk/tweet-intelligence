@@ -132,15 +132,15 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - Dependencies: owner HTTP/SSE only; retain full source/spans and genuine partial warnings.
 - Next: None for this status defect; broader source exceptions remain in release matrix.
 
-## OF-083 - Installed Library search fails transiently while Core remains healthy
-- Status: OPEN; product failure, exact cause unknown.
-- Evidence: installed Video filter then native Demis Hassabis Search showed0items/SEARCH_ERROR. Current Core stdout contains POST /v1/search500, but stderr has no associated exception. Later direct POST for identical video and youtube kinds returns200/31items; /health ready throughout.
-- Hypothesis: concurrent searches/resource pressure are candidates only, not established. Do not label a healthy Core offline or restart it based on this observation.
-- Tried/results: Preserved failed UI attempt; native same-query Retry captured POST video/Demis Hassabis200/31items and correct complete card/dialog. First failing response was not captured. Successful retry does not establish a repair or cause.
-- Not tried: Exact first500 cause remains unproven. Actual failing response and installed traceback await recurrence.
-- Dependencies: keep current Core and browser targets; preserve archive and collect response before another repair.
-- Tried/results: Both search endpoints now log the original exception traceback with a fixed route label; no request/query/source added to the log message. Temp-owner regression proves500/SEARCH_ERROR, retained traceback and healthy Core for GET/POST. This is diagnosis support, not a fix for the unknown original exception.
-- Next: Capture actual response and installed traceback on recurrence; do not force restarts or guess a cause.
+## OF-083 - Installed Library search exhausts bounded DuckDB memory
+- Status: OPEN; product failure, actual allocation identified.
+- Evidence: docs/LIBRARY-SEARCH-REPLAY-OCT12.json records native All/filter/Search interactions. One All search returns SEARCH_ERROR/OOM612KiB at243.7/244.1MiB; neighboring All requests200/32 and Video200/31. Core stays ready. Installed traceback locates search.py743 → iter_rows514 → transcript joined projection execute.
+- Established cause: Actual transcript candidate query allocation exceeds the unchanged256MB DB bound. Multiple All requests overlapped; their causal contribution is not yet isolated. Prior resource-pressure hypothesis now has allocation evidence; original uncaptured500 cannot be proven identical.
+- Tried/results: GET/POST now retain exception tracebacks; regression verifies error response/health and no query added to log label. Exact native replay captures real OOM; successful retry alone did not close failure.
+- Tried/results: Restrict nested transcript projection before execution to8full track keys (video/language/generated), rather than merely fetchmany after execution.17search/MCP regressions PASS including34tracks across17videos and bounded-key enforcement; before-repair projection regression FAIL.
+- Not tried: Installed repeat and live rank/span/source equivalence after bounded projection.
+- Dependencies: sole Core owner, full parent/vector/span/rank preservation, specified256MB cap unchanged.
+- Next: Idle managed install, compare retained historical responses, then retest exact native sequence.
 
 ## OF-001 - Core availability and durable startup
 Status: OPEN (live crash recovery verified; remaining gates NOTRUN)

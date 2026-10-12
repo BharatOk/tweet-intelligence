@@ -85,3 +85,31 @@ class TestSearchStreaming(unittest.TestCase):
                     self.assertEqual(row['unread_media'], state != 'complete')
                     if fetch_status != 'complete':
                         self.assertTrue(any(fetch_status in warning for warning in row['coverage_warnings']))
+
+    def test_transcript_projection_is_bounded_before_execution(self):
+        from backend.tweet_intelligence import channels, repository, transcripts
+        channels.add_channel(self.db, 'UC_batch', handle='batch', name='Batch')
+        for index in range(17):
+            vid = f'video-{index:02}'
+            repository.upsert_video(self.db, {'video_id':vid, 'channel_id':'UC_batch',
+                'url':f'https://youtube.com/watch?v={vid}', 'title':'Bounded search', 'transcript_status':'complete'})
+            for language in ('en', 'hi'):
+                payload = transcripts.build_transcript_payload(vid, language, False,
+                    [{'text':f'Full {language} source {index}', 'start':0.0, 'duration':1.0}])
+                repository.upsert_transcript(self.db, {**payload, 'embeddings':[[1.0] + [0.0] * 383],
+                    'chunk_spans':[{'text':f'Matched {language} span {index}'}]})
+        expected = search_content(self.db, 'bounded', kind='youtube', historical=True, limit=100, engine=self.engine)
+        execute = self.db.execute
+        batches = []
+        def bounded_execute(sql, parameters=None):
+            if 't.embeddings' in sql:
+                self.assertIn('WHERE (t.video_id, t.language, t.is_generated) IN', sql)
+                self.assertLessEqual(len(parameters), 24)
+                batches.append(len(parameters) // 3)
+            return execute(sql, parameters)
+        self.db.execute = bounded_execute
+        actual = search_content(self.db, 'bounded', kind='youtube', historical=True, limit=100, engine=self.engine)
+        self.assertEqual(actual, expected)
+        self.assertEqual(actual['total'], 17)
+        self.assertEqual(sum(batches), 34)
+        self.assertGreater(len(batches), 1)

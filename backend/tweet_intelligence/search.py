@@ -739,7 +739,18 @@ def search_content(
         JOIN videos v ON t.video_id = v.video_id
         JOIN youtube_channels y ON v.channel_id = y.channel_id
         """
-        rows = iter_rows(sql)
+        # fetchmany bounds Python rows, but DuckDB executes the joined nested
+        # projection first. Restrict that projection by the full track key.
+        keys = db.execute("SELECT video_id, language, is_generated FROM transcripts").fetchall()
+        def transcript_rows():
+            for start in range(0, len(keys), 8):
+                batch = keys[start:start + 8]
+                placeholders = ','.join('(?,?,?)' for _ in batch)
+                yield from iter_rows(
+                    sql + f" WHERE (t.video_id, t.language, t.is_generated) IN ({placeholders})",
+                    [value for key in batch for value in key],
+                )
+        rows = transcript_rows()
         for r in rows:
             v_id, url, a_id, handle, name, title, txt, pub, state, embs, spans, t_status, language, is_generated = r
             if author_id and a_id != author_id:
