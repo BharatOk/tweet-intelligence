@@ -43,7 +43,7 @@ Current October11 reconciliation. Original acceptance clauses remain in the plan
 L01/L02/L19: docs/LIVE-INTERACTION-CHECKS.md; remaining conditional branches/toolbar/accessibility/onboarding.
 L03–L09: X-CONTENT-ACCEPTANCE.md + X continuation evidence; preserve200proof, finish exceptional scopes without prefix replay.
 L10: STORAGE-FAILURE-LIVE-OCT11 actual collector fault plus installed worker unknown ACK/process loss/recovery; disk/oversized gates open.
-L11–L13: YouTube language/add/persistence evidence; source blocked until Oct12midnightNY, no repeated retries before guard.
+L11–L13: YouTube language/add/persistence evidence; midnight DNS retries failed/four public feeds404; YOUTUBE-NETWORK-OCT12, no caption retry flood.
 L14/L15: Semantic/indexing/model/alias evidence; kind-specific outage and popup shortcut scopes open.
 L16: Settings persistence/actual X220/capped YouTube source work; remaining over-cap/exception combinations.
 L17/L18: CORE-RELIABILITY-CHECKS-OCT09 and actual Start receipt; real logon/battery/port/runtime exception scopes open. Do not reboot working machine merely to close a row.

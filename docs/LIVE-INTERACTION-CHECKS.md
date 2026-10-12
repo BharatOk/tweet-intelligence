@@ -542,3 +542,5 @@ Evidence: docs/ONBOARDING-LIVE-OCT11.json; installed app-DNh_J08N.js. Tests supp
 
 - NAV-ACCESSIBILITY-LIVE-OCT12.json: five named AX buttons/native route clicks at812px with hidden spans PASS. No broader screen-reader claim.
 - UPGRADE-LIVE-OCT12.json: actual full installer with healthy sole owner and disposable assistant config; counts/settings hashes/manifest/origin/YourMemory preserved, same PID; different DataDir refused before changes. Installed Check Status connected/storage connected/outbox0. Fresh installation remains NOTRUN.
+
+Overview date/label follow-up: OVERVIEW-REPORTING-LIVE-OCT12.json; latest attempt uses max across X/YouTube and679 archive total labeled Saved items. Two regressions/build/native installed readback PASS. Historical unresolved issues are not lost-parent counts.

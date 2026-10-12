@@ -30,6 +30,10 @@ interface OverviewTabProps {
   onViewProgress?: () => void;
 }
 
+export const latestSourceTime = (...values: (string | null | undefined)[]): string | undefined =>
+  values.filter((value): value is string => Boolean(value) && Number.isFinite(Date.parse(value!)))
+    .sort((a, b) => Date.parse(b) - Date.parse(a))[0];
+
 export const OverviewTab: React.FC<OverviewTabProps> = ({
   status,
   isOffline,
@@ -167,7 +171,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             <span style={{ color: 'var(--text-muted)' }}>Last attempted: </span>
             <span style={{ color: 'var(--text-primary)' }}>
               {formatFriendlyDate(
-                status?.sources?.x?.last_attempted_at || status?.sources?.youtube?.last_attempted_at
+                latestSourceTime(status?.sources?.x?.last_attempted_at, status?.sources?.youtube?.last_attempted_at)
               )}
             </span>
           </div>
@@ -176,7 +180,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             <span style={{ color: 'var(--text-muted)' }}>Last complete: </span>
             <span style={{ color: 'var(--text-primary)' }}>
               {formatFriendlyDate(
-                status?.sources?.x?.last_completed_at || status?.sources?.youtube?.last_completed_at
+                latestSourceTime(status?.sources?.x?.last_completed_at, status?.sources?.youtube?.last_completed_at)
               )}
             </span>
           </div>
@@ -188,7 +192,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             <span className="counter-value">
               {status?.counters?.new_saved ?? 0}
             </span>
-            <span className="counter-label">New saved</span>
+            <span className="counter-label">Saved items</span>
           </div>
 
           <div className="counter-box">

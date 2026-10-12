@@ -1,0 +1,98 @@
+{
+  "probes": [
+    {
+      "channel_id": "UC2D2CMWXMOVWx7giW1n3LIg",
+      "error": "HTTP Error 404: Not Found"
+    },
+    {
+      "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+      "error": "HTTP Error 404: Not Found"
+    },
+    {
+      "channel_id": "UCCGG9j6abrpdKNgKlMBh6Ag",
+      "error": "HTTP Error 404: Not Found"
+    },
+    {
+      "channel_id": "UCuAXFkgsw1L7xaCfnd5JJOw",
+      "error": "HTTP Error 404: Not Found"
+    }
+  ],
+  "scope": "Read-only public feeds after persisted midnight DNS failures; no caption requests or production source mutation.",
+  "installed_overview": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 12, 2026, 07:00 AM\nAttention needed \u2014 716 issues need review.\nLast attempted: Oct 11, 2026, 09:48 PM\nLast complete: Oct 11, 2026, 09:48 PM\n679\nNew saved\n716\nNeed attention\n0\nQueued batches\nRun now\nX (Twitter)\nREADY\nItems captured: 506\nCoverage: Unknown\nLast complete: Oct 11, 2026, 09:48 PM\nYouTube Channels\nERROR\nItems captured: 161\nCoverage: Unknown\nLast complete: Oct 11, 2026, 03:28 PM\nErrors (1):\nChannel UC2D2CMWXMOVWx7giW1n3LIg feed sync failed: HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))\nCheck logs and retry",
+  "status": {
+    "ok": true,
+    "data": {
+      "service": "tweet-intelligence-core",
+      "version": "0.1.0",
+      "timestamp": "2026-10-12T04:53:51.679526+00:00",
+      "core_available": true,
+      "storage_state": "ok",
+      "x_state": "idle",
+      "youtube_state": "error",
+      "active_runs": [],
+      "active_run": null,
+      "db": {
+        "status": "connected",
+        "path": "data/tweet_intelligence.duckdb"
+      },
+      "sources": {
+        "x": {
+          "status": "idle",
+          "last_attempted_at": "2026-10-11T21:48:03.564034-04:00",
+          "last_completed_at": "2026-10-11T21:48:09.242947-04:00",
+          "items_count": 506,
+          "coverage_until": null,
+          "errors": []
+        },
+        "youtube": {
+          "status": "error",
+          "last_attempted_at": "2026-10-12T00:25:51.137343-04:00",
+          "last_completed_at": "2026-10-11T15:28:35.716472-04:00",
+          "items_count": 161,
+          "coverage_until": null,
+          "errors": [
+            {
+              "source": "youtube",
+              "code": "RSS_SYNC_FAILED",
+              "message": "Channel UC2D2CMWXMOVWx7giW1n3LIg feed sync failed: HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))",
+              "item_id": "UC2D2CMWXMOVWx7giW1n3LIg",
+              "resolved": false,
+              "action": "Check logs and retry",
+              "technical_context": "",
+              "retryable": false,
+              "first_seen_at": "2026-10-12T04:25:51.182192+00:00",
+              "last_seen_at": "2026-10-12T04:25:51.182192+00:00"
+            }
+          ]
+        }
+      },
+      "counters": {
+        "new_saved": 679,
+        "need_attention": 716,
+        "pending": 0
+      },
+      "schedule": {
+        "daily_run_time": "07:00",
+        "next_due_time": "2026-10-12T07:00:00-04:00",
+        "next_due_times": {
+          "x": "2026-10-12T07:00:00-04:00",
+          "youtube": "2026-10-12T09:30:00-04:00"
+        },
+        "time_zone": "America/New_York"
+      },
+      "accounts": {
+        "expected_x_handle": "@OverTimeBharat",
+        "detected_x_handle": "@OverTimeBharat",
+        "is_matched": true
+      },
+      "x_last_attempt_at": "2026-10-11T21:48:03.564034-04:00",
+      "x_last_complete_at": "2026-10-11T21:48:09.242947-04:00",
+      "youtube_last_attempt_at": "2026-10-12T00:25:51.137343-04:00",
+      "youtube_last_complete_at": "2026-10-11T15:28:35.716472-04:00",
+      "next_due_time": "2026-10-12T07:00:00-04:00",
+      "x_batch_activity": null,
+      "pending_outbox_count": 0,
+      "unresolved_error_count": 716
+    }
+  }
+}

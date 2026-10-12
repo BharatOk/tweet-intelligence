@@ -1,6 +1,6 @@
 # Tweet Intelligence - Project Instructions and Notes
 
-Last updated: 2026-10-11. Read at session start and after context compaction.
+Last updated: 2026-10-12. Read at session start and after context compaction.
 
 ## How to maintain this file
 
@@ -84,11 +84,11 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 - X220retained/219observed roots; production saved stopping restored, same-run Pause/Resume scoped PASS. Preserve later43-root cursor; no prefix replay. docs/X-ACCEPTANCE-OCT10.jsonl.
 - Core recovery/absent-Core Start scoped PASS; reboot/logon/soak NOTRUN. docs/CORE-RELIABILITY-CHECKS-OCT09.md.
 - Installed controls/aliases/channel input: docs/LIVE-INTERACTION-CHECKS.md. Responsive five-route labels PASS: docs/NAV-ACCESSIBILITY-LIVE-OCT12.json. Healthy-Core upgrade preservation PASS: docs/UPGRADE-LIVE-OCT12.json.
-- YouTube source IpBlocked until Oct12 midnight NY; retain161tracks. Audit: docs/EMBEDDING-RETRY-DELTA-OCT11.json; no repeated retries.
-- Account/mismatch/saved-stop PASS; setup/storage roundtrip/failure-gated Finish/MCP clipboard scoped PASS: docs/ONBOARDING-LIVE-OCT11.json. Features vs remaining23+20 gates: docs/RELEASE-GATES.md.
+- YouTube161tracks retained; midnight DNS failures/four public feeds404 block acquisition. docs/YOUTUBE-NETWORK-OCT12.json; no repeated caption retries.
+- Account/saved stop/setup/MCP copy scoped PASS: docs/ONBOARDING-LIVE-OCT11.json. Remaining features vs gates: docs/RELEASE-GATES.md.
 
 ## Current next steps
 
 1. Complete remaining features/controls and exceptional tests separately in docs/RELEASE-GATES.md and docs/LIVE-INTERACTION-CHECKS.md.
-2. YouTube source cooldown lasts until Oct12midnightNY; retain161tracks and45/bothtrue/en settings. OF008/011.
+2. YouTube upstream availability blocks acquisition; retain161tracks and45/bothtrue/en settings. OF008/011.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.
