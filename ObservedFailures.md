@@ -77,6 +77,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-073 | Acceptance command reports unexecuted tests as passed | FIXED local scope | 311backend/327frontend collected | Remaining live release gates |
 | OF-074 | MCP channel all-history rejects days=null | FIXED live scope | Four-channel complete pagination | Separate assistant gate |
 | OF-075 | 100-video channel page exceeds DuckDB256MB | FIXED live scope | All177summaries/warmed pages | Remaining RAM target OF070 |
+| OF-076 | Search duplicates tweet/thread canonical IDs | OPEN | Actual SSE duplicate IDs | Deduplicate X source family |
 
 ## Mandatory update protocol
 
@@ -758,6 +759,7 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 - Tried: same-model ONNX, bounded batches/threads/cache-first;278backend tests PASS. DuckDB bounds survive backup reconnect. Eight actual queries/three SSE tools/installed Library positive+negative PASS. Disabled prepacking brought no material benefit and was not adopted. Search now scores/releases vectors in eight-row batches;31focused regressions PASS, including later-batch best-span and empty/degraded all-kind projections. Nine installed owner responses exactly equal by SHA256; native Library151items. Fresh Core peak563,429,376bytes versus719,273,984before, still above350MiB.
 - Current measured attribution: default NumPy import private119,513,088bytes versus52,355,072 with BLAS2; same eight vectors exactly equal, encode14.4/14.6ms. Per-process default before imports saves about65MiB in isolated model probe.20focused model/search tests PASS; installed eight real queries preserve every non-clock field/order; expected recency/final-score clock decay checked separately. Settings/saved count unchanged; Core ready. docs/BLAS-RESOURCE-LIVE-OCT12.json. Whole process after queries503,439,360resident/556,257,280private still exceeds targets; no RAM PASS.
 - Dependencies: same384vectors and full source/cue/span preservation, sole owner. DuckDB buffer cap does not cap total process memory.
+- Additional source gap fixed: thread branch read all threaded vectors; now reads only canonical current-thread members in8-row batches.24focused tests PASS; four installed query responses exactly equal. Thread customer acquisition now includes one stored NULL-thread_id member previously excluded; all prior source fields/similarities unchanged. docs/THREAD-VECTOR-STREAMING-OCT12.json. Private/peak memory did not materially improve; RAM remains open.
 - Attribution: docs/CORE-MEMORY-ATTRIBUTION-OCT12.json isolated actual Core/lifespan/search:152305664bytes DuckDB base cache; DB close releases169MB resident, model release105MB. Residual185233408resident still exceeds150MiB. Model unload alone cannot meet idle target; no speculative lifecycle change adopted.
 - Next: identify residual framework/runtime allocation before changing architecture; whole RAM target remains open.
 
@@ -806,3 +808,12 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 - Not tried: Future larger archives/concurrent memory stress; no whole-process RAM target claim.
 - Dependencies: Sole production owner; source/cues/spans/vector counts retained. Diagnostics now exposes owner memory-by-tag for evidence-based diagnosis.
 - Next: Remaining process resource attribution in OF070; no further summary repair indicated.
+
+## OF-076 - Universal search duplicates root tweet and thread
+- Status: OPEN; installed retrieval contract failure.
+- Established cause: Final deduplication key includes kind, so tweet and thread representations of the same X root survive as two results. Separate article/tweet identities with equal numeric IDs still require separate source namespaces.
+- Evidence: actual SSE personalized cold outreach result repeats2108180871165448380 and2108320639744606331. Current-session host-intent-2-oct12.txt. API-CONTRACTS.md requires canonical item ID deduplication before pagination.
+- Tried/results: Read actual result and ranker; no repair yet.
+- Not tried: X-family deduplication regression and installed search/page/UI retest.
+- Dependencies: Preserve cross-source shared-ID isolation, best score, full thread metadata and kind-specific filtering.
+- Next: Focused reproduce/fix final canonical source-family identity, then live result comparison.

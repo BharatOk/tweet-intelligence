@@ -489,11 +489,11 @@ def search_content(
                 logger.debug('Error computing cosine similarity for item %s: %s', key, exc)
         candidates[key] = item
 
-    def iter_rows(sql: str):
+    def iter_rows(sql: str, parameters=None):
         # Listing/keyword-only retrieval does not need to deserialize vectors.
         if q_emb is None:
             sql = re.sub(r'\b(?:t\.)?embeddings,', 'NULL AS embeddings,', sql)
-        result = db.execute(sql)
+        result = db.execute(sql, parameters)
         try:
             while batch := result.fetchmany(8):
                 yield from batch
@@ -560,13 +560,7 @@ def search_content(
     # authoritative source for thread identity and traversal coverage; tweets
     # are used only for root metadata when that root was also stored.
     if include_threads:
-        member_vectors = {
-            str(tweet_id): (vectors, spans)
-            for tweet_id, vectors, spans in db.execute(
-                'SELECT tweet_id, embeddings, chunk_spans FROM tweets WHERE thread_id IS NOT NULL AND model_name = ?',
-                [engine.model_name],
-            ).fetchall()
-        } if q_emb is not None else {}
+        member_vectors = {}
         rows = db.execute(
             """
             SELECT th.thread_id, th.root_tweet_id, th.members, th.coverage_state,
@@ -619,6 +613,16 @@ def search_content(
                     "text": root_text, "url": url or "",
                 })
             thread_text = "\n".join(node["text"] for node in thread_nodes if node.get("text"))
+            member_vectors.clear()
+            if q_emb is not None:
+                member_ids = list(dict.fromkeys(node['id'] for node in thread_nodes))
+                for start in range(0, len(member_ids), 8):
+                    ids = member_ids[start:start + 8]
+                    for tweet_id, vectors, spans in iter_rows(
+                        f"SELECT tweet_id, embeddings, chunk_spans FROM tweets WHERE tweet_id IN ({','.join('?' for _ in ids)}) AND model_name = ?",
+                        [*ids, engine.model_name],
+                    ):
+                        member_vectors[str(tweet_id)] = (vectors, spans)
             thread_embeddings, thread_spans = [], []
             char_offset = 0
             for node in thread_nodes:
