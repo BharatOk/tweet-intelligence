@@ -1,0 +1,19 @@
+{
+  "scope": "Core Stop/disable/Pause decision after embedding and before source commit; fixture proof only, installed phase gate remains NOTRUN",
+  "before": {
+    "stop": "acknowledge_staged called after interrupted run",
+    "disable": "acknowledge_staged called after disabled channel"
+  },
+  "after": {
+    "stop_disable": "zero transcript commits/acknowledgements, zero completed/failed increments; pending queue and old parent retained",
+    "pause_resume": "real pipeline thread waits outside DB owner lock; DB reads and Resume respond; same run performs one fetch and one acknowledgement after Resume"
+  },
+  "tests": {
+    "lifecycle_retry_responsive_pass": 50,
+    "new_boundary_methods_pass": 2,
+    "note": "first combined suite included Stop/disable method, before Pause method was added"
+  },
+  "installation": "pending",
+  "native_embedding_phase": "NOTRUN",
+  "browser_tab_report": "User clarified that they were browsing YouTube themselves; no product tab defect is asserted."
+}

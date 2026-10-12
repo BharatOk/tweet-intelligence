@@ -9,6 +9,87 @@ from backend.tweet_intelligence.config import ConfigManager
 
 
 class YouTubeRunControls(unittest.TestCase):
+    def test_pause_during_embedding_holds_commit_until_same_run_resumes(self):
+        import threading
+        from backend.tweet_intelligence import transcripts, search
+        repository.create_run(self.db, run_id='embedding_pause', source='youtube', trigger='manual')
+        payload = dict(transcripts.build_transcript_payload('first', 'en', False,
+            [{'text':'Complete staged source', 'start':0.0, 'duration':1.0}]), status='complete')
+        held, release = threading.Event(), threading.Event()
+        results, failures = [], []
+        def encode(*args, **kwargs):
+            scheduler.pause_run(self.db, 'embedding_pause')
+            return [], [], 'all-MiniLM-L6-v2'
+        def wait_for_resume(seconds):
+            held.set()
+            if not release.wait(5):
+                raise TimeoutError('Test did not release paused pipeline')
+        def run():
+            try:
+                results.append(core.run_youtube_pipeline(self.db, run_id='embedding_pause', video_ids=['first']))
+            except Exception as exc:
+                failures.append(exc)
+        with patch.object(core.rss, 'sync_channel_feed', return_value={'channel_id':'UC_test','gap_detected':False}), \
+             patch.object(core.youtube_worker, 'fetch_video_transcript', return_value=payload) as fetch, \
+             patch.object(search, 'generate_content_embeddings', side_effect=encode), \
+             patch.object(core.youtube_worker, 'acknowledge_staged') as acknowledge, \
+             patch.object(core.time, 'sleep', side_effect=wait_for_resume):
+            worker = threading.Thread(target=run)
+            worker.start()
+            try:
+                self.assertTrue(held.wait(5))
+                self.assertEqual(repository.get_run(self.db, 'embedding_pause')['status'], 'paused')
+                self.assertEqual(repository.get_video(self.db, 'first')['transcript_status'], 'fetching')
+                self.assertIsNone(repository.get_transcript(self.db, 'first', 'en', False))
+                acknowledge.assert_not_called()
+                scheduler.resume_run(self.db, 'embedding_pause')
+            finally:
+                release.set()
+                worker.join(5)
+            self.assertFalse(worker.is_alive())
+            self.assertEqual(failures, [])
+            fetch.assert_called_once()
+            acknowledge.assert_called_once()
+        self.assertEqual(results[0]['transcripts_completed'], 1)
+        self.assertEqual(repository.get_transcript(self.db, 'first', 'en', False)['text'], payload['text'])
+
+    def test_stop_or_disable_during_embedding_preserves_pending_source(self):
+        from backend.tweet_intelligence import transcripts, search
+        for action in ('stop', 'disable'):
+            with self.subTest(action=action):
+                channels.update_channel(self.db, 'UC_test', enabled=True)
+                for vid in ('first', 'second'):
+                    self.db.execute("UPDATE videos SET transcript_status='pending' WHERE video_id=?", [vid])
+                run_id = 'embedding_' + action
+                repository.create_run(self.db, run_id=run_id, source='youtube', trigger='manual')
+                old = transcripts.build_transcript_payload('first', 'en', False,
+                    [{'text':'Existing archived source', 'start':0.0, 'duration':1.0}])
+                repository.upsert_transcript(self.db, old)
+                before = repository.get_transcript(self.db, 'first', 'en', False)
+                payload = dict(transcripts.build_transcript_payload('first', 'en', False,
+                    [{'text':'Fetched replacement retained in staging', 'start':0.0, 'duration':1.0}]),
+                    status='complete', _staging_path='retained-candidate.json')
+                def encode(*args, **kwargs):
+                    if action == 'stop':
+                        scheduler.cancel_run(self.db, run_id)
+                    else:
+                        channels.update_channel(self.db, 'UC_test', enabled=False)
+                    return [], [], 'all-MiniLM-L6-v2'
+                with patch.object(core.rss, 'sync_channel_feed', return_value={'channel_id':'UC_test','gap_detected':False}), \
+                     patch.object(core.youtube_worker, 'fetch_video_transcript', side_effect=lambda vid, **kw: {**payload, 'video_id':vid}) as fetch, \
+                     patch.object(search, 'generate_content_embeddings', side_effect=encode), \
+                     patch.object(core.youtube_worker, 'acknowledge_staged') as acknowledge:
+                    result = core.run_youtube_pipeline(self.db, run_id=run_id)
+                fetch.assert_called_once()
+                acknowledge.assert_not_called()
+                self.assertEqual(result['transcripts_completed'], 0)
+                self.assertEqual(result['transcripts_failed'], 0)
+                self.assertEqual(repository.get_transcript(self.db, 'first', 'en', False), before)
+                self.assertIsNone(repository.get_transcript(self.db, 'second', 'en', False))
+                for vid in ('first', 'second'):
+                    self.assertEqual(repository.get_video(self.db, vid)['transcript_status'], 'pending')
+                self.assertIsNone(repository.get_channel(self.db, 'UC_test')['last_full_success_at'])
+
     def test_model_outage_preserves_parent_but_reports_partial_indexing(self):
         from backend.tweet_intelligence import transcripts, search
         repository.create_run(self.db, run_id='model_outage', source='youtube', trigger='manual')

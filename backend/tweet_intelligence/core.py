@@ -499,18 +499,34 @@ def run_youtube_pipeline(
                 "chunk_spans": spans,
                 "model_name": m_name,
             }
-            repository.upsert_transcript(db, t_payload)
-            repository.upsert_video(
-                db,
-                {
-                    "video_id": vid_id,
-                    "channel_id": c_id,
-                    "url": v_url,
-                    "title": v_title,
-                    "transcript_status": "complete" if (repository.get_channel(db,c_id) or {}).get("preferred_languages")==langs else "pending",
-                    "last_complete_at": datetime.now(timezone.utc),
-                },
-            )
+            # Embedding can outlast Stop/disable. Serialize the final decision
+            # and writes with those controls, never waiting while holding DB.
+            committed = False
+            while can_continue():
+                with db.transaction():
+                    if fetch_cancelled():
+                        break
+                    if run_id and (repository.get_run(db, run_id) or {}).get('status') == 'paused':
+                        continue
+                    repository.upsert_transcript(db, t_payload)
+                    repository.upsert_video(
+                        db,
+                        {
+                            "video_id": vid_id,
+                            "channel_id": c_id,
+                            "url": v_url,
+                            "title": v_title,
+                            "transcript_status": "complete" if (repository.get_channel(db,c_id) or {}).get("preferred_languages")==langs else "pending",
+                            "last_complete_at": datetime.now(timezone.utc),
+                        },
+                    )
+                    committed = True
+                    break
+            if not committed:
+                repository._execute(db, "UPDATE videos SET transcript_status = 'pending' WHERE video_id = ? AND transcript_status = 'fetching'", [vid_id])
+                if not can_continue():
+                    break
+                continue
             stored=repository.get_transcript(db,vid_id,t_payload['language'],t_payload['is_generated'])
             if not stored or any(stored.get(field)!=t_payload[field] for field in ('text','content_sha256','cues','raw_cues','source_cue_count','last_cue_end_ms')):
                 raise ValueError(f'Transcript durable readback mismatch for {vid_id}; staged candidate retained.')

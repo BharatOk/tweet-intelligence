@@ -4,6 +4,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 
 | ID | Failure (one line) | Status | Verified-to | Next action |
 |---|---|---|---|---|
+| OF-089 | Stop/disable during YouTube embedding still commits | FIXED test scoped | Stop/disable/Pause fence | Installed actual-embedding gate |
 | OF-087 | Exact-video retry claims full-channel success | FIXED live scoped | Native Stop/exact recovery | Full-run exceptional gates |
 | OF-086 | Library omits planned author/date/status filters | FIXED live scoped | Native controls/exact owner | Exceptional ambiguity/accessibility |
 | OF-085 | Transcript modal renders all cues instead of200 per page | FIXED live scoped | All16668cues/84pages | Broader accessibility gates |
@@ -964,3 +965,14 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 - Result:20RSS/identity tests PASS. All four actual tracked feeds HTTP200 show shortened root IDs; all60entries retained with exact canonical channel IDs, no foreign rows. docs/RSS-CANONICAL-FEEDS-OCT12.json. No production DB opened or transcript refetched for this source check.
 - Installed result: native Lex Confirm Add invokes74696a, feed synced1/4complete/0errors; paired health max0.0903s. All four full parents/hash/9393cues/738 finite384unit vectors verified; source/model intact. docs/RSS-COORDINATOR-LIVE-OCT12.json. Active tracking disable checkpoint preserves prior complete parent, finishes current already-captured item, restore true. Network cancellation not inferred from fetching label; docs/YOUTUBE-DISABLE-FETCH-OCT12.json.
 - Next: Remaining RSS/YouTube source exceptions in release matrix; no further canonical-feed repair indicated.
+
+## OF-089 - Stop or disable during YouTube embedding still commits
+
+- Status: FIXED test scoped; actual installed embedding-phase native controls NOTRUN.
+- Established cause: run_youtube_pipeline checked cancellation after source fetching, but not again between embedding generation and transcript/video writes.
+- Evidence: valid staged-source regression cancels or disables inside generate_content_embeddings; both cases called acknowledge_staged once before repair. First test fixture had a mismatched video identity due to pending order; corrected before attributing the failure.
+- Tried/results: final owner-locked state check and transcript/video writes now serialize with Stop/disable. Both regression cases preserve pending state, existing parent and staged candidate, with zero completed/failed increments. A real thread pauses during embedding; DB reads and Resume remain available, acknowledgement waits for same-run Resume and exactly one source fetch commits once.50 focused lifecycle/retry/responsiveness tests and both new boundary methods PASS.
+- Not yet tried: installed native Stop/disable during actual model encoding, installed Pause/Resume at this phase.
+- Dependencies: preserve full archived parents and validated staged candidates; only Core owns live DuckDB; owner lock is never held while embedding or waiting for Resume. No browser-tab acquisition path introduced.
+- Next: install when Core has no active runs; verify retained source/configuration, then obtain actual embedding-phase UI evidence.
+- Evidence artifact: docs/YOUTUBE-EMBEDDING-COMMIT-FENCE-OCT12.json.
