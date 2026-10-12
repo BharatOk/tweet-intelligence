@@ -9,6 +9,8 @@ Implements Gate 22:
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import hashlib
+import json
 import logging
 import os
 from pathlib import Path
@@ -20,6 +22,95 @@ import duckdb
 from backend.tweet_intelligence.db_owner import EXPECTED_TABLES, DatabaseBackupError, DatabaseOwner, record_verified_backup
 
 logger = logging.getLogger(__name__)
+
+
+def _archive_fingerprint(path: Path) -> Dict[str, Any]:
+    """Read every complete row in bounded natural-key batches."""
+    with duckdb.connect(str(path), read_only=True, config={'memory_limit':'256MB','threads':2}) as db:
+        tables = db.execute("SELECT table_name FROM information_schema.tables WHERE table_schema='main' ORDER BY table_name").fetchall()
+        if [r[0] for r in tables] != sorted(EXPECTED_TABLES):
+            raise BackupVerificationError('Compaction requires exactly the eight archive tables.')
+        keys = db.execute("SELECT table_name,constraint_column_names FROM duckdb_constraints() WHERE constraint_type='PRIMARY KEY' ORDER BY table_name").fetchall()
+        if [r[0] for r in keys] != sorted(EXPECTED_TABLES):
+            raise BackupVerificationError('Compaction requires every archive natural key.')
+        result = {}
+        for table, columns in keys:
+            names = ','.join('"'+column+'"' for column in columns)
+            identities = db.execute(f'SELECT {names} FROM {table} ORDER BY {names}').fetchall()
+            digest = hashlib.sha256()
+            for start in range(0,len(identities),8):
+                batch = identities[start:start+8]
+                conditions = ' OR '.join('('+' AND '.join('"'+column+'"=?' for column in columns)+')' for _ in batch)
+                cursor = db.execute(f'SELECT * FROM {table} WHERE {conditions} ORDER BY {names}',[v for row in batch for v in row])
+                fields = [column[0] for column in cursor.description]
+                for row in cursor.fetchall():
+                    digest.update(json.dumps(dict(zip(fields,row)),sort_keys=True,ensure_ascii=True,default=str).encode()+b'\n')
+            result[table] = {'rows':len(identities),'sha256':digest.hexdigest()}
+        return result
+
+
+def create_compacted_copy(source: Path | str, destination: Path | str) -> Dict[str, Any]:
+    """Create and fully verify a new copy; never replace or change the source.
+
+    Caller supplies an immutable, owner-verified backup, not the live archive.
+    Existing destinations are refused and failures remove only our candidate.
+    """
+    source, destination = Path(source).resolve(), Path(destination).resolve()
+    if not source.is_file() or destination.exists() or source == destination:
+        raise MaintenanceError('Compaction needs an existing source and a new destination.')
+    check_disk_space(destination,min_bytes=source.stat().st_size*2+50*1024*1024)
+    before = _archive_fingerprint(source)
+    quote = lambda path: "'"+str(path).replace("'","''")+"'"
+    try:
+        with duckdb.connect(':memory:',config={'memory_limit':'256MB','threads':2,'max_temp_directory_size':'256MB',
+                                               'temp_directory':str(destination.parent/'tmp')}) as db:
+            db.execute('ATTACH '+quote(source)+' AS archive (READ_ONLY)')
+            db.execute('ATTACH '+quote(destination)+' AS compact')
+            db.execute('COPY FROM DATABASE archive TO compact (SCHEMA)')
+            keys = db.execute("SELECT table_name,constraint_column_names FROM duckdb_constraints() WHERE database_name='archive' AND constraint_type='PRIMARY KEY' ORDER BY table_name").fetchall()
+            for table, columns in keys:
+                names = ','.join('"'+column+'"' for column in columns)
+                identities = db.execute(f'SELECT {names} FROM archive.{table} ORDER BY {names}').fetchall()
+                for start in range(0,len(identities),8):
+                    batch = identities[start:start+8]
+                    conditions = ' OR '.join('('+' AND '.join('"'+column+'"=?' for column in columns)+')' for _ in batch)
+                    db.execute(f'INSERT INTO compact.{table} SELECT * FROM archive.{table} WHERE {conditions}',[v for row in batch for v in row])
+                db.execute('CHECKPOINT compact')
+        if _archive_fingerprint(destination) != before:
+            raise BackupVerificationError('Compacted copy differs from the complete source rows.')
+        return {'source':str(source),'destination':str(destination),'source_bytes':source.stat().st_size,
+                'destination_bytes':destination.stat().st_size,'tables':before}
+    except Exception:
+        destination.unlink(missing_ok=True)
+        Path(str(destination)+'.wal').unlink(missing_ok=True)
+        raise
+
+
+def compact_offline_archive(source: Path | str, backup_dir: Path | str) -> Dict[str, Any]:
+    """Compact a stopped archive with a fresh verified recovery copy.
+
+    The managed Core must be stopped first. DatabaseOwner refuses a concurrent
+    owner. The original remains in place until full candidate verification and
+    one atomic replacement; the recovery backup is retained even on failure.
+    """
+    source, backup_dir = Path(source).resolve(), Path(backup_dir).resolve()
+    if not source.is_file():
+        raise MaintenanceError('Archive must already exist for offline compaction.')
+    check_disk_space(source,min_bytes=source.stat().st_size*3+50*1024*1024)
+    with DatabaseOwner(source) as owner:
+        # Keep existing recovery copies during this operation.
+        snapshot = owner.backup(backup_dir,max_backups=len(list(backup_dir.glob('*.duckdb')))+1)
+    stamp = datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S_%f')
+    candidate = source.with_name(f'.tmp_compact_{stamp}.duckdb')
+    try:
+        proof = create_compacted_copy(snapshot,candidate)
+        if hashlib.sha256(source.read_bytes()).digest() != hashlib.sha256(snapshot.read_bytes()).digest():
+            raise MaintenanceError('Archive changed after checkpoint; original retained.')
+        os.replace(candidate,source)
+        return {**proof,'destination':str(source),'recovery_backup':str(snapshot),'installed':True}
+    finally:
+        candidate.unlink(missing_ok=True)
+        Path(str(candidate)+'.wal').unlink(missing_ok=True)
 
 
 class MaintenanceError(Exception):
