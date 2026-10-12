@@ -84,7 +84,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 - X220retained/219observed roots; production saved stopping restored, same-run Pause/Resume scoped PASS. Preserve later43-root cursor; no prefix replay. docs/X-ACCEPTANCE-OCT10.jsonl.
 - Core recovery/absent-Core Start scoped PASS; reboot/logon/soak NOTRUN. docs/CORE-RELIABILITY-CHECKS-OCT09.md.
 - Controls: docs/LIVE-INTERACTION-CHECKS.md; nav PASS: NAV-ACCESSIBILITY-LIVE-OCT12.json; upgrade PASS: UPGRADE-LIVE-OCT12.json (docs/).
-- YouTube184tracks; current RSS identity/native coordinator4full parents PASS. docs/RSS-COORDINATOR-LIVE-OCT12.json. Source exceptions open.
+- YouTube owner now reports182transcripts (exact source retry181→182); four-channel artifact summaries agree. Exact failed-source recovery/full parent/cues/vector PASS: docs/YOUTUBE-EXACT-RECOVERY-OCT12.json. Premiere rediscovery eligibility PASS; post-release/caption exceptions open: docs/YOUTUBE-PREMIERE-RECOVERY-OCT12.json.
 - Retrieval repairs installed PASS; oversized worker interruption/automatic replay/full parent equality PASS: docs/OVERSIZED-BATCH-LIVE-OCT12.json. Host scope: docs/RELEASE-GATES.md.
 - Local311backend collected/2skips and327frontend PASS: docs/LOCAL-REGRESSION-AUDIT-OCT12.json. Remaining features vs gates: docs/RELEASE-GATES.md.
 - Transcript search/MCP retained-state and bounded8track projection installed PASS; alternate-track ranking/optional MCP selectors repaired (natural multi-track live NOTRUN). native replay/3overlapping requests preserve baseline responses. docs/TRANSCRIPT-SEARCH-STATE-OCT12.json; LIBRARY-SEARCH-REPLAY-OCT12.json.
@@ -93,5 +93,5 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 ## Current next steps
 
 1. Complete remaining features/controls and exceptional tests separately in docs/RELEASE-GATES.md and docs/LIVE-INTERACTION-CHECKS.md.
-2. Retain YouTube184tracks/45/bothtrue/en. Finish installed model outage/source-card recovery and exceptional caption gates; OF008/011/081.
+2. Preserve YouTube archive/45/bothtrue/en. Finish installed model outage/source-card recovery and exceptional caption gates; OF008/011/081. Use current owner counts rather than the stale184track note.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.

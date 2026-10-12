@@ -1,0 +1,936 @@
+{
+  "at": "2026-10-12T15:43:22.754511+00:00",
+  "video_before": {
+    "ok": true,
+    "data": {
+      "video_id": "tJBSRSxbfsU",
+      "channel_id": "UCuAXFkgsw1L7xaCfnd5JJOw",
+      "url": "https://www.youtube.com/watch?v=tJBSRSxbfsU",
+      "title": "What a fantastic night in Gothenburg. Really had a lot of fun. Would love to come back! \ud83c\udfb6\ud83d\udd7a\ud83c\udffe\ud83d\udc95\u2600\ufe0f",
+      "description": null,
+      "duration_ms": null,
+      "published_at": null,
+      "discovered_at": "2026-10-11T10:29:16.420196-04:00",
+      "transcript_status": "failed",
+      "transcript_error": "HTTPSConnectionPool(host='www.youtube.com', port=443): Max retries exceeded with url: /watch?v=tJBSRSxbfsU (Caused by NameResolutionError(\"HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)\"))",
+      "last_attempt_at": "2026-10-12T01:03:43.300881-04:00",
+      "last_complete_at": null,
+      "content_kind": "short",
+      "retry_attempts": 3,
+      "retry_after": null
+    }
+  },
+  "status_before": {
+    "ok": true,
+    "data": {
+      "service": "tweet-intelligence-core",
+      "version": "0.1.0",
+      "timestamp": "2026-10-12T15:43:22.836589+00:00",
+      "core_available": true,
+      "storage_state": "ok",
+      "x_state": "partial",
+      "youtube_state": "idle",
+      "active_runs": [],
+      "active_run": null,
+      "db": {
+        "status": "connected",
+        "path": "data/tweet_intelligence.duckdb"
+      },
+      "sources": {
+        "x": {
+          "status": "partial",
+          "last_attempted_at": "2026-10-12T10:40:10.441158-04:00",
+          "last_completed_at": "2026-10-12T10:38:14.867045-04:00",
+          "items_count": 547,
+          "coverage_until": null,
+          "errors": []
+        },
+        "youtube": {
+          "status": "idle",
+          "last_attempted_at": "2026-10-12T10:48:59.182472-04:00",
+          "last_completed_at": "2026-10-12T10:50:20.985302-04:00",
+          "items_count": 181,
+          "coverage_until": null,
+          "errors": []
+        }
+      },
+      "counters": {
+        "new_saved": 740,
+        "need_attention": 733,
+        "pending": 0
+      },
+      "schedule": {
+        "daily_run_time": "07:00",
+        "next_due_time": "2026-10-13T07:00:00-04:00",
+        "next_due_times": {
+          "x": "2026-10-13T07:00:00-04:00",
+          "youtube": "2026-10-13T09:30:00-04:00"
+        },
+        "time_zone": "America/New_York"
+      },
+      "accounts": {
+        "expected_x_handle": "@OverTimeBharat",
+        "detected_x_handle": "@OverTimeBharat",
+        "is_matched": true
+      },
+      "x_last_attempt_at": "2026-10-12T10:40:10.441158-04:00",
+      "x_last_complete_at": "2026-10-12T10:38:14.867045-04:00",
+      "youtube_last_attempt_at": "2026-10-12T10:48:59.182472-04:00",
+      "youtube_last_complete_at": "2026-10-12T10:50:20.985302-04:00",
+      "next_due_time": "2026-10-13T07:00:00-04:00",
+      "x_batch_activity": null,
+      "pending_outbox_count": 0,
+      "unresolved_error_count": 733
+    }
+  },
+  "scope": "Actual previously failed source recovered through exact-URL owner retry, full parent/cue/hash equality and normalized384dim embeddings with source spans. Not a native UI Retry click; unavailable/caption-disabled cases remain separate.",
+  "retry_receipt": {
+    "ok": true,
+    "data": {
+      "retrying": true,
+      "run": {
+        "run_id": "run_20261012_154322_b5906e",
+        "source": "youtube",
+        "trigger": "manual",
+        "relevant_date": "2026-10-12",
+        "status": "running",
+        "started_at": "2026-10-12T11:43:22.876124-04:00",
+        "finished_at": null,
+        "coverage": {},
+        "errors": [],
+        "counts": {},
+        "stop_reason": null,
+        "retry_after": null
+      },
+      "coalesced": false,
+      "run_id": "run_20261012_154322_b5906e",
+      "item_url": "https://www.youtube.com/watch?v=tJBSRSxbfsU"
+    }
+  },
+  "observations": [
+    {
+      "run_id": "run_20261012_154322_b5906e",
+      "source": "youtube",
+      "trigger": "manual",
+      "relevant_date": "2026-10-12",
+      "status": "success",
+      "started_at": "2026-10-12T11:43:22.876124-04:00",
+      "finished_at": "2026-10-12T11:43:32.057165-04:00",
+      "coverage": {
+        "youtube_channels": {
+          "processed": [
+            "UCuAXFkgsw1L7xaCfnd5JJOw"
+          ]
+        }
+      },
+      "errors": [],
+      "counts": {
+        "channels_synced": 1,
+        "transcripts_completed": 1,
+        "transcripts_failed": 0,
+        "gaps_detected": []
+      },
+      "stop_reason": null,
+      "retry_after": null
+    }
+  ],
+  "source_result": {
+    "video_id": "tJBSRSxbfsU",
+    "status": "complete",
+    "language": "en",
+    "is_generated": true,
+    "text": "I thought this is amazing. This is a beautiful, beautiful place. >> [cheering] >> I've got Why isn't every concert like this? >> [cheering] >> You lucky, lucky people. understanding And [music] that's one thing I'm bound to say I found I'm so glad we reached an understanding. >> [music] >> Now now",
+    "cues": [
+      {
+        "text": "I thought this is amazing. This is a",
+        "start_ms": 0,
+        "duration_ms": 3274,
+        "end_ms": 3274
+      },
+      {
+        "text": "beautiful, beautiful place.",
+        "start_ms": 1680,
+        "duration_ms": 2600,
+        "end_ms": 4280
+      },
+      {
+        "text": ">> [cheering]",
+        "start_ms": 3274,
+        "duration_ms": 2886,
+        "end_ms": 6160
+      },
+      {
+        "text": ">> I've got",
+        "start_ms": 4280,
+        "duration_ms": 4890,
+        "end_ms": 9170
+      },
+      {
+        "text": "Why isn't every concert like this?",
+        "start_ms": 6160,
+        "duration_ms": 4600,
+        "end_ms": 10760
+      },
+      {
+        "text": ">> [cheering]",
+        "start_ms": 9170,
+        "duration_ms": 5870,
+        "end_ms": 15040
+      },
+      {
+        "text": ">> You lucky, lucky people. understanding",
+        "start_ms": 10760,
+        "duration_ms": 5920,
+        "end_ms": 16680
+      },
+      {
+        "text": "And [music] that's one thing I'm bound",
+        "start_ms": 15040,
+        "duration_ms": 3960,
+        "end_ms": 19000
+      },
+      {
+        "text": "to say I found",
+        "start_ms": 16680,
+        "duration_ms": 2320,
+        "end_ms": 19000
+      },
+      {
+        "text": "I'm so glad we reached an understanding.",
+        "start_ms": 19920,
+        "duration_ms": 3560,
+        "end_ms": 23480
+      },
+      {
+        "text": ">> [music]",
+        "start_ms": 22925,
+        "duration_ms": 2755,
+        "end_ms": 25680
+      },
+      {
+        "text": ">> Now now",
+        "start_ms": 23480,
+        "duration_ms": 2200,
+        "end_ms": 25680
+      }
+    ],
+    "raw_cues": [
+      {
+        "text": "I thought this is amazing. This is a",
+        "start": 0.0,
+        "duration": 3.274
+      },
+      {
+        "text": "beautiful, beautiful place.",
+        "start": 1.68,
+        "duration": 2.6
+      },
+      {
+        "text": ">> [cheering]",
+        "start": 3.274,
+        "duration": 2.886
+      },
+      {
+        "text": ">> I've got",
+        "start": 4.28,
+        "duration": 4.89
+      },
+      {
+        "text": "Why isn't every concert like this?",
+        "start": 6.16,
+        "duration": 4.6
+      },
+      {
+        "text": ">> [cheering]",
+        "start": 9.17,
+        "duration": 5.87
+      },
+      {
+        "text": ">> You lucky, lucky people. understanding",
+        "start": 10.76,
+        "duration": 5.92
+      },
+      {
+        "text": "And [music] that's one thing I'm bound",
+        "start": 15.04,
+        "duration": 3.96
+      },
+      {
+        "text": "to say I found",
+        "start": 16.68,
+        "duration": 2.32
+      },
+      {
+        "text": "I'm so glad we reached an understanding.",
+        "start": 19.92,
+        "duration": 3.56
+      },
+      {
+        "text": ">> [music]",
+        "start": 22.925,
+        "duration": 2.755
+      },
+      {
+        "text": ">> Now now",
+        "start": 23.48,
+        "duration": 2.2
+      }
+    ],
+    "content_sha256": "ccacd4aedb4e2cf8b5cbec3d2bb59f19edfc844f217aaadec9aab788a29eb1b2",
+    "source_cue_count": 12,
+    "last_cue_end_ms": 25680,
+    "error": null
+  },
+  "stored_track": {
+    "video_id": "tJBSRSxbfsU",
+    "language": "en",
+    "is_generated": true,
+    "content_sha256": "ccacd4aedb4e2cf8b5cbec3d2bb59f19edfc844f217aaadec9aab788a29eb1b2",
+    "text": "I thought this is amazing. This is a beautiful, beautiful place. >> [cheering] >> I've got Why isn't every concert like this? >> [cheering] >> You lucky, lucky people. understanding And [music] that's one thing I'm bound to say I found I'm so glad we reached an understanding. >> [music] >> Now now",
+    "cues": [
+      {
+        "text": "I thought this is amazing. This is a",
+        "start_ms": 0,
+        "duration_ms": 3274,
+        "end_ms": 3274
+      },
+      {
+        "text": "beautiful, beautiful place.",
+        "start_ms": 1680,
+        "duration_ms": 2600,
+        "end_ms": 4280
+      },
+      {
+        "text": ">> [cheering]",
+        "start_ms": 3274,
+        "duration_ms": 2886,
+        "end_ms": 6160
+      },
+      {
+        "text": ">> I've got",
+        "start_ms": 4280,
+        "duration_ms": 4890,
+        "end_ms": 9170
+      },
+      {
+        "text": "Why isn't every concert like this?",
+        "start_ms": 6160,
+        "duration_ms": 4600,
+        "end_ms": 10760
+      },
+      {
+        "text": ">> [cheering]",
+        "start_ms": 9170,
+        "duration_ms": 5870,
+        "end_ms": 15040
+      },
+      {
+        "text": ">> You lucky, lucky people. understanding",
+        "start_ms": 10760,
+        "duration_ms": 5920,
+        "end_ms": 16680
+      },
+      {
+        "text": "And [music] that's one thing I'm bound",
+        "start_ms": 15040,
+        "duration_ms": 3960,
+        "end_ms": 19000
+      },
+      {
+        "text": "to say I found",
+        "start_ms": 16680,
+        "duration_ms": 2320,
+        "end_ms": 19000
+      },
+      {
+        "text": "I'm so glad we reached an understanding.",
+        "start_ms": 19920,
+        "duration_ms": 3560,
+        "end_ms": 23480
+      },
+      {
+        "text": ">> [music]",
+        "start_ms": 22925,
+        "duration_ms": 2755,
+        "end_ms": 25680
+      },
+      {
+        "text": ">> Now now",
+        "start_ms": 23480,
+        "duration_ms": 2200,
+        "end_ms": 25680
+      }
+    ],
+    "raw_cues": [
+      {
+        "text": "I thought this is amazing. This is a",
+        "start": 0.0,
+        "duration": 3.274
+      },
+      {
+        "text": "beautiful, beautiful place.",
+        "start": 1.68,
+        "duration": 2.6
+      },
+      {
+        "text": ">> [cheering]",
+        "start": 3.274,
+        "duration": 2.886
+      },
+      {
+        "text": ">> I've got",
+        "start": 4.28,
+        "duration": 4.89
+      },
+      {
+        "text": "Why isn't every concert like this?",
+        "start": 6.16,
+        "duration": 4.6
+      },
+      {
+        "text": ">> [cheering]",
+        "start": 9.17,
+        "duration": 5.87
+      },
+      {
+        "text": ">> You lucky, lucky people. understanding",
+        "start": 10.76,
+        "duration": 5.92
+      },
+      {
+        "text": "And [music] that's one thing I'm bound",
+        "start": 15.04,
+        "duration": 3.96
+      },
+      {
+        "text": "to say I found",
+        "start": 16.68,
+        "duration": 2.32
+      },
+      {
+        "text": "I'm so glad we reached an understanding.",
+        "start": 19.92,
+        "duration": 3.56
+      },
+      {
+        "text": ">> [music]",
+        "start": 22.925,
+        "duration": 2.755
+      },
+      {
+        "text": ">> Now now",
+        "start": 23.48,
+        "duration": 2.2
+      }
+    ],
+    "fetched_at": "2026-10-12T11:43:31.780295-04:00",
+    "source_cue_count": 12,
+    "last_cue_end_ms": 25680,
+    "content_state": "complete",
+    "completion_error": null,
+    "embeddings": [
+      [
+        0.12715353071689606,
+        0.010592604987323284,
+        0.08742555975914001,
+        -0.0396963506937027,
+        -0.05262697488069534,
+        0.037310391664505005,
+        0.05521586537361145,
+        -0.02943349815905094,
+        0.010900422930717468,
+        -0.04641827940940857,
+        -0.031361378729343414,
+        0.0422549732029438,
+        0.057220932096242905,
+        -0.00949215516448021,
+        -0.04469051957130432,
+        0.0018006267491728067,
+        0.054916009306907654,
+        -0.09994075447320938,
+        -0.06500859558582306,
+        0.024010278284549713,
+        -0.07904043793678284,
+        0.00028527199174277484,
+        -0.021844632923603058,
+        0.07805716246366501,
+        -0.027234509587287903,
+        0.08763719350099564,
+        -0.0540914386510849,
+        0.07815200090408325,
+        0.047890350222587585,
+        -0.03681693226099014,
+        0.024196255952119827,
+        0.09113094955682755,
+        0.08608080446720123,
+        -0.023800751194357872,
+        0.004401808138936758,
+        -0.01370915211737156,
+        -0.0585138201713562,
+        -0.09091445803642273,
+        -0.04463315010070801,
+        0.03827555105090141,
+        0.008877038955688477,
+        0.00246503041125834,
+        0.033129557967185974,
+        0.023522745817899704,
+        -0.021408533677458763,
+        -0.06664532423019409,
+        -0.038425762206315994,
+        -0.07720673829317093,
+        0.04602240025997162,
+        -0.0363122895359993,
+        -0.01319958083331585,
+        -0.029726270586252213,
+        0.04006895422935486,
+        -0.1116078570485115,
+        -0.06702258437871933,
+        0.07376912981271744,
+        -4.2092218791367486e-05,
+        -0.015285909175872803,
+        0.0170217826962471,
+        0.029136575758457184,
+        0.046751875430345535,
+        0.003487612586468458,
+        -0.005699771456420422,
+        -0.0018190628616139293,
+        -0.013182083144783974,
+        -0.08390074223279953,
+        -0.020119089633226395,
+        0.08352655917406082,
+        0.018787113949656487,
+        -0.0002810476871673018,
+        0.02553470805287361,
+        0.032441459596157074,
+        0.1083177700638771,
+        0.022346073761582375,
+        0.017681628465652466,
+        0.023331185802817345,
+        -0.023411311209201813,
+        -0.09107942879199982,
+        -0.027486229315400124,
+        0.06183762475848198,
+        0.06752944737672806,
+        -0.09192013740539551,
+        0.021943656727671623,
+        -0.08071037381887436,
+        0.017498154193162918,
+        -0.015598118305206299,
+        -0.0003880006552208215,
+        -0.017929377034306526,
+        -0.041977476328611374,
+        -0.01735876314342022,
+        -0.03417659550905228,
+        0.022077331319451332,
+        -0.07092300057411194,
+        0.007639478892087936,
+        0.04664118215441704,
+        0.0247621089220047,
+        -0.039445165544748306,
+        -0.061711642891168594,
+        -0.0008616743143647909,
+        0.07925611734390259,
+        0.04722233861684799,
+        0.09282718598842621,
+        0.09255535155534744,
+        -0.033692680299282074,
+        0.003450421616435051,
+        -0.06895078718662262,
+        -0.05340634286403656,
+        0.1703239381313324,
+        0.022536367177963257,
+        -0.06457041203975677,
+        -0.005985435098409653,
+        0.04980727285146713,
+        0.101829394698143,
+        0.04559987038373947,
+        -0.014694052748382092,
+        0.039158400148153305,
+        -0.04416992887854576,
+        0.0071958149783313274,
+        0.010424129664897919,
+        -0.0113796042278409,
+        0.030122946947813034,
+        -0.0021907631307840347,
+        0.012051825411617756,
+        0.07075510174036026,
+        -0.0038943325635045767,
+        -0.032549429684877396,
+        -0.05933351814746857,
+        -1.1866803734318116e-33,
+        0.060708239674568176,
+        0.011663182638585567,
+        0.0722980946302414,
+        -0.01645243912935257,
+        0.11241543292999268,
+        -0.019664205610752106,
+        -0.13232411444187164,
+        -0.06373049318790436,
+        -0.05758661404252052,
+        -0.034786470234394073,
+        0.07140757888555527,
+        -0.011200891807675362,
+        0.09406237304210663,
+        -0.06129433214664459,
+        -0.0494515560567379,
+        -0.06657952815294266,
+        -0.05260235816240311,
+        0.0015385312726721168,
+        -0.04487128183245659,
+        0.03862924128770828,
+        -0.057479023933410645,
+        -0.00039655083674006164,
+        -0.02205321006476879,
+        -0.03587263450026512,
+        -0.06395910680294037,
+        0.05257435515522957,
+        0.07846712321043015,
+        0.010156447067856789,
+        0.042529359459877014,
+        -0.010833419859409332,
+        -0.07023680955171585,
+        0.009612479247152805,
+        0.06205590069293976,
+        -0.029817797243595123,
+        -0.00909757986664772,
+        -0.03692231699824333,
+        0.029742320999503136,
+        -0.06347840279340744,
+        -0.005324970930814743,
+        -0.08716168254613876,
+        -0.03983403369784355,
+        0.002389185596257448,
+        -0.0584251843392849,
+        -0.0019913052674382925,
+        -0.05072087049484253,
+        0.13156434893608093,
+        -0.02985188364982605,
+        0.020481165498495102,
+        0.06253228336572647,
+        -0.04923790693283081,
+        -0.04973112791776657,
+        0.0049483259208500385,
+        0.026104282587766647,
+        0.0355881042778492,
+        0.070723757147789,
+        0.02942228876054287,
+        0.020622653886675835,
+        0.05186573415994644,
+        0.008805071003735065,
+        0.013004454784095287,
+        -0.02702140621840954,
+        0.03475678712129593,
+        0.048194658011198044,
+        -0.10510871559381485,
+        -0.037731632590293884,
+        0.032889366149902344,
+        -0.012792163528501987,
+        -0.031822480261325836,
+        0.04402995854616165,
+        0.01785643771290779,
+        -0.04175278916954994,
+        0.03203548863530159,
+        -0.058776549994945526,
+        -0.05797593668103218,
+        0.04290679842233658,
+        -0.028649864718317986,
+        -0.04287637397646904,
+        0.000276194914476946,
+        0.16065563261508942,
+        -0.0015145011711865664,
+        -0.0002293665602337569,
+        0.059110090136528015,
+        -0.01198246143758297,
+        0.06626375019550323,
+        0.07317502051591873,
+        -0.03390808403491974,
+        -0.019650237634778023,
+        -0.13912801444530487,
+        -0.10752983391284943,
+        0.026228202506899834,
+        -0.027732962742447853,
+        -0.004023905843496323,
+        0.049867674708366394,
+        -0.023249229416251183,
+        0.010562985204160213,
+        -5.721083250994071e-34,
+        0.09247950464487076,
+        0.0454975925385952,
+        0.014623928815126419,
+        -0.02243703603744507,
+        -0.004620950203388929,
+        0.02344796620309353,
+        -0.07972976565361023,
+        0.021343499422073364,
+        -0.013085737824440002,
+        0.11553113907575607,
+        0.03543916717171669,
+        -0.010972320102155209,
+        -0.029089733958244324,
+        -0.07190506905317307,
+        -0.0742141380906105,
+        -0.07903239876031876,
+        0.07612946629524231,
+        0.06363620609045029,
+        0.012506671249866486,
+        0.036681048572063446,
+        -0.05797286704182625,
+        0.031991295516490936,
+        -0.013450327329337597,
+        -0.025408709421753883,
+        -0.06353364139795303,
+        0.01577760837972164,
+        -0.01694689504802227,
+        0.03190296143293381,
+        0.0038127603475004435,
+        -0.01582367904484272,
+        -0.0008627884672023356,
+        -0.04735560342669487,
+        -0.0748213455080986,
+        -0.07733146101236343,
+        0.013602412305772305,
+        0.09734011441469193,
+        0.024021364748477936,
+        -0.007335992529988289,
+        -0.055016737431287766,
+        -0.05521251633763313,
+        -0.09301299601793289,
+        0.013331768102943897,
+        0.029623592272400856,
+        -0.0269705131649971,
+        0.019369227811694145,
+        0.01376569177955389,
+        0.027943098917603493,
+        0.05752025172114372,
+        -0.06963323056697845,
+        -0.03141215816140175,
+        -0.014773037284612656,
+        -0.07249116897583008,
+        -0.029635204002261162,
+        -0.04164010286331177,
+        -0.007970631122589111,
+        0.05534352362155914,
+        -0.0032224564347416162,
+        -0.03144361823797226,
+        0.01447911374270916,
+        -0.029996592551469803,
+        -0.044207457453012466,
+        0.038996707648038864,
+        -0.07362283021211624,
+        0.023032555356621742,
+        -0.006276742555201054,
+        0.05743834003806114,
+        0.017096858471632004,
+        0.06585292518138885,
+        -0.09239121526479721,
+        0.03293638303875923,
+        -0.05307716131210327,
+        0.005540723446756601,
+        -0.09749011695384979,
+        0.03319104388356209,
+        0.03953443467617035,
+        -0.01716875098645687,
+        0.02015681192278862,
+        0.01447171252220869,
+        -0.028639068827033043,
+        -0.03707542642951012,
+        0.04309501498937607,
+        0.04068413004279137,
+        -0.01913708634674549,
+        -0.05016323924064636,
+        0.02849763259291649,
+        0.06408558040857315,
+        -0.003055273089557886,
+        -0.02458381839096546,
+        -0.0034945067018270493,
+        0.09629756957292557,
+        0.00410968903452158,
+        0.06900540739297867,
+        -0.04952932149171829,
+        -0.006261463277041912,
+        0.024173477664589882,
+        -4.646605589186947e-08,
+        -0.03200126066803932,
+        0.02439672313630581,
+        -0.11383690685033798,
+        -0.03932385519146919,
+        0.02733619511127472,
+        -0.03700389340519905,
+        0.027229489758610725,
+        0.003967422991991043,
+        -0.06743258237838745,
+        0.047100719064474106,
+        -0.034558895975351334,
+        -0.021352283656597137,
+        -0.09157619625329971,
+        0.028204813599586487,
+        -0.0166599303483963,
+        0.04497417435050011,
+        0.03615487739443779,
+        0.0910479873418808,
+        -0.013107615523040295,
+        0.022577451542019844,
+        0.0043696025386452675,
+        0.06231512874364853,
+        0.05243243649601936,
+        -0.03234923630952835,
+        -0.008989938534796238,
+        0.01799806021153927,
+        -0.021195506677031517,
+        -0.0032797250896692276,
+        -0.0006687271525152028,
+        -0.07263064384460449,
+        -0.027933979406952858,
+        0.02073056250810623,
+        -0.08239313215017319,
+        0.004254486411809921,
+        0.01590012013912201,
+        -0.06705217808485031,
+        -0.0364709235727787,
+        -0.09378258883953094,
+        0.01238822378218174,
+        -0.027185717597603798,
+        0.0022939294576644897,
+        0.011851564049720764,
+        0.04265490546822548,
+        0.04148406535387039,
+        -0.013300915248692036,
+        0.024758271872997284,
+        0.09658704698085785,
+        0.07633459568023682,
+        0.009482244029641151,
+        0.0012731471797451377,
+        -0.07340895384550095,
+        -0.07129892706871033,
+        -0.06362984329462051,
+        0.03407928720116615,
+        0.059219010174274445,
+        0.012859432958066463,
+        -0.06240159645676613,
+        0.10054291039705276,
+        0.007495135068893433,
+        0.05747739598155022,
+        0.06715129315853119,
+        0.04795210435986519,
+        -0.05852942541241646,
+        0.011596362106502056
+      ]
+    ],
+    "chunk_spans": [
+      {
+        "chunk_index": 0,
+        "start_token": 0,
+        "end_token": 84,
+        "start_char": 0,
+        "end_char": 298,
+        "text": "I thought this is amazing. This is a beautiful, beautiful place. >> [cheering] >> I've got Why isn't every concert like this? >> [cheering] >> You lucky, lucky people. understanding And [music] that's one thing I'm bound to say I found I'm so glad we reached an understanding. >> [music] >> Now now",
+        "start_ms": 0,
+        "end_ms": 25680
+      }
+    ],
+    "model_name": "all-MiniLM-L6-v2"
+  },
+  "checks": {
+    "text": true,
+    "cues": true,
+    "raw_cues": true,
+    "content_sha256": true,
+    "source_cue_count": true,
+    "last_cue_end_ms": true,
+    "parent_hash": true,
+    "finite_unit_384_vectors": true,
+    "exact_source_spans": true
+  },
+  "video_after": {
+    "ok": true,
+    "data": {
+      "video_id": "tJBSRSxbfsU",
+      "channel_id": "UCuAXFkgsw1L7xaCfnd5JJOw",
+      "url": "https://www.youtube.com/watch?v=tJBSRSxbfsU",
+      "title": "What a fantastic night in Gothenburg. Really had a lot of fun. Would love to come back! \ud83c\udfb6\ud83d\udd7a\ud83c\udffe\ud83d\udc95\u2600\ufe0f",
+      "description": null,
+      "duration_ms": null,
+      "published_at": null,
+      "discovered_at": "2026-10-11T10:29:16.420196-04:00",
+      "transcript_status": "complete",
+      "transcript_error": null,
+      "last_attempt_at": "2026-10-12T11:43:29.704632-04:00",
+      "last_complete_at": "2026-10-12T11:43:31.826212-04:00",
+      "content_kind": "short",
+      "retry_attempts": 0,
+      "retry_after": null
+    }
+  },
+  "health_after": {
+    "ok": true,
+    "data": {
+      "product": "Tweet Intelligence",
+      "version": "0.1.0",
+      "ready": true,
+      "message": "OK"
+    }
+  },
+  "status_after": {
+    "ok": true,
+    "data": {
+      "service": "tweet-intelligence-core",
+      "version": "0.1.0",
+      "timestamp": "2026-10-12T15:44:01.737468+00:00",
+      "core_available": true,
+      "storage_state": "ok",
+      "x_state": "partial",
+      "youtube_state": "idle",
+      "active_runs": [],
+      "active_run": null,
+      "db": {
+        "status": "connected",
+        "path": "data/tweet_intelligence.duckdb"
+      },
+      "sources": {
+        "x": {
+          "status": "partial",
+          "last_attempted_at": "2026-10-12T10:40:10.441158-04:00",
+          "last_completed_at": "2026-10-12T10:38:14.867045-04:00",
+          "items_count": 547,
+          "coverage_until": null,
+          "errors": []
+        },
+        "youtube": {
+          "status": "idle",
+          "last_attempted_at": "2026-10-12T11:43:22.876124-04:00",
+          "last_completed_at": "2026-10-12T11:43:32.057165-04:00",
+          "items_count": 182,
+          "coverage_until": null,
+          "errors": []
+        }
+      },
+      "counters": {
+        "new_saved": 741,
+        "need_attention": 706,
+        "pending": 0
+      },
+      "schedule": {
+        "daily_run_time": "07:00",
+        "next_due_time": "2026-10-13T07:00:00-04:00",
+        "next_due_times": {
+          "x": "2026-10-13T07:00:00-04:00",
+          "youtube": "2026-10-13T09:30:00-04:00"
+        },
+        "time_zone": "America/New_York"
+      },
+      "accounts": {
+        "expected_x_handle": "@OverTimeBharat",
+        "detected_x_handle": "@OverTimeBharat",
+        "is_matched": true
+      },
+      "x_last_attempt_at": "2026-10-12T10:40:10.441158-04:00",
+      "x_last_complete_at": "2026-10-12T10:38:14.867045-04:00",
+      "youtube_last_attempt_at": "2026-10-12T11:43:22.876124-04:00",
+      "youtube_last_complete_at": "2026-10-12T11:43:32.057165-04:00",
+      "next_due_time": "2026-10-13T07:00:00-04:00",
+      "x_batch_activity": null,
+      "pending_outbox_count": 0,
+      "unresolved_error_count": 706
+    }
+  }
+}
