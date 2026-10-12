@@ -24,6 +24,8 @@ Current October12 reconciliation. Original acceptance clauses remain in the plan
 
 13. **Blank listing reads bounded at source**:300019char parent previously materialized for200char result. SQL now bounds blank-parent excerpts and skips unused span JSON when no semantic vector; late keyword/full parent regression PASS.19focused tests,12exact installed response comparisons and native Video/Search50cards/182total PASS. ONNX prepacking probe rejected (no memory reduction); whole RAM target remains open. docs/BOUNDED-LISTING-LIVE-OCT12.json; OF070.
 
+14. **Transcript detail projections repaired**: include_embeddings=false now excludes vectors/spans in DuckDB before materialization across all four selectors, while default/full parents remain unchanged.28focused tests/four exact installed242469char/3994cue readbacks/native628cue source first two200cue pages PASS.128MB cap and checkpoint hypotheses rejected on backup copies; live256MB retained. Whole RAM targets remain open. docs/TRANSCRIPT-PROJECTION-LIVE-OCT12.json; OF070.
+
 ## Original23 gates: passed scope and remaining tests
 
 | Gate | Current scope/evidence | Remaining gate |

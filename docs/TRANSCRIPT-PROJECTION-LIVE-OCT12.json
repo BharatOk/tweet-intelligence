@@ -1,0 +1,779 @@
+{
+  "scope": "Installed source-preserving transcript projection; complete RAM requirement remains unmet",
+  "commit": "1ee1d7c",
+  "tests": {
+    "count": 28,
+    "result": "PASS",
+    "before_fix": "Four selector subcases fail SQL projection assertion",
+    "log_sha256": "afe8f571831905f1bbb6d5a2eafe21faa27a087c98af9ab4081f9c490a60773a"
+  },
+  "installed_readbacks": [
+    {
+      "video_id": "SvKv7D4pBjE",
+      "selector": "",
+      "sha256": "4bbb62d71900829c1970b5df228f92f5853bfda5a00d71893979d7f98ccd1c8d",
+      "text_chars": [
+        242469
+      ],
+      "cue_counts": [
+        3994
+      ],
+      "installed_sha256": "4bbb62d71900829c1970b5df228f92f5853bfda5a00d71893979d7f98ccd1c8d",
+      "exact_equal": true
+    },
+    {
+      "video_id": "SvKv7D4pBjE",
+      "selector": "&language=en",
+      "sha256": "4bbb62d71900829c1970b5df228f92f5853bfda5a00d71893979d7f98ccd1c8d",
+      "text_chars": [
+        242469
+      ],
+      "cue_counts": [
+        3994
+      ],
+      "installed_sha256": "4bbb62d71900829c1970b5df228f92f5853bfda5a00d71893979d7f98ccd1c8d",
+      "exact_equal": true
+    },
+    {
+      "video_id": "SvKv7D4pBjE",
+      "selector": "&is_generated=false",
+      "sha256": "4bbb62d71900829c1970b5df228f92f5853bfda5a00d71893979d7f98ccd1c8d",
+      "text_chars": [
+        242469
+      ],
+      "cue_counts": [
+        3994
+      ],
+      "installed_sha256": "4bbb62d71900829c1970b5df228f92f5853bfda5a00d71893979d7f98ccd1c8d",
+      "exact_equal": true
+    },
+    {
+      "video_id": "SvKv7D4pBjE",
+      "selector": "&language=en&is_generated=false",
+      "sha256": "d070091c8a802a65d6d5e5ce1a3142a13cc5db1779c0e9dbd37c595521b25e6d",
+      "text_chars": [
+        242469
+      ],
+      "cue_counts": [
+        3994
+      ],
+      "installed_sha256": "d070091c8a802a65d6d5e5ce1a3142a13cc5db1779c0e9dbd37c595521b25e6d",
+      "exact_equal": true
+    }
+  ],
+  "native_view": {
+    "target": {
+      "target": "DCED6AE6235B4AEE5649907BFE7D4232",
+      "window_id": 1705407888,
+      "sid": "1197C2FBA63F07F38874062B2015F80A",
+      "main_sid": "63280EB4AC4F4F816D51EC77EC8534D0"
+    },
+    "video_id": "29jk1glg72w",
+    "title": "End to End Walkthrough of My Agent-Driven GTM Workflow (Live Build)",
+    "total_cues": 628,
+    "parent_chars": 30983,
+    "first_page": {
+      "status": "1\u2013200 of 628 cues",
+      "cue_count": 200,
+      "exact_source_equal": true
+    },
+    "second_page": {
+      "status": "201\u2013400 of 628 cues",
+      "cue_count": 200,
+      "exact_source_equal": true
+    },
+    "native_close": true,
+    "owned_window_closed": true,
+    "original_minimized": true,
+    "youtube_tabs": 0
+  },
+  "isolated_backup_probes": {
+    "128": {
+      "log_sha256": "19b5af7dfa61822280b8d4794a815fefdb7d834c880a9343e3d1e764ef6518de",
+      "records": [
+        {
+          "stage": "imports",
+          "resident": 252293120,
+          "private": 253440000,
+          "peak_resident": 266977280,
+          "blas": "2"
+        },
+        {
+          "stage": "ready",
+          "resident": 382894080,
+          "private": 380985344,
+          "peak_resident": 382894080,
+          "blas": "2"
+        },
+        {
+          "stage": "/v1/search ",
+          "resident": 388300800,
+          "private": 389095424,
+          "peak_resident": 408457216,
+          "blas": "2"
+        },
+        {
+          "url": "/v1/search",
+          "query": "",
+          "status": 200,
+          "sha256": "94cad0d050db73de44e3c62566e6b0bae7220d7ee46fb6f102457540c95770e3"
+        },
+        {
+          "stage": "/v1/search outbound",
+          "resident": 374616064,
+          "private": 375328768,
+          "peak_resident": 408457216,
+          "blas": "2"
+        },
+        {
+          "url": "/v1/search",
+          "query": "outbound",
+          "status": 500,
+          "sha256": "2ca4596b12793a1e2429d75da70cc490745a575667343484646884cdd1559d90",
+          "error": {
+            "ok": false,
+            "error": {
+              "code": "SEARCH_ERROR",
+              "message": "Internal search error: Out of Memory Error: failed to allocate data of size 24.0 MiB (114.4 MiB/122.0 MiB used)\n\nPossible solutions:\n* Reducing the number of threads (SET threads=X)\n* Disabling insertion-order preservation (SET preserve_insertion_order=false)\n* Increasing the memory limit (SET memory_limit='...GB')\n\nSee also https://duckdb.org/docs/stable/guides/performance/how_to_tune_workloads",
+              "retryable": false,
+              "action": ""
+            }
+          }
+        },
+        {
+          "stage": "/v1/search workflow",
+          "resident": 374026240,
+          "private": 376721408,
+          "peak_resident": 411344896,
+          "blas": "2"
+        },
+        {
+          "url": "/v1/search",
+          "query": "workflow",
+          "status": 500,
+          "sha256": "2ca4596b12793a1e2429d75da70cc490745a575667343484646884cdd1559d90",
+          "error": {
+            "ok": false,
+            "error": {
+              "code": "SEARCH_ERROR",
+              "message": "Internal search error: Out of Memory Error: failed to allocate data of size 24.0 MiB (114.4 MiB/122.0 MiB used)\n\nPossible solutions:\n* Reducing the number of threads (SET threads=X)\n* Disabling insertion-order preservation (SET preserve_insertion_order=false)\n* Increasing the memory limit (SET memory_limit='...GB')\n\nSee also https://duckdb.org/docs/stable/guides/performance/how_to_tune_workloads",
+              "retryable": false,
+              "action": ""
+            }
+          }
+        },
+        {
+          "stage": "/v1/channels/UC2D2CMWXMOVWx7giW1n3LIg/videos?limit=100",
+          "resident": 379437056,
+          "private": 386187264,
+          "peak_resident": 411344896,
+          "blas": "2"
+        },
+        {
+          "url": "/v1/channels/UC2D2CMWXMOVWx7giW1n3LIg/videos?limit=100",
+          "query": null,
+          "status": 500,
+          "sha256": "aa201aae2e526f2b327bc0be523a388010c2281556bcbd697166b03109a9c3c6",
+          "error": {
+            "ok": false,
+            "error": {
+              "code": "INTERNAL_SERVER_ERROR",
+              "message": "Out of Memory Error: failed to allocate data of size 24.0 MiB (102.7 MiB/122.0 MiB used)\n\nPossible solutions:\n* Reducing the number of threads (SET threads=X)\n* Disabling insertion-order preservation (SET preserve_insertion_order=false)\n* Increasing the memory limit (SET memory_limit='...GB')\n\nSee also https://duckdb.org/docs/stable/guides/performance/how_to_tune_workloads",
+              "retryable": true,
+              "action": "Check server logs and retry."
+            }
+          }
+        },
+        {
+          "stage": "/v1/channels/UCCGG9j6abrpdKNgKlMBh6Ag/videos?limit=100",
+          "resident": 381124608,
+          "private": 386969600,
+          "peak_resident": 411344896,
+          "blas": "2"
+        },
+        {
+          "url": "/v1/channels/UCCGG9j6abrpdKNgKlMBh6Ag/videos?limit=100",
+          "query": null,
+          "status": 500,
+          "sha256": "491ede64bf65a7a26e3d35868afec0a4ef6ad4a3a48a72b1f7eb41bacb9f40c8",
+          "error": {
+            "ok": false,
+            "error": {
+              "code": "INTERNAL_SERVER_ERROR",
+              "message": "Out of Memory Error: failed to allocate data of size 24.0 MiB (102.4 MiB/122.0 MiB used)\n\nPossible solutions:\n* Reducing the number of threads (SET threads=X)\n* Disabling insertion-order preservation (SET preserve_insertion_order=false)\n* Increasing the memory limit (SET memory_limit='...GB')\n\nSee also https://duckdb.org/docs/stable/guides/performance/how_to_tune_workloads",
+              "retryable": true,
+              "action": "Check server logs and retry."
+            }
+          }
+        },
+        {
+          "stage": "/v1/channels/UCSHZKyawb77ixDdsGog4iWA/videos?limit=100",
+          "resident": 381231104,
+          "private": 386969600,
+          "peak_resident": 411344896,
+          "blas": "2"
+        },
+        {
+          "url": "/v1/channels/UCSHZKyawb77ixDdsGog4iWA/videos?limit=100",
+          "query": null,
+          "status": 500,
+          "sha256": "491ede64bf65a7a26e3d35868afec0a4ef6ad4a3a48a72b1f7eb41bacb9f40c8",
+          "error": {
+            "ok": false,
+            "error": {
+              "code": "INTERNAL_SERVER_ERROR",
+              "message": "Out of Memory Error: failed to allocate data of size 24.0 MiB (102.4 MiB/122.0 MiB used)\n\nPossible solutions:\n* Reducing the number of threads (SET threads=X)\n* Disabling insertion-order preservation (SET preserve_insertion_order=false)\n* Increasing the memory limit (SET memory_limit='...GB')\n\nSee also https://duckdb.org/docs/stable/guides/performance/how_to_tune_workloads",
+              "retryable": true,
+              "action": "Check server logs and retry."
+            }
+          }
+        },
+        {
+          "stage": "/v1/channels/UCuAXFkgsw1L7xaCfnd5JJOw/videos?limit=100",
+          "resident": 381321216,
+          "private": 386969600,
+          "peak_resident": 411344896,
+          "blas": "2"
+        },
+        {
+          "url": "/v1/channels/UCuAXFkgsw1L7xaCfnd5JJOw/videos?limit=100",
+          "query": null,
+          "status": 500,
+          "sha256": "491ede64bf65a7a26e3d35868afec0a4ef6ad4a3a48a72b1f7eb41bacb9f40c8",
+          "error": {
+            "ok": false,
+            "error": {
+              "code": "INTERNAL_SERVER_ERROR",
+              "message": "Out of Memory Error: failed to allocate data of size 24.0 MiB (102.4 MiB/122.0 MiB used)\n\nPossible solutions:\n* Reducing the number of threads (SET threads=X)\n* Disabling insertion-order preservation (SET preserve_insertion_order=false)\n* Increasing the memory limit (SET memory_limit='...GB')\n\nSee also https://duckdb.org/docs/stable/guides/performance/how_to_tune_workloads",
+              "retryable": true,
+              "action": "Check server logs and retry."
+            }
+          }
+        },
+        {
+          "stage": "/v1/transcripts/jdCKiEJpwf4",
+          "resident": 382038016,
+          "private": 386969600,
+          "peak_resident": 411344896,
+          "blas": "2"
+        },
+        {
+          "url": "/v1/transcripts/jdCKiEJpwf4",
+          "query": null,
+          "status": 500,
+          "sha256": "43e3b142bf2787023d65d272adaa586b38be5eafbc5a23b659fa11c5bc7df73e",
+          "error": {
+            "ok": false,
+            "error": {
+              "code": "INTERNAL_SERVER_ERROR",
+              "message": "Out of Memory Error: failed to pin block of size 256.0 KiB (121.9 MiB/122.0 MiB used)\n\nPossible solutions:\n* Reducing the number of threads (SET threads=X)\n* Disabling insertion-order preservation (SET preserve_insertion_order=false)\n* Increasing the memory limit (SET memory_limit='...GB')\n\nSee also https://duckdb.org/docs/stable/guides/performance/how_to_tune_workloads",
+              "retryable": true,
+              "action": "Check server logs and retry."
+            }
+          }
+        },
+        {
+          "stage": "before diagnostic cache eviction",
+          "resident": 382054400,
+          "private": 386969600,
+          "peak_resident": 411344896,
+          "blas": "2"
+        }
+      ],
+      "exit_code": 1
+    },
+    "256": {
+      "log_sha256": "2b142e13ceda94f5b6d523002a12429751bbf760205280e8ef6d22578b984f42",
+      "records": [
+        {
+          "stage": "imports",
+          "resident": 251920384,
+          "private": 252719104,
+          "peak_resident": 266829824,
+          "blas": "2"
+        },
+        {
+          "stage": "ready",
+          "resident": 383225856,
+          "private": 381247488,
+          "peak_resident": 383225856,
+          "blas": "2"
+        },
+        {
+          "stage": "/v1/search ",
+          "resident": 458731520,
+          "private": 456515584,
+          "peak_resident": 473243648,
+          "blas": "2"
+        },
+        {
+          "url": "/v1/search",
+          "query": "",
+          "status": 200,
+          "sha256": "94cad0d050db73de44e3c62566e6b0bae7220d7ee46fb6f102457540c95770e3"
+        },
+        {
+          "stage": "/v1/search outbound",
+          "resident": 478113792,
+          "private": 515293184,
+          "peak_resident": 586174464,
+          "blas": "2"
+        },
+        {
+          "url": "/v1/search",
+          "query": "outbound",
+          "status": 200,
+          "sha256": "60f5514ae1af4e6cd00c3720f6c34f3596fec3da9cb39a74c3fc27843f08e24f"
+        },
+        {
+          "stage": "/v1/search workflow",
+          "resident": 477818880,
+          "private": 526307328,
+          "peak_resident": 586174464,
+          "blas": "2"
+        },
+        {
+          "url": "/v1/search",
+          "query": "workflow",
+          "status": 200,
+          "sha256": "153ddaf3e96a2446de25f50ac6d7adad748e86fc39fdfe47c5e40bba6346c993"
+        },
+        {
+          "stage": "/v1/channels/UC2D2CMWXMOVWx7giW1n3LIg/videos?limit=100",
+          "resident": 484020224,
+          "private": 517029888,
+          "peak_resident": 590712832,
+          "blas": "2"
+        },
+        {
+          "url": "/v1/channels/UC2D2CMWXMOVWx7giW1n3LIg/videos?limit=100",
+          "query": null,
+          "status": 200,
+          "sha256": "e9f072c57672eb235ce98e73d4ebbf178aed9e3c6cf875aebd78dac98f417f0a"
+        },
+        {
+          "stage": "/v1/channels/UCCGG9j6abrpdKNgKlMBh6Ag/videos?limit=100",
+          "resident": 483373056,
+          "private": 525959168,
+          "peak_resident": 590712832,
+          "blas": "2"
+        },
+        {
+          "url": "/v1/channels/UCCGG9j6abrpdKNgKlMBh6Ag/videos?limit=100",
+          "query": null,
+          "status": 200,
+          "sha256": "4d57cd968c8bc50d0424f921369b24a746c8a852e5061d5a8aa0adef1a959e63"
+        },
+        {
+          "stage": "/v1/channels/UCSHZKyawb77ixDdsGog4iWA/videos?limit=100",
+          "resident": 484724736,
+          "private": 526921728,
+          "peak_resident": 590712832,
+          "blas": "2"
+        },
+        {
+          "url": "/v1/channels/UCSHZKyawb77ixDdsGog4iWA/videos?limit=100",
+          "query": null,
+          "status": 200,
+          "sha256": "072c7cc47b58ed6572bebf763dcc8912bbdd0a475c1d61280020e7edccbc899b"
+        },
+        {
+          "stage": "/v1/channels/UCuAXFkgsw1L7xaCfnd5JJOw/videos?limit=100",
+          "resident": 532815872,
+          "private": 566222848,
+          "peak_resident": 592031744,
+          "blas": "2"
+        },
+        {
+          "url": "/v1/channels/UCuAXFkgsw1L7xaCfnd5JJOw/videos?limit=100",
+          "query": null,
+          "status": 200,
+          "sha256": "15d584702cab742f949b7cb3a9beb066c0216e656d4746dec964fde31294a324"
+        },
+        {
+          "stage": "/v1/transcripts/jdCKiEJpwf4",
+          "resident": 546189312,
+          "private": 577327104,
+          "peak_resident": 592031744,
+          "blas": "2"
+        },
+        {
+          "url": "/v1/transcripts/jdCKiEJpwf4",
+          "query": null,
+          "status": 200,
+          "sha256": "cb3f2ea22e5fbff1f8d6e2b6ad32d3481015e863c1d57816fdac27780d530699"
+        },
+        {
+          "stage": "before diagnostic cache eviction",
+          "resident": 546205696,
+          "private": 577327104,
+          "peak_resident": 592031744,
+          "blas": "2"
+        },
+        {
+          "eviction_error": "Out of Memory Error: Failed to change memory limit to 8000000: could not free up enough memory for the new limit\n\nPossible solutions:\n* Reducing the number of threads (SET threads=X)\n* Disabling insertion-order preservation (SET preserve_insertion_order=false)\n* Increasing the memory limit (SET memory_limit='...GB')\n\nSee also https://duckdb.org/docs/stable/guides/performance/how_to_tune_workloads"
+        },
+        {
+          "stage": "cache cap 8MB (diagnostic only)",
+          "resident": 395395072,
+          "private": 424337408,
+          "peak_resident": 592031744,
+          "blas": "2"
+        },
+        {
+          "cap_mb": 256,
+          "backup": {
+            "path": "C:\\Users\\mohit\\OneDrive\\Documents\\Gemini CLI\\data\\backups\\backup_20261012_074604_288738.duckdb",
+            "last_verified_at": "2026-10-12T07:46:06.030355+00:00",
+            "size_bytes": 388771840
+          },
+          "results": [
+            {
+              "url": "/v1/search",
+              "query": "",
+              "status": 200,
+              "sha256": "94cad0d050db73de44e3c62566e6b0bae7220d7ee46fb6f102457540c95770e3"
+            },
+            {
+              "url": "/v1/search",
+              "query": "outbound",
+              "status": 200,
+              "sha256": "60f5514ae1af4e6cd00c3720f6c34f3596fec3da9cb39a74c3fc27843f08e24f"
+            },
+            {
+              "url": "/v1/search",
+              "query": "workflow",
+              "status": 200,
+              "sha256": "153ddaf3e96a2446de25f50ac6d7adad748e86fc39fdfe47c5e40bba6346c993"
+            },
+            {
+              "url": "/v1/channels/UC2D2CMWXMOVWx7giW1n3LIg/videos?limit=100",
+              "query": null,
+              "status": 200,
+              "sha256": "e9f072c57672eb235ce98e73d4ebbf178aed9e3c6cf875aebd78dac98f417f0a"
+            },
+            {
+              "url": "/v1/channels/UCCGG9j6abrpdKNgKlMBh6Ag/videos?limit=100",
+              "query": null,
+              "status": 200,
+              "sha256": "4d57cd968c8bc50d0424f921369b24a746c8a852e5061d5a8aa0adef1a959e63"
+            },
+            {
+              "url": "/v1/channels/UCSHZKyawb77ixDdsGog4iWA/videos?limit=100",
+              "query": null,
+              "status": 200,
+              "sha256": "072c7cc47b58ed6572bebf763dcc8912bbdd0a475c1d61280020e7edccbc899b"
+            },
+            {
+              "url": "/v1/channels/UCuAXFkgsw1L7xaCfnd5JJOw/videos?limit=100",
+              "query": null,
+              "status": 200,
+              "sha256": "15d584702cab742f949b7cb3a9beb066c0216e656d4746dec964fde31294a324"
+            },
+            {
+              "url": "/v1/transcripts/jdCKiEJpwf4",
+              "query": null,
+              "status": 200,
+              "sha256": "cb3f2ea22e5fbff1f8d6e2b6ad32d3481015e863c1d57816fdac27780d530699"
+            }
+          ],
+          "cache_before": [
+            [
+              "BASE_TABLE",
+              193200128
+            ],
+            [
+              "ART_INDEX",
+              1310720
+            ]
+          ],
+          "cache_after": [
+            [
+              "BASE_TABLE",
+              87818240
+            ],
+            [
+              "ART_INDEX",
+              1310720
+            ]
+          ]
+        },
+        {
+          "stage": "database closed",
+          "resident": 297484288,
+          "private": 339763200,
+          "peak_resident": 592031744,
+          "blas": "2"
+        }
+      ],
+      "exit_code": 0
+    },
+    "checkpoint": {
+      "log_sha256": "e7c6b07c96f210dbf6826970a753cb3626267d95f8a607ed80a893de7b7ce13e",
+      "records": [
+        {
+          "stage": "imports",
+          "resident": 252583936,
+          "private": 253636608,
+          "peak_resident": 266768384,
+          "blas": "2"
+        },
+        {
+          "stage": "ready",
+          "resident": 383578112,
+          "private": 381657088,
+          "peak_resident": 383578112,
+          "blas": "2"
+        },
+        {
+          "cache_ready": [
+            [
+              "BASE_TABLE",
+              118489088
+            ]
+          ]
+        },
+        {
+          "stage": "after startup checkpoint (copy only)",
+          "resident": 383627264,
+          "private": 381923328,
+          "peak_resident": 383627264,
+          "blas": "2"
+        },
+        {
+          "stage": "/v1/search ",
+          "resident": 459354112,
+          "private": 457236480,
+          "peak_resident": 473653248,
+          "blas": "2"
+        },
+        {
+          "url": "/v1/search",
+          "query": "",
+          "status": 200,
+          "sha256": "94cad0d050db73de44e3c62566e6b0bae7220d7ee46fb6f102457540c95770e3"
+        },
+        {
+          "stage": "/v1/search outbound",
+          "resident": 477212672,
+          "private": 515096576,
+          "peak_resident": 586317824,
+          "blas": "2"
+        },
+        {
+          "url": "/v1/search",
+          "query": "outbound",
+          "status": 200,
+          "sha256": "60f5514ae1af4e6cd00c3720f6c34f3596fec3da9cb39a74c3fc27843f08e24f"
+        },
+        {
+          "stage": "/v1/search workflow",
+          "resident": 477249536,
+          "private": 524312576,
+          "peak_resident": 586317824,
+          "blas": "2"
+        },
+        {
+          "url": "/v1/search",
+          "query": "workflow",
+          "status": 200,
+          "sha256": "153ddaf3e96a2446de25f50ac6d7adad748e86fc39fdfe47c5e40bba6346c993"
+        },
+        {
+          "stage": "/v1/channels/UC2D2CMWXMOVWx7giW1n3LIg/videos?limit=100",
+          "resident": 484409344,
+          "private": 520073216,
+          "peak_resident": 590274560,
+          "blas": "2"
+        },
+        {
+          "url": "/v1/channels/UC2D2CMWXMOVWx7giW1n3LIg/videos?limit=100",
+          "query": null,
+          "status": 200,
+          "sha256": "e9f072c57672eb235ce98e73d4ebbf178aed9e3c6cf875aebd78dac98f417f0a"
+        },
+        {
+          "stage": "/v1/channels/UCCGG9j6abrpdKNgKlMBh6Ag/videos?limit=100",
+          "resident": 479809536,
+          "private": 526454784,
+          "peak_resident": 590274560,
+          "blas": "2"
+        },
+        {
+          "url": "/v1/channels/UCCGG9j6abrpdKNgKlMBh6Ag/videos?limit=100",
+          "query": null,
+          "status": 200,
+          "sha256": "4d57cd968c8bc50d0424f921369b24a746c8a852e5061d5a8aa0adef1a959e63"
+        },
+        {
+          "stage": "/v1/channels/UCSHZKyawb77ixDdsGog4iWA/videos?limit=100",
+          "resident": 479014912,
+          "private": 523898880,
+          "peak_resident": 590274560,
+          "blas": "2"
+        },
+        {
+          "url": "/v1/channels/UCSHZKyawb77ixDdsGog4iWA/videos?limit=100",
+          "query": null,
+          "status": 200,
+          "sha256": "072c7cc47b58ed6572bebf763dcc8912bbdd0a475c1d61280020e7edccbc899b"
+        },
+        {
+          "stage": "/v1/channels/UCuAXFkgsw1L7xaCfnd5JJOw/videos?limit=100",
+          "resident": 525647872,
+          "private": 560054272,
+          "peak_resident": 590274560,
+          "blas": "2"
+        },
+        {
+          "url": "/v1/channels/UCuAXFkgsw1L7xaCfnd5JJOw/videos?limit=100",
+          "query": null,
+          "status": 200,
+          "sha256": "15d584702cab742f949b7cb3a9beb066c0216e656d4746dec964fde31294a324"
+        },
+        {
+          "stage": "/v1/transcripts/jdCKiEJpwf4",
+          "resident": 538820608,
+          "private": 570871808,
+          "peak_resident": 590274560,
+          "blas": "2"
+        },
+        {
+          "url": "/v1/transcripts/jdCKiEJpwf4",
+          "query": null,
+          "status": 200,
+          "sha256": "cb3f2ea22e5fbff1f8d6e2b6ad32d3481015e863c1d57816fdac27780d530699"
+        },
+        {
+          "stage": "before diagnostic cache eviction",
+          "resident": 538820608,
+          "private": 570871808,
+          "peak_resident": 590274560,
+          "blas": "2"
+        },
+        {
+          "stage": "after workload checkpoint (copy only)",
+          "resident": 538820608,
+          "private": 570871808,
+          "peak_resident": 590274560,
+          "blas": "2"
+        },
+        {
+          "eviction_error": "Out of Memory Error: Failed to change memory limit to 8000000: could not free up enough memory for the new limit\n\nPossible solutions:\n* Reducing the number of threads (SET threads=X)\n* Disabling insertion-order preservation (SET preserve_insertion_order=false)\n* Increasing the memory limit (SET memory_limit='...GB')\n\nSee also https://duckdb.org/docs/stable/guides/performance/how_to_tune_workloads"
+        },
+        {
+          "stage": "cache cap 8MB (diagnostic only)",
+          "resident": 396263424,
+          "private": 425648128,
+          "peak_resident": 590274560,
+          "blas": "2"
+        },
+        {
+          "cap_mb": 256,
+          "backup": {
+            "path": "C:\\Users\\mohit\\OneDrive\\Documents\\Gemini CLI\\data\\backups\\backup_20261012_074604_288738.duckdb",
+            "last_verified_at": "2026-10-12T07:46:06.030355+00:00",
+            "size_bytes": 388771840
+          },
+          "results": [
+            {
+              "url": "/v1/search",
+              "query": "",
+              "status": 200,
+              "sha256": "94cad0d050db73de44e3c62566e6b0bae7220d7ee46fb6f102457540c95770e3"
+            },
+            {
+              "url": "/v1/search",
+              "query": "outbound",
+              "status": 200,
+              "sha256": "60f5514ae1af4e6cd00c3720f6c34f3596fec3da9cb39a74c3fc27843f08e24f"
+            },
+            {
+              "url": "/v1/search",
+              "query": "workflow",
+              "status": 200,
+              "sha256": "153ddaf3e96a2446de25f50ac6d7adad748e86fc39fdfe47c5e40bba6346c993"
+            },
+            {
+              "url": "/v1/channels/UC2D2CMWXMOVWx7giW1n3LIg/videos?limit=100",
+              "query": null,
+              "status": 200,
+              "sha256": "e9f072c57672eb235ce98e73d4ebbf178aed9e3c6cf875aebd78dac98f417f0a"
+            },
+            {
+              "url": "/v1/channels/UCCGG9j6abrpdKNgKlMBh6Ag/videos?limit=100",
+              "query": null,
+              "status": 200,
+              "sha256": "4d57cd968c8bc50d0424f921369b24a746c8a852e5061d5a8aa0adef1a959e63"
+            },
+            {
+              "url": "/v1/channels/UCSHZKyawb77ixDdsGog4iWA/videos?limit=100",
+              "query": null,
+              "status": 200,
+              "sha256": "072c7cc47b58ed6572bebf763dcc8912bbdd0a475c1d61280020e7edccbc899b"
+            },
+            {
+              "url": "/v1/channels/UCuAXFkgsw1L7xaCfnd5JJOw/videos?limit=100",
+              "query": null,
+              "status": 200,
+              "sha256": "15d584702cab742f949b7cb3a9beb066c0216e656d4746dec964fde31294a324"
+            },
+            {
+              "url": "/v1/transcripts/jdCKiEJpwf4",
+              "query": null,
+              "status": 200,
+              "sha256": "cb3f2ea22e5fbff1f8d6e2b6ad32d3481015e863c1d57816fdac27780d530699"
+            }
+          ],
+          "cache_before": [
+            [
+              "BASE_TABLE",
+              186646528
+            ],
+            [
+              "ART_INDEX",
+              1310720
+            ]
+          ],
+          "cache_after": [
+            [
+              "BASE_TABLE",
+              87818240
+            ],
+            [
+              "ART_INDEX",
+              1310720
+            ]
+          ]
+        },
+        {
+          "stage": "database closed",
+          "resident": 297746432,
+          "private": 334274560,
+          "peak_resident": 590274560,
+          "blas": "2"
+        }
+      ],
+      "exit_code": 0
+    }
+  },
+  "conclusions": [
+    "128MB causes real semantic/channel/full-parent OOM; reject production cap reduction.",
+    "256MB permits every measured endpoint.",
+    "Checkpoint does not reduce pinned/cache memory sufficiently.",
+    "8MB shrink fails to free enough buffers; no production eviction loop adopted.",
+    "include_embeddings=false now omits vectors/spans in SQL; all source fields unchanged.",
+    "No model vectors changed and no production archive opened by inspection process.",
+    "Whole idle150MiB/active350MiB targets remain OPEN."
+  ],
+  "observer_limits": [
+    "Initial native DOM read was before document.body existed; same owned target retained and verified after load.",
+    "Baseline jdCKiEJpwf4 exact en/manual selector returned404; switched to an actually retained en/manual source, no missing-track claim hidden."
+  ],
+  "final_status": {
+    "ready": true,
+    "storage": "ok",
+    "active_runs": [],
+    "transcripts": 182
+  }
+}

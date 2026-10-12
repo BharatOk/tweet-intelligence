@@ -91,7 +91,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 - Last full regression audit: docs/LOCAL-REGRESSION-AUDIT-OCT12.json. Unfinished features vs gates: docs/RELEASE-GATES.md.
 - Bounded transcript search/MCP track repairs installed; natural multi-track open. docs/TRANSCRIPT-TRACK-IDENTITY-OCT12.json; LIBRARY-SEARCH-REPLAY-OCT12.json.
 - Indexing/history repair/healthy native Retry PASS; deliberate outage open: docs/EMBEDDING-RECOVERY-OCT12.json.
-- 200cue paging/all16668cues/84native pages/link/reset/source equality PASS: docs/TRANSCRIPT-CUE-PAGING-LIVE-OCT12.json.
+- Cue paging/full-source projection PASS; RAM open (lower cap/checkpoint rejected). docs/TRANSCRIPT-CUE-PAGING-LIVE-OCT12.json; TRANSCRIPT-PROJECTION-LIVE-OCT12.json.
 - Targeted YouTube recovery preserves channel completion/error; native Stop/child cleanup PASS: docs/YOUTUBE-TARGETED-SUCCESS-OCT12.json.
 
 ## Current next steps
