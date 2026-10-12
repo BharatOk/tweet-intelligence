@@ -883,7 +883,7 @@ def search_content(
             ranks[key] = sources[source]
         return ranks
 
-    sorted_semantic = sorted(semantic_scores.items(), key=lambda x: x[1][0], reverse=True)
+    sorted_semantic = sorted(semantic_scores.items(), key=lambda x: (-x[1][0], x[0]))
     semantic_ranks = branch_ranks(k for k, _ in sorted_semantic)
 
     # -----------------------------------------------------------------
@@ -928,7 +928,7 @@ def search_content(
     def _kw_sort_key(entry):
         c_key, tier, exact_cnt, w_hits, total_occ, dt = entry
         dt_ts = dt.timestamp() if dt and isinstance(dt, datetime) else -1e12
-        return (tier, -exact_cnt, -w_hits, -total_occ, -dt_ts)
+        return (tier, -exact_cnt, -w_hits, -total_occ, -dt_ts, c_key)
 
     keyword_scored_items.sort(key=_kw_sort_key)
     keyword_ranks = branch_ranks(entry[0] for entry in keyword_scored_items)
@@ -1039,7 +1039,7 @@ def search_content(
         dt = item.get("raw_date")
         dt_ts = dt.timestamp() if dt and isinstance(dt, datetime) else -1e12
         cid = str(item["canonical_id"])
-        return (-f_score, -dt_ts, cid)
+        return (-f_score, -dt_ts, cid, item['kind'])
 
     unique_results.sort(key=_final_sort_key)
     total_matches = len(unique_results)
