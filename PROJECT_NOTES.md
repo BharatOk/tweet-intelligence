@@ -84,14 +84,14 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 ## Current state
 
 - X220/219retained/observed; saved stopping/Pause-Resume PASS. Retain43-root cursor/no replay. docs/X-ACCEPTANCE-OCT10.jsonl.
-- Core recovery/absent Start PASS; reboot/logon/soak open. docs/CORE-RELIABILITY-CHECKS-OCT09.md.
-- Owner205transcripts/18channels; original4/config/source survive natural reboot (docs/NATURAL-REBOOT-PERSISTENCE-OCT12.json). Extra14 acquisition unverified; Stop/disable commit fence installed (OF-089). docs/YOUTUBE-TARGETED-SUCCESS-OCT12.json; YOUTUBE-PREMIERE-RECOVERY-OCT12.json.
-- Feature coverage/gates: docs/RELEASE-GATES.md; control proof: docs/LIVE-INTERACTION-CHECKS.md.
+- Core recovery/absent Start PASS; logon/soak open. docs/CORE-RELIABILITY-CHECKS-OCT09.md.
+- Owner205transcripts/18channels; original4/config/source survive natural reboot (docs/NATURAL-REBOOT-PERSISTENCE-OCT12.json). Extra14 acquisition unverified; commit fence installed (OF-089). docs/YOUTUBE-TARGETED-SUCCESS-OCT12.json; YOUTUBE-PREMIERE-RECOVERY-OCT12.json.
+- Gates: docs/RELEASE-GATES.md; UI: docs/LIVE-INTERACTION-CHECKS.md; browser blocked: docs/BROWSER-ACCESS-OCT12.json.
 - Regression: docs/LOCAL-REGRESSION-AUDIT-OCT12.json.
 - Cue indexing/search retention fixed; full sources preserved (OF-090). RAM unmet: docs/STREAMED-KEYWORD-RETENTION-LIVE-OCT12.json.
 
 ## Current next steps
 
-1. RAM412MBpeak/263MBidle unmet. Single full-staged worker395.9MB also fails; reduce chunking overlap before coordination/status/Stop proof. Experimental only: docs/ISOLATED-INFERENCE-WORKLOADS-OCT12.json.
+1. RAM412MBpeak/263MBidle unmet. Single-worker isolation385.8MB fails; full-workload memory and lifecycle proof remain. Experimental only: docs/ISOLATED-INFERENCE-WORKLOADS-OCT12.json.
 2. Preserve YouTube archive/45/bothtrue/en. Finish model outage/source-card recovery and exceptional caption gates; OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.

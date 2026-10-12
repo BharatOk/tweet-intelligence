@@ -1,0 +1,18 @@
+{
+  "classification": "Tool verification blocker, not a product defect",
+  "cli": "browser-use0.1.13",
+  "doctor": {
+    "browser_running": true,
+    "daemon_alive": false,
+    "active_connections": 0
+  },
+  "inventory_attempt": "permission-blocked: pending connection ended before approval; CLI did not retry or create another connection",
+  "watcher": {
+    "approved_path": "C:/Scripts/AllowDebugWatcher.ps1",
+    "file_exists": false,
+    "historical_backup_found": "outputs/AllowDebugWatcher.before.ps1 in the Codex session folder",
+    "backup_executed_or_restored": false
+  },
+  "reference": "https://github.com/browser-use/browser-harness/blob/main/install.md",
+  "next": "Remote-debugging permission is required for live UI gates. Preserve user windows and the missing script state; avoid repeated connection attempts. Backend work can continue."
+}
