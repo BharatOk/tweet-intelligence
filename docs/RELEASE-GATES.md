@@ -28,7 +28,7 @@ Current October12 reconciliation. Original acceptance clauses remain in the plan
 
 ## Original23 gates: passed scope and remaining tests
 
-Archive layout follow-up: verified lossless backup compaction reduces ready383.2MB→278.7MB and peak592.0MB→469.7MB. Production maintenance remains unbuilt/unverified; complete RAM targets remain open. docs/ARCHIVE-LAYOUT-RESOURCE-OCT12.md owns the evidence and separate remaining feature/gate sections.
+Archive layout follow-up: bounded fresh-owner compaction installed with verified recovery/source guard/atomic replacement;21safety tests and complete8table preservation PASS. Initial readback exposed physical-order ranking ties;16regressions and same-code original/live exact blank745/outbound127/workflow99 responses PASS after repair. Native Video/full cue view/Close/cleanup PASS. Actual startup275MB/query peak478MB remain over RAM targets. docs/ARCHIVE-COMPACTION-LIVE-OCT12.json. Automatic maintenance policy, real power-loss recovery and model lifecycle/active resource gates remain open.
 
 | Gate | Current scope/evidence | Remaining gate |
 |---|---|---|

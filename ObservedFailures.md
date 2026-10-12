@@ -91,6 +91,14 @@ Current-state ledger of app failures. Exists so failure observations survive con
 
 | OF-084 | Transcript score/span crosses saved track identity | FIXED scoped | Ranking tests/live MCP selectors | Natural multi-track case |
 
+## OF-088 - Retrieval ties inherit physical archive order
+
+- Status: FIXED installed tie scope; discovered during real archive compaction readback.
+- Cause: semantic sorting uses stable insertion order for equal similarity; keyword sorting omits source key after equal phrase/count/date. Physical row layout therefore changes reciprocal fusion ranks. Historical queries exclude recency, so clock decay does not explain the failure.
+- Fix/evidence: candidate key breaks branch ties; kind breaks final equal-score/date/canonical ties. Regression with two opposite insertion orders FAIL before/PASS after;16focused tests PASS. Installed compacted archive and fresh original-layout recovery copy under the SAME code return every field/order exactly equal for blank745/outbound127/workflow99 totals. docs/ARCHIVE-COMPACTION-LIVE-OCT12.json.
+- Dependencies: full source/vector/model identity retained; compaction preserves all eight complete table hashes. Prior accidentally ordered tied ranks are intentionally replaced by deterministic ranks.
+- Next: None for this defect; whole RAM/host/release gates remain separate.
+
 ## Mandatory update protocol
 
 Purpose, kept in the file header: this ledger exists so failure observations survive context compaction. No app-related failure, however small, should ever need to be re-diagnosed from scratch.
@@ -850,6 +858,7 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 
 ## OF-070 - Runtime package/RAM targets and missing DuckDB bounds
 - Status: PARTIAL; product resource gap. Package cap PASS; RAM targets remain open.
+- Installed bounded compaction:256MB/8-key copy plus full-row hashes, fresh owner checkpoint/verified recovery backup, unchanged-source guard and atomic replacement.21safety tests PASS (active owner, copy verification, replacement failure, disk/full source/constraints). Fresh live archive388771840→224145408bytes; all8full table hashes retained182transcripts/547tweets. Native Video/view200of628cues/Close/owned cleanup PASS/no YouTube tabs. Startup275484672resident; query peak477888512 still exceeds RAM targets. docs/ARCHIVE-COMPACTION-LIVE-OCT12.json. Ranking tie defect found/fixed as OF088; model lifecycle/active peaks remain next.
 - Layout contribution verified: startup run-ID/status read alone loads86MB;263runs have170physical row groups. Official compaction on backup copy preserves all8complete table hashes and8API responses, reduces ready383225856→278728704resident and peak592031744→469692416. Live archive unchanged; stale177track copy must never replace current182track archive. Copy256MB OOM/512MB offline success; bulk verification OOM corrected with8-key hashing256MB. Next: safe fresh-owner maintenance/recovery, then measured model lifecycle/active peaks. docs/ARCHIVE-LAYOUT-RESOURCE-OCT12.md. No RAM PASS.
 - Established cause: obsolete PyTorch/Transformers/SciPy stack occupied over800MB of the venv; DuckDB opens/reopens lacked specified bounds. Search retained archive-wide Python vectors. Whole Core memory has multiple contributors; their individual costs are not established.
 - Evidence: docs/MINILM-ONNX-LIVE-OCT11.json. Venv387,785,906bytes; pip check PASS. Same-revision fp32 vectors differ at most1.72e-7 across nine real parents. Actual DuckDB256MB memory/temp,2threads,data/tmp confirmed via owner HTTP. Pre-streaming query peak719,273,984bytes; post-query resident378,019,840/private573,792,256 still exceeds RAM targets.
