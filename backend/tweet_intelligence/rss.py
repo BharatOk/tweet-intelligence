@@ -197,6 +197,16 @@ def parse_channel_rss(
     if yt_chan is not None and yt_chan.text:
         feed_channel_id = yt_chan.text.strip()
 
+    # Current public feeds shorten the feed-level ID, while canonical links and
+    # entry IDs retain UC. Require agreement rather than guessing a prefix.
+    alternate = root.find("atom:link[@rel='alternate']", NAMESPACES)
+    canonical_url = alternate.get("href", "") if alternate is not None else ""
+    canonical = re.fullmatch(r"https://www\.youtube\.com/channel/(UC[a-zA-Z0-9_-]{22})", canonical_url)
+    if (canonical and root.findtext("atom:author/atom:uri", namespaces=NAMESPACES) == canonical_url
+            and feed_channel_id == canonical[1][2:]
+            and root.findtext("atom:id", namespaces=NAMESPACES) == f"yt:channel:{feed_channel_id}"):
+        feed_channel_id = canonical[1]
+
     # Feed title
     feed_title = ""
     title_elem = root.find("atom:title", NAMESPACES)

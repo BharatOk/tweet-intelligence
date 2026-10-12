@@ -1,0 +1,129 @@
+{
+  "scope": "Actual public feeds parsed by current source, no storage writes or grid fallback; Core installation separate.",
+  "channels": [
+    {
+      "channel_id": "UC2D2CMWXMOVWx7giW1n3LIg",
+      "http": 200,
+      "source_root_id": "2D2CMWXMOVWx7giW1n3LIg",
+      "canonical_link": [
+        {
+          "rel": "alternate",
+          "href": "https://www.youtube.com/channel/UC2D2CMWXMOVWx7giW1n3LIg"
+        }
+      ],
+      "author_uri": "https://www.youtube.com/channel/UC2D2CMWXMOVWx7giW1n3LIg",
+      "retained": 15,
+      "total": 15,
+      "video_ids": [
+        "PXHRYbr3mp4",
+        "WnuKwoF8Viw",
+        "RqMWvhvt0DQ",
+        "SFX8FIHFLE4",
+        "8e3RC1L5V_Y",
+        "nk15CT41MFc",
+        "xmEnK-WWlUY",
+        "Gu04f6aFuBY",
+        "C0RyMr9s3Hw",
+        "ecjEM3NJ0lU",
+        "VjaPWC4VPPU",
+        "Gk2ArbsrZwE",
+        "1_iNTFSw4Nc",
+        "bv56Cuq-fyY",
+        "f1NNmiz547U"
+      ]
+    },
+    {
+      "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+      "http": 200,
+      "source_root_id": "SHZKyawb77ixDdsGog4iWA",
+      "canonical_link": [
+        {
+          "rel": "alternate",
+          "href": "https://www.youtube.com/channel/UCSHZKyawb77ixDdsGog4iWA"
+        }
+      ],
+      "author_uri": "https://www.youtube.com/channel/UCSHZKyawb77ixDdsGog4iWA",
+      "retained": 15,
+      "total": 15,
+      "video_ids": [
+        "s7d2d8FhevU",
+        "NYFGCESmikA",
+        "l6USUAIKJls",
+        "XyXBwO5jYpw",
+        "pv1TUJSEM2k",
+        "1M3Vdl6DRkU",
+        "nepKKz-MzFM",
+        "iKx3gAODybU",
+        "vif8NQcjVf0",
+        "H9rF1CSSh-w",
+        "SHlrUAkkWI0",
+        "1SJiTwbSI58",
+        "KGVpKPNUdzA",
+        "YFjfBk8HI5o",
+        "EV7WhVT270Q"
+      ]
+    },
+    {
+      "channel_id": "UCCGG9j6abrpdKNgKlMBh6Ag",
+      "http": 200,
+      "source_root_id": "CGG9j6abrpdKNgKlMBh6Ag",
+      "canonical_link": [
+        {
+          "rel": "alternate",
+          "href": "https://www.youtube.com/channel/UCCGG9j6abrpdKNgKlMBh6Ag"
+        }
+      ],
+      "author_uri": "https://www.youtube.com/channel/UCCGG9j6abrpdKNgKlMBh6Ag",
+      "retained": 15,
+      "total": 15,
+      "video_ids": [
+        "CVQm9a_RMT4",
+        "-u2prz7WCNI",
+        "29jk1glg72w",
+        "oYQQH4NtpCc",
+        "KsZo0G0Vx_U",
+        "h2x54LWxdcI",
+        "cV_r1VZ5ivY",
+        "CjJH7fpCg-g",
+        "ghB0pmnt7E8",
+        "OzUaKotnohY",
+        "n-2zE4RaU-w",
+        "ULU0CCE-5Io",
+        "KfT0UaO2mNc",
+        "Hhs23vxf8Y4",
+        "2_4gVjAR5CQ"
+      ]
+    },
+    {
+      "channel_id": "UCuAXFkgsw1L7xaCfnd5JJOw",
+      "http": 200,
+      "source_root_id": "uAXFkgsw1L7xaCfnd5JJOw",
+      "canonical_link": [
+        {
+          "rel": "alternate",
+          "href": "https://www.youtube.com/channel/UCuAXFkgsw1L7xaCfnd5JJOw"
+        }
+      ],
+      "author_uri": "https://www.youtube.com/channel/UCuAXFkgsw1L7xaCfnd5JJOw",
+      "retained": 15,
+      "total": 15,
+      "video_ids": [
+        "E_MGy41IYVw",
+        "ihRdK3x3cUY",
+        "JjI4o2w6D5A",
+        "GdbjNGtWPe4",
+        "YJi5uH8YHG8",
+        "WmXE7IfqXQ8",
+        "S069PVmKXZ4",
+        "jbHtuMS-7m0",
+        "PXC_PYeB6F8",
+        "LaOUkDBDjW8",
+        "QVpvmDYrnPo",
+        "qB6u-nqQ67w",
+        "Jtnz8GsmWCI",
+        "wvr7-pDJUOA",
+        "dE2TxYSDy4Y"
+      ]
+    }
+  ]
+}

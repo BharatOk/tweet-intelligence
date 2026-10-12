@@ -80,6 +80,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-076 | Search duplicates tweet/thread canonical IDs | FIXED live scope | Owner/SSE/native Library paging | Separate assistant gate |
 | OF-077 | Thread search hides unread member media | FIXED live scope | Owner/SSE/native Thread filter | None |
 | OF-078 | Oversized X batches have no worker transport path | FIXED live scoped | Interrupted automatic recovery | Native Retry/collector oversize separate |
+| OF-079 | YouTube RSS feed-level ID omits UC prefix | FIXED public-source scope | Four actual feeds/60 entries | Installed coordinator gate separate |
 
 ## Mandatory update protocol
 
@@ -838,3 +839,11 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 - Local result: temp owner preserves Unicode/full metadata, duplicate/out-of-order chunks, missing-piece failure and atomic rollback; final unknown-ACK replay leaves counts unchanged. Two Python/five client tests PASS. Initial attempts failed from Windows memory exhaustion before validation; idle Core stop freed memory and the same checks passed. Full build exit0. docs/OVERSIZED-BATCH-TRANSPORT.md.
 - Dependencies: sole Core owner, idle installation, no fabricated live source content.
 - Next: Native Retry and collector-produced oversized envelope remain NOTRUN; automatic replay occurred before a Retry click. Unknown-ACK/order/rollback covered by temp-owner regression only.
+
+## OF-079 - Canonical YouTube feed rejected for its shortened root ID
+- Status: FIXED public-source parsing scope; managed coordinator execution remains separate.
+- Evidence: canonical Mitchell feed HTTP200 has yt:channelId CGG9j6abrpdKNgKlMBh6Ag, Atom id yt:channel:CGG9j6abrpdKNgKlMBh6Ag; alternate link/author URI and all entry IDs use UCCGG9j6abrpdKNgKlMBh6Ag. Core logs every entry foreign and falls back to grids.
+- Cause: parser compares shortened feed-level ID with complete entry IDs without validating canonical link/author identity.
+- Fix: normalize only when canonical channel URL and author URI agree and root/Atom IDs equal that canonical ID without UC. Other mismatches rejected unchanged.
+- Result:20RSS/identity tests PASS. All four actual tracked feeds HTTP200 show shortened root IDs; all60entries retained with exact canonical channel IDs, no foreign rows. docs/RSS-CANONICAL-FEEDS-OCT12.json. No production DB opened or transcript refetched for this source check.
+- Next: managed coordinator execution and caption exceptions remain separate gates; deploy idle Core without altering channel preferences.
