@@ -73,6 +73,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 | OF-069 | Setup account read tries unloaded X tab | FIXED | Loaded account recovery | Separate exceptional gates |
 | OF-070 | Package/RAM budgets and DuckDB limits unmet | PARTIAL | Package/DB bounds/search equivalence PASS | Attribute remaining RAM |
 | OF-071 | Upgrade opens owned archive; invalid assistant config overwritten | FIXED scoped | Live preservation PASS | Fresh installation gate |
+| OF-072 | Narrow navigation icons have no accessible name | FIXED live | Five native routes PASS | Broader accessibility gate |
 
 ## Mandatory update protocol
 
@@ -758,3 +759,12 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 - Result: two preservation tests PASS; actual full installer exit0 with apostrophe-path disposable config; archive counts/settings response/settings file hash/manifest/native origins unchanged, YourMemory preserved, same CorePID18148. Different DataDir rejected before build/directory creation. Installed native Check Status shows connected/storage connected/outbox0. docs/UPGRADE-LIVE-OCT12.json.
 - Dependencies: preserve sole owner, no active collector, fixed extension ID and owned startup registration; actual user assistant config untouched during test.
 - Next: fresh offline installation gate; do not reopen production DB while Core owns it.
+
+## OF-072 - Icon-only responsive navigation lacks accessible names
+- Status: FIXED (live scoped); broader accessibility gate remains separate.
+- Established cause: responsive CSS hides navigation spans; missing aria-label/title left five AX button names empty.
+- Evidence: docs/NAV-ACCESSIBILITY-LIVE-OCT12.json; actual installed app at812px, span labels hidden. Before: five unnamed AX buttons. After: Overview/Channels/Library/Settings/Diagnostics each named and native-clicked to correct hash/content.
+- Tried: five explicit aria-label/title pairs; full TypeScript/Vite/native-host build exit0; reload only idle app page; all five installed route checks PASS.
+- Not tried: complete screen-reader/contrast/reduced-motion gate; unrelated to this label fix.
+- Dependencies: same extension origin, preserve working tabs and idle collector.
+- Next: remaining accessibility gate in release matrix.

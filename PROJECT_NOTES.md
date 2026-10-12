@@ -83,7 +83,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 - X220retained/219observed roots; production saved stopping restored, same-run Pause/Resume scoped PASS. Preserve later43-root cursor; no prefix replay. docs/X-ACCEPTANCE-OCT10.jsonl.
 - Core recovery/absent-Core Start scoped PASS; reboot/logon/soak NOTRUN. docs/CORE-RELIABILITY-CHECKS-OCT09.md.
-- Installed UI: docs/LIVE-INTERACTION-CHECKS.md. Alias editor and exact/ambiguous MCP PASS: docs/AUTHOR-ALIASES-LIVE-OCT11.json. Channel input/focus PASS: docs/CHANNEL-INPUT-LIVE-OCT11.json; OF061/064.
+- Installed controls/aliases/channel input: docs/LIVE-INTERACTION-CHECKS.md. Responsive five-route labels PASS: docs/NAV-ACCESSIBILITY-LIVE-OCT12.json. Healthy-Core upgrade preservation PASS: docs/UPGRADE-LIVE-OCT12.json.
 - YouTube source IpBlocked until Oct12 midnight NY; retain161tracks. Audit: docs/EMBEDDING-RETRY-DELTA-OCT11.json; no repeated retries.
 - Account/mismatch/saved-stop PASS; setup/storage roundtrip/failure-gated Finish/MCP clipboard scoped PASS: docs/ONBOARDING-LIVE-OCT11.json. Features vs remaining23+20 gates: docs/RELEASE-GATES.md.
 

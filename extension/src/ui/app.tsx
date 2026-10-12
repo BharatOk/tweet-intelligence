@@ -272,6 +272,7 @@ export const FullApp: React.FC = () => {
         <button
           type="button"
           className={`app-nav-item ${currentRoute === 'overview' ? 'active' : ''}`}
+          aria-label="Overview" title="Overview"
           onClick={() => navigateTo('overview')}
           style={{ background: 'transparent', border: 'none', width: '100%', cursor: 'pointer', textAlign: 'left' }}
         >
@@ -282,6 +283,7 @@ export const FullApp: React.FC = () => {
         <button
           type="button"
           className={`app-nav-item ${currentRoute === 'channels' ? 'active' : ''}`}
+          aria-label="Channels" title="Channels"
           onClick={() => navigateTo('channels')}
           style={{ background: 'transparent', border: 'none', width: '100%', cursor: 'pointer', textAlign: 'left' }}
         >
@@ -292,6 +294,7 @@ export const FullApp: React.FC = () => {
         <button
           type="button"
           className={`app-nav-item ${currentRoute === 'library' ? 'active' : ''}`}
+          aria-label="Library" title="Library"
           onClick={() => navigateTo('library')}
           style={{ background: 'transparent', border: 'none', width: '100%', cursor: 'pointer', textAlign: 'left' }}
         >
@@ -302,6 +305,7 @@ export const FullApp: React.FC = () => {
         <button
           type="button"
           className={`app-nav-item ${currentRoute === 'settings' ? 'active' : ''}`}
+          aria-label="Settings" title="Settings"
           onClick={() => navigateTo('settings')}
           style={{ background: 'transparent', border: 'none', width: '100%', cursor: 'pointer', textAlign: 'left' }}
         >
@@ -312,6 +316,7 @@ export const FullApp: React.FC = () => {
         <button
           type="button"
           className={`app-nav-item ${currentRoute === 'diagnostics' ? 'active' : ''}`}
+          aria-label="Diagnostics" title="Diagnostics"
           onClick={() => navigateTo('diagnostics')}
           style={{ background: 'transparent', border: 'none', width: '100%', cursor: 'pointer', textAlign: 'left' }}
         >

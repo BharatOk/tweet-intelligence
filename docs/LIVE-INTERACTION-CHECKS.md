@@ -537,3 +537,8 @@ Evidence: docs/ONBOARDING-LIVE-OCT11.json; installed app-DNh_J08N.js. Tests supp
 - Save and verify/Finish: worker setup endpoint transport failure blocks Finish; recovery confirms DB write/read/rollback and persists checks. Invalid time zone rejected without settings write; schedule disabled/restored with Core readback. Native time pickers NOTRUN.
 - Run first X collection: native click keeps navigation enabled; observed Notifications/timeline, saved-stop/one examined/zero writes/success/cleanup. Not replacement200 proof; extraction remains explicitly unverified in wizard.
 - Copy MCP configuration: native click plus exact Windows clipboard JSON; no assistant files changed. Merge/YourMemory/cloud boundary visible; clipboard denial fixture PASS, native denial NOTRUN.
+
+## Installed responsive navigation and upgrade preservation
+
+- NAV-ACCESSIBILITY-LIVE-OCT12.json: five named AX buttons/native route clicks at812px with hidden spans PASS. No broader screen-reader claim.
+- UPGRADE-LIVE-OCT12.json: actual full installer with healthy sole owner and disposable assistant config; counts/settings hashes/manifest/origin/YourMemory preserved, same PID; different DataDir refused before changes. Installed Check Status connected/storage connected/outbox0. Fresh installation remains NOTRUN.
