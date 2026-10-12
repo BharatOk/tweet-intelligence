@@ -1,8 +1,8 @@
 """CPU inference for the unchanged MiniLM model without the PyTorch runtime."""
 import threading
+from pathlib import Path
 import numpy as np
-from huggingface_hub import hf_hub_download
-from huggingface_hub.errors import LocalEntryNotFoundError
+from huggingface_hub.constants import HF_HUB_CACHE
 from tokenizers import Tokenizer
 
 MODEL_REPO = 'sentence-transformers/all-MiniLM-L6-v2'
@@ -10,6 +10,11 @@ MODEL_REVISION = '1110a243fdf4706b3f48f1d95db1a4f5529b4d41'
 
 
 def model_file(filename):
+    cached = Path(HF_HUB_CACHE) / ('models--' + MODEL_REPO.replace('/', '--')) / 'snapshots' / MODEL_REVISION / filename
+    if cached.is_file():
+        return str(cached)
+    from huggingface_hub import hf_hub_download
+    from huggingface_hub.errors import LocalEntryNotFoundError
     try:
         return hf_hub_download(MODEL_REPO, filename, revision=MODEL_REVISION, local_files_only=True)
     except LocalEntryNotFoundError:

@@ -26,7 +26,6 @@ class MiniLMRuntime(unittest.TestCase):
             self.assertEqual(chunk['text'], source[chunk['start_char']:chunk['end_char']])
 
     def test_cached_file_does_not_request_network(self):
-        with patch('backend.tweet_intelligence.minilm.hf_hub_download', return_value='cached') as download:
-            self.assertEqual(model_file('tokenizer.json'), 'cached')
-            self.assertTrue(download.call_args.kwargs['local_files_only'])
-            download.assert_called_once()
+        with patch('huggingface_hub.hf_hub_download', side_effect=AssertionError('Cached file requested download')) as download:
+            self.assertTrue(model_file('tokenizer.json').endswith('tokenizer.json'))
+            download.assert_not_called()
