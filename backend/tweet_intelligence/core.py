@@ -870,6 +870,7 @@ def create_app(
         active_runs_list: List[Dict[str, Any]] = []
         unresolved_errors = 0
         table_counts = {}
+        total_saved = 0
         last_x_run = None
         last_yt_run = None
         latest_x_attempt = None
@@ -883,6 +884,7 @@ def create_app(
                 all_errs = repository.list_errors(db)
                 unresolved_errors = sum(1 for e in all_errs if not e.get("resolved", False))
                 table_counts = repository.get_table_counts(db)
+                total_saved = repository.get_saved_source_count(db)
                 last_x_run = repository.get_last_completed_run(db, "x")
                 last_yt_run = repository.get_last_completed_run(db, "youtube")
                 latest_x_attempt = repository.get_latest_run(db, 'x')
@@ -936,7 +938,6 @@ def create_app(
         if isinstance(yt_completed_at, datetime):
             yt_completed_at = yt_completed_at.isoformat()
 
-        total_saved = table_counts.get("tweets", 0) + table_counts.get("transcripts", 0) + table_counts.get("articles", 0)
 
         active_run_obj = None
         if active_runs_list:

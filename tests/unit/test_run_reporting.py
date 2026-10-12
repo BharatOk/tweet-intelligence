@@ -64,3 +64,30 @@ class TestRunReporting(unittest.TestCase):
         self.assertEqual(run['counts']['updated'],0)
         self.assertEqual(run['counts']['records_processed'],0)
         self.assertEqual(run['counts']['queued_at_finish'],7)
+
+    def test_saved_total_matches_library_canonical_sources_not_storage_rows(self):
+        now = datetime.now(timezone.utc)
+        for identity in ('root', 'standalone'):
+            self.owner.execute('INSERT INTO tweets(tweet_id,url,raw_text,clean_text,collected_at,content_state) VALUES (?,?,?,?,?,?)', [identity,'https://x.com/i/status/'+identity,'saved text','saved text',now,'complete'])
+        for identity in ('root', 'thread-only'):
+            repository.upsert_thread(self.owner, {'thread_id':identity, 'members':[{'tweet_id':identity,'text':'saved thread'}], 'coverage_state':'partial'})
+        self.owner.execute('INSERT INTO articles(article_id,url,text,raw_text,collected_at,content_state) VALUES (?,?,?,?,?,?)', ['root','https://x.com/i/article/root','saved article','saved article',now,'complete'])
+        repository.upsert_channel(self.owner, {'channel_id':'UC_test','name':'Test','rss_url':'https://www.youtube.com/feeds/videos.xml?channel_id=UC_test'})
+        repository.upsert_video(self.owner, {'video_id':'video','channel_id':'UC_test','title':'Saved video','url':'https://www.youtube.com/watch?v=video'})
+        from backend.tweet_intelligence.transcripts import build_transcript_payload
+        for language, generated in [('en',False),('en',True),('es',False)]:
+            repository.upsert_transcript(self.owner, build_transcript_payload('video',language,generated,[{'text':'full source','start':0,'duration':1}]))
+        # An orphan track cannot be listed; the aggregate must use the same joins.
+        repository.upsert_transcript(self.owner, build_transcript_payload('missing-video','en',False,[{'text':'retained orphan','start':0,'duration':1}]))
+        engine = Mock(degraded=True)
+        with patch.object(search,'get_default_engine',return_value=engine):
+            from backend.tweet_intelligence.core import create_app
+            app = create_app(db_owner=self.owner,config_manager=ConfigManager(self.root/'settings.json'),staging_dir=self.root/'staging',errors_log_path=self.root/'errors.log',backup_dir=self.root/'backups')
+            with TestClient(app) as client:
+                listing = client.get('/v1/search').json()['data']
+                status = client.get('/v1/status').json()['data']
+        self.assertEqual(listing['total'],5)
+        self.assertEqual(status['counters']['new_saved'],listing['total'])
+        # Raw source counts keep their separate reporting semantics.
+        self.assertEqual(status['sources']['x']['items_count'],2)
+        self.assertEqual(status['sources']['youtube']['items_count'],4)

@@ -1099,6 +1099,23 @@ def get_latest_run(db: Any, source: str) -> Optional[Dict[str, Any]]:
     return _row_to_dict(res, res.fetchone())
 
 
+def get_saved_source_count(db: Any) -> int:
+    """Count the canonical sources available in an unfiltered Library listing."""
+    return _execute(db, """
+        SELECT COUNT(*) FROM (
+            SELECT 'tweet' AS family, tweet_id AS source_id FROM tweets
+            UNION
+            SELECT 'tweet', thread_id FROM threads
+            UNION
+            SELECT 'article', article_id FROM articles
+            UNION
+            SELECT 'youtube', t.video_id FROM transcripts t
+            JOIN videos v ON v.video_id = t.video_id
+            JOIN youtube_channels y ON y.channel_id = v.channel_id
+        ) sources
+    """).fetchone()[0]
+
+
 def get_table_counts(db: Any) -> Dict[str, int]:
     """Get row counts for main content tables."""
     counts = {}

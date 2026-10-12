@@ -510,7 +510,9 @@ Dependencies: cap220/checkpoint bypass
 - Installed result: Actual420x600toolbar popup during3concurrent read-only owner searches displays Storage is busy, never Saving content; all searches succeed and Core remains ready. Original window remains minimized. docs/STORAGE-BUSY-WORDING-OCT12.json.
 - Not tried: Broader reporting/clock exceptions in release matrix.
 - Dependencies: Do not infer a write or Core outage from owner read contention; preserve cached-snapshot disclosure. Related OF040.
-- Next: Remaining exceptional reporting gates; no open observed busy-wording defect.
+- Current observation: installed Overview794 versus unfiltered Library798. Status sums raw tweet/article/transcript rows, omits thread-only sources and overcounts alternate caption tracks/orphans. API kind totals577tweets/56threads/12articles/205videos confirm differing rules.
+- Current fix: scalar canonical-family union uses the same tweet/thread and transcript joins as Library; raw source-row counters stay unchanged. Regression includes shared tweet/thread root, thread-only source, article sharing its numeric identity, three caption tracks and an orphan transcript; FAIL-before status7 versus Library5. Installed/native verification pending.
+- Next: focused regression, owner-preserving installation and native Overview/Library equality; broader reporting exceptions stay separate.
 
 
 ## OF-036 - Parent identity/date and quoted text ownership
