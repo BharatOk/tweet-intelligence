@@ -2435,12 +2435,12 @@ def create_app(
         db: Any = Depends(get_db),
     ):
         """Retrieve stored transcript(s). If language and is_generated provided, returns single track; else returns all retained tracks."""
-        def project(track):
-            return track if include_embeddings else {key: value for key, value in track.items() if key not in ('embeddings', 'chunk_spans')}
+        projection = '*' if include_embeddings else '* EXCLUDE (embeddings, chunk_spans)'
 
         if language is not None and is_generated is not None:
             transcript = repository.get_transcript(
-                db, video_id, language=language, is_generated=is_generated
+                db, video_id, language=language, is_generated=is_generated,
+                include_embeddings=include_embeddings,
             )
             if not transcript:
                 return error_response(
@@ -2448,21 +2448,21 @@ def create_app(
                     message=f"Transcript for video '{video_id}' with language='{language}' and is_generated={is_generated} not found.",
                     status_code=status.HTTP_404_NOT_FOUND,
                 )
-            return success_response(project(transcript))
+            return success_response(transcript)
 
         if language is not None:
             res = db.execute(
-                "SELECT * FROM transcripts WHERE video_id = ? AND language = ? ORDER BY is_generated ASC",
+                f"SELECT {projection} FROM transcripts WHERE video_id = ? AND language = ? ORDER BY is_generated ASC",
                 [video_id, language],
             )
         elif is_generated is not None:
             res = db.execute(
-                "SELECT * FROM transcripts WHERE video_id = ? AND is_generated = ? ORDER BY language ASC",
+                f"SELECT {projection} FROM transcripts WHERE video_id = ? AND is_generated = ? ORDER BY language ASC",
                 [video_id, is_generated],
             )
         else:
             res = db.execute(
-                "SELECT * FROM transcripts WHERE video_id = ? ORDER BY language ASC, is_generated ASC",
+                f"SELECT {projection} FROM transcripts WHERE video_id = ? ORDER BY language ASC, is_generated ASC",
                 [video_id],
             )
         cols = [col[0] for col in res.description]
@@ -2474,7 +2474,7 @@ def create_app(
                 status_code=status.HTTP_404_NOT_FOUND,
             )
         tracks = [repository._row_to_dict(cols, r) for r in rows]
-        return success_response([project(track) for track in tracks])
+        return success_response(tracks)
 
     # ------------------------------------------------------------------
     # Errors and Retry

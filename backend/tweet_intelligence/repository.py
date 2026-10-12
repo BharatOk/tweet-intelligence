@@ -709,12 +709,14 @@ def upsert_transcript(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def get_transcript(
-    db: Any, video_id: str, language: str = "en", is_generated: bool = False
+    db: Any, video_id: str, language: str = "en", is_generated: bool = False,
+    *, include_embeddings: bool = True,
 ) -> Optional[Dict[str, Any]]:
     """Retrieve transcript by composite natural key (video_id, language, is_generated)."""
+    projection = '*' if include_embeddings else '* EXCLUDE (embeddings, chunk_spans)'
     res = _execute(
         db,
-        "SELECT * FROM transcripts WHERE video_id = ? AND language = ? AND is_generated = ?",
+        f"SELECT {projection} FROM transcripts WHERE video_id = ? AND language = ? AND is_generated = ?",
         [video_id, language, is_generated],
     )
     row = res.fetchone()
