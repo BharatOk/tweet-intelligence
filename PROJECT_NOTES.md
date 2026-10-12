@@ -92,6 +92,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 - Bounded transcript search/MCP track repairs installed; natural multi-track open. docs/TRANSCRIPT-TRACK-IDENTITY-OCT12.json; LIBRARY-SEARCH-REPLAY-OCT12.json.
 - Indexing/history repair/healthy native Retry PASS; deliberate outage open: docs/EMBEDDING-RECOVERY-OCT12.json.
 - 200cue paging/all16668cues/84native pages/link/reset/source equality PASS: docs/TRANSCRIPT-CUE-PAGING-LIVE-OCT12.json.
+- Targeted YouTube recovery preserves channel completion/error; native Stop/child cleanup PASS: docs/YOUTUBE-TARGETED-SUCCESS-OCT12.json.
 
 ## Current next steps
 

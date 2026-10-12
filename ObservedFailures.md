@@ -4,7 +4,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 
 | ID | Failure (one line) | Status | Verified-to | Next action |
 |---|---|---|---|---|
-| OF-087 | Exact-video retry claims full-channel success | OPEN | Live owner/source | Preserve full-channel metadata |
+| OF-087 | Exact-video retry claims full-channel success | FIXED live scoped | Native Stop/exact recovery | Full-run exceptional gates |
 | OF-086 | Library omits planned author/date/status filters | FIXED live scoped | Native controls/exact owner | Exceptional ambiguity/accessibility |
 | OF-085 | Transcript modal renders all cues instead of200 per page | FIXED live scoped | All16668cues/84pages | Broader accessibility gates |
 | OF-001 | Core availability unreliable | OPEN | Start UI/crash recovery | Observe logon/delay |
@@ -109,13 +109,14 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - Keep the existing git commit discipline: update and commit the relevant entry as part of the same change as the code it describes.
 
 ## OF-087 - Exact-video retry claims full-channel success
-- Status: OPEN.
+- Status: FIXED installed exact-video recovery scope.
 - Observation: live Rick channel last_full_success_at advanced to the one-video tJBSRSxbfsU retry completion while its video listing still contains43pending/23failed acquisition states (some retain complete parents). Owner reports idle and no last_error. These counts alone do not establish what a normal capped full run should do.
 - Confirmed cause: run_youtube_pipeline derives full_success only from selected pending_videos, including when video_ids restricts selection to one target. The targeted success then overwrites channel timestamp/error and resolves channel-wide failures.
 - Simplest fix: successful explicit-video work updates its run/video/source-error evidence, but does not advance full-channel timestamp or clear unrelated channel warning. Keep full-run completion logic unchanged; preserve existing partial warning on a targeted success.
 - Verification: two-video in-memory regression reproduced an incorrect full-success timestamp after targeted success. Repair preserves channel warning/status and full-success timestamp while the exact run reports its own success.48run-control/retry regressions PASS, including normal full-channel success.
 - Installed FAIL: actual -HzgcbRXUK8 targeted run7ba259 succeeded1/0 and preserved full-success timestamp, but last_error was cleared and channel became idle. RSS refresh independently clears last_error before finalization; mocked discovery omitted this real side effect. Revised fix restores the pre-discovery channel warning on successful explicit-video scope, and regression now models that side effect.
-- Next: repeat live against a current real premiere-warning channel; prove targeted success preserves that warning/timestamp and unrelated parent. Native UI source-wide Retry remains a separate control scope.
+- Installed retest: completed-video retry correctly returns already_complete/no job, so it was not used as positive-fetch evidence. Actual pending Lex SvKv7D4pBjE spawned isolated API worker; native Diagnostics Stop interrupted run_20261012_161119_157372, child gone, pending retained and real pending-work warning set. Exact same video recovery runa28730 succeeds1/0 while channel stayspartial and preserves last_full_success_at/last_error/policy. Complete242469char parent/3994raw+normalized cues/hash/end/311unit384vectors and source spans verified; unrelated PaulRosolie parent unchanged. Native Channels Partial, original window minimized, owned window closed/no YouTube tabs.
+- Evidence: docs/YOUTUBE-TARGETED-SUCCESS-OCT12.json;48focused tests PASS. Initial child completed before a separate Stop probe: recorded NOTRUN, no Stop clicked. First run-detail503 was followed through the SAME active run to success; no restart. Exact network-request phase of cancelled child not instrumented; native source-wide Retry/whole capped-channel and natural exception gates remain separate.
 
 ## OF-086 - Library omits planned author/date/status filters
 - Status: FIXED installed normal filter scope; original gap was in BUILD-PLAN Library requirements.

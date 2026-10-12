@@ -20,6 +20,8 @@ Current October12 reconciliation. Original acceptance clauses remain in the plan
 
 11. **Planned Library author/date/status filters installed**: native controls, combined criteria, draft/applied separation, kind/paging/offset reset, numeric rejection, exact owner cards and all five status options PASS. GET/POST invalid-status rejection agrees.11Python/8Library regressions/full build PASS. Natural ambiguity/accessibility exceptional scopes remain NOTRUN. docs/LIBRARY-FILTERS-LIVE-OCT12.json; OF086.
 
+12. **Exact-video retries no longer claim full-channel recovery**: actual failing live warning preservation exposed an RSS side effect, now included in regression. Installed native Stop during isolated worker plus same-video successful recovery preserves pending warning/full-channel timestamp and unrelated source;242469char parent/3994cues/311unit vectors exact.48focused tests PASS. Full-channel and natural source-exception scopes remain separate. docs/YOUTUBE-TARGETED-SUCCESS-OCT12.json; OF087.
+
 ## Original23 gates: passed scope and remaining tests
 
 | Gate | Current scope/evidence | Remaining gate |
@@ -36,7 +38,7 @@ Current October12 reconciliation. Original acceptance clauses remain in the plan
 | 10 Tweets/threads |220retained/219observed, ordered full threads, no prefix replay; X-CONTINUATION-RESULT-OCT10 | Exceptional missing descendants/control-no-growth/unsupported locale |
 | 11 Articles/coverage | Actual direct/quoted full article hashes; minimized continuation | Reordered/deleted anchors/lazy failure/hash mismatch exceptional live |
 | 12 Safe actions | Actual observed runs/owned cleanup; source safety guards | Full permission/detach/unexpected-navigation fault review |
-| 13 Channels | Actual controls/accepted add/configured cap/full-parent/service persistence; active-item disable/checkpoint/restore and retained parent PASS: YOUTUBE-DISABLE-FETCH-OCT12 | Actual child-network cancellation and machine restart |
+| 13 Channels | Actual controls/accepted add/configured cap/full-parent/service persistence; active-item disable/checkpoint/restore and retained parent PASS: YOUTUBE-DISABLE-FETCH-OCT12 | Actual isolated-child Stop/interrupted/pending preservation PASS: YOUTUBE-TARGETED-SUCCESS-OCT12. Exact child network-phase cancellation and machine restart remain |
 | 14 RSS | Canonical/author agreement normalizes current short root IDs; four feeds/60entries plus installed native re-add/synced1/4full parents PASS: RSS-CANONICAL-FEEDS-OCT12, RSS-COORDINATOR-LIVE-OCT12 | Natural304/redirect/malformed/timeout and unrelated-channel continuation |
 | 15 Transcripts |182current tracks/full cues/long source/languages/source cooldown; YOUTUBE-LANGUAGES-LIVE-OCT11. Actual unreleased CVQm9a_RMT4 worker returns unavailable/empty source; Diagnostics reports its premiere reason. Current45-grid eligibility and25rediscovery/retry regressions PASS: YOUTUBE-PREMIERE-RECOVERY-OCT12 | Post-release premiere acquisition; natural no-caption/disabled/timeout/malformed and archived live; other unavailable causes |
 | 16 YouTube isolation | Actual installed/source/dist manifests match; no YouTube browser permission/script; worker imports no DB owner. ISOLATION-PERMISSIONS-OCT12 | Runtime boundary/debugger exception fault review |
