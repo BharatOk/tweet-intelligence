@@ -17,7 +17,7 @@ export class XBackgroundFocus {
     }
   };
 
-  constructor(private readonly api: typeof chrome, private readonly onFailure: () => void) {
+  constructor(private readonly api: typeof chrome, private readonly onFailure: (message: string) => void) {
     this.failure = new Promise<never>((_resolve, reject) => { this.rejectFailure = reject; });
     // Attachment can fail before the collection begins awaiting this promise.
     void this.failure.catch(() => {});
@@ -30,7 +30,7 @@ export class XBackgroundFocus {
     if (this.error || this.disposed) return;
     this.error = message;
     this.rejectFailure(new Error(message));
-    this.onFailure();
+    this.onFailure(message);
   }
 
   async enable(tabId: number): Promise<void> {

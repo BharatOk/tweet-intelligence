@@ -415,14 +415,15 @@ export function createBatches<T>(items: T[], batchSize: number = 25): T[][] {
  */
 export async function sendBatchToWorker(
   runId: string,
-  records: any[]
+  records: any[],
+  rootIds: string[] = []
 ): Promise<ExtensionResponse<any>> {
   if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
     return new Promise((resolve) => {
       chrome.runtime.sendMessage(
         {
           type: 'X_BATCH',
-          payload: { run_id: runId, records },
+          payload: { run_id: runId, records, root_ids:rootIds },
         },
         (response: ExtensionResponse<any>) => {
           resolve(response || {
@@ -1189,11 +1190,13 @@ export class XContentCoordinator {
       if (newTweetEls.length > 0) {
         settledBottomChecks = 0;
         const newRecords: Array<{ kind: 'tweet' | 'thread' | 'article'; [key: string]: any }> = [];
-        const flushRecords = async () => {
+        const flushRecords = async (rootId: string) => {
           if (errorReportingFailed) return;
-          for (const batch of createBatches(newRecords.splice(0), 25)) {
+          // One root and its descendants commit atomically; HTTP staging bounds transport.
+          for (const batch of [newRecords.splice(0)]) {
+            if (!batch.length) continue;
             if (isCancelled()) break;
-            const res = await sendBatchToWorker(options.runId, batch);
+            const res = await sendBatchToWorker(options.runId, batch, [rootId]);
             if (res.data?.queued) {
               totalQueued += batch.length;
               await reportFailure(res.error?.message || 'X records are queued; Core has not acknowledged their storage.', undefined, 'X_BATCH_QUEUED');
@@ -1272,7 +1275,7 @@ export class XContentCoordinator {
             delete detail.record.related_records;
             newRecords.push(detail.record);
             if (!await waitForXNetwork(doc, isCancelled)) break;
-            await flushRecords();
+            await flushRecords(extracted.tweet_id);
             if (totalQueued > 0) break;
             continue;
           }

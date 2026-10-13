@@ -1,0 +1,47 @@
+import {beforeEach,afterEach,it,expect,vi} from 'vitest';
+import {runPreflightCheck,recoverInterruptedXCollectors,recordAcknowledgedXBatch} from './worker';
+import {defaultOutbox} from './outbox';
+
+let values:any;let storage:any;
+beforeEach(()=>{values={};storage={get:vi.fn(async(keys:any)=>Object.fromEntries(keys.map((key:string)=>[key,values[key]]))),set:vi.fn(async(v:any)=>Object.assign(values,v))};});
+afterEach(()=>{vi.restoreAllMocks();vi.unstubAllGlobals();});
+it('automatically starts an absent Core and verifies health before allowing collection',async()=>{
+ const api={getHealth:vi.fn().mockResolvedValueOnce({ok:false}).mockResolvedValue({ok:true})};
+ const start=vi.fn().mockResolvedValue({ok:true,data:{message:'ready'}});
+ expect(await runPreflightCheck(api,storage,start)).toMatchObject({allowed:true,status:'eligible'});
+ expect(start).toHaveBeenCalledOnce();expect(api.getHealth).toHaveBeenCalledTimes(2);
+});
+it('does not launch when healthy, offline, or challenge-blocked; failed launch retains bounded retries',async()=>{
+ const start=vi.fn().mockResolvedValue({ok:false,error:{code:'FAILED',message:'native registration missing'}});
+ expect((await runPreflightCheck({getHealth:vi.fn().mockResolvedValue({ok:true})},storage,start)).allowed).toBe(true);expect(start).not.toHaveBeenCalled();
+ vi.stubGlobal('navigator',{onLine:false});expect(await runPreflightCheck({getHealth:vi.fn()},storage,start)).toMatchObject({allowed:false,condition:'network_unavailable'});expect(start).not.toHaveBeenCalled();
+ vi.stubGlobal('navigator',{onLine:true});values.x_challenge_state={active:true};await runPreflightCheck({},storage,start);expect(start).not.toHaveBeenCalled();
+ values.x_challenge_state=null;expect(await runPreflightCheck({getHealth:vi.fn().mockResolvedValue({ok:false})},storage,start)).toMatchObject({allowed:false,condition:'core_unavailable'});expect(start).toHaveBeenCalledOnce();
+});
+const checkpoint=()=>({run_id:'same',captured_root_ids:['101'],seen_tweet_ids:['101','102'],after_tweet_id:'101',saved_count:2,window_id:77,tab_id:42});
+it('recovers the same run/cursor without beginning a new attempt or replaying its prefix',async()=>{
+ values.x_resume_same=checkpoint();vi.stubGlobal('chrome',{storage:{local:storage}});
+ vi.spyOn(defaultOutbox,'replayAll').mockResolvedValue({replayed:0,failed:0});vi.spyOn(defaultOutbox,'getAll').mockResolvedValue([]);
+ const api={getStatus:vi.fn().mockResolvedValue({ok:true,data:{active_runs:[{run_id:'same',source:'x',status:'running'}]}}),getRun:vi.fn().mockResolvedValue({ok:true,data:{source:'x',status:'running',counts:{saved:2}}}),pauseRun:vi.fn(),resumeRun:vi.fn()};
+ const resume=vi.fn().mockResolvedValue({ok:true});await Promise.all([recoverInterruptedXCollectors(api,resume),recoverInterruptedXCollectors(api,resume)]);
+ expect(api.getStatus).toHaveBeenCalledOnce();expect(resume).toHaveBeenCalledExactlyOnceWith('same',checkpoint());expect(api.resumeRun).not.toHaveBeenCalled();
+});
+it('never auto-resumes a manual pause and pauses rather than guessing a missing cursor',async()=>{
+ vi.stubGlobal('chrome',{storage:{local:storage}});vi.spyOn(defaultOutbox,'replayAll').mockResolvedValue({replayed:0,failed:0});vi.spyOn(defaultOutbox,'getAll').mockResolvedValue([]);
+ const api={getStatus:vi.fn().mockResolvedValueOnce({ok:true,data:{active_runs:[{run_id:'same',source:'x',status:'paused',coverage:{collector_pause:{since:'now'}}}]}}).mockResolvedValue({ok:true,data:{active_runs:[{run_id:'same',source:'x',status:'running'}]}}),pauseRun:vi.fn().mockResolvedValue({ok:true}),getRun:vi.fn()};const resume=vi.fn();
+ await recoverInterruptedXCollectors(api,resume);expect(resume).not.toHaveBeenCalled();expect(api.pauseRun).not.toHaveBeenCalled();
+ values.x_owned_run_same=true;
+ await recoverInterruptedXCollectors(api,resume);expect(api.pauseRun).toHaveBeenCalledWith('same');expect(resume).not.toHaveBeenCalled();expect(values.emergency_error.message).toContain('checkpoint is missing');
+});
+it('replays unknown-ACK cursor advancement only once and preserves all seen IDs/ownership',async()=>{
+ values.x_resume_same={...checkpoint(),captured_root_ids:[],seen_tweet_ids:[],after_tweet_id:'',saved_count:0};vi.stubGlobal('chrome',{storage:{local:storage}});
+ const batch={id:'durable',run_id:'same',root_ids:['101'],items:[{kind:'tweet',tweet_id:'101'},{kind:'tweet',tweet_id:'102'}]};
+ await recordAcknowledgedXBatch(batch,{saved:2});await recordAcknowledgedXBatch(batch,{saved:2});
+ expect(values.x_resume_same).toMatchObject({...checkpoint(),acknowledged_batch_ids:['durable']});expect(storage.set).toHaveBeenCalledOnce();
+});
+
+it('does not pause or seize another profile’s Core run without local ownership',async()=>{
+ vi.stubGlobal('chrome',{storage:{local:storage}});
+ const api={getStatus:vi.fn().mockResolvedValue({ok:true,data:{active_runs:[{run_id:'foreign',source:'x',status:'running'}]}}),getRun:vi.fn(),pauseRun:vi.fn()};const resume=vi.fn();
+ await recoverInterruptedXCollectors(api,resume);expect(api.pauseRun).not.toHaveBeenCalled();expect(api.getRun).not.toHaveBeenCalled();expect(resume).not.toHaveBeenCalled();
+});

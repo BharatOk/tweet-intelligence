@@ -16,7 +16,7 @@ import {
   MAX_PREFLIGHT_RETRIES,
 } from './alarms';
 import { defaultApiClient, ApiClient } from './api';
-import { defaultOutbox } from './outbox';
+import { defaultOutbox, OutboxBatch, isPermanentRejection } from './outbox';
 import { ExtensionMessage, ExtensionResponse, EmergencyErrorPayload } from './messages';
 import { detailDispatchFailure, normalizeDetailExtractionResponse } from './detailResponse';
 import { XBackgroundFocus } from './xBackgroundFocus';
@@ -27,10 +27,87 @@ export const BACKEND_NATIVE_HOST_NAME = 'com.sharkoutbound.tweet_intelligence';
 // Detail extraction can spend 8s in account preflight plus 18s mounting a thread; keep 14s for live DOM scheduling.
 const X_DETAIL_RESPONSE_TIMEOUT_MS = 40_000;
 
-type XResumeCheckpoint = {run_id:string; captured_root_ids:string[]; seen_tweet_ids:string[]; after_tweet_id:string; saved_count:number; window_id?:number; tab_id?:number; detail_tab_id?:number};
+type XResumeCheckpoint = {run_id:string; captured_root_ids:string[]; seen_tweet_ids:string[]; after_tweet_id:string; saved_count:number; window_id?:number; tab_id?:number; detail_tab_id?:number; acknowledged_batch_ids?:string[]; browser_session_id?:string};
 
 type ActiveXCollector = { windowId?: number; tabId?: number; detailTabId?: number; detailBusy?: boolean; expectedAccount?: string; cancelRequested: boolean; checkpoint?: XResumeCheckpoint; requestedRootIds?: Set<string>; paused?: boolean; stopAcknowledged?: boolean; offlineTabs?: Set<number>; networkHeartbeat?: ReturnType<typeof setInterval>; networkWrites?: Promise<void>; lastNetworkWaiting?: boolean; focus?: XBackgroundFocus };
 const activeXCollectors = new Map<string, ActiveXCollector>();
+
+async function xBrowserSessionId(): Promise<string | undefined> {
+  if (!chrome.storage?.session) return undefined;
+  const stored = await chrome.storage.session.get('x_browser_session_id');
+  if (typeof stored.x_browser_session_id === 'string') return stored.x_browser_session_id;
+  const id = crypto.randomUUID();
+  await chrome.storage.session.set({x_browser_session_id:id});
+  return id;
+}
+
+function validXCheckpoint(value: any, runId: string): value is XResumeCheckpoint {
+  if (!value || value.run_id !== runId || !Array.isArray(value.captured_root_ids) || !Array.isArray(value.seen_tweet_ids)) return false;
+  if (![...value.captured_root_ids,...value.seen_tweet_ids].every(id => typeof id === 'string' && /^\d+$/.test(id))) return false;
+  return value.captured_root_ids.length === 0 ? value.after_tweet_id === '' :
+    value.after_tweet_id === value.captured_root_ids.at(-1) && value.seen_tweet_ids.includes(value.after_tweet_id);
+}
+
+export async function recordAcknowledgedXBatch(batch: Pick<OutboxBatch,'id'|'run_id'|'items'|'root_ids'>, receipt: any): Promise<void> {
+  if (typeof chrome === 'undefined' || !chrome.storage?.local || !batch.root_ids?.length) return;
+  const key = `x_resume_${batch.run_id}`;
+  const previous = (await chrome.storage.local.get([key]))[key] as XResumeCheckpoint | undefined;
+  if (!validXCheckpoint(previous,batch.run_id)) throw new Error('Committed X delivery has no valid continuation checkpoint.');
+  if (previous.acknowledged_batch_ids?.includes(batch.id)) return;
+  const ids = batch.items.filter((r:any)=>r.kind==='tweet').map((r:any)=>String(r.tweet_id));
+  if (!batch.root_ids.every(id=>ids.includes(id))) throw new Error('Committed delivery does not contain its claimed root IDs.');
+  const roots = Array.from(new Set([...previous.captured_root_ids,...batch.root_ids]));
+  const checkpoint = {...previous,captured_root_ids:roots,
+    seen_tweet_ids:Array.from(new Set([...previous.seen_tweet_ids,...ids])),after_tweet_id:roots.at(-1)!,
+    saved_count:previous.saved_count+(Number(receipt?.saved)||0),
+    acknowledged_batch_ids:[...(previous.acknowledged_batch_ids||[]),batch.id]};
+  await chrome.storage.local.set({[key]:checkpoint});
+  const collector=activeXCollectors.get(batch.run_id);if(collector)collector.checkpoint=checkpoint;
+}
+defaultOutbox.onCommitted = recordAcknowledgedXBatch;
+
+let recoveryInFlight: Promise<void> | undefined;
+export function recoverInterruptedXCollectors(api: any = defaultApiClient, resume: typeof collectXRun = collectXRun): Promise<void> {
+  if(recoveryInFlight)return recoveryInFlight;
+  recoveryInFlight=(async()=>{
+    if(typeof chrome==='undefined'||!chrome.storage?.local)return;
+    const status=await api.getStatus();if(!status.ok || status.data?.storage_busy)return;
+    const runs=(status.data?.active_runs||[]).filter((r:any)=>r.source==='x' &&
+      (r.status==='running'||(r.status==='paused'&&r.coverage?.collector_pause?.recovery_required)));
+    for(const candidate of runs){
+      if(activeXCollectors.has(candidate.run_id))continue;
+      try{
+        const ownership=await chrome.storage.local.get([`x_resume_${candidate.run_id}`,`x_owned_run_${candidate.run_id}`]);
+        // Other profiles share Core but not this profile's durable continuation.
+        if(!ownership[`x_resume_${candidate.run_id}`]&&!ownership[`x_owned_run_${candidate.run_id}`])continue;
+        const cancelledKey=`x_focus_cancelled_${candidate.run_id}`;
+        if((await chrome.storage.local.get([cancelledKey]))[cancelledKey]){
+          await api.cancelRun(candidate.run_id);
+          continue;
+        }
+        // Replay unknown acknowledgements first; their root metadata advances the cursor.
+        await defaultOutbox.replayAll(api);
+        if((await defaultOutbox.getAll()).some(b=>b.run_id===candidate.run_id))throw new Error('Pending X deliveries must commit or be repaired before continuation.');
+        const key=`x_resume_${candidate.run_id}`;
+        const checkpoint=(await chrome.storage.local.get([key]))[key];
+        if(!validXCheckpoint(checkpoint,candidate.run_id))throw new Error('X continuation checkpoint is missing or invalid; the verified prefix was not replayed.');
+        const run=await api.getRun(candidate.run_id);if(!run.ok)throw new Error(run.error?.message||'Core could not verify this run.');
+        if(run.data?.status==='paused'){
+          if(!run.data.coverage?.collector_pause?.recovery_required)continue;
+          const response=await api.resumeRun(candidate.run_id,true);if(!response.ok)throw new Error(response.error?.message||'Recovery resume was not acknowledged.');
+        }else if(run.data?.status!=='running')continue;
+        void resume(candidate.run_id,{...checkpoint,saved_count:Number(run.data.counts?.saved)||0}).then(result=>{
+          if(!result.ok)return cacheEmergencyError({source:'worker',message:result.error?.message||'X continuation failed.',timestamp:new Date().toISOString()});
+        }).catch(error=>cacheEmergencyError({source:'worker',message:error.message,timestamp:new Date().toISOString()}));
+      }catch(error:any){
+        const paused=await api.pauseRun(candidate.run_id).catch(()=>null);
+        await cacheEmergencyError({source:'worker',message:`X continuation requires attention: ${error.message}${paused?.ok?' (run paused)':''}`,timestamp:new Date().toISOString()});
+      }
+    }
+  })().finally(()=>{recoveryInFlight=undefined;});
+  return recoveryInFlight;
+}
+
 
 export function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string,
   paused: () => boolean = () => false, cancelled: () => boolean = () => false): Promise<T> {
@@ -237,7 +314,8 @@ export interface PreflightResult {
 
 export async function runPreflightCheck(
   apiClient: any = defaultApiClient,
-  storage: any = typeof chrome !== 'undefined' ? chrome.storage?.local : null
+  storage: any = typeof chrome !== 'undefined' ? chrome.storage?.local : null,
+  startBackend: typeof startBackendThroughNativeHost = startBackendThroughNativeHost
 ): Promise<PreflightResult> {
   // 1. Read stored states
   let stored: any = {};
@@ -313,6 +391,19 @@ export async function runPreflightCheck(
     } catch {
       coreAvailable = false;
     }
+  }
+
+  if (isOnline && !coreAvailable) {
+    try {
+      // Native launcher permits20s dispatch +120s readiness; never mislabel a cold start.
+      const started = await withTimeout(startBackend(), 145_000, 'Native start timed out.');
+      if (started.ok) {
+        const health = await apiClient.getHealth();
+        coreAvailable = Boolean(health && health.ok);
+      } else {
+        await cacheEmergencyError({source:'worker',message:started.error?.message || 'Automatic Core start failed.',timestamp:new Date().toISOString()});
+      }
+    } catch { coreAvailable = false; }
   }
 
   // 5. Handle unavailable condition (network or core): retries every 15 minutes for at most 5 checks
@@ -461,7 +552,7 @@ if (typeof chrome !== 'undefined' && chrome.alarms?.onAlarm) {
         if (preflight.allowed) {
           const scheduledRun = await defaultApiClient.startRun('x', 'scheduled');
           if (scheduledRun.ok && scheduledRun.data?.run_id) {
-            const collection = await collectXRun(scheduledRun.data.run_id);
+            const collection = await collectXRun(scheduledRun.data.run_id,undefined,(scheduledRun.data as any).coalesced===true);
             if (!collection.ok) {
               await cacheEmergencyError({
                 message: collection.error?.message || 'The scheduled X run did not finish successfully.',
@@ -482,6 +573,7 @@ if (typeof chrome !== 'undefined' && chrome.alarms?.onAlarm) {
           }
         }
       } else if (alarm.name === ALARM_STATUS_POLL) {
+        await recoverInterruptedXCollectors();
         // Background cache update
         const status = await defaultApiClient.getStatus();
         if (status.ok && chrome.storage?.local) {
@@ -522,10 +614,11 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
   );
 }
 
-async function collectXRun(runId: string, resume?: XResumeCheckpoint): Promise<ExtensionResponse<any>> {
+async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced: boolean = false): Promise<ExtensionResponse<any>> {
   if (activeXCollectors.has(runId)) {
     return { ok: true, data: { run_id: runId, status: activeXCollectors.get(runId)?.paused ? 'paused' : 'running', coalesced: true } };
   }
+  let browserSessionId: string | undefined;
   let saved = 0;
   let failed = 0;
   let queued = 0;
@@ -533,12 +626,35 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint): Promise<E
   const collector: ActiveXCollector = { cancelRequested: false, checkpoint:resume, requestedRootIds:new Set(resume?.captured_root_ids || []) };
   activeXCollectors.set(runId, collector);
   collector.networkHeartbeat = setInterval(() => {
-    if (!collector.paused && (xNetworkPaused(collector) || collector.lastNetworkWaiting === true)) persistXNetwork(runId, collector);
+    if (!collector.paused) persistXNetwork(runId, collector);
   }, 15_000);
   try {
     if (typeof chrome === 'undefined' || !chrome.tabs) {
       throw new Error('Browser tab access is unavailable; X collection was not dispatched.');
     }
+    if (!resume) {
+      const key=`x_resume_${runId}`;
+      const previous=(await chrome.storage.local.get([key]))[key];
+      if (coalesced && !previous) {
+        const row=await defaultApiClient.getRun(runId);
+        if(!row.ok)return row;
+        return {ok:true,data:{run_id:runId,status:row.data?.status,coalesced:true,collector_local:false}};
+      }
+      if (validXCheckpoint(previous,runId)) {
+        const row=await defaultApiClient.getRun(runId);
+        if(!row.ok)throw new Error(row.error?.message||'Could not verify the existing X run.');
+        if(row.data?.status==='paused')return {ok:true,data:{run_id:runId,status:'paused',coalesced:true}};
+        if(row.data?.status!=='running')throw new Error('A terminal X run cannot be restarted from its beginning.');
+        resume={...previous,saved_count:Number(row.data.counts?.saved)||0};
+        collector.checkpoint=resume;collector.requestedRootIds=new Set(resume.captured_root_ids);
+      }
+    }
+    await chrome.storage.local.set({[`x_owned_run_${runId}`]:true});
+    browserSessionId = await xBrowserSessionId();
+    if (browserSessionId && resume && resume.browser_session_id !== browserSessionId) {
+      resume={...resume,tab_id:undefined,window_id:undefined,detail_tab_id:undefined};
+    }
+
 
     const rateLimitState = await chrome.storage.local.get(['xRateLimitedUntil']);
     if (Number(rateLimitState.xRateLimitedUntil) > Date.now()) {
@@ -546,7 +662,8 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint): Promise<E
         new Date(Number(rateLimitState.xRateLimitedUntil)).toLocaleString() + '; no X page was opened.');
     }
 
-    collector.focus = new XBackgroundFocus(chrome, () => {
+    collector.focus = new XBackgroundFocus(chrome, (message) => {
+      if(message.includes('detach_reason=canceled_by_user')) void chrome.storage.local.set({[`x_focus_cancelled_${runId}`]:true});
       if (collector.tabId != null) void chrome.tabs.sendMessage(collector.tabId, { type: 'STOP_X_COLLECTION', payload: { run_id: runId } }).catch(() => {});
       if (collector.detailTabId != null) void chrome.tabs.remove(collector.detailTabId).catch(() => {});
     });
@@ -595,11 +712,28 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint): Promise<E
     if (targetTab?.id == null || collector.windowId == null) throw new Error('Could not open the X collection window.');
     const tabId = targetTab.id;
     collector.tabId = tabId;
+    if (!resume) {
+      collector.checkpoint={run_id:runId,captured_root_ids:[],seen_tweet_ids:[],after_tweet_id:'',saved_count:0,window_id:collector.windowId,tab_id:tabId,browser_session_id:browserSessionId};
+      await chrome.storage.local.set({[`x_resume_${runId}`]:collector.checkpoint});
+    } else {
+      collector.checkpoint={...resume,browser_session_id:browserSessionId,window_id:collector.windowId,tab_id:tabId,detail_tab_id:undefined};
+      await chrome.storage.local.set({[`x_resume_${runId}`]:collector.checkpoint});
+    }
+    if (resume && restoredTab) {
+      // Only this extension can detach its previous session. Other debuggers remain untouched.
+      try { await chrome.debugger.detach({tabId}); }
+      catch(error:any) { if(!/not attached|No tab with id/i.test(error?.message||''))throw error; }
+      if(resume.detail_tab_id!=null && resume.detail_tab_id!==tabId){
+        const detail=await chrome.tabs.get(resume.detail_tab_id).catch(()=>null);
+        if(detail?.windowId===collector.windowId && /^https:\/\/(?:x\.com|twitter\.com)\//.test(detail.url||''))await chrome.tabs.remove(detail.id);
+      }
+    }
     if (collector.cancelRequested) {
       await updateManualRunStatus('x', runId, 'interrupted');
       return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, collector_stop_acknowledged: true } };
     }
     await collector.focus.enable(tabId);
+    if (resume && restoredTab && /\/notifications(?:[/?#]|$)/.test(targetTab.url||'')) await chrome.tabs.reload(tabId);
     if (resume || !targetTab.url || !/\/(?:notifications|i\/timeline)(?:[/?#]|$)/.test(targetTab.url)) {
       await chrome.tabs.update(tabId, { url: 'https://x.com/notifications' });
     }
@@ -903,7 +1037,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
             : runRes;
         }
         await recordManualRun('x', runRes.data.run_id, runRes.data.status || 'running');
-        return collectXRun(runRes.data.run_id);
+        return collectXRun(runRes.data.run_id,undefined,(runRes.data as any).coalesced===true);
       }
 
       // Dispatch collection command to X content script in active x.com / twitter.com tabs
@@ -1012,10 +1146,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
         if (message.type === 'RESUME_RUN' && run.ok && run.data?.source === 'x' && run.data.status === 'paused') {
           const key=`x_resume_${runId}`;
           const checkpoint=(await chrome.storage.local.get([key]))[key] as XResumeCheckpoint | undefined;
-          if (checkpoint && checkpoint.run_id === runId && checkpoint.captured_root_ids?.length > 0 &&
-              checkpoint.captured_root_ids.at(-1) === checkpoint.after_tweet_id &&
-              checkpoint.seen_tweet_ids?.includes(checkpoint.after_tweet_id) &&
-              [...checkpoint.captured_root_ids,...checkpoint.seen_tweet_ids].every(id=>/^\d+$/.test(id))) {
+          if (validXCheckpoint(checkpoint,runId)) {
             const response=await defaultApiClient.resumeRun(runId);
             if (!response.ok) return response;
             await updateManualRunStatus('x',runId,'running');
@@ -1112,7 +1243,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
     }
 
     case 'REPLAY_OUTBOX': {
-      const replayRes = await defaultOutbox.replayAll(defaultApiClient);
+      const replayRes = await defaultOutbox.replayAll(defaultApiClient, true);
       return { ok: true, data: replayRes };
     }
 
@@ -1158,28 +1289,33 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
       }
       const batchCollector = activeXCollectors.get(run_id);
       if (batchCollector) await waitForCollectorResume(batchCollector);
-      const batchId = await defaultOutbox.add({ run_id, source: 'x', items: records });
+      const ids=records.filter((r:any)=>r.kind==='tweet').map((r:any)=>String(r.tweet_id));
+      const suppliedRoots=message.payload?.root_ids;
+      const rootIds=Array.isArray(suppliedRoots) ? suppliedRoots.filter((id:any)=>typeof id==='string'&&ids.includes(id)) :
+        Array.from(batchCollector?.requestedRootIds||[]).filter(id=>ids.includes(id));
+      const batchId = await defaultOutbox.add({ run_id, source: 'x', items: records, root_ids:rootIds });
+      if (!batchCollector && typeof chrome !== 'undefined' && chrome.runtime?.id) {
+        const key=`x_resume_${run_id}`;
+        const previous=(await chrome.storage.local.get([key]))[key];
+        if (!validXCheckpoint(previous,run_id) || !rootIds.length || sender?.id!==chrome.runtime.id || sender?.tab?.id!==previous.tab_id) {
+          const error={code:'COLLECTOR_CONTEXT_LOST',message:'X delivery retained: its owning collector/root checkpoint could not be verified.',retryable:false};
+          await defaultOutbox.markRejected(batchId,error);
+          await cacheEmergencyError({source:'worker',message:error.message,timestamp:new Date().toISOString()});
+          return {ok:false,data:{queued:true,count:records.length},error};
+        }
+      }
       try {
         const res = await defaultApiClient.postBatches({ run_id, records });
         if (res.ok) {
-          if (batchCollector) {
-            const ids=records.filter((r:any)=>r.kind==='tweet').map((r:any)=>String(r.tweet_id));
-            const previous=batchCollector.checkpoint;
-            const roots=Array.from(batchCollector.requestedRootIds || []).filter(id=>previous?.captured_root_ids.includes(id)||ids.includes(id));
-            if (roots.length) {
-              const checkpoint:XResumeCheckpoint={run_id,captured_root_ids:roots,
-                seen_tweet_ids:Array.from(new Set([...(previous?.seen_tweet_ids||[]),...ids])),
-                after_tweet_id:roots.at(-1)!,saved_count:(previous?.saved_count||0)+(Number(res.data?.saved)||0),
-                window_id:batchCollector.windowId,tab_id:batchCollector.tabId,detail_tab_id:batchCollector.detailTabId};
-              await chrome.storage.local.set({[`x_resume_${run_id}`]:checkpoint});
-              batchCollector.checkpoint=checkpoint;
-            }
-          }
+          await recordAcknowledgedXBatch({id:batchId,run_id,items:records,root_ids:rootIds},res.data);
           await defaultOutbox.remove(batchId);
           return { ok: true, data: res.data };
         }
+        await defaultOutbox.markRejected(batchId, res.error);
         return { ok: false, data: { queued: true, count: records.length }, error: {
-          code: 'X_BATCH_QUEUED', message: `X records retained for retry; Core did not acknowledge storage: ${res.error?.message || 'batch rejected'}`, retryable: true,
+          code: isPermanentRejection(res.error) ? 'X_BATCH_REJECTED' : 'X_BATCH_QUEUED',
+          message: `X records retained; Core did not acknowledge storage: ${res.error?.message || 'batch rejected'}`,
+          retryable: !isPermanentRejection(res.error),
         } };
       } catch {
         return { ok: false, data: { queued: true, count: records.length }, error: {
@@ -1406,4 +1542,9 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
         error: { code: 'UNKNOWN_MESSAGE_TYPE', message: `Unknown message type: ${(message as any).type}` },
       };
   }
+}
+
+// Module evaluation also covers service-worker resurrection without browser startup.
+if (typeof chrome !== 'undefined' && chrome.runtime?.id && chrome.storage?.local) {
+  void recoverInterruptedXCollectors().catch(error => cacheEmergencyError({source:'worker',message:error.message,timestamp:new Date().toISOString()}));
 }
