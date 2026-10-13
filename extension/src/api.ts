@@ -88,6 +88,7 @@ export interface DiagnosticActiveRun {
 }
 
 export interface DiagnosticsData {
+  recent_errors?: { from_errors_log?: string[] };
   disk_space?: { free_bytes?: number; target_dir?: string; status?: string };
   backup?: { last_verified_at?: string | null; path?: string | null };
   active_runs: DiagnosticActiveRun[];
@@ -325,8 +326,8 @@ export class ApiClient {
     });
   }
 
-  async resumeRun(runId: string): Promise<ApiResponse<{ run_id: string; status: string }>> {
-    return this.request<{ run_id: string; status: string }>(`/v1/runs/${runId}/resume`, {
+  async resumeRun(runId: string, recovery: boolean = false): Promise<ApiResponse<{ run_id: string; status: string }>> {
+    return this.request<{ run_id: string; status: string }>(`/v1/runs/${runId}/resume${recovery ? "?recovery=true" : ""}`, {
       method: 'POST',
     });
   }

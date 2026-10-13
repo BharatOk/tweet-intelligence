@@ -14,13 +14,20 @@ export interface OutboxBatch {
   created_at: string;
   attempts: number;
   last_error?: string;
+  last_error_code?: string;
+  blocked?: boolean;
+  root_ids?: string[];
 }
+
+export const isPermanentRejection = (error?: {code?:string;retryable?:boolean}) =>
+  error?.retryable === false && error.code !== 'HTTP_ERROR';
 
 export const DB_NAME = 'tweet_intelligence';
 export const STORE_NAME = 'tweet_intelligence_outbox';
 export const DB_VERSION = 1;
 
 export class OutboxQueue {
+  onCommitted?: (batch: OutboxBatch, receipt: any) => Promise<void>;
   private dbPromise: Promise<IDBDatabase> | null = null;
   private memoryStore: Map<string, OutboxBatch> = new Map();
 
@@ -71,6 +78,7 @@ export class OutboxQueue {
       items: payload.items,
       created_at: new Date().toISOString(),
       attempts: 0,
+      root_ids: payload.root_ids,
     };
 
     if (!this.isIndexedDBAvailable()) {
@@ -140,9 +148,30 @@ export class OutboxQueue {
     });
   }
 
+  private async persist(batch: OutboxBatch): Promise<void> {
+    if (!this.isIndexedDBAvailable()) { this.memoryStore.set(batch.id, batch); return; }
+    const db = await this.getDB();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).put(batch);
+      tx.oncomplete = () => resolve();
+      tx.onabort = tx.onerror = () => reject(tx.error || new Error('Outbox error state was not persisted'));
+    });
+  }
+
+  async markRejected(batchId: string, error?: {code?: string; message?: string; retryable?: boolean}): Promise<void> {
+    const batch = (await this.getAll()).find(b => b.id === batchId);
+    if (!batch) throw new Error('Rejected batch is absent from durable outbox');
+    batch.last_error = error?.message || 'Core rejected this batch.';
+    batch.last_error_code = error?.code;
+    batch.blocked = isPermanentRejection(error);
+    await this.persist(batch);
+  }
+
   async replayBatch(
     batchId: string,
-    client: ApiClient
+    client: ApiClient,
+    force: boolean = false
   ): Promise<{ success: boolean; error?: string }> {
     let batch: OutboxBatch | undefined;
 
@@ -163,6 +192,8 @@ export class OutboxQueue {
       return { success: false, error: `Batch ${batchId} not found in outbox` };
     }
 
+    if (batch.blocked && !force) return {success:false,error:batch.last_error || 'Batch requires manual repair/retry.'};
+
     batch.attempts += 1;
 
     try {
@@ -173,40 +204,34 @@ export class OutboxQueue {
       });
 
       if (res.ok) {
+        // Advance durable continuation before deleting an unknown-ACK delivery.
+        await this.onCommitted?.(batch, res.data);
         await this.remove(batchId);
         return { success: true };
       } else {
         const errMsg = res.error?.message || 'Server rejected batch commit';
         batch.last_error = errMsg;
-        if (!this.isIndexedDBAvailable()) {
-          this.memoryStore.set(batchId, batch);
-        } else {
-          const db = await this.getDB();
-          await new Promise<void>((resolve, reject) => {
-            const tx = db.transaction(STORE_NAME, 'readwrite');
-            const store = tx.objectStore(STORE_NAME);
-            const req = store.put(batch!);
-            tx.oncomplete = () => resolve();
-      tx.onabort = () => reject(tx.error || new Error('Outbox removal aborted'));
-            req.onerror = () => reject(req.error);
-          });
-        }
+        batch.last_error_code = res.error?.code;
+        batch.blocked = isPermanentRejection(res.error);
+        await this.persist(batch);
         return { success: false, error: errMsg };
       }
     } catch (err: any) {
       const errMsg = err?.message || 'Network exception replaying batch';
       batch.last_error = errMsg;
+      batch.blocked = false;
+      await this.persist(batch);
       return { success: false, error: errMsg };
     }
   }
 
-  async replayAll(client: ApiClient): Promise<{ replayed: number; failed: number }> {
+  async replayAll(client: ApiClient, force: boolean = false): Promise<{ replayed: number; failed: number }> {
     const batches = await this.getAll();
     let replayed = 0;
     let failed = 0;
 
     for (const b of batches) {
-      const result = await this.replayBatch(b.id, client);
+      const result = await this.replayBatch(b.id, client, force);
       if (result.success) {
         replayed++;
       } else {

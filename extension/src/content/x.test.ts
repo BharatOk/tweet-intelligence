@@ -750,3 +750,21 @@ describe('X refreshed-document checkpoint recovery',()=>{
     expect(send.mock.calls.some(([m])=>m.type==='EXTRACT_X_DETAIL')).toBe(false);
   });
 });
+
+describe('Atomic root delivery',()=>{
+ afterEach(()=>vi.unstubAllGlobals());
+ it('keeps a root and more than25 descendants in one acknowledged delivery',async()=>{
+  document.body.innerHTML='<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2><article data-testid="tweet"><div data-testid="User-Name">Author @a</div><a href="/a/status/101"></a><div data-testid="tweetText">Root</div></article>';
+  const batches:any[]=[];
+  const members=Array.from({length:30},(_,i)=>({tweet_id:String(101+i),clean_text:`full member ${i}`,raw_text:`full member ${i}`,content_state:'complete',detail_checked_at:'2026-10-13T00:00:00Z'}));
+  vi.stubGlobal('chrome',{runtime:{sendMessage:(m:any,cb:any)=>{
+    if(m.type==='X_NETWORK_STATE')return Promise.resolve({ok:true});
+    if(m.type==='EXTRACT_X_DETAIL')cb({ok:true,data:{record:{kind:'thread',thread_id:'101',root_tweet_id:'101',members,coverage_state:'complete'}}});
+    else if(m.type==='X_BATCH'){batches.push(m.payload);cb({ok:true,data:{saved:m.payload.records.length}});}
+    else cb({ok:true});
+  }}});
+  await new XContentCoordinator().executeTimelineScrape(document,{runId:'atomic',maxPostsPerRun:1});
+  expect(batches).toHaveLength(1);expect(batches[0].root_ids).toEqual(['101']);expect(batches[0].records).toHaveLength(31);
+  expect(batches[0].records.filter((r:any)=>r.kind==='tweet').map((r:any)=>r.tweet_id)).toEqual(members.map(r=>r.tweet_id));
+ });
+});

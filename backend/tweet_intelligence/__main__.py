@@ -50,6 +50,7 @@ import duckdb
 import requests
 
 from backend.tweet_intelligence.config import ConfigManager
+from backend.tweet_intelligence.paths import DATA_DIR
 from backend.tweet_intelligence.db_owner import EXPECTED_TABLES, DatabaseOwner
 from backend.tweet_intelligence.maintenance import check_disk_space, run_daily_backup, verify_backup_file
 from backend.tweet_intelligence.rss import parse_channel_rss
@@ -455,7 +456,7 @@ def main() -> int:
 
     # init-db
     init_db_parser = subparsers.add_parser("init-db", help="Initialize fresh DuckDB with 8 tables")
-    init_db_parser.add_argument("--data-dir", default="data", help="Directory to store database and settings")
+    init_db_parser.add_argument("--data-dir", default=str(DATA_DIR), help="Directory to store database and settings")
 
     # test-x-fixture
     subparsers.add_parser("test-x-fixture", help="Run X fixture parsing against tests/fixtures/x/")

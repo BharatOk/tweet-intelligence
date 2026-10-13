@@ -4,6 +4,17 @@ Current-state ledger of app failures. Exists so failure observations survive con
 
 | ID | Failure (one line) | Status | Verified-to | Next action |
 |---|---|---|---|---|
+| OF-096 | Blocking async API work | FIXED regression scope | Python/frontend/source contract | Installed verification in review doc |
+| OF-097 | Missing local HTTP/MCP trust boundary | FIXED regression scope | Python/frontend/source contract | Installed verification in review doc |
+| OF-098 | Configuration loss on transient read failure | FIXED regression scope | Python/frontend/source contract | Installed verification in review doc |
+| OF-099 | Automatic preflight cannot start absent Core | FIXED regression scope | Python/frontend/source contract | Installed verification in review doc |
+| OF-100 | Article block style mismatch | FIXED regression scope | Python/frontend/source contract | Installed verification in review doc |
+| OF-101 | Daily backup and cursor invalidation | FIXED regression scope | Python/frontend/source contract | Installed verification in review doc |
+| OF-102 | MCP blocks async transport | FIXED regression scope | Python/frontend/source contract | Installed verification in review doc |
+| OF-103 | Working-directory-dependent archive | FIXED regression scope | Python/frontend/source contract | Installed verification in review doc |
+| OF-104 | Permanent rejected outbox replay | FIXED regression scope | Python/frontend/source contract | Installed verification in review doc |
+| OF-105 | Dead service worker continuation missing | FIXED regression scope | Python/frontend/source contract | Installed verification in review doc |
+| OF-106 | Root checkpoint precedes descendant commit | FIXED regression scope | One31record atomic bundle | Installed interruption gate |
 | OF-094 | Controls shrink below specified36/44px hit areas | OPEN | Live16/32/30px targets | Installed desktop/compact native checks |
 | OF-095 | Form boundaries fail3:1 UI contrast | OPEN | Live55,65,81 on11,15,25 | Installed border/focus contrast |
 | OF-092 | Small labels/primary text fail required contrast | FIXED live scoped | Actual app/popup ratios5.17/5.78 | Remaining full contrast/state review |
@@ -1042,3 +1053,85 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 - Cause: decorative border-strong palette reused for required control boundaries.
 - Current fix: use existing text-secondary border on form inputs; focus accent retained. Decorative card/panel borders unchanged.
 - Next: actual installed form border/focus contrast; no blanket whole-UI contrast claim.
+
+## OF-096 - Blocking async API work
+- Classification: product defect confirmed by source; live failure not claimed.
+- Cause: Four async handlers lack awaits; resolver performs blocking network I/O.
+- Status: FIXED in isolated branch; installed verification NOTRUN.
+- Evidence/tried/results: source fix and 149 backend/127 frontend regressions; exact per-defect scope in docs/CLAUDE-RELIABILITY-REVIEW.md.
+- Not tried/dependencies/next: integrate branch without losing active edits, then run its named installed gates; preserve the sole live owner/archive.
+
+## OF-097 - Missing local HTTP/MCP trust boundary
+- Classification: product defect confirmed by source; live failure not claimed.
+- Cause: HTTP origin is not checked and SSE wildcard trust overrides local allowlists.
+- Status: FIXED in isolated branch; installed verification NOTRUN.
+- Evidence/tried/results: source fix and 149 backend/127 frontend regressions; exact per-defect scope in docs/CLAUDE-RELIABILITY-REVIEW.md.
+- Not tried/dependencies/next: integrate branch without losing active edits, then run its named installed gates; preserve the sole live owner/archive.
+
+## OF-098 - Configuration loss on transient read failure
+- Classification: product defect confirmed by source; live failure not claimed.
+- Cause: Broad catch treats permission/I/O failure as corruption and writes defaults.
+- Status: FIXED in isolated branch; installed verification NOTRUN.
+- Evidence/tried/results: source fix and 149 backend/127 frontend regressions; exact per-defect scope in docs/CLAUDE-RELIABILITY-REVIEW.md.
+- Not tried/dependencies/next: integrate branch without losing active edits, then run its named installed gates; preserve the sole live owner/archive.
+
+## OF-099 - Automatic preflight cannot start absent Core
+- Classification: product defect confirmed by source; live failure not claimed.
+- Cause: Native Start is only invoked from manual message.
+- Status: FIXED in isolated branch; installed verification NOTRUN.
+- Evidence/tried/results: source fix and 149 backend/127 frontend regressions; exact per-defect scope in docs/CLAUDE-RELIABILITY-REVIEW.md.
+- Not tried/dependencies/next: integrate branch without losing active edits, then run its named installed gates; preserve the sole live owner/archive.
+
+## OF-100 - Article block style mismatch
+- Classification: product defect confirmed by source; live failure not claimed.
+- Cause: Extractor stores h1/h2/h3/blockquote; UI only recognized header/quote.
+- Status: FIXED in isolated branch; installed verification NOTRUN.
+- Evidence/tried/results: source fix and 149 backend/127 frontend regressions; exact per-defect scope in docs/CLAUDE-RELIABILITY-REVIEW.md.
+- Not tried/dependencies/next: integrate branch without losing active edits, then run its named installed gates; preserve the sole live owner/archive.
+
+## OF-101 - Daily backup and cursor invalidation
+- Classification: product defect confirmed by source; live failure not claimed.
+- Cause: Backup has no scheduler caller and closes shared owner connection.
+- Status: FIXED in isolated branch; installed verification NOTRUN.
+- Evidence/tried/results: source fix and 149 backend/127 frontend regressions; exact per-defect scope in docs/CLAUDE-RELIABILITY-REVIEW.md.
+- Not tried/dependencies/next: integrate branch without losing active edits, then run its named installed gates; preserve the sole live owner/archive.
+
+## OF-102 - MCP blocks async transport
+- Classification: product defect confirmed by source; live failure not claimed.
+- Cause: Sync registered tool implementations run on the transport loop.
+- Status: FIXED in isolated branch; installed verification NOTRUN.
+- Evidence/tried/results: source fix and 149 backend/127 frontend regressions; exact per-defect scope in docs/CLAUDE-RELIABILITY-REVIEW.md.
+- Not tried/dependencies/next: integrate branch without losing active edits, then run its named installed gates; preserve the sole live owner/archive.
+
+## OF-103 - Working-directory-dependent archive
+- Classification: product defect confirmed by source; live failure not claimed.
+- Cause: Default Core and configuration paths are relative data paths.
+- Status: FIXED in isolated branch; installed verification NOTRUN.
+- Evidence/tried/results: source fix and 149 backend/127 frontend regressions; exact per-defect scope in docs/CLAUDE-RELIABILITY-REVIEW.md.
+- Not tried/dependencies/next: integrate branch without losing active edits, then run its named installed gates; preserve the sole live owner/archive.
+
+## OF-104 - Permanent rejected outbox replay
+- Classification: product defect confirmed by source; live failure not claimed.
+- Cause: Automatic replay ignores error retryability.
+- Status: FIXED in isolated branch; installed verification NOTRUN.
+- Evidence/tried/results: source fix and 149 backend/127 frontend regressions; exact per-defect scope in docs/CLAUDE-RELIABILITY-REVIEW.md.
+- Not tried/dependencies/next: integrate branch without losing active edits, then run its named installed gates; preserve the sole live owner/archive.
+
+## OF-105 - Dead service worker continuation missing
+- Classification: product defect confirmed by source; live failure not claimed.
+- Cause: Durable cursor is consumed only by explicit RESUME_RUN.
+- Status: FIXED in isolated branch; installed verification NOTRUN.
+- Evidence/tried/results: source fix and 149 backend/127 frontend regressions; exact per-defect scope in docs/CLAUDE-RELIABILITY-REVIEW.md.
+- Not tried/dependencies/next: integrate branch without losing active edits, then run its named installed gates; preserve the sole live owner/archive.
+
+## OF-106 - Root checkpoint could precede descendant commit
+- Classification: confirmed source/behavioral regression defect; installed failure not claimed.
+- Cause: content coordinator splits each canonical root bundle into25record deliveries while checkpoint advances at the first root-bearing ACK.
+- Fix/results: one31record/30member atomic bundle through existing bounded transport, explicit root identity retained in outbox. New regression and all127focused frontend tests PASS; latest build/installed verification scope in docs/CLAUDE-RELIABILITY-REVIEW.md.
+- Dependencies/next: preserve archive and parent main checkout; installed kill/unknown-ACK regression remains unrun.
+
+## OF-107 - Standalone maintenance errors absent from Diagnostics UI
+- Status: FIXED isolated source/render regression; installed verification NOTRUN.
+- Cause: daily backup errors have no run_id, so errors.log receives them; UI only rendered runs.errors despite diagnostics already returning fallback lines.
+- Evidence/tried/results: display existing recent_errors.from_errors_log while Core is online. New regression proves DAILY_BACKUP_FAILED and its action are visible without a run. All9 Diagnostics tests and final production build PASS.
+- Not tried/dependencies/next: installed daily backup failure/recovery gate in docs/CLAUDE-RELIABILITY-REVIEW.md; preserve archive and main checkout.

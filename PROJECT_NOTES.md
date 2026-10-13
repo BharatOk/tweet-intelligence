@@ -1,6 +1,6 @@
 # Tweet Intelligence - Project Instructions and Notes
 
-Last updated: 2026-10-12.
+Last updated: 2026-10-13.
 
 ## How to maintain this file
 
@@ -49,7 +49,7 @@ Build a reliable local archive and retrieval system for followed-account X posts
 
 | Component | Path / interface |
 |---|---|
-| Repository | `C:\Users\mohit\OneDrive\Documents\Gemini CLI` |
+| Repository | `C:\Users\mohit\OneDrive\Documents\Tweet Intelligence` |
 | Python Core | `backend\tweet_intelligence`; loopback `127.0.0.1:3010` |
 | Production archive | `data\tweet_intelligence.duckdb` |
 | Extension source / built extension | `extension`, `src` / `dist` |
@@ -83,6 +83,8 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 - 2026-10-11: Pinned fp32 MiniLM ONNX replaces Torch without changing vectors/spans. DuckDB256MB/2threads/256MBtemp;8-row vector batches/BLAS2. Package PASS/RAM open: docs/BLAS-RESOURCE-LIVE-OCT12.json.
 
 ## Current state
+
+- Claude reliability changes are isolated on fix/claude-reliability-review, awaiting integration/installed verification. Source findings, tests and remaining gates: docs/CLAUDE-RELIABILITY-REVIEW.md. Prior installed evidence below does not verify that branch.
 
 - X220/219retained/observed; saved stopping/Pause-Resume PASS. Retain43-root cursor/no replay. docs/X-ACCEPTANCE-OCT10.jsonl.
 - Core recovery/absent Start PASS; logon/soak open. docs/CORE-RELIABILITY-CHECKS-OCT09.md.

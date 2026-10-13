@@ -19,6 +19,7 @@ import os
 from pathlib import Path
 import re
 from time import perf_counter
+from urllib.parse import urlsplit
 from typing import Any, Dict, List, Optional
 import uuid
 
@@ -27,6 +28,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from backend.tweet_intelligence.paths import DATA_DIR, DB_PATH, project_path
 from backend.tweet_intelligence.config import ConfigManager, get_config_manager
 from backend.tweet_intelligence.db_owner import (
     DatabaseBackupError,
@@ -83,6 +85,31 @@ def error_response(
     return JSONResponse(status_code=status_code, content=encoded)
 
 
+class _LocalOnlyMiddleware:
+    """Keep HTTP and streaming transports within the local trust boundary."""
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope['type'] == 'http':
+            headers = {k.decode('latin-1').lower(): v.decode('latin-1') for k, v in scope['headers']}
+            try:
+                host = urlsplit('//' + headers.get('host', '')).hostname
+                origin = headers.get('origin')
+                parsed = urlsplit(origin) if origin is not None else None
+                allowed = {'127.0.0.1', 'localhost', '::1', 'testserver'}
+                trusted_origin = (origin is None or origin == 'chrome-extension://jfifbdkieikenoclifikagoibdekehpf'
+                    or (parsed.scheme == 'http' and parsed.hostname in allowed
+                        and parsed.netloc == headers.get('host')))
+                forbidden = host not in allowed or not trusted_origin
+            except ValueError:
+                forbidden = True
+            if forbidden:
+                await error_response('FORBIDDEN_ORIGIN', 'Only local clients and the registered extension may call Core.', status_code=403)(scope, receive, send)
+                return
+        await self.app(scope, receive, send)
+
+
 class PayloadTooLargeError(Exception):
     """Raised when incoming request body exceeds 128 KiB limit."""
     pass
@@ -97,7 +124,7 @@ def log_error(
     db: Any,
     run_id: Optional[str],
     error_obj: Dict[str, Any],
-    errors_log_path: Path | str = "data/errors.log",
+    errors_log_path: Path | str = DATA_DIR / "errors.log",
 ) -> None:
     """Durable fallback error logger.
 
@@ -183,14 +210,14 @@ async def verify_bounded_body(request: Request) -> bytes:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan: ensure staging directory exists and resources initialized."""
-    staging_dir = Path(getattr(app.state, "staging_dir", "data/staging"))
+    staging_dir = Path(getattr(app.state, "staging_dir", DATA_DIR / "staging"))
     staging_dir.mkdir(parents=True, exist_ok=True)
 
     # If db is not already assigned to app.state, create default owner
     if not hasattr(app.state, "db") or app.state.db is None:
         owner = None
         try:
-            owner = DatabaseOwner("data/tweet_intelligence.duckdb")
+            owner = DatabaseOwner(DB_PATH)
             owner.init_schema()
             app.state.db = owner
             app.state.owns_db = True
@@ -219,7 +246,7 @@ async def lifespan(app: FastAPI):
                 pass
 
     if not hasattr(app.state, "config") or app.state.config is None:
-        app.state.config = get_config_manager("data/settings.json")
+        app.state.config = get_config_manager(DATA_DIR / "settings.json")
 
     # Initialize SchedulerManager and recover interrupted runs on startup
     if not hasattr(app.state, "scheduler") or app.state.scheduler is None:
@@ -245,7 +272,18 @@ async def lifespan(app: FastAPI):
             logger.warning("Failed to initialize EmbeddingEngine in lifespan: %s", exc)
 
     if getattr(app.state, "owns_db", False) and app.state.db is not None:
-        app.state.scheduler.start_background_runner(run_youtube_pipeline)
+        def daily_backup():
+            settings = app.state.config.load_settings()
+            storage = settings.get('storage') or {}
+            try:
+                return maintenance.backup_if_due(app.state.db, app.state.backup_dir,
+                    max_backups=storage.get('max_backups', 7),
+                    tz_name=(settings.get('schedule') or {}).get('timezone', 'America/New_York'))
+            except Exception as exc:
+                log_error(app.state.db, None, {'code':'DAILY_BACKUP_FAILED', 'message':str(exc),
+                    'retryable':True, 'action':'Check Diagnostics, disk space and backup permissions.'}, app.state.errors_log_path)
+                raise
+        app.state.scheduler.start_background_runner(run_youtube_pipeline, backup_func=daily_backup)
 
     yield
 
@@ -450,7 +488,7 @@ def run_youtube_pipeline(
             run_stopped = run_id and (repository.get_run(db, run_id) or {}).get('status') not in ('running', 'paused')
             return bool(run_stopped or not (repository.get_channel(db, c_id) or {}).get('enabled'))
 
-        transcript_staging=Path(config.load_settings().get("storage",{}).get("data_dir","data"))/"staging"/"youtube"
+        transcript_staging=project_path(config.load_settings().get("storage",{}).get("data_dir","data"))/"staging"/"youtube"
         res_data = youtube_worker.fetch_video_transcript(
             vid_id, languages=langs, timeout=timeout_per_video, should_cancel=fetch_cancelled, staging_dir=transcript_staging,
         )
@@ -708,9 +746,9 @@ def _configured_max_videos_per_channel(config: ConfigManager) -> int:
 def create_app(
     db_owner: Optional[Any] = None,
     config_manager: Optional[ConfigManager] = None,
-    staging_dir: Path | str = "data/staging",
-    errors_log_path: Path | str = "data/errors.log",
-    backup_dir: Path | str = "data/backups",
+    staging_dir: Path | str = DATA_DIR / "staging",
+    errors_log_path: Path | str = DATA_DIR / "errors.log",
+    backup_dir: Path | str = DATA_DIR / "backups",
 ) -> FastAPI:
     """Create and configure FastAPI application for Tweet Intelligence core."""
     app = FastAPI(
@@ -718,6 +756,8 @@ def create_app(
         version="0.1.0",
         lifespan=lifespan,
     )
+
+    app.add_middleware(_LocalOnlyMiddleware)
 
     app.state.db = db_owner
     if db_owner is not None:
@@ -804,7 +844,7 @@ def create_app(
     def get_config() -> ConfigManager:
         cfg = app.state.config
         if cfg is None:
-            cfg = get_config_manager("data/settings.json")
+            cfg = get_config_manager(DATA_DIR / "settings.json")
             app.state.config = cfg
         return cfg
 
@@ -967,7 +1007,7 @@ def create_app(
                 "active_run": active_run_obj,
                 "db": {
                     "status": "connected" if storage_ok else "error",
-                    "path": str(getattr(app.state, "db_path", "data/tweet_intelligence.duckdb")),
+                    "path": str(getattr(app.state, "db_path", DB_PATH)),
                 },
                 "sources": {
                     "x": {
@@ -1190,11 +1230,11 @@ def create_app(
             )
 
     @app.post("/v1/runs/{run_id}/resume")
-    def resume_run(run_id: str, db: Any = Depends(get_db)):
+    def resume_run(run_id: str, db: Any = Depends(get_db), recovery: bool = Query(False)):
         """Resume paused run."""
         sched = get_scheduler()
         try:
-            updated = sched.resume_run(run_id, db=db)
+            updated = sched.resume_run(run_id, db=db, recovery=recovery)
             return success_response(updated)
         except scheduler.RunStateError as error:
             return error_response(code="RUN_NOT_ACTIVE", message=str(error), status_code=409)
@@ -1382,7 +1422,7 @@ def create_app(
         return success_response({**updated, "idempotent": False})
 
     @app.get("/v1/x/checkpoints")
-    async def get_x_checkpoints_endpoint(
+    def get_x_checkpoints_endpoint(
         limit: int = Query(100, ge=1, le=500),
         db: Any = Depends(get_db),
     ):
@@ -1652,7 +1692,7 @@ def create_app(
     # ------------------------------------------------------------------
 
     @app.post("/v1/x/content-chunks")
-    async def upload_content_chunk(
+    def upload_content_chunk(
         raw_body: bytes = Depends(verify_bounded_body),
         db: Any = Depends(get_db),
     ):
@@ -2120,7 +2160,7 @@ def create_app(
             )
 
         try:
-            resolved = channels.resolve_channel_input(input_str)
+            resolved = await asyncio.to_thread(channels.resolve_channel_input, input_str)
             return success_response(resolved)
         except ValueError as exc:
             err_msg = str(exc)
@@ -2169,7 +2209,7 @@ def create_app(
 
         if not channel_id and input_str:
             try:
-                resolved = channels.resolve_channel_input(input_str)
+                resolved = await asyncio.to_thread(channels.resolve_channel_input, input_str)
                 channel_id = resolved["channel_id"]
                 name = name or resolved.get("name")
                 handle = handle or resolved.get("handle")
@@ -2234,7 +2274,7 @@ def create_app(
         return success_response(items)
 
     @app.get("/v1/channels/{channel_id}")
-    async def get_channel_endpoint(channel_id: str, db: Any = Depends(get_db)):
+    def get_channel_endpoint(channel_id: str, db: Any = Depends(get_db)):
         """Get YouTube channel by channel_id."""
         channel = repository.get_channel(db, channel_id)
         if not channel:
@@ -2295,7 +2335,7 @@ def create_app(
             )
 
     @app.delete("/v1/channels/{channel_id}")
-    async def soft_remove_channel_endpoint(channel_id: str, db: Any = Depends(get_db)):
+    def soft_remove_channel_endpoint(channel_id: str, db: Any = Depends(get_db)):
         """Soft remove channel (sets status='paused', disabled; does NOT delete videos/transcripts)."""
         try:
             removed = channels.soft_remove_channel(db, channel_id)
@@ -2662,7 +2702,7 @@ def create_app(
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
         try:
-            backup_dir = getattr(app.state, "backup_dir", Path("data/backups"))
+            backup_dir = getattr(app.state, "backup_dir", Path(DATA_DIR / "backups"))
             backup_file = maintenance.run_daily_backup(db, backup_dir=backup_dir)
             return success_response(
                 {
@@ -2694,15 +2734,15 @@ def create_app(
     def get_diagnostics(db: Any = Depends(get_db)):
         """Retrieve full sanitized diagnostics report."""
         try:
-            data_dir = getattr(app.state, "data_dir", Path("data"))
-            errors_log = getattr(app.state, "errors_log_path", Path("data/errors.log"))
-            staging_dir = getattr(app.state, "staging_dir", Path("data/staging"))
+            data_dir = getattr(app.state, "data_dir", DATA_DIR)
+            errors_log = getattr(app.state, "errors_log_path", Path(DATA_DIR / "errors.log"))
+            staging_dir = getattr(app.state, "staging_dir", Path(DATA_DIR / "staging"))
             report = diagnostics.collect_diagnostic_report(
                 db_owner=db,
                 data_dir=data_dir,
                 errors_log_path=errors_log,
                 staging_dir=staging_dir,
-                backup_dir=getattr(app.state, "backup_dir", Path("data/backups")),
+                backup_dir=getattr(app.state, "backup_dir", Path(DATA_DIR / "backups")),
             )
             return success_response(report)
         except Exception as exc:
@@ -2716,15 +2756,15 @@ def create_app(
     def export_diagnostics_endpoint(db: Any = Depends(get_db)):
         """Export sanitized diagnostics report to local disk."""
         try:
-            data_dir = getattr(app.state, "data_dir", Path("data"))
-            errors_log = getattr(app.state, "errors_log_path", Path("data/errors.log"))
-            staging_dir = getattr(app.state, "staging_dir", Path("data/staging"))
+            data_dir = getattr(app.state, "data_dir", DATA_DIR)
+            errors_log = getattr(app.state, "errors_log_path", Path(DATA_DIR / "errors.log"))
+            staging_dir = getattr(app.state, "staging_dir", Path(DATA_DIR / "staging"))
             report = diagnostics.collect_diagnostic_report(
                 db_owner=db,
                 data_dir=data_dir,
                 errors_log_path=errors_log,
                 staging_dir=staging_dir,
-                backup_dir=getattr(app.state, "backup_dir", Path("data/backups")),
+                backup_dir=getattr(app.state, "backup_dir", Path(DATA_DIR / "backups")),
             )
             export_file = diagnostics.export_diagnostics(report, export_dir=data_dir)
             return success_response({

@@ -88,7 +88,7 @@ export const SourceCard: React.FC<SourceCardProps> = ({
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', fontSize: '12px' }}>
         <div>
-          <span style={{ color: 'var(--text-muted)' }}>Items captured: </span>
+          <span style={{ color: 'var(--text-muted)' }}>Stored records: </span>
           <span style={{ fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>
             {data.items_count.toLocaleString()}
           </span>

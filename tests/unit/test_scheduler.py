@@ -155,7 +155,7 @@ class TestScheduler(unittest.TestCase):
     # ------------------------------------------------------------------
 
     def test_startup_interruption_recovery(self):
-        """On core startup, any runs left in status 'running' are converted to 'interrupted' with 'system_restart'."""
+        """Core restart preserves X for continuation and marks dead YouTube workers interrupted."""
         # Create multiple runs with different statuses
         r1 = repository.create_run(self.owner, run_id="run_active_1", source="x", status="running")
         r2 = repository.create_run(self.owner, run_id="run_active_2", source="youtube", status="running")
@@ -170,9 +170,9 @@ class TestScheduler(unittest.TestCase):
 
         # Verify r1 and r2 are now 'interrupted' with stop_reason='system_restart'
         rec_r1 = repository.get_run(self.owner, "run_active_1")
-        self.assertEqual(rec_r1["status"], "interrupted")
-        self.assertEqual(rec_r1["stop_reason"], "system_restart")
-        self.assertIsNotNone(rec_r1["finished_at"])
+        self.assertEqual(rec_r1["status"], "paused")
+        self.assertTrue(rec_r1['coverage']['collector_pause']['recovery_required'])
+        self.assertIsNone(rec_r1['finished_at'])
 
         rec_r2 = repository.get_run(self.owner, "run_active_2")
         self.assertEqual(rec_r2["status"], "interrupted")
@@ -201,8 +201,8 @@ class TestScheduler(unittest.TestCase):
             resp = client.get("/v1/runs/run_left_running")
             self.assertEqual(resp.status_code, 200)
             data = resp.json()["data"]
-            self.assertEqual(data["status"], "interrupted")
-            self.assertEqual(data["stop_reason"], "system_restart")
+            self.assertEqual(data["status"], "paused")
+            self.assertTrue(data['coverage']['collector_pause']['recovery_required'])
 
     # ------------------------------------------------------------------
     # 4. Pause, Resume, and Cancel Lifecycle

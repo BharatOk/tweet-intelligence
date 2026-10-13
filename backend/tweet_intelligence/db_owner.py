@@ -14,6 +14,7 @@ import threading
 from typing import Any, List, Optional, Set, Tuple
 
 import duckdb
+from .paths import DB_PATH
 
 
 def record_verified_backup(path: Path) -> None:
@@ -105,7 +106,7 @@ class DatabaseOwner:
     _registry_lock = threading.Lock()
     _active_db_paths: Set[str] = set()
 
-    def __init__(self, db_path: Path | str = "data/tweet_intelligence.duckdb"):
+    def __init__(self, db_path: Path | str = DB_PATH):
         self._lock = threading.RLock()
         self._conn: Optional[duckdb.DuckDBPyConnection] = None
 
@@ -236,7 +237,7 @@ class DatabaseOwner:
             if self._conn is None:
                 raise DatabaseError("Database connection is closed.")
             rows = self._conn.execute(
-                "SELECT table_name FROM information_schema.tables WHERE table_schema = 'main' ORDER BY table_name"
+                "SELECT table_name FROM information_schema.tables WHERE table_schema = 'main' AND table_catalog = current_database() ORDER BY table_name"
             ).fetchall()
             return [r[0] for r in rows]
 
@@ -250,7 +251,7 @@ class DatabaseOwner:
     def backup(self, backup_dir: Path | str, max_backups: int = 7) -> Path:
         """Create a safe copy of the database file in backup_dir, verify it, and prune older copies.
 
-        - Checkpoints active database to ensure WAL is flushed into the .duckdb file.
+        - Copies a consistent source transaction without closing the live connection.
         - Checks available disk space before copying.
         - Creates copy in backup_dir.
         - Opens backup copy in read-only mode to verify all 8 tables and SELECT count(*) FROM runs.
@@ -280,28 +281,64 @@ class DatabaseOwner:
         except OSError as exc:
             raise DatabaseBackupError(f"Could not determine disk usage for '{backup_path}': {exc}") from exc
 
-        # Checkpoint under lock and copy database
+        # Create a new candidate snapshot
         timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_%f")
         temp_backup_file = backup_path / f".tmp_backup_{timestamp}.duckdb"
         final_backup_file = backup_path / f"backup_{timestamp}.duckdb"
 
+        # A cursor is a connection owned by this same Core process. Its read
+        # transaction preserves one source snapshot while normal owner writes
+        # continue; closing/reopening the archive is never necessary.
         with self._lock:
             if self._conn is None:
                 raise DatabaseError("Database connection is closed.")
-            self._conn.execute("CHECKPOINT")
-            self._conn.close()
-            self._conn = None
-            try:
-                shutil.copy2(source_file, temp_backup_file)
-            finally:
-                self._conn = duckdb.connect(database=self._canonical_path, read_only=False, config=self._connection_config)
+            snapshot_conn = self._conn.cursor()
+        attached = False
+        transaction_open = False
+        snapshot_complete = False
+        try:
+            quote = lambda value: '"' + value.replace('"', '""') + '"'
+            source = snapshot_conn.execute('SELECT current_database()').fetchone()[0]
+            snapshot = 'backup_' + timestamp
+            snapshot_conn.execute("ATTACH '" + str(temp_backup_file).replace("'", "''") + "' AS " + snapshot)
+            attached = True
+            snapshot_conn.execute('COPY FROM DATABASE ' + quote(source) + ' TO ' + snapshot + ' (SCHEMA)')
+            snapshot_conn.execute('BEGIN TRANSACTION')
+            transaction_open = True
+            keys = snapshot_conn.execute("SELECT table_name,constraint_column_names FROM duckdb_constraints() WHERE database_name=? AND constraint_type='PRIMARY KEY' ORDER BY table_name", [source]).fetchall()
+            if [table for table, _ in keys] != sorted(EXPECTED_TABLES):
+                raise DatabaseBackupError('Snapshot requires all eight archive natural keys.')
+            for table, columns in keys:
+                names = ','.join(quote(column) for column in columns)
+                identities = snapshot_conn.execute(f'SELECT {names} FROM {quote(source)}.{quote(table)} ORDER BY {names}').fetchall()
+                for start in range(0,len(identities),8):
+                    batch = identities[start:start+8]
+                    where = ' OR '.join('(' + ' AND '.join(quote(column)+'=?' for column in columns) + ')' for _ in batch)
+                    snapshot_conn.execute(f'INSERT INTO {snapshot}.{quote(table)} SELECT * FROM {quote(source)}.{quote(table)} WHERE {where}',[value for row in batch for value in row])
+            snapshot_conn.execute('COMMIT')
+            transaction_open = False
+            snapshot_conn.execute('CHECKPOINT ' + snapshot)
+            snapshot_complete = True
+        except Exception as exc:
+            raise DatabaseBackupError(f'Snapshot failed; live owner and prior backups retained: {exc}') from exc
+        finally:
+            if transaction_open:
+                try: snapshot_conn.execute('ROLLBACK')
+                except duckdb.Error: pass
+            if attached:
+                try: snapshot_conn.execute('DETACH ' + snapshot)
+                except duckdb.Error: pass
+            snapshot_conn.close()
+            if not snapshot_complete:
+                temp_backup_file.unlink(missing_ok=True)
+                Path(str(temp_backup_file) + ".wal").unlink(missing_ok=True)
 
         # Verify backup copy in read-only mode
         try:
             chk_conn = duckdb.connect(str(temp_backup_file), read_only=True)
             try:
                 rows = chk_conn.execute(
-                    "SELECT table_name FROM information_schema.tables WHERE table_schema = 'main' ORDER BY table_name"
+                    "SELECT table_name FROM information_schema.tables WHERE table_schema = 'main' AND table_catalog = current_database() ORDER BY table_name"
                 ).fetchall()
                 chk_tables = [r[0] for r in rows]
                 expected = sorted(EXPECTED_TABLES)

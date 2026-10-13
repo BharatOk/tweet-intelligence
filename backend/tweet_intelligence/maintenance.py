@@ -358,3 +358,19 @@ def run_daily_backup(
     prune_backups(backup_path, max_backups=max_backups, protected_backup=final_file)
 
     return final_file
+
+
+def backup_if_due(owner, backup_dir, max_backups=7, tz_name='America/New_York', now=None):
+    """One verified snapshot per local day; failures remain eligible for retry."""
+    from .scheduler import get_tz
+    now = now or datetime.now(timezone.utc)
+    receipt = Path(backup_dir) / 'last_verified_backup.json'
+    try:
+        previous = json.loads(receipt.read_text(encoding='utf-8'))
+        at = datetime.fromisoformat(previous['last_verified_at'])
+        if (at.astimezone(get_tz(tz_name)).date() == now.astimezone(get_tz(tz_name)).date()
+                and Path(previous['path']).is_file()):
+            return None
+    except (FileNotFoundError, ValueError, KeyError, TypeError):
+        pass
+    return run_daily_backup(owner, backup_dir, max_backups=max_backups)
