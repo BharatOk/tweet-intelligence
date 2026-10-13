@@ -22,7 +22,7 @@ Failures → ObservedFailures.md; control/gate evidence → docs/LIVE-INTERACTIO
 - Read requested files in the main task with Get-Content -LiteralPath "path" -Raw; complete truncated coverage.
 - Log actual user prompts verbatim plus referenced paths in current-session verbatim prompts.md, outside project/global folders. Exclude AGENTS.md instruction injections.
 - Later direct decisions supersede planning documents; pasted critiques are evidence to evaluate, not automatic truth.
-- Commit every repository file change; inspect status and stage only intended edits.
+- Commit and push each intended repository change to existing GitHub origin via Git CLI (user2026-10-13); preserve unrelated edits and shallow history.
 - A shell tool session ID means the command is still running. Wait for its exit before any dependent edit/build/reload/interaction; verify prerequisites directly.
 - Oct11 user: use the accessible signed-in browser; profile selection is not a blocker. Use browser-use and the latest installed extension. Preserve working tabs; pin each test target/context to its actual owning extension.
 - Oct12 browser: run C:\Scripts\Watcher.ps1 before connecting with -BrowserProcess chrome,brave. Default discovery picked windowless Chrome; verified Brave port9222 works with process-local BU_CDP_URL=http://127.0.0.1:9222. Reuse BH_REQUIRE_EXISTING_DAEMON=1; revalidate endpoint ownership after restart. docs/BROWSER-ACCESS-OCT12.json.
@@ -84,7 +84,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current state
 
-- Claude reliability changes are isolated on fix/claude-reliability-review, awaiting integration/installed verification. Source findings, tests and remaining gates: docs/CLAUDE-RELIABILITY-REVIEW.md. Prior installed evidence below does not verify that branch.
+- PR1 merged into migrated master03c6735; local checkout fast-forwarded after exact-blob/index validation. Installed Core/extension verification still pending: docs/CLAUDE-RELIABILITY-REVIEW.md; prior evidence does not verify new runtime.
 
 - X220/219retained/observed; saved stopping/Pause-Resume PASS. Retain43-root cursor/no replay. docs/X-ACCEPTANCE-OCT10.jsonl.
 - Core recovery/absent Start PASS; logon/soak open. docs/CORE-RELIABILITY-CHECKS-OCT09.md.
@@ -95,7 +95,7 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current next steps
 
-1. Finish remaining functional behavior and integration gates. Overview/Library canonical saved total798 now agrees live; archive/config preserved (OF035, docs/SAVED-SOURCE-COUNTER-OCT12.json).
+1. Deploy PR1 safely; verify installed startup, same-run X recovery/IndexedDB/independent backup behavior, preserving actual paused YouTube run/counts/source. Functional reliability first; purely aesthetic work LAST (user2026-10-13).
 2. Preserve YouTube archive/45/bothtrue/en. Aged complete staging retention installed/preservation PASS (OF091), natural recovery gate open. Finish model outage/source-card recovery and exceptional caption gates; OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.
 
