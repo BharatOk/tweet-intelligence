@@ -5,8 +5,11 @@ ensuring thread-safety and durability for pre-attempt automatic date persistence
 """
 
 from copy import deepcopy
+from .paths import DATA_DIR
 import json
 import os
+import shutil
+from datetime import datetime, timezone as utc_timezone
 from pathlib import Path
 import re
 import tempfile
@@ -203,13 +206,39 @@ class ConfigManager:
 
     def __init__(self, config_path: Optional[Path | str] = None):
         if config_path is None:
-            self.config_path = Path("data") / "settings.json"
+            self.config_path = DATA_DIR / "settings.json"
         else:
             self.config_path = Path(config_path)
         self._lock = threading.Lock()
 
     def get_settings_path(self) -> Path:
         return self.config_path
+
+    def _read_existing(self) -> Optional[Dict[str, Any]]:
+        """Unreadable files raise; preserve corrupt bytes before any replacement."""
+        try:
+            with open(self.config_path, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+        except (ValueError, UnicodeError):
+            data = None
+        if isinstance(data, dict):
+            return data
+        stamp = datetime.now(utc_timezone.utc).strftime('%Y%m%d_%H%M%S_%f')
+        # A failed quarantine must prevent overwriting the only original.
+        shutil.copy2(self.config_path, self.config_path.with_name(f'{self.config_path.name}.corrupt-{stamp}'))
+        return None
+
+    def _existing_or_defaults(self) -> Dict[str, Any]:
+        try:
+            data = self._read_existing()
+        except FileNotFoundError:
+            return deepcopy(DEFAULT_SETTINGS)
+        if data is not None:
+            return data
+        settings = deepcopy(DEFAULT_SETTINGS)
+        # Unknown consumed dates must not authorize another automatic run.
+        settings['schedule']['automatic_enabled'] = False
+        return settings
 
     def load_settings(self) -> Dict[str, Any]:
         """Load settings from JSON file.
@@ -218,19 +247,16 @@ class ConfigManager:
         Missing default keys are merged into the loaded settings.
         """
         with self._lock:
-            if not self.config_path.exists():
-                settings = deepcopy(DEFAULT_SETTINGS)
-                self._write_atomic(settings)
-                return settings
-
             try:
-                with open(self.config_path, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-            except Exception:
-                # If corrupted or partial read, fall back to defaults
+                data = self._read_existing()
+            except FileNotFoundError:
                 settings = deepcopy(DEFAULT_SETTINGS)
                 self._write_atomic(settings)
                 return settings
+            if data is None:
+                data = deepcopy(DEFAULT_SETTINGS)
+                data['schedule']['automatic_enabled'] = False
+                self._write_atomic(data)
 
             merged = deepcopy(DEFAULT_SETTINGS)
             _deep_merge(merged, data)
@@ -246,14 +272,7 @@ class ConfigManager:
         """Atomically update and return current settings."""
         _validate_schedule_updates(updates)
         with self._lock:
-            if self.config_path.exists():
-                try:
-                    with open(self.config_path, "r", encoding="utf-8") as f:
-                        current = json.load(f)
-                except Exception:
-                    current = deepcopy(DEFAULT_SETTINGS)
-            else:
-                current = deepcopy(DEFAULT_SETTINGS)
+            current = self._existing_or_defaults()
 
             # Upgrade persisted UI aliases before merging a partial update. This
             # keeps old local_* settings effective without replacing YT's time.
@@ -314,14 +333,7 @@ class ConfigManager:
             raise ValueError(f"Invalid source '{source}': expected 'x' or 'youtube'")
 
         with self._lock:
-            if self.config_path.exists():
-                try:
-                    with open(self.config_path, "r", encoding="utf-8") as f:
-                        settings = json.load(f)
-                except Exception:
-                    settings = deepcopy(DEFAULT_SETTINGS)
-            else:
-                settings = deepcopy(DEFAULT_SETTINGS)
+            settings = self._existing_or_defaults()
 
             if source not in settings or not isinstance(settings[source], dict):
                 settings[source] = deepcopy(DEFAULT_SETTINGS.get(source, {}))

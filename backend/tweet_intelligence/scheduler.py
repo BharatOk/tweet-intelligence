@@ -304,6 +304,20 @@ def recover_interrupted_runs(db: Any) -> List[str]:
     rows = res.fetchall()
     recovered_ids = [r[0] for r in rows]
 
+    # X continuation belongs to the extension's committed checkpoint. Preserve
+    # the same run and reserve automatic resume only for restart-created pauses.
+    for run_id in recovered_ids:
+        run = repository.get_run(db, run_id)
+        if run['source'] != 'x':
+            continue
+        coverage = dict(run.get('coverage') or {})
+        network = coverage.get('network_wait') or {}
+        since = network.get('last_seen') if not network.get('waiting') else None
+        pause = dict(coverage.get('collector_pause') or {})
+        pause.update(since=since or now_utc.isoformat(), recovery_required=True)
+        coverage['collector_pause'] = pause
+        repository.update_run_status(db, run_id, status='paused', coverage=coverage)
+
     if recovered_ids:
         logger.warning(
             f"Startup recovery: found {len(recovered_ids)} interrupted runs: {recovered_ids}"
@@ -314,7 +328,7 @@ def recover_interrupted_runs(db: Any) -> List[str]:
             SET status = 'interrupted',
                 finished_at = ?,
                 stop_reason = 'system_restart'
-            WHERE status = 'running' OR (source = 'youtube' AND status = 'paused')
+            WHERE (status = 'running' AND source != 'x') OR (source = 'youtube' AND status = 'paused')
             """,
             [now_utc],
         )
@@ -514,6 +528,12 @@ def pause_run(db: Any, run_id: str) -> Dict[str, Any]:
         if not run:
             raise RunNotFoundError(f"Run '{run_id}' not found.")
         if run['status'] == 'paused':
+            coverage = dict(run.get('coverage') or {})
+            pause = dict(coverage.get('collector_pause') or {})
+            if pause.pop('recovery_required', None):
+                coverage['collector_pause'] = pause
+                repository.update_run_status(db,run_id,status='paused',coverage=coverage)
+                return repository.get_run(db,run_id)
             return run
         if run['status'] != 'running':
             raise RunStateError('Only a running run can be paused.')
@@ -529,7 +549,7 @@ def pause_run(db: Any, run_id: str) -> Dict[str, Any]:
         return repository.get_run(db, run_id)
 
 
-def resume_run(db: Any, run_id: str) -> Dict[str, Any]:
+def resume_run(db: Any, run_id: str, recovery: bool = False) -> Dict[str, Any]:
     """Resume the same paused run without charging pause time to its deadline."""
     with db.transaction():
         run = repository.get_run(db, run_id)
@@ -541,6 +561,9 @@ def resume_run(db: Any, run_id: str) -> Dict[str, Any]:
             raise RunStateError('Only a paused run can be resumed.')
         coverage = dict(run.get('coverage') or {})
         pause = dict(coverage.get('collector_pause') or {})
+        if recovery and not pause.get('recovery_required'):
+            raise RunStateError('This run was paused by the user; automatic resume is not permitted.')
+        pause.pop('recovery_required', None)
         since = pause.pop('since', None)
         if since:
             elapsed = (datetime.now(timezone.utc) - datetime.fromisoformat(since)).total_seconds() * 1000
@@ -631,6 +654,7 @@ class SchedulerManager:
         self._stop_event = threading.Event()
         self._runner_thread: Optional[threading.Thread] = None
         self._watchdog_thread: Optional[threading.Thread] = None
+        self._backup_thread: Optional[threading.Thread] = None
         self._lock = threading.Lock()
 
     def get_db(self) -> Any:
@@ -662,11 +686,11 @@ class SchedulerManager:
             raise RuntimeError("No database available for scheduler.")
         return pause_run(target_db, run_id)
 
-    def resume_run(self, run_id: str, db: Optional[Any] = None) -> Dict[str, Any]:
+    def resume_run(self, run_id: str, db: Optional[Any] = None, recovery: bool = False) -> Dict[str, Any]:
         target_db = db or self.db_owner
         if target_db is None:
             raise RuntimeError("No database available for scheduler.")
-        return resume_run(target_db, run_id)
+        return resume_run(target_db, run_id, recovery=recovery)
 
     def cancel_run(self, run_id: str, db: Optional[Any] = None) -> Dict[str, Any]:
         target_db = db or self.db_owner
@@ -736,7 +760,7 @@ class SchedulerManager:
             return run_id
 
     def start_background_runner(
-        self, youtube_pipeline_func: Any, poll_interval_seconds: float = 30.0
+        self, youtube_pipeline_func: Any, poll_interval_seconds: float = 30.0, backup_func: Optional[Any] = None
     ) -> None:
         """Start background runner checking independent schedule and triggering YouTube pipeline."""
         with self._lock:
@@ -755,6 +779,17 @@ class SchedulerManager:
             # YouTube work can block the scheduling loop; recovery must remain independent.
             self._watchdog_thread = threading.Thread(target=_watchdog_loop, name='TweetIntelligence-XWatchdog', daemon=True)
             self._watchdog_thread.start()
+
+            if backup_func is not None:
+                def _backup_loop():
+                    while not self._stop_event.is_set():
+                        try:
+                            backup_func()
+                        except Exception:
+                            logger.exception('Daily backup failed; retrying after15minutes')
+                        self._stop_event.wait(15 * 60)
+                self._backup_thread = threading.Thread(target=_backup_loop, name='TweetIntelligence-Backup', daemon=True)
+                self._backup_thread.start()
 
             def _loop():
                 while not self._stop_event.is_set():
@@ -783,3 +818,6 @@ class SchedulerManager:
             if self._watchdog_thread is not None:
                 self._watchdog_thread.join(timeout=5.0)
                 self._watchdog_thread = None
+            if self._backup_thread is not None:
+                self._backup_thread.join(timeout=5.0)
+                self._backup_thread = None

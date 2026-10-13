@@ -23,6 +23,8 @@ Includes non-destructive Claude Desktop configuration helpers preserving existin
 """
 
 from datetime import datetime, timezone, timedelta
+import asyncio
+from functools import wraps
 import json
 import logging
 import os
@@ -90,16 +92,9 @@ def set_active_db(db: Any) -> None:
 
 
 def get_db() -> Any:
-    """Get active database instance or connect to default database."""
-    global _ACTIVE_DB
-    if _ACTIVE_DB is not None:
-        return _ACTIVE_DB
-    try:
-        from backend.tweet_intelligence.db_owner import DatabaseOwner
-    except (ImportError, ModuleNotFoundError):
-        from tweet_intelligence.db_owner import DatabaseOwner
-    db_path = os.environ.get("TWEET_INTEL_DB_PATH", "data/tweet_intelligence.duckdb")
-    _ACTIVE_DB = DatabaseOwner(db_path)
+    """MCP uses the Core's owner; it never silently creates a second archive."""
+    if _ACTIVE_DB is None:
+        raise RuntimeError('Core database is unavailable. Start the local Core before using MCP.')
     return _ACTIVE_DB
 
 
@@ -154,10 +149,19 @@ def _format_item(item: Dict[str, Any]) -> str:
     return header + "\n" + "\n".join(body_lines)
 
 
+def _threaded_tool(fn):
+    """Keep synchronous Python callers while dispatching MCP off the event loop."""
+    @wraps(fn)
+    async def dispatch(*args, **kwargs):
+        return await asyncio.to_thread(fn, *args, **kwargs)
+    mcp.tool()(dispatch)
+    return fn
+
+
 # ---------------------------------------------------------------------
 # MCP Tool 1: search_tweets
 # ---------------------------------------------------------------------
-@mcp.tool()
+@_threaded_tool
 def search_tweets(
     query: str,
     author: Optional[str] = None,
@@ -207,7 +211,7 @@ def search_tweets(
 # ---------------------------------------------------------------------
 # MCP Tool 2: get_thread
 # ---------------------------------------------------------------------
-@mcp.tool()
+@_threaded_tool
 def get_thread(thread_id: str) -> str:
     """Retrieve full tweet thread by thread_id or root tweet_id, with coverage state."""
     db = get_db()
@@ -269,7 +273,7 @@ def get_thread(thread_id: str) -> str:
 # ---------------------------------------------------------------------
 # MCP Tool 3: get_article
 # ---------------------------------------------------------------------
-@mcp.tool()
+@_threaded_tool
 def get_article(article_id_or_url: str) -> str:
     """Retrieve full text and metadata of an article by article_id or canonical URL."""
     db = get_db()
@@ -323,7 +327,7 @@ def get_article(article_id_or_url: str) -> str:
 # ---------------------------------------------------------------------
 # MCP Tool 4: get_recent_tweets
 # ---------------------------------------------------------------------
-@mcp.tool()
+@_threaded_tool
 def get_recent_tweets(days: int = 7, limit: int = 50, offset: int = 0) -> str:
     """Retrieve recent tweets within the specified days (default 7), sorted newest first."""
     db = get_db()
@@ -388,7 +392,7 @@ def get_recent_tweets(days: int = 7, limit: int = 50, offset: int = 0) -> str:
 # ---------------------------------------------------------------------
 # MCP Tool 5: get_tweets_by_author
 # ---------------------------------------------------------------------
-@mcp.tool()
+@_threaded_tool
 def get_tweets_by_author(
     author: str,
     days: Optional[int] = None,
@@ -464,7 +468,7 @@ def get_tweets_by_author(
 # ---------------------------------------------------------------------
 # MCP Tool 6: search_youtube_transcripts
 # ---------------------------------------------------------------------
-@mcp.tool()
+@_threaded_tool
 def search_youtube_transcripts(
     query: str,
     channel: Optional[str] = None,
@@ -514,7 +518,7 @@ def search_youtube_transcripts(
 # ---------------------------------------------------------------------
 # MCP Tool 7: get_video_transcript
 # ---------------------------------------------------------------------
-@mcp.tool()
+@_threaded_tool
 def get_video_transcript(video_id: str, language: Optional[str] = None, is_generated: Optional[bool] = None) -> str:
     """Retrieve a full saved transcript; use search track metadata for exact language/manual selection."""
     db = get_db()
@@ -588,7 +592,7 @@ def get_video_transcript(video_id: str, language: Optional[str] = None, is_gener
 # ---------------------------------------------------------------------
 # MCP Tool 8: get_channel_videos
 # ---------------------------------------------------------------------
-@mcp.tool()
+@_threaded_tool
 def get_channel_videos(
     channel: str,
     days: Optional[int] = 30,
@@ -664,7 +668,7 @@ def get_channel_videos(
 # ---------------------------------------------------------------------
 # MCP Tool 9: search_all
 # ---------------------------------------------------------------------
-@mcp.tool()
+@_threaded_tool
 def search_all(
     query: str,
     author: Optional[str] = None,
@@ -872,7 +876,6 @@ def get_sse_app(
                 "[::1]",
                 "testserver",
                 "testserver:*",
-                "*",
             ],
             allowed_origins=[
                 "http://127.0.0.1:*",
@@ -883,7 +886,6 @@ def get_sse_app(
                 "http://[::1]",
                 "http://testserver",
                 "http://testserver:*",
-                "*",
             ],
         )
 
@@ -898,14 +900,11 @@ def get_sse_app(
 def main() -> None:
     """Run standalone MCP SSE server."""
     import uvicorn
-    from starlette.applications import Starlette
-
     port = int(os.environ.get("TWEET_INTEL_PORT", os.environ.get("PORT", 3010)))
-    host = os.environ.get("TWEET_INTEL_HOST", "127.0.0.1")
 
-    sse_app = get_sse_app()
-    logger.info("Starting Tweet Intelligence MCP Server on %s:%d/sse", host, port)
-    uvicorn.run(sse_app, host=host, port=port)
+    from backend.tweet_intelligence.core import create_app
+    logger.info("Starting Tweet Intelligence Core with MCP on127.0.0.1:%d/sse", port)
+    uvicorn.run(create_app(), host='127.0.0.1', port=port)
 
 
 if __name__ == "__main__":

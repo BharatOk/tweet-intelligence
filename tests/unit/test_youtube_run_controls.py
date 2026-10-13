@@ -567,7 +567,9 @@ class YouTubeRunControls(unittest.TestCase):
             app.state.owns_db = True
             with patch.object(scheduler.SchedulerManager, 'start_background_runner') as start:
                 with TestClient(app):
-                    start.assert_called_once_with(core.run_youtube_pipeline)
+                    start.assert_called_once()
+                    self.assertEqual(start.call_args.args, (core.run_youtube_pipeline,))
+                    self.assertTrue(callable(start.call_args.kwargs["backup_func"]))
 
     def test_scheduled_progress_is_persisted_only_while_running(self):
         repository.create_run(self.db, run_id='run_progress', source='youtube', trigger='scheduled')
