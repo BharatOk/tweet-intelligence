@@ -238,21 +238,25 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                 ARTICLE CONTENT
               </h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                {item.article_blocks.map((block: any) => (
+                {item.article_blocks.map((block: any) => {
+                  const isHeading = ['h1','h2','h3','header'].includes(block.block_type);
+                  const isQuote = ['blockquote','quote'].includes(block.block_type);
+                  return (
                   <div
                     key={block.id}
                     style={{
-                      fontSize: block.block_type === 'header' ? '15px' : '13px',
-                      fontWeight: block.block_type === 'header' ? 700 : 400,
-                      color: block.block_type === 'header' ? 'var(--text-primary)' : '#D1D5DB',
+                      fontSize: isHeading ? '15px' : '13px',
+                      fontWeight: isHeading ? 700 : 400,
+                      color: isHeading ? 'var(--text-primary)' : '#D1D5DB',
                       lineHeight: '1.6',
-                      borderLeft: block.block_type === 'quote' ? '3px solid var(--accent)' : 'none',
-                      paddingLeft: block.block_type === 'quote' ? '10px' : '0',
+                      borderLeft: isQuote ? '3px solid var(--accent)' : 'none',
+                      paddingLeft: isQuote ? '10px' : '0',
                     }}
                   >
                     {block.content}
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           ) : item.kind === 'video' && item.cues && item.cues.length > 0 ? (

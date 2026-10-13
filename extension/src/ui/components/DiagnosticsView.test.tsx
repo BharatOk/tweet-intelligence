@@ -129,3 +129,14 @@ it('labels repaired historical errors as resolved without rewriting the partial 
   expect(container.textContent).toContain('Status: partial');expect(container.textContent).toContain('Resolved: Semantic indexing unavailable');
  }finally{act(()=>root.unmount());}
 });
+
+
+it('shows standalone maintenance failures even without a run error', async () => {
+ const api={getStatus:async()=>({ok:true,data:{}}),getErrors:async()=>({ok:true,data:{items:[]}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[],recent_errors:{from_errors_log:['[DAILY_BACKUP_FAILED] disk full | action: Free disk space']}}})} as any;
+ const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+ try{
+  await act(async()=>root.render(<DiagnosticsView api={api} runs={{}}/>));
+  expect(container.textContent).toContain('[DAILY_BACKUP_FAILED] disk full');
+  expect(container.textContent).toContain('Free disk space');
+ }finally{act(()=>root.unmount());}
+});

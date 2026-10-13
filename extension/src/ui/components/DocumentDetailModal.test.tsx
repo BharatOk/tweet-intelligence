@@ -58,3 +58,13 @@ it('keeps short and empty transcripts usable without unnecessary paging controls
   expect(container.textContent).toContain('Complete parent retained');
   expect(button('Next transcript page')).toBeNull();
 });
+
+it('renders canonical X heading and blockquote block types with their intended styles', async () => {
+  const blocks = ['h1','h2','h3','header','blockquote','quote','p'].map((type,index)=>({id:String(index),block_type:type,content:`block ${type}`}));
+  await render({id:'article',kind:'article',content_state:'complete',source_url:'https://x.com/i/article/123',article_blocks:blocks} as any);
+  for(const block of blocks){
+    const node=[...container.querySelectorAll('div')].find(e=>e.textContent===block.content)!;
+    expect(node.style.fontWeight).toBe(['h1','h2','h3','header'].includes(block.block_type)?'700':'400');
+    if(['blockquote','quote'].includes(block.block_type))expect(node.style.paddingLeft).toBe('10px');
+  }
+});

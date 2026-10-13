@@ -400,6 +400,11 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
       {/* Error Log Summary */}
       <div className="ti-card" style={{ gap: '10px' }}>
         <h3 style={{ fontSize: '14px', fontWeight: 600 }}>Recent Error Logs</h3>
+        {isCoreOnline && (diagnosticReport?.recent_errors?.from_errors_log || []).map((line, index) => (
+          <div key={`core-log-${index}`} style={{ fontSize: '12px', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+            {line}
+          </div>
+        ))}
         <button type="button" className="btn btn-secondary" disabled={!isCoreOnline || isIndexing}
           onClick={() => void retryMissingEmbeddings()}>
           {isIndexing ? 'Retrying indexing…' : 'Retry missing embeddings'}
@@ -407,7 +412,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
         {indexingMessage && <div role="status">{indexingMessage}</div>}
         {recentErrors.length === 0 ? (
           <div style={{ fontSize: '12px', color: 'var(--text-muted)', padding: '8px 0' }}>
-            No recent errors logged in runs.errors.
+            No recent run errors.
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
