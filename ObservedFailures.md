@@ -4,6 +4,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 
 | ID | Failure (one line) | Status | Verified-to | Next action |
 |---|---|---|---|---|
+| OF-108 | Migration changes unpacked ID; Core/native origin stays old | OPEN | Actual installed abcc ID versus fixed jfif trust | Preserve a single stable identity and verify migration |
 | OF-096 | Blocking async API work | FIXED regression scope | Python/frontend/source contract | Installed verification in review doc |
 | OF-097 | Missing local HTTP/MCP trust boundary | FIXED regression scope | Python/frontend/source contract | Installed verification in review doc |
 | OF-098 | Configuration loss on transient read failure | FIXED regression scope | Python/frontend/source contract | Installed verification in review doc |
@@ -1135,3 +1136,11 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 - Cause: daily backup errors have no run_id, so errors.log receives them; UI only rendered runs.errors despite diagnostics already returning fallback lines.
 - Evidence/tried/results: display existing recent_errors.from_errors_log while Core is online. New regression proves DAILY_BACKUP_FAILED and its action are visible without a run. All9 Diagnostics tests and final production build PASS.
 - Not tried/dependencies/next: installed daily backup failure/recovery gate in docs/CLAUDE-RELIABILITY-REVIEW.md; preserve archive and main checkout.
+
+## OF-108 - Folder migration changes extension identity
+- Status: OPEN; deployment blocker verified on live Extensions page.
+- Cause/evidence: new folder unpacked extension ID abcckjflghfoiodbijgppbkfbojalidk; source/dist manifests lack a key. Core exact-origin middleware, installer and native host still require jfifbdkieikenoclifikagoibdekehpf. Installed new-ID requests cannot pass the new exact-origin boundary; Start is not authorized.
+- Current fix: pin current abcc identity with the existing Windows path-hash bytes as manifest identity seed; official Chromium key decoding/GenerateId hashes those bytes independent of installed location. Same actual browser ID, no local-storage migration. Update Core/host/installer to that one origin; old jfif is rejected. Native reload/Start and storage verification pending.
+- Primary sources: https://raw.githubusercontent.com/chromium/chromium/main/components/crx_file/id_util.cc and https://raw.githubusercontent.com/chromium/chromium/main/extensions/common/extension.cc; documented key field https://developer.chrome.com/docs/extensions/reference/manifest/key. Seed reproduces actual installed abcc ID exactly; unpacked identity only, not a package-signing key.
+- Deployment completed so far: merged checkout03c6735 plus notesbc38bd4;27focused reliability/scheduler/settings tests and full build PASS. Managed Core deployed ready; settings/channels/full2parents/counts exact. Paused YouTube run becomes interrupted/system_restart with counts/errors retained per existing contract. docs/MERGED-DEPLOYMENT-OCT13.json. Extension reload/IndexedDB/startup/daily boundary remain unverified.
+- Next: resolve identity, then native extension reload/start/recovery and daily backup evidence. No aesthetics or RAM work.

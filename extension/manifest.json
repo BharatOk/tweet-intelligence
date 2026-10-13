@@ -1,5 +1,6 @@
 {
   "manifest_version": 3,
+  "key": "QwA6AFwAVQBzAGUAcgBzAFwAbQBvAGgAaQB0AFwATwBuAGUARAByAGkAdgBlAFwARABvAGMAdQBtAGUAbgB0AHMAXABUAHcAZQBlAHQAIABJAG4AdABlAGwAbABpAGcAZQBuAGMAZQBcAGQAaQBzAHQA",
   "name": "Tweet Intelligence",
   "version": "0.1.0",
   "description": "Local-first ingestion and intelligence for X and YouTube content.",

@@ -8,7 +8,7 @@
 
 [CmdletBinding()]
 param (
-    [string]$ExtensionId = "jfifbdkieikenoclifikagoibdekehpf"
+    [string]$ExtensionId = "abcckjflghfoiodbijgppbkfbojalidk"
 )
 
 $ErrorActionPreference = "Stop"
@@ -16,7 +16,7 @@ $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $TaskName = "Tweet Intelligence Core"
 $TaskDescription = "Tweet Intelligence managed logon start task."
 $HostName = "com.sharkoutbound.tweet_intelligence"
-$ExpectedExtensionId = "jfifbdkieikenoclifikagoibdekehpf"
+$ExpectedExtensionId = "abcckjflghfoiodbijgppbkfbojalidk"
 
 if ($ExtensionId -ne $ExpectedExtensionId) {
     Write-Host "[FAIL] Extension ID must remain $ExpectedExtensionId. The native host will not allow a different origin." -ForegroundColor Red

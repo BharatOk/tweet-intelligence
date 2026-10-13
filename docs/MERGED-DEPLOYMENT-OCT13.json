@@ -1,0 +1,38 @@
+{
+  "commit": "03c6735",
+  "health": {
+    "ok": true,
+    "data": {
+      "product": "Tweet Intelligence",
+      "version": "0.1.0",
+      "ready": true,
+      "message": "OK"
+    }
+  },
+  "settings_sha_equal": true,
+  "channel_objects_equal": true,
+  "source_counts_equal": {
+    "x": true,
+    "youtube": true
+  },
+  "actual_db_path": "C:\\Users\\mohit\\OneDrive\\Documents\\Tweet Intelligence\\data\\tweet_intelligence.duckdb",
+  "recovered_runs": {
+    "run_20261013_224807_e3c27d": {
+      "status": "interrupted",
+      "stop_reason": "system_restart",
+      "counts_equal": true,
+      "errors_equal": true
+    }
+  },
+  "parents_equal": {
+    "SvKv7D4pBjE": true,
+    "jdCKiEJpwf4": true
+  },
+  "extension_reload": "NOTRUN",
+  "trust_boundary": {
+    "{\"Host\": \"foreign.example\"}": 403,
+    "{\"Origin\": \"https://foreign.example\"}": 403,
+    "{\"Origin\": \"chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}": 403,
+    "{\"Origin\": \"chrome-extension://jfifbdkieikenoclifikagoibdekehpf\"}": 200
+  }
+}

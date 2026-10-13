@@ -49,7 +49,7 @@ class LocalBoundary(unittest.TestCase):
                     with self.subTest(path=path,origin=origin):
                         self.assertEqual(client.get(path,headers={'origin':origin}).status_code,403)
             self.assertEqual(client.get('/health',headers={'host':'evil.example'}).status_code,403)
-            for origin in (None,'chrome-extension://jfifbdkieikenoclifikagoibdekehpf','http://testserver'):
+            for origin in (None,'chrome-extension://abcckjflghfoiodbijgppbkfbojalidk','http://testserver'):
                 headers={'origin':origin} if origin else {}
                 self.assertEqual(client.get('/health',headers=headers).status_code,200)
         finally:app.state.db.close()

@@ -98,7 +98,7 @@ class _LocalOnlyMiddleware:
                 origin = headers.get('origin')
                 parsed = urlsplit(origin) if origin is not None else None
                 allowed = {'127.0.0.1', 'localhost', '::1', 'testserver'}
-                trusted_origin = (origin is None or origin == 'chrome-extension://jfifbdkieikenoclifikagoibdekehpf'
+                trusted_origin = (origin is None or origin == 'chrome-extension://abcckjflghfoiodbijgppbkfbojalidk'
                     or (parsed.scheme == 'http' and parsed.hostname in allowed
                         and parsed.netloc == headers.get('host')))
                 forbidden = host not in allowed or not trusted_origin

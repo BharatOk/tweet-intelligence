@@ -8,7 +8,7 @@ using System.Web.Script.Serialization;
 
 internal static class TweetIntelligenceNativeHost
 {
-    private const string AllowedOrigin = "chrome-extension://jfifbdkieikenoclifikagoibdekehpf/";
+    private const string AllowedOrigin = "chrome-extension://abcckjflghfoiodbijgppbkfbojalidk/";
     private const string HealthUrl = "http://127.0.0.1:3010/health";
     private const int MaxMessageBytes = 1024 * 1024;
     private const int MaxCapturedOutputChars = 4096;
