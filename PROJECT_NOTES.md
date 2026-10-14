@@ -89,7 +89,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 
 ## Current next steps
 
-1. X204/204 committed/observed roots retained; native Stop/cleanup and366-parent/33-thread integrity artifacts pushed. Installed GIF article matches27124chars/216blocks; ordinary3319/3469char posts match raw/clean source. Production saved-stop installed after79worker/UItests; exact native boundary2110464519776727491 returns overlap=true,1examined/0writes/0errors (0f0cdf7). Production stopping/cap executing restore verified: docs/X-PRODUCTION-RESTORE-OWNERSHIP-OCT14.json. Next trace/fix OF129 native rendering gap, then exact installed interruption/exceptional gates without200prefix replay.
+1. X204/204 committed/observed roots retained; native Stop/cleanup and366-parent/33-thread integrity artifacts pushed. Installed GIF article matches27124chars/216blocks; ordinary3319/3469char posts match raw/clean source. Production saved-stop installed after79worker/UItests; exact native boundary2110464519776727491 returns overlap=true,1examined/0writes/0errors (0f0cdf7). Production stopping/cap executing restore verified: docs/X-PRODUCTION-RESTORE-OWNERSHIP-OCT14.json. OF129 source-order repair passes native background restart/second-root commit/cleanup; minimized/other boundaries remain NOTRUN. See docs/X-RECOVERY-RENDERING-HANDOFF-OCT14.json; continue without200prefix replay.
 2. Preserve YouTube archive/45/bothtrue/en and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
 3. X exceptional cases: docs/X-CONTENT-ACCEPTANCE.md; preserve prior evidence, no replay.
 

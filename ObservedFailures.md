@@ -126,8 +126,8 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-125 — X Retry aborted on busy receipt — bounded retry only explicit retryable storage busy, native linked continuation verified. | FIXED | — |
 | OF-126 — Refresh required missing exact anchor — durable seen-ID dedup preserves roots/counts and captures unseen/reordered cards. | FIXED | — |
 | OF-127 — Induced preflight worker Stop / injection failure | PARTIAL | After rendering repair, finish remaining scoped interruption gates. |
-| OF-128 — Owned detail tab locator lost on worker interruption | PARTIAL | Verify successful recovery cleanup after rendering repair, not the late-Stop case. |
-| OF-129 — Native focus gap during worker recovery | PARTIAL | Trace detach/recovery/source event order. |
+| OF-128 — Lost owned detail locator — persist before attach/navigation; verified same-run restart/continuation closes owned tabs only. | FIXED | — |
+| OF-129 — Native focus gap during worker recovery | PARTIAL | Verify minimized handoff and remaining interruption boundaries. |
 
 ## Mandatory update protocol
 
@@ -900,24 +900,13 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** Related OF-105, OF-128, OF-129; prove actual worker state, no debugger attached to worker for ordinary fault test.
 - **Next action:** After rendering repair, finish remaining scoped interruption gates.
 
-## OF-128 — Owned detail tab locator lost on worker interruption
-
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** Detail ownership lived only in worker memory, so restart lost locator/left orphan tabs.
-- **Evidence:** e6809b8: persist verified detail locator before attach/navigation;65worker tests PASS. docs/X-DETAIL-RECOVERY-CLEANUP-OCT14.jsonl: installed durable locator/empty terminal cleanup; one Stop was late, later true fault fails rendering.
-- **Tried / results:** Verified old owned orphan tabs removed without user-window change; production source/cap restored and executing bytes match.
-- **Not yet tried:** NOTRUN: successful preterminal restart with persisted locator and full source continuation/empty cleanup.
-- **Dependencies:** Related OF-129; only owned X/same-window IDs may close.
-- **Next action:** Verify successful recovery cleanup after rendering repair, not the late-Stop case.
-
 ## OF-129 — Native focus gap during worker recovery
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Established source defect: recovery detaches timeline rendering before stopping its retained content collector; ordering regression FAILS. This can expose hidden-page guard during handoff; exact native failure attribution still awaits installed retest. Network/cancellation unproven.
+- **Hypothesis / established cause:** Established source defect: recovery detaches timeline rendering before stopping its retained content collector; ordering regression FAILS. Corrected handoff passes actual native worker replacement with source continuation in an unfocused maximized window; minimized scope remains unverified. Network/cancellation unproven.
 - **Evidence:** docs/X-DETAIL-RECOVERY-CLEANUP-OCT14.jsonl: run_20261014_211108_43ff21 retains root2110478308861157853/oneACK/save; after actual worker replacement source hidden/unfocused1000x800/6cards, capture+dispatch failure, tabs/outbox0.
-- **Tried / results:** Ordering regression FAIL-before/PASS-after;76focused tests/full build PASS, exact installed worker bytes match. Native ca06e6 succeeds at saved overlap before ACK, so interruption retest NOTRUN. Durable detail locator repairs cleanup but not rendering. Production saved-stop/configured cap restored; docs/X-PRODUCTION-RESTORE-OWNERSHIP-OCT14.json proves executing bytes after reload timeout.
-- **Not yet tried:** NOTRUN: exact after-ACK native interruption with installed repair.
+- **Tried / results:** Ordering regression FAIL-before/PASS-after;76focused tests/full build PASS, exact installed worker bytes match. docs/X-RECOVERY-RENDERING-HANDOFF-OCT14.json: actual f8ceff retains firstACK, adds second root, seven updated records/zero errors/tabs/outbox; normal limits restored and executing bytes verified. Durable detail locator repairs cleanup but not rendering. Production saved-stop/configured cap restored; docs/X-PRODUCTION-RESTORE-OWNERSHIP-OCT14.json proves executing bytes after reload timeout.
+- **Not yet tried:** NOTRUN: minimized-window handoff and remaining interruption boundaries.
 - **Dependencies:** Related OF-042, OF-105, OF-127, OF-128; preserve manual Pause/notice cancel, immutable failed row and committed root.
-- **Next action:** Trace detach/recovery/source event order; prove smallest safe hold/stop ordering repair, then exact native fault retest without prefix replay.
+- **Next action:** Verify handoff in a naturally minimized existing window; complete remaining interruption boundaries without prefix replay.

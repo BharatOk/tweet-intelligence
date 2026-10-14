@@ -11,5 +11,112 @@
     "same_existing_window": 1705414517
   },
   "build": "PASS: full production build",
-  "live": "NOTRUN after-ACK interruption: ca06e6 production saved-stop succeeded before any ACK; no worker Stop clicked"
+  "live": {
+    "status": "PASS background/maximized/unfocused scope",
+    "run": {
+      "run_id": "run_20261014_222228_f8ceff",
+      "source": "x",
+      "trigger": "manual",
+      "relevant_date": "2026-10-14",
+      "status": "success",
+      "started_at": "2026-10-14T18:22:28.575612-04:00",
+      "finished_at": "2026-10-14T18:23:34.149049-04:00",
+      "coverage": {
+        "network_wait": {
+          "waiting": false,
+          "since": "2026-10-14T22:23:33.174801+00:00",
+          "last_seen": "2026-10-14T22:23:33.174801+00:00",
+          "paused_ms": 0
+        },
+        "x_batch_receipts": {
+          "847622d03a0eb2563797c6c784188a9598afea98a4e986a8badbefe983c88ca2": {
+            "accepted": 6,
+            "saved": 0,
+            "updated": 6,
+            "run_id": "run_20261014_222228_f8ceff",
+            "timing_ms": {
+              "embedding": 398.25849999760976,
+              "database_lock_wait": 0.023799999326001853,
+              "record_writes": 383.9631000009831
+            }
+          },
+          "a57bc08eede0f0089b2a4460bc7457ec147a493cd3f201f6bc7f4508e419db66": {
+            "accepted": 1,
+            "saved": 0,
+            "updated": 1,
+            "run_id": "run_20261014_222228_f8ceff",
+            "timing_ms": {
+              "embedding": 283.5771999962162,
+              "database_lock_wait": 0.027300004148855805,
+              "record_writes": 204.6630999975605
+            }
+          }
+        }
+      },
+      "errors": [],
+      "counts": {
+        "saved": 0,
+        "failed": 0,
+        "timeline_items_examined": 2,
+        "records_processed": 7,
+        "updated": 7
+      },
+      "stop_reason": null,
+      "retry_after": null
+    },
+    "checkpoint": {
+      "acknowledged_batch_ids": [
+        "batch_1792016577768_410fqr0",
+        "batch_1792016612804_mt6c55c"
+      ],
+      "after_tweet_id": "2110444314815824067",
+      "browser_session_id": "b6bb35e3-8edb-4bf1-83b9-14c650d20327",
+      "captured_root_ids": [
+        "2110117621240881208",
+        "2110444314815824067"
+      ],
+      "detail_tab_id": 1705414723,
+      "run_id": "run_20261014_222228_f8ceff",
+      "saved_count": 0,
+      "seen_tweet_ids": [
+        "2110117621240881208",
+        "2110085740646539277",
+        "2110212414587478068",
+        "2110133489937137846",
+        "2110444314815824067"
+      ],
+      "tab_id": 1705414720,
+      "window_id": 1705414517
+    },
+    "cleanup": {
+      "outbox": 0,
+      "x_tabs": [],
+      "window": {
+        "alwaysOnTop": false,
+        "focused": false,
+        "height": 928,
+        "id": 1705414517,
+        "incognito": false,
+        "left": -7,
+        "state": "maximized",
+        "top": -7,
+        "type": "normal",
+        "width": 1456
+      }
+    },
+    "native_worker_thread_change": "1 to2; route1 to10; target replaced",
+    "scope": "After actual native Stop, same run/cursor/firstACK preserved; second root committed; source capture remains separate from observer count."
+  },
+  "production_restore": {
+    "installed": {
+      "target": "850065A6ED3C639D41B393A5F9AA2383",
+      "context": "5867822A03B67791DCE286EBB62F0F75",
+      "worker_sha256": "983ca92af504556a69e79b48d821fb0934920cafbd6601bea64ca3b18ef98ee2",
+      "executing_matches_disk": true,
+      "same_existing_window": 1705414517
+    },
+    "source_equals_tested_revision": true,
+    "normal_saved_stop_and_configured_cap": true
+  },
+  "remaining": "NOTRUN: minimized-window handoff and other interruption boundaries. No whole-project completion claim."
 }
