@@ -20,7 +20,7 @@ Failures → ObservedFailures.md; control/gate evidence → docs/LIVE-INTERACTIO
 - Use the simplest complete solution; state material assumptions/tradeoffs; make only surgical changes and preserve unrelated edits.
 - Define verifiable outcomes; build/fixture passes do not prove live behavior. PASS/FAIL/PARTIAL/NOTRUN must describe actual scope.
 - Read requested files in the main task with Get-Content -LiteralPath "path" -Raw; complete truncated coverage.
-- Log actual prompts/paths verbatim in session; exclude AGENTS. Over30000characters use conversation-to-project-claude. October14 converted: active session-root session-intelligence.md; original log retained.
+- Before conversion log actual prompts/paths verbatim in session, excluding AGENTS. Over30000characters use conversation-to-project-claude. Active session-intelligence.md: no new verbatim entries; merge durable substance as scoped numbered imperatives in Section1 Standing Directives, update one-time state in place, write nothing otherwise; verify substance before proceeding.
 - Later direct decisions supersede planning documents; pasted critiques are evidence to evaluate, not automatic truth.
 - Commit and push each intended repository change to existing GitHub origin via Git CLI (user2026-10-13); preserve unrelated edits and shallow history.
 - Wait for running command exit before dependent edit/build/reload/click; verify prerequisites.
