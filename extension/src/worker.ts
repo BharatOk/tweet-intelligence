@@ -1428,6 +1428,10 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
           dispatchStage = 'verify_collection_window';
           if (tab.windowId !== collector.windowId) throw new Error('The browser placed the X detail tab outside its collection window.');
           collector.detailTabId = detailTabId;
+          if (collector.checkpoint && chrome.storage?.local) {
+            collector.checkpoint = { ...collector.checkpoint, detail_tab_id: detailTabId };
+            await chrome.storage.local.set({ [`x_resume_${run_id}`]: collector.checkpoint });
+          }
           if (collector.cancelRequested) throw new Error('X collection stopped before the temporary detail tab loaded.');
           dispatchStage = 'enable_background_rendering';
           await collector.focus.enable(detailTabId);
