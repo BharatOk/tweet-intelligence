@@ -1,0 +1,110 @@
+{
+  "checked_at": "2026-10-14T17:32:50.897298+00:00",
+  "run_id": "run_20261014_150812_f2a156",
+  "cases": [
+    {
+      "id": "2108966289708655056",
+      "source_raw_chars": 3319,
+      "stored_raw_chars": 3319,
+      "raw_equal": true,
+      "clean_equal": true,
+      "probe_ok": true,
+      "source_state": "complete",
+      "scope": "Fresh installed canonical extractor vs retained full source; existing-window owned tab, no delivery/run mutation."
+    },
+    {
+      "id": "2107845064760099112",
+      "source_raw_chars": 3469,
+      "stored_raw_chars": 3469,
+      "raw_equal": true,
+      "clean_equal": true,
+      "probe_ok": true,
+      "source_state": "complete",
+      "scope": "Fresh installed canonical extractor vs retained full source; existing-window owned tab, no delivery/run mutation."
+    },
+    {
+      "id": "2110123888147599832",
+      "source_raw_chars": 26319,
+      "stored_raw_chars": 27196,
+      "raw_equal": false,
+      "clean_equal": false,
+      "probe_ok": true,
+      "source_state": "complete",
+      "scope": "Fresh installed canonical extractor vs retained full source; existing-window owned tab, no delivery/run mutation.",
+      "article_text_equal": false,
+      "stored_article_chars": 27124,
+      "fresh_article_chars": 26247,
+      "stored_blocks": 216,
+      "fresh_blocks": 216,
+      "block_differences": [
+        {
+          "block_index": 1,
+          "stored": {
+            "id": "block_1",
+            "block_type": "p",
+            "content": "Two-column data-brokering funnel. Now, after 3 weeks: 7,800 contacts, 46 engaged leads, 13 moving to next steps. The 10x projection: 78,000 contacts, 460 engaged leads, 130 next steps."
+          },
+          "fresh": {
+            "id": "block_1",
+            "block_type": "p",
+            "content": "GIF"
+          }
+        },
+        {
+          "block_index": 11,
+          "stored": {
+            "id": "block_11",
+            "block_type": "p",
+            "content": "46 engaged leads from 7,800 contacts in three weeks; 13 moving to next steps. A grid of 46 circles highlights 13."
+          },
+          "fresh": {
+            "id": "block_11",
+            "block_type": "p",
+            "content": "GIF"
+          }
+        },
+        {
+          "block_index": 14,
+          "stored": {
+            "id": "block_14",
+            "block_type": "p",
+            "content": "About one engaged lead per 170 contacts. The three-week funnel is 7,800 contacts and 46 engaged leads; one dot in a 170-dot grid is highlighted."
+          },
+          "fresh": {
+            "id": "block_14",
+            "block_type": "p",
+            "content": "GIF"
+          }
+        },
+        {
+          "block_index": 42,
+          "stored": {
+            "id": "block_42",
+            "block_type": "p",
+            "content": "One domain branches to two unique address nodes and a two-plus-locations label. Count domain plus unique address rather than deduplicating domains first. This is a rule diagram, not a real company map."
+          },
+          "fresh": {
+            "id": "block_42",
+            "block_type": "p",
+            "content": "GIF"
+          }
+        },
+        {
+          "block_index": 52,
+          "stored": {
+            "id": "block_52",
+            "block_type": "p",
+            "content": "Check age with Wayback Machine and the oldest Google review, and check relevant systems such as CRM and Slack. Then source website emails via HTTP request with a JavaScript-renderer fallback. These are qualification heuristics; the buyer decides fit."
+          },
+          "fresh": {
+            "id": "block_52",
+            "block_type": "p",
+            "content": "GIF"
+          }
+        }
+      ],
+      "state": "FAIL source/store fidelity comparison; cause under inspection; retained archive not overwritten"
+    }
+  ],
+  "scope": "Two ordinary long-source exact matches and one article mismatch; not blanket full-content PASS."
+}

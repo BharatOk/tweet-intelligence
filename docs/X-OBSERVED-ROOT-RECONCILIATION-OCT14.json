@@ -1,0 +1,7 @@
+{
+  "run_id": "run_20261014_150812_f2a156",
+  "logical_committed_roots": 204,
+  "distinct_observed_committed_roots": 204,
+  "unobserved_roots": [],
+  "definition": "Committed roots intersect exact canonical detail URL or first status link in a collection timeline card. Home pages and child-record counts excluded. Authorized linked predecessor observations retained."
+}
