@@ -89,7 +89,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 
 ## Current next steps
 
-1. Preserve run_20261014_051034_f2ba76 and its collection tabs: observer/Pause ACK timed out, Core STORAGE_BUSY, daemon vanished amid resource failures (OF111); verify hold and recover SAME cursor, no replacement run. Installed saved stopping RESTORED in both profiles after resource/observer failure (OF111). App/manager/worker context and actual executing source hashes verified (OF110). Re-arm owned observer and authorized temporary bypass only for recovery/200-item probe when pages remain observable. Worker interruption after durable ACK must resume SAME cursor (OF105/106). No recovery Stop executed yet.
+1. Preserve run_20261014_051034_f2ba76 and its collection tabs: observer/Pause reply timed out, but Core subsequently verifies paused at05:11:58UTC with unchanged counts/no errors. Daemon vanished and one reconnect handshake timed out amid resource failures (OF111); recover observation then SAME cursor, no replacement run. Installed saved stopping RESTORED in both profiles after resource/observer failure (OF111). App/manager/worker context and actual executing source hashes verified (OF110). Re-arm owned observer and authorized temporary bypass only for recovery/200-item probe when pages remain observable. Worker interruption after durable ACK must resume SAME cursor (OF105/106). No recovery Stop executed yet.
 2. Preserve YouTube archive/45/bothtrue/en and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.
 
