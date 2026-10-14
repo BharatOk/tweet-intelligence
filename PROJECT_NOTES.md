@@ -90,7 +90,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 
 ## Current next steps
 
-1. Linked X150812_f2a156 observed through84roots/20new ACKs from64-root predecessor; same-run Pause/Resume acknowledged; app1BD3A2BC25278ECB5DA140053D14E35F, window3737 fullscreen. Worker04b12a8/contentca03412 executing bytes verified. Resume SAME run with x_recovery_observer_oct14.py in session; inspect file/API during observer, no concurrent browser commands. Article body-end source PASS2.25s/14074chars; failing parent2109797263732273621 delivery pending.200-root gate open. Saved-stop TEMPORARILY LIFTED; restore/test before release. OF118 older article parser readback pending.
+1. Linked X150812_f2a156 observed through113roots/49new ACKs from64-root predecessor; same-run Pause/Resume acknowledged; app1BD3A2BC25278ECB5DA140053D14E35F, window3737 fullscreen. Worker04b12a8/contentca03412 executing bytes verified. Resume SAME run with x_recovery_observer_oct14.py in session; inspect file/API during observer, no concurrent browser commands. Article body-end source PASS2.25s/14074chars; formerly failing parent2109797263732273621/quote/article delivered with exact source text/blocks (OF124 scoped PASS).200-root gate open. Saved-stop TEMPORARILY LIFTED; restore/test before release. OF118 older article parser readback pending.
 2. Preserve YouTube archive/45/bothtrue/en and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.
 
