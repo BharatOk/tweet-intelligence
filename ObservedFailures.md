@@ -4,6 +4,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 
 | ID | Failure (one line) | Status | Verified-to | Next action |
 |---|---|---|---|---|
+| OF-110 | Reload/test app contexts differ; old worker remains active | OPEN deployment | Exact context IDs; no checkpoint/ACK | Same-context reload and execution proof |
 | OF-109 | X Retry creates a driverless job and prematurely clears errors | FIXED installed scoped | Native3roots/4records; no premature clear | Separate capture/restart gates |
 | OF-108 | Migration changes unpacked ID; Core/native origin stays old | FIXED installed identity | SameID reload/storage; origin200/foreign403 | Native Start blocked by approval review |
 | OF-096 | Blocking async API work | FIXED regression scope | Python/frontend/source contract | Installed verification in review doc |
@@ -1155,3 +1156,11 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 - Current fix: normal X Retry goes through existing worker RUN_NOW(source=x), retaining its ownership/account/collector/coalescing guards. Core refuses driverless X Retry with actionable409 and no error/run mutation. YouTube exact retries, embedding maintenance and queued-delivery Retry retain their paths.
 - Results:40backend/10frontend tests and full build PASS. Installed Core-only X Retry409 preserves source/errors/run state. Native X Retry creates owned run_20261014_002148_094f76, Notifications→timeline→three roots,4complete records, one2record root+quote receipt. All4parents detail-checked/full hashes and384unit vectors retained; durable3root/3batch cursor before owned cleanup. Twelve live observations, no observer failure; production saved stopping retained. Old failed source was not in this run and stays unresolved. docs/X-RETRY-DISPATCH-OCT13.json + X-RETRY-LIVE-OCT13.jsonl.
 - Next: worker/Core interruption, unknown ACK/permanent outbox and original failing source scope; do not infer full200capture/recovery PASS from this retry case.
+
+## OF-110 - Wrong browser context received deployment reload
+- Status: OPEN deployment/observer failure; root cause directly verified. This is an orchestration error, not a claim that current source lacks checkpoint support.
+- Evidence: test app1EE5... and its executing worker777D... are context7EB9C0BDFA6401678374AA054222650C. Reload managerD996... and worker inspectorF2DC... were context0119BFC8E75FAC0A0710572FB7080775. Native reload therefore updated a different profile. Fetching current worker.js from disk showed new marker code but did not prove the executing worker was updated.
+- Observed effects: own X run_20261014_043857_87e823 stayed running with empty counts; its timeline/detail window1750 existed but local ownership/checkpoint keys were absent, so observer recorded no page snapshots. Worker Pause returned COLLECTOR_PAUSE_FAILED/receiving end absent. No acknowledged records; no durable cursor to retain.
+- Action/results: exact run backend pause200 then cancel200; only owned all-X window1750 closed. Observer handle35476 reached terminal. Existing YouTube job untouched. No verified prefix was restarted/lost.
+- Current simplest fix: create manager/inspector tabs from existing app via chrome.tabs.create with its actual windowId, active=false; verify every target context matches app before native Reload or worker Stop. Manager546D... now matches7EB9.... Add executing-generation proof before collection, not only fetched-file hashes.
+- Next: deploy in correct context, re-arm actual observer, then native worker-stop/continuation on acknowledged progress. Temporarily bypassed saved stopping must be restored before release; full capture/recovery remains NOTRUN.
