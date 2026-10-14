@@ -4,6 +4,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 
 | ID | Failure (one line) | Status | Verified-to | Next action |
 |---|---|---|---|---|
+| OF-127 | Native worker Stop during preflight ends in injection failure | OPEN; induced test | c3514a failed/0writes; worker target unchanged | Verify actual termination before recovery fix |
 | OF-121 | Partial source advances saved-stop/cursor | FIXED regression; Core query deployed | Partial-bundle ACK + real SQL matrix | Live failed-source Retry/source-stop validation |
 | OF-120 | Resumed START dispatch fails; failed Retry discards durable prefix | FIXED regression; install pending | Actual44roots retained;77focused tests | Native linked-cursor Retry and source capture |
 | OF-119 | Extra X windows/orphan paused tabs after extension reload | FIXED installed cleanup scope | One user window/Home retained after failure | Fresh-start/minimized same-window gates |
@@ -1280,3 +1281,8 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 ## OF-126 - Restored timeline cannot depend on a still-visible exact anchor
 - Actual: installed native Retry145503 retained64root cursor but failed after80observed samples/457distinct displayed status paths; exact2109808336288014666 anchor never appeared in observer samples.0writes/0new examined; no cause asserted for anchor absence.
 - Fix: restored-document capture uses the complete committed seen-ID set already supplied by the durable checkpoint, skips all previously verified IDs, retains prior_root_count, and captures eligible unseen cards. Removes exact-position seeking and missing-anchor failure; live Pause/Resume position behavior unchanged. All52source tests/build:content PASS. Executing timeline bytes verified while actually paused. Native linked150812 continued64→75roots/11new ACKs, never reopened committed root prefix; one user window fullscreen. Broader200/failure breadth remains open. This permits newly arrived/reordered unseen posts; it never re-extracts/recounts the committed prefix.
+
+## OF-127 - Induced preflight worker Stop / injection failure
+- Fact: native Overview Run now created run_20261014_204010_c3514a. At0roots/0ACKs the uniquely scoped serviceworker-internals Stop button for the pinned extension received a coordinate click. Core then failed at inject_content_script,0writes; prior archive/checkpoints preserved. Observer retained the same worker target before/after; actual worker termination was NOT established. This does not prove automatic worker recovery failed after confirmed termination.
+- Evidence: docs/X-WORKER-PREFLIGHT-RECOVERY-OCT14.jsonl. Owned background inspector tab closed; no source change or terminal-row mutation.
+- Current conclusion: injection exception real, but cause/effect of native Stop unknown. Next verify actual running/target state after Stop before selecting a repair; no200root replay or inferred user cancellation.
