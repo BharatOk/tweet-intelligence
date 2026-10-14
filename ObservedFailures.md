@@ -1258,7 +1258,7 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 
 ## OF-122 - Pause races content injection on a loading owned document
 - Actual: linked manual Retry120136_53223b retained44roots/anchor2110039349832372640, prior_root_count44/saved0/ACK0; one existing window. Emergency Pause returned COLLECTOR_PAUSE_FAILED/Receiving end does not exist while the new detail document loaded. Worker hold was set; after both owned listeners mounted, actual worker/Core Pause acknowledged. No new delivery or prefix replay claimed.
-- Fix: only the exact missing-listener error injects idempotent content_x.js into the already-owned tab and retries pause once; other failures remain explicit. Focused regression PASS; installed regression pending. Current same run paused, no reload.
+- Fix: only the exact missing-listener error injects idempotent content_x.js into the already-owned tab and retries pause once; other failures remain explicit. Focused regression/full build PASS; installed executing worker bytes verified1d775fe. Native linked Retry143509_84dc3f retains64roots/saved0/ACK0. Actual Pause/Resume acknowledged; loading-race reproduction remains separate.
 - Test input: minimized app viewport0x0 made first native Retry coordinates negative; no run created. Temporarily restoring existing window made native Retry create the linked run. This is not proof of minimized collection.
 
 ## OF-123 - Observer loss and Core collector deadline in linked existing-window run

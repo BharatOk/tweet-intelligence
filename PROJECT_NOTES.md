@@ -88,7 +88,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 
 ## Current next steps
 
-1. Existing-window/native Retry installed238067a; linked run120136_53223b now FAILED/deadline,64retained roots/20new ACKs/37records/27new/10updated. One existing window; minimized progress scoped PASS;200/root breadth open. OF122 pause listener repair regression/fullbuild PASS, install pending at manager AC3981DBED4778433497188C38E9C222; same appFE08E685AF35F60555F9720909544ACA. Next native Retry retains64cursor; no prefix replay. Saved-stop TEMPORARILY LIFTED; restore/test before release. OF118 old article parser readback pending.
+1. Existing-window/pause repair installed1d775fe executing bytes verified. Native Retry143509_84dc3f retains64roots/anchor2109808336288014666 from failed120136, saved0/ACK0; same user window only. Pause/Resume acknowledged; broad observation/seeking anchor ongoing. Old observer gap/deadline remains OF123; no verified200 claim. Saved-stop TEMPORARILY LIFTED; restore/test before release. OF118 parser source readback pending.
 2. Preserve YouTube archive/45/bothtrue/en and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.
 
