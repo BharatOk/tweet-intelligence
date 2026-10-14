@@ -5,7 +5,7 @@ Scope: finish X independently before other subsystems, then integrated acceptanc
 ## Required volume and observation
 
 - At least **200 unique live-observed timeline items across the authorized checkpoint continuation**, not seven records, thread members, retries, or updates counted as unique timeline items.
-- Saved stopping passed the scoped installed test in X-SAVED-CHECKPOINT-STOP-OCT10.json. Production stopping is restored in the current installed build;94focused X tests pass. No fresh200 replay is required.
+- Saved stopping passed its historical installed scope in X-SAVED-CHECKPOINT-STOP-OCT10.json. As of2026-10-14 it is temporarily bypassed for broad live validation; restore complete-only checkpoint stopping and rerun its production regression before release. Retained volume evidence remains valid for its observed scope.
 - Observe actual source tabs every few seconds, with timestamp/URL/DOM or screenshots. Record gaps/errors honestly; source capture, worker acknowledgment, Core run, committed parent/member text and metadata must reconcile.
 - Identify live Show more/prose ellipsis, Show this thread, canonical articles and other blockers actually encountered. Missing live types are NOTRUN, not proof.
 
