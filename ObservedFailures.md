@@ -127,7 +127,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-126 — Refresh required missing exact anchor — durable seen-ID dedup preserves roots/counts and captures unseen/reordered cards. | FIXED | — |
 | OF-127 — Induced preflight worker Stop / injection failure | PARTIAL | After rendering repair, finish remaining scoped interruption gates. |
 | OF-128 — Owned detail tab locator lost on worker interruption | PARTIAL | Verify successful recovery cleanup after rendering repair, not the late-Stop case. |
-| OF-129 — Native focus gap during worker recovery | OPEN | Trace detach/recovery/source event order. |
+| OF-129 — Native focus gap during worker recovery | PARTIAL | Trace detach/recovery/source event order. |
 
 ## Mandatory update protocol
 
@@ -913,11 +913,11 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 ## OF-129 — Native focus gap during worker recovery
 
-- **Status:** OPEN
+- **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Best hypothesis: old content collector sees native focus loss while restarted worker replaces rendering ownership. Timing/old-new ownership must establish cause; network/cancellation unproven.
+- **Hypothesis / established cause:** Established source defect: recovery detaches timeline rendering before stopping its retained content collector; ordering regression FAILS. This can expose hidden-page guard during handoff; exact native failure attribution still awaits installed retest. Network/cancellation unproven.
 - **Evidence:** docs/X-DETAIL-RECOVERY-CLEANUP-OCT14.jsonl: run_20261014_211108_43ff21 retains root2110478308861157853/oneACK/save; after actual worker replacement source hidden/unfocused1000x800/6cards, capture+dispatch failure, tabs/outbox0.
-- **Tried / results:** Durable detail locator repairs cleanup but not rendering. Production saved-stop/configured cap restored; docs/X-PRODUCTION-RESTORE-OWNERSHIP-OCT14.json proves executing bytes after reload timeout.
-- **Not yet tried:** NOTRUN: old/new source coordinator ordering test and exact installed repair/recovery.
+- **Tried / results:** Ordering regression FAIL-before/PASS-after;76focused tests/full build PASS, exact installed worker bytes match. Native ca06e6 succeeds at saved overlap before ACK, so interruption retest NOTRUN. Durable detail locator repairs cleanup but not rendering. Production saved-stop/configured cap restored; docs/X-PRODUCTION-RESTORE-OWNERSHIP-OCT14.json proves executing bytes after reload timeout.
+- **Not yet tried:** NOTRUN: exact after-ACK native interruption with installed repair.
 - **Dependencies:** Related OF-042, OF-105, OF-127, OF-128; preserve manual Pause/notice cancel, immutable failed row and committed root.
 - **Next action:** Trace detach/recovery/source event order; prove smallest safe hold/stop ordering repair, then exact native fault retest without prefix replay.

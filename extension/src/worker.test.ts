@@ -239,6 +239,38 @@ describe('X run background focus integration', () => {
     expect(api.windows.create).not.toHaveBeenCalled();expect(api.windows.remove).not.toHaveBeenCalled();
     if(!owned)expect(api.tabs.remove).not.toHaveBeenCalledWith(77);
   });
+  it('stops the retained content collector before recovery detaches its rendering owner',async()=>{
+    vi.spyOn(defaultApiClient,'getRun').mockResolvedValue({ok:true,data:{source:'x',status:'paused',counts:{saved:1}}} as any);
+    vi.spyOn(defaultApiClient,'resumeRun').mockResolvedValue({ok:true,data:{run_id:'handoff-run',status:'running'}} as any);
+    const cp={run_id:'handoff-run',captured_root_ids:['101'],seen_tweet_ids:['101'],after_tweet_id:'101',tab_id:77,window_id:900};
+    api.storage.local.get.mockImplementation(async(keys:string[])=>keys.includes('x_resume_handoff-run')?{'x_resume_handoff-run':cp}:{});
+    let oldCollectorStopped=false;
+    api.tabs.sendMessage.mockImplementation(async(id:number,m:any)=>{
+      if(id===77&&m.type==='STOP_X_COLLECTION')oldCollectorStopped=true;
+      return m.type==='START_X_COLLECTION'?{ok:true,totalSaved:1,totalTimelineItems:1}:{ok:true,data:{stopped:true}};
+    });
+    let stoppedAtFirstDetach:boolean|undefined;
+    api.debugger.detach.mockImplementation(async()=>{stoppedAtFirstDetach??=oldCollectorStopped;});
+    expect(await handleMessage({type:'RESUME_RUN',payload:{run_id:'handoff-run'}})).toMatchObject({ok:true});
+    expect(stoppedAtFirstDetach).toBe(true);
+    expect(defaultApiClient.startRun).not.toHaveBeenCalled();
+    expect(api.tabs.sendMessage).toHaveBeenCalledWith(77,expect.objectContaining({type:'START_X_COLLECTION',payload:expect.objectContaining({resume:expect.objectContaining({seenTweetIds:['101'],capturedCount:1,savedCount:1})})}));
+  });
+  it.each([true,false])('continues handoff only when the old receiver is absent, not when it rejects Stop (absent=%s)',async absent=>{
+    vi.spyOn(defaultApiClient,'getRun').mockResolvedValue({ok:true,data:{source:'x',status:'paused',counts:{saved:1}}} as any);
+    vi.spyOn(defaultApiClient,'resumeRun').mockResolvedValue({ok:true,data:{run_id:'guard-run',status:'running'}} as any);
+    const cp={run_id:'guard-run',captured_root_ids:['101'],seen_tweet_ids:['101'],after_tweet_id:'101',tab_id:77,window_id:900};
+    api.storage.local.get.mockImplementation(async(keys:string[])=>keys.includes('x_resume_guard-run')?{'x_resume_guard-run':cp}:{});
+    api.tabs.sendMessage.mockImplementation(async(id:number,m:any)=>{
+      if(id===77&&m.type==='STOP_X_COLLECTION'){
+        if(absent)throw new Error('Could not establish connection. Receiving end does not exist.');
+        return {ok:false};
+      }
+      return {ok:true,totalSaved:1,totalTimelineItems:1};
+    });
+    expect((await handleMessage({type:'RESUME_RUN',payload:{run_id:'guard-run'}})).ok).toBe(absent);
+    if(!absent){expect(api.debugger.attach).not.toHaveBeenCalled();expect(api.tabs.update).not.toHaveBeenCalled();}
+  });
   it('fails explicitly if no existing browser window is available',async()=>{
     api.windows.getLastFocused.mockRejectedValue(new Error('No current browser window'));
     expect(await handleMessage({type:'RUN_NOW',payload:{source:'x'}})).toMatchObject({ok:false,error:{message:'No current browser window'}});

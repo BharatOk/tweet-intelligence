@@ -1,0 +1,15 @@
+{
+  "scope": "Recovery stops retained coordinator before detaching focus",
+  "regression": "extension/src/worker.test.ts: stops the retained content collector before recovery detaches its rendering owner",
+  "before": "FAIL: stoppedAtFirstDetach=false",
+  "after": "PASS: 76 focused worker and recovery tests",
+  "installed": {
+    "target": "0E084B0B29803C95A80EDF42F03F70B1",
+    "context": "5867822A03B67791DCE286EBB62F0F75",
+    "worker_sha256": "983ca92af504556a69e79b48d821fb0934920cafbd6601bea64ca3b18ef98ee2",
+    "executing_matches_disk": true,
+    "same_existing_window": 1705414517
+  },
+  "build": "PASS: full production build",
+  "live": "NOTRUN after-ACK interruption: ca06e6 production saved-stop succeeded before any ACK; no worker Stop clicked"
+}

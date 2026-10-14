@@ -753,6 +753,13 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
       await chrome.storage.local.set({[`x_resume_${runId}`]:collector.checkpoint});
     }
     if (resume && restoredTab) {
+      // The retained coordinator must not observe focus loss during owner replacement.
+      try {
+        const stopped = await withTimeout<ExtensionResponse<any>>(chrome.tabs.sendMessage(tabId, {type:'STOP_X_COLLECTION',payload:{run_id:runId}}), 2000, 'Previous X collector did not acknowledge recovery handoff.');
+        if (!stopped?.ok) throw new Error('Previous X collector rejected recovery handoff.');
+      } catch(error:any) {
+        if (!/Receiving end does not exist/.test(error?.message || '')) throw error;
+      }
       // Only this extension can detach its previous session. Other debuggers remain untouched.
       try { await chrome.debugger.detach({tabId}); }
       catch(error:any) { if(!/not attached|No tab with id/i.test(error?.message||''))throw error; }
