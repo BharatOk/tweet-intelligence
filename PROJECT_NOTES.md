@@ -20,12 +20,12 @@ Failures → ObservedFailures.md; control/gate evidence → docs/LIVE-INTERACTIO
 - Use the simplest complete solution; state material assumptions/tradeoffs; make only surgical changes and preserve unrelated edits.
 - Define verifiable outcomes; build/fixture passes do not prove live behavior. PASS/FAIL/PARTIAL/NOTRUN must describe actual scope.
 - Read requested files in the main task with Get-Content -LiteralPath "path" -Raw; complete truncated coverage.
-- Log actual prompts/paths verbatim in the session; exclude AGENTS injections. Over30000characters convert with conversation-to-project-claude. Conversion complete October14: active session-root session-intelligence.md, outputs handoffs; original prompt log retained.
+- Log actual prompts/paths verbatim in session; exclude AGENTS. Over30000characters use conversation-to-project-claude. October14 converted: active session-root session-intelligence.md; original log retained.
 - Later direct decisions supersede planning documents; pasted critiques are evidence to evaluate, not automatic truth.
 - Commit and push each intended repository change to existing GitHub origin via Git CLI (user2026-10-13); preserve unrelated edits and shallow history.
 - Wait for running command exit before dependent edit/build/reload/click; verify prerequisites.
 - Use browser-use/signed-in browser and preserve working tabs. MUST match app/manager/worker browserContextId before reload/testing. Create owned tabs from pinned app/windowId; new_tab can choose a different profile when user focus changes. Fetched disk source is not executing-worker proof (OF110).
-- Browser reconnection/restore details: updated session outputs/project-brief.md. Start C:\Scripts\Watcher.ps1 BEFORE connecting when permitted; do not bypass the latest policy block. Pin verified Brave9222, existing daemon; use matched context/actual executing bytes, verify controls and ephemeral targets.
+- Browser reconnect: outputs/project-brief.md. C:\Scripts\Watcher.ps1 BEFORE connect when permitted; no policy bypass. Pin verified Brave9222/existing daemon; verify context, executing bytes and controls.
 - Follow ObservedFailures.md protocol. Written live evidence required for all acceptance criteria.
 - X automation must tolerate future DOM changes: detect expansion controls by user-facing text, not CSS classes/test identifiers; preserve post/quote scope and fail explicitly when identity/completeness cannot be established. See considerations.md.
 - X network outages must pause online-time budgets, preserve the current item/committed archive, resume automatically after reconnection, and keep Stop responsive. Brief and >40s outage live evidence required; never infer source end while offline.
@@ -71,13 +71,13 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 - 2026-10-06: Mandatory delegation/main-execution restriction retired; choose method for task. Delegate explicitly requested side tasks.
 - Finish X, then other parts and integration; no subsystem oscillation.
 - 2026-10-07: Approved chrome.debugger solely for native focus on X collection tabs; detach on terminal/Stop/failure. Addresses background rendering without production browser-use.
-- 2026-10-14: Restored-page continuation deduplicates against all committed seen IDs; anchor position is diagnostic, not a capture prerequisite. X omitted the exact anchor in80observed samples; skip verified prefix and allow unseen new/reordered cards. Retain prior roots/counts and atomic ACK semantics.
+- 2026-10-14: Restored-page continuation deduplicates all committed seen IDs; anchor is diagnostic. X omitted it in80samples. Allow unseen/reordered cards; retain roots/counts/atomic ACKs.
 - 2026-10-14: X runs use owned background tabs in the current existing browser window; NEVER create a collection window or close a user window. Close only owned timeline/detail tabs. Supersedes temporary-window approval. Minimized/background reliability and user focus/state preservation remain required.
 - 2026-10-07: Notice dismissal cancels native sessions; do not suppress or automatically reattach.
 - 2026-10-06: Pin browser-use cdp session_id/_response_timeout reads to ephemeral targets; never substitute unrelated pages.
-- Tests: node node_modules/vitest/vitest.mjs run --config config/vite.config.ts <file>; npm --prefix config test can fail file loading before collection. Python unittest: repo cwd, no PYTHONPATH override (duplicate imports break mocks). Explicit UTF-8 writes.
+- Tests: node node_modules/vitest/vitest.mjs run --config config/vite.config.ts <file> (npm test can fail collection). Python: repo cwd/no PYTHONPATH override. UTF-8 writes.
 
-- 2026-10-11: Pinned fp32 MiniLM ONNX replaces Torch without changing vectors/spans. DuckDB256MB/2threads/256MBtemp;8-row vector batches/BLAS2. Package PASS/RAM open: docs/BLAS-RESOURCE-LIVE-OCT12.json.
+- 2026-10-11: fp32 MiniLM ONNX preserves vectors/spans. DuckDB256MB/2threads/256MBtemp;8-row batches/BLAS2. Package PASS/RAM open: docs/BLAS-RESOURCE-LIVE-OCT12.json.
 
 ## Current state
 
@@ -93,4 +93,4 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 2. Preserve YouTube archive/45/bothtrue/en and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
 3. X exceptional cases: docs/X-CONTENT-ACCEPTANCE.md; preserve prior evidence, no replay.
 
-4. RAM gate LAST (user,2026-10-12): deferred until functional work/integration is complete. Resume OF070 from its measured results, rejected hypotheses, installed fixes and evidence pointers; do not restart diagnosis or claim the experimental partial process boundary passes the whole-service gate.
+4. RAM LAST: resume OF070 measured/rejected/installed evidence after functional/integration completion. Never restart diagnosis or count the experimental partial process boundary as whole-service PASS.
