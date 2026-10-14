@@ -444,6 +444,20 @@ describe('X run background focus integration', () => {
     await handleMessage({ type: 'CANCEL_RUN', payload: { run_id: 'focus-run' } });
     await run;
   });
+  it('persists its owned detail tab before attaching so interrupted recovery can close it', async () => {
+    api.tabs.create=vi.fn(async(options:any)=>options.url==='https://x.com/notifications'?{id:42,windowId:900}:{id:91,windowId:900});
+    api.tabs.get.mockImplementation(async(id:number)=>({id,windowId:900,status:'complete',url:id===91?'https://x.com/a/status/101':'https://x.com/i/timeline'}));
+    api.tabs.sendMessage.mockImplementation(async(_id:number,message:any)=>message.type==='START_X_COLLECTION'?new Promise(()=>{}):message.type==='EXTRACT_X_DETAIL'?{ok:true,data:{record:{kind:'tweet',tweet_id:'101',content_state:'complete',clean_text:'Full body'}}}:{ok:true,data:{stopped:true}});
+    vi.spyOn(defaultApiClient,'cancelRun').mockResolvedValue({ok:true,data:{source:'x',status:'interrupted'}} as any);
+    const run=handleMessage({type:'RUN_NOW',payload:{source:'x'}});
+    await vi.waitFor(()=>expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION'})));
+    api.debugger.attach.mockImplementation(async({tabId}:any)=>{
+      if(tabId===91)expect(api.storage.local.set).toHaveBeenCalledWith({'x_resume_focus-run':expect.objectContaining({detail_tab_id:91,tab_id:42,window_id:900})});
+    });
+    try {
+      expect(await handleMessage({type:'EXTRACT_X_DETAIL',payload:{run_id:'focus-run',tweet_id:'101',status_url:'https://x.com/a/status/101',expect_thread:false}})).toMatchObject({ok:true});
+    } finally {await handleMessage({type:'CANCEL_RUN',payload:{run_id:'focus-run'}});await run;}
+  });
   it.each([true,false])('uses one recovery for a blank page detected during reusable navigation (recovered=%s)', async recovered => {
     api.tabs.create=vi.fn(async(options:any)=>options.url==='https://x.com/notifications'?{id:42,windowId:900}:{id:91,windowId:900});
     api.tabs.reload=vi.fn().mockResolvedValue(undefined);
