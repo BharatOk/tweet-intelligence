@@ -451,11 +451,13 @@ describe('X run background focus integration', () => {
     vi.spyOn(defaultApiClient,'cancelRun').mockResolvedValue({ok:true,data:{source:'x',status:'interrupted'}} as any);
     const run=handleMessage({type:'RUN_NOW',payload:{source:'x'}});
     await vi.waitFor(()=>expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION'})));
+    let persistedAtAttach=false;
     api.debugger.attach.mockImplementation(async({tabId}:any)=>{
-      if(tabId===91)expect(api.storage.local.set).toHaveBeenCalledWith({'x_resume_focus-run':expect.objectContaining({detail_tab_id:91,tab_id:42,window_id:900})});
+      if(tabId===91)persistedAtAttach=api.storage.local.set.mock.calls.some(([v]:any)=>v['x_resume_focus-run']?.detail_tab_id===91 && v['x_resume_focus-run'].tab_id===42 && v['x_resume_focus-run'].window_id===900);
     });
     try {
       expect(await handleMessage({type:'EXTRACT_X_DETAIL',payload:{run_id:'focus-run',tweet_id:'101',status_url:'https://x.com/a/status/101',expect_thread:false}})).toMatchObject({ok:true});
+      expect(persistedAtAttach).toBe(true);
     } finally {await handleMessage({type:'CANCEL_RUN',payload:{run_id:'focus-run'}});await run;}
   });
   it.each([true,false])('uses one recovery for a blank page detected during reusable navigation (recovered=%s)', async recovered => {
