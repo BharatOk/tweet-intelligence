@@ -89,7 +89,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 
 ## Current next steps
 
-1. X150812_f2a156: 204 committed/observed roots, 140 new ACKs; Codex native Stop accepted by user, wording unchanged. Interrupted/errors none; owned tabs closed, existing window retained. Audit366 text records/33root threads/0structural failures; quoted article exact source/store PASS. Long ordinary posts/OF118 olderarticle readback pending. Saved-stop restored in source only: verify regression/build/install/native boundary. Commit final three OCT14 artifacts; no200prefix replay. Updated session-root intelligence log/output handoffs own full continuation packet.
+1. X204/204 committed/observed roots retained; native Stop/cleanup and366-parent/33-thread integrity artifacts pushed. Installed GIF article matches27124chars/216blocks; ordinary3319/3469char posts match raw/clean source. Production saved-stop installed after79worker/UItests; exact native boundary2110464519776727491 returns overlap=true,1examined/0writes/0errors (0f0cdf7). Finish worker-interruption/exceptional X gates without200prefix replay. Evidence: docs/X-PRODUCTION-BOUNDARY-EXACT-OCT14.json.
 2. Preserve YouTube archive/45/bothtrue/en and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
 3. X exceptional cases: docs/X-CONTENT-ACCEPTANCE.md; preserve prior evidence, no replay.
 
