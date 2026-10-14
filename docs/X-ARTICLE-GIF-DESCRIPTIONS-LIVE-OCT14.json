@@ -1,0 +1,21 @@
+{
+  "checked_at": "2026-10-14T20:26:43.935305+00:00",
+  "id": "2110123888147599832",
+  "checks": {
+    "extraction_ok": true,
+    "raw_parent_exact": true,
+    "clean_parent_exact": true,
+    "article_text_exact": true,
+    "all_article_blocks_exact": true,
+    "source_end_observed": true,
+    "installed_content_matches_disk": true
+  },
+  "source_parent_chars": 27196,
+  "source_article_chars": 27124,
+  "source_block_count": 216,
+  "window_id": 1705414517,
+  "content_sha256": "4791aec620a3ad6b9d185f65a3c1af1bbcec496547107ed95bcbc6034ce0cd35",
+  "error": null,
+  "exception": null,
+  "scope": "Fresh installed canonical source/readback after GIF parser repair; existing full parents/216blocks retained without mutation. New-run delivery separate."
+}
