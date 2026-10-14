@@ -4,6 +4,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 
 | ID | Failure (one line) | Status | Verified-to | Next action |
 |---|---|---|---|---|
+| OF-109 | X Retry creates a driverless job and prematurely clears errors | OPEN | Both inactive/active regressions fail-before | Worker dispatch + installed native Retry |
 | OF-108 | Migration changes unpacked ID; Core/native origin stays old | FIXED installed identity | SameID reload/storage; origin200/foreign403 | Native Start blocked by approval review |
 | OF-096 | Blocking async API work | FIXED regression scope | Python/frontend/source contract | Installed verification in review doc |
 | OF-097 | Missing local HTTP/MCP trust boundary | FIXED regression scope | Python/frontend/source contract | Installed verification in review doc |
@@ -1146,3 +1147,10 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 - Deployment completed so far: merged checkout03c6735 plus notesbc38bd4;27focused reliability/scheduler/settings tests and full build PASS. Managed Core deployed ready; settings/channels/full2parents/counts exact. Paused YouTube run becomes interrupted/system_restart with counts/errors retained per existing contract. docs/MERGED-DEPLOYMENT-OCT13.json. Current-origin extension reload/storage and actual newly generated8table snapshot/full2parents+cues+vectors+spans PASS scoped. Native cold Start, nonempty rejected outbox, worker interruption and natural daily boundary remain unverified.
 - Blocked action: live Diagnostics Start backend click rejected before execution with "blocked by policy"; no specific reason supplied. Core restored via existing managed launcher; not claimed as native UI success.
 - Next: installed worker interruption/root-bundle recovery, rejected IndexedDB and natural backup boundary. Native Start awaits permission-review resolution; no alternate click/launcher substituted as proof. No aesthetics or RAM work.
+
+## OF-109 - X source Retry bypasses the collector
+- Status: OPEN; source/API regression confirmed, installed native path pending.
+- Established cause: shared app/popup retrySource sends normal X failures to POST /v1/errors/retry. Core creates/coalesces a running metadata job without dispatching a browser collector, and resolves matching source errors before recapture.
+- Evidence: inactive/active temp-owner regressions both return200instead409 before repair; UI regressions3FAIL/1PASS prove no worker dispatch and false fallback. No fake source injected into production.
+- Current fix: normal X Retry goes through existing worker RUN_NOW(source=x), retaining its ownership/account/collector/coalescing guards. Core refuses driverless X Retry with actionable409 and no error/run mutation. YouTube exact retries, embedding maintenance and queued-delivery Retry retain their paths.
+- Next: focused tests/build, install idle, native source Retry with active2s observation and source/ack/checkpoint checks. Real failure must pause/hold same collector for repair, not replay verified prefix.

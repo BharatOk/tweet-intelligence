@@ -2632,26 +2632,10 @@ def create_app(
                 )
             return success_response({"retrying": True, **run_request, "item_url": item_url})
 
-        active = repository.get_active_run(db, source)
-        if active:
-            if item_url:
-                repository.resolve_matching_errors(db, item_url=item_url, source=source)
-            return success_response(
-                {"retrying": True, "run_id": active["run_id"], "coalesced": True}
-            )
-
-        run_id = f"run_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
-        run_record = repository.create_run(
-            db,
-            run_id=run_id,
-            source=source,
-            trigger="manual",
-            status="running",
-        )
-        if item_url:
-            repository.resolve_matching_errors(db, item_url=item_url, source=source)
-        return success_response(
-            {"retrying": True, "run_id": run_record["run_id"], "item_url": item_url}
+        return error_response(
+            'X_EXTENSION_REQUIRED',
+            'X capture must be retried by the installed extension; no browser collector was started.',
+            retryable=False, action='Open the extension and retry X collection.', status_code=409,
         )
 
     # ------------------------------------------------------------------

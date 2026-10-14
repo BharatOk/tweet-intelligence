@@ -1173,10 +1173,9 @@ class TestApiCore(unittest.TestCase):
             "/v1/errors/retry",
             json={"source": "x", "item_url": "https://x.com/retry"},
         )
-        self.assertEqual(resp_retry.status_code, 200)
-        retry_data = resp_retry.json()["data"]
-        self.assertTrue(retry_data["retrying"])
-        self.assertIsNotNone(retry_data["run_id"])
+        self.assertEqual(resp_retry.status_code, 409)
+        self.assertEqual(resp_retry.json()["error"]["code"], "X_EXTENSION_REQUIRED")
+        self.assertFalse(repository.get_run(self.db, "run_err_endpoint")["errors"][1]["resolved"])
 
     # ------------------------------------------------------------------
     # Backups Endpoint

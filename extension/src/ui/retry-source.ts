@@ -8,5 +8,11 @@ export async function retrySource(api: ApiClient, source: string, itemUrl?: stri
     if (result?.data?.failed) throw new Error(`${result.data.failed} queued batches remain unacknowledged. Saved source is retained for retry.`);
     return result;
   }
+  if (source === 'x') {
+    if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) throw new Error('Extension worker is unavailable; X retry was not started.');
+    const response = await chrome.runtime.sendMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
+    if (!response || typeof response.ok !== 'boolean') throw new Error('Extension worker did not acknowledge X retry.');
+    return response;
+  }
   return api.retryError(source, itemUrl);
 }
