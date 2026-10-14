@@ -20,12 +20,12 @@ Failures → ObservedFailures.md; control/gate evidence → docs/LIVE-INTERACTIO
 - Use the simplest complete solution; state material assumptions/tradeoffs; make only surgical changes and preserve unrelated edits.
 - Define verifiable outcomes; build/fixture passes do not prove live behavior. PASS/FAIL/PARTIAL/NOTRUN must describe actual scope.
 - Read requested files in the main task with Get-Content -LiteralPath "path" -Raw; complete truncated coverage.
-- Log actual user prompts verbatim plus referenced paths in session-local verbatim prompts.md; exclude AGENTS.md injections. Over30,000characters, convert with conversation-to-project-claude to session-intelligence.md and use it as the active log. The named Claude skill is currently absent; preserve original log until conversion is available.
+- Log actual prompts/paths verbatim in the session; exclude AGENTS injections. Over30000characters convert with conversation-to-project-claude. Conversion complete October14: active session-root session-intelligence.md, outputs handoffs; original prompt log retained.
 - Later direct decisions supersede planning documents; pasted critiques are evidence to evaluate, not automatic truth.
 - Commit and push each intended repository change to existing GitHub origin via Git CLI (user2026-10-13); preserve unrelated edits and shallow history.
-- A shell tool session ID means the command is still running. Wait for its exit before any dependent edit/build/reload/interaction; verify prerequisites directly.
+- Wait for running command exit before dependent edit/build/reload/click; verify prerequisites.
 - Use browser-use/signed-in browser and preserve working tabs. MUST match app/manager/worker browserContextId before reload/testing. Create owned tabs from pinned app/windowId; new_tab can choose a different profile when user focus changes. Fetched disk source is not executing-worker proof (OF110).
-- Browser view access: load restored owned manager with Page.navigate; extension app needs Page.navigate transitionType='typed' in observed profile (OF114). Verify actual DOM before control clicks.
+- Browser restored pages: manager Page.navigate; app typed Page.navigate in matched context (OF114). Verify actual controls.
 - Browser: run C:\Scripts\Watcher.ps1 first (-BrowserProcess chrome,brave); verify endpoint owner. Use BU_CDP_URL=http://127.0.0.1:9222 and BH_REQUIRE_EXISTING_DAEMON=1 for existing daemon. Default discovery previously chose windowless Chrome; docs/BROWSER-ACCESS-OCT12.json.
 - Follow ObservedFailures.md protocol. Written live evidence required for all acceptance criteria.
 - X automation must tolerate future DOM changes: detect expansion controls by user-facing text, not CSS classes/test identifiers; preserve post/quote scope and fail explicitly when identity/completeness cannot be established. See considerations.md.
@@ -83,15 +83,15 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 ## Current state
 
 - Migrated/pinned abcc identity and one allowed Core/native origin installed; existing archive/IndexedDB preserved. Deployment: docs/MERGED-DEPLOYMENT-OCT13.json. Native cold Start remains NOTRUN (approval review).
-- X paused run/current repair details below; older220roots/219observed proof and43-root cursor retained in docs/X-ACCEPTANCE-OCT10.jsonl. Worker-interruption gate open (OF116).
+- X204-root traversal intentionally stopped after native cleanup test; current checks below; older220roots/219observed proof and43-root cursor retained in docs/X-ACCEPTANCE-OCT10.jsonl. Worker-interruption gate open (OF116).
 - YouTube370stored records; API RSS/discovery/IP-blocking errors retained, full source/recovery gates open. Backup8tables preserves two full parents/cues/vectors/spans; natural/concurrent/failure backup scopes open.
 - Release/UI gates: docs/RELEASE-GATES.md and docs/LIVE-INTERACTION-CHECKS.md. Merged PR findings: docs/CLAUDE-RELIABILITY-REVIEW.md (OF096–108).
 - RAM progress in OF070; deferred until functional/integration complete. Aesthetics deferred.
 
 ## Current next steps
 
-1. Linked X150812_f2a156 observed through113roots/49new ACKs from64-root predecessor; same-run Pause/Resume acknowledged; app1BD3A2BC25278ECB5DA140053D14E35F, window3737 fullscreen. Worker04b12a8/contentca03412 executing bytes verified. Resume SAME run with x_recovery_observer_oct14.py in session; inspect file/API during observer, no concurrent browser commands. Article body-end source PASS2.25s/14074chars; formerly failing parent2109797263732273621/quote/article delivered with exact source text/blocks (OF124 scoped PASS).200-root gate open. Saved-stop TEMPORARILY LIFTED; restore/test before release. OF118 older article parser readback pending.
+1. X150812_f2a156: 204 committed/observed roots, 140 new ACKs; Codex native Stop accepted by user, wording unchanged. Interrupted/errors none; owned tabs closed, existing window retained. Audit366 text records/33root threads/0structural failures; quoted article exact source/store PASS. Long ordinary posts/OF118 olderarticle readback pending. Saved-stop restored in source only: verify regression/build/install/native boundary. Commit final three OCT14 artifacts; no200prefix replay. Updated session-root intelligence log/output handoffs own full continuation packet.
 2. Preserve YouTube archive/45/bothtrue/en and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
-3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.
+3. X exceptional cases: docs/X-CONTENT-ACCEPTANCE.md; preserve prior evidence, no replay.
 
 4. RAM gate LAST (user,2026-10-12): deferred until functional work/integration is complete. Resume OF070 from its measured results, rejected hypotheses, installed fixes and evidence pointers; do not restart diagnosis or claim the experimental partial process boundary passes the whole-service gate.
