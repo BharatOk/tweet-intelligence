@@ -672,7 +672,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     if (!checkpoints.ok || !checkpoints.data) {
       throw new Error(checkpoints.error?.message || 'Could not read saved X checkpoints; collection was not started.');
     }
-    const knownCheckpointIds: string[] = checkpoints.data.checkpoints;
+    const knownCheckpointIds: string[] = []; // TEMPORARY authorized200-item validation; restore production saved stopping.
 
     let maxPostsPerRun = 200;
     const settings = await defaultApiClient.getSettings();

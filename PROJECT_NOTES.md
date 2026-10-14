@@ -89,7 +89,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 
 ## Current next steps
 
-1. Native X Retry dispatch PASS scoped (OF109). Next: installed same-run worker/Core recovery, rejected IndexedDB and daily backup boundaries. Original failing source/200capture scopes remain open. Functional reliability first; aesthetics LAST.
+1. TEMPORARY200-item validation: worker knownCheckpointIds=[] bypasses only saved stopping; configured cap remains. Restore before release. Observe actual run every2s; worker interruption after durable ACK must resume SAME cursor. OF105/106; aesthetics/RAM deferred.
 2. Preserve YouTube archive/45/bothtrue/en and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.
 
