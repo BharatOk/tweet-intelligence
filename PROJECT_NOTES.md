@@ -20,13 +20,13 @@ Failures → ObservedFailures.md; control/gate evidence → docs/LIVE-INTERACTIO
 - Use the simplest complete solution; state material assumptions/tradeoffs; make only surgical changes and preserve unrelated edits.
 - Define verifiable outcomes; build/fixture passes do not prove live behavior. PASS/FAIL/PARTIAL/NOTRUN must describe actual scope.
 - Read requested files in the main task with Get-Content -LiteralPath "path" -Raw; complete truncated coverage.
-- Before conversion log actual prompts/paths verbatim in session, excluding AGENTS. Over30000characters use conversation-to-project-claude. Active session-intelligence.md: no new verbatim entries; merge durable substance as scoped numbered imperatives in Section1 Standing Directives, update one-time state in place, write nothing otherwise; verify substance before proceeding.
+- Before conversion log actual prompts/paths verbatim in session, excluding AGENTS. Over30000characters use conversation-to-project-claude to create only session-intelligence.md; PROJECT_NOTES owns the forward plan, no new project-brief. Active session-intelligence.md: no new verbatim entries; merge durable substance as scoped numbered imperatives in Section1 Standing Directives, update one-time state in place, write nothing otherwise; verify substance before proceeding.
 - Later direct decisions supersede planning documents; pasted critiques are evidence to evaluate, not automatic truth.
 - Commit and push each intended repository change to existing GitHub origin via Git CLI (user2026-10-13); preserve unrelated edits and shallow history.
 - Wait for running command exit before dependent edit/build/reload/click; verify prerequisites.
 - Use browser-use/signed-in browser and preserve working tabs. MUST match app/manager/worker browserContextId before reload/testing. Create owned tabs from pinned app/windowId; new_tab can choose a different profile when user focus changes. Fetched disk source is not executing-worker proof (OF110).
 - Browser reconnect: outputs/project-brief.md. C:\Scripts\Watcher.ps1 BEFORE connect when permitted; no policy bypass. Pin verified Brave9222/existing daemon; verify context, executing bytes and controls.
-- Follow ObservedFailures.md protocol. Written live evidence required for all acceptance criteria.
+- Follow the exact Mandatory update protocol in ObservedFailures.md: two tiers, root-cause deduplication, named current fields, verified retirement and NOTRUN/BLOCKED preservation. Written live evidence required.
 - X automation must tolerate future DOM changes: detect expansion controls by user-facing text, not CSS classes/test identifiers; preserve post/quote scope and fail explicitly when identity/completeness cannot be established. See considerations.md.
 - X network outages must pause online-time budgets, preserve the current item/committed archive, resume automatically after reconnection, and keep Stop responsive. Brief and >40s outage live evidence required; never infer source end while offline.
 - Actively observe X. Observation/tool access failure: pause the actual collector, preserve tabs/current item/seen IDs/deadlines, recover observation, then resume the SAME run; never restart from the top by default. Confirmed capture failure: hold and fix the exact case before proceeding; Stop only when the run cannot safely be retained.
@@ -82,14 +82,14 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 ## Current state
 
 - Migrated/pinned abcc identity and one allowed Core/native origin installed; existing archive/IndexedDB preserved. Deployment: docs/MERGED-DEPLOYMENT-OCT13.json. Native cold Start remains NOTRUN (approval review).
-- X204-root traversal intentionally stopped after native cleanup test; current checks below; older220roots/219observed proof and43-root cursor retained in docs/X-ACCEPTANCE-OCT10.jsonl. Worker-interruption gate open (OF116).
+- X204-root traversal intentionally stopped after native cleanup test; current checks below; older220roots/219observed proof and43-root cursor retained in docs/X-ACCEPTANCE-OCT10.jsonl. Worker-interruption/rendering gate open (OF129).
 - YouTube370stored records; API RSS/discovery/IP-blocking errors retained, full source/recovery gates open. Backup8tables preserves two full parents/cues/vectors/spans; natural/concurrent/failure backup scopes open.
 - Release/UI gates: docs/RELEASE-GATES.md and docs/LIVE-INTERACTION-CHECKS.md. Merged PR findings: docs/CLAUDE-RELIABILITY-REVIEW.md (OF096–108).
 - RAM progress in OF070; deferred until functional/integration complete. Aesthetics deferred.
 
 ## Current next steps
 
-1. X204/204 committed/observed roots retained; native Stop/cleanup and366-parent/33-thread integrity artifacts pushed. Installed GIF article matches27124chars/216blocks; ordinary3319/3469char posts match raw/clean source. Production saved-stop installed after79worker/UItests; exact native boundary2110464519776727491 returns overlap=true,1examined/0writes/0errors (0f0cdf7). Finish worker-interruption/exceptional X gates without200prefix replay. Evidence: docs/X-PRODUCTION-BOUNDARY-EXACT-OCT14.json.
+1. X204/204 committed/observed roots retained; native Stop/cleanup and366-parent/33-thread integrity artifacts pushed. Installed GIF article matches27124chars/216blocks; ordinary3319/3469char posts match raw/clean source. Production saved-stop installed after79worker/UItests; exact native boundary2110464519776727491 returns overlap=true,1examined/0writes/0errors (0f0cdf7). Production stopping/cap executing restore verified: docs/X-PRODUCTION-RESTORE-OWNERSHIP-OCT14.json. Next trace/fix OF129 native rendering gap, then exact installed interruption/exceptional gates without200prefix replay.
 2. Preserve YouTube archive/45/bothtrue/en and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
 3. X exceptional cases: docs/X-CONTENT-ACCEPTANCE.md; preserve prior evidence, no replay.
 
