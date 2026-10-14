@@ -247,7 +247,8 @@ describe('X run background focus integration', () => {
   it('links explicit failed-run Retry to its committed cursor without replaying roots or recounting earlier saves',async()=>{
     const cp={run_id:'old',captured_root_ids:['101','102'],seen_tweet_ids:['101','102'],after_tweet_id:'102',saved_count:2};
     api.storage.local.get.mockImplementation(async(keys:any)=>keys=== 'latest_manual_source_runs'?{latest_manual_source_runs:{x:{run_id:'old'}}}:Array.isArray(keys)&&keys.includes('x_resume_old')?{x_resume_old:cp,x_owned_run_old:true}:{});
-    vi.spyOn(defaultApiClient,'getRun').mockResolvedValue({ok:true,data:{source:'x',status:'failed',counts:{saved:2}}} as any);
+    vi.spyOn(defaultApiClient,'getRun').mockResolvedValueOnce({ok:false,error:{code:'STORAGE_BUSY',message:'Busy',retryable:true}} as any)
+      .mockResolvedValue({ok:true,data:{source:'x',status:'failed',counts:{saved:2}}} as any);
     api.tabs.sendMessage.mockImplementation(async(_id:number,m:any)=>m.type==='START_X_COLLECTION'?{ok:true,totalSaved:1,totalTimelineItems:3}:{ok:true});
     expect(await handleMessage({type:'RUN_NOW',payload:{source:'x',retry:true}})).toMatchObject({ok:true});
     expect(defaultApiClient.startRun).toHaveBeenCalledWith('x','manual');

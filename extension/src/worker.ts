@@ -1077,7 +1077,12 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
           const stored = await chrome.storage.local.get([`x_resume_${latest}`,`x_owned_run_${latest}`]);
           const checkpoint = stored[`x_resume_${latest}`];
           if (stored[`x_owned_run_${latest}`] === true && validXCheckpoint(checkpoint,latest) && checkpoint.captured_root_ids.length) {
-            const previous = await defaultApiClient.getRun(latest);
+            let previous = await defaultApiClient.getRun(latest);
+            const lookupDeadline = Date.now() + 8000;
+            while (!previous.ok && previous.error?.code === 'STORAGE_BUSY' && previous.error.retryable && Date.now() < lookupDeadline) {
+              await new Promise(resolve => setTimeout(resolve, 500));
+              previous = await defaultApiClient.getRun(latest);
+            }
             if (!previous.ok) return previous;
             if (previous.data?.source === 'x' && previous.data.status === 'failed') {
               const failedIds = (previous.data.errors||[]).filter((error:any)=>error.code==='X_CAPTURE_FAILED'&&error.item_id).map((error:any)=>String(error.item_id));
