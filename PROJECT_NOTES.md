@@ -25,8 +25,7 @@ Failures → ObservedFailures.md; control/gate evidence → docs/LIVE-INTERACTIO
 - Commit and push each intended repository change to existing GitHub origin via Git CLI (user2026-10-13); preserve unrelated edits and shallow history.
 - Wait for running command exit before dependent edit/build/reload/click; verify prerequisites.
 - Use browser-use/signed-in browser and preserve working tabs. MUST match app/manager/worker browserContextId before reload/testing. Create owned tabs from pinned app/windowId; new_tab can choose a different profile when user focus changes. Fetched disk source is not executing-worker proof (OF110).
-- Browser restored pages: manager Page.navigate; app typed Page.navigate in matched context (OF114). Verify actual controls.
-- Browser: run C:\Scripts\Watcher.ps1 first (-BrowserProcess chrome,brave); verify endpoint owner. Use BU_CDP_URL=http://127.0.0.1:9222 and BH_REQUIRE_EXISTING_DAEMON=1 for existing daemon. Default discovery previously chose windowless Chrome; docs/BROWSER-ACCESS-OCT12.json.
+- Browser reconnection/restore details: updated session outputs/project-brief.md. Start C:\Scripts\Watcher.ps1 BEFORE connecting when permitted; do not bypass the latest policy block. Pin verified Brave9222, existing daemon; use matched context/actual executing bytes, verify controls and ephemeral targets.
 - Follow ObservedFailures.md protocol. Written live evidence required for all acceptance criteria.
 - X automation must tolerate future DOM changes: detect expansion controls by user-facing text, not CSS classes/test identifiers; preserve post/quote scope and fail explicitly when identity/completeness cannot be established. See considerations.md.
 - X network outages must pause online-time budgets, preserve the current item/committed archive, resume automatically after reconnection, and keep Stop responsive. Brief and >40s outage live evidence required; never infer source end while offline.
@@ -55,7 +54,7 @@ Acceptance: every live control/pipeline, at least200observed X items, complete p
 | Browser documentation | `C:\Users\mohit\.agents\skills\browser-use\SKILL.md` |
 | Handoffs | project-brief.md/session-intelligence.md in `C:/Users/mohit/Documents/Codex/2026-09-22/all-right-in-another-codex-conversation/outputs` |
 
-Startup: scripts/start.ps1 -Background requests fixed task; Managed owns one child/retries15s. Maintenance: stop task → identity-guarded stop → confirm child gone → start once. Readiness /health; loading is not an outage. Details: docs/CORE-RELIABILITY-CHECKS-OCT09.md.
+Startup/maintenance: docs/CORE-RELIABILITY-CHECKS-OCT09.md. Fixed task/Managed owns one child, retries15s; stop task/verified child before one restart. /health readiness; loading is not outage.
 
 Only Core owns production DuckDB. Inspect HTTP; tests use temp/in-memory DBs. No second DB owner/daemon. DatabaseLockError wraps all DuckDB I/O failures: verify cause; do not infer lock/permissions.
 
