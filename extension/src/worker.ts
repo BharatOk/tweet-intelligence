@@ -29,7 +29,7 @@ const X_DETAIL_RESPONSE_TIMEOUT_MS = 40_000;
 
 type XResumeCheckpoint = {run_id:string; captured_root_ids:string[]; seen_tweet_ids:string[]; after_tweet_id:string; saved_count:number; window_id?:number; tab_id?:number; detail_tab_id?:number; acknowledged_batch_ids?:string[]; browser_session_id?:string};
 
-type ActiveXCollector = { windowId?: number; tabId?: number; detailTabId?: number; detailBusy?: boolean; expectedAccount?: string; cancelRequested: boolean; checkpoint?: XResumeCheckpoint; requestedRootIds?: Set<string>; paused?: boolean; stopAcknowledged?: boolean; offlineTabs?: Set<number>; networkHeartbeat?: ReturnType<typeof setInterval>; networkWrites?: Promise<void>; lastNetworkWaiting?: boolean; focus?: XBackgroundFocus };
+type ActiveXCollector = { windowId?: number; tabId?: number; detailTabId?: number; detailBusy?: boolean; expectedAccount?: string; cancelRequested: boolean; checkpoint?: XResumeCheckpoint; requestedRootIds?: Set<string>; paused?: boolean; stopAcknowledged?: boolean; offlineTabs?: Set<number>; networkHeartbeat?: ReturnType<typeof setInterval>; networkWrites?: Promise<void>; lastNetworkWaiting?: boolean; networkClosed?: boolean; focus?: XBackgroundFocus };
 const activeXCollectors = new Map<string, ActiveXCollector>();
 
 async function xBrowserSessionId(): Promise<string | undefined> {
@@ -180,12 +180,14 @@ async function waitForTabComplete(tabId: number, timeoutMs: number, collector?: 
 }
 
 function persistXNetwork(runId: string, collector: ActiveXCollector): void {
+  if (collector.networkClosed) return;
   const waiting = xNetworkPaused(collector);
   collector.lastNetworkWaiting = waiting;
   const previous = collector.networkWrites || Promise.resolve();
   collector.networkWrites = previous.then(async () => {
+    if (collector.networkClosed) return;
     const result = await defaultApiClient.reportXNetwork(runId, waiting);
-    if (!result.ok && !collector.cancelRequested) await cacheEmergencyError({ source: 'worker',
+    if (!result.ok && !collector.cancelRequested && !collector.networkClosed) await cacheEmergencyError({ source: 'worker',
       timestamp: new Date().toISOString(), message: `Could not persist network waiting for X run ${runId}: ${result.error?.message || 'no acknowledgment'}` });
   }).catch(() => {});
 }
@@ -770,6 +772,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     }
 
     await waitForCollectorResume(collector);
+    collector.networkClosed = true;
     if (Number.isInteger(result?.totalTimelineItems) && result.totalTimelineItems >= 0) {
       timelineCounts.timeline_items_examined = result.totalTimelineItems;
     }
@@ -806,6 +809,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     await updateManualRunStatus('x', runId, 'completed');
     return { ok: true, data: { run_id: runId, status: 'completed', counts: { saved, failed, ...timelineCounts } } };
   } catch (error: any) {
+    collector.networkClosed = true;
     const message = error?.message || 'X collection dispatch failed.';
     if (message.includes('X account request returned HTTP 429')) {
       await chrome.storage.local.set({ xRateLimitedUntil: Date.now() + 60 * 60_000 });
@@ -826,6 +830,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
       },
     };
   } finally {
+    collector.networkClosed = true;
     if (collector.tabId != null) {
       try { await withTimeout(chrome.tabs.sendMessage(collector.tabId, { type: 'STOP_X_COLLECTION', payload: { run_id: runId } }), 2000, 'X cleanup acknowledgment timed out.'); }
       catch { /* Closed/inactive content script cannot acknowledge. */ }
@@ -946,7 +951,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
       const { run_id, offline } = message.payload || {};
       const collector = activeXCollectors.get(run_id);
       const tabId = sender?.tab?.id;
-      if (!collector || collector.cancelRequested || !sender?.id || sender.id !== chrome.runtime.id ||
+      if (!collector || collector.cancelRequested || collector.networkClosed || !sender?.id || sender.id !== chrome.runtime.id ||
           tabId == null || ![collector.tabId, collector.detailTabId].includes(tabId) || typeof offline !== 'boolean') {
         return { ok: false, error: { code: 'UNTRUSTED_NETWORK_STATE', message: 'Network state rejected for an unowned X tab.' } };
       }

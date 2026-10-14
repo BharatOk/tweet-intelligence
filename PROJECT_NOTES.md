@@ -84,12 +84,12 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 - Archive/config/two full parents unchanged after deployment. Paused YouTube job recorded interrupted/system_restart with counts/errors retained; no automatic manual-pause resume.
 - Installed newly generated8table backup preserves2full parents/cues/vectors/spans. Natural daily boundary/concurrent ingestion/failure scopes remain open.
 - Gates: docs/RELEASE-GATES.md; UI: docs/LIVE-INTERACTION-CHECKS.md. PR findings/scopes: docs/CLAUDE-RELIABILITY-REVIEW.md; OF096–108.
-- Installed malformed-response dispatch diagnostic fix:51worker+6reliability tests/build PASS; original X failure cause remains unknown (OF111). Newly initiated YouTube job paused with14channels/3transcripts retained. Source RSS500/discovery errors recorded; no broad source gate PASS.
+- Installed malformed-response dispatch diagnostic fix:53worker+6reliability tests/build PASS; original X failure cause remains unknown (OF111). Newly initiated YouTube job paused with14channels/3transcripts retained. Source RSS500/discovery errors recorded; no broad source gate PASS.
 - RAM experiments/fixes retained in OF070, deferred until end. Aesthetic work also deferred; no further styling work now.
 
 ## Current next steps
 
-1. Installed saved stopping RESTORED in both profiles after resource/observer failure (OF111). App/manager/worker context and actual executing source hashes verified (OF110). Re-arm owned observer and authorized temporary bypass only for recovery/200-item probe when pages remain observable. Worker interruption after durable ACK must resume SAME cursor (OF105/106). No recovery Stop executed yet.
+1. Preserve run_20261014_051034_f2ba76 and its collection tabs: observer/Pause ACK timed out, Core STORAGE_BUSY, daemon vanished amid resource failures (OF111); verify hold and recover SAME cursor, no replacement run. Installed saved stopping RESTORED in both profiles after resource/observer failure (OF111). App/manager/worker context and actual executing source hashes verified (OF110). Re-arm owned observer and authorized temporary bypass only for recovery/200-item probe when pages remain observable. Worker interruption after durable ACK must resume SAME cursor (OF105/106). No recovery Stop executed yet.
 2. Preserve YouTube archive/45/bothtrue/en and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.
 

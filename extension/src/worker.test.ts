@@ -100,6 +100,24 @@ describe('X run background focus integration', () => {
   });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
+  it.each([true,false])('keeps network-report failures only while the collector is active (terminal=%s)', async terminal => {
+    let complete:(value:any)=>void=()=>{};
+    let reportDone:(value:any)=>void=()=>{};
+    api.tabs.sendMessage.mockImplementation(async (_id:number,message:any)=>message.type==='START_X_COLLECTION'
+      ? new Promise(resolve=>{complete=resolve;}) : {ok:true,data:{stopped:true}});
+    const report=vi.spyOn(defaultApiClient,'reportXNetwork').mockImplementation(()=>new Promise(resolve=>{reportDone=resolve;}));
+    const run=handleMessage({type:'RUN_NOW',payload:{source:'x'}});
+    await vi.waitFor(()=>expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION'})));
+    api.runtime={id:'owned-extension'};
+    await handleMessage({type:'X_NETWORK_STATE',payload:{run_id:'focus-run',offline:false}},{id:'owned-extension',tab:{id:42,url:'https://x.com/i/timeline'}});
+    await vi.waitFor(()=>expect(report).toHaveBeenCalled());
+    if(terminal){complete({ok:true,totalSaved:1,totalTimelineItems:1});await run;}
+    reportDone({ok:false,error:{code:'INVALID_RUN_STATE',message:'Network state requires a running X collector.'}});
+    await new Promise(resolve=>setTimeout(resolve,10));
+    const errors=api.storage.local.set.mock.calls.filter(([v]:any)=>v.emergency_error?.message?.includes('Could not persist network waiting'));
+    expect(errors.length).toBe(terminal?0:1);
+    if(!terminal){complete({ok:true,totalSaved:1,totalTimelineItems:1});await run;}
+  });
   it('reports a Core partial receipt instead of declaring completed capture successful', async () => {
     finish.mockResolvedValue({ok:true,data:{status:'partial',stop_reason:'Full source saved, but semantic indexing is unavailable for this item.'}});
     const result=await handleMessage({type:'RUN_NOW',payload:{source:'x'}});
