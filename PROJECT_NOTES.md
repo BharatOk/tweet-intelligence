@@ -90,7 +90,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 
 ## Current next steps
 
-1. Browser access restored via fresh connection + own-view typed navigation (OF114). Detail-channel fix6507f44 installed/hash5c0c...; native Retry then failed only at full-page loading despite interactive/visible/focused DOM (OF115). New readiness probe66tests/build PASS, installation pending. Idle reload/hash → exact article2110123888147599832 capture/storage → worker/atomicity/200-item gates. Older220/219proof and43-root cursor retained; saved stopping remains production.
+1. Browser access restored; Profile5 checkpoint found after fresh retry. Readiness fix0374c43 installed/hash9ed1332c; exact article25955chars/216blocks +3member thread and quote stored atomically in6record ACK (docs/X-ATOMIC-PARENT-STORAGE-OCT14.json). Native worker Stop caused user_cancelled terminal run; cancellation-marker timing unknown (OF116). Explicit Resume now clears old marker only after Core ACK;67tests/fullbuild PASS, nativeReload installed executing hash16eacbf7. Install → native same-run recovery test → broader X gates. Older220/219proof/43-root cursor retained; production saved stopping retained.
 2. Preserve YouTube archive/45/bothtrue/en and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.
 

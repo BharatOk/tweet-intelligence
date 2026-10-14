@@ -1169,6 +1169,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
           if (validXCheckpoint(checkpoint,runId)) {
             const response=await defaultApiClient.resumeRun(runId);
             if (!response.ok) return response;
+            await chrome.storage.local.set({[`x_focus_cancelled_${runId}`]:false});
             await updateManualRunStatus('x',runId,'running');
             return collectXRun(runId,{...checkpoint,saved_count:Number(run.data.counts?.saved)||0});
           }

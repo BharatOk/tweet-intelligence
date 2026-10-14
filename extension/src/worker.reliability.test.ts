@@ -45,3 +45,10 @@ it('does not pause or seize another profile’s Core run without local ownership
  const api={getStatus:vi.fn().mockResolvedValue({ok:true,data:{active_runs:[{run_id:'foreign',source:'x',status:'running'}]}}),getRun:vi.fn(),pauseRun:vi.fn()};const resume=vi.fn();
  await recoverInterruptedXCollectors(api,resume);expect(api.pauseRun).not.toHaveBeenCalled();expect(api.getRun).not.toHaveBeenCalled();expect(resume).not.toHaveBeenCalled();
 });
+
+it('keeps debugger cancellation authoritative during automatic recovery',async()=>{
+ values.x_resume_same=checkpoint();values.x_focus_cancelled_same=true;vi.stubGlobal('chrome',{storage:{local:storage}});
+ const api={getStatus:vi.fn().mockResolvedValue({ok:true,data:{active_runs:[{run_id:'same',source:'x',status:'running'}]}}),cancelRun:vi.fn().mockResolvedValue({ok:true}),resumeRun:vi.fn()};
+ const resume=vi.fn();await recoverInterruptedXCollectors(api,resume);
+ expect(api.cancelRun).toHaveBeenCalledWith('same');expect(resume).not.toHaveBeenCalled();expect(values.x_focus_cancelled_same).toBe(true);
+});

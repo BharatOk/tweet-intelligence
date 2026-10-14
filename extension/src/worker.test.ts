@@ -207,6 +207,7 @@ describe('X run background focus integration', () => {
     const result=await handleMessage({type:'RESUME_RUN',payload:{run_id:'resume-run'}});
     expect(result).toMatchObject({ok:true,data:{run_id:'resume-run'}});
     expect(resume).toHaveBeenCalledWith('resume-run');
+    expect(api.storage.local.set).toHaveBeenCalledWith({'x_focus_cancelled_resume-run':false});
     expect(defaultApiClient.startRun).not.toHaveBeenCalled();
     expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION',payload:expect.objectContaining({run_id:'resume-run',resume:{seenTweetIds:['101','102'],afterTweetId:'102',capturedCount:2,savedCount:2}})}));
   });
