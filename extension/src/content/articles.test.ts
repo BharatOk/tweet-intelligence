@@ -261,3 +261,16 @@ it('preserves authored code and image descriptions without widget labels',()=>{
  body.innerHTML='<section data-block="true"><span>text</span><button aria-label="Copy to clipboard">Copy</button><pre><code>We pay architecture firms.\n\nWould you be open to a quote?</code></pre></section><section data-block="true"><img alt="Company qualification checklist"><div>read image description</div><button>ALT</button></section><section data-block="true"><span data-text="true">Authored caption</span></section>';
  expect(parseArticleBlocks(body).map(b=>b.content)).toEqual(['We pay architecture firms.\n\nWould you be open to a quote?','Company qualification checklist','Authored caption']);
 });
+
+it('retains all five authored GIF descriptions from the live article DOM', () => {
+  const media = JSON.parse(readFileSync('tests/fixtures/x-article-gif-descriptions.json', 'utf8'));
+  const body = document.createElement('div');
+  body.innerHTML = media.map((item: { html: string }) => item.html).join('');
+  expect(parseArticleBlocks(body).map(block => block.content)).toEqual(media.map((item: { description: string }) => item.description));
+});
+
+it('uses the authored video description instead of a generic poster and player controls', () => {
+  const body = document.createElement('div');
+  body.innerHTML = '<section data-block="true"><img alt="GIF"><video aria-label="Authored funnel diagram"></video><button aria-label="Pause">Pause</button><span>GIF</span></section>';
+  expect(parseArticleBlocks(body).map(block => block.content)).toEqual(['Authored funnel diagram']);
+});
