@@ -80,17 +80,15 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 
 ## Current state
 
-- Merged PR1/Core/extension+retry fix2efa1ad installed at migrated root; docs/MERGED-DEPLOYMENT-OCT13.json. Identity abcc pinned; one allowed origin. Stable browser storage retained; IDB queue0. Native Start click policy-blocked/NOTRUN; managed Core ready.
-- Existing X220/219 observed proof and43-root cursor retained (docs/X-ACCEPTANCE-OCT10.jsonl). New root-atomicity/worker-recovery live gates open; failed13October detail mount is OF005.
-- Archive/config/two full parents unchanged after deployment. Paused YouTube job recorded interrupted/system_restart with counts/errors retained; no automatic manual-pause resume.
-- Installed newly generated8table backup preserves2full parents/cues/vectors/spans. Natural daily boundary/concurrent ingestion/failure scopes remain open.
-- Gates: docs/RELEASE-GATES.md; UI: docs/LIVE-INTERACTION-CHECKS.md. PR findings/scopes: docs/CLAUDE-RELIABILITY-REVIEW.md; OF096–108.
-- Installed malformed-response/network diagnostic fixes retained. New detail-channel recovery63tests/build PASS; deployment/live gate open (OF113). Newly initiated YouTube job paused with14channels/3transcripts retained. Source RSS500/discovery errors recorded; no broad source gate PASS.
-- RAM experiments/fixes retained in OF070, deferred until end. Aesthetic work also deferred; no further styling work now.
+- Migrated/pinned abcc identity and one allowed Core/native origin installed; existing archive/IndexedDB preserved. Deployment: docs/MERGED-DEPLOYMENT-OCT13.json. Native cold Start remains NOTRUN (approval review).
+- X paused run/current repair details below; older220roots/219observed proof and43-root cursor retained in docs/X-ACCEPTANCE-OCT10.jsonl. Worker-interruption gate open (OF116).
+- YouTube370stored records; API RSS/discovery/IP-blocking errors retained, full source/recovery gates open. Backup8tables preserves two full parents/cues/vectors/spans; natural/concurrent/failure backup scopes open.
+- Release/UI gates: docs/RELEASE-GATES.md and docs/LIVE-INTERACTION-CHECKS.md. Merged PR findings: docs/CLAUDE-RELIABILITY-REVIEW.md (OF096–108).
+- RAM progress in OF070; deferred until functional/integration complete. Aesthetics deferred.
 
 ## Current next steps
 
-1. Browser access restored; Profile5 checkpoint found after fresh retry. Readiness fix0374c43 installed/hash9ed1332c; exact article25955chars/216blocks +3member thread and quote stored atomically in6record ACK (docs/X-ATOMIC-PARENT-STORAGE-OCT14.json). Native worker Stop caused user_cancelled terminal run; cancellation-marker timing unknown (OF116). Explicit Resume now clears old marker only after Core ACK;67tests/fullbuild PASS, nativeReload installed executing hash16eacbf7. Install → native same-run recovery test → broader X gates. Older220/219proof/43-root cursor retained. Saved stopping TEMPORARILY LIFTED for broad live validation; restore the checkpoint assignment and production regression before release.
+1. Browser access works. Native X Retry run_20261014_100021_0ce1e3 is PAUSED for article text repair;19records processed/8new/11updated; durable cursor retained. Tall article/thread OF117 fixed/live scoped: two verified members and source end (docs/X-TALL-ARTICLE-THREAD-OCT14.json). Widget text OF118 source fix/tests in progress. Checkpoint → content build/reload while held → SAME-run native Resume with observer. Do not replay prefixes. Saved-stop TEMPORARILY LIFTED for200root validation; restore checkpoint assignment and production regression before release. Worker recovery OF116 remains open; RAM/aesthetics last.
 2. Preserve YouTube archive/45/bothtrue/en and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.
 

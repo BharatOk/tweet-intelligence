@@ -593,7 +593,13 @@ export async function extractXDetailRecord(
       bottomChecks = atBottom && !hasVisibleProgressbar(doc, undefined, sourceBoundary) && !unresolved && signature === previousSignature ? bottomChecks + 1 : 0;
       previousSignature = signature;
       if (bottomChecks >= 3 && observed.has(options.tweetId)) { sourceEnd = true; break; }
-      if (!atBottom) win?.scrollBy({ top: Math.min(650, (win.innerHeight || 800) * 0.8), behavior: 'instant' });
+      if (!atBottom && win) {
+        const root = Array.from(primary.querySelectorAll(SELECTORS.tweet)).find(card => articleContainsExactStatusId(card, options.tweetId));
+        const articleBottom = root?.querySelector(SELECTORS.articleBody) ? root.getBoundingClientRect().bottom : 0;
+        // Its mounted prose is retained above; reach the replies rather than timing out inside a tall article.
+        const step = Math.max(Math.min(650, (win.innerHeight || 800) * 0.8), articleBottom - win.innerHeight * 0.8);
+        win.scrollBy({ top: step, behavior: 'instant' });
+      }
       await sleepXOnline(doc, 1000, cancelled);
     }
     const finalGuard = detectChallengeOrRateLimit(doc);

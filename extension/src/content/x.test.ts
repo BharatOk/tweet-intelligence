@@ -583,6 +583,19 @@ describe('Timeline traversal beyond repeated virtualized cards', () => {
 
 
 describe('Late thread bottom settlement', () => {
+  it('reaches replies below a tall article without spending the traversal budget inside its body',async()=>{
+    vi.useFakeTimers();
+    document.body.innerHTML=`<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Article root</div><div data-testid="article-body">Long article body</div></article><article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Continuation</div></article>`;
+    const height=50*Math.min(650,window.innerHeight*.8)+window.innerHeight;let y=0;
+    vi.spyOn(window,'scrollY','get').mockImplementation(()=>y);
+    vi.spyOn(document.documentElement,'scrollHeight','get').mockReturnValue(height);
+    vi.spyOn(document.querySelector('article')!,'getBoundingClientRect').mockImplementation(()=>({top:-y,bottom:height-window.innerHeight-y,height:height-window.innerHeight} as DOMRect));
+    vi.spyOn(window,'scrollBy').mockImplementation((options:any)=>{y=Math.min(height-window.innerHeight,y+options.top);});
+    const result=extractXDetailRecord(document,{tweetId:'101',expectThread:true});
+    await vi.advanceTimersByTimeAsync(29000);
+    await expect(result).resolves.toMatchObject({record:{tweet_ids:['101','102'],coverage:{source_end_observed:true,bottom_checks:3}}});
+  });
+
   afterEach(()=>{vi.useRealTimers();vi.restoreAllMocks();});
   it('finishes the remaining bottom checks when bottom is reached on the final traversal pass',async()=>{
     vi.useFakeTimers();

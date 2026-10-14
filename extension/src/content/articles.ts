@@ -34,7 +34,11 @@ export function parseArticleBlocks(bodyEl: Element): ArticleBlock[] {
   const candidateNodes = draftBlocks.length ? draftBlocks : bodyEl.querySelectorAll('p, h1, h2, h3, blockquote');
 
   candidateNodes.forEach((node, idx) => {
-    const text = node.textContent?.trim() || '';
+    const code = node.querySelector('pre code');
+    const authored = Array.from(node.querySelectorAll('[data-text="true"]'));
+    const imageDescriptions = Array.from(node.querySelectorAll('img[alt]')).map(image => image.getAttribute('alt')?.trim()).filter(Boolean);
+    const text = (code?.textContent ?? (authored.length ? authored.map(span => span.textContent || '').join('') :
+      imageDescriptions.length ? imageDescriptions.join('\n') : node.textContent))?.trim() || '';
     if (!text) return;
 
     let block_type: ArticleBlock['block_type'] = 'p';

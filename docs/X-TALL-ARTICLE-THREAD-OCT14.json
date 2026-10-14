@@ -1,0 +1,24 @@
+{
+  "time_utc": "2026-10-14T10:03:40.299787+00:00",
+  "run_id": "run_20261014_100021_0ce1e3",
+  "thread": {
+    "thread_id": "2110123888147599832",
+    "tweet_ids": [
+      "2110123888147599832",
+      "2110154122192212172"
+    ],
+    "coverage_state": "complete",
+    "coverage": {
+      "source_end_observed": true,
+      "member_detail_verified": true,
+      "bottom_checks": 3,
+      "unresolved_continuation": false,
+      "consistent_order": true,
+      "parsed_every_card": true,
+      "verification_revision": 2,
+      "context_boundary_tweet_id": "2110130810242089134",
+      "reason": "Authored prefix retained across viewport traversal, settled at source bottom, and each member verified on its canonical page."
+    }
+  },
+  "scope": "Exact formerly failing article/thread after tall-article navigation fix; live Core receipt plus observer checkpoint."
+}

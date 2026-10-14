@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { extractArticle } from './articles';
+import { extractArticle, parseArticleBlocks } from './articles';
 import { extractXDetailRecord, XContentCoordinator } from './x';
 
 const fixture = readFileSync('tests/fixtures/x-article-canonical.html', 'utf8');
@@ -247,4 +247,10 @@ it('rejects an article when scrolling never reaches its source end', async () =>
   const pending = extractXDetailRecord(document, { tweetId: '2106847718639632443', expectThread: false });
   await vi.advanceTimersByTimeAsync(31000);
   expect((await pending).error).toContain('did not settle');
+});
+
+it('preserves authored code and image descriptions without widget labels',()=>{
+ const body=document.createElement('div');
+ body.innerHTML='<section data-block="true"><span>text</span><button aria-label="Copy to clipboard">Copy</button><pre><code>We pay architecture firms.\n\nWould you be open to a quote?</code></pre></section><section data-block="true"><img alt="Company qualification checklist"><div>read image description</div><button>ALT</button></section><section data-block="true"><span data-text="true">Authored caption</span></section>';
+ expect(parseArticleBlocks(body).map(b=>b.content)).toEqual(['We pay architecture firms.\n\nWould you be open to a quote?','Company qualification checklist','Authored caption']);
 });
