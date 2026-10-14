@@ -118,6 +118,24 @@ describe('X run background focus integration', () => {
     expect(errors.length).toBe(terminal?0:1);
     if(!terminal){complete({ok:true,totalSaved:1,totalTimelineItems:1});await run;}
   });
+  it.each(['interactive','loading','child-only'])('uses main-document readiness while X subresources remain loading (%s)', async state => {
+    let onUpdate:(id:number,info:any)=>void=()=>{};
+    api.tabs.get.mockImplementation(async(id:number)=>({id,windowId:900,status:'loading',url:'https://x.com/notifications'}));
+    api.tabs.onUpdated.addListener=vi.fn(fn=>{onUpdate=fn;});
+    api.tabs.onRemoved={addListener:vi.fn(),removeListener:vi.fn()};
+    api.scripting={executeScript:vi.fn().mockResolvedValue([{frameId:state==='child-only'?1:0,result:state==='loading'?'loading':'interactive'}])};
+    const run=handleMessage({type:'RUN_NOW',payload:{source:'x'}});
+    try {
+      await vi.waitFor(()=>expect(api.scripting.executeScript).toHaveBeenCalled());
+      if(state!=='interactive'){
+        expect(api.tabs.sendMessage.mock.calls.some(([,m]:any)=>m.type==='START_X_COLLECTION')).toBe(false);
+        onUpdate(42,{status:'complete'});
+      }
+      await expect(run).resolves.toMatchObject({ok:true});
+    } finally {onUpdate(42,{status:'complete'});await run;}
+    expect(api.tabs.onUpdated.removeListener).toHaveBeenCalled();
+    expect(api.tabs.onRemoved.removeListener).toHaveBeenCalled();
+  });
   it('reports a Core partial receipt instead of declaring completed capture successful', async () => {
     finish.mockResolvedValue({ok:true,data:{status:'partial',stop_reason:'Full source saved, but semantic indexing is unavailable for this item.'}});
     const result=await handleMessage({type:'RUN_NOW',payload:{source:'x'}});

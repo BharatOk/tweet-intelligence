@@ -25,6 +25,7 @@ Failures → ObservedFailures.md; control/gate evidence → docs/LIVE-INTERACTIO
 - Commit and push each intended repository change to existing GitHub origin via Git CLI (user2026-10-13); preserve unrelated edits and shallow history.
 - A shell tool session ID means the command is still running. Wait for its exit before any dependent edit/build/reload/interaction; verify prerequisites directly.
 - Use browser-use/signed-in browser and preserve working tabs. MUST match app/manager/worker browserContextId before reload/testing. Create owned tabs from pinned app/windowId; new_tab can choose a different profile when user focus changes. Fetched disk source is not executing-worker proof (OF110).
+- Browser view access: load restored owned manager with Page.navigate; extension app needs Page.navigate transitionType='typed' in observed profile (OF114). Verify actual DOM before control clicks.
 - Browser: run C:\Scripts\Watcher.ps1 first (-BrowserProcess chrome,brave); verify endpoint owner. Use BU_CDP_URL=http://127.0.0.1:9222 and BH_REQUIRE_EXISTING_DAEMON=1 for existing daemon. Default discovery previously chose windowless Chrome; docs/BROWSER-ACCESS-OCT12.json.
 - Follow ObservedFailures.md protocol. Written live evidence required for all acceptance criteria.
 - X automation must tolerate future DOM changes: detect expansion controls by user-facing text, not CSS classes/test identifiers; preserve post/quote scope and fail explicitly when identity/completeness cannot be established. See considerations.md.
@@ -89,7 +90,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 
 ## Current next steps
 
-1. Exact X article2110123888147599832: original run_20261014_051034_f2ba76 is FAILED with0saved/1failed after async detail channel closed (OF113). Bounded same-source recovery source/tests/build PASS, not loaded yet. Browser doctor daemon/CDP unavailable. Restore observation → idle same-context reload/executing hash → exact article/thread/storage → worker/atomicity/200-item gates. Old220/219proof and43-root cursor retained; production saved stopping restored.
+1. Browser access restored via fresh connection + own-view typed navigation (OF114). Detail-channel fix6507f44 installed/hash5c0c...; native Retry then failed only at full-page loading despite interactive/visible/focused DOM (OF115). New readiness probe66tests/build PASS, installation pending. Idle reload/hash → exact article2110123888147599832 capture/storage → worker/atomicity/200-item gates. Older220/219proof and43-root cursor retained; saved stopping remains production.
 2. Preserve YouTube archive/45/bothtrue/en and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.
 

@@ -173,6 +173,13 @@ async function waitForTabComplete(tabId: number, timeoutMs: number, collector?: 
       chrome.tabs.onUpdated.addListener(onUpdated);
       chrome.tabs.onRemoved.addListener(onRemoved);
       chrome.tabs.get(tabId).then((tab: any) => { if (tab.status === 'complete') resolve(); }).catch(reject);
+      if (collector && [collector.tabId, collector.detailTabId].includes(tabId) &&
+          /^https:\/\/(?:x\.com|twitter\.com)\//.test(current.pendingUrl || current.url || '') && chrome.scripting?.executeScript) {
+        // Document-idle injection can precede unrelated subresources finishing.
+        chrome.scripting.executeScript({ target: { tabId }, func: () => document.readyState }).then((frames: {frameId: number; result?: unknown}[]) => {
+          if (frames.some(frame => frame.frameId === 0 && ['interactive', 'complete'].includes(frame.result as string))) resolve();
+        }).catch(() => {}); // A navigation race still has the existing bounded load path.
+      }
     }), timeoutMs, 'The temporary X tab did not finish loading within its online-time budget.',
     () => collector ? xCollectorPaused(collector) : typeof navigator !== 'undefined' && navigator.onLine === false,
     () => collector?.cancelRequested === true);

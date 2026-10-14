@@ -4,6 +4,8 @@ Current-state ledger of app failures. Exists so failure observations survive con
 
 | ID | Failure (one line) | Status | Verified-to | Next action |
 |---|---|---|---|---|
+| OF-114 | App link navigation blocked; restored manager unreadable | FIXED testing method | Existing manager Page.navigate; app typed navigation PASS | Keep same-context reload/readiness checks |
+| OF-115 | Whole-page load gate rejects interactive X document | FIXED regression; install pending | Live60s interactive timeout +66tests/build | Installed capture validation |
 | OF-113 | Asynchronous detail message channel closes on article capture | FIXED regression; live NOTRUN | Exact installed failure +63tests/build | Deploy and recapture exact article |
 | OF-112 | Late network reply creates a false terminal error | FIXED source/deployed scope | Active failure retained; late failure suppressed | Installed delayed-reply gate open |
 | OF-111 | Allocation failures overlap empty X response and observer loss | OPEN | Installed OOM + host resource readings | Response-contract regression; preserve pause/source evidence |
@@ -1194,3 +1196,15 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 - Surgical fix: one wait for a loaded detail document on SAME owned tab, honor Pause/Stop/focus failure, verify identical collection window/requested URL, reinject idempotent listener then retry exactlyonce. Different source/window or repeated closed channel fails explicitly; no broad replay or unbounded retry.
 - Evidence/results: focused initial3scenarios FAIL before; final4cases (success, repeated failure, foreign post, cancellation) and all63worker/reliability tests PASS. Production build exit0. Tests file EOL churn removed; diff28testlines/12workerlines only. Actual article persisted completion/root-atomicity, installed channel recovery, and worker-interruption gates remain NOTRUN.
 - Next: browser access stable → idle reload in matching app context → verify executing source hash → exact2110123888147599832 article/thread/storage before broad traversal. Original run is irreversibly failed with0committed progress; do not claim it is paused/resumable. Existing older220/219 proof and43-root checkpoint untouched. Core not restarted and archive not edited for fixtures.
+
+## OF-114 - Extension view navigation and restored manager access
+- Observed: restored chrome://extensions AX read timed out; loading that SAME owned manager with Page.navigate made native Reload work. Extension app Target.createTarget/default link and native page Reload showed ERR_BLOCKED_BY_CLIENT even though card state ENABLED, correct migrated path, no manifest/runtime errors and actual worker hash matched build.
+- Atomic successful action: Page.navigate on SAME owned app target with transitionType='typed' loaded real management UI and native Retry controls. No manifest/security setting changed. Documented Page.navigate parameter used; observed success, not a claim about every underlying browser policy.
+- Policy block: automatic approval review rejected native serviceworker-internals Start before execution, with no specific reason. No alternative worker-Start command executed. Normal app navigation works and activates its usual worker messages.
+- Standing method: fresh browser-use connection with watcher running first; load restored own manager; native exact-ID Reload; open own extension view with typed transition; verify same context and executing source bytes before capture.
+
+## OF-115 - Waiting for all X resources before collection
+- Exact installed failure: native X Retry run_20261014_070444_522a6f stayed document.readyState=interactive, visibility=visible, focus=true at03:04:46 and03:05:18NY. Notifications UI/header rendered but browser loading never finished by60online seconds; failed at03:05:46 with0saved. Article transport recovery was never reached. Capture failure cause is this overstrict whole-page gate; reasons for individual pending resources remain unverified.
+- Minimal fix: existing owned X tab load wait also accepts a main-frame document-idle readiness probe returning interactive/complete. Original completion events, online-time budget, Pause/Stop, tab-close guard and cleanup retained. Account, Posts, source settling, truncation/thread/article and identity checks remain downstream and mandatory. Loading documents and child-frame-only readiness do not advance.
+- Results:3new regression cases FAIL before; all66worker/reliability tests PASS after. First build flagged an implicit-any annotation; typed frame result fixed; full build then exit0. Source change7lines, tests18lines. Installed proof pending.
+- Next: idle reload+executing hash, real X Retry/notifications/timeline, exact article and real persistence/vector checks, then recovery/200-item gates. No new source success claimed.
