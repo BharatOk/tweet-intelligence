@@ -4,6 +4,18 @@ import { defaultApiClient } from './api';
 import { defaultOutbox } from './outbox';
 
 describe('X content-script dispatch recovery', () => {
+  it.each([undefined, null, {}, {ok:'false'}, {ok:false}])('rejects a missing or malformed collection response without a duplicate dispatch (%j)', async response => {
+    const api = {tabs:{sendMessage:vi.fn().mockResolvedValue(response)},scripting:{executeScript:vi.fn()}};
+    await expect(sendXCollectionMessageWithRecovery(api,42,{type:'START_X_COLLECTION'})).rejects.toThrow('X_DISPATCH_RESPONSE_MALFORMED');
+    expect(api.tabs.sendMessage).toHaveBeenCalledOnce();
+    expect(api.scripting.executeScript).not.toHaveBeenCalled();
+  });
+  it('identifies malformed recovery responses at retry_send', async () => {
+    const api = {tabs:{sendMessage:vi.fn().mockRejectedValueOnce(new Error('Receiving end does not exist.')).mockResolvedValueOnce(undefined)},scripting:{executeScript:vi.fn().mockResolvedValue([])}};
+    await expect(sendXCollectionMessageWithRecovery(api,42,{type:'START_X_COLLECTION'})).rejects.toThrow('retry_send (X_DISPATCH_RESPONSE_MALFORMED)');
+    expect(api.tabs.sendMessage).toHaveBeenCalledTimes(2);
+  });
+
   it('reports when the receiver is still missing after content-script injection', async () => {
     const missingReceiver = new Error('Could not establish connection to https://x.com/home?token=secret. Receiving end does not exist.');
     const api = {

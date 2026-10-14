@@ -201,25 +201,33 @@ export async function sendXCollectionMessageWithRecovery(
   message: any,
   isCancelled: () => boolean = () => false
 ): Promise<any> {
+  let result: any;
+  let stage = 'initial_send';
   try {
-    return await api.tabs.sendMessage(tabId, message);
+    result = await api.tabs.sendMessage(tabId, message);
   } catch (error: any) {
     if (typeof error?.message !== 'string' || !error.message.includes('Receiving end does not exist')) {
       throw new Error('X collection dispatch failed at initial_send (X_DISPATCH_INITIAL_SEND_FAILED).');
     }
+    try {
+      await api.scripting.executeScript({ target: { tabId }, files: ['content_x.js'] });
+    } catch {
+      throw new Error('X collection dispatch failed at inject_content_script (X_DISPATCH_INJECTION_FAILED).');
+    }
+    if (isCancelled()) return { cancelled: true };
+    stage = 'retry_send';
+    try {
+      result = await api.tabs.sendMessage(tabId, message);
+    } catch {
+      throw new Error('X collection dispatch failed at retry_send (X_DISPATCH_RETRY_SEND_FAILED).');
+    }
   }
-
-  try {
-    await api.scripting.executeScript({ target: { tabId }, files: ['content_x.js'] });
-  } catch (error: any) {
-    throw new Error('X collection dispatch failed at inject_content_script (X_DISPATCH_INJECTION_FAILED).');
+  if (result?.cancelled === true) return result;
+  const failure = typeof result?.error === 'string' ? result.error : result?.error?.message;
+  if (typeof result?.ok !== 'boolean' || (result.ok === false && (typeof failure !== 'string' || !failure))) {
+    throw new Error(`X collection dispatch failed at ${stage} (X_DISPATCH_RESPONSE_MALFORMED): response_type=${result === null ? 'null' : typeof result}, ok_type=${typeof result?.ok}. No collection result was verified.`);
   }
-  if (isCancelled()) return { cancelled: true };
-  try {
-    return await api.tabs.sendMessage(tabId, message);
-  } catch (error: any) {
-    throw new Error('X collection dispatch failed at retry_send (X_DISPATCH_RETRY_SEND_FAILED).');
-  }
+  return result.ok ? result : {...result, error: failure};
 }
 
 type NativeStartRuntime = {
@@ -672,7 +680,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     if (!checkpoints.ok || !checkpoints.data) {
       throw new Error(checkpoints.error?.message || 'Could not read saved X checkpoints; collection was not started.');
     }
-    const knownCheckpointIds: string[] = []; // TEMPORARY authorized200-item validation; restore production saved stopping.
+    const knownCheckpointIds: string[] = checkpoints.data.checkpoints;
 
     let maxPostsPerRun = 200;
     const settings = await defaultApiClient.getSettings();
