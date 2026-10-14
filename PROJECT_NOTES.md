@@ -69,9 +69,9 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 - 2026-10-13: Pin the existing migrated unpacked ID abcckjflghfoiodbijgppbkfbojalidk via manifest key; Core/native host trust that sole origin. Preserves current profile-local IndexedDB across future folder moves; original jfif ID evidence is historical (OF108).
 
 - 2026-10-06: Mandatory delegation/main-execution restriction retired; choose method for task. Delegate explicitly requested side tasks.
-- Finish X before other parts, then integration; avoid subsystem oscillation.
+- Finish X, then other parts and integration; no subsystem oscillation.
 - 2026-10-07: Approved chrome.debugger solely for native focus on X collection tabs; detach on terminal/Stop/failure. Addresses background rendering without production browser-use.
-- 2026-10-09: Owned collection windows/tabs close on terminal/Stop/failure; working tabs stay untouched. Capture must work while minimized; never auto-restore windows.
+- 2026-10-14: X runs use owned background tabs in the current existing browser window; NEVER create a collection window or close a user window. Close only owned timeline/detail tabs. Supersedes temporary-window approval. Minimized/background reliability and user focus/state preservation remain required.
 - 2026-10-07: Notice dismissal cancels native sessions; do not suppress or automatically reattach.
 - 2026-10-06: Pin browser-use cdp session_id/_response_timeout reads to ephemeral targets; never substitute unrelated pages.
 - Tests: node node_modules/vitest/vitest.mjs run --config config/vite.config.ts <file>; npm --prefix config test can fail file loading before collection. Python unittest: repo cwd, no PYTHONPATH override (duplicate imports break mocks). Explicit UTF-8 writes.
@@ -88,7 +88,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 
 ## Current next steps
 
-1. Browser access works. Native X Retry run_20261014_100021_0ce1e3 is RUNNING under live observer (tool handle27219); four-root cursor survived held update/native Resume unchanged; latest evidence owns current counts. Tall article/thread OF117 fixed/live scoped: two verified members and source end (docs/X-TALL-ARTICLE-THREAD-OCT14.json). Widget text OF118 source fix17tests PASS with15s fixture runner; content build/held update installed. Continue same run/200root observation; verify new article parents/source/vectors. Do not replay prefixes. Saved-stop TEMPORARILY LIFTED for200root validation; restore checkpoint assignment and production regression before release. Worker recovery OF116 remains open; RAM/aesthetics last.
+1. X run100021_0ce1e3 PAUSED at44roots/44ACKs/anchor2110039349832372640 for current-window change. Orphan owned windows removed, same owned tabs moved into existing window1705413737; working tabs preserved. OF119: never create windows/close user window; marker-verified reuse across extension reload. Worker69tests PASS/1expected saved-stop test excluded because validation bypass; full build running. Install → same44-root Resume →200root gate. Saved-stop TEMPORARILY LIFTED; restore/test before release. OF118 exact old-source repair readback pending; OF116 automatic worker-stop gate open.
 2. Preserve YouTube archive/45/bothtrue/en and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.
 

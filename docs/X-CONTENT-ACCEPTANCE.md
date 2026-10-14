@@ -52,6 +52,10 @@ Raw source and readback packets: `docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl`. Failu
 - Rendering, Show more DOM replacement/recycling, and media/source-loader defects are detailed separately in OF-042/043/044. Source/build passes do not close their live gates.
 - Historical October6/7 attempts above are superseded by current scoped evidence: full canonical article extraction is built and live-verified on four sources. Retained220 and final saved stopping passed their stated scopes; remaining lifecycle gates are tracked separately; single-row continuity is not an added user requirement.
 
+## Current window contract (user2026-10-14)
+
+Runs use owned background timeline/detail tabs in the current existing browser window; no new collection windows. Cleanup closes only those owned tabs, never the user window. This supersedes the earlier temporary-window design; historical window-cleanup proofs below retain their original scope. Current run44-root checkpoint and source regression scope: OF119/docs/X-WORKER-RECOVERY-LIVE-OCT14.jsonl. Existing-window minimized/background/source/terminal-cleanup verification remains open.
+
 ## Current lifecycle evidence
 
 - Real general observer exception before first commit acknowledged actual collector pause; same f5f63d run/window/detail resumed and subsequent exact storage readbacks passed. X-GENERAL-OBSERVER-EXCEPTION-OCT10.json.

@@ -1009,6 +1009,7 @@ export class XContentCoordinator {
   }> {
     if (options.expectedAccount) this.expectedAccount = options.expectedAccount;
     this.activeRunId = options.runId;
+    doc.documentElement.setAttribute('data-ti-x-run-id', options.runId);
     bindXNetwork(doc, options.runId);
     this.cancelledRunId = null;
     let totalSaved = options.resume?.savedCount || 0;

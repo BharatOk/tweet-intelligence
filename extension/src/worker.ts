@@ -669,7 +669,13 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     await chrome.storage.local.set({[`x_owned_run_${runId}`]:true});
     browserSessionId = await xBrowserSessionId();
     if (browserSessionId && resume && resume.browser_session_id !== browserSessionId) {
-      resume={...resume,tab_id:undefined,window_id:undefined,detail_tab_id:undefined};
+      const tab = resume.tab_id != null ? await chrome.tabs.get(resume.tab_id).catch(()=>null) : null;
+      const markers = tab?.windowId === resume.window_id && /^https:\/\/(?:x\.com|twitter\.com)\//.test(tab?.url || '') && chrome.scripting?.executeScript
+        ? await chrome.scripting.executeScript({target:{tabId:tab.id!},func:()=>document.documentElement.getAttribute('data-ti-x-run-id')}).catch(()=>[]) : [];
+      // An extension reload clears storage.session but leaves its owned document alive.
+      if (!markers.some((frame:{frameId:number;result?:unknown})=>frame.frameId===0&&frame.result===runId)) {
+        resume={...resume,tab_id:undefined,window_id:undefined,detail_tab_id:undefined};
+      }
     }
 
 
@@ -721,11 +727,10 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     if (restoredTab && (restoredTab.windowId !== resume?.window_id || !/^https:\/\/(?:x\.com|twitter\.com)\//.test(restoredTab.url || ''))) {
       throw new Error('Resume tab does not belong to the selected X collection window.');
     }
-    const collectionWindow = restoredTab ? {id:restoredTab.windowId,tabs:[restoredTab]} : await chrome.windows.create({
-      url: 'https://x.com/notifications', type: 'normal', focused: false, width: 1000, height: 800,
-    });
+    const collectionWindow = restoredTab ? {id:restoredTab.windowId} : await chrome.windows.getLastFocused({windowTypes:['normal']});
     collector.windowId = collectionWindow.id;
-    const targetTab = collectionWindow.tabs?.[0];
+    if (collector.windowId == null) throw new Error('No existing browser window is available for X collection.');
+    const targetTab = restoredTab || await chrome.tabs.create({url:'https://x.com/notifications',windowId:collector.windowId,active:false});
     if (targetTab?.id == null || collector.windowId == null) throw new Error('Could not open the X collection window.');
     const tabId = targetTab.id;
     collector.tabId = tabId;
@@ -846,8 +851,8 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     if (collector.detailTabId != null) {
       try { await chrome.tabs.remove(collector.detailTabId); } catch { /* Already closed. */ }
     }
-    if (collector.windowId != null) {
-      try { await chrome.windows.remove(collector.windowId); } catch { /* Already closed. */ }
+    if (collector.tabId != null) {
+      try { await chrome.tabs.remove(collector.tabId); } catch { /* Already closed. */ }
     }
     if (collector.networkHeartbeat) clearInterval(collector.networkHeartbeat);
     activeXCollectors.delete(runId);
@@ -1373,7 +1378,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
       try {
         if (!collector.focus) throw new Error('X background rendering session is unavailable.');
         if (detailTabId == null) {
-          const tab = await chrome.tabs.create({ url: status_url, active: true, windowId: collector.windowId });
+          const tab = await chrome.tabs.create({ url: status_url, active: false, windowId: collector.windowId });
           detailTabId = tab?.id;
           if (detailTabId == null) throw new Error('The browser did not return an ID for the temporary detail tab.');
           dispatchStage = 'verify_collection_window';

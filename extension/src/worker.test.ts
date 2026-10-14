@@ -75,8 +75,9 @@ describe('X run background focus integration', () => {
   let finish: any;
   beforeEach(() => {
     api = {
-      windows: { create: vi.fn().mockResolvedValue({ id: 900, tabs: [{ id: 42, url: 'https://x.com/notifications' }] }), remove: vi.fn().mockResolvedValue(undefined) },
+      windows: { getLastFocused:vi.fn().mockResolvedValue({id:900,type:'normal'}), create: vi.fn().mockResolvedValue({ id: 900, tabs: [{ id: 42, url: 'https://x.com/notifications' }] }), remove: vi.fn().mockResolvedValue(undefined) },
       tabs: {
+        create:vi.fn(async()=>({id:42,windowId:900,url:'https://x.com/notifications'})),
         query: vi.fn().mockResolvedValue([{ id: 42, url: 'https://x.com/i/timeline', active: false }]),
         get: vi.fn(async (id: number) => ({ id, windowId: 900, status: 'complete', url: 'https://x.com/i/timeline', active: false })),
         update: vi.fn(), remove: vi.fn().mockResolvedValue(undefined),
@@ -140,7 +141,8 @@ describe('X run background focus integration', () => {
     finish.mockResolvedValue({ok:true,data:{status:'partial',stop_reason:'Full source saved, but semantic indexing is unavailable for this item.'}});
     const result=await handleMessage({type:'RUN_NOW',payload:{source:'x'}});
     expect(result).toMatchObject({ok:false,error:{code:'X_PROCESSING_INCOMPLETE'},data:{status:'partial'}});
-    expect(api.windows.remove).toHaveBeenCalledWith(900);
+    expect(api.windows.remove).not.toHaveBeenCalled();
+    expect(api.tabs.remove).toHaveBeenCalledWith(42);
   });
   it('dispatches stored checkpoint IDs rather than bypassing production stopping',async()=>{
     vi.mocked(defaultApiClient.getXCheckpoints).mockResolvedValue({ok:true,data:{checkpoints:['101'],total:1}});
@@ -163,13 +165,13 @@ describe('X run background focus integration', () => {
     vi.spyOn(defaultApiClient,'pauseRun').mockResolvedValue({ok:true,data:{run_id:'focus-run',status:'paused'}} as any);
     vi.spyOn(defaultApiClient,'resumeRun').mockResolvedValue({ok:true,data:{run_id:'focus-run',status:'running'}} as any);
     vi.spyOn(defaultApiClient,'reportXNetwork').mockResolvedValue({ok:true} as any);
-    api.tabs.create=vi.fn().mockResolvedValue({id:91,windowId:900});
+    api.tabs.create=vi.fn(async(options:any)=>options.url==='https://x.com/notifications'?{id:42,windowId:900}:{id:91,windowId:900});
     const run=handleMessage({type:'RUN_NOW',payload:{source:'x'}});
     await vi.waitFor(()=>expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION'})));
     expect(await handleMessage({type:'PAUSE_RUN',payload:{run_id:'focus-run'}})).toMatchObject({ok:true,data:{collector_pause_acknowledged:true}});
     const detail=handleMessage({type:'EXTRACT_X_DETAIL',payload:{run_id:'focus-run',tweet_id:'101',status_url:'https://x.com/a/status/101'}});
     await new Promise(resolve=>setTimeout(resolve,200));
-    expect(api.tabs.create).not.toHaveBeenCalled();
+    expect(api.tabs.create.mock.calls.filter(([o]:any)=>o.url!=='https://x.com/notifications')).toHaveLength(0);
     expect(api.windows.remove).not.toHaveBeenCalled();
     expect(api.tabs.remove).not.toHaveBeenCalled();
     api.tabs.get.mockImplementation(async(id:number)=>({id,windowId:900,status:'complete',url:'https://x.com/a/status/101'}));
@@ -218,6 +220,23 @@ describe('X run background focus integration', () => {
     expect(await handleMessage({type:'RESUME_RUN',payload:{run_id:'broken'}})).toMatchObject({ok:false,error:{code:'COLLECTOR_UNAVAILABLE'}});
     expect(resume).not.toHaveBeenCalled();
   });
+  it.each([true,false])('reuses only a same-run marked document after extension session reset (owned=%s)',async owned=>{
+    vi.spyOn(defaultApiClient,'getRun').mockResolvedValue({ok:true,data:{source:'x',status:'paused',counts:{saved:2}}} as any);
+    vi.spyOn(defaultApiClient,'resumeRun').mockResolvedValue({ok:true,data:{run_id:'marker-run',status:'running'}} as any);
+    api.storage.session={get:vi.fn().mockResolvedValue({x_browser_session_id:'new'})};
+    const cp={run_id:'marker-run',captured_root_ids:['101'],seen_tweet_ids:['101'],after_tweet_id:'101',browser_session_id:'old',tab_id:77,window_id:900};
+    api.storage.local.get.mockImplementation(async(keys:string[])=>keys.includes('x_resume_marker-run')?{'x_resume_marker-run':cp}:{});
+    api.scripting={executeScript:vi.fn().mockResolvedValue([{frameId:0,result:owned?'marker-run':'foreign'}])};
+    expect(await handleMessage({type:'RESUME_RUN',payload:{run_id:'marker-run'}})).toMatchObject({ok:true});
+    expect(api.tabs.create.mock.calls.filter(([o]:any)=>o.url==='https://x.com/notifications')).toHaveLength(owned?0:1);
+    expect(api.windows.create).not.toHaveBeenCalled();expect(api.windows.remove).not.toHaveBeenCalled();
+    if(!owned)expect(api.tabs.remove).not.toHaveBeenCalledWith(77);
+  });
+  it('fails explicitly if no existing browser window is available',async()=>{
+    api.windows.getLastFocused.mockRejectedValue(new Error('No current browser window'));
+    expect(await handleMessage({type:'RUN_NOW',payload:{source:'x'}})).toMatchObject({ok:false,error:{message:'No current browser window'}});
+    expect(api.windows.create).not.toHaveBeenCalled();expect(api.tabs.create).not.toHaveBeenCalled();
+  });
   it('replaces a vanished checkpoint tab without replaying the committed prefix',async()=>{
     vi.spyOn(defaultApiClient,'getRun').mockResolvedValue({ok:true,data:{source:'x',status:'paused',counts:{saved:2}}} as any);
     vi.spyOn(defaultApiClient,'resumeRun').mockResolvedValue({ok:true,data:{run_id:'restarted-run',status:'running'}} as any);
@@ -226,7 +245,8 @@ describe('X run background focus integration', () => {
     const get=api.tabs.get.getMockImplementation();
     api.tabs.get.mockImplementation(async(id:number)=>{if(id===777)throw new Error('No tab with id: 777.');return get(id);});
     expect(await handleMessage({type:'RESUME_RUN',payload:{run_id:'restarted-run'}})).toMatchObject({ok:true});
-    expect(api.windows.create).toHaveBeenCalledTimes(1);
+    expect(api.windows.create).not.toHaveBeenCalled();
+    expect(api.tabs.create.mock.calls.filter(([o]:any)=>o.url==='https://x.com/notifications')).toHaveLength(1);
     expect(defaultApiClient.startRun).not.toHaveBeenCalled();
     expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION',payload:expect.objectContaining({resume:{seenTweetIds:['101','102','103'],afterTweetId:'102',capturedCount:2,savedCount:2}})}));
   });
@@ -259,20 +279,22 @@ describe('X run background focus integration', () => {
     expect(stop.data.collector_stop_acknowledged).toBe(true);
     expect((await pending).data.collector_stop_acknowledged).toBe(true);
   });
-  it('owns an unfocused collection window, leaves working tabs alone and closes it afterward', async () => {
+  it('uses the existing window, leaves working tabs alone and closes only its own tab', async () => {
     const result = await handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
     expect(result).toMatchObject({ ok: true, data: { counts: { timeline_items_examined: 1 } } });
     expect(api.tabs.update).not.toHaveBeenCalled();
     expect(api.tabs.query).not.toHaveBeenCalled();
-    expect(api.windows.create).toHaveBeenCalledWith({ url: 'https://x.com/notifications', type: 'normal', focused: false, width: 1000, height: 800 });
-    expect(api.windows.remove).toHaveBeenCalledWith(900);
+    expect(api.windows.create).not.toHaveBeenCalled();
+    expect(api.tabs.create).toHaveBeenCalledWith({url:'https://x.com/notifications',windowId:900,active:false});
+    expect(api.windows.remove).not.toHaveBeenCalled();
+    expect(api.tabs.remove).toHaveBeenCalledWith(42);
     expect(api.debugger.attach).toHaveBeenCalledWith({ tabId: 42 }, '1.3');
     expect(api.debugger.detach).toHaveBeenCalledWith({ tabId: 42 });
   });
   it.each(['recovered','repeated','foreign','cancelled'])('recovers a lost asynchronous detail channel once within its owned post (%s)', async scenario => {
     const closed=new Error('A listener indicated an asynchronous response by returning true, but the message channel closed before a response was received');
     let detailCalls=0;
-    api.tabs.create=vi.fn().mockResolvedValue({id:91,windowId:900});
+    api.tabs.create=vi.fn(async(options:any)=>options.url==='https://x.com/notifications'?{id:42,windowId:900}:{id:91,windowId:900});
     api.scripting={executeScript:vi.fn().mockResolvedValue([])};
     api.tabs.get.mockImplementation(async(id:number)=>({id,status:'complete',windowId:900,
       url:id===91?(scenario==='foreign'&&detailCalls?'https://x.com/a/status/999':'https://x.com/a/status/101'):'https://x.com/i/timeline'}));
@@ -298,7 +320,7 @@ describe('X run background focus integration', () => {
     } finally {await handleMessage({type:'CANCEL_RUN',payload:{run_id:'focus-run'}});await run;}
   });
   it.each([['X_PAGE_NOT_MOUNTED', true], ['X_PAGE_NOT_MOUNTED', false], ['X_THREAD_LOADING_STALLED', true], ['X_THREAD_LOADING_STALLED', false]])('reloads a stalled owned detail page once without masking repeated failure (code=%s recovered=%s)', async (code, recovered) => {
-    api.tabs.create = vi.fn().mockResolvedValue({ id: 91, windowId: 900 });
+    api.tabs.create=vi.fn(async(options:any)=>options.url==='https://x.com/notifications'?{id:42,windowId:900}:{ id: 91, windowId: 900 });
     api.tabs.reload = vi.fn().mockResolvedValue(undefined);
     api.tabs.get.mockImplementation(async (id: number) => ({ id, status: 'complete', url: id === 91 ? 'https://x.com/a/status/101' : 'https://x.com/i/timeline' }));
     let detailCalls = 0;
@@ -320,7 +342,7 @@ describe('X run background focus integration', () => {
     } finally { await handleMessage({ type: 'CANCEL_RUN', payload: { run_id: 'focus-run' } }); await run; }
   });
   it.each(['https://x.com/a/status/999', 'https://x.com/a/status/101/extra', 'https://example.com/a/status/101'])('rejects a mismatched canonical detail URL before any page is opened: %s', async statusUrl => {
-    api.tabs.create = vi.fn();
+    api.tabs.create=vi.fn(async(options:any)=>options.url==='https://x.com/notifications'?{id:42,windowId:900}:undefined);
     api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) => message.type === 'START_X_COLLECTION'
       ? new Promise(() => {}) : { ok: true, data: { stopped: true } });
     vi.spyOn(defaultApiClient, 'cancelRun').mockResolvedValue({ ok: true, data: { source: 'x', status: 'interrupted' } } as any);
@@ -328,11 +350,11 @@ describe('X run background focus integration', () => {
     await vi.waitFor(() => expect(api.tabs.sendMessage).toHaveBeenCalledWith(42, expect.objectContaining({ type: 'START_X_COLLECTION' })));
     try {
       expect(await handleMessage({ type: 'EXTRACT_X_DETAIL', payload: { run_id: 'focus-run', tweet_id: '101', status_url: statusUrl } })).toMatchObject({ ok: false, error: { code: 'INVALID_DETAIL_URL' } });
-      expect(api.tabs.create).not.toHaveBeenCalled();
+      expect(api.tabs.create.mock.calls.filter(([o]:any)=>o.url!=='https://x.com/notifications')).toHaveLength(0);
     } finally { await handleMessage({ type: 'CANCEL_RUN', payload: { run_id: 'focus-run' } }); await run; }
   });
   it('reuses one detail document, rejects failed navigation, and releases it on Stop', async () => {
-    api.tabs.create = vi.fn().mockResolvedValue({ id: 91, windowId: 900 });
+    api.tabs.create=vi.fn(async(options:any)=>options.url==='https://x.com/notifications'?{id:42,windowId:900}:{ id: 91, windowId: 900 });
     let navigationFails = false;
     api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) => {
       if (message.type === 'START_X_COLLECTION') return new Promise(() => {});
@@ -350,7 +372,7 @@ describe('X run background focus integration', () => {
       for (const id of ['101', '102']) {
         expect((await handleMessage({ type: 'EXTRACT_X_DETAIL', payload: { run_id: 'focus-run', tweet_id: id, status_url: `https://x.com/a/status/${id}` } })).ok).toBe(true);
       }
-      expect(api.tabs.create).toHaveBeenCalledOnce();
+      expect(api.tabs.create.mock.calls.filter(([o]:any)=>o.url!=='https://x.com/notifications')).toHaveLength(1);
       expect(api.tabs.remove).not.toHaveBeenCalledWith(91);
       expect(api.debugger.attach.mock.calls.filter(([target]: any) => target.tabId === 91)).toHaveLength(1);
       navigationFails = true;
@@ -371,19 +393,21 @@ describe('X run background focus integration', () => {
     expect(until).toBeGreaterThan(Date.now());
     const second = await handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
     expect(second).toMatchObject({ ok: false, error: { message: expect.stringContaining('rate-limit cooldown') } });
-    expect(api.windows.create).toHaveBeenCalledTimes(1);
+    expect(api.windows.create).not.toHaveBeenCalled();
+    expect(api.tabs.create.mock.calls.filter(([o]:any)=>o.url==='https://x.com/notifications')).toHaveLength(1);
     expect(finish).toHaveBeenCalledTimes(2);
     vi.spyOn(Date, 'now').mockReturnValue(until + 1);
     api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) =>
       message.type === 'START_X_COLLECTION' ? { ok: true, totalSaved: 1, totalTimelineItems: 1 } : { ok: true });
     const expired = await handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
     expect(expired.ok).toBe(true);
-    expect(api.windows.create).toHaveBeenCalledTimes(2);
+    expect(api.windows.create).not.toHaveBeenCalled();
+    expect(api.tabs.create.mock.calls.filter(([o]:any)=>o.url==='https://x.com/notifications')).toHaveLength(2);
 
   });
 
   it('rejects and removes a detail tab placed in a working window before dispatch', async () => {
-    api.tabs.create = vi.fn().mockResolvedValue({ id: 91, windowId: 901 });
+    api.tabs.create=vi.fn(async(options:any)=>options.url==='https://x.com/notifications'?{id:42,windowId:900}:{ id: 91, windowId: 901 });
     api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) => message.type === 'START_X_COLLECTION'
       ? new Promise(() => {}) : { ok: true, data: { stopped: true } });
     vi.spyOn(defaultApiClient, 'cancelRun').mockResolvedValue({ ok: true, data: { source: 'x', status: 'interrupted', stop_reason: 'user_cancelled' } } as any);
@@ -393,7 +417,7 @@ describe('X run background focus integration', () => {
       run_id: 'focus-run', tweet_id: '101', status_url: 'https://x.com/example/status/101',
     } });
     expect(result).toMatchObject({ ok: false, error: { message: expect.stringContaining('verify_collection_window') } });
-    expect(api.tabs.create).toHaveBeenCalledWith({ url: 'https://x.com/example/status/101', active: true, windowId: 900 });
+    expect(api.tabs.create).toHaveBeenCalledWith({ url: 'https://x.com/example/status/101', active: false, windowId: 900 });
     expect(api.debugger.attach).not.toHaveBeenCalledWith({ tabId: 91 }, '1.3');
     expect(api.tabs.sendMessage).not.toHaveBeenCalledWith(91, expect.anything());
     expect(api.tabs.remove).toHaveBeenCalledWith(91);
@@ -401,7 +425,7 @@ describe('X run background focus integration', () => {
     await run;
   });
   it.each([true,false])('uses one recovery for a blank page detected during reusable navigation (recovered=%s)', async recovered => {
-    api.tabs.create=vi.fn().mockResolvedValue({id:91,windowId:900});
+    api.tabs.create=vi.fn(async(options:any)=>options.url==='https://x.com/notifications'?{id:42,windowId:900}:{id:91,windowId:900});
     api.tabs.reload=vi.fn().mockResolvedValue(undefined);
     let current='101';
     api.tabs.get.mockImplementation(async (id:number)=>({id,windowId:900,status:'complete',url:id===91?'https://x.com/a/status/'+current:'https://x.com/i/timeline'}));
@@ -425,7 +449,7 @@ describe('X run background focus integration', () => {
   });
   it('preserves quoted-thread intent while verifying an authored thread root', async () => {
     let nextId = 91;
-    api.tabs.create = vi.fn(async () => ({ id: nextId++, windowId: 900 }));
+    api.tabs.create=vi.fn(async(options:any)=>options.url==='https://x.com/notifications'?{id:42,windowId:900}:{id:nextId++,windowId:900});
     api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) => {
       if (message.type === 'START_X_COLLECTION') return new Promise(() => {});
       if (message.type !== 'EXTRACT_X_DETAIL') return { ok: true, data: { stopped: true } };
@@ -457,7 +481,7 @@ describe('X run background focus integration', () => {
     }
   });
   it.each([true, false])('verifies an ordinary quoted post and preserves its nested records (complete=%s)', async complete => {
-    api.tabs.create = vi.fn().mockResolvedValue({id:91,windowId:900});
+    api.tabs.create=vi.fn(async(options:any)=>options.url==='https://x.com/notifications'?{id:42,windowId:900}:{id:91,windowId:900});
     api.tabs.sendMessage.mockImplementation(async (_id:number,message:any) => {
       if (message.type === 'START_X_COLLECTION') return new Promise(()=>{});
       if (message.type !== 'EXTRACT_X_DETAIL') return {ok:true,data:{stopped:true}};
@@ -480,7 +504,7 @@ describe('X run background focus integration', () => {
   });
   it.each([true,false])('requires an identity-matched verified nested thread (valid=%s)', async(valid)=>{
     let currentUrl='https://x.com/a/status/101';
-    api.tabs.create=vi.fn().mockResolvedValue({id:91,windowId:900});
+    api.tabs.create=vi.fn(async(options:any)=>options.url==='https://x.com/notifications'?{id:42,windowId:900}:{id:91,windowId:900});
     api.tabs.get.mockImplementation(async(id:number)=>({id,windowId:900,status:'complete',url:currentUrl}));
     api.tabs.sendMessage.mockImplementation(async(_id:number,message:any)=>{
       if(message.type==='START_X_COLLECTION')return new Promise(()=>{});
@@ -501,7 +525,7 @@ describe('X run background focus integration', () => {
   });
   it.each([true,false])('verifies quoted thread members before returning its parent (member complete=%s)', async (memberComplete) => {
     let nextId=91;
-    api.tabs.create=vi.fn(async () => ({id:nextId++,windowId:900}));
+    api.tabs.create=vi.fn(async(options:any)=>options.url==='https://x.com/notifications'?{id:42,windowId:900}:{id:nextId++,windowId:900});
     api.tabs.sendMessage.mockImplementation(async (_id:number,message:any) => {
       if(message.type==='START_X_COLLECTION') return new Promise(()=>{});
       if(message.type!=='EXTRACT_X_DETAIL') return {ok:true,data:{stopped:true}};
@@ -539,7 +563,7 @@ describe('X run background focus integration', () => {
     ['wrong author', {ok:true,data:{record:{kind:'tweet',tweet_id:'201',author_handle:'@other',content_state:'complete'}}}, 'author @other'],
   ])('stops thread verification at its first failed member and retains the cause (%s)', async (_case, failedMember, cause) => {
     let nextId=91;
-    api.tabs.create=vi.fn(async ()=>({id:nextId++,windowId:900}));
+    api.tabs.create=vi.fn(async(options:any)=>options.url==='https://x.com/notifications'?{id:42,windowId:900}:{id:nextId++,windowId:900});
     api.tabs.sendMessage.mockImplementation(async (_id:number,message:any)=>{
       if(message.type==='START_X_COLLECTION') return new Promise(()=>{});
       if(message.type!=='EXTRACT_X_DETAIL') return {ok:true,data:{stopped:true}};
@@ -555,7 +579,7 @@ describe('X run background focus integration', () => {
       expect(result).toMatchObject({ok:false,error:{code:'THREAD_MEMBER_INCOMPLETE',message:expect.stringContaining('Thread 201 member 201')}});
       expect(result.error?.message).toContain(cause);
       expect(api.tabs.sendMessage.mock.calls.some(([,message]:any)=>message.type==='EXTRACT_X_DETAIL'&&message.payload.tweet_id==='202')).toBe(false);
-      expect(api.tabs.create).toHaveBeenCalledOnce();
+      expect(api.tabs.create.mock.calls.filter(([o]:any)=>o.url!=='https://x.com/notifications')).toHaveLength(1);
       expect(api.tabs.sendMessage).toHaveBeenCalledWith(91, expect.objectContaining({ type: 'NAVIGATE_X_DETAIL' }));
       expect(api.tabs.remove).not.toHaveBeenCalledWith(91);
     } finally {
@@ -573,7 +597,8 @@ describe('X run background focus integration', () => {
     expect(result).toMatchObject({ ok: false, error: { code: 'X_COLLECTION_FAILED', message: expect.stringContaining('disconnected') } });
     expect(finish).toHaveBeenCalledWith('focus-run', expect.objectContaining({ status: 'failed' }));
     expect(api.tabs.sendMessage).toHaveBeenCalledWith(42, { type: 'STOP_X_COLLECTION', payload: { run_id: 'focus-run' } });
-    expect(api.windows.remove).toHaveBeenCalledWith(900);
+    expect(api.windows.remove).not.toHaveBeenCalled();
+    expect(api.tabs.remove).toHaveBeenCalledWith(42);
   });
 
   it('releases rendering on Stop even if the original collection response never returns', async () => {
@@ -586,7 +611,8 @@ describe('X run background focus integration', () => {
     await expect(run).resolves.toMatchObject({ ok: true, data: { cancelled: true } });
     expect(api.debugger.detach).toHaveBeenCalledWith({ tabId: 42 });
     expect(finish).not.toHaveBeenCalled();
-    expect(api.windows.remove).toHaveBeenCalledWith(900);
+    expect(api.windows.remove).not.toHaveBeenCalled();
+    expect(api.tabs.remove).toHaveBeenCalledWith(42);
   });
   it('coalesces duplicate Run now calls without replacing collector ownership', async () => {
     let completeOriginal: (value:any)=>void = ()=>{};
@@ -603,7 +629,8 @@ describe('X run background focus integration', () => {
     try {
       duplicate=handleMessage({type:'RUN_NOW',payload:{source:'x'}});
       await expect(duplicate).resolves.toMatchObject({ok:true,data:{run_id:'focus-run',status:'running',coalesced:true}});
-      expect(api.windows.create).toHaveBeenCalledOnce();
+      expect(api.windows.create).not.toHaveBeenCalled();
+      expect(api.tabs.create.mock.calls.filter(([o]:any)=>o.url==='https://x.com/notifications')).toHaveLength(1);
       expect(api.tabs.sendMessage.mock.calls.filter(([,message]:any)=>message.type==='START_X_COLLECTION')).toHaveLength(1);
     } finally {
       await handleMessage({type:'CANCEL_RUN',payload:{run_id:'focus-run'}});
@@ -611,7 +638,8 @@ describe('X run background focus integration', () => {
       await original;
       await duplicate;
     }
-    expect(api.windows.remove).toHaveBeenCalledOnce();
+    expect(api.windows.remove).not.toHaveBeenCalled();
+    expect(api.tabs.remove).toHaveBeenCalledWith(42);
     expect(finish).not.toHaveBeenCalled();
   });
   it('persists capture errors during collection and caches an unacknowledged report', async () => {
