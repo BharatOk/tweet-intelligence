@@ -68,7 +68,7 @@ YouTube transcript acquisition uses the isolated API worker, never browser tabs.
 
 FastMCP later used SSE `/sse`, original plan stdio; verify current contracts before change. Verify migrated/pinned extension `abcckjflghfoiodbijgppbkfbojalidk` and observed `@OverTimeBharat`; no fixed-profile requirement.
 
-Fast X iteration: source tests → `npm --prefix config run build:content` → reload → installed collector/storage. Full build for UI/worker/type-checking/release; never reload active runs. Equivalence: docs/X-FAST-ITERATION-CHECKS-OCT09.json; watch:content NOTRUN/no auto reload.
+X iteration: source tests → `npm --prefix config run build:content` → idle reload → installed collector/storage. Full build for UI/worker/release; never reload active runs. docs/X-FAST-ITERATION-CHECKS-OCT09.json.
 
 ## Settled decisions
 
@@ -86,19 +86,18 @@ Fast X iteration: source tests → `npm --prefix config run build:content` → r
 
 ## Current state
 
-- PR1 merged into migrated master03c6735; local checkout fast-forwarded after exact-blob/index validation. Installed Core/extension verification still pending: docs/CLAUDE-RELIABILITY-REVIEW.md; prior evidence does not verify new runtime.
-
-- X220/219retained/observed; saved stopping/Pause-Resume PASS. Retain43-root cursor/no replay. docs/X-ACCEPTANCE-OCT10.jsonl.
-- Core recovery/absent Start PASS; logon/soak open. docs/CORE-RELIABILITY-CHECKS-OCT09.md.
-- Owner205transcripts/18channels; original4/config/source survive natural reboot. Native18row postboot visibility PASS (docs/CHANNELS-POSTBOOT-UI-OCT12.json). Extra14 acquisition unverified; commit fence installed (OF-089). docs/YOUTUBE-TARGETED-SUCCESS-OCT12.json.
-- Gates: docs/RELEASE-GATES.md; UI: docs/LIVE-INTERACTION-CHECKS.md; browser access restored: docs/BROWSER-ACCESS-OCT12.json.
-- Regression: docs/LOCAL-REGRESSION-AUDIT-OCT12.json. Contrast/status semantics and reduced-motion native routes repaired/verified: docs/ACCESSIBILITY-STATUS-CONTRAST-OCT12.json; spoken screen-reader/full-state review open.
-- Cue indexing/search/coordinator retention fixed; full sources preserved. Latest installed source: 6b7c6c1; docs/YOUTUBE-COORDINATOR-RETENTION-OCT12.json. Whole RAM remains unmet (OF070).
+- Merged PR1/Core/extension a235f53 installed at migrated root; docs/MERGED-DEPLOYMENT-OCT13.json. Identity abcc pinned; one allowed origin. Stable browser storage retained; IDB queue0. Native Start click policy-blocked/NOTRUN; managed Core ready.
+- Existing X220/219 observed proof and43-root cursor retained (docs/X-ACCEPTANCE-OCT10.jsonl). New root-atomicity/worker-recovery live gates open; failed13October detail mount is OF005.
+- Archive/config/two full parents unchanged after deployment. Paused YouTube job recorded interrupted/system_restart with counts/errors retained; no automatic manual-pause resume.
+- Installed newly generated8table backup preserves2full parents/cues/vectors/spans. Natural daily boundary/concurrent ingestion/failure scopes remain open.
+- Gates: docs/RELEASE-GATES.md; UI: docs/LIVE-INTERACTION-CHECKS.md. PR findings/scopes: docs/CLAUDE-RELIABILITY-REVIEW.md; OF096–108.
+- Latest27reliability/scheduler/settings and12identity/reliability regressions/full builds PASS; logs in current session. Prior broad regression: docs/LOCAL-REGRESSION-AUDIT-OCT12.json.
+- RAM experiments/fixes retained in OF070, deferred until end. Aesthetic work also deferred; no further styling work now.
 
 ## Current next steps
 
 1. Deploy PR1 safely; verify installed startup, same-run X recovery/IndexedDB/independent backup behavior, preserving actual paused YouTube run/counts/source. Functional reliability first; purely aesthetic work LAST (user2026-10-13).
-2. Preserve YouTube archive/45/bothtrue/en. Aged complete staging retention installed/preservation PASS (OF091), natural recovery gate open. Finish model outage/source-card recovery and exceptional caption gates; OF008/011/081.
+2. Preserve YouTube archive/45/bothtrue/en and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.
 
 4. RAM gate LAST (user,2026-10-12): deferred until functional work/integration is complete. Resume OF070 from its measured results, rejected hypotheses, installed fixes and evidence pointers; do not restart diagnosis or claim the experimental partial process boundary passes the whole-service gate.

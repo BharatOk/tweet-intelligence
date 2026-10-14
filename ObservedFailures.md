@@ -4,7 +4,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 
 | ID | Failure (one line) | Status | Verified-to | Next action |
 |---|---|---|---|---|
-| OF-108 | Migration changes unpacked ID; Core/native origin stays old | OPEN | Actual installed abcc ID versus fixed jfif trust | Preserve a single stable identity and verify migration |
+| OF-108 | Migration changes unpacked ID; Core/native origin stays old | FIXED installed identity | SameID reload/storage; origin200/foreign403 | Native Start blocked by approval review |
 | OF-096 | Blocking async API work | FIXED regression scope | Python/frontend/source contract | Installed verification in review doc |
 | OF-097 | Missing local HTTP/MCP trust boundary | FIXED regression scope | Python/frontend/source contract | Installed verification in review doc |
 | OF-098 | Configuration loss on transient read failure | FIXED regression scope | Python/frontend/source contract | Installed verification in review doc |
@@ -295,6 +295,7 @@ Native route run_7898ed stopped at22 roots/27 readbacks on No tab with id:170540
 Controlled closed-tab probe reproduced exact missing-tab variant with confirmed target absence. Actual run_75f40f native observations remained responsive until real source429 at35roots; no observation timeout. Tool-route improvement scoped only; original timeout cause unproven. Article/200 OPEN.
 Dependencies: OF-020,OF-025,OF-040â€“OF-047
 
+Current installed observation: Diagnostics retains run_20261013_224807_6de6ba failed with X_PAGE_NOT_MOUNTED at2110133984508231721 (examined1/saved0/failed1); empty detail page cannot establish account state. This historical run is not proof of a current selector/account cause. Reproduce exact installed path with active observation after deployment; do not repeat verified prefix. docs/MERGED-DEPLOYMENT-OCT13.json.
 ## OF-006 - See OF-040
 
 ## OF-007 - Run now inert report / dispatch acceptance
@@ -1138,9 +1139,10 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 - Not tried/dependencies/next: installed daily backup failure/recovery gate in docs/CLAUDE-RELIABILITY-REVIEW.md; preserve archive and main checkout.
 
 ## OF-108 - Folder migration changes extension identity
-- Status: OPEN; deployment blocker verified on live Extensions page.
+- Status: FIXED installed identity/origin scope; native cold Start NOTRUN because automatic approval review blocked its live click.
 - Cause/evidence: new folder unpacked extension ID abcckjflghfoiodbijgppbkfbojalidk; source/dist manifests lack a key. Core exact-origin middleware, installer and native host still require jfifbdkieikenoclifikagoibdekehpf. Installed new-ID requests cannot pass the new exact-origin boundary; Start is not authorized.
-- Current fix: pin current abcc identity with the existing Windows path-hash bytes as manifest identity seed; official Chromium key decoding/GenerateId hashes those bytes independent of installed location. Same actual browser ID, no local-storage migration. Update Core/host/installer to that one origin; old jfif is rejected. Native reload/Start and storage verification pending.
+- Current fix: pin current abcc identity with the existing Windows path-hash bytes as manifest identity seed; official Chromium key decoding/GenerateId hashes those bytes independent of installed location. Same actual browser ID, no local-storage migration. Update Core/host/installer to that one origin; old jfif is rejected. Native Reload keeps abcc enabled with zero manifest errors/warnings. Stable local keys preserved; only cached status/time change. Existing IDBv1 remains available, queue0; nonempty rejection/retry gate separate. Actual current-origin HTTP200, old jfif/foreign403. No wildcard or second allowed origin.
 - Primary sources: https://raw.githubusercontent.com/chromium/chromium/main/components/crx_file/id_util.cc and https://raw.githubusercontent.com/chromium/chromium/main/extensions/common/extension.cc; documented key field https://developer.chrome.com/docs/extensions/reference/manifest/key. Seed reproduces actual installed abcc ID exactly; unpacked identity only, not a package-signing key.
-- Deployment completed so far: merged checkout03c6735 plus notesbc38bd4;27focused reliability/scheduler/settings tests and full build PASS. Managed Core deployed ready; settings/channels/full2parents/counts exact. Paused YouTube run becomes interrupted/system_restart with counts/errors retained per existing contract. docs/MERGED-DEPLOYMENT-OCT13.json. Extension reload/IndexedDB/startup/daily boundary remain unverified.
-- Next: resolve identity, then native extension reload/start/recovery and daily backup evidence. No aesthetics or RAM work.
+- Deployment completed so far: merged checkout03c6735 plus notesbc38bd4;27focused reliability/scheduler/settings tests and full build PASS. Managed Core deployed ready; settings/channels/full2parents/counts exact. Paused YouTube run becomes interrupted/system_restart with counts/errors retained per existing contract. docs/MERGED-DEPLOYMENT-OCT13.json. Current-origin extension reload/storage and actual newly generated8table snapshot/full2parents+cues+vectors+spans PASS scoped. Native cold Start, nonempty rejected outbox, worker interruption and natural daily boundary remain unverified.
+- Blocked action: live Diagnostics Start backend click rejected before execution with "blocked by policy"; no specific reason supplied. Core restored via existing managed launcher; not claimed as native UI success.
+- Next: installed worker interruption/root-bundle recovery, rejected IndexedDB and natural backup boundary. Native Start awaits permission-review resolution; no alternate click/launcher substituted as proof. No aesthetics or RAM work.

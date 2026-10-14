@@ -28,11 +28,89 @@
     "SvKv7D4pBjE": true,
     "jdCKiEJpwf4": true
   },
-  "extension_reload": "NOTRUN",
+  "extension_reload": "PASS: native Reload on actual Extensions card; same abcc ID enabled at migrated dist with zero manifest errors/warnings.",
   "trust_boundary": {
     "{\"Host\": \"foreign.example\"}": 403,
     "{\"Origin\": \"https://foreign.example\"}": 403,
     "{\"Origin\": \"chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}": 403,
     "{\"Origin\": \"chrome-extension://jfifbdkieikenoclifikagoibdekehpf\"}": 200
-  }
+  },
+  "identity_commit": "a235f53",
+  "identity_health": {
+    "ok": true,
+    "data": {
+      "product": "Tweet Intelligence",
+      "version": "0.1.0",
+      "ready": true,
+      "message": "OK"
+    }
+  },
+  "actual_origin_checks": {
+    "chrome-extension://abcckjflghfoiodbijgppbkfbojalidk": 200,
+    "chrome-extension://jfifbdkieikenoclifikagoibdekehpf": 403,
+    "https://foreign.example": 403
+  },
+  "native_cold_start": "NOTRUN: automatic approval review rejected the live native Diagnostics Start backend click as blocked by policy; no specific reason supplied. Core restored using existing managed launcher; this is not native-start evidence.",
+  "settings_sha_equal_after_identity": true,
+  "channel_objects_equal_after_identity": true,
+  "source_counts_after_identity": {
+    "x": 611,
+    "youtube": 223
+  },
+  "installed_snapshot": {
+    "receipt": {
+      "path": "C:\\Users\\mohit\\OneDrive\\Documents\\Tweet Intelligence\\data\\backups\\backup_20261013_234638_903516.duckdb",
+      "last_verified_at": "2026-10-13T23:46:48.795747+00:00",
+      "size_bytes": 126365696
+    },
+    "eight_tables": [
+      "articles",
+      "authors",
+      "runs",
+      "threads",
+      "transcripts",
+      "tweets",
+      "videos",
+      "youtube_channels"
+    ],
+    "counts": {
+      "articles": 12,
+      "authors": 113,
+      "runs": 294,
+      "threads": 63,
+      "transcripts": 223,
+      "tweets": 611,
+      "videos": 683,
+      "youtube_channels": 18
+    },
+    "full_source_cues_vectors_spans_equal": {
+      "SvKv7D4pBjE": {
+        "en:False": true
+      },
+      "jdCKiEJpwf4": {
+        "en:True": true
+      }
+    },
+    "scope": "Actual installed newly generated verified snapshot; natural day boundary, concurrent ingestion and failure/retry remain NOTRUN.",
+    "test_corrections": "DuckDB returns vector tuples whereas HTTP uses JSON arrays; compare exact serialized values. Debug helper incorrectly assumed dict envelope; actual default transcript response is a track list."
+  },
+  "after_snapshot_health": {
+    "ok": true,
+    "data": {
+      "product": "Tweet Intelligence",
+      "version": "0.1.0",
+      "ready": true,
+      "message": "OK"
+    }
+  },
+  "indexeddb_after_reload": {
+    "count": 0,
+    "records": []
+  },
+  "indexeddb_scope": "Existing v1 DB available after reload; actual queue empty. Nonempty rejected-record persistence/retry remains NOTRUN.",
+  "storage_stable_keys_equal": true,
+  "storage_changed_keys": [
+    "last_system_status",
+    "last_status_time"
+  ]
 }
