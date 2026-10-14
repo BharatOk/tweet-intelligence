@@ -1081,7 +1081,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
           }
         }
       }
-      const runRes = await defaultApiClient.startRun(source, message.payload?.retry === true ? 'resume' : 'manual');
+      const runRes = await defaultApiClient.startRun(source, 'manual');
       const runId = runRes.data?.run_id || `run_${Date.now()}`;
 
       if (source === 'x') {

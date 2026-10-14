@@ -244,7 +244,7 @@ describe('X run background focus integration', () => {
     vi.spyOn(defaultApiClient,'getRun').mockResolvedValue({ok:true,data:{source:'x',status:'failed',counts:{saved:2}}} as any);
     api.tabs.sendMessage.mockImplementation(async(_id:number,m:any)=>m.type==='START_X_COLLECTION'?{ok:true,totalSaved:1,totalTimelineItems:3}:{ok:true});
     expect(await handleMessage({type:'RUN_NOW',payload:{source:'x',retry:true}})).toMatchObject({ok:true});
-    expect(defaultApiClient.startRun).toHaveBeenCalledWith('x','resume');
+    expect(defaultApiClient.startRun).toHaveBeenCalledWith('x','manual');
     expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION',payload:expect.objectContaining({run_id:'focus-run',resume:{seenTweetIds:['101','102'],afterTweetId:'102',capturedCount:2,savedCount:0}})}));
     expect(finish).toHaveBeenCalledWith('focus-run',expect.objectContaining({counts:expect.objectContaining({saved:1,timeline_items_examined:1})}));
     expect(api.storage.local.set).toHaveBeenCalledWith({'x_resume_focus-run':expect.objectContaining({continued_from_run_id:'old',prior_root_count:2,acknowledged_batch_ids:[]})});
