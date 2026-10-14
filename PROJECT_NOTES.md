@@ -79,7 +79,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 
 ## Current state
 
-- Merged PR1/Core/extension a235f53 installed at migrated root; docs/MERGED-DEPLOYMENT-OCT13.json. Identity abcc pinned; one allowed origin. Stable browser storage retained; IDB queue0. Native Start click policy-blocked/NOTRUN; managed Core ready.
+- Merged PR1/Core/extension+retry fix2efa1ad installed at migrated root; docs/MERGED-DEPLOYMENT-OCT13.json. Identity abcc pinned; one allowed origin. Stable browser storage retained; IDB queue0. Native Start click policy-blocked/NOTRUN; managed Core ready.
 - Existing X220/219 observed proof and43-root cursor retained (docs/X-ACCEPTANCE-OCT10.jsonl). New root-atomicity/worker-recovery live gates open; failed13October detail mount is OF005.
 - Archive/config/two full parents unchanged after deployment. Paused YouTube job recorded interrupted/system_restart with counts/errors retained; no automatic manual-pause resume.
 - Installed newly generated8table backup preserves2full parents/cues/vectors/spans. Natural daily boundary/concurrent ingestion/failure scopes remain open.
@@ -89,7 +89,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 
 ## Current next steps
 
-1. Deploy PR1 safely; verify installed startup, same-run X recovery/IndexedDB/independent backup behavior, preserving actual paused YouTube run/counts/source. Functional reliability first; purely aesthetic work LAST (user2026-10-13).
+1. Native X Retry dispatch PASS scoped (OF109). Next: installed same-run worker/Core recovery, rejected IndexedDB and daily backup boundaries. Original failing source/200capture scopes remain open. Functional reliability first; aesthetics LAST.
 2. Preserve YouTube archive/45/bothtrue/en and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.
 

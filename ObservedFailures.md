@@ -4,7 +4,7 @@ Current-state ledger of app failures. Exists so failure observations survive con
 
 | ID | Failure (one line) | Status | Verified-to | Next action |
 |---|---|---|---|---|
-| OF-109 | X Retry creates a driverless job and prematurely clears errors | OPEN | Both inactive/active regressions fail-before | Worker dispatch + installed native Retry |
+| OF-109 | X Retry creates a driverless job and prematurely clears errors | FIXED installed scoped | Native3roots/4records; no premature clear | Separate capture/restart gates |
 | OF-108 | Migration changes unpacked ID; Core/native origin stays old | FIXED installed identity | SameID reload/storage; origin200/foreign403 | Native Start blocked by approval review |
 | OF-096 | Blocking async API work | FIXED regression scope | Python/frontend/source contract | Installed verification in review doc |
 | OF-097 | Missing local HTTP/MCP trust boundary | FIXED regression scope | Python/frontend/source contract | Installed verification in review doc |
@@ -1149,8 +1149,9 @@ OF-040 process-loss scope PASS: worker_loss_after_commit_live in docs/STORAGE-FA
 - Next: installed worker interruption/root-bundle recovery, rejected IndexedDB and natural backup boundary. Native Start awaits permission-review resolution; no alternate click/launcher substituted as proof. No aesthetics or RAM work.
 
 ## OF-109 - X source Retry bypasses the collector
-- Status: OPEN; source/API regression confirmed, installed native path pending.
+- Status: FIXED installed retry-dispatch scope; full capture/restart gates remain open.
 - Established cause: shared app/popup retrySource sends normal X failures to POST /v1/errors/retry. Core creates/coalesces a running metadata job without dispatching a browser collector, and resolves matching source errors before recapture.
 - Evidence: inactive/active temp-owner regressions both return200instead409 before repair; UI regressions3FAIL/1PASS prove no worker dispatch and false fallback. No fake source injected into production.
 - Current fix: normal X Retry goes through existing worker RUN_NOW(source=x), retaining its ownership/account/collector/coalescing guards. Core refuses driverless X Retry with actionable409 and no error/run mutation. YouTube exact retries, embedding maintenance and queued-delivery Retry retain their paths.
-- Next: focused tests/build, install idle, native source Retry with active2s observation and source/ack/checkpoint checks. Real failure must pause/hold same collector for repair, not replay verified prefix.
+- Results:40backend/10frontend tests and full build PASS. Installed Core-only X Retry409 preserves source/errors/run state. Native X Retry creates owned run_20261014_002148_094f76, Notifications→timeline→three roots,4complete records, one2record root+quote receipt. All4parents detail-checked/full hashes and384unit vectors retained; durable3root/3batch cursor before owned cleanup. Twelve live observations, no observer failure; production saved stopping retained. Old failed source was not in this run and stays unresolved. docs/X-RETRY-DISPATCH-OCT13.json + X-RETRY-LIVE-OCT13.jsonl.
+- Next: worker/Core interruption, unknown ACK/permanent outbox and original failing source scope; do not infer full200capture/recovery PASS from this retry case.

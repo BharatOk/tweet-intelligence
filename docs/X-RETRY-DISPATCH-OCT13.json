@@ -1,0 +1,153 @@
+{
+  "commit": "2efa1ad",
+  "backend_tests": "40 PASS",
+  "frontend_tests": "10 PASS",
+  "build": "exit0",
+  "health": {
+    "ok": true,
+    "data": {
+      "product": "Tweet Intelligence",
+      "version": "0.1.0",
+      "ready": true,
+      "message": "OK"
+    }
+  },
+  "installed_driverless_retry": {
+    "status": 409,
+    "response": {
+      "ok": false,
+      "error": {
+        "code": "X_EXTENSION_REQUIRED",
+        "message": "X capture must be retried by the installed extension; no browser collector was started.",
+        "retryable": false,
+        "action": "Open the extension and retry X collection."
+      }
+    },
+    "x_source_fields_unchanged": true,
+    "active_runs": []
+  },
+  "settings_equal": true,
+  "channels_equal": true,
+  "native_retry": {
+    "scope": "Actual native X source Retry through owned production collector; not full200capture/restart-interruption gate. Production overlap stop retained.",
+    "run_id": "run_20261014_002148_094f76",
+    "terminal_status": "success",
+    "counts": {
+      "saved": 4,
+      "failed": 0,
+      "timeline_items_examined": 4,
+      "records_processed": 4,
+      "updated": 0
+    },
+    "captured_root_ids": [
+      "2110164063443419584",
+      "2110118152990306331",
+      "2110161276164800584"
+    ],
+    "seen_ids": [
+      "2110164063443419584",
+      "2110118152990306331",
+      "2110129083174523180",
+      "2110161276164800584"
+    ],
+    "acknowledged_batches": [
+      "batch_1791937321317_asl8d3t",
+      "batch_1791937324794_bivct9m",
+      "batch_1791937329376_s1hoshw"
+    ],
+    "records": {
+      "2110164063443419584": {
+        "characters": 192,
+        "source_sha256": "5912aca72c2bb41ed2e92fe19468e82882c34fa985f31c1466f39091b0cf437f",
+        "content_state": "complete",
+        "detail_checked_at": "2026-10-13T20:22:01.314000-04:00",
+        "quote_tweet_id": null,
+        "show_more_clicked": false,
+        "vector_count": 1,
+        "norm_range": [
+          1.0000000491048873,
+          1.0000000491048873
+        ],
+        "model": "all-MiniLM-L6-v2"
+      },
+      "2110118152990306331": {
+        "characters": 40,
+        "source_sha256": "d737760e13d47df8c63ffb6863fd241b1c6a8e3558717053f7c81f2d148c0da6",
+        "content_state": "complete",
+        "detail_checked_at": "2026-10-13T20:22:04.792000-04:00",
+        "quote_tweet_id": null,
+        "show_more_clicked": false,
+        "vector_count": 1,
+        "norm_range": [
+          1.0000000294037612,
+          1.0000000294037612
+        ],
+        "model": "all-MiniLM-L6-v2"
+      },
+      "2110129083174523180": {
+        "characters": 1420,
+        "source_sha256": "8107abd0118f156e41fc7c1fdaa6570e35fbfeb9d764817490e077599804666a",
+        "content_state": "complete",
+        "detail_checked_at": "2026-10-13T20:22:09.373000-04:00",
+        "quote_tweet_id": null,
+        "show_more_clicked": false,
+        "vector_count": 2,
+        "norm_range": [
+          1.0000000190499878,
+          1.0000000278340209
+        ],
+        "model": "all-MiniLM-L6-v2"
+      },
+      "2110161276164800584": {
+        "characters": 346,
+        "source_sha256": "717b1fe3a4287c770e8e089911ab84b4c4fe70cd54ae28444d19c6a59bc175ab",
+        "content_state": "complete",
+        "detail_checked_at": "2026-10-13T20:22:07.148000-04:00",
+        "quote_tweet_id": "2110129083174523180",
+        "show_more_clicked": false,
+        "vector_count": 1,
+        "norm_range": [
+          1.0000000237395852,
+          1.0000000237395852
+        ],
+        "model": "all-MiniLM-L6-v2"
+      }
+    },
+    "receipt_accepted_counts": [
+      1,
+      1,
+      2
+    ],
+    "observations": 12,
+    "observer_failures": 0,
+    "durable_checkpoint": {
+      "acknowledged_batch_ids": [
+        "batch_1791937321317_asl8d3t",
+        "batch_1791937324794_bivct9m",
+        "batch_1791937329376_s1hoshw"
+      ],
+      "after_tweet_id": "2110161276164800584",
+      "browser_session_id": "ec335666-5e59-467b-8695-ae4ff708beb8",
+      "captured_root_ids": [
+        "2110164063443419584",
+        "2110118152990306331",
+        "2110161276164800584"
+      ],
+      "run_id": "run_20261014_002148_094f76",
+      "saved_count": 4,
+      "seen_tweet_ids": [
+        "2110164063443419584",
+        "2110118152990306331",
+        "2110129083174523180",
+        "2110161276164800584"
+      ],
+      "tab_id": 1705411531,
+      "window_id": 1705411530
+    },
+    "owned_window_tabs_gone": true,
+    "native_focus_target_gone": true,
+    "previous_failed_attempt_errors_retained": true,
+    "old_error_scope": "Prior failed2110133984508231721 was not included in this3root run; its unresolved errors remain. No claim of repairing that source or passing the complete200item/recovery gate.",
+    "observer_max_interval_scope": "DOM/Core snapshots about2seconds; initial startup sample gap3.53seconds, recorded timestamps retained."
+  }
+}

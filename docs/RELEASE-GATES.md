@@ -38,6 +38,8 @@ RAM gate is **DEFERRED until the end** by user2026-10-12. OF070 preserves instal
 
 Accessibility follow-up: actual Overview11px labels3.04:1 and white primary13px text3.68:1 failed. Installed repair yields5.78:1/5.17:1 on app and popup.html; light accent/navigation retained. Two real app AX status nodes are polite/atomic; popup connection/main status retain semantics. Reduced-motion emulation caps all rendered transitions0.00001s through native four-route navigation. Original windows/owned cleanup exact. Full-state contrast, spoken screen-reader and responsive-target review remain separate. docs/ACCESSIBILITY-STATUS-CONTRAST-OCT12.json.
 
+Installed X Retry follow-up: app/popup normal X Retry now dispatches the worker; Core-only retry rejects409 without creating fake jobs or clearing errors.40backend/10frontend/full build PASS. Actual native Retry follows Notifications→timeline and commits3roots/4complete records (root+quote in one2record receipt),384unit vectors/full parent readbacks and durable3ack cursor; owned cleanup PASS. Prior failed source remains unresolved, not claimed repaired. Production checkpoint stop retained; full200capture/worker interruption remain separate. docs/X-RETRY-DISPATCH-OCT13.json; OF109.
+
 ## Original23 gates: passed scope and remaining tests
 
 Coordinator memory follow-up: successful/disabled source work is released before next fetch, redundant vector readbacks removed, stored vector presence scalar preserves outage/recapture behavior.47focused tests PASS; backup-copy longest two sources/vectors exact, second-fetch resident238.7->193.3MB but whole peak barely changed. Installed source/config/count preservation PASS; natural acquisition remains separate. docs/YOUTUBE-COORDINATOR-RETENTION-OCT12.json.
