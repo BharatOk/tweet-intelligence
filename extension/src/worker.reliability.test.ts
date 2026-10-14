@@ -35,7 +35,7 @@ it('never auto-resumes a manual pause and pauses rather than guessing a missing 
 });
 it('replays unknown-ACK cursor advancement only once and preserves all seen IDs/ownership',async()=>{
  values.x_resume_same={...checkpoint(),captured_root_ids:[],seen_tweet_ids:[],after_tweet_id:'',saved_count:0};vi.stubGlobal('chrome',{storage:{local:storage}});
- const batch={id:'durable',run_id:'same',root_ids:['101'],items:[{kind:'tweet',tweet_id:'101'},{kind:'tweet',tweet_id:'102'}]};
+ const batch={id:'durable',run_id:'same',root_ids:['101'],items:[{kind:'tweet',tweet_id:'101',content_state:'complete'},{kind:'tweet',tweet_id:'102',content_state:'complete'}]};
  await recordAcknowledgedXBatch(batch,{saved:2});await recordAcknowledgedXBatch(batch,{saved:2});
  expect(values.x_resume_same).toMatchObject({...checkpoint(),acknowledged_batch_ids:['durable']});expect(storage.set).toHaveBeenCalledOnce();
 });
@@ -51,4 +51,12 @@ it('keeps debugger cancellation authoritative during automatic recovery',async()
  const api={getStatus:vi.fn().mockResolvedValue({ok:true,data:{active_runs:[{run_id:'same',source:'x',status:'running'}]}}),cancelRun:vi.fn().mockResolvedValue({ok:true}),resumeRun:vi.fn()};
  const resume=vi.fn();await recoverInterruptedXCollectors(api,resume);
  expect(api.cancelRun).toHaveBeenCalledWith('same');expect(resume).not.toHaveBeenCalled();expect(values.x_focus_cancelled_same).toBe(true);
+});
+
+it('acknowledges retained partial source without advancing past its unfinished root',async()=>{
+ values.x_resume_same=checkpoint();vi.stubGlobal('chrome',{storage:{local:storage}});
+ const batch={id:'partial',run_id:'same',root_ids:['103'],items:[{kind:'tweet',tweet_id:'103',content_state:'complete'},{kind:'thread',root_tweet_id:'103',coverage_state:'partial'}]};
+ await recordAcknowledgedXBatch(batch as any,{saved:1});
+ expect(values.x_resume_same).toMatchObject({captured_root_ids:['101'],seen_tweet_ids:['101','102'],after_tweet_id:'101',saved_count:3,acknowledged_batch_ids:['partial']});
+ await recordAcknowledgedXBatch(batch as any,{saved:1});expect(values.x_resume_same.saved_count).toBe(3);
 });

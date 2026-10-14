@@ -24,3 +24,13 @@ it('passes indexing error identity to the recovery handler',async()=>{
   await act(async()=>container.querySelector('button')!.click());expect(retry).toHaveBeenCalledWith('x','https://x.com/a/status/123','EMBEDDING_FAILED');
  }finally{act(()=>root.unmount());}
 });
+
+it('offers explicit X retry after a failed attempt while keeping permanent unrelated errors non-retryable',async()=>{
+ const container=document.createElement('div');const root=createRoot(container);const retry=vi.fn();(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+ const data={status:'error',items_count:1,errors:[{code:'MANUAL_RUN_FAILED',message:'Listener unavailable',retryable:false},{code:'PERMANENT_REJECTION',message:'Retained for review',retryable:false}]} as any;
+ try{
+  await act(async()=>root.render(<SourceCard sourceName="x" title="X" data={data} onRetryError={retry}/>));
+  expect(container.querySelectorAll('button')).toHaveLength(1);
+  await act(async()=>container.querySelector('button')!.click());expect(retry).toHaveBeenCalledWith('x',undefined,'MANUAL_RUN_FAILED');
+ }finally{act(()=>root.unmount());}
+});

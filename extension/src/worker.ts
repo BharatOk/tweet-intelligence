@@ -27,7 +27,7 @@ export const BACKEND_NATIVE_HOST_NAME = 'com.sharkoutbound.tweet_intelligence';
 // Detail extraction can spend 8s in account preflight plus 18s mounting a thread; keep 14s for live DOM scheduling.
 const X_DETAIL_RESPONSE_TIMEOUT_MS = 40_000;
 
-type XResumeCheckpoint = {run_id:string; captured_root_ids:string[]; seen_tweet_ids:string[]; after_tweet_id:string; saved_count:number; window_id?:number; tab_id?:number; detail_tab_id?:number; acknowledged_batch_ids?:string[]; browser_session_id?:string};
+type XResumeCheckpoint = {run_id:string; captured_root_ids:string[]; seen_tweet_ids:string[]; after_tweet_id:string; saved_count:number; window_id?:number; tab_id?:number; detail_tab_id?:number; acknowledged_batch_ids?:string[]; continued_from_run_id?:string; prior_root_count?:number; retry_item_ids?:string[]; browser_session_id?:string};
 
 type ActiveXCollector = { windowId?: number; tabId?: number; detailTabId?: number; detailBusy?: boolean; expectedAccount?: string; cancelRequested: boolean; checkpoint?: XResumeCheckpoint; requestedRootIds?: Set<string>; paused?: boolean; stopAcknowledged?: boolean; offlineTabs?: Set<number>; networkHeartbeat?: ReturnType<typeof setInterval>; networkWrites?: Promise<void>; lastNetworkWaiting?: boolean; networkClosed?: boolean; focus?: XBackgroundFocus };
 const activeXCollectors = new Map<string, ActiveXCollector>();
@@ -56,9 +56,10 @@ export async function recordAcknowledgedXBatch(batch: Pick<OutboxBatch,'id'|'run
   if (previous.acknowledged_batch_ids?.includes(batch.id)) return;
   const ids = batch.items.filter((r:any)=>r.kind==='tweet').map((r:any)=>String(r.tweet_id));
   if (!batch.root_ids.every(id=>ids.includes(id))) throw new Error('Committed delivery does not contain its claimed root IDs.');
-  const roots = Array.from(new Set([...previous.captured_root_ids,...batch.root_ids]));
+  const completeBundle = batch.items.every((item:any)=>item.kind==='thread' ? item.coverage_state==='complete' : item.content_state==='complete');
+  const roots = Array.from(new Set([...previous.captured_root_ids,...(completeBundle ? batch.root_ids : [])]));
   const checkpoint = {...previous,captured_root_ids:roots,
-    seen_tweet_ids:Array.from(new Set([...previous.seen_tweet_ids,...ids])),after_tweet_id:roots.at(-1)!,
+    seen_tweet_ids:Array.from(new Set([...previous.seen_tweet_ids,...(completeBundle ? ids : [])])),after_tweet_id:roots.at(-1)||'',
     saved_count:previous.saved_count+(Number(receipt?.saved)||0),
     acknowledged_batch_ids:[...(previous.acknowledged_batch_ids||[]),batch.id]};
   await chrome.storage.local.set({[key]:checkpoint});
@@ -216,7 +217,10 @@ export async function sendXCollectionMessageWithRecovery(
     result = await api.tabs.sendMessage(tabId, message);
   } catch (error: any) {
     if (typeof error?.message !== 'string' || !error.message.includes('Receiving end does not exist')) {
-      throw new Error('X collection dispatch failed at initial_send (X_DISPATCH_INITIAL_SEND_FAILED).');
+      const cause = /listener indicated an asynchronous response|message port closed/i.test(error?.message || '') ? ' closed_response_channel' :
+        /Extension context invalidated/i.test(error?.message || '') ? ' extension_context_invalidated' :
+        /No tab with id|frame .*removed|tab was closed/i.test(error?.message || '') ? ' source_tab_closed' : '';
+      throw new Error('X collection dispatch failed at initial_send (X_DISPATCH_INITIAL_SEND_FAILED).' + cause);
     }
     try {
       await api.scripting.executeScript({ target: { tabId }, files: ['content_x.js'] });
@@ -771,6 +775,10 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
       type: 'START_X_COLLECTION',
       payload: { run_id: runId, knownCheckpointIds, max_posts_per_run: maxPostsPerRun, expected_account: collector.expectedAccount, ...(resume ? {resume:{seenTweetIds:resume.seen_tweet_ids,afterTweetId:resume.after_tweet_id,capturedCount:resume.captured_root_ids.length,savedCount:resume.saved_count}} : {}) },
     };
+    if (resume && chrome.scripting?.executeScript) {
+      try { await chrome.scripting.executeScript({target:{tabId},files:['content_x.js']}); }
+      catch { throw new Error('X collection dispatch failed at inject_content_script (X_DISPATCH_INJECTION_FAILED).'); }
+    }
     const result = await Promise.race([
       collector.focus.failure,
       withTimeout(sendXCollectionMessageWithRecovery(chrome, tabId, message, () => collector.cancelRequested),
@@ -786,7 +794,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     await waitForCollectorResume(collector);
     collector.networkClosed = true;
     if (Number.isInteger(result?.totalTimelineItems) && result.totalTimelineItems >= 0) {
-      timelineCounts.timeline_items_examined = result.totalTimelineItems;
+      timelineCounts.timeline_items_examined = Math.max(0,result.totalTimelineItems - (resume?.prior_root_count || 0));
     }
     saved = Number.isInteger(result?.totalSaved) && result.totalSaved >= 0 ? result.totalSaved : 0;
     failed = Number.isInteger(result?.totalFailed) && result.totalFailed >= 0 ? result.totalFailed : 0;
@@ -829,6 +837,9 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     if (collector.cancelRequested) {
       await updateManualRunStatus('x', runId, 'interrupted', message);
       return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, collector_stop_acknowledged: collector.stopAcknowledged === true || collector.tabId == null } };
+    }
+    if (message.startsWith('X collection dispatch failed at ')) {
+      await defaultApiClient.reportXCaptureError(runId,{code:'X_DISPATCH_FAILED',message});
     }
     const finish = await defaultApiClient.finishXRun(runId, {
       status: 'failed', counts: { saved, failed, queued_at_finish: queued, ...timelineCounts }, error: message,
@@ -1052,7 +1063,25 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
         return { ok: true, data };
       }
 
-      const runRes = await defaultApiClient.startRun(source, 'manual');
+      let retryCheckpoint: XResumeCheckpoint | undefined;
+      if (source === 'x' && message.payload?.retry === true) {
+        const latest = (await chrome.storage.local.get(LATEST_MANUAL_RUNS_STORAGE_KEY))[LATEST_MANUAL_RUNS_STORAGE_KEY]?.x?.run_id;
+        if (latest) {
+          const stored = await chrome.storage.local.get([`x_resume_${latest}`,`x_owned_run_${latest}`]);
+          const checkpoint = stored[`x_resume_${latest}`];
+          if (stored[`x_owned_run_${latest}`] === true && validXCheckpoint(checkpoint,latest) && checkpoint.captured_root_ids.length) {
+            const previous = await defaultApiClient.getRun(latest);
+            if (!previous.ok) return previous;
+            if (previous.data?.source === 'x' && previous.data.status === 'failed') {
+              const failedIds = (previous.data.errors||[]).filter((error:any)=>error.code==='X_CAPTURE_FAILED'&&error.item_id).map((error:any)=>String(error.item_id));
+              const roots = checkpoint.captured_root_ids.filter(id=>!failedIds.includes(id));
+              retryCheckpoint = {...checkpoint,captured_root_ids:roots,seen_tweet_ids:checkpoint.seen_tweet_ids.filter(id=>!failedIds.includes(id)),
+                after_tweet_id:roots.at(-1)||'',retry_item_ids:failedIds};
+            }
+          }
+        }
+      }
+      const runRes = await defaultApiClient.startRun(source, message.payload?.retry === true ? 'resume' : 'manual');
       const runId = runRes.data?.run_id || `run_${Date.now()}`;
 
       if (source === 'x') {
@@ -1062,7 +1091,10 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
             : runRes;
         }
         await recordManualRun('x', runRes.data.run_id, runRes.data.status || 'running');
-        return collectXRun(runRes.data.run_id,undefined,(runRes.data as any).coalesced===true);
+        const continuation = retryCheckpoint && !(runRes.data as any).coalesced ? {...retryCheckpoint,run_id:runRes.data.run_id,
+          tab_id:undefined,window_id:undefined,detail_tab_id:undefined,acknowledged_batch_ids:[],saved_count:0,
+          continued_from_run_id:retryCheckpoint.run_id,prior_root_count:retryCheckpoint.captured_root_ids.length} : undefined;
+        return collectXRun(runRes.data.run_id,continuation,(runRes.data as any).coalesced===true);
       }
 
       // Dispatch collection command to X content script in active x.com / twitter.com tabs

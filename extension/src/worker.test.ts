@@ -97,6 +97,7 @@ describe('X run background focus integration', () => {
     vi.spyOn(defaultApiClient, 'startRun').mockResolvedValue({ ok: true, data: { run_id: 'focus-run', status: 'running' } } as any);
     vi.spyOn(defaultApiClient, 'getXCheckpoints').mockResolvedValue({ok:true,data:{checkpoints:[],total:0}});
     vi.spyOn(defaultApiClient, 'getSettings').mockResolvedValue({ ok: true, data: { x: { expected_account: '@OverTimeBharat', max_posts_per_run: 220 } } } as any);
+    vi.spyOn(defaultApiClient,'reportXCaptureError').mockResolvedValue({ok:true,data:{}});
     finish = vi.spyOn(defaultApiClient, 'finishXRun').mockResolvedValue({ ok: true, data: {status: 'success'} } as any);
   });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
@@ -236,6 +237,18 @@ describe('X run background focus integration', () => {
     api.windows.getLastFocused.mockRejectedValue(new Error('No current browser window'));
     expect(await handleMessage({type:'RUN_NOW',payload:{source:'x'}})).toMatchObject({ok:false,error:{message:'No current browser window'}});
     expect(api.windows.create).not.toHaveBeenCalled();expect(api.tabs.create).not.toHaveBeenCalled();
+  });
+  it('links explicit failed-run Retry to its committed cursor without replaying roots or recounting earlier saves',async()=>{
+    const cp={run_id:'old',captured_root_ids:['101','102'],seen_tweet_ids:['101','102'],after_tweet_id:'102',saved_count:2};
+    api.storage.local.get.mockImplementation(async(keys:any)=>keys=== 'latest_manual_source_runs'?{latest_manual_source_runs:{x:{run_id:'old'}}}:Array.isArray(keys)&&keys.includes('x_resume_old')?{x_resume_old:cp,x_owned_run_old:true}:{});
+    vi.spyOn(defaultApiClient,'getRun').mockResolvedValue({ok:true,data:{source:'x',status:'failed',counts:{saved:2}}} as any);
+    api.tabs.sendMessage.mockImplementation(async(_id:number,m:any)=>m.type==='START_X_COLLECTION'?{ok:true,totalSaved:1,totalTimelineItems:3}:{ok:true});
+    expect(await handleMessage({type:'RUN_NOW',payload:{source:'x',retry:true}})).toMatchObject({ok:true});
+    expect(defaultApiClient.startRun).toHaveBeenCalledWith('x','resume');
+    expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION',payload:expect.objectContaining({run_id:'focus-run',resume:{seenTweetIds:['101','102'],afterTweetId:'102',capturedCount:2,savedCount:0}})}));
+    expect(finish).toHaveBeenCalledWith('focus-run',expect.objectContaining({counts:expect.objectContaining({saved:1,timeline_items_examined:1})}));
+    expect(api.storage.local.set).toHaveBeenCalledWith({'x_resume_focus-run':expect.objectContaining({continued_from_run_id:'old',prior_root_count:2,acknowledged_batch_ids:[]})});
+    expect(defaultApiClient.getRun).toHaveBeenCalledWith('old');
   });
   it('replaces a vanished checkpoint tab without replaying the committed prefix',async()=>{
     vi.spyOn(defaultApiClient,'getRun').mockResolvedValue({ok:true,data:{source:'x',status:'paused',counts:{saved:2}}} as any);

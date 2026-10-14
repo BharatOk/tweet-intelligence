@@ -154,7 +154,7 @@ export const SourceCard: React.FC<SourceCardProps> = ({
                   )}
                 </div>
 
-                {err.retryable !== false && onRetryError && (
+                {(err.retryable !== false || (sourceName === 'x' && err.code === 'MANUAL_RUN_FAILED')) && onRetryError && (
                   <button
                     type="button"
                     className="btn btn-secondary"

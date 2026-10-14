@@ -7,7 +7,7 @@ describe('source retry dispatch',()=>{
     const api={retryError:vi.fn()};const sendMessage=vi.fn().mockResolvedValue({ok:true,data:{run_id:'owned'}});
     vi.stubGlobal('chrome',{runtime:{sendMessage}});
     expect(await retrySource(api as any,'x','https://x.com/i/status/123','X_CAPTURE_FAILED')).toEqual({ok:true,data:{run_id:'owned'}});
-    expect(sendMessage).toHaveBeenCalledWith({type:'RUN_NOW',payload:{source:'x'}});
+    expect(sendMessage).toHaveBeenCalledWith({type:'RUN_NOW',payload:{source:'x',retry:true}});
     expect(api.retryError).not.toHaveBeenCalled();
   });
   it('preserves worker rejection and never falls back to a fake Core start',async()=>{

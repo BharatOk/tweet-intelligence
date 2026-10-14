@@ -1,0 +1,32 @@
+{
+  "time_utc": "2026-10-14T10:55:23.454595+00:00",
+  "run_id": "run_20261014_100021_0ce1e3",
+  "state": {
+    "checkpoint": {
+      "roots": 44,
+      "anchor": "2110039349832372640",
+      "window": 1705413737,
+      "timeline": 1705413991
+    },
+    "windows": [
+      {
+        "id": 1705413737,
+        "state": "minimized",
+        "focused": false,
+        "active": [
+          {
+            "id": 1705414001,
+            "url_sha256": "17568921b5939e1a47f0201eecda603fae3f12f5d3a5ce0f8f2d55d8f7b55897"
+          }
+        ],
+        "x_tabs": [
+          {
+            "id": 1705413995,
+            "url": "https://x.com/home"
+          }
+        ]
+      }
+    ]
+  },
+  "scope": "Current window/timeline reuse and working Home preservation; later terminal/minimized gates remain separate."
+}

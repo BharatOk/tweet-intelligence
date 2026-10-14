@@ -88,7 +88,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 
 ## Current next steps
 
-1. X run100021_0ce1e3 PAUSED at44roots/44ACKs/anchor2110039349832372640 for current-window change. Orphan owned windows removed, same owned tabs moved into existing window1705413737; working tabs preserved. OF119: never create windows/close user window; marker-verified reuse across extension reload. Worker69tests PASS/1expected saved-stop test excluded because validation bypass; full build running. Install → same44-root Resume →200root gate. Saved-stop TEMPORARILY LIFTED; restore/test before release. OF118 exact old-source repair readback pending; OF116 automatic worker-stop gate open.
+1. Existing-window codea3e5945 installed; one user window survives source failure. Old run100021_0ce1e3 is FAILED after resumed START dispatch (generic cause unknown),44roots/125processed/51new/74updated retained. OF120: explicit native X Retry now starts a linked successor from the owned failed cursor, no prefix extraction/recount; fresh listener on Resume, safe native cause labels.77focused tests PASS/1known saved-stop test excluded during bypass; build/install next. Native Retry → linked44-root/200root observation. OF118 old article's updated parser readback still pending. Saved-stop TEMPORARILY LIFTED; restore/test before release.
 2. Preserve YouTube archive/45/bothtrue/en and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.
 

@@ -275,7 +275,11 @@ def get_recent_tweet_ids(db: Any, limit: int = 100) -> List[str]:
     """Retrieve recent tweet IDs for overlap checkpointing."""
     res = _execute(
         db,
-        "SELECT tweet_id FROM tweets ORDER BY posted_at DESC NULLS LAST, collected_at DESC LIMIT ?",
+        """SELECT t.tweet_id FROM tweets t WHERE t.content_state='complete'
+        AND NOT EXISTS (SELECT 1 FROM threads th WHERE (th.root_tweet_id=t.tweet_id OR th.thread_id=t.thread_id)
+                        AND th.coverage_state<>'complete')
+        AND NOT EXISTS (SELECT 1 FROM articles a WHERE a.linked_tweet_id=t.tweet_id AND a.content_state<>'complete')
+        ORDER BY t.posted_at DESC NULLS LAST, t.collected_at DESC LIMIT ?""",
         [limit],
     )
     rows = res.fetchall()

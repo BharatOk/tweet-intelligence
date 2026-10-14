@@ -10,7 +10,7 @@ export async function retrySource(api: ApiClient, source: string, itemUrl?: stri
   }
   if (source === 'x') {
     if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) throw new Error('Extension worker is unavailable; X retry was not started.');
-    const response = await chrome.runtime.sendMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
+    const response = await chrome.runtime.sendMessage({ type: 'RUN_NOW', payload: { source: 'x', retry: true } });
     if (!response || typeof response.ok !== 'boolean') throw new Error('Extension worker did not acknowledge X retry.');
     return response;
   }
