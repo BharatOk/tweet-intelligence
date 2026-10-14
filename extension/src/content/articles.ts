@@ -37,8 +37,10 @@ export function parseArticleBlocks(bodyEl: Element): ArticleBlock[] {
     const code = node.querySelector('pre code');
     const authored = Array.from(node.querySelectorAll('[data-text="true"]'));
     const imageDescriptions = Array.from(node.querySelectorAll('img[alt]')).map(image => image.getAttribute('alt')?.trim()).filter(Boolean);
+    const videoDescriptions = Array.from(node.querySelectorAll('video[aria-label]')).map(video => video.getAttribute('aria-label')?.trim()).filter(Boolean);
+    const mediaDescriptions = videoDescriptions.length ? videoDescriptions : imageDescriptions;
     const text = (code?.textContent ?? (authored.length ? authored.map(span => span.textContent || '').join('') :
-      imageDescriptions.length ? imageDescriptions.join('\n') : node.textContent))?.trim() || '';
+      mediaDescriptions.length ? mediaDescriptions.join('\n') : node.textContent))?.trim() || '';
     if (!text) return;
 
     let block_type: ArticleBlock['block_type'] = 'p';
