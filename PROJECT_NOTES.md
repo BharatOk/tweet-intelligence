@@ -88,7 +88,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 
 ## Current next steps
 
-1. Existing-window codea3e5945 installed; one user window survives source failure. Old run100021_0ce1e3 is FAILED after resumed START dispatch (generic cause unknown),44roots/125processed/51new/74updated retained. OF120: explicit native X Retry now starts a linked successor from the owned failed cursor, no prefix extraction/recount; fresh listener on Resume, safe native cause labels.77focused tests PASS/1known saved-stop test excluded during bypass; build/install next. Native Retry → linked44-root/200root observation. OF118 old article's updated parser readback still pending. Saved-stop TEMPORARILY LIFTED; restore/test before release.
+1. Existing-window/native Retry installed238067a; linked run120136_53223b retains44roots/anchor2110039349832372640, prior_root_count44/saved0/ACK0, only user window3737. Actual Pause acknowledged after loading listeners; OF122 missing-listener pause race source regression PASS, not installed. Resume this SAME paused run and observe beyond anchor; no prefix extraction/recount. Saved-stop TEMPORARILY LIFTED; restore/test before release. OF118 old article parser readback pending.
 2. Preserve YouTube archive/45/bothtrue/en and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.
 
