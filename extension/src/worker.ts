@@ -148,9 +148,16 @@ async function waitForCollectorResume(collector: ActiveXCollector): Promise<void
 async function setCollectorPaused(runId: string, collector: ActiveXCollector, paused: boolean): Promise<void> {
   collector.paused = paused;
   const tabs = [collector.tabId, collector.detailTabId].filter((id): id is number => id != null);
-  const replies = await Promise.all(tabs.map(id => chrome.tabs.sendMessage(id, {
-    type:'SET_X_COLLECTION_PAUSED', payload:{run_id:runId, paused},
-  })));
+  const replies = await Promise.all(tabs.map(async id => {
+    const message = {type:'SET_X_COLLECTION_PAUSED', payload:{run_id:runId, paused}};
+    try { return await chrome.tabs.sendMessage(id, message); }
+    catch (error:any) {
+      if (!String(error?.message).includes('Receiving end does not exist')) throw error;
+      // A newly loading owned detail document may precede document-idle injection.
+      await chrome.scripting.executeScript({target:{tabId:id},files:['content_x.js']});
+      return chrome.tabs.sendMessage(id, message);
+    }
+  }));
   if (replies.some(reply => reply?.ok !== true || reply?.data?.paused !== paused))
     throw new Error('The live X collector did not acknowledge its pause state.');
 }

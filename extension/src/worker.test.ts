@@ -158,9 +158,14 @@ describe('X run background focus integration', () => {
   });
   it('pauses the live collector, holds the next detail and resumes the same run', async () => {
     let complete: (value:any)=>void=()=>{};
+    let missingPauseListener = true;
+    api.scripting={executeScript:vi.fn().mockResolvedValue([])};
     api.tabs.sendMessage.mockImplementation(async (_id:number,message:any)=>{
       if(message.type==='START_X_COLLECTION')return new Promise(resolve=>{complete=resolve;});
-      if(message.type==='SET_X_COLLECTION_PAUSED')return {ok:true,data:{paused:message.payload.paused}};
+      if(message.type==='SET_X_COLLECTION_PAUSED') {
+        if(missingPauseListener){missingPauseListener=false;throw new Error('Could not establish connection. Receiving end does not exist.');}
+        return {ok:true,data:{paused:message.payload.paused}};
+      }
       return {ok:true,data:{stopped:true}};
     });
     vi.spyOn(defaultApiClient,'pauseRun').mockResolvedValue({ok:true,data:{run_id:'focus-run',status:'paused'}} as any);
@@ -170,6 +175,7 @@ describe('X run background focus integration', () => {
     const run=handleMessage({type:'RUN_NOW',payload:{source:'x'}});
     await vi.waitFor(()=>expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION'})));
     expect(await handleMessage({type:'PAUSE_RUN',payload:{run_id:'focus-run'}})).toMatchObject({ok:true,data:{collector_pause_acknowledged:true}});
+    expect(api.scripting.executeScript).toHaveBeenCalledWith({target:{tabId:42},files:['content_x.js']});
     const detail=handleMessage({type:'EXTRACT_X_DETAIL',payload:{run_id:'focus-run',tweet_id:'101',status_url:'https://x.com/a/status/101'}});
     await new Promise(resolve=>setTimeout(resolve,200));
     expect(api.tabs.create.mock.calls.filter(([o]:any)=>o.url!=='https://x.com/notifications')).toHaveLength(0);
