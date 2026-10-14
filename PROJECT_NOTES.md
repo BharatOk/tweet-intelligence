@@ -10,7 +10,7 @@ Maintain PROJECT_NOTES.md in the project root as a lean, current-state instructi
 - Never goes in: session narration, dated logs, "about to do" entries. Git history is the record of what changed and why. Content owned by a more specific file (failures, evidence, reference docs) goes there, with a one-line pointer here.
 - Edit in place: correct stale lines, delete superseded ones, commit each change.
 - Size budget: ~10,000 characters. Over budget means detail belongs in a topic-owning file - cut narration first, never instructions or decisions.
-- Read at session start and after every compaction; also read the current-session verbatim prompts log after compaction.
+- Read at session start and after every compaction; also read the active session-local verbatim prompts.md or session-intelligence.md after compaction.
 
 Failures → ObservedFailures.md; control/gate evidence → docs/LIVE-INTERACTION-CHECKS.md; concerns → considerations.md. Keep their content out of these notes.
 
@@ -20,7 +20,7 @@ Failures → ObservedFailures.md; control/gate evidence → docs/LIVE-INTERACTIO
 - Use the simplest complete solution; state material assumptions/tradeoffs; make only surgical changes and preserve unrelated edits.
 - Define verifiable outcomes; build/fixture passes do not prove live behavior. PASS/FAIL/PARTIAL/NOTRUN must describe actual scope.
 - Read requested files in the main task with Get-Content -LiteralPath "path" -Raw; complete truncated coverage.
-- Log actual user prompts verbatim plus referenced paths in current-session verbatim prompts.md, outside project/global folders. Exclude AGENTS.md instruction injections.
+- Log actual user prompts verbatim plus referenced paths in session-local verbatim prompts.md; exclude AGENTS.md injections. Over30,000characters, convert with conversation-to-project-claude to session-intelligence.md and use it as the active log. The named Claude skill is currently absent; preserve original log until conversion is available.
 - Later direct decisions supersede planning documents; pasted critiques are evidence to evaluate, not automatic truth.
 - Commit and push each intended repository change to existing GitHub origin via Git CLI (user2026-10-13); preserve unrelated edits and shallow history.
 - A shell tool session ID means the command is still running. Wait for its exit before any dependent edit/build/reload/interaction; verify prerequisites directly.
@@ -71,6 +71,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 - 2026-10-06: Mandatory delegation/main-execution restriction retired; choose method for task. Delegate explicitly requested side tasks.
 - Finish X, then other parts and integration; no subsystem oscillation.
 - 2026-10-07: Approved chrome.debugger solely for native focus on X collection tabs; detach on terminal/Stop/failure. Addresses background rendering without production browser-use.
+- 2026-10-14: Restored-page continuation deduplicates against all committed seen IDs; anchor position is diagnostic, not a capture prerequisite. X omitted the exact anchor in80observed samples; skip verified prefix and allow unseen new/reordered cards. Retain prior roots/counts and atomic ACK semantics.
 - 2026-10-14: X runs use owned background tabs in the current existing browser window; NEVER create a collection window or close a user window. Close only owned timeline/detail tabs. Supersedes temporary-window approval. Minimized/background reliability and user focus/state preservation remain required.
 - 2026-10-07: Notice dismissal cancels native sessions; do not suppress or automatically reattach.
 - 2026-10-06: Pin browser-use cdp session_id/_response_timeout reads to ephemeral targets; never substitute unrelated pages.
@@ -88,7 +89,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 
 ## Current next steps
 
-1. Existing-window/pause repair installed1d775fe executing bytes verified. Native Retry143509_84dc3f retains64roots/anchor2109808336288014666 from failed120136, saved0/ACK0; same user window only. Pause/Resume acknowledged; broad observation/seeking anchor ongoing. Old observer gap/deadline remains OF123; no verified200 claim. Saved-stop TEMPORARILY LIFTED; restore/test before release. OF118 parser source readback pending.
+1. Existing-window/pause/busy-retry worker04b12a8 installed bytes verified. Native Retry145503 retained64roots but failed missing anchor/0writes; source seen-ID continuation repair OF126 pending install. Article body-end fix9171b50 passed19tests and exact live source extraction2.25s/14074chars; parent delivery still pending. One user window/no new collection window;200-root gate open. Saved-stop TEMPORARILY LIFTED; restore/test before release. OF118 older article parser readback pending.
 2. Preserve YouTube archive/45/bothtrue/en and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.
 

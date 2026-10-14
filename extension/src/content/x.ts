@@ -1116,7 +1116,6 @@ export class XContentCoordinator {
     // 4. Continuous Scrolling, Thread/Article Extraction & Overlap Checkpoint Loop
     const knownCheckpointSet = new Set(options.knownCheckpointIds || []);
     const seenTweetIds = new Set<string>(options.resume?.seenTweetIds || []);
-    let seekingResume = Boolean(options.resume?.afterTweetId);
     let firstBatchError: string | undefined;
     let errorReportingFailed = false;
     const reportFailure = async (message: string, itemId?: string, code = 'X_CAPTURE_FAILED') => {
@@ -1181,17 +1180,9 @@ export class XContentCoordinator {
         break;
       }
 
-      let tweetEls = Array.from(doc.querySelectorAll(SELECTORS.tweet));
-      if (seekingResume) {
-        const anchorIndex=tweetEls.findIndex(el=>extractTweet(el)?.tweet_id===options.resume!.afterTweetId);
-        if (anchorIndex >= 0) { seekingResume=false;tweetEls=tweetEls.slice(anchorIndex+1); }
-        else {
-          // Restoring a refreshed viewport must never re-extract the verified prefix.
-          currentWin?.scrollBy({top:800,behavior:'instant'});
-          await sleepXOnline(doc,350,isCancelled);
-          continue;
-        }
-      }
+      const tweetEls = Array.from(doc.querySelectorAll(SELECTORS.tweet));
+      // X can reorder/remove the old anchor. Committed identities, rather than
+      // its current position, prevent prefix re-extraction on a restored page.
       const newTweetEls = tweetEls.filter((el) => {
         const item = extractTweet(el);
         return !item || !seenTweetIds.has(item.tweet_id);
@@ -1333,7 +1324,6 @@ export class XContentCoordinator {
       return cancelledResult();
     }
 
-    if (seekingResume && !firstBatchError) {totalFailed++;await reportFailure('Saved X resume checkpoint was not found; no earlier post was re-extracted.');}
     if (!isTestEnv && !hitOverlap && totalCollected < maxPostsPerRun && !sourceEndObserved && !firstBatchError) {
       totalFailed++;
       await reportFailure('X timeline traversal ended before its source end could be verified. Retry; collection may be stalled.');
