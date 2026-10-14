@@ -112,5 +112,8 @@
   "storage_changed_keys": [
     "last_system_status",
     "last_status_time"
-  ]
+  ],
+  "owned_tabs_closed": true,
+  "working_page_targets_unchanged": true,
+  "cleanup_scope": "Immediate close returned before target destruction propagated; later authoritative target inventory confirms closure. Original9page IDs from initial live inventory compared exactly."
 }
