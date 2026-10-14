@@ -31,6 +31,7 @@ Failures → ObservedFailures.md; control/gate evidence → docs/LIVE-INTERACTIO
 - X automation must tolerate future DOM changes: detect expansion controls by user-facing text, not CSS classes/test identifiers; preserve post/quote scope and fail explicitly when identity/completeness cannot be established. See considerations.md.
 - X network outages must pause online-time budgets, preserve the current item/committed archive, resume automatically after reconnection, and keep Stop responsive. Brief and >40s outage live evidence required; never infer source end while offline.
 - Actively observe X. Observation/tool access failure: pause the actual collector, preserve tabs/current item/seen IDs/deadlines, recover observation, then resume the SAME run; never restart from the top by default. Confirmed capture failure: hold and fix the exact case before proceeding; Stop only when the run cannot safely be retained.
+- One browser command stream: while the observer runs, inspect its file output or HTTP only; pause the actual collector before a separate browser CLI inspection, then resume the same run.
 - Finish one behavior: reproduce → fix → focused regression/build → exact installed collector/storage → feature cases → broad gate. Documentation/environment diagnosis/fixtures cannot replace live acceptance. One browser operator; per-item evidence.
 
 ## Project goal and acceptance requirements
@@ -89,7 +90,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 
 ## Current next steps
 
-1. Existing-window/pause/busy-retry worker04b12a8 installed bytes verified. Native Retry145503 retained64roots but failed missing anchor/0writes; source seen-ID continuation repair OF126 pending install. Article body-end fix9171b50 passed19tests and exact live source extraction2.25s/14074chars; parent delivery still pending. One user window/no new collection window;200-root gate open. Saved-stop TEMPORARILY LIFTED; restore/test before release. OF118 older article parser readback pending.
+1. Linked X150812_f2a156 actually PAUSED at75roots/11new ACKs from64-root predecessor; app1BD3A2BC25278ECB5DA140053D14E35F, window3737 fullscreen. Worker04b12a8/contentca03412 executing bytes verified. Resume SAME run with x_recovery_observer_oct14.py in session; inspect file/API during observer, no concurrent browser commands. Article body-end source PASS2.25s/14074chars; failing parent2109797263732273621 delivery pending.200-root gate open. Saved-stop TEMPORARILY LIFTED; restore/test before release. OF118 older article parser readback pending.
 2. Preserve YouTube archive/45/bothtrue/en and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.
 
