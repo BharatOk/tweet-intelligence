@@ -707,7 +707,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
       throw new Error(checkpoints.error?.message || 'Could not read saved X checkpoints; collection was not started.');
     }
     // Temporary live fault-test bypass; normal saved stopping is retained on recovery.
-    const knownCheckpointIds: string[] = resume ? checkpoints.data.checkpoints.filter(id => !resume.retry_item_ids?.includes(id)) : [];
+    const knownCheckpointIds: string[] = resume ? checkpoints.data.checkpoints.filter(id => !resume?.retry_item_ids?.includes(id)) : [];
 
     let maxPostsPerRun = 200;
     const settings = await defaultApiClient.getSettings();
