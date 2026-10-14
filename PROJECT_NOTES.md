@@ -84,12 +84,12 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 - Archive/config/two full parents unchanged after deployment. Paused YouTube job recorded interrupted/system_restart with counts/errors retained; no automatic manual-pause resume.
 - Installed newly generated8table backup preserves2full parents/cues/vectors/spans. Natural daily boundary/concurrent ingestion/failure scopes remain open.
 - Gates: docs/RELEASE-GATES.md; UI: docs/LIVE-INTERACTION-CHECKS.md. PR findings/scopes: docs/CLAUDE-RELIABILITY-REVIEW.md; OF096–108.
-- Installed malformed-response dispatch diagnostic fix:53worker+6reliability tests/build PASS; original X failure cause remains unknown (OF111). Newly initiated YouTube job paused with14channels/3transcripts retained. Source RSS500/discovery errors recorded; no broad source gate PASS.
+- Installed malformed-response/network diagnostic fixes retained. New detail-channel recovery63tests/build PASS; deployment/live gate open (OF113). Newly initiated YouTube job paused with14channels/3transcripts retained. Source RSS500/discovery errors recorded; no broad source gate PASS.
 - RAM experiments/fixes retained in OF070, deferred until end. Aesthetic work also deferred; no further styling work now.
 
 ## Current next steps
 
-1. Preserve run_20261014_051034_f2ba76 and checkpoint/tabs. Fresh close-all/reconnect succeeded after Watcher started; native Resume targeted same X run. Observer/Pause timeouts recurred with independent OutOfMemoryException; daemon now fails CDP health. Backend hold verified separately; content hold unverified (OF111). Recover observation before SAME-run resume, no replacement. Saved stopping restored; recovery/200-item gates open (OF105/106).
+1. Exact X article2110123888147599832: original run_20261014_051034_f2ba76 is FAILED with0saved/1failed after async detail channel closed (OF113). Bounded same-source recovery source/tests/build PASS, not loaded yet. Browser doctor daemon/CDP unavailable. Restore observation → idle same-context reload/executing hash → exact article/thread/storage → worker/atomicity/200-item gates. Old220/219proof and43-root cursor retained; production saved stopping restored.
 2. Preserve YouTube archive/45/bothtrue/en and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.
 

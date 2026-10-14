@@ -1406,7 +1406,17 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
             result = await withTimeout(chrome.tabs.sendMessage(detailTabId, { type: 'EXTRACT_X_DETAIL', payload }), X_DETAIL_RESPONSE_TIMEOUT_MS,
               'The temporary X detail tab did not finish extraction within 40 online seconds.', () => xCollectorPaused(collector), () => collector.cancelRequested);
           } catch (error: any) {
-            if (typeof error?.message !== 'string' || !error.message.includes('Receiving end does not exist')) throw error;
+            const closedChannel = typeof error?.message === 'string' && error.message.includes('message channel closed before a response was received');
+            if (!closedChannel && (typeof error?.message !== 'string' || !error.message.includes('Receiving end does not exist'))) throw error;
+            if (closedChannel) {
+              dispatchStage = 'wait_for_replacement_document';
+              await Promise.race([waitForTabComplete(detailTabId, 30_000, collector), collector.focus.failure]);
+              await waitForCollectorResume(collector);
+              if (collector.cancelRequested) throw new Error('X collection stopped during detail channel recovery.');
+              const current = await chrome.tabs.get(detailTabId);
+              if (current.windowId !== collector.windowId || current.url !== status_url) throw new Error('The replacement detail document left its owned window or requested post.');
+              detailTabUrl = current.url;
+            }
             dispatchStage = 'inject_content_script';
             await chrome.scripting.executeScript({ target: { tabId: detailTabId }, files: ['content_x.js'] });
             if (collector.cancelRequested) throw new Error('X collection stopped before detail extraction started.');
