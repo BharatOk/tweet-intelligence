@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { extractArticle, parseArticleBlocks } from './articles';
 import { extractXDetailRecord, XContentCoordinator } from './x';
+import { SELECTORS } from './selectors';
 
 const fixture = readFileSync('tests/fixtures/x-article-canonical.html', 'utf8');
 const quotedPreview = readFileSync('tests/fixtures/x-quoted-article-preview.html', 'utf8');
@@ -12,6 +13,12 @@ beforeEach(() => {
   vi.spyOn(window, 'scrollY', 'get').mockReturnValue(0);
   vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(window.innerHeight);
   vi.spyOn(document.body, 'scrollHeight', 'get').mockReturnValue(window.innerHeight);
+  const originalRect = Element.prototype.getBoundingClientRect;
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function(this:Element) {
+    if (!this.matches(SELECTORS.articleBody)) return originalRect.call(this);
+    const bottom=Math.max(document.body.scrollHeight,document.documentElement.scrollHeight)-window.scrollY;
+    return {x:0,y:0,top:0,bottom,left:0,right:600,width:600,height:bottom,toJSON(){}};
+  });
 });
 
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); window.history.replaceState(null, '', '/'); });

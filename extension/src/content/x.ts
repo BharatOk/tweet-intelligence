@@ -642,9 +642,12 @@ export async function extractXDetailRecord(
     // Reply pagination, sidebar loading and media buffering are separate work.
     spinnerVisible = !root || hasVisibleProgressbar(doc, root);
     const text = root ? extractTweet(root)?.raw_text : undefined;
-    const body = root?.querySelector(SELECTORS.articleBody)?.textContent || '';
+    const bodyEl = root?.querySelector(SELECTORS.articleBody);
+    const body = bodyEl?.textContent || '';
     const win = doc.defaultView;
-    const height = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
+    // Authored article completion is independent of replies below its body.
+    const height = bodyEl && win ? win.scrollY + bodyEl.getBoundingClientRect().bottom :
+      Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
     const atArticleEnd = !!body && !!win && height > 0 && win.scrollY + win.innerHeight >= height - 8;
     stablePasses = !spinnerVisible && text === previousText && body === previousBody &&
       (!body || (atArticleEnd && height === previousHeight)) ? stablePasses + 1 : 0;
