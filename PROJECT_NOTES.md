@@ -88,7 +88,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 
 ## Current next steps
 
-1. Browser access works. Native X Retry run_20261014_100021_0ce1e3 is PAUSED for article text repair;19records processed/8new/11updated; durable cursor retained. Tall article/thread OF117 fixed/live scoped: two verified members and source end (docs/X-TALL-ARTICLE-THREAD-OCT14.json). Widget text OF118 source fix/tests in progress. Checkpoint → content build/reload while held → SAME-run native Resume with observer. Do not replay prefixes. Saved-stop TEMPORARILY LIFTED for200root validation; restore checkpoint assignment and production regression before release. Worker recovery OF116 remains open; RAM/aesthetics last.
+1. Browser access works. Native X Retry run_20261014_100021_0ce1e3 is RUNNING under live observer (tool handle27219); four-root cursor survived held update/native Resume unchanged; latest evidence owns current counts. Tall article/thread OF117 fixed/live scoped: two verified members and source end (docs/X-TALL-ARTICLE-THREAD-OCT14.json). Widget text OF118 source fix17tests PASS with15s fixture runner; content build/held update installed. Continue same run/200root observation; verify new article parents/source/vectors. Do not replay prefixes. Saved-stop TEMPORARILY LIFTED for200root validation; restore checkpoint assignment and production regression before release. Worker recovery OF116 remains open; RAM/aesthetics last.
 2. Preserve YouTube archive/45/bothtrue/en and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
 3. Preserve X220/219 and43-root continuation; no replay. Exceptional cases: docs/X-CONTENT-ACCEPTANCE.md.
 
