@@ -52,7 +52,7 @@ Acceptance: every live control/pipeline, at least200observed X items, complete p
 | Failure ledger | repository `ObservedFailures.md` |
 | UI evidence matrix | repository `docs\LIVE-INTERACTION-CHECKS.md` |
 | Browser documentation | `C:\Users\mohit\.agents\skills\browser-use\SKILL.md` |
-| Handoffs | project-brief.md/session-intelligence.md in `C:/Users/mohit/Documents/Codex/2026-09-22/all-right-in-another-codex-conversation/outputs` |
+| Session intelligence — sole copy | `C:/Users/mohit/Documents/Codex/2026-09-22/all-right-in-another-codex-conversation/session-intelligence.md`; never mirror into outputs |
 
 Startup/maintenance: docs/CORE-RELIABILITY-CHECKS-OCT09.md. Fixed task/Managed owns one child, retries15s; stop task/verified child before one restart. /health readiness; loading is not outage.
 
