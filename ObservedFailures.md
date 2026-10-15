@@ -109,7 +109,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-108 — Folder migration changes extension identity | PARTIAL | Verify migrated-origin cold Start when permitted; remaining recovery/outbox/backups tracked separately. |
 | OF-109 — Driverless X Retry/early error clear — worker dispatch with Core guard reaches actual atomic source storage. | FIXED | — |
 | OF-110 — Stale/wrong-profile execution — pin context and verify actual script bytes; current loaded profile natively reloaded from migrated dist. | FIXED | — |
-| OF-111 — Allocation failures during installed collection | PARTIAL | Verify response-contract failure only if relevant in required fault gate; never repeat historical resource diagnosis from scratch. |
+| OF-111 — Allocation failures during installed collection | DEFERRED | RAM last; installed malformed-reply validation is verified. |
 | OF-112 — Late X network reply emits stale emergency error — closed/cancelled reporters suppress late alerts while real active-report failures remain visible. | FIXED | — |
 | OF-113 — Closed detail channel ended extraction — one owned-source retry; repeated/foreign-window/document/cancel guards fail explicitly without delivery. | FIXED | — |
 | OF-114 — Restored extension view unreadable — typed navigation of same owned target restores verified management/app access. | FIXED | — |
@@ -824,15 +824,15 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 ## OF-111 — Allocation failures during installed collection
 
-- **Status:** PARTIAL
+- **Status:** DEFERRED
 - **Classification:** tool/sandbox-only verification blocker
-- **Hypothesis / established cause:** Actual OS/Node/PowerShell allocation failures overlapped blank X response/observation loss; cause of original unobserved X reply remains unknown.
-- **Evidence:** docs/X-WORKER-RECOVERY-LIVE-OCT14.jsonl: low free commit/allocation failures and preserved paused cursor. Current204-root observation supersedes obsolete reconnect prerequisite.
-- **Tried / results:** Malformed response diagnostic guard now rejects missing/wrong reply shape and preserves stage metadata; tests/executing bytes pass. No unrelated process terminated.
-- **Not yet tried:** NOTRUN: installed intentionally malformed reply behavior; historical reply cannot be reconstructed.
-- **Dependencies:** RAM LAST; one browser stream.
+- **Hypothesis / established cause:** OS/Node/PowerShell allocation failures overlapped the historical blank response/observation loss; its exact cause cannot be reconstructed. Current response handling is verified independently.
+- **Evidence:** docs/X-DETAIL-RESPONSE-CONTRACT-LIVE-OCT15.json: installed missing, invalid-shape and wrong-identity replies each yield source-specific validation errors, zero writes/ACK, visible Diagnostics and owned cleanup. Shape case was deliberately stopped before final aggregate; source-specific durable error is verified.
+- **Tried / results:** Six response-contract tests PASS; all three installed corruption cases PASS in stated scope. Checker repaired without replaying passed cases; settings/user tabs/window state/focus preserved. Historical allocation evidence remains in docs/X-WORKER-RECOVERY-LIVE-OCT14.jsonl.
+- **Not yet tried:** NOTRUN: resource boundary/whole-service RAM gate; original unobserved reply cannot be reconstructed.
+- **Dependencies:** RAM LAST; one browser stream; use Windows PowerShell for existing verified tooling path.
 - **Related:** OF-070, OF-123
-- **Next action:** Verify response-contract failure only if relevant in required fault gate; never repeat historical resource diagnosis from scratch.
+- **Next action:** Resume resource work only at the final RAM gate; do not repeat response-contract checks or historical diagnosis.
 
 ## OF-116 — Explicit Resume retains earlier debugger cancellation
 
