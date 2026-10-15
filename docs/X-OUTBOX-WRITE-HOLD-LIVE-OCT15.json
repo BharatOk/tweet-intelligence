@@ -1,0 +1,3125 @@
+{
+  "scope": "Installed worker: injected IndexedDB QuotaExceededError before durable add of actual collector source; same-run native Resume and real-Core readback. Physical quota exhaustion/restart are NOTRUN.",
+  "samples": [
+    {
+      "time": "2026-10-15T18:43:33.805795+00:00",
+      "run_id": "run_20261015_184331_58b4df",
+      "activity": {
+        "run_id": "run_20261015_184331_58b4df",
+        "stage": "Opening notifications",
+        "updated_at": "2026-10-15T18:43:31.366Z"
+      },
+      "checkpoint": {
+        "after_tweet_id": "",
+        "browser_session_id": "747867c6-94bb-4e60-9336-bf4caa6924ca",
+        "captured_root_ids": [],
+        "run_id": "run_20261015_184331_58b4df",
+        "saved_count": 0,
+        "seen_tweet_ids": [],
+        "tab_id": 1705415441,
+        "window_id": 1705415224
+      },
+      "pages": [
+        {
+          "documentId": "8937CDB2966AB1AD7B2A554CB54304B3",
+          "frameId": 0,
+          "result": {
+            "cards": [],
+            "ready": "interactive",
+            "text": "",
+            "url": "https://x.com/notifications",
+            "y": 0
+          }
+        }
+      ],
+      "run": {
+        "run_id": "run_20261015_184331_58b4df",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-15",
+        "status": "running",
+        "started_at": "2026-10-15T14:43:31.222940-04:00",
+        "finished_at": null,
+        "coverage": {},
+        "errors": [],
+        "counts": {},
+        "stop_reason": null,
+        "retry_after": null
+      }
+    },
+    {
+      "time": "2026-10-15T18:43:36.548354+00:00",
+      "run_id": "run_20261015_184331_58b4df",
+      "activity": {
+        "run_id": "run_20261015_184331_58b4df",
+        "stage": "Opening notifications",
+        "updated_at": "2026-10-15T18:43:31.366Z"
+      },
+      "checkpoint": {
+        "after_tweet_id": "",
+        "browser_session_id": "747867c6-94bb-4e60-9336-bf4caa6924ca",
+        "captured_root_ids": [],
+        "run_id": "run_20261015_184331_58b4df",
+        "saved_count": 0,
+        "seen_tweet_ids": [],
+        "tab_id": 1705415441,
+        "window_id": 1705415224
+      },
+      "pages": [
+        {
+          "documentId": "8937CDB2966AB1AD7B2A554CB54304B3",
+          "frameId": 0,
+          "result": {
+            "cards": [],
+            "ready": "interactive",
+            "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nNotifications\nAll\nMentions",
+            "url": "https://x.com/notifications",
+            "y": 0
+          }
+        }
+      ],
+      "run": {
+        "run_id": "run_20261015_184331_58b4df",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-15",
+        "status": "running",
+        "started_at": "2026-10-15T14:43:31.222940-04:00",
+        "finished_at": null,
+        "coverage": {},
+        "errors": [],
+        "counts": {},
+        "stop_reason": null,
+        "retry_after": null
+      }
+    },
+    {
+      "time": "2026-10-15T18:43:38.886218+00:00",
+      "run_id": "run_20261015_184331_58b4df",
+      "activity": {
+        "run_id": "run_20261015_184331_58b4df",
+        "stage": "Reading followed posts",
+        "updated_at": "2026-10-15T18:43:36.760Z"
+      },
+      "checkpoint": {
+        "after_tweet_id": "",
+        "browser_session_id": "747867c6-94bb-4e60-9336-bf4caa6924ca",
+        "captured_root_ids": [],
+        "run_id": "run_20261015_184331_58b4df",
+        "saved_count": 0,
+        "seen_tweet_ids": [],
+        "tab_id": 1705415441,
+        "window_id": 1705415224
+      },
+      "pages": [
+        {
+          "documentId": "8937CDB2966AB1AD7B2A554CB54304B3",
+          "frameId": 0,
+          "result": {
+            "cards": [],
+            "ready": "complete",
+            "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts",
+            "url": "https://x.com/i/timeline",
+            "y": 0
+          }
+        }
+      ],
+      "run": {
+        "run_id": "run_20261015_184331_58b4df",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-15",
+        "status": "running",
+        "started_at": "2026-10-15T14:43:31.222940-04:00",
+        "finished_at": null,
+        "coverage": {
+          "network_wait": {
+            "waiting": false,
+            "since": "2026-10-15T18:43:36.849655+00:00",
+            "last_seen": "2026-10-15T18:43:36.849655+00:00",
+            "paused_ms": 0
+          }
+        },
+        "errors": [],
+        "counts": {},
+        "stop_reason": null,
+        "retry_after": null
+      }
+    },
+    {
+      "time": "2026-10-15T18:43:40.925257+00:00",
+      "run_id": "run_20261015_184331_58b4df",
+      "activity": {
+        "run_id": "run_20261015_184331_58b4df",
+        "stage": "Reading followed posts",
+        "updated_at": "2026-10-15T18:43:36.760Z"
+      },
+      "checkpoint": {
+        "after_tweet_id": "",
+        "browser_session_id": "747867c6-94bb-4e60-9336-bf4caa6924ca",
+        "captured_root_ids": [],
+        "run_id": "run_20261015_184331_58b4df",
+        "saved_count": 0,
+        "seen_tweet_ids": [],
+        "tab_id": 1705415441,
+        "window_id": 1705415224
+      },
+      "pages": [
+        {
+          "documentId": "8937CDB2966AB1AD7B2A554CB54304B3",
+          "frameId": 0,
+          "result": {
+            "cards": [],
+            "ready": "complete",
+            "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPosts\nSee new posts\nTrending now\nWhat\u2019s happening\nPolitics \u00b7 Trending\nHezbollah\nBusiness & finance \u00b7 Trending\n$AAPL\nEntertainment \u00b7 Trending\n#Yash\nShow more\nTerms\n \u00b7\nPrivacy\n \u00b7\nCookies\n \u00b7\nAccessibility\n \u00b7\nAds Info\n \u00b7\nMore\n\u00a9 2026 X Corp.",
+            "url": "https://x.com/i/timeline",
+            "y": 0
+          }
+        }
+      ],
+      "run": {
+        "run_id": "run_20261015_184331_58b4df",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-15",
+        "status": "running",
+        "started_at": "2026-10-15T14:43:31.222940-04:00",
+        "finished_at": null,
+        "coverage": {
+          "network_wait": {
+            "waiting": false,
+            "since": "2026-10-15T18:43:36.849655+00:00",
+            "last_seen": "2026-10-15T18:43:36.849655+00:00",
+            "paused_ms": 0
+          }
+        },
+        "errors": [],
+        "counts": {},
+        "stop_reason": null,
+        "retry_after": null
+      }
+    },
+    {
+      "time": "2026-10-15T18:43:43.143044+00:00",
+      "run_id": "run_20261015_184331_58b4df",
+      "activity": {
+        "item_id": "2110803295656939608",
+        "run_id": "run_20261015_184331_58b4df",
+        "stage": "Reading post",
+        "updated_at": "2026-10-15T18:43:41.686Z"
+      },
+      "checkpoint": {
+        "after_tweet_id": "",
+        "browser_session_id": "747867c6-94bb-4e60-9336-bf4caa6924ca",
+        "captured_root_ids": [],
+        "detail_tab_id": 1705415442,
+        "run_id": "run_20261015_184331_58b4df",
+        "saved_count": 0,
+        "seen_tweet_ids": [],
+        "tab_id": 1705415441,
+        "window_id": 1705415224
+      },
+      "pages": [
+        {
+          "documentId": "8937CDB2966AB1AD7B2A554CB54304B3",
+          "frameId": 0,
+          "result": {
+            "cards": [
+              "Mitchell Keller\n@MitchellKeller_\n\u00b7\n2m\ncontent will be the final moat.",
+              "Shaurs\n@Shaursbtw\n\u00b7\n20m\nwe took \n@theoutboundhero\n from $25k to $175k MRR\n\n(same team size. no new hires. pure systems)\n1\nShow this thread",
+              "Troy\n@troyaitken_\n\u00b7\n23m\nBefore you sell your company's data to an AI lab, read this first.\n\nMost owners leave six figures on the table not because they didn't have good data, but because they didn't know what they have.\n\n1. Know what you have\n\nList every system your business runs on. Email (Google or\u2026\n4",
+              "Sean Longden reposted\nSean Longden\n@seanlongden\n\u00b7\n3h\nRyan received an $8,125 payment from cold email using the system inside Closing Clients Group\n\nYou get the course + community for just $97/month\n\nLink in bio\n1\n4",
+              "Eric Nowoslawski\n@ENowoslawski\n\u00b7\n33m\nI love our internal dashboards\n2",
+              "Mitchell Keller reposted\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 14\nLinkedIn is basically useless for figuring out how big a company really is in a lot of these markets. Most of these local and offline businesses barely use it, so the headcount you see there means almost nothing\n\nSo here are some ways I'd figure out real size and desk staff when\u2026\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 13\nNobody lists their desk headcount. So I go find where they leaked it.\n\nVendor case studies. Job ads that name the stack. FDIC, HRSA and attorney registries. Floor plans only when nothing else works.\n\nSatellite parking is a secondary check. Never the verdict.\nShow this thread\n3\n3\n13\nShow this thread",
+              "Nick Abraham\n@NickAbraham12\n\u00b7\n42m\nHere's the math on signing 10 new clients a month from cold email:\n\n20% close rate = 50 calls that show\n75% show rate = 67 booked\n50% set rate = 133 leads\n1 lead per 1,000 emails = 133,000 emails\n\nDudes send 5,000 and wonder why it doesn't work.\n2\n6"
+            ],
+            "ready": "complete",
+            "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPosts\nSee new posts\nPosts\nMitchell Keller\n@MitchellKeller_\n\u00b7\n2m\ncontent will be the final moat.\nShaurs\n@Shaursbtw\n\u00b7\n20m\nwe took \n@theoutboundhero\n from $25k to $175k MRR\n\n(same team size. no new hires. pure systems)\n1\nShow this thread\nTroy\n@troyaitken_\n\u00b7\n23m\nBefore you sell your company's data to an AI lab, read this first.\n\nMost owners leave six figures on the table not because they didn't have good data, but because they didn't know what they have.\n\n1. Know what you have\n\nList every system your business runs on. Email (Google or\u2026\n4\nSean Longden reposted\nSean Longden\n@seanlongden\n\u00b7\n3h\nRyan received an $8,125 payment from cold email using the system inside Closing Clients Group\n\nYou get the course + community for just $97/month\n\nLink in bio\n1\n4\nEric Nowoslawski\n@ENowoslawski\n\u00b7\n33m\nI love our internal dashboards\n2\nMitchell Keller reposted\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 14\nLinkedIn is basically useless for figuring out how big a company really is in a lot of these markets. Most of these local and offline businesses barely use it, so the headcount you see there means almost nothing\n\nSo here are some ways I'd figure out real size and desk staff when\u2026\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 13\nNobody lists their desk headcount. So I go find where they leaked it.\n\nVendor case studies. Job ads that name the stack. FDIC, HRSA and attorney registries. Floor plans only when nothing else works.\n\nSatellite parking is a secondary check. Never the verdict.\nShow this thread\n3\n3\n13\nShow this thread\nNick Abraham\n@NickAbraham12\n\u00b7\n42m\nHere's the math on signing 10 new clients a month from cold email:\n\n20% close rate = 50 calls that show\n75% show rate = 67 booked\n50% set rate = 133 leads\n1 lead per 1,000 emails = 133,000 emails\n\nDudes send 5,000 and wonder why it doesn't work.\n2\n6\nTrending now\nWhat\u2019s happening\nPolitics \u00b7 Trending\nHezbollah\nBusiness & finance \u00b7 Trending\n$AAPL\nEntertainment \u00b7 Trending\n#Yash\nShow more\nTerms\n \u00b7\nPrivacy\n \u00b7\nCookies\n \u00b7\nAccessibility\n \u00b7\nAds Info\n \u00b7\nMore\n\u00a9 2026 X Corp.",
+            "url": "https://x.com/i/timeline",
+            "y": 0
+          }
+        },
+        {
+          "documentId": "79EC00D88194FC1181C0046A7EDE4532",
+          "frameId": 0,
+          "result": {
+            "cards": [],
+            "ready": "interactive",
+            "text": "",
+            "url": "https://x.com/MitchellKeller_/status/2110803295656939608",
+            "y": 0
+          }
+        }
+      ],
+      "run": {
+        "run_id": "run_20261015_184331_58b4df",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-15",
+        "status": "running",
+        "started_at": "2026-10-15T14:43:31.222940-04:00",
+        "finished_at": null,
+        "coverage": {
+          "network_wait": {
+            "waiting": false,
+            "since": "2026-10-15T18:43:36.849655+00:00",
+            "last_seen": "2026-10-15T18:43:36.849655+00:00",
+            "paused_ms": 0
+          }
+        },
+        "errors": [],
+        "counts": {},
+        "stop_reason": null,
+        "retry_after": null
+      }
+    },
+    {
+      "time": "2026-10-15T18:43:45.199393+00:00",
+      "run_id": "run_20261015_184331_58b4df",
+      "activity": {
+        "item_id": "2110803295656939608",
+        "run_id": "run_20261015_184331_58b4df",
+        "stage": "Reading post",
+        "updated_at": "2026-10-15T18:43:41.686Z"
+      },
+      "checkpoint": {
+        "after_tweet_id": "",
+        "browser_session_id": "747867c6-94bb-4e60-9336-bf4caa6924ca",
+        "captured_root_ids": [],
+        "detail_tab_id": 1705415442,
+        "run_id": "run_20261015_184331_58b4df",
+        "saved_count": 0,
+        "seen_tweet_ids": [],
+        "tab_id": 1705415441,
+        "window_id": 1705415224
+      },
+      "pages": [
+        {
+          "documentId": "8937CDB2966AB1AD7B2A554CB54304B3",
+          "frameId": 0,
+          "result": {
+            "cards": [
+              "Mitchell Keller\n@MitchellKeller_\n\u00b7\n2m\ncontent will be the final moat.",
+              "Shaurs\n@Shaursbtw\n\u00b7\n20m\nwe took \n@theoutboundhero\n from $25k to $175k MRR\n\n(same team size. no new hires. pure systems)\n1\nShow this thread",
+              "Troy\n@troyaitken_\n\u00b7\n23m\nBefore you sell your company's data to an AI lab, read this first.\n\nMost owners leave six figures on the table not because they didn't have good data, but because they didn't know what they have.\n\n1. Know what you have\n\nList every system your business runs on. Email (Google or\u2026\n4",
+              "Sean Longden reposted\nSean Longden\n@seanlongden\n\u00b7\n3h\nRyan received an $8,125 payment from cold email using the system inside Closing Clients Group\n\nYou get the course + community for just $97/month\n\nLink in bio\n1\n4",
+              "Eric Nowoslawski\n@ENowoslawski\n\u00b7\n33m\nI love our internal dashboards\n2",
+              "Mitchell Keller reposted\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 14\nLinkedIn is basically useless for figuring out how big a company really is in a lot of these markets. Most of these local and offline businesses barely use it, so the headcount you see there means almost nothing\n\nSo here are some ways I'd figure out real size and desk staff when\u2026\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 13\nNobody lists their desk headcount. So I go find where they leaked it.\n\nVendor case studies. Job ads that name the stack. FDIC, HRSA and attorney registries. Floor plans only when nothing else works.\n\nSatellite parking is a secondary check. Never the verdict.\nShow this thread\n3\n3\n13\nShow this thread",
+              "Nick Abraham\n@NickAbraham12\n\u00b7\n42m\nHere's the math on signing 10 new clients a month from cold email:\n\n20% close rate = 50 calls that show\n75% show rate = 67 booked\n50% set rate = 133 leads\n1 lead per 1,000 emails = 133,000 emails\n\nDudes send 5,000 and wonder why it doesn't work.\n2\n6"
+            ],
+            "ready": "complete",
+            "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPosts\nSee new posts\nPosts\nMitchell Keller\n@MitchellKeller_\n\u00b7\n2m\ncontent will be the final moat.\nShaurs\n@Shaursbtw\n\u00b7\n20m\nwe took \n@theoutboundhero\n from $25k to $175k MRR\n\n(same team size. no new hires. pure systems)\n1\nShow this thread\nTroy\n@troyaitken_\n\u00b7\n23m\nBefore you sell your company's data to an AI lab, read this first.\n\nMost owners leave six figures on the table not because they didn't have good data, but because they didn't know what they have.\n\n1. Know what you have\n\nList every system your business runs on. Email (Google or\u2026\n4\nSean Longden reposted\nSean Longden\n@seanlongden\n\u00b7\n3h\nRyan received an $8,125 payment from cold email using the system inside Closing Clients Group\n\nYou get the course + community for just $97/month\n\nLink in bio\n1\n4\nEric Nowoslawski\n@ENowoslawski\n\u00b7\n33m\nI love our internal dashboards\n2\nMitchell Keller reposted\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 14\nLinkedIn is basically useless for figuring out how big a company really is in a lot of these markets. Most of these local and offline businesses barely use it, so the headcount you see there means almost nothing\n\nSo here are some ways I'd figure out real size and desk staff when\u2026\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 13\nNobody lists their desk headcount. So I go find where they leaked it.\n\nVendor case studies. Job ads that name the stack. FDIC, HRSA and attorney registries. Floor plans only when nothing else works.\n\nSatellite parking is a secondary check. Never the verdict.\nShow this thread\n3\n3\n13\nShow this thread\nNick Abraham\n@NickAbraham12\n\u00b7\n42m\nHere's the math on signing 10 new clients a month from cold email:\n\n20% close rate = 50 calls that show\n75% show rate = 67 booked\n50% set rate = 133 leads\n1 lead per 1,000 emails = 133,000 emails\n\nDudes send 5,000 and wonder why it doesn't work.\n2\n6\nTrending now\nWhat\u2019s happening\nPolitics \u00b7 Trending\nHezbollah\nBusiness & finance \u00b7 Trending\n$AAPL\nEntertainment \u00b7 Trending\n#Yash\nShow more\nTerms\n \u00b7\nPrivacy\n \u00b7\nCookies\n \u00b7\nAccessibility\n \u00b7\nAds Info\n \u00b7\nMore\n\u00a9 2026 X Corp.",
+            "url": "https://x.com/i/timeline",
+            "y": 0
+          }
+        },
+        {
+          "documentId": "79EC00D88194FC1181C0046A7EDE4532",
+          "frameId": 0,
+          "result": {
+            "cards": [],
+            "ready": "interactive",
+            "text": "",
+            "url": "https://x.com/MitchellKeller_/status/2110803295656939608",
+            "y": 0
+          }
+        }
+      ],
+      "run": {
+        "run_id": "run_20261015_184331_58b4df",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-15",
+        "status": "running",
+        "started_at": "2026-10-15T14:43:31.222940-04:00",
+        "finished_at": null,
+        "coverage": {
+          "network_wait": {
+            "waiting": false,
+            "since": "2026-10-15T18:43:44.398156+00:00",
+            "last_seen": "2026-10-15T18:43:44.398156+00:00",
+            "paused_ms": 0
+          }
+        },
+        "errors": [],
+        "counts": {},
+        "stop_reason": null,
+        "retry_after": null
+      }
+    },
+    {
+      "time": "2026-10-15T18:43:47.248210+00:00",
+      "run_id": "run_20261015_184331_58b4df",
+      "activity": {
+        "item_id": "2110803295656939608",
+        "run_id": "run_20261015_184331_58b4df",
+        "stage": "Reading post",
+        "updated_at": "2026-10-15T18:43:41.686Z"
+      },
+      "checkpoint": {
+        "after_tweet_id": "",
+        "browser_session_id": "747867c6-94bb-4e60-9336-bf4caa6924ca",
+        "captured_root_ids": [],
+        "detail_tab_id": 1705415442,
+        "run_id": "run_20261015_184331_58b4df",
+        "saved_count": 0,
+        "seen_tweet_ids": [],
+        "tab_id": 1705415441,
+        "window_id": 1705415224
+      },
+      "pages": [
+        {
+          "documentId": "8937CDB2966AB1AD7B2A554CB54304B3",
+          "frameId": 0,
+          "result": {
+            "cards": [
+              "Mitchell Keller\n@MitchellKeller_\n\u00b7\n2m\ncontent will be the final moat.",
+              "Shaurs\n@Shaursbtw\n\u00b7\n20m\nwe took \n@theoutboundhero\n from $25k to $175k MRR\n\n(same team size. no new hires. pure systems)\n1\nShow this thread",
+              "Troy\n@troyaitken_\n\u00b7\n23m\nBefore you sell your company's data to an AI lab, read this first.\n\nMost owners leave six figures on the table not because they didn't have good data, but because they didn't know what they have.\n\n1. Know what you have\n\nList every system your business runs on. Email (Google or\u2026\n4",
+              "Sean Longden reposted\nSean Longden\n@seanlongden\n\u00b7\n3h\nRyan received an $8,125 payment from cold email using the system inside Closing Clients Group\n\nYou get the course + community for just $97/month\n\nLink in bio\n1\n4",
+              "Eric Nowoslawski\n@ENowoslawski\n\u00b7\n33m\nI love our internal dashboards\n2",
+              "Mitchell Keller reposted\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 14\nLinkedIn is basically useless for figuring out how big a company really is in a lot of these markets. Most of these local and offline businesses barely use it, so the headcount you see there means almost nothing\n\nSo here are some ways I'd figure out real size and desk staff when\u2026\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 13\nNobody lists their desk headcount. So I go find where they leaked it.\n\nVendor case studies. Job ads that name the stack. FDIC, HRSA and attorney registries. Floor plans only when nothing else works.\n\nSatellite parking is a secondary check. Never the verdict.\nShow this thread\n3\n3\n13\nShow this thread",
+              "Nick Abraham\n@NickAbraham12\n\u00b7\n42m\nHere's the math on signing 10 new clients a month from cold email:\n\n20% close rate = 50 calls that show\n75% show rate = 67 booked\n50% set rate = 133 leads\n1 lead per 1,000 emails = 133,000 emails\n\nDudes send 5,000 and wonder why it doesn't work.\n2\n6"
+            ],
+            "ready": "complete",
+            "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPosts\nSee new posts\nPosts\nMitchell Keller\n@MitchellKeller_\n\u00b7\n2m\ncontent will be the final moat.\nShaurs\n@Shaursbtw\n\u00b7\n20m\nwe took \n@theoutboundhero\n from $25k to $175k MRR\n\n(same team size. no new hires. pure systems)\n1\nShow this thread\nTroy\n@troyaitken_\n\u00b7\n23m\nBefore you sell your company's data to an AI lab, read this first.\n\nMost owners leave six figures on the table not because they didn't have good data, but because they didn't know what they have.\n\n1. Know what you have\n\nList every system your business runs on. Email (Google or\u2026\n4\nSean Longden reposted\nSean Longden\n@seanlongden\n\u00b7\n3h\nRyan received an $8,125 payment from cold email using the system inside Closing Clients Group\n\nYou get the course + community for just $97/month\n\nLink in bio\n1\n4\nEric Nowoslawski\n@ENowoslawski\n\u00b7\n33m\nI love our internal dashboards\n2\nMitchell Keller reposted\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 14\nLinkedIn is basically useless for figuring out how big a company really is in a lot of these markets. Most of these local and offline businesses barely use it, so the headcount you see there means almost nothing\n\nSo here are some ways I'd figure out real size and desk staff when\u2026\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 13\nNobody lists their desk headcount. So I go find where they leaked it.\n\nVendor case studies. Job ads that name the stack. FDIC, HRSA and attorney registries. Floor plans only when nothing else works.\n\nSatellite parking is a secondary check. Never the verdict.\nShow this thread\n3\n3\n13\nShow this thread\nNick Abraham\n@NickAbraham12\n\u00b7\n42m\nHere's the math on signing 10 new clients a month from cold email:\n\n20% close rate = 50 calls that show\n75% show rate = 67 booked\n50% set rate = 133 leads\n1 lead per 1,000 emails = 133,000 emails\n\nDudes send 5,000 and wonder why it doesn't work.\n2\n6\nTrending now\nWhat\u2019s happening\nPolitics \u00b7 Trending\nHezbollah\nBusiness & finance \u00b7 Trending\n$AAPL\nEntertainment \u00b7 Trending\n#Yash\nShow more\nTerms\n \u00b7\nPrivacy\n \u00b7\nCookies\n \u00b7\nAccessibility\n \u00b7\nAds Info\n \u00b7\nMore\n\u00a9 2026 X Corp.",
+            "url": "https://x.com/i/timeline",
+            "y": 0
+          }
+        },
+        {
+          "documentId": "79EC00D88194FC1181C0046A7EDE4532",
+          "frameId": 0,
+          "result": {
+            "cards": [],
+            "ready": "complete",
+            "text": "Post\nSee new posts\nConversation\nTerms\n \u00b7\nPrivacy\n \u00b7\nCookies\n \u00b7\nAccessibility\n \u00b7\nAds Info\n \u00b7\nMore\n\u00a9 2026 X Corp.",
+            "url": "https://x.com/MitchellKeller_/status/2110803295656939608",
+            "y": 0
+          }
+        }
+      ],
+      "run": {
+        "run_id": "run_20261015_184331_58b4df",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-15",
+        "status": "running",
+        "started_at": "2026-10-15T14:43:31.222940-04:00",
+        "finished_at": null,
+        "coverage": {
+          "network_wait": {
+            "waiting": false,
+            "since": "2026-10-15T18:43:46.327551+00:00",
+            "last_seen": "2026-10-15T18:43:46.327551+00:00",
+            "paused_ms": 0
+          }
+        },
+        "errors": [],
+        "counts": {},
+        "stop_reason": null,
+        "retry_after": null
+      }
+    },
+    {
+      "time": "2026-10-15T18:43:49.293117+00:00",
+      "run_id": "run_20261015_184331_58b4df",
+      "activity": {
+        "item_id": "2110803295656939608",
+        "run_id": "run_20261015_184331_58b4df",
+        "stage": "Reading post",
+        "updated_at": "2026-10-15T18:43:41.686Z"
+      },
+      "checkpoint": {
+        "after_tweet_id": "",
+        "browser_session_id": "747867c6-94bb-4e60-9336-bf4caa6924ca",
+        "captured_root_ids": [],
+        "detail_tab_id": 1705415442,
+        "run_id": "run_20261015_184331_58b4df",
+        "saved_count": 0,
+        "seen_tweet_ids": [],
+        "tab_id": 1705415441,
+        "window_id": 1705415224
+      },
+      "pages": [
+        {
+          "documentId": "8937CDB2966AB1AD7B2A554CB54304B3",
+          "frameId": 0,
+          "result": {
+            "cards": [
+              "Mitchell Keller\n@MitchellKeller_\n\u00b7\n2m\ncontent will be the final moat.",
+              "Shaurs\n@Shaursbtw\n\u00b7\n20m\nwe took \n@theoutboundhero\n from $25k to $175k MRR\n\n(same team size. no new hires. pure systems)\n1\nShow this thread",
+              "Troy\n@troyaitken_\n\u00b7\n23m\nBefore you sell your company's data to an AI lab, read this first.\n\nMost owners leave six figures on the table not because they didn't have good data, but because they didn't know what they have.\n\n1. Know what you have\n\nList every system your business runs on. Email (Google or\u2026\n4",
+              "Sean Longden reposted\nSean Longden\n@seanlongden\n\u00b7\n3h\nRyan received an $8,125 payment from cold email using the system inside Closing Clients Group\n\nYou get the course + community for just $97/month\n\nLink in bio\n1\n4",
+              "Eric Nowoslawski\n@ENowoslawski\n\u00b7\n33m\nI love our internal dashboards\n2",
+              "Mitchell Keller reposted\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 14\nLinkedIn is basically useless for figuring out how big a company really is in a lot of these markets. Most of these local and offline businesses barely use it, so the headcount you see there means almost nothing\n\nSo here are some ways I'd figure out real size and desk staff when\u2026\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 13\nNobody lists their desk headcount. So I go find where they leaked it.\n\nVendor case studies. Job ads that name the stack. FDIC, HRSA and attorney registries. Floor plans only when nothing else works.\n\nSatellite parking is a secondary check. Never the verdict.\nShow this thread\n3\n3\n13\nShow this thread",
+              "Nick Abraham\n@NickAbraham12\n\u00b7\n42m\nHere's the math on signing 10 new clients a month from cold email:\n\n20% close rate = 50 calls that show\n75% show rate = 67 booked\n50% set rate = 133 leads\n1 lead per 1,000 emails = 133,000 emails\n\nDudes send 5,000 and wonder why it doesn't work.\n2\n6"
+            ],
+            "ready": "complete",
+            "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPosts\nSee new posts\nPosts\nMitchell Keller\n@MitchellKeller_\n\u00b7\n2m\ncontent will be the final moat.\nShaurs\n@Shaursbtw\n\u00b7\n20m\nwe took \n@theoutboundhero\n from $25k to $175k MRR\n\n(same team size. no new hires. pure systems)\n1\nShow this thread\nTroy\n@troyaitken_\n\u00b7\n23m\nBefore you sell your company's data to an AI lab, read this first.\n\nMost owners leave six figures on the table not because they didn't have good data, but because they didn't know what they have.\n\n1. Know what you have\n\nList every system your business runs on. Email (Google or\u2026\n4\nSean Longden reposted\nSean Longden\n@seanlongden\n\u00b7\n3h\nRyan received an $8,125 payment from cold email using the system inside Closing Clients Group\n\nYou get the course + community for just $97/month\n\nLink in bio\n1\n4\nEric Nowoslawski\n@ENowoslawski\n\u00b7\n33m\nI love our internal dashboards\n2\nMitchell Keller reposted\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 14\nLinkedIn is basically useless for figuring out how big a company really is in a lot of these markets. Most of these local and offline businesses barely use it, so the headcount you see there means almost nothing\n\nSo here are some ways I'd figure out real size and desk staff when\u2026\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 13\nNobody lists their desk headcount. So I go find where they leaked it.\n\nVendor case studies. Job ads that name the stack. FDIC, HRSA and attorney registries. Floor plans only when nothing else works.\n\nSatellite parking is a secondary check. Never the verdict.\nShow this thread\n3\n3\n13\nShow this thread\nNick Abraham\n@NickAbraham12\n\u00b7\n42m\nHere's the math on signing 10 new clients a month from cold email:\n\n20% close rate = 50 calls that show\n75% show rate = 67 booked\n50% set rate = 133 leads\n1 lead per 1,000 emails = 133,000 emails\n\nDudes send 5,000 and wonder why it doesn't work.\n2\n6\nTrending now\nWhat\u2019s happening\nPolitics \u00b7 Trending\nHezbollah\nBusiness & finance \u00b7 Trending\n$AAPL\nEntertainment \u00b7 Trending\n#Yash\nShow more\nTerms\n \u00b7\nPrivacy\n \u00b7\nCookies\n \u00b7\nAccessibility\n \u00b7\nAds Info\n \u00b7\nMore\n\u00a9 2026 X Corp.",
+            "url": "https://x.com/i/timeline",
+            "y": 0
+          }
+        },
+        {
+          "documentId": "79EC00D88194FC1181C0046A7EDE4532",
+          "frameId": 0,
+          "result": {
+            "cards": [
+              "Mitchell Keller\n@MitchellKeller_\ncontent will be the final moat.\n2:41 PM \u00b7 Oct 15, 2026\n\u00b7\n13\n Views",
+              "Mitchell Keller\n@MitchellKeller_\n\u00b7\n47m\nI compiled the data deal rules people keep posting on here into one list, so you can check a company against all of them before you pitch it, with credit to whoever said each one\n\n\n@troyaitken_\n says these are the four things that kill a data licensing deal before it starts\n\nUnder\nShow more\nGIF\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 13\n Article\nHow to Capitalize on the Data Broker Trend and Earn $1M (Step by Step)\nWe contacted 7,800 people in 3 weeks and submitted 46 engaged leads for data deals. Thirteen are moving to next steps, with deal values between $100,000 and $500,000 each.\n \nStart with these three...\n1\n1\n9\n344"
+            ],
+            "ready": "complete",
+            "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPost\nSee new posts\nConversation\nMitchell Keller\n@MitchellKeller_\ncontent will be the final moat.\n2:41 PM \u00b7 Oct 15, 2026\n\u00b7\n13\n Views\nPost your reply\n\n\nReply\nDiscover more\nSourced from across X\nMitchell Keller\n@MitchellKeller_\n\u00b7\n47m\nI compiled the data deal rules people keep posting on here into one list, so you can check a company against all of them before you pitch it, with credit to whoever said each one\n\n\n@troyaitken_\n says these are the four things that kill a data licensing deal before it starts\n\nUnder\nShow more\nGIF\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 13\n Article\nHow to Capitalize on the Data Broker Trend and Earn $1M (Step by Step)\nWe contacted 7,800 people in 3 weeks and submitted 46 engaged leads for data deals. Thirteen are moving to next steps, with deal values between $100,000 and $500,000 each.\n \nStart with these three...\n1\n1\n9\n344\nRelevant people\nMitchell Keller\n@MitchellKeller_\nFollowing\nB2B Growth \u229a Sprinter, Washed up Basketballer - Daily Tips from Raw GTM and knowledge work with AI. Valuemaxxing @ \nhttp://\nJoinlegion.io\nTrending now\nWhat\u2019s happening\nPolitics \u00b7 Trending\nHezbollah\nBusiness & finance \u00b7 Trending\n$AAPL\nEntertainment \u00b7 Trending\n#Yash\nShow more\nTerms\n \u00b7\nPrivacy\n \u00b7\nCookies\n \u00b7\nAccessibility\n \u00b7\nAds Info\n \u00b7\nMore\n\u00a9 2026 X Corp.",
+            "url": "https://x.com/MitchellKeller_/status/2110803295656939608",
+            "y": 9.629630088806152
+          }
+        }
+      ],
+      "run": {
+        "run_id": "run_20261015_184331_58b4df",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-15",
+        "status": "running",
+        "started_at": "2026-10-15T14:43:31.222940-04:00",
+        "finished_at": null,
+        "coverage": {
+          "network_wait": {
+            "waiting": false,
+            "since": "2026-10-15T18:43:46.327551+00:00",
+            "last_seen": "2026-10-15T18:43:46.327551+00:00",
+            "paused_ms": 0
+          }
+        },
+        "errors": [],
+        "counts": {},
+        "stop_reason": null,
+        "retry_after": null
+      }
+    },
+    {
+      "time": "2026-10-15T18:43:51.355965+00:00",
+      "run_id": "run_20261015_184331_58b4df",
+      "activity": {
+        "item_id": "2110803295656939608",
+        "run_id": "run_20261015_184331_58b4df",
+        "stage": "Browser outbox could not retain this capture: Acceptance-injected origin quota exceeded. Free browser storage, then Resume. Keep the collection tabs open.",
+        "updated_at": "2026-10-15T18:43:50.074Z"
+      },
+      "checkpoint": {
+        "after_tweet_id": "",
+        "browser_session_id": "747867c6-94bb-4e60-9336-bf4caa6924ca",
+        "captured_root_ids": [],
+        "detail_tab_id": 1705415442,
+        "run_id": "run_20261015_184331_58b4df",
+        "saved_count": 0,
+        "seen_tweet_ids": [],
+        "tab_id": 1705415441,
+        "window_id": 1705415224
+      },
+      "pages": [
+        {
+          "documentId": "8937CDB2966AB1AD7B2A554CB54304B3",
+          "frameId": 0,
+          "result": {
+            "cards": [
+              "Mitchell Keller\n@MitchellKeller_\n\u00b7\n2m\ncontent will be the final moat.",
+              "Shaurs\n@Shaursbtw\n\u00b7\n20m\nwe took \n@theoutboundhero\n from $25k to $175k MRR\n\n(same team size. no new hires. pure systems)\n1\nShow this thread",
+              "Troy\n@troyaitken_\n\u00b7\n23m\nBefore you sell your company's data to an AI lab, read this first.\n\nMost owners leave six figures on the table not because they didn't have good data, but because they didn't know what they have.\n\n1. Know what you have\n\nList every system your business runs on. Email (Google or\u2026\n4",
+              "Sean Longden reposted\nSean Longden\n@seanlongden\n\u00b7\n3h\nRyan received an $8,125 payment from cold email using the system inside Closing Clients Group\n\nYou get the course + community for just $97/month\n\nLink in bio\n1\n4",
+              "Eric Nowoslawski\n@ENowoslawski\n\u00b7\n33m\nI love our internal dashboards\n2",
+              "Mitchell Keller reposted\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 14\nLinkedIn is basically useless for figuring out how big a company really is in a lot of these markets. Most of these local and offline businesses barely use it, so the headcount you see there means almost nothing\n\nSo here are some ways I'd figure out real size and desk staff when\u2026\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 13\nNobody lists their desk headcount. So I go find where they leaked it.\n\nVendor case studies. Job ads that name the stack. FDIC, HRSA and attorney registries. Floor plans only when nothing else works.\n\nSatellite parking is a secondary check. Never the verdict.\nShow this thread\n3\n3\n13\nShow this thread",
+              "Nick Abraham\n@NickAbraham12\n\u00b7\n42m\nHere's the math on signing 10 new clients a month from cold email:\n\n20% close rate = 50 calls that show\n75% show rate = 67 booked\n50% set rate = 133 leads\n1 lead per 1,000 emails = 133,000 emails\n\nDudes send 5,000 and wonder why it doesn't work.\n2\n6"
+            ],
+            "ready": "complete",
+            "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPosts\nSee new posts\nPosts\nMitchell Keller\n@MitchellKeller_\n\u00b7\n2m\ncontent will be the final moat.\nShaurs\n@Shaursbtw\n\u00b7\n20m\nwe took \n@theoutboundhero\n from $25k to $175k MRR\n\n(same team size. no new hires. pure systems)\n1\nShow this thread\nTroy\n@troyaitken_\n\u00b7\n23m\nBefore you sell your company's data to an AI lab, read this first.\n\nMost owners leave six figures on the table not because they didn't have good data, but because they didn't know what they have.\n\n1. Know what you have\n\nList every system your business runs on. Email (Google or\u2026\n4\nSean Longden reposted\nSean Longden\n@seanlongden\n\u00b7\n3h\nRyan received an $8,125 payment from cold email using the system inside Closing Clients Group\n\nYou get the course + community for just $97/month\n\nLink in bio\n1\n4\nEric Nowoslawski\n@ENowoslawski\n\u00b7\n33m\nI love our internal dashboards\n2\nMitchell Keller reposted\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 14\nLinkedIn is basically useless for figuring out how big a company really is in a lot of these markets. Most of these local and offline businesses barely use it, so the headcount you see there means almost nothing\n\nSo here are some ways I'd figure out real size and desk staff when\u2026\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 13\nNobody lists their desk headcount. So I go find where they leaked it.\n\nVendor case studies. Job ads that name the stack. FDIC, HRSA and attorney registries. Floor plans only when nothing else works.\n\nSatellite parking is a secondary check. Never the verdict.\nShow this thread\n3\n3\n13\nShow this thread\nNick Abraham\n@NickAbraham12\n\u00b7\n42m\nHere's the math on signing 10 new clients a month from cold email:\n\n20% close rate = 50 calls that show\n75% show rate = 67 booked\n50% set rate = 133 leads\n1 lead per 1,000 emails = 133,000 emails\n\nDudes send 5,000 and wonder why it doesn't work.\n2\n6\nTrending now\nWhat\u2019s happening\nPolitics \u00b7 Trending\nHezbollah\nBusiness & finance \u00b7 Trending\n$AAPL\nEntertainment \u00b7 Trending\n#Yash\nShow more\nTerms\n \u00b7\nPrivacy\n \u00b7\nCookies\n \u00b7\nAccessibility\n \u00b7\nAds Info\n \u00b7\nMore\n\u00a9 2026 X Corp.",
+            "url": "https://x.com/i/timeline",
+            "y": 0
+          }
+        },
+        {
+          "documentId": "79EC00D88194FC1181C0046A7EDE4532",
+          "frameId": 0,
+          "result": {
+            "cards": [
+              "Mitchell Keller\n@MitchellKeller_\ncontent will be the final moat.\n2:41 PM \u00b7 Oct 15, 2026\n\u00b7\n13\n Views",
+              "Mitchell Keller\n@MitchellKeller_\n\u00b7\n47m\nI compiled the data deal rules people keep posting on here into one list, so you can check a company against all of them before you pitch it, with credit to whoever said each one\n\n\n@troyaitken_\n says these are the four things that kill a data licensing deal before it starts\n\nUnder\nShow more\nGIF\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 13\n Article\nHow to Capitalize on the Data Broker Trend and Earn $1M (Step by Step)\nWe contacted 7,800 people in 3 weeks and submitted 46 engaged leads for data deals. Thirteen are moving to next steps, with deal values between $100,000 and $500,000 each.\n \nStart with these three...\n1\n1\n9\n344"
+            ],
+            "ready": "complete",
+            "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPost\nSee new posts\nConversation\nMitchell Keller\n@MitchellKeller_\ncontent will be the final moat.\n2:41 PM \u00b7 Oct 15, 2026\n\u00b7\n13\n Views\nPost your reply\n\n\nReply\nDiscover more\nSourced from across X\nMitchell Keller\n@MitchellKeller_\n\u00b7\n47m\nI compiled the data deal rules people keep posting on here into one list, so you can check a company against all of them before you pitch it, with credit to whoever said each one\n\n\n@troyaitken_\n says these are the four things that kill a data licensing deal before it starts\n\nUnder\nShow more\nGIF\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 13\n Article\nHow to Capitalize on the Data Broker Trend and Earn $1M (Step by Step)\nWe contacted 7,800 people in 3 weeks and submitted 46 engaged leads for data deals. Thirteen are moving to next steps, with deal values between $100,000 and $500,000 each.\n \nStart with these three...\n1\n1\n9\n344\nRelevant people\nMitchell Keller\n@MitchellKeller_\nFollowing\nB2B Growth \u229a Sprinter, Washed up Basketballer - Daily Tips from Raw GTM and knowledge work with AI. Valuemaxxing @ \nhttp://\nJoinlegion.io\nTrending now\nWhat\u2019s happening\nPolitics \u00b7 Trending\nHezbollah\nBusiness & finance \u00b7 Trending\n$AAPL\nEntertainment \u00b7 Trending\n#Yash\nShow more\nTerms\n \u00b7\nPrivacy\n \u00b7\nCookies\n \u00b7\nAccessibility\n \u00b7\nAds Info\n \u00b7\nMore\n\u00a9 2026 X Corp.",
+            "url": "https://x.com/MitchellKeller_/status/2110803295656939608",
+            "y": 9.629630088806152
+          }
+        }
+      ],
+      "run": {
+        "run_id": "run_20261015_184331_58b4df",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-15",
+        "status": "paused",
+        "started_at": "2026-10-15T14:43:31.222940-04:00",
+        "finished_at": null,
+        "coverage": {
+          "network_wait": {
+            "waiting": false,
+            "since": "2026-10-15T18:43:50.049319+00:00",
+            "last_seen": "2026-10-15T18:43:50.049319+00:00",
+            "paused_ms": 0
+          },
+          "collector_pause": {
+            "since": "2026-10-15T18:43:50.049319+00:00"
+          }
+        },
+        "errors": [],
+        "counts": {},
+        "stop_reason": null,
+        "retry_after": null
+      }
+    },
+    {
+      "time": "2026-10-15T18:43:53.805596+00:00",
+      "run_id": "run_20261015_184331_58b4df",
+      "activity": {
+        "item_id": "2110803295656939608",
+        "run_id": "run_20261015_184331_58b4df",
+        "stage": "Browser outbox could not retain this capture: Acceptance-injected origin quota exceeded. Free browser storage, then Resume. Keep the collection tabs open.",
+        "updated_at": "2026-10-15T18:43:50.074Z"
+      },
+      "checkpoint": {
+        "after_tweet_id": "",
+        "browser_session_id": "747867c6-94bb-4e60-9336-bf4caa6924ca",
+        "captured_root_ids": [],
+        "detail_tab_id": 1705415442,
+        "run_id": "run_20261015_184331_58b4df",
+        "saved_count": 0,
+        "seen_tweet_ids": [],
+        "tab_id": 1705415441,
+        "window_id": 1705415224
+      },
+      "pages": [
+        {
+          "documentId": "8937CDB2966AB1AD7B2A554CB54304B3",
+          "frameId": 0,
+          "result": {
+            "cards": [
+              "Mitchell Keller\n@MitchellKeller_\n\u00b7\n2m\ncontent will be the final moat.",
+              "Shaurs\n@Shaursbtw\n\u00b7\n20m\nwe took \n@theoutboundhero\n from $25k to $175k MRR\n\n(same team size. no new hires. pure systems)\n1\nShow this thread",
+              "Troy\n@troyaitken_\n\u00b7\n23m\nBefore you sell your company's data to an AI lab, read this first.\n\nMost owners leave six figures on the table not because they didn't have good data, but because they didn't know what they have.\n\n1. Know what you have\n\nList every system your business runs on. Email (Google or\u2026\n4",
+              "Sean Longden reposted\nSean Longden\n@seanlongden\n\u00b7\n3h\nRyan received an $8,125 payment from cold email using the system inside Closing Clients Group\n\nYou get the course + community for just $97/month\n\nLink in bio\n1\n4",
+              "Eric Nowoslawski\n@ENowoslawski\n\u00b7\n33m\nI love our internal dashboards\n2",
+              "Mitchell Keller reposted\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 14\nLinkedIn is basically useless for figuring out how big a company really is in a lot of these markets. Most of these local and offline businesses barely use it, so the headcount you see there means almost nothing\n\nSo here are some ways I'd figure out real size and desk staff when\u2026\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 13\nNobody lists their desk headcount. So I go find where they leaked it.\n\nVendor case studies. Job ads that name the stack. FDIC, HRSA and attorney registries. Floor plans only when nothing else works.\n\nSatellite parking is a secondary check. Never the verdict.\nShow this thread\n3\n3\n13\nShow this thread",
+              "Nick Abraham\n@NickAbraham12\n\u00b7\n42m\nHere's the math on signing 10 new clients a month from cold email:\n\n20% close rate = 50 calls that show\n75% show rate = 67 booked\n50% set rate = 133 leads\n1 lead per 1,000 emails = 133,000 emails\n\nDudes send 5,000 and wonder why it doesn't work.\n2\n6"
+            ],
+            "ready": "complete",
+            "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPosts\nSee new posts\nPosts\nMitchell Keller\n@MitchellKeller_\n\u00b7\n2m\ncontent will be the final moat.\nShaurs\n@Shaursbtw\n\u00b7\n20m\nwe took \n@theoutboundhero\n from $25k to $175k MRR\n\n(same team size. no new hires. pure systems)\n1\nShow this thread\nTroy\n@troyaitken_\n\u00b7\n23m\nBefore you sell your company's data to an AI lab, read this first.\n\nMost owners leave six figures on the table not because they didn't have good data, but because they didn't know what they have.\n\n1. Know what you have\n\nList every system your business runs on. Email (Google or\u2026\n4\nSean Longden reposted\nSean Longden\n@seanlongden\n\u00b7\n3h\nRyan received an $8,125 payment from cold email using the system inside Closing Clients Group\n\nYou get the course + community for just $97/month\n\nLink in bio\n1\n4\nEric Nowoslawski\n@ENowoslawski\n\u00b7\n33m\nI love our internal dashboards\n2\nMitchell Keller reposted\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 14\nLinkedIn is basically useless for figuring out how big a company really is in a lot of these markets. Most of these local and offline businesses barely use it, so the headcount you see there means almost nothing\n\nSo here are some ways I'd figure out real size and desk staff when\u2026\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 13\nNobody lists their desk headcount. So I go find where they leaked it.\n\nVendor case studies. Job ads that name the stack. FDIC, HRSA and attorney registries. Floor plans only when nothing else works.\n\nSatellite parking is a secondary check. Never the verdict.\nShow this thread\n3\n3\n13\nShow this thread\nNick Abraham\n@NickAbraham12\n\u00b7\n42m\nHere's the math on signing 10 new clients a month from cold email:\n\n20% close rate = 50 calls that show\n75% show rate = 67 booked\n50% set rate = 133 leads\n1 lead per 1,000 emails = 133,000 emails\n\nDudes send 5,000 and wonder why it doesn't work.\n2\n6\nTrending now\nWhat\u2019s happening\nPolitics \u00b7 Trending\nHezbollah\nBusiness & finance \u00b7 Trending\n$AAPL\nEntertainment \u00b7 Trending\n#Yash\nShow more\nTerms\n \u00b7\nPrivacy\n \u00b7\nCookies\n \u00b7\nAccessibility\n \u00b7\nAds Info\n \u00b7\nMore\n\u00a9 2026 X Corp.",
+            "url": "https://x.com/i/timeline",
+            "y": 0
+          }
+        },
+        {
+          "documentId": "79EC00D88194FC1181C0046A7EDE4532",
+          "frameId": 0,
+          "result": {
+            "cards": [
+              "Mitchell Keller\n@MitchellKeller_\ncontent will be the final moat.\n2:41 PM \u00b7 Oct 15, 2026\n\u00b7\n13\n Views",
+              "Mitchell Keller\n@MitchellKeller_\n\u00b7\n47m\nI compiled the data deal rules people keep posting on here into one list, so you can check a company against all of them before you pitch it, with credit to whoever said each one\n\n\n@troyaitken_\n says these are the four things that kill a data licensing deal before it starts\n\nUnder\nShow more\nGIF\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 13\n Article\nHow to Capitalize on the Data Broker Trend and Earn $1M (Step by Step)\nWe contacted 7,800 people in 3 weeks and submitted 46 engaged leads for data deals. Thirteen are moving to next steps, with deal values between $100,000 and $500,000 each.\n \nStart with these three...\n1\n1\n9\n344"
+            ],
+            "ready": "complete",
+            "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPost\nSee new posts\nConversation\nMitchell Keller\n@MitchellKeller_\ncontent will be the final moat.\n2:41 PM \u00b7 Oct 15, 2026\n\u00b7\n13\n Views\nPost your reply\n\n\nReply\nDiscover more\nSourced from across X\nMitchell Keller\n@MitchellKeller_\n\u00b7\n47m\nI compiled the data deal rules people keep posting on here into one list, so you can check a company against all of them before you pitch it, with credit to whoever said each one\n\n\n@troyaitken_\n says these are the four things that kill a data licensing deal before it starts\n\nUnder\nShow more\nGIF\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 13\n Article\nHow to Capitalize on the Data Broker Trend and Earn $1M (Step by Step)\nWe contacted 7,800 people in 3 weeks and submitted 46 engaged leads for data deals. Thirteen are moving to next steps, with deal values between $100,000 and $500,000 each.\n \nStart with these three...\n1\n1\n9\n344\nRelevant people\nMitchell Keller\n@MitchellKeller_\nFollowing\nB2B Growth \u229a Sprinter, Washed up Basketballer - Daily Tips from Raw GTM and knowledge work with AI. Valuemaxxing @ \nhttp://\nJoinlegion.io\nTrending now\nWhat\u2019s happening\nPolitics \u00b7 Trending\nHezbollah\nBusiness & finance \u00b7 Trending\n$AAPL\nEntertainment \u00b7 Trending\n#Yash\nShow more\nTerms\n \u00b7\nPrivacy\n \u00b7\nCookies\n \u00b7\nAccessibility\n \u00b7\nAds Info\n \u00b7\nMore\n\u00a9 2026 X Corp.",
+            "url": "https://x.com/MitchellKeller_/status/2110803295656939608",
+            "y": 9.629630088806152
+          }
+        }
+      ],
+      "run": {
+        "run_id": "run_20261015_184331_58b4df",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-15",
+        "status": "paused",
+        "started_at": "2026-10-15T14:43:31.222940-04:00",
+        "finished_at": null,
+        "coverage": {
+          "network_wait": {
+            "waiting": false,
+            "since": "2026-10-15T18:43:50.049319+00:00",
+            "last_seen": "2026-10-15T18:43:50.049319+00:00",
+            "paused_ms": 0
+          },
+          "collector_pause": {
+            "since": "2026-10-15T18:43:50.049319+00:00"
+          }
+        },
+        "errors": [],
+        "counts": {},
+        "stop_reason": null,
+        "retry_after": null
+      }
+    },
+    {
+      "time": "2026-10-15T18:43:55.854265+00:00",
+      "run_id": "run_20261015_184331_58b4df",
+      "activity": {
+        "item_id": "2110803295656939608",
+        "run_id": "run_20261015_184331_58b4df",
+        "stage": "Browser outbox could not retain this capture: Acceptance-injected origin quota exceeded. Free browser storage, then Resume. Keep the collection tabs open.",
+        "updated_at": "2026-10-15T18:43:50.074Z"
+      },
+      "checkpoint": {
+        "after_tweet_id": "",
+        "browser_session_id": "747867c6-94bb-4e60-9336-bf4caa6924ca",
+        "captured_root_ids": [],
+        "detail_tab_id": 1705415442,
+        "run_id": "run_20261015_184331_58b4df",
+        "saved_count": 0,
+        "seen_tweet_ids": [],
+        "tab_id": 1705415441,
+        "window_id": 1705415224
+      },
+      "pages": [
+        {
+          "documentId": "8937CDB2966AB1AD7B2A554CB54304B3",
+          "frameId": 0,
+          "result": {
+            "cards": [
+              "Mitchell Keller\n@MitchellKeller_\n\u00b7\n2m\ncontent will be the final moat.",
+              "Shaurs\n@Shaursbtw\n\u00b7\n20m\nwe took \n@theoutboundhero\n from $25k to $175k MRR\n\n(same team size. no new hires. pure systems)\n1\nShow this thread",
+              "Troy\n@troyaitken_\n\u00b7\n23m\nBefore you sell your company's data to an AI lab, read this first.\n\nMost owners leave six figures on the table not because they didn't have good data, but because they didn't know what they have.\n\n1. Know what you have\n\nList every system your business runs on. Email (Google or\u2026\n4",
+              "Sean Longden reposted\nSean Longden\n@seanlongden\n\u00b7\n3h\nRyan received an $8,125 payment from cold email using the system inside Closing Clients Group\n\nYou get the course + community for just $97/month\n\nLink in bio\n1\n4",
+              "Eric Nowoslawski\n@ENowoslawski\n\u00b7\n33m\nI love our internal dashboards\n2",
+              "Mitchell Keller reposted\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 14\nLinkedIn is basically useless for figuring out how big a company really is in a lot of these markets. Most of these local and offline businesses barely use it, so the headcount you see there means almost nothing\n\nSo here are some ways I'd figure out real size and desk staff when\u2026\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 13\nNobody lists their desk headcount. So I go find where they leaked it.\n\nVendor case studies. Job ads that name the stack. FDIC, HRSA and attorney registries. Floor plans only when nothing else works.\n\nSatellite parking is a secondary check. Never the verdict.\nShow this thread\n3\n3\n13\nShow this thread",
+              "Nick Abraham\n@NickAbraham12\n\u00b7\n42m\nHere's the math on signing 10 new clients a month from cold email:\n\n20% close rate = 50 calls that show\n75% show rate = 67 booked\n50% set rate = 133 leads\n1 lead per 1,000 emails = 133,000 emails\n\nDudes send 5,000 and wonder why it doesn't work.\n2\n6"
+            ],
+            "ready": "complete",
+            "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPosts\nSee new posts\nPosts\nMitchell Keller\n@MitchellKeller_\n\u00b7\n2m\ncontent will be the final moat.\nShaurs\n@Shaursbtw\n\u00b7\n20m\nwe took \n@theoutboundhero\n from $25k to $175k MRR\n\n(same team size. no new hires. pure systems)\n1\nShow this thread\nTroy\n@troyaitken_\n\u00b7\n23m\nBefore you sell your company's data to an AI lab, read this first.\n\nMost owners leave six figures on the table not because they didn't have good data, but because they didn't know what they have.\n\n1. Know what you have\n\nList every system your business runs on. Email (Google or\u2026\n4\nSean Longden reposted\nSean Longden\n@seanlongden\n\u00b7\n3h\nRyan received an $8,125 payment from cold email using the system inside Closing Clients Group\n\nYou get the course + community for just $97/month\n\nLink in bio\n1\n4\nEric Nowoslawski\n@ENowoslawski\n\u00b7\n33m\nI love our internal dashboards\n2\nMitchell Keller reposted\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 14\nLinkedIn is basically useless for figuring out how big a company really is in a lot of these markets. Most of these local and offline businesses barely use it, so the headcount you see there means almost nothing\n\nSo here are some ways I'd figure out real size and desk staff when\u2026\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 13\nNobody lists their desk headcount. So I go find where they leaked it.\n\nVendor case studies. Job ads that name the stack. FDIC, HRSA and attorney registries. Floor plans only when nothing else works.\n\nSatellite parking is a secondary check. Never the verdict.\nShow this thread\n3\n3\n13\nShow this thread\nNick Abraham\n@NickAbraham12\n\u00b7\n42m\nHere's the math on signing 10 new clients a month from cold email:\n\n20% close rate = 50 calls that show\n75% show rate = 67 booked\n50% set rate = 133 leads\n1 lead per 1,000 emails = 133,000 emails\n\nDudes send 5,000 and wonder why it doesn't work.\n2\n6\nTrending now\nWhat\u2019s happening\nPolitics \u00b7 Trending\nHezbollah\nBusiness & finance \u00b7 Trending\n$AAPL\nEntertainment \u00b7 Trending\n#Yash\nShow more\nTerms\n \u00b7\nPrivacy\n \u00b7\nCookies\n \u00b7\nAccessibility\n \u00b7\nAds Info\n \u00b7\nMore\n\u00a9 2026 X Corp.",
+            "url": "https://x.com/i/timeline",
+            "y": 0
+          }
+        },
+        {
+          "documentId": "79EC00D88194FC1181C0046A7EDE4532",
+          "frameId": 0,
+          "result": {
+            "cards": [
+              "Mitchell Keller\n@MitchellKeller_\ncontent will be the final moat.\n2:41 PM \u00b7 Oct 15, 2026\n\u00b7\n13\n Views",
+              "Mitchell Keller\n@MitchellKeller_\n\u00b7\n47m\nI compiled the data deal rules people keep posting on here into one list, so you can check a company against all of them before you pitch it, with credit to whoever said each one\n\n\n@troyaitken_\n says these are the four things that kill a data licensing deal before it starts\n\nUnder\nShow more\nGIF\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 13\n Article\nHow to Capitalize on the Data Broker Trend and Earn $1M (Step by Step)\nWe contacted 7,800 people in 3 weeks and submitted 46 engaged leads for data deals. Thirteen are moving to next steps, with deal values between $100,000 and $500,000 each.\n \nStart with these three...\n1\n1\n9\n344"
+            ],
+            "ready": "complete",
+            "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPost\nSee new posts\nConversation\nMitchell Keller\n@MitchellKeller_\ncontent will be the final moat.\n2:41 PM \u00b7 Oct 15, 2026\n\u00b7\n13\n Views\nPost your reply\n\n\nReply\nDiscover more\nSourced from across X\nMitchell Keller\n@MitchellKeller_\n\u00b7\n47m\nI compiled the data deal rules people keep posting on here into one list, so you can check a company against all of them before you pitch it, with credit to whoever said each one\n\n\n@troyaitken_\n says these are the four things that kill a data licensing deal before it starts\n\nUnder\nShow more\nGIF\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 13\n Article\nHow to Capitalize on the Data Broker Trend and Earn $1M (Step by Step)\nWe contacted 7,800 people in 3 weeks and submitted 46 engaged leads for data deals. Thirteen are moving to next steps, with deal values between $100,000 and $500,000 each.\n \nStart with these three...\n1\n1\n9\n344\nRelevant people\nMitchell Keller\n@MitchellKeller_\nFollowing\nB2B Growth \u229a Sprinter, Washed up Basketballer - Daily Tips from Raw GTM and knowledge work with AI. Valuemaxxing @ \nhttp://\nJoinlegion.io\nTrending now\nWhat\u2019s happening\nPolitics \u00b7 Trending\nHezbollah\nBusiness & finance \u00b7 Trending\n$AAPL\nEntertainment \u00b7 Trending\n#Yash\nShow more\nTerms\n \u00b7\nPrivacy\n \u00b7\nCookies\n \u00b7\nAccessibility\n \u00b7\nAds Info\n \u00b7\nMore\n\u00a9 2026 X Corp.",
+            "url": "https://x.com/MitchellKeller_/status/2110803295656939608",
+            "y": 9.629630088806152
+          }
+        }
+      ],
+      "run": {
+        "run_id": "run_20261015_184331_58b4df",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-15",
+        "status": "paused",
+        "started_at": "2026-10-15T14:43:31.222940-04:00",
+        "finished_at": null,
+        "coverage": {
+          "network_wait": {
+            "waiting": false,
+            "since": "2026-10-15T18:43:50.049319+00:00",
+            "last_seen": "2026-10-15T18:43:50.049319+00:00",
+            "paused_ms": 0
+          },
+          "collector_pause": {
+            "since": "2026-10-15T18:43:50.049319+00:00"
+          }
+        },
+        "errors": [],
+        "counts": {},
+        "stop_reason": null,
+        "retry_after": null
+      }
+    },
+    {
+      "time": "2026-10-15T18:43:56.090914+00:00",
+      "run_id": "run_20261015_184331_58b4df",
+      "activity": {
+        "item_id": "2110803295656939608",
+        "run_id": "run_20261015_184331_58b4df",
+        "stage": "Browser outbox could not retain this capture: Acceptance-injected origin quota exceeded. Free browser storage, then Resume. Keep the collection tabs open.",
+        "updated_at": "2026-10-15T18:43:50.074Z"
+      },
+      "checkpoint": {
+        "after_tweet_id": "",
+        "browser_session_id": "747867c6-94bb-4e60-9336-bf4caa6924ca",
+        "captured_root_ids": [],
+        "detail_tab_id": 1705415442,
+        "run_id": "run_20261015_184331_58b4df",
+        "saved_count": 0,
+        "seen_tweet_ids": [],
+        "tab_id": 1705415441,
+        "window_id": 1705415224
+      },
+      "pages": [
+        {
+          "documentId": "8937CDB2966AB1AD7B2A554CB54304B3",
+          "frameId": 0,
+          "result": {
+            "cards": [
+              "Mitchell Keller\n@MitchellKeller_\n\u00b7\n2m\ncontent will be the final moat.",
+              "Shaurs\n@Shaursbtw\n\u00b7\n20m\nwe took \n@theoutboundhero\n from $25k to $175k MRR\n\n(same team size. no new hires. pure systems)\n1\nShow this thread",
+              "Troy\n@troyaitken_\n\u00b7\n23m\nBefore you sell your company's data to an AI lab, read this first.\n\nMost owners leave six figures on the table not because they didn't have good data, but because they didn't know what they have.\n\n1. Know what you have\n\nList every system your business runs on. Email (Google or\u2026\n4",
+              "Sean Longden reposted\nSean Longden\n@seanlongden\n\u00b7\n3h\nRyan received an $8,125 payment from cold email using the system inside Closing Clients Group\n\nYou get the course + community for just $97/month\n\nLink in bio\n1\n4",
+              "Eric Nowoslawski\n@ENowoslawski\n\u00b7\n33m\nI love our internal dashboards\n2",
+              "Mitchell Keller reposted\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 14\nLinkedIn is basically useless for figuring out how big a company really is in a lot of these markets. Most of these local and offline businesses barely use it, so the headcount you see there means almost nothing\n\nSo here are some ways I'd figure out real size and desk staff when\u2026\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 13\nNobody lists their desk headcount. So I go find where they leaked it.\n\nVendor case studies. Job ads that name the stack. FDIC, HRSA and attorney registries. Floor plans only when nothing else works.\n\nSatellite parking is a secondary check. Never the verdict.\nShow this thread\n3\n3\n13\nShow this thread",
+              "Nick Abraham\n@NickAbraham12\n\u00b7\n42m\nHere's the math on signing 10 new clients a month from cold email:\n\n20% close rate = 50 calls that show\n75% show rate = 67 booked\n50% set rate = 133 leads\n1 lead per 1,000 emails = 133,000 emails\n\nDudes send 5,000 and wonder why it doesn't work.\n2\n6"
+            ],
+            "ready": "complete",
+            "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPosts\nSee new posts\nPosts\nMitchell Keller\n@MitchellKeller_\n\u00b7\n2m\ncontent will be the final moat.\nShaurs\n@Shaursbtw\n\u00b7\n20m\nwe took \n@theoutboundhero\n from $25k to $175k MRR\n\n(same team size. no new hires. pure systems)\n1\nShow this thread\nTroy\n@troyaitken_\n\u00b7\n23m\nBefore you sell your company's data to an AI lab, read this first.\n\nMost owners leave six figures on the table not because they didn't have good data, but because they didn't know what they have.\n\n1. Know what you have\n\nList every system your business runs on. Email (Google or\u2026\n4\nSean Longden reposted\nSean Longden\n@seanlongden\n\u00b7\n3h\nRyan received an $8,125 payment from cold email using the system inside Closing Clients Group\n\nYou get the course + community for just $97/month\n\nLink in bio\n1\n4\nEric Nowoslawski\n@ENowoslawski\n\u00b7\n33m\nI love our internal dashboards\n2\nMitchell Keller reposted\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 14\nLinkedIn is basically useless for figuring out how big a company really is in a lot of these markets. Most of these local and offline businesses barely use it, so the headcount you see there means almost nothing\n\nSo here are some ways I'd figure out real size and desk staff when\u2026\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 13\nNobody lists their desk headcount. So I go find where they leaked it.\n\nVendor case studies. Job ads that name the stack. FDIC, HRSA and attorney registries. Floor plans only when nothing else works.\n\nSatellite parking is a secondary check. Never the verdict.\nShow this thread\n3\n3\n13\nShow this thread\nNick Abraham\n@NickAbraham12\n\u00b7\n42m\nHere's the math on signing 10 new clients a month from cold email:\n\n20% close rate = 50 calls that show\n75% show rate = 67 booked\n50% set rate = 133 leads\n1 lead per 1,000 emails = 133,000 emails\n\nDudes send 5,000 and wonder why it doesn't work.\n2\n6\nTrending now\nWhat\u2019s happening\nPolitics \u00b7 Trending\nHezbollah\nBusiness & finance \u00b7 Trending\n$AAPL\nEntertainment \u00b7 Trending\n#Yash\nShow more\nTerms\n \u00b7\nPrivacy\n \u00b7\nCookies\n \u00b7\nAccessibility\n \u00b7\nAds Info\n \u00b7\nMore\n\u00a9 2026 X Corp.",
+            "url": "https://x.com/i/timeline",
+            "y": 0
+          }
+        },
+        {
+          "documentId": "79EC00D88194FC1181C0046A7EDE4532",
+          "frameId": 0,
+          "result": {
+            "cards": [
+              "Mitchell Keller\n@MitchellKeller_\ncontent will be the final moat.\n2:41 PM \u00b7 Oct 15, 2026\n\u00b7\n13\n Views",
+              "Mitchell Keller\n@MitchellKeller_\n\u00b7\n47m\nI compiled the data deal rules people keep posting on here into one list, so you can check a company against all of them before you pitch it, with credit to whoever said each one\n\n\n@troyaitken_\n says these are the four things that kill a data licensing deal before it starts\n\nUnder\nShow more\nGIF\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 13\n Article\nHow to Capitalize on the Data Broker Trend and Earn $1M (Step by Step)\nWe contacted 7,800 people in 3 weeks and submitted 46 engaged leads for data deals. Thirteen are moving to next steps, with deal values between $100,000 and $500,000 each.\n \nStart with these three...\n1\n1\n9\n344"
+            ],
+            "ready": "complete",
+            "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPost\nSee new posts\nConversation\nMitchell Keller\n@MitchellKeller_\ncontent will be the final moat.\n2:41 PM \u00b7 Oct 15, 2026\n\u00b7\n13\n Views\nPost your reply\n\n\nReply\nDiscover more\nSourced from across X\nMitchell Keller\n@MitchellKeller_\n\u00b7\n47m\nI compiled the data deal rules people keep posting on here into one list, so you can check a company against all of them before you pitch it, with credit to whoever said each one\n\n\n@troyaitken_\n says these are the four things that kill a data licensing deal before it starts\n\nUnder\nShow more\nGIF\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 13\n Article\nHow to Capitalize on the Data Broker Trend and Earn $1M (Step by Step)\nWe contacted 7,800 people in 3 weeks and submitted 46 engaged leads for data deals. Thirteen are moving to next steps, with deal values between $100,000 and $500,000 each.\n \nStart with these three...\n1\n1\n9\n344\nRelevant people\nMitchell Keller\n@MitchellKeller_\nFollowing\nB2B Growth \u229a Sprinter, Washed up Basketballer - Daily Tips from Raw GTM and knowledge work with AI. Valuemaxxing @ \nhttp://\nJoinlegion.io\nTrending now\nWhat\u2019s happening\nPolitics \u00b7 Trending\nHezbollah\nBusiness & finance \u00b7 Trending\n$AAPL\nEntertainment \u00b7 Trending\n#Yash\nShow more\nTerms\n \u00b7\nPrivacy\n \u00b7\nCookies\n \u00b7\nAccessibility\n \u00b7\nAds Info\n \u00b7\nMore\n\u00a9 2026 X Corp.",
+            "url": "https://x.com/MitchellKeller_/status/2110803295656939608",
+            "y": 9.629630088806152
+          }
+        }
+      ],
+      "run": {
+        "run_id": "run_20261015_184331_58b4df",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-15",
+        "status": "running",
+        "started_at": "2026-10-15T14:43:31.222940-04:00",
+        "finished_at": null,
+        "coverage": {
+          "network_wait": {
+            "waiting": false,
+            "since": "2026-10-15T18:43:56.104411+00:00",
+            "last_seen": "2026-10-15T18:43:56.104411+00:00",
+            "paused_ms": 0
+          },
+          "collector_pause": {
+            "paused_ms": 6031.767000000001
+          },
+          "x_batch_receipts": {
+            "e026a983b50cf4af90da29686ac955be1946eb0d8d9ac9789de67550bf42aaf6": {
+              "accepted": 1,
+              "saved": 1,
+              "updated": 0,
+              "run_id": "run_20261015_184331_58b4df",
+              "timing_ms": {
+                "embedding": 307.10849999741185,
+                "database_lock_wait": 0.025600002118153498,
+                "record_writes": 166.6905999991286
+              }
+            }
+          }
+        },
+        "errors": [],
+        "counts": {
+          "records_processed": 1,
+          "saved": 1,
+          "updated": 0
+        },
+        "stop_reason": null,
+        "retry_after": null
+      }
+    },
+    {
+      "time": "2026-10-15T18:43:59.354156+00:00",
+      "run_id": "run_20261015_184331_58b4df",
+      "activity": {
+        "item_id": "2110798610858398036",
+        "run_id": "run_20261015_184331_58b4df",
+        "stage": "Reading thread",
+        "updated_at": "2026-10-15T18:43:56.677Z"
+      },
+      "checkpoint": {
+        "acknowledged_batch_ids": [
+          "batch_1792089836161_5tv963n"
+        ],
+        "after_tweet_id": "2110803295656939608",
+        "browser_session_id": "747867c6-94bb-4e60-9336-bf4caa6924ca",
+        "captured_root_ids": [
+          "2110803295656939608"
+        ],
+        "detail_tab_id": 1705415442,
+        "run_id": "run_20261015_184331_58b4df",
+        "saved_count": 1,
+        "seen_tweet_ids": [
+          "2110803295656939608"
+        ],
+        "tab_id": 1705415441,
+        "window_id": 1705415224
+      },
+      "pages": [
+        {
+          "documentId": "8937CDB2966AB1AD7B2A554CB54304B3",
+          "frameId": 0,
+          "result": {
+            "cards": [
+              "Mitchell Keller\n@MitchellKeller_\n\u00b7\n2m\ncontent will be the final moat.",
+              "Shaurs\n@Shaursbtw\n\u00b7\n20m\nwe took \n@theoutboundhero\n from $25k to $175k MRR\n\n(same team size. no new hires. pure systems)\n1\nShow this thread",
+              "Troy\n@troyaitken_\n\u00b7\n23m\nBefore you sell your company's data to an AI lab, read this first.\n\nMost owners leave six figures on the table not because they didn't have good data, but because they didn't know what they have.\n\n1. Know what you have\n\nList every system your business runs on. Email (Google or\u2026\n4",
+              "Sean Longden reposted\nSean Longden\n@seanlongden\n\u00b7\n3h\nRyan received an $8,125 payment from cold email using the system inside Closing Clients Group\n\nYou get the course + community for just $97/month\n\nLink in bio\n1\n4",
+              "Eric Nowoslawski\n@ENowoslawski\n\u00b7\n33m\nI love our internal dashboards\n2\n3\n116",
+              "Mitchell Keller reposted\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 14\nLinkedIn is basically useless for figuring out how big a company really is in a lot of these markets. Most of these local and offline businesses barely use it, so the headcount you see there means almost nothing\n\nSo here are some ways I'd figure out real size and desk staff when\u2026\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 13\nNobody lists their desk headcount. So I go find where they leaked it.\n\nVendor case studies. Job ads that name the stack. FDIC, HRSA and attorney registries. Floor plans only when nothing else works.\n\nSatellite parking is a secondary check. Never the verdict.\nShow this thread\n3\n3\n13\nShow this thread",
+              "Nick Abraham\n@NickAbraham12\n\u00b7\n42m\nHere's the math on signing 10 new clients a month from cold email:\n\n20% close rate = 50 calls that show\n75% show rate = 67 booked\n50% set rate = 133 leads\n1 lead per 1,000 emails = 133,000 emails\n\nDudes send 5,000 and wonder why it doesn't work.\n2\n6"
+            ],
+            "ready": "complete",
+            "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPosts\nSee new posts\nPosts\nMitchell Keller\n@MitchellKeller_\n\u00b7\n2m\ncontent will be the final moat.\nShaurs\n@Shaursbtw\n\u00b7\n20m\nwe took \n@theoutboundhero\n from $25k to $175k MRR\n\n(same team size. no new hires. pure systems)\n1\nShow this thread\nTroy\n@troyaitken_\n\u00b7\n23m\nBefore you sell your company's data to an AI lab, read this first.\n\nMost owners leave six figures on the table not because they didn't have good data, but because they didn't know what they have.\n\n1. Know what you have\n\nList every system your business runs on. Email (Google or\u2026\n4\nSean Longden reposted\nSean Longden\n@seanlongden\n\u00b7\n3h\nRyan received an $8,125 payment from cold email using the system inside Closing Clients Group\n\nYou get the course + community for just $97/month\n\nLink in bio\n1\n4\nEric Nowoslawski\n@ENowoslawski\n\u00b7\n33m\nI love our internal dashboards\n2\n3\n116\nMitchell Keller reposted\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 14\nLinkedIn is basically useless for figuring out how big a company really is in a lot of these markets. Most of these local and offline businesses barely use it, so the headcount you see there means almost nothing\n\nSo here are some ways I'd figure out real size and desk staff when\u2026\nQuote\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 13\nNobody lists their desk headcount. So I go find where they leaked it.\n\nVendor case studies. Job ads that name the stack. FDIC, HRSA and attorney registries. Floor plans only when nothing else works.\n\nSatellite parking is a secondary check. Never the verdict.\nShow this thread\n3\n3\n13\nShow this thread\nNick Abraham\n@NickAbraham12\n\u00b7\n42m\nHere's the math on signing 10 new clients a month from cold email:\n\n20% close rate = 50 calls that show\n75% show rate = 67 booked\n50% set rate = 133 leads\n1 lead per 1,000 emails = 133,000 emails\n\nDudes send 5,000 and wonder why it doesn't work.\n2\n6\nTrending now\nWhat\u2019s happening\nPolitics \u00b7 Trending\nHezbollah\nBusiness & finance \u00b7 Trending\n$AAPL\nEntertainment \u00b7 Trending\n#Yash\nShow more\nTerms\n \u00b7\nPrivacy\n \u00b7\nCookies\n \u00b7\nAccessibility\n \u00b7\nAds Info\n \u00b7\nMore\n\u00a9 2026 X Corp.",
+            "url": "https://x.com/i/timeline",
+            "y": 0
+          }
+        },
+        {
+          "documentId": "79EC00D88194FC1181C0046A7EDE4532",
+          "frameId": 0,
+          "result": {
+            "cards": [
+              "Shaurs\n@Shaursbtw\nwe took \n@theoutboundhero\n from $25k to $175k MRR\n\n(same team size. no new hires. pure systems)\n2:23 PM \u00b7 Oct 15, 2026\n\u00b7\n5\n Views\n1",
+              "Shaurs\n@Shaursbtw\n\u00b7\n20m\nwhat we built:\n\n1. leadsync: one dashboard running domains, inboxes, warmup and campaigns across 4 sending instances. buys domains and orders inboxes without leaving the app\n1\n2",
+              "Shaurs\n@Shaursbtw\n\u00b7\n20m\n2. reply router: every reply sorted by ai into 14 categories and sent to the right client automatically. opt-outs blacklisted, OOOs auto-replied, dead leads pushed to nurture\n1",
+              "Shaurs\n@Shaursbtw\n\u00b7\n20m\n3. google maps scraper: pick categories, keywords and cities. leads get scraped and dropped straight into enrichment\n1\n1",
+              "Shaurs\n@Shaursbtw\n\u00b7\n20m\n4. leads database: every lead in one place. filter, validate and push into campaigns with zero duplicates\n1\n2",
+              "Shaurs\n@Shaursbtw\n\u00b7\n20m\n5. master inbox: replies from 100+ client campaigns enriched and routed into one inbox, meeting-ready leads flagged\n1\n2",
+              "Shaurs\n@Shaursbtw\n\u00b7\n20m\nSame team. 7x the revenue.\n1\n2",
+              "Shaurs\n@Shaursbtw\n\u00b7\n20m\ni do a few free 30 min ops audits every week. i\u2019ll map your stack and show you what\u2019s costing you the most time.\n\ngrab a slot:\n4"
+            ],
+            "ready": "complete",
+            "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nPost\nSee new posts\nConversation\nShaurs\n@Shaursbtw\nwe took \n@theoutboundhero\n from $25k to $175k MRR\n\n(same team size. no new hires. pure systems)\n2:23 PM \u00b7 Oct 15, 2026\n\u00b7\n5\n Views\n1\nPost your reply\n\n\nReply\nShaurs\n@Shaursbtw\n\u00b7\n20m\nwhat we built:\n\n1. leadsync: one dashboard running domains, inboxes, warmup and campaigns across 4 sending instances. buys domains and orders inboxes without leaving the app\n1\n2\nShaurs\n@Shaursbtw\n\u00b7\n20m\n2. reply router: every reply sorted by ai into 14 categories and sent to the right client automatically. opt-outs blacklisted, OOOs auto-replied, dead leads pushed to nurture\n1\nShaurs\n@Shaursbtw\n\u00b7\n20m\n3. google maps scraper: pick categories, keywords and cities. leads get scraped and dropped straight into enrichment\n1\n1\nShaurs\n@Shaursbtw\n\u00b7\n20m\n4. leads database: every lead in one place. filter, validate and push into campaigns with zero duplicates\n1\n2\nShaurs\n@Shaursbtw\n\u00b7\n20m\n5. master inbox: replies from 100+ client campaigns enriched and routed into one inbox, meeting-ready leads flagged\n1\n2\nShaurs\n@Shaursbtw\n\u00b7\n20m\nSame team. 7x the revenue.\n1\n2\nShaurs\n@Shaursbtw\n\u00b7\n20m\ni do a few free 30 min ops audits every week. i\u2019ll map your stack and show you what\u2019s costing you the most time.\n\ngrab a slot:\n4\nRelevant people\nShaurs\n@Shaursbtw\nFollowing\nAI System that Save 20\u201330 hours/week and Recover 20k+ of missed revenue with \nhttp://\nOpslabs.ai | \nhttp://\nMake.com Partner | \nhttp://\nClickup.com Consultant | \nhttp://\nPipedrive.com Partner\nTrending now\nWhat\u2019s happening\nPolitics \u00b7 Trending\nHezbollah\nBusiness & finance \u00b7 Trending\n$AAPL\nEntertainment \u00b7 Trending\n#Yash\nShow more\nTerms\n \u00b7\nPrivacy\n \u00b7\nCookies\n \u00b7\nAccessibility\n \u00b7\nAds Info\n \u00b7\nMore\n\u00a9 2026 X Corp.",
+            "url": "https://x.com/Shaursbtw/status/2110798610858398036",
+            "y": 702.9630126953125
+          }
+        }
+      ],
+      "run": {
+        "run_id": "run_20261015_184331_58b4df",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-15",
+        "status": "running",
+        "started_at": "2026-10-15T14:43:31.222940-04:00",
+        "finished_at": null,
+        "coverage": {
+          "network_wait": {
+            "waiting": false,
+            "since": "2026-10-15T18:43:56.104411+00:00",
+            "last_seen": "2026-10-15T18:43:56.104411+00:00",
+            "paused_ms": 0
+          },
+          "collector_pause": {
+            "paused_ms": 6031.767000000001
+          },
+          "x_batch_receipts": {
+            "e026a983b50cf4af90da29686ac955be1946eb0d8d9ac9789de67550bf42aaf6": {
+              "accepted": 1,
+              "saved": 1,
+              "updated": 0,
+              "run_id": "run_20261015_184331_58b4df",
+              "timing_ms": {
+                "embedding": 307.10849999741185,
+                "database_lock_wait": 0.025600002118153498,
+                "record_writes": 166.6905999991286
+              }
+            }
+          }
+        },
+        "errors": [],
+        "counts": {
+          "records_processed": 1,
+          "saved": 1,
+          "updated": 0
+        },
+        "stop_reason": null,
+        "retry_after": null
+      }
+    }
+  ],
+  "settings_before": {
+    "schedule": {
+      "x_time": "07:00",
+      "youtube_time": "09:30",
+      "timezone": "America/New_York",
+      "automatic_enabled": true,
+      "enabled": true,
+      "local_hour": 7,
+      "local_minute": 0,
+      "time_zone": "America/New_York"
+    },
+    "x": {
+      "expected_account": "@OverTimeBharat",
+      "background_policy": "visible_on_demand",
+      "last_automatic_date": "2026-10-15",
+      "max_posts_per_run": 220,
+      "detected_account": "@OverTimeBharat"
+    },
+    "youtube": {
+      "last_automatic_date": "2026-10-15",
+      "default_languages": [
+        "en"
+      ],
+      "include_shorts": false,
+      "include_live": true,
+      "include_archived_live": true,
+      "max_videos_per_channel": 45
+    },
+    "storage": {
+      "data_dir": "data",
+      "max_backups": 7,
+      "backup_retention_days": 7
+    },
+    "accounts": {
+      "expected_x_handle": "@OverTimeBharat",
+      "background_policy": "visible_on_demand",
+      "max_posts_per_run": 220
+    },
+    "channels": {
+      "auto_discovery_days": 1,
+      "preferred_languages": [
+        "en"
+      ],
+      "include_shorts": false,
+      "include_live": true,
+      "max_videos_per_channel": 45
+    },
+    "max_posts_per_run": 220,
+    "max_videos_per_channel": 45
+  },
+  "window_before": {
+    "alwaysOnTop": false,
+    "focused": false,
+    "height": 928,
+    "id": 1705415224,
+    "incognito": false,
+    "left": -7,
+    "state": "maximized",
+    "top": -7,
+    "type": "normal",
+    "width": 1456
+  },
+  "tabs_before": [
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://chatgpt.com/cdn/assets/favicon.6a33781f61.svg",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415225,
+      "incognito": false,
+      "index": 0,
+      "lastAccessed": 1791959362775.483,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Agtech Climate Data Keywords",
+      "url": "https://chatgpt.com/g/g-gonKw2hcp-apollo-gpt/c/69810a1c-86cc-8324-b4fd-73a1214f2bf8",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/documents/images/docs-favicon-2026-v2.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415226,
+      "incognito": false,
+      "index": 1,
+      "lastAccessed": 1791959362445.784,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Frameworks - Google Docs",
+      "url": "https://docs.google.com/document/d/1aqhSD_22h6BWJiynnvfEB-cyWG55vJkKcG3KCmpgOUs/edit?tab=t.0#heading=h.g8l3xlv62jci",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/documents/images/kix-favicon9.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415227,
+      "incognito": false,
+      "index": 2,
+      "lastAccessed": 1791959362458.566,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Access denied",
+      "url": "https://docs.google.com/document/d/1UiZ28LFlYI5nR6UIcrM6cAJKcZePvtocNG5Jlw9D3N8/edit?tab=t.0",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/documents/images/kix-favicon9.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415228,
+      "incognito": false,
+      "index": 3,
+      "lastAccessed": 1791959362470.065,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Access denied",
+      "url": "https://docs.google.com/document/d/1S7SiBZ5AMMSYA-FfE4h84PayX1pdgxhZ-z5YV_C5E8Y/edit?tab=t.0",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/documents/images/docs-favicon-2026-v2.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415229,
+      "incognito": false,
+      "index": 4,
+      "lastAccessed": 1791959362477.893,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Price - Google Docs",
+      "url": "https://docs.google.com/document/d/1zAtol-l_WVw7_jRzVZz5-RVl7BcZiFzAFm7ZJwRwLyE/edit?tab=t.0",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://github.githubassets.com/favicons/favicon-dark.svg",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415230,
+      "incognito": false,
+      "index": 5,
+      "lastAccessed": 1791959362487.644,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "shark-outreach-forge/src/components/NewHero2.tsx at main \u00b7 BharatOk/shark-outreach-forge",
+      "url": "https://github.com/BharatOk/shark-outreach-forge/blob/main/src/components/NewHero2.tsx",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://cdn.prod.website-files.com/6336c0ecc4a07d5c2a6b36c2/6373bc0500a60422bf9c2ea9_MailReach%20favicon.png",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415231,
+      "incognito": false,
+      "index": 6,
+      "lastAccessed": 1791959362496.761,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Upgrade - MailReach",
+      "url": "https://www.mailreach.co/upgrade",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://app.clay.com/assets/favicon-production-1OO0hkk9.png",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415232,
+      "incognito": false,
+      "index": 7,
+      "lastAccessed": 1791959362507.681,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Go to market with unique data \u2014 and the ability to act on it",
+      "url": "https://app.clay.com/workspaces/1213277/workbooks/wb_0tgbvyvvZvBCYMHnHaQ/tables/t_0tgykqz9EtCrNSrSyKT/views/gv_0tgbvyvZynyVkmEQt8T",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://www.gstatic.com/images/branding/searchlogo/ico/favicon.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415233,
+      "incognito": false,
+      "index": 8,
+      "lastAccessed": 1791959362520.482,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Google Search",
+      "url": "https://www.google.com/search?q=&sca_esv=4e0bfa84728bf4dd&sxsrf=ANbL-n75Uj0upkB6o7vemF-xcD60a0lG1g%3A1774554639686&source=hp&ei=D47FaeTcJ6bgseMPjJrI0Ao&iflsig=AFdpzrgAAAAAacWcH72MIL3s1aBsOO6jj3sQyiO3B47t&aep=22&ved=0ahUKEwikoLmXq76TAxUmcGwGHQwNEqoQteYPCBk&oq=&gs_lp=Egdnd3Mtd2l6IgBIAFAAWABwAHgAkAEAmAEAoAEAqgEAuAEByAEAmAIAoAIAmAMAkgcAoAcAsgcAuAcAwgcAyAcAgAgB&sclient=gws-wiz&mstk=AUtExfB_Gxwp5G_7rV_XaxgJDaPq1TriuHdG5FVcvhCu82a_4cfSSVViU5ozv3ExNqI9Ms-zqYzXAicjU0MasqYBA9MCUNcyL-klvsQaxUHK0tIg8c_GgtG5U9Ra2HdAuxe9PGnv2tVVc5mLmcYhxh_F-_5YY2ZJae6rrJ8gSI_8E4o3n5arYRlCLxoRPR42GRrZnVPwcBL0FYDJWKfpp3pcrBzTMTLNzBHRBK_jnKltgM5GBa0V1D3dMnEzaK2WjNxgztW-4pyOmL-_LggziN0693xC-WpKD8I2l8A&csuir=1&udm=50&arv=1&mtid=H47FaaPdDsScseMPvNX50Ak",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://data.ny.gov/api/assets/CC0177A8-993C-4383-AA8E-FDC41F2AF46F",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415234,
+      "incognito": false,
+      "index": 9,
+      "lastAccessed": 1791959362528.644,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Food Safety Inspections \u2013 Current Ratings | State of New York",
+      "url": "https://data.ny.gov/Economic-Development/Food-Safety-Inspections-Current-Ratings/d6dy-3h7r/about_data",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://data.ny.gov/api/assets/CC0177A8-993C-4383-AA8E-FDC41F2AF46F",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415235,
+      "incognito": false,
+      "index": 10,
+      "lastAccessed": 1791959362540.874,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Retail Food Stores | State of New York",
+      "url": "https://data.ny.gov/Economic-Development/Retail-Food-Stores/9a8c-vfzj/data_preview",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://foodpermit.fdacs.gov/favicon.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415236,
+      "incognito": false,
+      "index": 11,
+      "lastAccessed": 1791959362553.627,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "foodpermit.fdacs.gov",
+      "url": "https://foodpermit.fdacs.gov/Visit/Default.aspx?id=99997182319033",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/spreadsheets/spreadsheets-2026-v3.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415237,
+      "incognito": false,
+      "index": 12,
+      "lastAccessed": 1791959362562.279,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Untitled spreadsheet - Google Sheets",
+      "url": "https://docs.google.com/spreadsheets/d/1AYo-a_bf1GvmhgZFwCfUf4wZf-BzijR3yXeR5M1wWGs/edit?gid=149412272#gid=149412272",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://www.gstatic.com/images/branding/searchlogo/ico/favicon.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415238,
+      "incognito": false,
+      "index": 13,
+      "lastAccessed": 1791959362573.381,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "https://clearspot.ai/ Scour all the different pages on this specific website only, not any other site. and, deeply research different pages of this particular site to find all detail, relevant info. You must bring all the required detailed data that I need from this particular site and their pages only, not at all from any other source or site. Among other things in your research, you must: read their whole home page, their customers page in any remotely relevant pages that their official site has. Make searches to find different pages of this website in your search results. Keep visiting their official site pages until you are 100% sure that you have navigated to as many of their official site pages as you possibly can. Visit their official site pages, Including but not limited to: - the home page - all industries /and/or similar pages. - all sub-industries and/or all remotely similar pages. - about and/or similar pages. - each one of the pages that could be remotely related to their offerings or products. - Google Search",
+      "url": "https://www.google.com/search?authuser=1&mtid=wwo7av_VPIjOseMPqYTfyA0&udm=50&arv=1&atvm=2&ved=0CGgQ2_wOahcKEwjwi_va1KGVAxUAAAAAHQAAAAAQHw&mstk=AUtExfAp7oce_WqAj0R433tby9_Xc8xIWymlv9M29E_aMpregkBbWrJRIMPZcpkaqFozzYVPa7A8yagPg8MGL2fuy9h76mIr-zKgEMKBGVPu6APr1JNecuN7xrfqMYE1p9beytLP0AyfhQ6fwUKY1TNDvjK562KzK4a2r6Y&csuir=1&aep=26&q=https%3A%2F%2Fclearspot.ai%2F+%0A%0AScour+all+the+different+pages+on+this+specific+website+only%2C+not+any+other+site.+and%2C+deeply+research+different+pages+of+this+particular+site+to+find+all+detail%2C+relevant+info.+You+must+bring+all+the+required+detailed+data+that+I+need+from+this+particular+site+and+their+pages+only%2C+not+at+all+from+any+other+source+or+site.+%0A%0AAmong+other+things+in+your+research%2C+you+must%3A+read+their+whole+home+page%2C+their+customers+page+in+any+remotely+relevant+pages+that+their+official+site+has.+Make+searches+to+find+different+pages+of+this+website+in+your+search+results.%0A%0A%0A%0AKeep+visiting+their+official+site+pages+until+you+are+100%25+sure+that+you+have+navigated+to+as+many+of+their+official+site+pages+as+you+possibly+can.%0A%0A%0A%0AVisit+their+official+site+pages%2C+Including+but+not+limited+to%3A%0A%0A-+the+home+page++%0A%0A-+all+industries+%2Fand%2For+similar+pages.++%0A%0A-+all+sub-industries+and%2For+all+remotely+similar+pages.++%0A%0A-+about+and%2For+similar+pages.%0A%0A-+each+one+of+the+pages+that+could+be+remotely+related+to+their+offerings+or+products.&lns_mode=cvst&sei=03ytapebIIDf2roP_N_4mA8",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://www.gstatic.com/images/branding/searchlogo/ico/favicon.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415239,
+      "incognito": false,
+      "index": 14,
+      "lastAccessed": 1791959362604.819,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "https://clearspot.ai/ Scour all the different pages on this specific website only, not any other site. and, deeply research different pages of this particular site to find all detail, relevant info. You must bring all the required detailed data that I need from this particular site and their pages only, not at all from any other source or site. Among other things in your research, you must: read their whole home page, their customers page in any remotely relevant pages that their official site has. Make searches to find different pages of this website in your search results.Keep visiting their official site pages until you are 100% sure that you have navigated to as many of their official site pages as you possibly can.Visit their official site pages, Including but not limited to:- the home page - all industries /and/or similar pages. - all sub-industries and/or all remotely similar pages. - about and/or similar pages.- each one of the pages that could be remotely related to their offerings or products. You must return a detailed, exhaustive, evidence based, very detailed report. - Google Search",
+      "url": "https://www.google.com/search?q=https%3A%2F%2Fclearspot.ai%2F+Scour+all+the+different+pages+on+this+specific+website+only%2C+not+any+other+site.+and%2C+deeply+research+different+pages+of+this+particular+site+to+find+all+detail%2C+relevant+info.+You+must+bring+all+the+required+detailed+data+that+I+need+from+this+particular+site+and+their+pages+only%2C+not+at+all+from+any+other+source+or+site.+Among+other+things+in+your+research%2C+you+must%3A+read+their+whole+home+page%2C+their+customers+page+in+any+remotely+relevant+pages+that+their+official+site+has.+Make+searches+to+find+different+pages+of+this+website+in+your+search+results.Keep+visiting+their+official+site+pages+until+you+are+100%25+sure+that+you+have+navigated+to+as+many+of+their+official+site+pages+as+you+possibly+can.Visit+their+official+site+pages%2C+Including+but+not+limited+to%3A-+the+home+page+-+all+industries+%2Fand%2For+similar+pages.+-+all+sub-industries+and%2For+all+remotely+similar+pages.+-+about+and%2For+similar+pages.-+each+one+of+the+pages+that+could+be+remotely+related+to+their+offerings+or+products.++You+must+return+a+detailed%2C+exhaustive%2C+evidence+based%2C+very+detailed+report.&sca_esv=eb7e31ac54169e18&cs=0&sxsrf=APpeQntaJ16bxgdHBFJGsU_0ZJqQ1SAjUQ%3A1782368868092&source=hp&fbs=ABfTbFVyMZGZf1hfvX9uKjN_-G8cn05EoNqnRUpRtqDK_L3JtT0h7PdEdL8le1RT1QApqDk6Xgj81XD-eI6Ci1zzkZGhtNfnDx8od9B-9MLFTBLI44S7iK7cBAOfHwQngoFTv_Z4RfHTRsPqiT9Wbhk9pk5ZPRd7-ETFbkjoosmm4dyxq_Kw2eOZ_gOuAOcgRjdc54qQmsUE1AlDY2bXCrhjoTI4aBKLjw&aep=1&ntc=1&sa=X&ved=2ahUKEwinw_a54aGVAxUf-jgGHa-kB7AQ2J8OegQIDxAD&biw=1697&bih=795&dpr=0.8&mstk=AUtExfC-ChyKhb7RG_wzgDIbhzHyTJaNynYLV6auYQmL_LlYiTll3EZ1X3pDyrX3OTAFqWU-LJxWj_41fVLHBM7wf48QFLshJPm0_w8nv_metIjOWLlGrWZ7vQbzOnEkVVuRS1BDXfAUs5wFvIPVJ313DmmymuLsNLl-Zra6QvLSSmsZADrs8xf70ts3Em5CguRKz3BT_EwTAvawJG--5FmEAd0rT8teVwkS_1GNu4wXLkzEJKF3g4WEtgO2xF-Ble8m1jzS12de2YnnQWNAPiNL7fPbfT9lsXKaCyuFuvjiyRQdP6bs6zOx-UvaDxggRTC8n0GrFyX23V_vYA&csuir=1&mtid=bso8atawBOKp4-EP1PXjmA4&lns_mode=cvst&udm=50&arv=1&atvm=2",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/spreadsheets/favicon4.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415240,
+      "incognito": false,
+      "index": 15,
+      "lastAccessed": 1791959362636.556,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Access denied",
+      "url": "https://docs.google.com/spreadsheets/d/1hYZI15lHipwu3oE_d9HyXtfcoPL4Dm6XG8bfQaOCbJc/edit?pli=1&gid=1020535958#gid=1020535958",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/spreadsheets/favicon4.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415241,
+      "incognito": false,
+      "index": 16,
+      "lastAccessed": 1791959362646.71,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Access denied",
+      "url": "https://docs.google.com/spreadsheets/d/1-BEP-l3jkPUXpNALDQCM3tgYZSnIGnYWz5zlTdSHm7U/edit?gid=31853103#gid=31853103",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/spreadsheets/spreadsheets-2026-v3.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415242,
+      "incognito": false,
+      "index": 17,
+      "lastAccessed": 1791959362659.919,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Conveneince - Heavy footprint of refrigeration racks under AIM complaince - Google Sheets",
+      "url": "https://docs.google.com/spreadsheets/d/1GFN0OeSR83WcqbFsw4R9EX1SXuEArZpImf5ZzD43QP8/edit?pli=1&gid=1599068986#gid=1599068986",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/documents/images/docs-favicon-2026-v2.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415243,
+      "incognito": false,
+      "index": 18,
+      "lastAccessed": 1791959362684.181,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Standarized Prompts - Google Docs",
+      "url": "https://docs.google.com/document/d/16ArhyrJUdX92pM_dca6Hw_zMXpG2ZiBk0yGUIBHdWQQ/edit?tab=t.0",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/spreadsheets/spreadsheets-2026-v3.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415244,
+      "incognito": false,
+      "index": 19,
+      "lastAccessed": 1791959362695.998,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Untitled spreadsheet - Google Sheets",
+      "url": "https://docs.google.com/spreadsheets/d/147RRoyyMJ4TB4qXAmjXF7sBYFYKThHvkQMZOskB35eU/edit?pli=1&gid=307728894#gid=307728894",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://www.gstatic.com/images/branding/searchlogo/ico/favicon.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415245,
+      "incognito": false,
+      "index": 20,
+      "lastAccessed": 1791959362709.813,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "I messaged a potential client who had an automation company for companies that process orders, and on their website's main page, the company Fabral was listed. It's basically a B2B SaaS company. Can you try to find what I am looking for? - Google Search",
+      "url": "https://www.google.com/search?q=I+messaged+a+potential+client+who+had+an+automation+company+for+companies+that+process+orders%2C+and+on+their+website%27s+main+page%2C+the+company+Fabral+was+listed.+It%27s+basically+a+B2B+SaaS+company.+Can+you+try+to+find+what+I+am+looking+for%3F+&sca_esv=e1de1afd13af4db2&sxsrf=APpeQntn8LIbHQhhae1LQUYrSfMRYKYMfw%3A1782762372128&ei=hMtCauO4B5yVseMP0cr0oAU&biw=1697&bih=795&uact=5&sclient=gws-wiz-serp&udm=50&fbs=ABfTbFVyMZGZf1hfvX9uKjN_-G8cn05EoNqnRUpRtqDK_L3JtT0h7PdEdL8le1RT1QApqDk6Xgj81XD-eI6Ci1zzkZGhtNfnDx8od9B-9MLFTBLI4ypMrKcTBuCLlkZHixUuMBVHkYQcS-cJ_iN7ajmnoeG68nPRVmdoonb2Qbbg69D9PqJXjTnXL7ZSx1Zkt-jODnNJAWGHj5Phpp0q4YwO2Ak07upO_g&aep=10&ntc=1&mstk=AUtExfAICwlrV_M0PefYwCPtP-UTjhBxD37YH2MaOrgHtqt3zb2o9gbWt6j_sQNftcOqVhhT8uZ7MGqvFZNw67u17FtaPb0VYDZ1HWqn6ccNCf2w0nwoPTG2oR1emUSxslD-HmyLxkxIm1Etyhvqd-oSLV9NydgevM9xuBkJQVpBElqH1jY1qh7tH2Z5SQRjIMh2BAIjKAFJp052TmenFJLO32ZIjDZKXTrqf_EPPoWVthyR81DodC3g1xA92ood2C3zCruZ0lzcUsgBsgf97DxaJTOY-JU3-UZaL3KYs5kG5YBR8oGP2m-KmaRaKCJyQstZ9CaVNHL0ZJOjSw&aioh=3&csuir=1&cs=0&mtid=IcxCauGYAbaS4-EP26Pe4QI&atvm=2",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": true,
+      "favIconUrl": "https://www.google.com/images/branding/product/ico/web_maps_icon_32dp.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 0,
+      "highlighted": false,
+      "id": 1705415433,
+      "incognito": false,
+      "index": 21,
+      "lastAccessed": 1792080881884.002,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "1001 Rolling Fields Cir - Google Maps",
+      "url": "https://www.google.com/maps/@35.6084328,-87.0611311,208a,75y,134.43h,90t/data=!3m7!1e1!3m5!1stS61W_ZTTRrWtBhLFLPKYQ!2e0!6shttps:%2F%2Fstreetviewpixels-pa.clients6.google.com%2Fv1%2Fthumbnail%3Fcb_client%3Dmaps_sv.tactile%26w%3D900%26h%3D600%26pitch%3D0%26panoid%3DtS61W_ZTTRrWtBhLFLPKYQ%26yaw%3D134.43!7i16384!8i8192?entry=ttu&g_ep=EgoyMDI2MTAxMi4wIKXMDSoASAFQAw%3D%3D",
+      "width": 0,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": true,
+      "favIconUrl": "",
+      "frozen": false,
+      "groupId": -1,
+      "height": 0,
+      "highlighted": false,
+      "id": 1705415364,
+      "incognito": false,
+      "index": 22,
+      "lastAccessed": 1792072190274.887,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Extensions",
+      "url": "chrome://extensions/",
+      "width": 0,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://www.youtube.com/s/desktop/f51d9955/img/favicon.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 769,
+      "highlighted": false,
+      "id": 1705415396,
+      "incognito": false,
+      "index": 23,
+      "lastAccessed": 1792089539951.136,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "complete",
+      "title": "YouTube",
+      "url": "https://www.youtube.com/",
+      "width": 1430,
+      "windowId": 1705415224
+    },
+    {
+      "active": true,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://www.youtube.com/s/desktop/4427e880/img/favicon.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 769,
+      "highlighted": true,
+      "id": 1705415434,
+      "incognito": false,
+      "index": 24,
+      "lastAccessed": 1792089751553.091,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": true,
+      "splitViewId": -1,
+      "status": "complete",
+      "title": "So About Tucker Carlson... - YouTube",
+      "url": "https://www.youtube.com/watch?v=pNNyUddV1w0",
+      "width": 1430,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "",
+      "frozen": false,
+      "groupId": -1,
+      "height": 769,
+      "highlighted": false,
+      "id": 1705415440,
+      "incognito": false,
+      "index": 25,
+      "lastAccessed": 1792089803392.525,
+      "mutedInfo": {
+        "muted": false
+      },
+      "openerTabId": 1705415434,
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "complete",
+      "title": "Tweet Intelligence - Management & Library",
+      "url": "chrome-extension://abcckjflghfoiodbijgppbkfbojalidk/app.html#/overview",
+      "width": 1430,
+      "windowId": 1705415224
+    }
+  ],
+  "held_queue": [],
+  "held_run": {
+    "run_id": "run_20261015_184331_58b4df",
+    "source": "x",
+    "trigger": "manual",
+    "relevant_date": "2026-10-15",
+    "status": "paused",
+    "started_at": "2026-10-15T14:43:31.222940-04:00",
+    "finished_at": null,
+    "coverage": {
+      "network_wait": {
+        "waiting": false,
+        "since": "2026-10-15T18:43:50.049319+00:00",
+        "last_seen": "2026-10-15T18:43:50.049319+00:00",
+        "paused_ms": 0
+      },
+      "collector_pause": {
+        "since": "2026-10-15T18:43:50.049319+00:00"
+      }
+    },
+    "errors": [],
+    "counts": {},
+    "stop_reason": null,
+    "retry_after": null
+  },
+  "held_attempts": [
+    {
+      "batch": {
+        "id": "batch_1792089830034_rd1fy7m",
+        "run_id": "run_20261015_184331_58b4df",
+        "source": "x",
+        "items": [
+          {
+            "kind": "tweet",
+            "tweet_id": "2110803295656939608",
+            "url": "https://x.com/MitchellKeller_/status/2110803295656939608",
+            "author_handle": "@MitchellKeller_",
+            "author_name": "Mitchell Keller",
+            "raw_text": "content will be the final moat.",
+            "clean_text": "content will be the final moat.",
+            "timestamp": "2026-10-15T18:41:37.000Z",
+            "posted_at": "2026-10-15T18:41:37.000Z",
+            "likes": 0,
+            "replies": 0,
+            "reposts": 0,
+            "metrics": {
+              "likes": 0,
+              "replies": 0,
+              "reposts": 0
+            },
+            "media": [],
+            "hashtags": [],
+            "links": [],
+            "article_links": [],
+            "content_state": "complete",
+            "detail_checked_at": "2026-10-15T18:43:50.030Z"
+          }
+        ],
+        "created_at": "2026-10-15T18:43:50.035Z",
+        "attempts": 0,
+        "root_ids": [
+          "2110803295656939608"
+        ]
+      },
+      "blocked": true
+    }
+  ],
+  "paused_ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nX \u00b7 run_20261015_184331_58b4df\nStatus: paused\nLast activity: Browser outbox could not retain this capture: Acceptance-injected origin quota exceeded. Free browser storage, then Resume. Keep the collection tabs open. \u00b7 Post: 2110803295656939608 \u00b7 Updated: Oct 15, 2026, 02:43 PM\nCounts: No item counts recorded yet.\nStop this run\nYouTube \u00b7 run_20261015_032819_435957\nStatus: starting\nCounts: No item counts recorded yet.\nStop this run\nYouTube \u00b7 run_20261015_133009_059791\nStatus: failed\nCounts: channels_synced: 18 \u00b7 transcripts_completed: 0 \u00b7 transcripts_failed: 0 \u00b7 gaps_detected:\nYouTube transcript fetching is paused until 2026-10-16T00:00:00-04:00 after a source block.\nCore API (127.0.0.1:3010)\nConnected\nDuckDB Storage\nConnected\nC:\\Users\\mohit\\OneDrive\\Documents\\Tweet Intelligence\\data\\tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nNo queued batches\nFree Disk Space\n5.73 GB\nData dir: C:\\Users\\mohit\\OneDrive\\Documents\\Tweet Intelligence\\data\nLast Verified Backup\nOct 15, 2026, 12:12 AM\nRecent Error Logs\n[2026-09-19T02:19:50.536242+00:00] [run_id: test_verify_run] [source: x] [DB_COMMIT_FAILED] DuckDB batch commit failed: 'url' | action: Retain batch in IndexedDB outbox and retry. | context: 'url'\n[2026-09-19T02:20:07.422467+00:00] [run_id: test_verify_run] [source: x] [DB_COMMIT_FAILED] DuckDB batch commit failed: 'url' | action: Retain batch in IndexedDB outbox and retry. | context: 'url'\n[2026-09-21T01:11:27.519341+00:00] [run_id: test_run_embed_verify_1] [source: x] [DB_COMMIT_FAILED] DuckDB batch commit failed: name 'logger' is not defined | action: Retain batch in IndexedDB outbox and retry. | context: name 'logger' is not defined\nRetry missing embeddings\nYOUTUBE_SOURCE_COOLDOWN\nOct 15, 2026, 09:33 AM\nYouTube transcript fetching is paused until 2026-10-16T00:00:00-04:00 after a source block.\nAction: Check logs and retry\nMANUAL_RUN_FAILED\nOct 15, 2026, 03:54 AM\nX records retained; Core did not acknowledge storage: Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nAction: Review the run error and retry if appropriate.\nMANUAL_RUN_FAILED\nOct 15, 2026, 02:49 AM\nX page did not mount; its empty page cannot establish account state.\nAction: Review the run error and retry if appropriate.\nBLOCKED\nOct 15, 2026, 02:14 AM\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=cfXqdbPf0So! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nAction: Check logs and retry\nBLOCKED\nOct 15, 2026, 01:13 AM\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=xc7o9iXDF7M! This is most likely caused by: YouTube is blocking requests from your IP. This usually is due to one of the following reasons: - You have done too many requests and your IP has been blocked by YouTube - You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube. Ways to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception). If you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!\nAction: Check logs and retry",
+  "pause_after_ack": {
+    "ok": true,
+    "data": {
+      "run_id": "run_20261015_184331_58b4df",
+      "source": "x",
+      "trigger": "manual",
+      "relevant_date": "2026-10-15",
+      "status": "paused",
+      "started_at": "2026-10-15T14:43:31.222940-04:00",
+      "finished_at": null,
+      "coverage": {
+        "network_wait": {
+          "waiting": false,
+          "since": "2026-10-15T18:43:59.402650+00:00",
+          "last_seen": "2026-10-15T18:43:59.402650+00:00",
+          "paused_ms": 0
+        },
+        "collector_pause": {
+          "paused_ms": 6031.767000000001,
+          "since": "2026-10-15T18:43:59.402650+00:00"
+        },
+        "x_batch_receipts": {
+          "e026a983b50cf4af90da29686ac955be1946eb0d8d9ac9789de67550bf42aaf6": {
+            "accepted": 1,
+            "saved": 1,
+            "updated": 0,
+            "run_id": "run_20261015_184331_58b4df",
+            "timing_ms": {
+              "embedding": 307.10849999741185,
+              "database_lock_wait": 0.025600002118153498,
+              "record_writes": 166.6905999991286
+            }
+          }
+        }
+      },
+      "errors": [],
+      "counts": {
+        "records_processed": 1,
+        "saved": 1,
+        "updated": 0
+      },
+      "stop_reason": null,
+      "retry_after": null,
+      "collector_pause_acknowledged": true
+    }
+  },
+  "queue_after_resume": [],
+  "run_after_resume": {
+    "run_id": "run_20261015_184331_58b4df",
+    "source": "x",
+    "trigger": "manual",
+    "relevant_date": "2026-10-15",
+    "status": "paused",
+    "started_at": "2026-10-15T14:43:31.222940-04:00",
+    "finished_at": null,
+    "coverage": {
+      "network_wait": {
+        "waiting": false,
+        "since": "2026-10-15T18:43:59.402650+00:00",
+        "last_seen": "2026-10-15T18:43:59.402650+00:00",
+        "paused_ms": 0
+      },
+      "collector_pause": {
+        "paused_ms": 6031.767000000001,
+        "since": "2026-10-15T18:43:59.402650+00:00"
+      },
+      "x_batch_receipts": {
+        "e026a983b50cf4af90da29686ac955be1946eb0d8d9ac9789de67550bf42aaf6": {
+          "accepted": 1,
+          "saved": 1,
+          "updated": 0,
+          "run_id": "run_20261015_184331_58b4df",
+          "timing_ms": {
+            "embedding": 307.10849999741185,
+            "database_lock_wait": 0.025600002118153498,
+            "record_writes": 166.6905999991286
+          }
+        }
+      }
+    },
+    "errors": [],
+    "counts": {
+      "records_processed": 1,
+      "saved": 1,
+      "updated": 0
+    },
+    "stop_reason": null,
+    "retry_after": null
+  },
+  "checkpoint_after_resume": {
+    "acknowledged_batch_ids": [
+      "batch_1792089836161_5tv963n"
+    ],
+    "after_tweet_id": "2110803295656939608",
+    "browser_session_id": "747867c6-94bb-4e60-9336-bf4caa6924ca",
+    "captured_root_ids": [
+      "2110803295656939608"
+    ],
+    "detail_tab_id": 1705415442,
+    "run_id": "run_20261015_184331_58b4df",
+    "saved_count": 1,
+    "seen_tweet_ids": [
+      "2110803295656939608"
+    ],
+    "tab_id": 1705415441,
+    "window_id": 1705415224
+  },
+  "attempts_after_resume": [
+    {
+      "batch": {
+        "id": "batch_1792089830034_rd1fy7m",
+        "run_id": "run_20261015_184331_58b4df",
+        "source": "x",
+        "items": [
+          {
+            "kind": "tweet",
+            "tweet_id": "2110803295656939608",
+            "url": "https://x.com/MitchellKeller_/status/2110803295656939608",
+            "author_handle": "@MitchellKeller_",
+            "author_name": "Mitchell Keller",
+            "raw_text": "content will be the final moat.",
+            "clean_text": "content will be the final moat.",
+            "timestamp": "2026-10-15T18:41:37.000Z",
+            "posted_at": "2026-10-15T18:41:37.000Z",
+            "likes": 0,
+            "replies": 0,
+            "reposts": 0,
+            "metrics": {
+              "likes": 0,
+              "replies": 0,
+              "reposts": 0
+            },
+            "media": [],
+            "hashtags": [],
+            "links": [],
+            "article_links": [],
+            "content_state": "complete",
+            "detail_checked_at": "2026-10-15T18:43:50.030Z"
+          }
+        ],
+        "created_at": "2026-10-15T18:43:50.035Z",
+        "attempts": 0,
+        "root_ids": [
+          "2110803295656939608"
+        ]
+      },
+      "blocked": true
+    },
+    {
+      "batch": {
+        "id": "batch_1792089836161_5tv963n",
+        "run_id": "run_20261015_184331_58b4df",
+        "source": "x",
+        "items": [
+          {
+            "kind": "tweet",
+            "tweet_id": "2110803295656939608",
+            "url": "https://x.com/MitchellKeller_/status/2110803295656939608",
+            "author_handle": "@MitchellKeller_",
+            "author_name": "Mitchell Keller",
+            "raw_text": "content will be the final moat.",
+            "clean_text": "content will be the final moat.",
+            "timestamp": "2026-10-15T18:41:37.000Z",
+            "posted_at": "2026-10-15T18:41:37.000Z",
+            "likes": 0,
+            "replies": 0,
+            "reposts": 0,
+            "metrics": {
+              "likes": 0,
+              "replies": 0,
+              "reposts": 0
+            },
+            "media": [],
+            "hashtags": [],
+            "links": [],
+            "article_links": [],
+            "content_state": "complete",
+            "detail_checked_at": "2026-10-15T18:43:50.030Z"
+          }
+        ],
+        "created_at": "2026-10-15T18:43:56.161Z",
+        "attempts": 0,
+        "root_ids": [
+          "2110803295656939608"
+        ]
+      },
+      "blocked": false
+    }
+  ],
+  "stored_parents": [
+    {
+      "tweet_id": "2110803295656939608",
+      "url": "https://x.com/MitchellKeller_/status/2110803295656939608",
+      "author_id": "author_mitchellkeller_",
+      "author_handle": "@MitchellKeller_",
+      "author_name": "Mitchell Keller",
+      "raw_text": "content will be the final moat.",
+      "clean_text": "content will be the final moat.",
+      "posted_at": "2026-10-15T14:41:37-04:00",
+      "collected_at": "2026-10-15T14:43:56.522168-04:00",
+      "likes": 0,
+      "replies": 0,
+      "reposts": 0,
+      "show_more_clicked": false,
+      "detail_checked_at": "2026-10-15T14:43:50.030000-04:00",
+      "thread_id": null,
+      "is_thread_root": false,
+      "reply_to_tweet_id": null,
+      "quote_tweet_id": null,
+      "conversation_id": null,
+      "hashtags": [],
+      "links": [],
+      "media": [],
+      "article_links": [],
+      "observed_occurrences": [],
+      "content_state": "complete",
+      "content_error": null,
+      "embeddings": [
+        [
+          -0.0031613155733793974,
+          0.00565076619386673,
+          -0.005391418468207121,
+          -0.07465951889753342,
+          0.05707632005214691,
+          -0.017885880544781685,
+          -0.04765583947300911,
+          -0.0244307778775692,
+          -0.0015252373414114118,
+          -0.010070620104670525,
+          -0.04338158667087555,
+          0.03528495132923126,
+          0.023984095081686974,
+          0.04267852008342743,
+          -0.006310857366770506,
+          0.03632945567369461,
+          0.09623149782419205,
+          -0.026316115632653236,
+          -0.059203051030635834,
+          -0.03432980179786682,
+          -0.003504849271848798,
+          0.027411464601755142,
+          -0.014184647239744663,
+          -0.014500699006021023,
+          -0.041693173348903656,
+          0.06204543262720108,
+          -0.1359541267156601,
+          -0.04780329763889313,
+          0.08143198490142822,
+          -0.07768586277961731,
+          0.01965286396443844,
+          -0.02656233310699463,
+          0.04890766367316246,
+          -0.049212537705898285,
+          -0.012206955812871456,
+          0.06994014233350754,
+          -0.00965283252298832,
+          -0.05432036891579628,
+          0.06795105338096619,
+          -0.04922665283083916,
+          0.014561197720468044,
+          -0.08313921838998795,
+          -0.07663537561893463,
+          0.1121479868888855,
+          0.038476720452308655,
+          -0.014705301262438297,
+          0.006181544624269009,
+          -0.054027628153562546,
+          0.028678134083747864,
+          0.00041092466562986374,
+          0.00649360753595829,
+          -0.020906321704387665,
+          0.011300145648419857,
+          0.016672056168317795,
+          -0.0323973074555397,
+          -0.08505593240261078,
+          0.03601895272731781,
+          -0.010752474889159203,
+          0.023737691342830658,
+          0.0716119185090065,
+          0.04856286570429802,
+          0.009481076151132584,
+          -0.023372432217001915,
+          0.07494673132896423,
+          0.1158549040555954,
+          -0.04832480102777481,
+          -0.0033601410686969757,
+          0.09870844334363937,
+          -0.06293666362762451,
+          0.037382595241069794,
+          0.07379140704870224,
+          -0.03042089380323887,
+          0.01676470972597599,
+          -0.023187346756458282,
+          0.03555790334939957,
+          0.03936602920293808,
+          -0.08263764530420303,
+          0.005857286509126425,
+          -0.01622290536761284,
+          -0.019626397639513016,
+          0.03406239673495293,
+          -0.036948855966329575,
+          0.00050750543596223,
+          -0.044120557606220245,
+          -0.08876414597034454,
+          -0.019144423305988312,
+          -0.007734126411378384,
+          -0.05897464603185654,
+          -0.0032349424436688423,
+          0.029259199276566505,
+          -0.00044861514470539987,
+          -0.023007048293948174,
+          0.06761159747838974,
+          0.13308022916316986,
+          -0.08632730692625046,
+          0.031477250158786774,
+          -0.06463072448968887,
+          -0.09244652092456818,
+          -0.023976970463991165,
+          0.0768427774310112,
+          -0.021348830312490463,
+          0.03516896441578865,
+          -0.03390977904200554,
+          -0.033871158957481384,
+          0.025240475311875343,
+          -0.03270918130874634,
+          -0.025293322280049324,
+          0.056958381086587906,
+          0.01247914507985115,
+          0.015234016813337803,
+          -0.05962061882019043,
+          -0.044418394565582275,
+          0.02401866391301155,
+          0.010924792848527431,
+          -0.020883850753307343,
+          0.00757818715646863,
+          0.018348582088947296,
+          0.004290210083127022,
+          -0.003302660770714283,
+          0.03823733702301979,
+          0.10519164800643921,
+          0.026548603549599648,
+          0.0018333359621465206,
+          -0.05637786164879799,
+          0.08410928398370743,
+          -0.06002373620867729,
+          -0.07018609344959259,
+          -5.54167820114562e-33,
+          -0.029998240992426872,
+          -0.03441428765654564,
+          -0.007989451289176941,
+          0.08027482777833939,
+          0.05441029742360115,
+          -0.021731143817305565,
+          0.0018472075462341309,
+          0.03162020444869995,
+          -0.03808847814798355,
+          0.008525225333869457,
+          -0.0021977294236421585,
+          -0.01478149089962244,
+          -0.10713475197553635,
+          -0.0017953524366021156,
+          -0.009727547876536846,
+          -0.1000438705086708,
+          -0.024615535512566566,
+          0.009546703658998013,
+          0.0566200390458107,
+          -0.04525298997759819,
+          0.004210768733173609,
+          -0.04573851823806763,
+          -0.0011940376134589314,
+          -0.048563845455646515,
+          0.01917193830013275,
+          -0.04656807705760002,
+          0.006240529473870993,
+          -0.050181977450847626,
+          -0.04300076141953468,
+          0.04617753624916077,
+          -0.08048694580793381,
+          -0.04585792496800423,
+          0.007659013383090496,
+          0.033512942492961884,
+          -0.04768168181180954,
+          0.10339359939098358,
+          -0.042814239859580994,
+          -0.053953442722558975,
+          0.03976377844810486,
+          -0.03844886273145676,
+          0.024567298591136932,
+          0.011623842641711235,
+          -0.025414349511265755,
+          0.02630819007754326,
+          -0.0013823731569573283,
+          -0.030368879437446594,
+          0.05377909168601036,
+          -0.02864314801990986,
+          -0.07281163334846497,
+          -0.054379090666770935,
+          0.07786352932453156,
+          -0.02315017208456993,
+          -0.06194008141756058,
+          -0.002002027817070484,
+          0.005795646924525499,
+          0.00843667984008789,
+          -0.06340427696704865,
+          -0.028983205556869507,
+          0.018279075622558594,
+          0.00936895702034235,
+          0.060780834406614304,
+          0.035949550569057465,
+          -0.07407204061746597,
+          0.053552646189928055,
+          -0.021798070520162582,
+          0.0818590298295021,
+          0.02573712356388569,
+          0.015828996896743774,
+          -0.031808651983737946,
+          -0.012883573770523071,
+          -0.04812674596905708,
+          0.019156238064169884,
+          0.014907587319612503,
+          -0.0013395394198596478,
+          -0.10194427520036697,
+          0.019792528823018074,
+          -0.05518835410475731,
+          -0.04311169683933258,
+          0.08123365044593811,
+          0.0074770632199943066,
+          0.06465940922498703,
+          0.0023425903636962175,
+          0.019082318991422653,
+          -0.0014496693620458245,
+          -0.0005540603888221085,
+          0.03290138766169548,
+          0.14342531561851501,
+          -0.07344557344913483,
+          -0.024139216169714928,
+          -0.013314871117472649,
+          -0.020195219665765762,
+          -0.033502232283353806,
+          0.08428957313299179,
+          0.002896566642448306,
+          -0.0022820814047008753,
+          4.4406304789548e-33,
+          -0.06974177062511444,
+          -0.030811281874775887,
+          -0.08933939784765244,
+          -0.007812317926436663,
+          -0.04088490456342697,
+          -0.015141394920647144,
+          0.008908059448003769,
+          0.0550105944275856,
+          0.015073621645569801,
+          0.019109737128019333,
+          -0.051553428173065186,
+          0.11569787561893463,
+          0.016356831416487694,
+          0.07271719723939896,
+          -0.0757686123251915,
+          -0.04573947936296463,
+          0.12024607509374619,
+          -0.06799308210611343,
+          0.0007898209732957184,
+          0.02408786490559578,
+          -0.03317973390221596,
+          -0.033686984330415726,
+          -0.12238627672195435,
+          0.08776228129863739,
+          0.05647202208638191,
+          0.05664941668510437,
+          -0.003784031141549349,
+          -0.03666830435395241,
+          0.03499174863100052,
+          0.00846406165510416,
+          0.022613584995269775,
+          -0.09716929495334625,
+          -0.04803267493844032,
+          -0.0010581682436168194,
+          0.011413028463721275,
+          -0.04856428503990173,
+          0.11705411970615387,
+          -0.022148121148347855,
+          -0.08433190733194351,
+          -0.03702313080430031,
+          0.07060260325670242,
+          0.016352303326129913,
+          -0.08062130212783813,
+          -0.00994356069713831,
+          0.006533387582749128,
+          0.049713559448719025,
+          -0.004933221731334925,
+          0.09207624197006226,
+          0.062232278287410736,
+          -0.01797017827630043,
+          0.025203106924891472,
+          0.040996454656124115,
+          -0.043660830706357956,
+          0.0445869080722332,
+          -0.0046215057373046875,
+          0.03546711802482605,
+          0.028099460527300835,
+          0.07897907495498657,
+          0.03518209233880043,
+          -0.058720268309116364,
+          -0.02345767244696617,
+          0.059341855347156525,
+          -0.07016660273075104,
+          -0.009837445802986622,
+          0.04699943587183952,
+          -0.004601748660206795,
+          -0.01010532584041357,
+          0.12780848145484924,
+          -0.08448225259780884,
+          0.03166051581501961,
+          0.05995031073689461,
+          0.02421010471880436,
+          -0.11512303352355957,
+          -0.04924192652106285,
+          0.0009243370732292533,
+          0.07297532260417938,
+          0.10249693691730499,
+          0.021409008651971817,
+          0.009437712840735912,
+          0.05873052775859833,
+          -0.003967972006648779,
+          0.07189416140317917,
+          -0.03534846752882004,
+          0.009420683607459068,
+          0.1550123542547226,
+          -0.06329099833965302,
+          0.020775262266397476,
+          -0.04162682220339775,
+          0.03433043882250786,
+          -0.011437516659498215,
+          -0.0709492564201355,
+          -0.04825607314705849,
+          -0.03308810666203499,
+          0.00012980762403458357,
+          0.02141568809747696,
+          -1.6120818457920905e-08,
+          -0.02022583782672882,
+          -0.017996398732066154,
+          -0.03951568529009819,
+          -0.021842559799551964,
+          0.037849728018045425,
+          0.04817588999867439,
+          0.0882856696844101,
+          -0.05033402144908905,
+          0.04776577651500702,
+          -0.013165329582989216,
+          0.05539856106042862,
+          0.02097783423960209,
+          0.013368785381317139,
+          0.006197785027325153,
+          0.005933206062763929,
+          0.12922300398349762,
+          0.013122827745974064,
+          -0.10247260332107544,
+          -0.008221090771257877,
+          0.0016346853226423264,
+          -0.026432864367961884,
+          0.010757911019027233,
+          -0.007835140451788902,
+          -0.03513924032449722,
+          -0.024870220571756363,
+          0.020852454006671906,
+          -0.035383984446525574,
+          -0.049206238240003586,
+          0.038264840841293335,
+          0.10858417302370071,
+          0.012347051873803139,
+          -0.05205212160944939,
+          -0.05688682943582535,
+          -0.024064209312200546,
+          0.04079465940594673,
+          0.028311334550380707,
+          -0.02097497507929802,
+          -0.005020928103476763,
+          0.008753669448196888,
+          0.09915904700756073,
+          -0.01892702281475067,
+          -0.020066985860466957,
+          0.05357007309794426,
+          0.03440136834979057,
+          0.050634220242500305,
+          -0.018747497349977493,
+          -0.011835749261081219,
+          0.03726986423134804,
+          0.02488512545824051,
+          -0.09866644442081451,
+          0.06938876956701279,
+          -0.032999347895383835,
+          0.013234914280474186,
+          0.04601510614156723,
+          0.14059877395629883,
+          -0.021910300478339195,
+          0.012179519981145859,
+          0.07897063344717026,
+          -0.06707200407981873,
+          0.0449068546295166,
+          0.017997197806835175,
+          -0.04626444727182388,
+          0.11724672466516495,
+          0.04477168992161751
+        ]
+      ],
+      "chunk_spans": [
+        {
+          "chunk_index": 0,
+          "start_token": 0,
+          "end_token": 7,
+          "start_char": 0,
+          "end_char": 31,
+          "text": "content will be the final moat."
+        }
+      ],
+      "model_name": "all-MiniLM-L6-v2"
+    }
+  ],
+  "terminal": {
+    "run_id": "run_20261015_184331_58b4df",
+    "source": "x",
+    "trigger": "manual",
+    "relevant_date": "2026-10-15",
+    "status": "interrupted",
+    "started_at": "2026-10-15T14:43:31.222940-04:00",
+    "finished_at": "2026-10-15T14:44:00.593424-04:00",
+    "coverage": {
+      "network_wait": {
+        "waiting": false,
+        "since": "2026-10-15T18:43:59.402650+00:00",
+        "last_seen": "2026-10-15T18:43:59.402650+00:00",
+        "paused_ms": 0
+      },
+      "collector_pause": {
+        "paused_ms": 6031.767000000001,
+        "since": "2026-10-15T18:43:59.402650+00:00"
+      },
+      "x_batch_receipts": {
+        "e026a983b50cf4af90da29686ac955be1946eb0d8d9ac9789de67550bf42aaf6": {
+          "accepted": 1,
+          "saved": 1,
+          "updated": 0,
+          "run_id": "run_20261015_184331_58b4df",
+          "timing_ms": {
+            "embedding": 307.10849999741185,
+            "database_lock_wait": 0.025600002118153498,
+            "record_writes": 166.6905999991286
+          }
+        }
+      }
+    },
+    "errors": [],
+    "counts": {
+      "records_processed": 1,
+      "saved": 1,
+      "updated": 0
+    },
+    "stop_reason": "user_cancelled",
+    "retry_after": null
+  },
+  "result": "PASS scoped: actual source/message held after injected IndexedDB add rejection with empty queue/zero ACK; same-run native Resume persists exact source and acknowledges once; native Stop cleanup. Physical quota/restart NOTRUN.",
+  "settings_unchanged": true,
+  "window_after": {
+    "alwaysOnTop": false,
+    "focused": false,
+    "height": 928,
+    "id": 1705415224,
+    "incognito": false,
+    "left": -7,
+    "state": "maximized",
+    "top": -7,
+    "type": "normal",
+    "width": 1456
+  },
+  "tabs_after": [
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://chatgpt.com/cdn/assets/favicon.6a33781f61.svg",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415225,
+      "incognito": false,
+      "index": 0,
+      "lastAccessed": 1791959362775.483,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Agtech Climate Data Keywords",
+      "url": "https://chatgpt.com/g/g-gonKw2hcp-apollo-gpt/c/69810a1c-86cc-8324-b4fd-73a1214f2bf8",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/documents/images/docs-favicon-2026-v2.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415226,
+      "incognito": false,
+      "index": 1,
+      "lastAccessed": 1791959362445.784,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Frameworks - Google Docs",
+      "url": "https://docs.google.com/document/d/1aqhSD_22h6BWJiynnvfEB-cyWG55vJkKcG3KCmpgOUs/edit?tab=t.0#heading=h.g8l3xlv62jci",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/documents/images/kix-favicon9.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415227,
+      "incognito": false,
+      "index": 2,
+      "lastAccessed": 1791959362458.566,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Access denied",
+      "url": "https://docs.google.com/document/d/1UiZ28LFlYI5nR6UIcrM6cAJKcZePvtocNG5Jlw9D3N8/edit?tab=t.0",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/documents/images/kix-favicon9.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415228,
+      "incognito": false,
+      "index": 3,
+      "lastAccessed": 1791959362470.065,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Access denied",
+      "url": "https://docs.google.com/document/d/1S7SiBZ5AMMSYA-FfE4h84PayX1pdgxhZ-z5YV_C5E8Y/edit?tab=t.0",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/documents/images/docs-favicon-2026-v2.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415229,
+      "incognito": false,
+      "index": 4,
+      "lastAccessed": 1791959362477.893,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Price - Google Docs",
+      "url": "https://docs.google.com/document/d/1zAtol-l_WVw7_jRzVZz5-RVl7BcZiFzAFm7ZJwRwLyE/edit?tab=t.0",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://github.githubassets.com/favicons/favicon-dark.svg",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415230,
+      "incognito": false,
+      "index": 5,
+      "lastAccessed": 1791959362487.644,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "shark-outreach-forge/src/components/NewHero2.tsx at main \u00b7 BharatOk/shark-outreach-forge",
+      "url": "https://github.com/BharatOk/shark-outreach-forge/blob/main/src/components/NewHero2.tsx",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://cdn.prod.website-files.com/6336c0ecc4a07d5c2a6b36c2/6373bc0500a60422bf9c2ea9_MailReach%20favicon.png",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415231,
+      "incognito": false,
+      "index": 6,
+      "lastAccessed": 1791959362496.761,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Upgrade - MailReach",
+      "url": "https://www.mailreach.co/upgrade",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://app.clay.com/assets/favicon-production-1OO0hkk9.png",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415232,
+      "incognito": false,
+      "index": 7,
+      "lastAccessed": 1791959362507.681,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Go to market with unique data \u2014 and the ability to act on it",
+      "url": "https://app.clay.com/workspaces/1213277/workbooks/wb_0tgbvyvvZvBCYMHnHaQ/tables/t_0tgykqz9EtCrNSrSyKT/views/gv_0tgbvyvZynyVkmEQt8T",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://www.gstatic.com/images/branding/searchlogo/ico/favicon.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415233,
+      "incognito": false,
+      "index": 8,
+      "lastAccessed": 1791959362520.482,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Google Search",
+      "url": "https://www.google.com/search?q=&sca_esv=4e0bfa84728bf4dd&sxsrf=ANbL-n75Uj0upkB6o7vemF-xcD60a0lG1g%3A1774554639686&source=hp&ei=D47FaeTcJ6bgseMPjJrI0Ao&iflsig=AFdpzrgAAAAAacWcH72MIL3s1aBsOO6jj3sQyiO3B47t&aep=22&ved=0ahUKEwikoLmXq76TAxUmcGwGHQwNEqoQteYPCBk&oq=&gs_lp=Egdnd3Mtd2l6IgBIAFAAWABwAHgAkAEAmAEAoAEAqgEAuAEByAEAmAIAoAIAmAMAkgcAoAcAsgcAuAcAwgcAyAcAgAgB&sclient=gws-wiz&mstk=AUtExfB_Gxwp5G_7rV_XaxgJDaPq1TriuHdG5FVcvhCu82a_4cfSSVViU5ozv3ExNqI9Ms-zqYzXAicjU0MasqYBA9MCUNcyL-klvsQaxUHK0tIg8c_GgtG5U9Ra2HdAuxe9PGnv2tVVc5mLmcYhxh_F-_5YY2ZJae6rrJ8gSI_8E4o3n5arYRlCLxoRPR42GRrZnVPwcBL0FYDJWKfpp3pcrBzTMTLNzBHRBK_jnKltgM5GBa0V1D3dMnEzaK2WjNxgztW-4pyOmL-_LggziN0693xC-WpKD8I2l8A&csuir=1&udm=50&arv=1&mtid=H47FaaPdDsScseMPvNX50Ak",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://data.ny.gov/api/assets/CC0177A8-993C-4383-AA8E-FDC41F2AF46F",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415234,
+      "incognito": false,
+      "index": 9,
+      "lastAccessed": 1791959362528.644,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Food Safety Inspections \u2013 Current Ratings | State of New York",
+      "url": "https://data.ny.gov/Economic-Development/Food-Safety-Inspections-Current-Ratings/d6dy-3h7r/about_data",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://data.ny.gov/api/assets/CC0177A8-993C-4383-AA8E-FDC41F2AF46F",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415235,
+      "incognito": false,
+      "index": 10,
+      "lastAccessed": 1791959362540.874,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Retail Food Stores | State of New York",
+      "url": "https://data.ny.gov/Economic-Development/Retail-Food-Stores/9a8c-vfzj/data_preview",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://foodpermit.fdacs.gov/favicon.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415236,
+      "incognito": false,
+      "index": 11,
+      "lastAccessed": 1791959362553.627,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "foodpermit.fdacs.gov",
+      "url": "https://foodpermit.fdacs.gov/Visit/Default.aspx?id=99997182319033",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/spreadsheets/spreadsheets-2026-v3.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415237,
+      "incognito": false,
+      "index": 12,
+      "lastAccessed": 1791959362562.279,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Untitled spreadsheet - Google Sheets",
+      "url": "https://docs.google.com/spreadsheets/d/1AYo-a_bf1GvmhgZFwCfUf4wZf-BzijR3yXeR5M1wWGs/edit?gid=149412272#gid=149412272",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://www.gstatic.com/images/branding/searchlogo/ico/favicon.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415238,
+      "incognito": false,
+      "index": 13,
+      "lastAccessed": 1791959362573.381,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "https://clearspot.ai/ Scour all the different pages on this specific website only, not any other site. and, deeply research different pages of this particular site to find all detail, relevant info. You must bring all the required detailed data that I need from this particular site and their pages only, not at all from any other source or site. Among other things in your research, you must: read their whole home page, their customers page in any remotely relevant pages that their official site has. Make searches to find different pages of this website in your search results. Keep visiting their official site pages until you are 100% sure that you have navigated to as many of their official site pages as you possibly can. Visit their official site pages, Including but not limited to: - the home page - all industries /and/or similar pages. - all sub-industries and/or all remotely similar pages. - about and/or similar pages. - each one of the pages that could be remotely related to their offerings or products. - Google Search",
+      "url": "https://www.google.com/search?authuser=1&mtid=wwo7av_VPIjOseMPqYTfyA0&udm=50&arv=1&atvm=2&ved=0CGgQ2_wOahcKEwjwi_va1KGVAxUAAAAAHQAAAAAQHw&mstk=AUtExfAp7oce_WqAj0R433tby9_Xc8xIWymlv9M29E_aMpregkBbWrJRIMPZcpkaqFozzYVPa7A8yagPg8MGL2fuy9h76mIr-zKgEMKBGVPu6APr1JNecuN7xrfqMYE1p9beytLP0AyfhQ6fwUKY1TNDvjK562KzK4a2r6Y&csuir=1&aep=26&q=https%3A%2F%2Fclearspot.ai%2F+%0A%0AScour+all+the+different+pages+on+this+specific+website+only%2C+not+any+other+site.+and%2C+deeply+research+different+pages+of+this+particular+site+to+find+all+detail%2C+relevant+info.+You+must+bring+all+the+required+detailed+data+that+I+need+from+this+particular+site+and+their+pages+only%2C+not+at+all+from+any+other+source+or+site.+%0A%0AAmong+other+things+in+your+research%2C+you+must%3A+read+their+whole+home+page%2C+their+customers+page+in+any+remotely+relevant+pages+that+their+official+site+has.+Make+searches+to+find+different+pages+of+this+website+in+your+search+results.%0A%0A%0A%0AKeep+visiting+their+official+site+pages+until+you+are+100%25+sure+that+you+have+navigated+to+as+many+of+their+official+site+pages+as+you+possibly+can.%0A%0A%0A%0AVisit+their+official+site+pages%2C+Including+but+not+limited+to%3A%0A%0A-+the+home+page++%0A%0A-+all+industries+%2Fand%2For+similar+pages.++%0A%0A-+all+sub-industries+and%2For+all+remotely+similar+pages.++%0A%0A-+about+and%2For+similar+pages.%0A%0A-+each+one+of+the+pages+that+could+be+remotely+related+to+their+offerings+or+products.&lns_mode=cvst&sei=03ytapebIIDf2roP_N_4mA8",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://www.gstatic.com/images/branding/searchlogo/ico/favicon.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415239,
+      "incognito": false,
+      "index": 14,
+      "lastAccessed": 1791959362604.819,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "https://clearspot.ai/ Scour all the different pages on this specific website only, not any other site. and, deeply research different pages of this particular site to find all detail, relevant info. You must bring all the required detailed data that I need from this particular site and their pages only, not at all from any other source or site. Among other things in your research, you must: read their whole home page, their customers page in any remotely relevant pages that their official site has. Make searches to find different pages of this website in your search results.Keep visiting their official site pages until you are 100% sure that you have navigated to as many of their official site pages as you possibly can.Visit their official site pages, Including but not limited to:- the home page - all industries /and/or similar pages. - all sub-industries and/or all remotely similar pages. - about and/or similar pages.- each one of the pages that could be remotely related to their offerings or products. You must return a detailed, exhaustive, evidence based, very detailed report. - Google Search",
+      "url": "https://www.google.com/search?q=https%3A%2F%2Fclearspot.ai%2F+Scour+all+the+different+pages+on+this+specific+website+only%2C+not+any+other+site.+and%2C+deeply+research+different+pages+of+this+particular+site+to+find+all+detail%2C+relevant+info.+You+must+bring+all+the+required+detailed+data+that+I+need+from+this+particular+site+and+their+pages+only%2C+not+at+all+from+any+other+source+or+site.+Among+other+things+in+your+research%2C+you+must%3A+read+their+whole+home+page%2C+their+customers+page+in+any+remotely+relevant+pages+that+their+official+site+has.+Make+searches+to+find+different+pages+of+this+website+in+your+search+results.Keep+visiting+their+official+site+pages+until+you+are+100%25+sure+that+you+have+navigated+to+as+many+of+their+official+site+pages+as+you+possibly+can.Visit+their+official+site+pages%2C+Including+but+not+limited+to%3A-+the+home+page+-+all+industries+%2Fand%2For+similar+pages.+-+all+sub-industries+and%2For+all+remotely+similar+pages.+-+about+and%2For+similar+pages.-+each+one+of+the+pages+that+could+be+remotely+related+to+their+offerings+or+products.++You+must+return+a+detailed%2C+exhaustive%2C+evidence+based%2C+very+detailed+report.&sca_esv=eb7e31ac54169e18&cs=0&sxsrf=APpeQntaJ16bxgdHBFJGsU_0ZJqQ1SAjUQ%3A1782368868092&source=hp&fbs=ABfTbFVyMZGZf1hfvX9uKjN_-G8cn05EoNqnRUpRtqDK_L3JtT0h7PdEdL8le1RT1QApqDk6Xgj81XD-eI6Ci1zzkZGhtNfnDx8od9B-9MLFTBLI44S7iK7cBAOfHwQngoFTv_Z4RfHTRsPqiT9Wbhk9pk5ZPRd7-ETFbkjoosmm4dyxq_Kw2eOZ_gOuAOcgRjdc54qQmsUE1AlDY2bXCrhjoTI4aBKLjw&aep=1&ntc=1&sa=X&ved=2ahUKEwinw_a54aGVAxUf-jgGHa-kB7AQ2J8OegQIDxAD&biw=1697&bih=795&dpr=0.8&mstk=AUtExfC-ChyKhb7RG_wzgDIbhzHyTJaNynYLV6auYQmL_LlYiTll3EZ1X3pDyrX3OTAFqWU-LJxWj_41fVLHBM7wf48QFLshJPm0_w8nv_metIjOWLlGrWZ7vQbzOnEkVVuRS1BDXfAUs5wFvIPVJ313DmmymuLsNLl-Zra6QvLSSmsZADrs8xf70ts3Em5CguRKz3BT_EwTAvawJG--5FmEAd0rT8teVwkS_1GNu4wXLkzEJKF3g4WEtgO2xF-Ble8m1jzS12de2YnnQWNAPiNL7fPbfT9lsXKaCyuFuvjiyRQdP6bs6zOx-UvaDxggRTC8n0GrFyX23V_vYA&csuir=1&mtid=bso8atawBOKp4-EP1PXjmA4&lns_mode=cvst&udm=50&arv=1&atvm=2",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/spreadsheets/favicon4.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415240,
+      "incognito": false,
+      "index": 15,
+      "lastAccessed": 1791959362636.556,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Access denied",
+      "url": "https://docs.google.com/spreadsheets/d/1hYZI15lHipwu3oE_d9HyXtfcoPL4Dm6XG8bfQaOCbJc/edit?pli=1&gid=1020535958#gid=1020535958",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/spreadsheets/favicon4.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415241,
+      "incognito": false,
+      "index": 16,
+      "lastAccessed": 1791959362646.71,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Access denied",
+      "url": "https://docs.google.com/spreadsheets/d/1-BEP-l3jkPUXpNALDQCM3tgYZSnIGnYWz5zlTdSHm7U/edit?gid=31853103#gid=31853103",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/spreadsheets/spreadsheets-2026-v3.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415242,
+      "incognito": false,
+      "index": 17,
+      "lastAccessed": 1791959362659.919,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Conveneince - Heavy footprint of refrigeration racks under AIM complaince - Google Sheets",
+      "url": "https://docs.google.com/spreadsheets/d/1GFN0OeSR83WcqbFsw4R9EX1SXuEArZpImf5ZzD43QP8/edit?pli=1&gid=1599068986#gid=1599068986",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/documents/images/docs-favicon-2026-v2.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415243,
+      "incognito": false,
+      "index": 18,
+      "lastAccessed": 1791959362684.181,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Standarized Prompts - Google Docs",
+      "url": "https://docs.google.com/document/d/16ArhyrJUdX92pM_dca6Hw_zMXpG2ZiBk0yGUIBHdWQQ/edit?tab=t.0",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/spreadsheets/spreadsheets-2026-v3.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415244,
+      "incognito": false,
+      "index": 19,
+      "lastAccessed": 1791959362695.998,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Untitled spreadsheet - Google Sheets",
+      "url": "https://docs.google.com/spreadsheets/d/147RRoyyMJ4TB4qXAmjXF7sBYFYKThHvkQMZOskB35eU/edit?pli=1&gid=307728894#gid=307728894",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://www.gstatic.com/images/branding/searchlogo/ico/favicon.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415245,
+      "incognito": false,
+      "index": 20,
+      "lastAccessed": 1791959362709.813,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "I messaged a potential client who had an automation company for companies that process orders, and on their website's main page, the company Fabral was listed. It's basically a B2B SaaS company. Can you try to find what I am looking for? - Google Search",
+      "url": "https://www.google.com/search?q=I+messaged+a+potential+client+who+had+an+automation+company+for+companies+that+process+orders%2C+and+on+their+website%27s+main+page%2C+the+company+Fabral+was+listed.+It%27s+basically+a+B2B+SaaS+company.+Can+you+try+to+find+what+I+am+looking+for%3F+&sca_esv=e1de1afd13af4db2&sxsrf=APpeQntn8LIbHQhhae1LQUYrSfMRYKYMfw%3A1782762372128&ei=hMtCauO4B5yVseMP0cr0oAU&biw=1697&bih=795&uact=5&sclient=gws-wiz-serp&udm=50&fbs=ABfTbFVyMZGZf1hfvX9uKjN_-G8cn05EoNqnRUpRtqDK_L3JtT0h7PdEdL8le1RT1QApqDk6Xgj81XD-eI6Ci1zzkZGhtNfnDx8od9B-9MLFTBLI4ypMrKcTBuCLlkZHixUuMBVHkYQcS-cJ_iN7ajmnoeG68nPRVmdoonb2Qbbg69D9PqJXjTnXL7ZSx1Zkt-jODnNJAWGHj5Phpp0q4YwO2Ak07upO_g&aep=10&ntc=1&mstk=AUtExfAICwlrV_M0PefYwCPtP-UTjhBxD37YH2MaOrgHtqt3zb2o9gbWt6j_sQNftcOqVhhT8uZ7MGqvFZNw67u17FtaPb0VYDZ1HWqn6ccNCf2w0nwoPTG2oR1emUSxslD-HmyLxkxIm1Etyhvqd-oSLV9NydgevM9xuBkJQVpBElqH1jY1qh7tH2Z5SQRjIMh2BAIjKAFJp052TmenFJLO32ZIjDZKXTrqf_EPPoWVthyR81DodC3g1xA92ood2C3zCruZ0lzcUsgBsgf97DxaJTOY-JU3-UZaL3KYs5kG5YBR8oGP2m-KmaRaKCJyQstZ9CaVNHL0ZJOjSw&aioh=3&csuir=1&cs=0&mtid=IcxCauGYAbaS4-EP26Pe4QI&atvm=2",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": true,
+      "favIconUrl": "https://www.google.com/images/branding/product/ico/web_maps_icon_32dp.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 0,
+      "highlighted": false,
+      "id": 1705415433,
+      "incognito": false,
+      "index": 21,
+      "lastAccessed": 1792080881884.002,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "1001 Rolling Fields Cir - Google Maps",
+      "url": "https://www.google.com/maps/@35.6084328,-87.0611311,208a,75y,134.43h,90t/data=!3m7!1e1!3m5!1stS61W_ZTTRrWtBhLFLPKYQ!2e0!6shttps:%2F%2Fstreetviewpixels-pa.clients6.google.com%2Fv1%2Fthumbnail%3Fcb_client%3Dmaps_sv.tactile%26w%3D900%26h%3D600%26pitch%3D0%26panoid%3DtS61W_ZTTRrWtBhLFLPKYQ%26yaw%3D134.43!7i16384!8i8192?entry=ttu&g_ep=EgoyMDI2MTAxMi4wIKXMDSoASAFQAw%3D%3D",
+      "width": 0,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": true,
+      "favIconUrl": "",
+      "frozen": false,
+      "groupId": -1,
+      "height": 0,
+      "highlighted": false,
+      "id": 1705415364,
+      "incognito": false,
+      "index": 22,
+      "lastAccessed": 1792072190274.887,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Extensions",
+      "url": "chrome://extensions/",
+      "width": 0,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://www.youtube.com/s/desktop/f51d9955/img/favicon.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 769,
+      "highlighted": false,
+      "id": 1705415396,
+      "incognito": false,
+      "index": 23,
+      "lastAccessed": 1792089539951.136,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "complete",
+      "title": "YouTube",
+      "url": "https://www.youtube.com/",
+      "width": 1430,
+      "windowId": 1705415224
+    },
+    {
+      "active": true,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://www.youtube.com/s/desktop/4427e880/img/favicon.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 769,
+      "highlighted": true,
+      "id": 1705415434,
+      "incognito": false,
+      "index": 24,
+      "lastAccessed": 1792089751553.091,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": true,
+      "splitViewId": -1,
+      "status": "complete",
+      "title": "So About Tucker Carlson... - YouTube",
+      "url": "https://www.youtube.com/watch?v=pNNyUddV1w0",
+      "width": 1430,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "",
+      "frozen": false,
+      "groupId": -1,
+      "height": 769,
+      "highlighted": false,
+      "id": 1705415440,
+      "incognito": false,
+      "index": 25,
+      "lastAccessed": 1792089803392.525,
+      "mutedInfo": {
+        "muted": false
+      },
+      "openerTabId": 1705415434,
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "complete",
+      "title": "Tweet Intelligence - Management & Library",
+      "url": "chrome-extension://abcckjflghfoiodbijgppbkfbojalidk/app.html#/diagnostics",
+      "width": 1430,
+      "windowId": 1705415224
+    }
+  ],
+  "queue_final": [],
+  "cleanup_verified": {
+    "collectors": 0,
+    "queue": 0,
+    "same_window_state_and_focus": true,
+    "one_ack": true,
+    "executing_worker": {
+      "target": "539E32F2C2A66C38B9AA32F091875593",
+      "context": "EE43B3071FAA44785127C8FD1CCFDF2E",
+      "worker_sha256": "b005f1a89e82e4bcda367dd3be04ab46acee46ad32465d098dee7c4f4da47d07",
+      "executing_matches_disk": true,
+      "same_existing_window": 1705415224
+    }
+  }
+}

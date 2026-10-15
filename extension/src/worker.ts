@@ -1399,7 +1399,25 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
       const suppliedRoots=message.payload?.root_ids;
       const rootIds=Array.isArray(suppliedRoots) ? suppliedRoots.filter((id:any)=>typeof id==='string'&&ids.includes(id)) :
         Array.from(batchCollector?.requestedRootIds||[]).filter(id=>ids.includes(id));
-      const batchId = await defaultOutbox.add({ run_id, source: 'x', items: records, root_ids:rootIds });
+      let batchId: string;
+      for (;;) {
+        try {
+          batchId = await defaultOutbox.add({ run_id, source: 'x', items: records, root_ids:rootIds });
+          break;
+        } catch (error: any) {
+          const message = `Browser outbox could not retain this capture: ${error?.message || 'storage write failed'}. Free browser storage, then Resume. Keep the collection tabs open.`;
+          if (!batchCollector || batchCollector.cancelRequested) {
+            return { ok:false, error:{code:batchCollector?.cancelRequested ? 'RUN_CANCELLED' : 'OUTBOX_WRITE_FAILED',message,retryable:true} };
+          }
+          // The pending content message still owns the complete source. Do not
+          // return a queued/saved response or let it scroll past this delivery.
+          const paused = await handleMessage({type:'PAUSE_RUN',payload:{run_id}});
+          await recordXActivity(run_id, message, rootIds[0] || ids[0]);
+          if (!paused.ok) return {ok:false,error:{code:'OUTBOX_WRITE_FAILED',message:`${message} Pause failed: ${paused.error?.message || 'no acknowledgment'}`,retryable:true}};
+          try { await waitForCollectorResume(batchCollector); }
+          catch { return {ok:false,error:{code:'RUN_CANCELLED',message:'Collection stopped before this capture could be written to the browser outbox.'}}; }
+        }
+      }
       if (!batchCollector && typeof chrome !== 'undefined' && chrome.runtime?.id) {
         const key=`x_resume_${run_id}`;
         const previous=(await chrome.storage.local.get([key]))[key];

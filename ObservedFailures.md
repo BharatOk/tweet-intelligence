@@ -379,13 +379,13 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Queued deliveries/replay previously inflated saved counts. Current stale MANUAL_RUN_FAILED came from a legacy message-prefix match; resolution now matches the structured delivery cause and preserves unrelated failures/terminal history.
-- **Evidence:** docs/X-QUEUE-CONTROLS-LIVE-OCT15.json: native app/popup Retry, failed retention, successful queue/error clearing, unchanged eight source responses/settings/counts and no new run PASS.
-- **Tried / results:** Atomic receipts/ACK-first replay; actual four-chunk lost ACK and permanent rejection; structured-cause resolver and independent queued Retry. Five backend/twelve UI tests and production build pass; installed live proof preserves unrelated YouTube errors.
-- **Not yet tried:** NOTRUN: production descendant-write interruption and capacity/disk boundaries. Temporary actual-ingestion process-crash rollback/reopen/retry PASS (docs/X-COMPLETE-ENVELOPE-REPAIR-OCT15.json); full-browser rejection restart is OF-104.
+- **Hypothesis / established cause:** Queued deliveries/replay previously inflated saved counts. X_BATCH also awaits IndexedDB add outside its error handler: a quota/write rejection escapes before durable retention, while the content sender already holds its spliced batch. The current source/message must be held rather than called queued/saved.
+- **Evidence:** docs/X-OUTBOX-WRITE-HOLD-LIVE-OCT15.json: actual collector capture with injected IndexedDB QuotaExceededError holds same run/source at zero ACK/empty queue; native Resume retries identical content, commits once, native Stop cleans collector. Settings/window state/focus unchanged. Earlier queue controls: docs/X-QUEUE-CONTROLS-LIVE-OCT15.json.
+- **Tried / results:** Atomic receipts/ACK-first replay; actual four-chunk lost ACK/permanent rejection; structured-cause resolver. Quota regression failed before repair (no Pause); worker now holds pending content message until acknowledged Pause/explicit Resume, without false queued response. Both Resume/Stop cases plus existing worker/outbox tests:80PASS; production build/installed scoped proof PASS.
+- **Not yet tried:** NOTRUN: physical quota exhaustion, worker/browser restart during an unqueued write hold, production descendant-write interruption. Core disk threshold gate is OF-135; temporary actual-ingestion crash rollback/reopen/retry PASS (docs/X-COMPLETE-ENVELOPE-REPAIR-OCT15.json). Full-browser rejection restart is OF-104.
 - **Dependencies:** immutable old outcomes/full source preserved.
 - **Related:** OF-104, OF-106, OF-129
-- **Next action:** Verify interruption during descendant writes without changing retained archive or repeating passed source traversal.
+- **Next action:** Verify capacity/restart retention and production descendant-write interruption; preserve completed quota-hold proof/no prefix replay.
 
 ## OF-042 — Background/minimized X rendering / debugger cancellation
 

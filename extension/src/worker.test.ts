@@ -102,6 +102,43 @@ describe('X run background focus integration', () => {
   });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
+  it.each(['resume','stop'])('retains an unqueued capture after IndexedDB quota failure until %s',async action=>{
+    const stored:Record<string,any>={};
+    api.storage.local.get.mockImplementation(async(keys:any)=>Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(k=>[k,stored[k]])));
+    api.storage.local.set.mockImplementation(async(value:any)=>{Object.assign(stored,value);});
+    api.tabs.sendMessage.mockImplementation(async (_id:number,message:any)=>message.type==='START_X_COLLECTION'
+      ? new Promise(()=>{}) : {ok:true,data:{paused:message.payload?.paused,stopped:true}});
+    vi.spyOn(defaultApiClient,'pauseRun').mockResolvedValue({ok:true,data:{run_id:'focus-run',status:'paused'}} as any);
+    vi.spyOn(defaultApiClient,'resumeRun').mockResolvedValue({ok:true,data:{run_id:'focus-run',status:'running'}} as any);
+    vi.spyOn(defaultApiClient,'cancelRun').mockResolvedValue({ok:true,data:{source:'x',status:'interrupted',stop_reason:'user_cancelled'}} as any);
+    const add=vi.spyOn(defaultOutbox,'add').mockRejectedValueOnce(new DOMException('Origin quota exceeded','QuotaExceededError')).mockResolvedValue('quota-retry');
+    const remove=vi.spyOn(defaultOutbox,'remove').mockResolvedValue();
+    const post=vi.spyOn(defaultApiClient,'postBatches').mockResolvedValue({ok:true,data:{accepted:1,saved:0,updated:1}});
+    const run=handleMessage({type:'RUN_NOW',payload:{source:'x'}});
+    await vi.waitFor(()=>expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION'})));
+    const records=[{kind:'tweet',tweet_id:'101',raw_text:'complete retained source'}];
+    const delivery=handleMessage({type:'X_BATCH',payload:{run_id:'focus-run',root_ids:['101'],records}});
+    // Attach immediately so the pre-fix rejection is reported by this assertion.
+    const result=delivery.then(value=>value,error=>({ok:false,error:{code:'UNHANDLED',message:error.message}}));
+    try{
+      await vi.waitFor(()=>expect(defaultApiClient.pauseRun).toHaveBeenCalledWith('focus-run'));
+      expect(post).not.toHaveBeenCalled();expect(remove).not.toHaveBeenCalled();expect(finish).not.toHaveBeenCalled();
+      if(action==='resume'){
+        await handleMessage({type:'RESUME_RUN',payload:{run_id:'focus-run'}});
+        expect(await result).toMatchObject({ok:true,data:{updated:1}});
+        expect(add).toHaveBeenCalledTimes(2);
+        expect(add.mock.calls[0][0]).toEqual(add.mock.calls[1][0]);
+        expect(post).toHaveBeenCalledExactlyOnceWith({run_id:'focus-run',records});
+        expect(remove).toHaveBeenCalledWith('quota-retry');
+      }else{
+        await handleMessage({type:'CANCEL_RUN',payload:{run_id:'focus-run'}});
+        expect(await result).toMatchObject({ok:false,error:{code:'RUN_CANCELLED'}});
+        expect(await result).not.toHaveProperty('data.queued',true);
+        expect(add).toHaveBeenCalledOnce();expect(post).not.toHaveBeenCalled();
+      }
+    }finally{await handleMessage({type:'CANCEL_RUN',payload:{run_id:'focus-run'}});await run;}
+  });
+
   it.each(['resume','stop'])('holds the same queued delivery on low disk until %s',async action=>{
     const stored:Record<string,any>={};
     api.storage.local.get.mockImplementation(async(keys:any)=>Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(k=>[k,stored[k]])));
