@@ -1,0 +1,12 @@
+{
+  "OF-130": {
+    "before": "FAIL: missing durable cancellation marker",
+    "after": "NOTRUN",
+    "live": "NOTRUN"
+  },
+  "OF-131": {
+    "before": "FAIL: Stop disappears after rejected Diagnostics/receipt",
+    "after": "NOTRUN",
+    "live": "NOTRUN"
+  }
+}

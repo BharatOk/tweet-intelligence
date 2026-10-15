@@ -40,7 +40,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-039 — Library remains OFFLINE after Core recovery | PARTIAL | Verify Settings failure/recovery while preserving preferences. |
 | OF-040 — Queued delivery falsely counted saved / replay counter inflation | PARTIAL | Verify collector delivery boundaries without weakening existing lost-ACK proof. |
 | OF-041 — Blank/preview article marked complete — canonical full body/blocks/authored end verified for direct and quoted sources. | FIXED | — |
-| OF-042 — Background/minimized X rendering / debugger cancellation | PARTIAL | Resolve currently reproduced recovery transition first; retain failure context for intermittent scheduled case. |
+| OF-042 — Background/minimized X rendering / debugger cancellation | PARTIAL | Verify minimized recovery transition; retain intermittent scheduled-case evidence. |
 | OF-043 — Show more delayed settlement / stale identity | PARTIAL | Observe a new relevant expansion variant and verify full source/store. |
 | OF-044 — Media spinner mistaken for source loading — source-scoped settlement excludes player buffering; exact post verified. | FIXED | — |
 | OF-045 — Seen-only viewports falsely exhausted timeline — unchanged-height bottom settlement supports verified200+ traversal. | FIXED | — |
@@ -103,7 +103,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-102 — MCP blocks async transport | PARTIAL | Verify installed slow MCP operation yields while another tool/control responds. |
 | OF-103 — Working-directory-dependent archive | PARTIAL | Verify installed launcher/CLI paths from different cwd without new DB owner. |
 | OF-104 — Permanent rejected outbox replay | PARTIAL | Verify real IndexedDB rejection persistence and explicit repaired retry. |
-| OF-105 — Dead service worker continuation missing | PARTIAL | Finish current rendering fix then verify remaining interruption boundaries. |
+| OF-105 — Dead service worker continuation missing | PARTIAL | Verify remaining interruption boundaries after the scoped handoff repair. |
 | OF-106 — Root checkpoint could precede descendant commit | PARTIAL | Verify atomic collector interruption at descendant/ACK boundary. |
 | OF-107 — Standalone maintenance errors absent from Diagnostics UI | PARTIAL | Observe installed controlled backup failure/recovery UI. |
 | OF-108 — Folder migration changes extension identity | PARTIAL | Verify migrated-origin cold Start when permitted; remaining recovery/outbox/backups tracked separately. |
@@ -128,6 +128,9 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-127 — Induced preflight worker Stop / injection failure | PARTIAL | After rendering repair, finish remaining scoped interruption gates. |
 | OF-128 — Lost owned detail locator — persist before attach/navigation; verified same-run restart/continuation closes owned tabs only. | FIXED | — |
 | OF-129 — Native focus gap during worker recovery | PARTIAL | Verify minimized handoff and remaining interruption boundaries. |
+| OF-130 — Failed backend Stop loses durable local cancellation intent | OPEN | Verify durable Stop across failed Core cancellation/recovery. |
+| OF-131 — Transient Diagnostics failure removes Stop controls | OPEN | Retain known controls and verify live rejected reads/recovery. |
+
 
 ## Mandatory update protocol
 
@@ -160,7 +163,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/CORE-RELIABILITY-CHECKS-OCT09.md: crash recovery and sole-owner preservation PASS. docs/CORE-SLOW-RESTART-OCT10.txt: later idle stack does not establish slow-start cause.
 - **Tried / results:** Managed task retries child exit after15s, direct-file logs and guarded maintenance stop installed; absent-Core UI worked before migration.
 - **Not yet tried:** NOTRUN: logon/reboot, battery,72h soak, killed supervisor/hung Core and startup-delay cause.
-- **Dependencies:** Sole Core owner; stop supervisor before maintenance; migrated-origin Start owned by OF-108.
+- **Dependencies:** Sole Core owner; stop supervisor before maintenance; migrated-origin Start has a separate linked gate.
+- **Related:** OF-108
 - **Next action:** Verify installed logon/recovery when functional work is complete; if delay recurs, sample the alive loading child without restarting it.
 
 ## OF-002 — X stalls without terminal failure
@@ -171,7 +175,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** run_20261007_004246_540453: zero-count running row stopped without collector ACK.
 - **Tried / results:** Thirty-second watcher and terminal deadline tests pass; active failures now surface, but stalled-source breadth is unverified.
 - **Not yet tried:** NOTRUN: live deadline expiry, stalled-member Stop and offline/dead-worker distinction.
-- **Dependencies:** OF-003 and OF-129 recovery; bounded owned live case.
+- **Dependencies:** Linked lifecycle and rendering recovery; bounded owned live case.
+- **Related:** OF-003, OF-129
 - **Next action:** Verify a real held/stalled collector reports its cause and allows acknowledged control.
 
 ## OF-003 — Run lifecycle, first-failure visibility and Stop
@@ -182,7 +187,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/X-OVERVIEW-PAUSE-RETEST-OCT10.json: installed app Pause/Resume and held DOM PASS. docs/X-POPUP-LIFECYCLE-OCT10.json: popup.html controls/paused Diagnostics Stop PASS. docs/X-GENERAL-OBSERVER-EXCEPTION-OCT10.json: actual observer loss held same run before/after commits.
 - **Tried / results:** Terminal revival/offline Stop/current paused status repaired. Activity regressions FAIL-before/PASS-after;88focused tests/full build pass. docs/X-LIVE-ACTIVITY-OCT15.json: native View progress shows current post with zero counts, delivery then settled success/counts; two parents/model/spans pass; production stopping/cap restored. Latest cleanup/volume proof supersedes prefix replay.
 - **Not yet tried:** NOTRUN: exceptional activity/recovery visibility, toolbar lifecycle, first-member/stalled boundaries and full restart/notice semantics.
-- **Dependencies:** OF-002, OF-116, OF-129; preserve ACK/current item and immutable terminal history.
+- **Dependencies:** preserve ACK/current item and immutable terminal history.
+- **Related:** OF-002, OF-116, OF-129
 - **Next action:** Finish remaining lifecycle boundaries after the recovery rendering repair.
 
 ## OF-004 — Unexpected manual runs and scheduled overlap
@@ -204,7 +210,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/X-OBSERVED-ROOT-RECONCILIATION-OCT14.json:204 distinct committed/directly observed roots,0 gaps. docs/X-CHECKPOINT-PARENT-INTEGRITY-OCT14.json:366 parents/33 threads pass structural audit.
 - **Tried / results:** Combined/nested quotes, long posts and direct/quoted articles now have installed source/storage proofs; obsolete <200 claims removed.
 - **Not yet tried:** NOTRUN: remaining exceptional source/metadata/DOM/end cases in docs/X-CONTENT-ACCEPTANCE.md.
-- **Dependencies:** OF-025, OF-036, OF-043, OF-129; preserve verified prefix.
+- **Dependencies:** preserve verified prefix.
+- **Related:** OF-025, OF-036, OF-043, OF-129
 - **Next action:** Continue exceptional cases only; no repeated200-root traversal for narrow patches.
 
 ## OF-007 — Run now inert report / dispatch acceptance
@@ -215,7 +222,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/X-RETRY-LIVE-OCT13.jsonl: native X Retry dispatches and stores; source Run now tested in later fault probes.
 - **Tried / results:** Run-specific dispatch/coalescing exists; driverless X Retry repaired separately.
 - **Not yet tried:** NOTRUN: every popup/app/all-source Run now cascade, pending/offline/mismatch branches.
-- **Dependencies:** OF-109; current context/executing bytes and UI matrix.
+- **Dependencies:** current context/executing bytes and UI matrix.
+- **Related:** OF-109
 - **Next action:** Complete unpassed Run now control branches after X recovery.
 
 ## OF-008 — YouTube channel, transcript and persistence pipeline
@@ -226,7 +234,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/CHANNELS-POSTBOOT-UI-OCT12.json:18 tracked channel objects/rows match owner after reboot. docs/YOUTUBE-PARENT-READBACK-OCT10.json: full-source audit. docs/YOUTUBE-NATURAL-RECOVERY-OCT12.json: natural cooldown recovery PASS.
 - **Tried / results:** Approved Mitchell Add and45 complete parents audited; API-only acquisition, policy/language/retry/queue/cancellation and long source repairs installed. Source/raw cues/end/spans/vectors retained;30-parent audit preserved an older generated snapshot differing from current captions rather than rewriting it.
 - **Not yet tried:** NOTRUN: aggregate queue-progress retest; natural304/redirect/track/no-caption/translation/live/post-premiere cases; installed network failure/recovery and exceptional cap/policy combinations.
-- **Dependencies:** Sole owner; cap45/English/both policies baseline; approved Mitchell ID UCCGG9j6abrpdKNgKlMBh6Ag. Related OF-023, OF-081, OF-089, OF-091.
+- **Dependencies:** Sole owner; cap45/English/both policies baseline; approved Mitchell ID UCCGG9j6abrpdKNgKlMBh6Ag.
+- **Related:** OF-023, OF-081, OF-089, OF-091
 - **Next action:** Resume remaining API-source/recovery gates after X; do not flood blocked sources or invent archive completion.
 
 ## OF-009 — Extension Start backend fails
@@ -237,7 +246,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/CORE-START-UI-SERIAL-RETEST-OCT09.json: actual offline Start/sole child/header/receipt PASS before migration.
 - **Tried / results:** Managed task, native bridge and serialized UI receipt refresh installed.
 - **Not yet tried:** BLOCKED: migrated-origin cold Start live action; logon/reboot in OF-001.
-- **Dependencies:** Fixed origin/native host and sole owner; Related OF-108.
+- **Dependencies:** Fixed origin/native host and sole owner.
+- **Related:** OF-108
 - **Next action:** Verify migrated absent-Core Start when the blocked live action is available.
 
 ## OF-011 — Diagnostics stale connection and errors display
@@ -248,7 +258,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/DIAGNOSTICS-BACKUP-OCT11.json: actual metrics/export/offline recovery PASS. docs/ERROR-ORDER-LIVE-OCT12.json: newest stored occurrence/UI agreement PASS.
 - **Tried / results:** Latest source receipts poll continuously; metrics recover without remount; unknown historical dates stay unknown.
 - **Not yet tried:** NOTRUN: exceptional fallback/emergency logging and installed standalone backup failure.
-- **Dependencies:** OF-107; no fabricated timestamps; owner HTTP only.
+- **Dependencies:** no fabricated timestamps; owner HTTP only.
+- **Related:** OF-107
 - **Next action:** Verify remaining emergency/standalone error paths, retaining existing metrics proofs.
 
 ## OF-021 — X content receiver absent after reload
@@ -258,8 +269,9 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Hypothesis / established cause:** Missing receiver/classic-bundle and reload dispatch defects repaired; historical causes not all attributed.
 - **Evidence:** docs/X-PRODUCTION-RESTORE-OWNERSHIP-OCT14.json: executing restored worker matches disk. docs/X-WORKER-NO-DEBUGGER-POSTACK-OCT14.jsonl: scoped remount/recovery PASS.
 - **Tried / results:** Standalone classic content build; idempotent injection and known missing-listener retry installed.
-- **Not yet tried:** NOTRUN: all stale-document/reload/reinjection boundaries; recovery gap remains.
-- **Dependencies:** Related OF-113, OF-120, OF-129; idle reload only.
+- **Not yet tried:** NOTRUN: all stale-document/reload/reinjection boundaries; minimized recovery boundary remains NOTRUN.
+- **Dependencies:** idle reload only.
+- **Related:** OF-113, OF-120, OF-129
 - **Next action:** Verify remaining owned-document receiver boundaries after rendering repair.
 
 ## OF-026 — Settings policy shows wrong persisted selection
@@ -270,7 +282,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** 5209ebd: live matching option and unchanged save/readback passed.
 - **Tried / results:** Matching option/type/aliases implemented; baseline restored.
 - **Not yet tried:** NOTRUN: alternate policy behavior and downstream mismatch enforcement.
-- **Dependencies:** Keep account baseline; Related OF-058.
+- **Dependencies:** Keep account baseline.
+- **Related:** OF-058
 - **Next action:** Test actual alternate-policy consumer and restore baseline.
 
 ## OF-028 — Library search falsely empty / overlapping responses
@@ -281,7 +294,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/SEMANTIC-LIVE-OCT11.json: normal search/filter/full parents pass installed scope.
 - **Tried / results:** Explicit load errors/latest-owner guard and paging installed.
 - **Not yet tried:** NOTRUN: installed racing stale responses and rejected-search branch.
-- **Dependencies:** Related OF-039, OF-050; read-only archive.
+- **Dependencies:** read-only archive.
+- **Related:** OF-039, OF-050
 - **Next action:** Verify exact response race/error without changing saved data.
 
 ## OF-030 — Settings account/channel aliases disagree
@@ -292,7 +306,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/SETTINGS-LIVE-OCT11.json: live edited aliases/save/reload/original restoration PASS.
 - **Tried / results:** Handle/policy/cap/language/Shorts/live mirrors repaired; API regressions pass.
 - **Not yet tried:** NOTRUN: remaining runtime combinations consume every saved alias correctly.
-- **Dependencies:** OF-031, OF-008, OF-026; preserve baseline.
+- **Dependencies:** preserve baseline.
+- **Related:** OF-031, OF-008, OF-026
 - **Next action:** Verify unpassed downstream preference combinations, not another unchanged-save test.
 
 ## OF-031 — Settings schedule diverges from scheduler / invalid input
@@ -303,7 +318,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/SETTINGS-LIVE-OCT11.json: save/reload aliases and timezone rejection PASS.
 - **Tried / results:** Independent HH:MM/shared timezone and validation implemented; tests pass.
 - **Not yet tried:** NOTRUN: installed independent due firing, DST/clock/sleep boundaries; preexisting malformed file fallback remains.
-- **Dependencies:** Related OF-004, OF-054.
+- **Dependencies:** Complete the linked gates before retirement.
+- **Related:** OF-004, OF-054
 - **Next action:** Verify independent due-source/date behavior with restored production settings.
 
 ## OF-032 — Stop guard rejects Windows venv redirector owner
@@ -314,7 +330,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/CORE-RELIABILITY-CHECKS-OCT09.md: guarded real stop/restart PASS.
 - **Tried / results:** Exact command/port/task plus venv/base identity accepted; no broad process kill.
 - **Not yet tried:** NOTRUN: remaining pythonw/managed wrapper stop and reboot durability scopes.
-- **Dependencies:** No active collector; Related OF-001.
+- **Dependencies:** No active collector.
+- **Related:** OF-001
 - **Next action:** Exercise remaining stop shape only during required maintenance.
 
 ## OF-033 — Core responsiveness during storage and logging
@@ -325,7 +342,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/CORE-RELIABILITY-CHECKS-OCT09.md: real logging.flush stack/direct-file repair. tests/unit/test_youtube_sync_responsive.py: explicit sync barrier FAIL-before/PASS-after.
 - **Tried / results:** Threaded HTTP/MCP work, verified cached status/retryable busy receipts, direct logs and explicit sync offload installed; no duplicate owner.
 - **Not yet tried:** NOTRUN: installed deliberately slow source/concurrent resource/busy-UI/long-soak scope.
-- **Dependencies:** Related OF-001, OF-102; health ready differs from storage busy.
+- **Dependencies:** health ready differs from storage busy.
+- **Related:** OF-001, OF-102
 - **Next action:** Measure exact installed slow operation/health/control responsiveness; sample stack if it actually stalls.
 
 ## OF-034 — Capture cap skips last allowed post / false overlap
@@ -336,7 +354,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/X-PRODUCTION-BOUNDARY-EXACT-OCT14.json: real complete overlap gives1examined/0writes/0errors.
 - **Tried / results:** Cap check moved before next acceptance; configured cap and production saved-stop restored/executing verified.
 - **Not yet tried:** NOTRUN: installed exact configured-maximum final item/flush/cleanup.
-- **Dependencies:** Production guard remains enabled except narrowly authorized test; Related OF-121.
+- **Dependencies:** Production guard remains enabled except narrowly authorized test.
+- **Related:** OF-121
 - **Next action:** Run maximum-limit gate without replaying verified sources as new roots.
 
 ## OF-036 — Parent identity/date and quoted text ownership
@@ -347,7 +366,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/X-QUOTE-OWNERSHIP-LIVE-OCT10.json: quote-only own text empty/related members exact. docs/X-QUOTE-ARTICLE-COMMITTED-OCT14.json: quoted article and binding exact.
 - **Tried / results:** Canonical recursive quote verification and semantic article controls preserve separate parents.
 - **Not yet tried:** NOTRUN: remaining metadata/date/author/Unicode/RTL/nested quote corpus in acceptance matrix.
-- **Dependencies:** Related OF-025, OF-005; never substitute quote text as own prose.
+- **Dependencies:** never substitute quote text as own prose.
+- **Related:** OF-025, OF-005
 - **Next action:** Verify remaining concrete metadata/quote cases only.
 
 ## OF-037 — Legacy structurally empty threads show COMPLETE
@@ -369,7 +389,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/SEMANTIC-LIVE-OCT11.json: Library recovery PASS; installed Settings remained loading after healthy Core.
 - **Tried / results:** Connected transition refetch and explicit Settings Retry/recovery implemented; unsaved loaded draft preserved.
 - **Not yet tried:** NOTRUN: exact installed Settings absent-config reconnect/Retry/draft preservation.
-- **Dependencies:** X idle; Related OF-098.
+- **Dependencies:** X idle.
+- **Related:** OF-098
 - **Next action:** Verify Settings failure/recovery while preserving preferences.
 
 ## OF-040 — Queued delivery falsely counted saved / replay counter inflation
@@ -380,7 +401,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/STORAGE-FAILURE-LIVE-OCT11.json: full IDB preservation, lost ACK, worker replacement, single-count Retry/error clearing PASS for driver-created run.
 - **Tried / results:** Retain delivery before send; duplicate receipts preserve counts; clear only fresh owner no-errors plus actual queue0.
 - **Not yet tried:** NOTRUN: collector-specific unknown-ACK/atomic descendant interruption and permanently rejected repair; oversize scope OF-078.
-- **Dependencies:** Related OF-104, OF-106, OF-129; immutable old outcomes/full source preserved.
+- **Dependencies:** immutable old outcomes/full source preserved.
+- **Related:** OF-104, OF-106, OF-129
 - **Next action:** Verify collector delivery boundaries without weakening existing lost-ACK proof.
 
 ## OF-042 — Background/minimized X rendering / debugger cancellation
@@ -391,8 +413,9 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/X-MINIMIZED-NEW-TAB-PROBE-OCT09.json:0x0→native1000x800 renders. docs/X-SCHEDULED-RETEST-READBACK-OCT11.json: same failed source exact retest PASS.
 - **Tried / results:** Owned metrics/focus only, clear on release; never restore user window or auto-bypass notice cancellation. Hidden guard now logs dimensions/state.
 - **Not yet tried:** NOTRUN: scheduled hidden-state recurrence attribution and worker rendering transition.
-- **Dependencies:** Related OF-129, OF-047; preserve minimized user window.
-- **Next action:** Resolve currently reproduced recovery transition first; retain failure context for intermittent scheduled case.
+- **Dependencies:** preserve minimized user window.
+- **Related:** OF-129, OF-047
+- **Next action:** Verify minimized recovery transition; retain intermittent scheduled-case evidence.
 
 ## OF-043 — Show more delayed settlement / stale identity
 
@@ -402,7 +425,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/X-SHOW-MORE-LIVE-OCT09.json: natural expansion/full seven-member readback PASS.
 - **Tried / results:** Visible user-text matching, scoped controls, cancellation and replaced-ID regressions pass.
 - **Not yet tried:** NOTRUN: live DOM replacement/recycling/locale/unusual expansion variants.
-- **Dependencies:** Same requested root/quote scope; Related OF-005.
+- **Dependencies:** Same requested root/quote scope.
+- **Related:** OF-005
 - **Next action:** Observe a new relevant expansion variant and verify full source/store.
 
 ## OF-047 — Fresh notifications entry / delayed source mount
@@ -413,7 +437,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/X-PAUSE-RUN-123-RESULT-OCT10.json: repaired entry traversed123 roots. docs/X-REPEATED-OUTAGE-RETEST-OCT10.json: repeated offline same item/Stop PASS.
 - **Tried / results:** Thirty online-second authentic notification/Posts entry, no Home fallback; exact Retry screen and bounded reload recovery installed.
 - **Not yet tried:** NOTRUN: natural repeated outage during full reload, source-error bootstrap and very long outage/watchdog.
-- **Dependencies:** Related OF-025, OF-042; source existence cannot be inferred offline.
+- **Dependencies:** source existence cannot be inferred offline.
+- **Related:** OF-025, OF-042
 - **Next action:** Verify remaining real entry/reload/outage case; no speculative Wi-Fi diagnosis.
 
 ## OF-048 — Embedding failure logging raises NameError
@@ -424,7 +449,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** tests/unit/test_repository.py: original error/NameError FAIL-before, source survives/logger PASS-after.
 - **Tried / results:** Only module logger defined; fixtures pass.
 - **Not yet tried:** NOTRUN: installed exact repository embedding failure/error visibility.
-- **Dependencies:** Related OF-065; full source retained.
+- **Dependencies:** full source retained.
+- **Related:** OF-065
 - **Next action:** Verify during required installed ingestion fault gate.
 
 ## OF-049 — Empty source indexed as placeholder/metadata
@@ -435,7 +461,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/EMBEDDING-RETAINED-AUDIT-OCT11.json:13 empty-parent vector/span pairs removed with other source fields identical.
 - **Tried / results:** Empty parent returns no text vectors; nonempty offsets preserved; backfill accepts eligible missing tuples and cannot count empty generation as success.
 - **Not yet tried:** NOTRUN: installed model-loss/backfill recovery at this exact boundary.
-- **Dependencies:** Related OF-060, OF-065; never rewrite original source.
+- **Dependencies:** never rewrite original source.
+- **Related:** OF-060, OF-065
 - **Next action:** Verify missing-vector recovery with unchanged parent, not broad repeat audit.
 
 ## OF-050 — Library detail and large-search delivery
@@ -446,7 +473,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/SEMANTIC-LIVE-OCT11.json: exact full parents/cues/thread members, timestamp link and paging PASS.
 - **Tried / results:** Excerpt search/full exact-track fetch, namespaced keys, paging and threaded queries installed; measured cold search budget30s.
 - **Not yet tried:** NOTRUN: degraded browser path and broader installed performance/close/accessibility branches.
-- **Dependencies:** Related OF-060, OF-085; full retained source read-only.
+- **Dependencies:** full retained source read-only.
+- **Related:** OF-060, OF-085
 - **Next action:** Finish only unpassed Library error/performance controls.
 
 ## OF-052 — Channel actions and retry hide rejected responses
@@ -457,7 +485,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/CHANNEL-CONTROLS-OCT11.json: installed toggle/remove rejection preserves state. docs/POPUP-NAVIGATION-OCT11.json: in-dialog Confirm Add rejection/Close PASS.
 - **Tried / results:** Response guards, retained dialog/inline alert and pending-operation protections installed.
 - **Not yet tried:** NOTRUN: all source Retry rejection/cooldown feedback branches and toolbar rejected-action scope.
-- **Dependencies:** Retain tracked channels/full archive; Related OF-008.
+- **Dependencies:** Retain tracked channels/full archive.
+- **Related:** OF-008
 - **Next action:** Verify remaining source Retry branches when eligible without a retry flood.
 
 ## OF-053 — Backup pruning and error reporting
@@ -468,7 +497,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/BACKUP-SAFETY-OCT12.json: actual-backup copies reject corruption/protect sole valid copy, low-space preflight preserves originals. docs/DIAGNOSTICS-BACKUP-OCT11.json: installed manual snapshot/receipt PASS.
 - **Tried / results:** Verified-final exclusion, read-only usable-copy protection and atomic receipt installed; fixtures pass.
 - **Not yet tried:** NOTRUN: installed low-disk UI/failure/recovery and concurrent/natural daily boundary.
-- **Dependencies:** Related OF-101, OF-107; protected copies/sole owner.
+- **Dependencies:** protected copies/sole owner.
+- **Related:** OF-101, OF-107
 - **Next action:** Verify outstanding failure/daily scopes without disturbing last usable backup.
 
 ## OF-060 — Runtime model encoding aborts keyword retrieval
@@ -479,7 +509,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/MODEL-OUTAGE-LIVE-OCT11.json: actual HTTP/SSE fallback and SAME model recovery PASS.
 - **Tried / results:** Encode boundary/next-call recovery and labelled degraded results installed.
 - **Not yet tried:** NOTRUN: browser degraded UI and ingestion fault breadth.
-- **Dependencies:** Related OF-065, OF-081; do not mutate model cache/archive.
+- **Dependencies:** do not mutate model cache/archive.
+- **Related:** OF-065, OF-081
 - **Next action:** Verify native browser outage/recovery during required model gate.
 
 ## OF-064 — Channel dialog keyboard focus escapes to underlying controls
@@ -490,7 +521,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/CHANNEL-INPUT-LIVE-OCT11.json: installed preview/removal trap/Escape/polling/opener restore PASS.
 - **Tried / results:** Capture opener before resolution; shared focus hook installed; nine tests pass.
 - **Not yet tried:** NOTRUN: native pending-operation Escape guard.
-- **Dependencies:** No redundant upstream preview calls; Related OF-008.
+- **Dependencies:** No redundant upstream preview calls.
+- **Related:** OF-008
 - **Next action:** Check pending-operation guard during the next necessary Add/remove test.
 
 ## OF-065 — Embedding tuple becomes inconsistent during model outage recapture
@@ -501,7 +533,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** tests/unit/test_embedding_recap.py: source-aware tuple regression FAIL-before/PASS-after.
 - **Tried / results:** Vectors/spans/model replace together; unchanged source retains matching tuple, changed source clears stale tuple; complete-source non-downgrade preserved.
 - **Not yet tried:** NOTRUN: installed encoder fault/recapture/recovery for tweet/article/transcript.
-- **Dependencies:** Related OF-060; only Core writes archive.
+- **Dependencies:** only Core writes archive.
+- **Related:** OF-060
 - **Next action:** Verify source/tuple identity through actual controlled recapture and recovery.
 
 ## OF-066 — Successful X receipt hides missing semantic indexing
@@ -512,7 +545,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/INDEXING-RECOVERY-LIVE-OCT11.json: installed partial/full source retained, Diagnostics recovery indexes/resolves without changing hashes.
 - **Tried / results:** Per-kind EMBEDDING_FAILED/partial terminal guard and source-card indexing shortcut implemented; regression passes.
 - **Not yet tried:** NOTRUN: installed same-numeric-ID kind isolation and app/popup Retry shortcut.
-- **Dependencies:** Related OF-065, OF-060; preserve full sources and existing model.
+- **Dependencies:** preserve full sources and existing model.
+- **Related:** OF-065, OF-060
 - **Next action:** Test installed indexing shortcut/isolation and unchanged source.
 
 ## OF-067 — Hidden Overview retains old status and queue count
@@ -523,7 +557,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/STORAGE-FAILURE-LIVE-OCT11.json: visibility_refresh_live restores actual queue/errors without reload and UI Retry succeeds.
 - **Tried / results:** visibilitychange/focus refresh supplements polling; app native activation scope passes.
 - **Not yet tried:** NOTRUN: popup hidden-to-visible branch separately.
-- **Dependencies:** Preserve selected user tab; related OF-040.
+- **Dependencies:** Preserve selected user tab.
+- **Related:** OF-040
 - **Next action:** Verify popup visibility refresh when its lifecycle gate runs.
 
 ## OF-070 — Runtime package/RAM targets and missing DuckDB bounds
@@ -556,7 +591,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/OVERSIZED-BATCH-LIVE-OCT12.json: interrupted staged real retained article automatically replays exactly once, full parent identical/queue0.
 - **Tried / results:** 64KiB UTF-8 chunks/SHA plus final atomic delivery installed; temp unknown-ACK/order/rollback regressions pass.
 - **Not yet tried:** NOTRUN: collector-produced oversized root bundle and native Retry before auto replay.
-- **Dependencies:** Related OF-040, OF-106; preserve IDB until receipt.
+- **Dependencies:** preserve IDB until receipt.
+- **Related:** OF-040, OF-106
 - **Next action:** Verify real collector oversize/native retry boundary.
 
 ## OF-080 — Recovery ignores retained errors beyond the latest50runs
@@ -567,7 +603,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** tests/unit/test_x_capture_errors.py:51-later-run/kind/code isolation FAIL-before/PASS-after.
 - **Tried / results:** History cutoff removed; owner install healthy; normal backfill retry preservation passed.
 - **Not yet tried:** NOTRUN: installed actual eligible historical recovery/source-card Retry.
-- **Dependencies:** Related OF-081; do not resolve unrelated errors.
+- **Dependencies:** do not resolve unrelated errors.
+- **Related:** OF-081
 - **Next action:** Use next eligible retained old error to verify exact resolution, without manufacturing production rows.
 
 ## OF-081 — Complete transcript hides failed semantic indexing
@@ -578,7 +615,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** tests/unit/test_youtube_run_controls.py: missing-vector partial/error regression passes. docs/EMBEDDING-RECOVERY-OCT12.json: healthy native backfill/source preservation PASS, not outage.
 - **Tried / results:** After durable source ACK check stored vectors; EMBEDDING_FAILED retained with partial status; full cues/hash preserved.
 - **Not yet tried:** BLOCKED: session fault-driver launch was rejected without specific reason; actual installed transcript encoder outage/Retry NOTRUN.
-- **Dependencies:** Related OF-060, OF-065; recovery does not require refetch.
+- **Dependencies:** recovery does not require refetch.
+- **Related:** OF-060, OF-065
 - **Next action:** Verify real transcript encoder outage/recovery when approved action is available.
 
 ## OF-084 — Transcript search mixes parent and vector tracks
@@ -622,7 +660,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/CUE-INDEX-EQUIVALENCE-OCT12.json:619582char/16668cue/751span copy exactly equivalent in0.7696s.
 - **Tried / results:** Local ordered positions/binary overlap replaces repeated scans; blank/repeated/Unicode/fallback semantics retained; installed source preserved.
 - **Not yet tried:** NOTRUN: actual installed acquisition timing/native encoding controls.
-- **Dependencies:** Related OF-089, OF-070; source/model unchanged.
+- **Dependencies:** source/model unchanged.
+- **Related:** OF-089, OF-070
 - **Next action:** Measure during required real acquisition/embedding gate, not extra restart.
 
 ## OF-091 — Complete staged transcripts expire before acknowledgement
@@ -633,7 +672,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/STAGING-RETENTION-INSTALL-OCT12.json: three-day reuse regression and installed18-channel/settings/full-parent preservation PASS.
 - **Tried / results:** Retain fully validated complete identity/source candidates until ACK; aged failed/corrupt candidates still pruned.
 - **Not yet tried:** NOTRUN: naturally aged installed coordinator recovery after a long pause.
-- **Dependencies:** Related OF-008; no synthetic production parent.
+- **Dependencies:** no synthetic production parent.
+- **Related:** OF-008
 - **Next action:** Verify natural aged-source reuse/ACK deletion when available.
 
 ## OF-093 — Full-app state changes have no polite live region
@@ -677,7 +717,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/MERGED-DEPLOYMENT-OCT13.json: actual current origin200/foreign and legacy403, installed preservation PASS.
 - **Tried / results:** Merged exact-origin pure ASGI validation; real SSE/host regressions pass.
 - **Not yet tried:** NOTRUN: remaining installed malformed/foreign-host/client conflict/security branches.
-- **Dependencies:** Sole fixed origin; Related OF-108; never wildcard trust.
+- **Dependencies:** Sole fixed origin; never wildcard trust.
+- **Related:** OF-108
 - **Next action:** Verify remaining installed trust cases under release security matrix.
 
 ## OF-098 — Configuration loss on transient read failure
@@ -688,7 +729,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/CLAUDE-RELIABILITY-REVIEW.md: transient read/quarantine/failed-quarantine regressions PASS.
 - **Tried / results:** Merged config errors propagate; corrupt bytes quarantined before recovery; consumed-date uncertainty disables automatic schedule.
 - **Not yet tried:** NOTRUN: installed transient/corrupt read UI/recovery branches.
-- **Dependencies:** Disposable copy/fault only; preserve original preferences. Related OF-039.
+- **Dependencies:** Disposable copy/fault only; preserve original preferences.
+- **Related:** OF-039
 - **Next action:** Verify failure preservation through installed consumer without damaging live config.
 
 ## OF-099 — Automatic preflight cannot start absent Core
@@ -699,7 +741,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/CLAUDE-RELIABILITY-REVIEW.md: bounded native Start/recheck and healthy/offline/challenge guards PASS.
 - **Tried / results:** Merged preflight145s budget uses existing native/managed startup.
 - **Not yet tried:** BLOCKED: migrated manual cold Start; installed automatic cold Start NOTRUN.
-- **Dependencies:** Related OF-108, OF-001; no duplicate daemon.
+- **Dependencies:** no duplicate daemon.
+- **Related:** OF-108, OF-001
 - **Next action:** Verify migrated native cold Start then scheduled absent-Core preflight.
 
 ## OF-100 — Article block style mismatch
@@ -721,7 +764,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/MERGED-DEPLOYMENT-OCT13.json: installed new8-table snapshot/two full parents preserved. docs/CLAUDE-RELIABILITY-REVIEW.md: open-cursor/concurrent blocked scheduler regression PASS.
 - **Tried / results:** Independent15-minute daily maintenance/MVCC owner cursor snapshot preserves connection; open-file copy rejected on Windows.
 - **Not yet tried:** NOTRUN: natural local-day/logon boundary, installed ingestion/MCP concurrency, failure/retry/pruning.
-- **Dependencies:** Related OF-053, OF-107; last usable verified copy retained.
+- **Dependencies:** last usable verified copy retained.
+- **Related:** OF-053, OF-107
 - **Next action:** Verify real daily boundary and concurrent/failure scopes without closing owner.
 
 ## OF-102 — MCP blocks async transport
@@ -732,7 +776,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/CLAUDE-RELIABILITY-REVIEW.md: direct/SSE/concurrency regression PASS.
 - **Tried / results:** Merged async dispatch runs sync implementation in threads; direct Python contract retained.
 - **Not yet tried:** NOTRUN: installed deliberately slow concurrent tools/health/control response.
-- **Dependencies:** Sole Core owner; Related OF-033.
+- **Dependencies:** Sole Core owner.
+- **Related:** OF-033
 - **Next action:** Verify installed slow MCP operation yields while another tool/control responds.
 
 ## OF-103 — Working-directory-dependent archive
@@ -754,7 +799,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/CLAUDE-RELIABILITY-REVIEW.md: nonretryable/manual/transient/legacy503 regression PASS.
 - **Tried / results:** Merged permanent rejected IDB stays blocked; manual Retry allowed, unrelated transient replay continues, thrown attempts persist.
 - **Not yet tried:** NOTRUN: true installed rejection/browser restart/manual repair/Retry and mixed transient queue.
-- **Dependencies:** Related OF-040; retain complete original delivery.
+- **Dependencies:** retain complete original delivery.
+- **Related:** OF-040
 - **Next action:** Verify real IndexedDB rejection persistence and explicit repaired retry.
 
 ## OF-105 — Dead service worker continuation missing
@@ -764,9 +810,10 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Hypothesis / established cause:** Durable cursor was consumed only by explicit Resume; worker death had no automatic continuation.
 - **Evidence:** docs/X-WORKER-NO-DEBUGGER-POSTACK-OCT14.jsonl: native thread/target replacement retains same run/ACK and succeeds in scoped test.
 - **Tried / results:** Merged startup/status-alarm recovery/outbox ACK-first replay; other-profile/manual-pause guards implemented.
-- **Not yet tried:** NOTRUN: all worker/Core/browser loss boundaries; current native rendering recovery still fails.
-- **Dependencies:** Related OF-127, OF-129; respect manual pause/notice marker.
-- **Next action:** Finish current rendering fix then verify remaining interruption boundaries.
+- **Not yet tried:** NOTRUN: all worker/Core/browser loss boundaries; minimized rendering recovery remains NOTRUN.
+- **Dependencies:** respect manual pause/notice marker.
+- **Related:** OF-127, OF-129
+- **Next action:** Verify remaining interruption boundaries after the scoped handoff repair.
 
 ## OF-106 — Root checkpoint could precede descendant commit
 
@@ -776,7 +823,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/CLAUDE-RELIABILITY-REVIEW.md:31-record/30-member single delivery regression PASS. docs/X-ATOMIC-PARENT-STORAGE-OCT14.json: one real six-record root/thread/article receipt PASS.
 - **Tried / results:** Merged atomic root plus descendants envelope with explicit root metadata; checkpoint ACK persists before outbox deletion.
 - **Not yet tried:** NOTRUN: installed large real bundle interruption/unknownACK and no partial checkpoint advancement.
-- **Dependencies:** Related OF-040, OF-078, OF-121.
+- **Dependencies:** Complete the linked gates before retirement.
+- **Related:** OF-040, OF-078, OF-121
 - **Next action:** Verify atomic collector interruption at descendant/ACK boundary.
 
 ## OF-107 — Standalone maintenance errors absent from Diagnostics UI
@@ -787,7 +835,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/CLAUDE-RELIABILITY-REVIEW.md: standalone DAILY_BACKUP_FAILED action/render regression PASS.
 - **Tried / results:** Merged online Diagnostics fallback-error rendering.
 - **Not yet tried:** NOTRUN: installed real backup failure and recovery visibility.
-- **Dependencies:** Related OF-101; preserve usable backups/live connection.
+- **Dependencies:** preserve usable backups/live connection.
+- **Related:** OF-101
 - **Next action:** Observe installed controlled backup failure/recovery UI.
 
 ## OF-108 — Folder migration changes extension identity
@@ -798,7 +847,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/MERGED-DEPLOYMENT-OCT13.json: pinned current identity, origin validation, reload/IndexedDB/archive preservation PASS.
 - **Tried / results:** Manifest key pins abcckjflghfoiodbijgppbkfbojalidk; installer/Core/host trust sole origin; jfif/foreign rejected.
 - **Not yet tried:** BLOCKED: exact installed native cold Start click rejected before execution without reason; do not substitute launcher as UI proof.
-- **Dependencies:** Related OF-009, OF-099; current archive/IDB preserved.
+- **Dependencies:** current archive/IDB preserved.
+- **Related:** OF-009, OF-099
 - **Next action:** Verify migrated-origin cold Start when permitted; remaining recovery/outbox/backups tracked separately.
 
 ## OF-111 — Allocation failures during installed collection
@@ -809,7 +859,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/X-WORKER-RECOVERY-LIVE-OCT14.jsonl: low free commit/allocation failures and preserved paused cursor. Current204-root observation supersedes obsolete reconnect prerequisite.
 - **Tried / results:** Malformed response diagnostic guard now rejects missing/wrong reply shape and preserves stage metadata; tests/executing bytes pass. No unrelated process terminated.
 - **Not yet tried:** NOTRUN: installed intentionally malformed reply behavior; historical reply cannot be reconstructed.
-- **Dependencies:** Related OF-070 (RAM LAST), OF-123; one browser stream.
+- **Dependencies:** RAM LAST; one browser stream.
+- **Related:** OF-070, OF-123
 - **Next action:** Verify response-contract failure only if relevant in required fault gate; never repeat historical resource diagnosis from scratch.
 
 ## OF-112 — Late X network reply emits stale emergency error
@@ -831,7 +882,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/X-WORKER-RECOVERY-LIVE-OCT14.jsonl: actual closed-channel failure. docs/X-ARTICLE-GIF-DESCRIPTIONS-LIVE-OCT14.json: exact article source/store now PASS, not induced transport proof.
 - **Tried / results:** One same-owned loaded document wait/reinject/retry; foreign URL/window/cancel/repeated failure remains explicit; tests pass.
 - **Not yet tried:** NOTRUN: installed induced closed-channel recovery/negative guards.
-- **Dependencies:** Related OF-021, OF-129; exact requested source only.
+- **Dependencies:** exact requested source only.
+- **Related:** OF-021, OF-129
 - **Next action:** Verify precise installed channel failure recovery, not another healthy article read.
 
 ## OF-116 — Explicit Resume retains earlier debugger cancellation
@@ -842,7 +894,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/X-WORKER-RECOVERY-LIVE-OCT14.jsonl: native resume/recovery cancellation with retained one-root/six-record checkpoint.
 - **Tried / results:** Clear marker only after successful explicit Core Resume; automatic recovery respects it; failed/missing checkpoint never clears. Regression/build/executing install PASS. docs/X-EXPLICIT-CANCEL-MARKER-LIVE-OCT14.json: actual Pause/worker Stop preserves manual hold/marker; native same-run Resume clears after ACK and ends success.
 - **Not yet tried:** NOTRUN: failed Core Resume ACK and real notice-dismissal separation; controlled marker/native successful Resume and manual-pause worker replacement PASS.
-- **Dependencies:** Respect notice dismissal/manual pause; Related OF-105.
+- **Dependencies:** Respect notice dismissal/manual pause.
+- **Related:** OF-105
 - **Next action:** Verify failed Core Resume acknowledgement preserves marker; retain successful native Resume/manual-hold proof.
 
 ## OF-120 — Resumed timeline dispatch loses its result / Retry ignores retained prefix
@@ -852,7 +905,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Hypothesis / established cause:** Resumed dispatch lost response; Retry discarded durable prefix. Original native cause sanitized, not established.
 - **Evidence:** docs/X-OBSERVED-ROOT-RECONCILIATION-OCT14.json: linked64→204 roots/140 new ACKs without prefix recount. docs/X-PRODUCTION-RESTORE-OWNERSHIP-OCT14.json: production code executing.
 - **Tried / results:** Proactive idempotent injection/safe stage metadata; legitimate successor copies root/seen/anchor, resets delivery/save counters and preserves failed history.
-- **Not yet tried:** NOTRUN: induced resumed dispatch categories and remaining failure boundary; current gap OF-129.
+- **Not yet tried:** NOTRUN: induced resumed dispatch categories and remaining failure boundary; minimized boundary OF-129 remains NOTRUN.
 - **Dependencies:** No terminal revival; coalesced jobs not assigned foreign cursor.
 - **Next action:** Verify exact resumed-dispatch failure cases after rendering repair.
 
@@ -864,7 +917,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/X-COMPLETE-CHECKPOINTS-DEPLOYMENT-OCT14.json: deployed query/owner ready. docs/X-PRODUCTION-BOUNDARY-EXACT-OCT14.json: real complete saved-stop PASS.
 - **Tried / results:** Partial ACK retains delivery/count only; complete roots advance once; SQL excludes incomplete linked records; failed-item IDs removed for Retry and excluded from overlap.
 - **Not yet tried:** NOTRUN: installed actual partial-source Retry/stop exclusion and interruption edge.
-- **Dependencies:** Related OF-106; production configured cap/saved-stop restored.
+- **Dependencies:** production configured cap/saved-stop restored.
+- **Related:** OF-106
 - **Next action:** Verify unfinished source cannot stop a real retry/run.
 
 ## OF-122 — Pause races content injection on a loading owned document
@@ -875,7 +929,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/X-WORKER-RECOVERY-LIVE-OCT14.jsonl: actual missing-listener Pause, then listeners mount/ACK.
 - **Tried / results:** Exact missing-receiver case injects owned content and retries Pause once; other errors surface; tests/build/normal native Pause pass.
 - **Not yet tried:** NOTRUN: installed precisely reproduced loading-race retry.
-- **Dependencies:** Related OF-003; current owned document only.
+- **Dependencies:** current owned document only.
+- **Related:** OF-003
 - **Next action:** Exercise pause/injection race during required preflight boundary.
 
 ## OF-123 — Observer loss and Core collector deadline in linked existing-window run
@@ -886,7 +941,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/X-WORKER-RECOVERY-LIVE-OCT14.jsonl: original64-root cursor retained, later sequential acknowledged Pause/read/Resume succeeds.
 - **Tried / results:** Shared session receipt helper now retries only explicit retryable STORAGE_BUSY on run reads; marker finally holds actual collector before secondary receipt lookup. Actual eeeb0d hold ACK preserved, same-run native Resume succeeds;204-root proof retained.
 - **Not yet tried:** NOTRUN: remaining loss-of-observation/control-failure boundaries.
-- **Dependencies:** Related OF-003, OF-111; preserve cursor/no prefix replay.
+- **Dependencies:** preserve cursor/no prefix replay.
+- **Related:** OF-003, OF-111
 - **Next action:** Use one stream; on another observer loss verify actual Pause and same-run resume.
 
 ## OF-127 — Induced preflight worker Stop / injection failure
@@ -896,8 +952,9 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Hypothesis / established cause:** First native Stop click did not establish termination. Mounted-preflight/native after-ACK replacement succeeded; debugger-instrumented injection/channel failures have unknown cause.
 - **Evidence:** docs/X-WORKER-NO-DEBUGGER-POSTACK-OCT14.jsonl:205755_7df3e8 thread/target changes, same root/receipt/save and success. docs/X-WORKER-PREFLIGHT-RECOVERY-OCT14.jsonl: mounted-preflight remount/success.
 - **Tried / results:** Corrected shadow-host Stop locator; removed worker debugger variable; retained committed prefix and restored normal production stopping/cap.
-- **Not yet tried:** NOTRUN: injection-pending/member/save/unknownACK boundaries; reproduced rendering gap remains.
-- **Dependencies:** Related OF-105, OF-128, OF-129; prove actual worker state, no debugger attached to worker for ordinary fault test.
+- **Not yet tried:** NOTRUN: injection-pending/member/save/unknownACK boundaries; minimized rendering boundary remains NOTRUN.
+- **Dependencies:** prove actual worker state, no debugger attached to worker for ordinary fault test.
+- **Related:** OF-105, OF-128, OF-129
 - **Next action:** After rendering repair, finish remaining scoped interruption gates.
 
 ## OF-129 — Native focus gap during worker recovery
@@ -906,7 +963,32 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Classification:** product failure
 - **Hypothesis / established cause:** Established source defect: recovery detaches timeline rendering before stopping its retained content collector; ordering regression FAILS. Corrected handoff passes actual native worker replacement with source continuation in an unfocused maximized window; minimized scope remains unverified. Network/cancellation unproven.
 - **Evidence:** docs/X-DETAIL-RECOVERY-CLEANUP-OCT14.jsonl: run_20261014_211108_43ff21 retains root2110478308861157853/oneACK/save; after actual worker replacement source hidden/unfocused1000x800/6cards, capture+dispatch failure, tabs/outbox0.
-- **Tried / results:** Ordering regression FAIL-before/PASS-after;76focused tests/full build PASS, exact installed worker bytes match. docs/X-RECOVERY-RENDERING-HANDOFF-OCT14.json: actual f8ceff retains firstACK, adds second root, seven updated records/zero errors/tabs/outbox; normal limits restored and executing bytes verified. Durable detail locator repairs cleanup but not rendering. Production saved-stop/configured cap restored; docs/X-PRODUCTION-RESTORE-OWNERSHIP-OCT14.json proves executing bytes after reload timeout.
+- **Tried / results:** Ordering regression FAIL-before/PASS-after;76focused tests/full build PASS, exact installed worker bytes match. docs/X-RECOVERY-RENDERING-HANDOFF-OCT14.json: actual f8ceff retains firstACK, adds second root, seven updated records/zero errors/tabs/outbox; normal limits restored and executing bytes verified. Durable detail locator repairs cleanup but not rendering. Latest native replacement also retains two roots/six updated records and settles owned tabs/outbox0 (docs/X-MINIMIZED-HANDOFF-OCT15.jsonl); every observed window state was maximized, so this does not pass minimized recovery. Production guard/cap restored in source; rebuilt runtime verification pending.
 - **Not yet tried:** NOTRUN: minimized-window handoff and remaining interruption boundaries.
-- **Dependencies:** Related OF-042, OF-105, OF-127, OF-128; preserve manual Pause/notice cancel, immutable failed row and committed root.
+- **Dependencies:** preserve manual Pause/notice cancel, immutable failed row and committed root.
+- **Related:** OF-042, OF-105, OF-127, OF-128
 - **Next action:** Verify handoff in a naturally minimized existing window; complete remaining interruption boundaries without prefix replay.
+
+## OF-130 — Stop intent is not durable when Core cancellation fails
+
+- **Status:** OPEN
+- **Classification:** product failure
+- **Hypothesis / established cause:** CANCEL_RUN sets only the in-memory cancelRequested flag. If Core cancellation fails and worker state disappears, recovery can see the still-active durable run without a cancellation marker and restart collection.
+- **Evidence:** docs/X-STOP-FAILURE-REPAIR-OCT15.json: regression reaches actual local Stop acknowledgement/backend rejection, then fails because no durable stop marker exists.
+- **Tried / results:** Regression FAIL-before/PASS-after: durable cancellation fence prevents automatic collection restart after rejected Core cancellation;90 focused tests PASS. Installed gate remains NOTRUN.
+- **Not yet tried:** NOTRUN: installed failed cancel, worker restart and no-recapture/acknowledgement recovery.
+- **Dependencies:** Reuse the existing profile-local cancellation fence; never mark another profile's ownership; explicit Resume clears only after Core ACK.
+- **Related:** OF-116, OF-003
+- **Next action:** Persist manual Stop intent independently of Core acknowledgement, then verify real failure/restart/reconciliation.
+
+## OF-131 — Diagnostics read failure hides Stop
+
+- **Status:** OPEN
+- **Classification:** product failure
+- **Hypothesis / established cause:** Every failed getDiagnostics response replaces active/latest run catalogs with empty arrays. Tracked fallback rows are non-active, so Stop disappears precisely when receipts are unavailable.
+- **Evidence:** docs/X-STOP-FAILURE-REPAIR-OCT15.json: UI regression shows Stop initially, then unavailable receipt and missing Stop after a rejected Diagnostics poll.
+- **Tried / results:** Regression FAIL-before/PASS-after retains Stop and reports unknown counts honestly;90 focused tests PASS. Production TypeScript build rejects incomplete fallback-run metadata; correcting the fallback shape is required before deployment.
+- **Not yet tried:** NOTRUN: installed app-only rejected Diagnostics reads, available Stop, recovery and terminal-control removal.
+- **Dependencies:** Keep last-known controls distinct from fresh status/counters; terminal rows must not remain stoppable.
+- **Related:** OF-011, OF-003
+- **Next action:** Preserve known run catalogs on failed refresh, expose the refresh error, and verify native Stop remains available.
