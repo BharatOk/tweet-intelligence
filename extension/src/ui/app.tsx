@@ -75,6 +75,7 @@ export const FullApp: React.FC = () => {
   const navigateTo = (route: AppRoute) => {
     window.location.hash = `#/${route}`;
     setCurrentRoute(route);
+    if (route === 'overview') void fetchStatus();
   };
 
   const fetchStatus = useCallback(async () => {

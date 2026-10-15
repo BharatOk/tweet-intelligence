@@ -148,3 +148,17 @@ for(const [name,Component] of [['app',FullApp],['popup',PopupApp]] as const){
   }finally{act(()=>root.unmount());}
  });
 }
+
+it('app navigation to Overview refreshes externally paused run without a polling timer',async()=>{
+ vi.useFakeTimers();mocks.outboxCount=0;
+ mocks.status={active_run:{run_id:'held',status:'running'},sources:{x:{status:'running',items_count:0,errors:[]}},counters:{}};
+ vi.stubGlobal('chrome',{runtime:{sendMessage:vi.fn()}});
+ const container=document.createElement('div');const root=createRoot(container);
+ try{
+  await act(async()=>root.render(<FullApp/>));
+  await act(async()=>container.querySelector('button[aria-label="Channels"]')!.dispatchEvent(new MouseEvent('click',{bubbles:true})));
+  mocks.status={...mocks.status,active_run:{run_id:'held',status:'paused'},sources:{x:{status:'paused',items_count:0,errors:[]}}};
+  await act(async()=>container.querySelector('button[aria-label="Overview"]')!.dispatchEvent(new MouseEvent('click',{bubbles:true})));
+  expect([...container.querySelectorAll('button')].some(b=>b.textContent?.trim()==='Resume')).toBe(true);
+ }finally{act(()=>root.unmount());vi.useRealTimers();}
+});
