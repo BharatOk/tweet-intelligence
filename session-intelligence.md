@@ -201,7 +201,7 @@ Evidence paths below are in repository `docs`.
 
 - **X recovery:** OF-129 background handoff passes; minimized before-first-ACK passes; later boundaries open, historical injection/channel causes unknown.
 - **X fidelity:** listed exact sources pass; authored sequences/end and metadata exception breadth lack full proof.
-- **X delivery:** X-PERMANENT-REJECTION-VERIFIED-OCT15.json / X-MIXED-QUEUE-RECOVERY-OCT15.json prove real rejection/worker replacement/alarm/manual and mixed replay. Stale manual-error and independent Retry repairs pass5backend/12UItests/build; installed after idle Core restart, live check pending. Full-browser restart/capacity/mid-write open.
+- **X delivery:** X-QUEUE-CONTROLS-LIVE-OCT15.json proves app/popup Retry, errorless control, failed retention/success/error clearing;8source responses/settings/counts unchanged, queue0/active0. Permanent rejection/worker replacement/mixed alarm passed in X-PERMANENT-REJECTION-VERIFIED-OCT15.json / X-MIXED-QUEUE-RECOVERY-OCT15.json. Full-browser restart/capacity/mid-write open.
 - **YouTube:** API/archive/recovery exists; natural source/track variants, embedding controls/outage and staging-age boundary remain unverified.
 - **Startup/backups:** managed/manual paths exist; migrated cold Start and installed unattended/power/daily-failure behavior unverified.
 - **UI/assistant:** scoped controls/tools exist; fresh/degraded/accessibility/client-conflict and full integration unverified.
@@ -219,7 +219,7 @@ Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-AC
 
 ### Immediate sequence
 
-1. Verify installed queue controls after Core resolver repair/restart; retained blocked delivery needs native recovery. Other X gates remain open.
+1. Queue recovery repair installed/live verified; preserve empty outbox/settings. Finish remaining X boundaries without repeating passed queue or volume checks.
 2. Finish minimized after-ACK/member/save interruption gates; respect manual pause/notice cancel.
 3. Preserve ACK/roots; use linked Retry, no terminal mutation/prefix replay; finish D-003 sequence.
 
