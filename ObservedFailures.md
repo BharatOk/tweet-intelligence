@@ -35,7 +35,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-034 — Capture cap skipped last root — pre-acceptance guard preserves exact configured root limit, last atomic delivery and cleanup; native saved-stop has separate proof. | FIXED | — |
 | OF-035 — Incorrect status date/counters/busy labels — latest attempt, canonical saved total and neutral storage-busy reporting match installed owner. | FIXED | — |
 | OF-036 — Parent identity/date and quoted text ownership | PARTIAL | Verify remaining concrete metadata/quote cases only. |
-| OF-037 — Legacy structurally empty threads show COMPLETE | PARTIAL | Read back those five legacy rows and their Library state. |
+| OF-037 — Legacy structurally empty threads show COMPLETE | PARTIAL | HTTP partial state verified; native Library presentation remains. |
 | OF-038 — Thread semantic noise — model-compatible member scores and measured floor retain paraphrases/reject tested negatives. | FIXED | — |
 | OF-039 — Library remains OFFLINE after Core recovery | PARTIAL | Verify Settings failure/recovery while preserving preferences. |
 | OF-040 — Queued delivery falsely counted saved / replay counter inflation | PARTIAL | Verify mid-write/capacity boundaries; installed app/popup replay passed. |
@@ -365,11 +365,11 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Status:** PARTIAL
 - **Classification:** product failure
 - **Hypothesis / established cause:** Legacy complete threads had no structural members/text.
-- **Evidence:** tests/unit/test_repository.py: targeted empty-complete-to-partial repair/regressions pass.
+- **Evidence:** docs/X-LEGACY-THREAD-STATE-OCT15.json: sole-owner HTTP readback confirms all five legacy empty threads have coverage_state=partial and no members; no recovered source claimed.
 - **Tried / results:** Rows/text retained, incomplete status and missing-capture UI corrected.
-- **Not yet tried:** NOTRUN: individual current API/UI readbacks for2102536313010520125,2102814245230416280,2102415689307041933,2102833386947793355,2102107618005426459.
+- **Not yet tried:** NOTRUN: native Library presentation of those five rows. HTTP coverage state is verified; original source recovery is separate.
 - **Dependencies:** Core HTTP; no mass rewrite.
-- **Next action:** Read back those five legacy rows and their Library state.
+- **Next action:** Verify the five retained rows in Library once browser connection returns; do not repeat the completed HTTP audit.
 
 ## OF-039 — Library remains OFFLINE after Core recovery
 

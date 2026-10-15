@@ -1,0 +1,67 @@
+{
+  "scope": "Read-only sole-owner HTTP inspection of five legacy structurally empty threads. No source recovery/complete capture claimed. UI presentation remains NOTRUN.",
+  "threads": [
+    {
+      "thread_id": "2102536313010520125",
+      "root_tweet_id": "2102536313010520125",
+      "tweet_ids": [],
+      "members": [],
+      "coverage_state": "partial",
+      "coverage": {
+        "source_end_observed": false,
+        "reason": "No thread members were captured; recapture required."
+      },
+      "updated_at": "2026-09-24T01:22:16.065150-04:00"
+    },
+    {
+      "thread_id": "2102814245230416280",
+      "root_tweet_id": "2102814245230416280",
+      "tweet_ids": [],
+      "members": [],
+      "coverage_state": "partial",
+      "coverage": {
+        "source_end_observed": false,
+        "reason": "No thread members were captured; recapture required."
+      },
+      "updated_at": "2026-09-24T01:21:59.996092-04:00"
+    },
+    {
+      "thread_id": "2102415689307041933",
+      "root_tweet_id": "2102415689307041933",
+      "tweet_ids": [],
+      "members": [],
+      "coverage_state": "partial",
+      "coverage": {
+        "source_end_observed": false,
+        "reason": "No thread members were captured; recapture required."
+      },
+      "updated_at": "2026-09-24T01:21:52.749569-04:00"
+    },
+    {
+      "thread_id": "2102833386947793355",
+      "root_tweet_id": "2102833386947793355",
+      "tweet_ids": [],
+      "members": [],
+      "coverage_state": "partial",
+      "coverage": {
+        "source_end_observed": false,
+        "reason": "No thread members were captured; recapture required."
+      },
+      "updated_at": "2026-09-24T01:21:35.784804-04:00"
+    },
+    {
+      "thread_id": "2102107618005426459",
+      "root_tweet_id": "2102107618005426459",
+      "tweet_ids": [],
+      "members": [],
+      "coverage_state": "partial",
+      "coverage": {
+        "source_end_observed": false,
+        "reason": "No thread members were captured; recapture required."
+      },
+      "updated_at": "2026-09-21T22:49:20.311510-04:00"
+    }
+  ],
+  "http_result": "PASS: all five explicitly partial; no invented members or complete label",
+  "ui_result": "NOTRUN: browser connection unavailable"
+}
