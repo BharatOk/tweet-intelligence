@@ -150,7 +150,7 @@
     "staged_backend": 6,
     "staged_frontend": 10,
     "production_build": "PASS",
-    "live_oversized_cancelled_recovery": "NOTRUN"
+    "live_oversized_cancelled_recovery": "PASS scoped: docs/X-STAGED-SAVE-STOP-LIVE-OCT15.json"
   },
   "installation": {
     "health": {
@@ -178,5 +178,27 @@
     "executing_matches_disk": true,
     "same_existing_window": 1705415224
   },
-  "staged_recovery": "Manual consent travels on final chunk; exact source bytes/digest stay stable, retained staging is deleted only after success; temporary-owner regression PASS."
+  "staged_recovery": "Manual consent travels on final chunk; exact source bytes/digest stay stable, retained staging is deleted only after success; temporary-owner regression PASS.",
+  "final_core_installation": {
+    "ready": true,
+    "settings_unchanged": true,
+    "source_hashes_unchanged": {
+      "/v1/tweets/2110248739206312201": true,
+      "/v1/threads/2110123888147599832": true,
+      "/v1/tweets/2110123888147599832": true,
+      "/v1/articles/2110123888147599832": true,
+      "/v1/tweets/2110154122192212172": true,
+      "/v1/tweets/2110258071255798226": true,
+      "/v1/tweets/2110278966086873132": true,
+      "/v1/threads/2110248739206312201": true
+    }
+  },
+  "final_installed_worker": {
+    "target": "932BE76B37DF77AD45F060CCC45FE852",
+    "context": "EE43B3071FAA44785127C8FD1CCFDF2E",
+    "worker_sha256": "b3443b959f0f8fb4549648b6012e75b9532dfead3924506289280873260d2fd1",
+    "executing_matches_disk": true,
+    "same_existing_window": 1705415224
+  },
+  "plan_contract_commit": "483b441"
 }

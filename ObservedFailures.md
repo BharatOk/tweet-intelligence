@@ -132,7 +132,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-131 — Diagnostics failures hid Stop — retain last-known controls, report unavailable receipts, recover and remove terminal controls; native failure/Stop/recovery verified. | FIXED | — |
 | OF-132 — Article masked quoted thread intent — honor visible thread intent alongside article intent; native eight-record nested capture, full article and production restoration verified. | FIXED | — |
 | OF-133 — Numeric drafts became defaults — preserve drafts and native bounds/required/step validity; invalid Save sends no settings request, valid cap persists/controls collector and original preferences restore. | FIXED | — |
-| OF-134 — New X delivery commits after acknowledged Stop | PARTIAL | Direct installed Stop/manual recovery PASS; oversized installed recovery remains. |
+| OF-134 — New X delivery commits after acknowledged Stop | FIXED | Commit fences reject new cancelled-run delivery; receipt replay and explicit manual Retry preserve full source/staging identity. |
 
 
 ## Mandatory update protocol
@@ -938,13 +938,3 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-042, OF-105, OF-127, OF-128
 - **Next action:** Verify remaining minimized after-ACK and member/save boundaries without replaying the retained prefix.
 
-## OF-134 — New X delivery commits after acknowledged Stop
-
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** Core ingestion checks receipts but never fences new writes against an explicit user-cancelled run; a delayed delivery can mutate the terminal run after Stop.
-- **Evidence:** tests/unit/test_x_batch_atomic.py:test_cancelled_run_retains_new_delivery_until_explicit_manual_retry reproduces HTTP200/new stored parent after successful cancel (expected409).
-- **Tried / results:** FAIL-before/PASS-after;52backend/83frontend and staged6backend/10frontend tests/build pass. Core fences before encoding/inside transaction; existing receipts remain idempotent. Explicit manual Retry alone carries consent; final chunk preserves original source/digest/staging key. docs/X-SAVE-STOP-LIVE-OCT15.json proves installed delayed actual source rejected after native Stop, full IndexedDB retention, unchanged ACK/counts, then native Retry commits once without new collection/settings change.
-- **Not yet tried:** Installed oversized cancelled-source recovery; staged rejection/manual Retry/staging cleanup pass in temporary-owner tests.
-- **Dependencies:** Preserve retained source, existing receipts and manual queue Retry; no broad terminal-run rejection that breaks failed-delivery recovery.
-- **Next action:** Verify installed oversized cancelled-source/manual recovery with stable source digest and successful staging cleanup; preserve completed direct test.
