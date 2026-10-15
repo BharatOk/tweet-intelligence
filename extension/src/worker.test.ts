@@ -102,12 +102,37 @@ describe('X run background focus integration', () => {
   });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
+  it.each(['wrong','signed-out','unavailable','same'])('checks current X identity before releasing Resume (%s)',async state=>{
+    api.tabs.sendMessage.mockImplementation(async (_id:number,message:any)=>{
+      if(message.type==='START_X_COLLECTION')return new Promise(()=>{});
+      if(message.type==='GET_X_ACCOUNT'){
+        if(state==='unavailable')throw new Error('Account receiver unavailable');
+        return {ok:true,data:state==='signed-out'?{loggedIn:false}:{loggedIn:true,handle:state==='wrong'?'@OtherAccount':'@OverTimeBharat'}};
+      }
+      return {ok:true,data:{paused:message.payload?.paused,stopped:true}};
+    });
+    vi.spyOn(defaultApiClient,'pauseRun').mockResolvedValue({ok:true,data:{status:'paused'}} as any);
+    const resume=vi.spyOn(defaultApiClient,'resumeRun').mockResolvedValue({ok:true,data:{status:'running'}} as any);
+    vi.spyOn(defaultApiClient,'cancelRun').mockResolvedValue({ok:true,data:{source:'x',status:'interrupted'}} as any);
+    const run=handleMessage({type:'RUN_NOW',payload:{source:'x'}});
+    await vi.waitFor(()=>expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION'})));
+    try{
+      expect(await handleMessage({type:'PAUSE_RUN',payload:{run_id:'focus-run'}})).toMatchObject({ok:true});
+      const response=await handleMessage({type:'RESUME_RUN',payload:{run_id:'focus-run'}});
+      if(state==='same')expect(response).toMatchObject({ok:true});
+      else{
+        expect(response.ok).toBe(false);expect(resume).not.toHaveBeenCalled();
+        expect(api.tabs.sendMessage.mock.calls.some(([,m]:any)=>m.type==='SET_X_COLLECTION_PAUSED'&&m.payload.paused===false)).toBe(false);
+      }
+    }finally{await handleMessage({type:'CANCEL_RUN',payload:{run_id:'focus-run'}});await run;}
+  });
+
   it.each(['resume','stop'])('retains an unqueued capture after IndexedDB quota failure until %s',async action=>{
     const stored:Record<string,any>={};
     api.storage.local.get.mockImplementation(async(keys:any)=>Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(k=>[k,stored[k]])));
     api.storage.local.set.mockImplementation(async(value:any)=>{Object.assign(stored,value);});
     api.tabs.sendMessage.mockImplementation(async (_id:number,message:any)=>message.type==='START_X_COLLECTION'
-      ? new Promise(()=>{}) : {ok:true,data:{paused:message.payload?.paused,stopped:true}});
+      ? new Promise(()=>{}) : message.type==='GET_X_ACCOUNT' ? {ok:true,data:{loggedIn:true,handle:'@OverTimeBharat'}} : {ok:true,data:{paused:message.payload?.paused,stopped:true}});
     vi.spyOn(defaultApiClient,'pauseRun').mockResolvedValue({ok:true,data:{run_id:'focus-run',status:'paused'}} as any);
     vi.spyOn(defaultApiClient,'resumeRun').mockResolvedValue({ok:true,data:{run_id:'focus-run',status:'running'}} as any);
     vi.spyOn(defaultApiClient,'cancelRun').mockResolvedValue({ok:true,data:{source:'x',status:'interrupted',stop_reason:'user_cancelled'}} as any);
@@ -144,7 +169,7 @@ describe('X run background focus integration', () => {
     api.storage.local.get.mockImplementation(async(keys:any)=>Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(k=>[k,stored[k]])));
     api.storage.local.set.mockImplementation(async(value:any)=>{Object.assign(stored,value);});
     api.tabs.sendMessage.mockImplementation(async (_id:number,message:any)=>message.type==='START_X_COLLECTION'
-      ? new Promise(()=>{}) : {ok:true,data:{paused:message.payload?.paused,stopped:true}});
+      ? new Promise(()=>{}) : message.type==='GET_X_ACCOUNT' ? {ok:true,data:{loggedIn:true,handle:'@OverTimeBharat'}} : {ok:true,data:{paused:message.payload?.paused,stopped:true}});
     vi.spyOn(defaultApiClient,'pauseRun').mockResolvedValue({ok:true,data:{run_id:'focus-run',status:'paused'}} as any);
     vi.spyOn(defaultApiClient,'resumeRun').mockResolvedValue({ok:true,data:{run_id:'focus-run',status:'running'}} as any);
     vi.spyOn(defaultApiClient,'cancelRun').mockResolvedValue({ok:true,data:{source:'x',status:'interrupted',stop_reason:'user_cancelled'}} as any);
@@ -271,7 +296,7 @@ describe('X run background focus integration', () => {
     expect(api.windows.remove).not.toHaveBeenCalled();
     expect(api.tabs.remove).not.toHaveBeenCalled();
     api.tabs.get.mockImplementation(async(id:number)=>({id,windowId:900,status:'complete',url:'https://x.com/a/status/101'}));
-    api.tabs.sendMessage.mockImplementation(async (_id:number,message:any)=>message.type==='EXTRACT_X_DETAIL'
+    api.tabs.sendMessage.mockImplementation(async (_id:number,message:any)=>message.type==='GET_X_ACCOUNT' ? {ok:true,data:{loggedIn:true,handle:'@OverTimeBharat'}} : message.type==='EXTRACT_X_DETAIL'
       ? {ok:true,data:{record:{kind:'tweet',tweet_id:'101',content_state:'complete',clean_text:'Full'}}}
       : message.type==='SET_X_COLLECTION_PAUSED'? {ok:true,data:{paused:message.payload.paused}} : {ok:true});
     expect(await handleMessage({type:'RESUME_RUN',payload:{run_id:'focus-run'}})).toMatchObject({ok:true,data:{collector_pause_acknowledged:true}});

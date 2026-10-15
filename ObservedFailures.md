@@ -134,7 +134,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-133 — Numeric drafts became defaults — preserve drafts and native bounds/required/step validity; invalid Save sends no settings request, valid cap persists/controls collector and original preferences restore. | FIXED | — |
 | OF-134 — New X delivery commits after acknowledged Stop | FIXED | Commit fences reject new cancelled-run delivery; receipt replay and explicit manual Retry preserve full source/staging identity. |
 | OF-135 — Planned low-disk ingestion thresholds absent | PARTIAL | Verify installed retained X delivery/native Retry and visible thresholds. |
-| OF-136 — Account changes during detail extraction can cross delivery boundary | PARTIAL | Verify later storage-wait identity changes/logout; post-detail fence live PASS. |
+| OF-136 — Account changes during detail extraction can cross delivery boundary | PARTIAL | Actual session transition remains unverified; post-detail and retained-delivery Resume fences pass installed tests. |
 
 
 ## Mandatory update protocol
@@ -958,8 +958,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Classification:** product failure
 - **Hypothesis / established cause:** Identity was checked before canonical extraction but not before delivery. A changed marker during extraction reproduced ok=true/saved1 after the account no longer matched. Existing bounded preflight now rechecks the owning timeline before delivery.
 - **Evidence:** docs/X-ACCOUNT-DELIVERY-BOUNDARY-LIVE-OCT15.json: actual canonical response followed by owned timeline marker change yields durable mismatch/zero batch posts/zero processed records/owned cleanup; settings, detection cache, window state/focus and user tabs restored/preserved.
-- **Tried / results:** Regression FAIL-before/PASS-after;64 focused account/content/error tests pass; content build passes and installed behavior verifies new fence. Real cookies/login were not altered.
-- **Not yet tried:** NOTRUN: actual logout/re-login and identity change during later outbox/disk waits after the content-to-worker handoff.
+- **Tried / results:** Regression FAIL-before/PASS-after;64 focused account/content/error tests pass; content build passes and installed behavior verifies new fence. Real cookies/login were not altered. New Resume regressions confirm wrong account, signed-out, and unavailable receiver all previously released Pause (three FAIL-before cases); this late-wait gap is established. Resume now verifies the owned timeline account with a bounded response before Core/content release.81worker tests/full build PASS; installed native wrong-account Resume retains the same eight-record delivery/paused run/zero ACK, restored identity commits exactly once and native Stop cleans all owned targets (docs/X-RESUME-ACCOUNT-HOLD-LIVE-OCT15.json). Settings/window state/focus/user tabs unchanged.
+- **Not yet tried:** NOTRUN: actual cookie/session logout/re-login. Controlled owned-page identity change during a retained storage hold is now verified; physical disk/quota scopes remain with OF-135/040.
 - **Dependencies:** Preserve real login/preferences/archive; alter only owned test-page markers.
 - **Related:** OF-058, OF-040
-- **Next action:** Verify identity remains bound across delayed storage/Resume; actual session transition remains a separate live scope.
+- **Next action:** Verify actual session-transition behavior without disturbing the user login; do not repeat passed post-detail/retained-delivery mismatch checks.

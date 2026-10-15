@@ -1256,6 +1256,14 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
       const paused = message.type === 'PAUSE_RUN';
       try {
         if (paused) await setCollectorPaused(runId, collector, true);
+        if (!paused && collector.sourceStarted && collector.tabId != null) {
+          const account = await withTimeout<ExtensionResponse<any>>(chrome.tabs.sendMessage(collector.tabId, {type:'GET_X_ACCOUNT'}),
+            8000, 'Could not verify the X account before Resume.');
+          if (!account?.ok || !account.data?.loggedIn || !account.data.handle ||
+              account.data.handle.toLowerCase() !== collector.expectedAccount?.toLowerCase()) {
+            return {ok:false,error:{code:'X_ACCOUNT_MISMATCH',message:'X remains paused: sign in to the configured account before Resume.'}};
+          }
+        }
         const response = await (paused ? defaultApiClient.pauseRun(runId) : defaultApiClient.resumeRun(runId));
         if (!response.ok) return response; // Keep collection safely held if persistence fails.
         if (!paused) { await setCollectorPaused(runId, collector, false); persistXNetwork(runId, collector); }
