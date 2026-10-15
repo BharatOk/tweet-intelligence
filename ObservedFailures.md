@@ -133,6 +133,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-132 — Article masked quoted thread intent — honor visible thread intent alongside article intent; native eight-record nested capture, full article and production restoration verified. | FIXED | — |
 | OF-133 — Numeric drafts became defaults — preserve drafts and native bounds/required/step validity; invalid Save sends no settings request, valid cap persists/controls collector and original preferences restore. | FIXED | — |
 | OF-134 — New X delivery commits after acknowledged Stop | FIXED | Commit fences reject new cancelled-run delivery; receipt replay and explicit manual Retry preserve full source/staging identity. |
+| OF-135 — Planned low-disk ingestion thresholds absent | OPEN | Add512MiB stop/1GiB resume guard; verify retained X source and visible recovery. |
 
 
 ## Mandatory update protocol
@@ -937,3 +938,15 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** preserve manual Pause/notice cancel, immutable failed row and committed root.
 - **Related:** OF-042, OF-105, OF-127, OF-128
 - **Next action:** Verify remaining minimized after-ACK and member/save boundaries without replaying the retained prefix.
+
+## OF-135 — Planned low-disk ingestion thresholds absent
+
+- **Status:** OPEN
+- **Classification:** product failure
+- **Hypothesis / established cause:** Source inspection finds no ingestion free-space check; maintenance/backup defaults use50MiB, while BUILD-PLAN requires512MiB stop/1GiB resume and5GiB warning.
+- **Evidence:** Original outputs/BUILD-PLAN.md Resource budget versus extension/src/worker.ts X_BATCH and backend/tweet_intelligence/core.py ingestion paths.
+- **Tried / results:** Source search confirms backup-only checks; no disk mutation or fault driver has run.
+- **Not yet tried:** Threshold regression, installed low-disk X retention/recovery, transcript commit guard and visible warning.
+- **Dependencies:** Keep Core sole owner, preserve complete outbox/parents and manual Stop; use controlled measurement faults rather than filling disk.
+- **Related:** OF-040, OF-053
+- **Next action:** Add smallest shared disk guard and focused threshold/recovery tests, then installed X verification.
