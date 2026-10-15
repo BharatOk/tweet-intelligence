@@ -8,6 +8,7 @@ import React, { useState, useEffect } from 'react';
 import { Activity, Download, Terminal, RefreshCw, CheckCircle, XCircle } from 'lucide-react';
 import { ApiClient, DiagnosticActiveRun, DiagnosticsData, SystemStatusData } from '../../api';
 import { defaultOutbox } from '../../outbox';
+import { XLiveActivity, X_LIVE_ACTIVITY_STORAGE_KEY } from '../../messages';
 import { formatFriendlyDate } from '../state';
 
 interface DiagnosticsViewProps {
@@ -63,6 +64,19 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
   const [activeRuns, setActiveRuns] = useState<DiagnosticActiveRun[]>([]);
   const [latestRuns, setLatestRuns] = useState<DiagnosticActiveRun[]>([]);
   const [refreshEpoch, setRefreshEpoch] = useState(0);
+  const [xActivity, setXActivity] = useState<XLiveActivity | null>(null);
+  useEffect(() => {
+    if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
+    let active = true;
+    void chrome.storage.local.get(X_LIVE_ACTIVITY_STORAGE_KEY).then((stored: any) => {
+      if (active) setXActivity(stored[X_LIVE_ACTIVITY_STORAGE_KEY] || null);
+    }).catch(() => { if (active) setXActivity(null); });
+    const listener = (changes: any, area: string) => {
+      if (area === 'local' && changes[X_LIVE_ACTIVITY_STORAGE_KEY]) setXActivity(changes[X_LIVE_ACTIVITY_STORAGE_KEY].newValue || null);
+    };
+    chrome.storage.onChanged?.addListener(listener);
+    return () => { active = false; chrome.storage.onChanged?.removeListener(listener); };
+  }, []);
   const [isIndexing, setIsIndexing] = useState(false);
   const [indexingMessage, setIndexingMessage] = useState<string | null>(null);
 
@@ -305,6 +319,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
             return <div key={tracked.run_id} style={{ borderTop: '1px solid var(--border-subtle)', padding: '10px 0', fontSize: '12px' }}>
               <div><strong>{tracked.source === 'x' ? 'X' : tracked.source === 'youtube' ? 'YouTube' : tracked.source}</strong> · {tracked.run_id}</div>
               <div>Status: {statusValue === 'running' && run.coverage?.network_wait?.waiting ? 'Waiting for network — collection will resume automatically' : statusValue}</div>
+              {tracked.source === 'x' && xActivity?.run_id === tracked.run_id && <div>{statusValue === 'running' ? 'Activity' : 'Last activity'}: {xActivity.stage}{xActivity.item_id && <> · Post: {xActivity.item_id}</>} · Updated: {formatFriendlyDate(xActivity.updated_at)}</div>}
               <div>Counts: {Object.keys(counts).length > 0 ? Object.entries(counts).map(([key, value]) => `${key}: ${value}`).join(' · ') : 'No item counts recorded yet.'}</div>
               {run.retry_after && <div>Retry available after {formatFriendlyDate(run.retry_after)}</div>}
               {errors.map((error: any, index: number) => <div key={index} style={{ color: error?.resolved ? 'var(--text-secondary)' : 'var(--status-error)' }}>{error?.resolved && 'Resolved: '}{typeof error === 'string' ? error : error.message || JSON.stringify(error)}</div>)}

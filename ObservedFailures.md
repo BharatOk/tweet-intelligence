@@ -178,10 +178,10 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Core-only Pause and paused-run discovery/UI lost the actual collector; corrected worker/content ACK and current-protocol status preserve same-run control.
+- **Hypothesis / established cause:** Core-only Pause and paused-run discovery/UI lost the collector; ACK/status repairs installed. Current source also emits no stage/current-post activity: View progress opens a counts-only Diagnostics row, blank until first delivery.
 - **Evidence:** docs/X-OVERVIEW-PAUSE-RETEST-OCT10.json: installed app Pause/Resume and held DOM PASS. docs/X-POPUP-LIFECYCLE-OCT10.json: popup.html controls/paused Diagnostics Stop PASS. docs/X-GENERAL-OBSERVER-EXCEPTION-OCT10.json: actual observer loss held same run before/after commits.
-- **Tried / results:** Terminal revival rejected; offline Stop and current paused status repaired. Latest cleanup/volume proof supersedes old instruction to replay traversal.
-- **Not yet tried:** NOTRUN: toolbar lifecycle, first-member/stalled boundaries and full restart/notice semantics.
+- **Tried / results:** Terminal revival/offline Stop/current paused status repaired. Two new worker/UI activity regressions FAIL before repair; no phase exists before counts. Latest cleanup/volume proof supersedes prefix replay.
+- **Not yet tried:** NOTRUN: installed first-count-free activity/current-post updates, toolbar lifecycle, first-member/stalled boundaries and full restart/notice semantics.
 - **Dependencies:** OF-002, OF-116, OF-129; preserve ACK/current item and immutable terminal history.
 - **Next action:** Finish remaining lifecycle boundaries after the recovery rendering repair.
 

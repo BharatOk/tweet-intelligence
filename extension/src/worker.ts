@@ -17,7 +17,7 @@ import {
 } from './alarms';
 import { defaultApiClient, ApiClient } from './api';
 import { defaultOutbox, OutboxBatch, isPermanentRejection } from './outbox';
-import { ExtensionMessage, ExtensionResponse, EmergencyErrorPayload } from './messages';
+import { ExtensionMessage, ExtensionResponse, EmergencyErrorPayload, X_LIVE_ACTIVITY_STORAGE_KEY } from './messages';
 import { detailDispatchFailure, normalizeDetailExtractionResponse } from './detailResponse';
 import { XBackgroundFocus } from './xBackgroundFocus';
 
@@ -31,6 +31,14 @@ type XResumeCheckpoint = {run_id:string; captured_root_ids:string[]; seen_tweet_
 
 type ActiveXCollector = { windowId?: number; tabId?: number; detailTabId?: number; detailBusy?: boolean; expectedAccount?: string; cancelRequested: boolean; checkpoint?: XResumeCheckpoint; requestedRootIds?: Set<string>; paused?: boolean; stopAcknowledged?: boolean; offlineTabs?: Set<number>; networkHeartbeat?: ReturnType<typeof setInterval>; networkWrites?: Promise<void>; lastNetworkWaiting?: boolean; networkClosed?: boolean; focus?: XBackgroundFocus };
 const activeXCollectors = new Map<string, ActiveXCollector>();
+
+async function recordXActivity(runId: string, stage: string, itemId?: string): Promise<void> {
+  const collector = activeXCollectors.get(runId);
+  if (!collector || collector.cancelRequested || collector.networkClosed || typeof chrome === 'undefined' || !chrome.storage?.local) return;
+  try {
+    await chrome.storage.local.set({[X_LIVE_ACTIVITY_STORAGE_KEY]: {run_id:runId,stage,...(itemId ? {item_id:itemId} : {}),updated_at:new Date().toISOString()}});
+  } catch { /* Optional UI activity must not prevent durable capture/checkpoint handling. */ }
+}
 
 async function xBrowserSessionId(): Promise<string | undefined> {
   if (!chrome.storage?.session) return undefined;
@@ -660,6 +668,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     if (typeof chrome === 'undefined' || !chrome.tabs) {
       throw new Error('Browser tab access is unavailable; X collection was not dispatched.');
     }
+    await recordXActivity(runId, resume ? 'Restoring saved checkpoint' : 'Checking account and saved checkpoints');
     if (!resume) {
       const key=`x_resume_${runId}`;
       const previous=(await chrome.storage.local.get([key]))[key];
@@ -741,6 +750,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     const collectionWindow = restoredTab ? {id:restoredTab.windowId} : await chrome.windows.getLastFocused({windowTypes:['normal']});
     collector.windowId = collectionWindow.id;
     if (collector.windowId == null) throw new Error('No existing browser window is available for X collection.');
+    await recordXActivity(runId, 'Opening notifications');
     const targetTab = restoredTab || await chrome.tabs.create({url:'https://x.com/notifications',windowId:collector.windowId,active:false});
     if (targetTab?.id == null || collector.windowId == null) throw new Error('Could not open the X collection window.');
     const tabId = targetTab.id;
@@ -785,6 +795,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     }
 
     await waitForCollectorResume(collector);
+    await recordXActivity(runId, 'Reading followed posts');
     const message = {
       type: 'START_X_COLLECTION',
       payload: { run_id: runId, knownCheckpointIds, max_posts_per_run: maxPostsPerRun, expected_account: collector.expectedAccount, ...(resume ? {resume:{seenTweetIds:resume.seen_tweet_ids,afterTweetId:resume.after_tweet_id,capturedCount:resume.captured_root_ids.length,savedCount:resume.saved_count}} : {}) },
@@ -1382,6 +1393,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
         }
       }
       try {
+        await recordXActivity(run_id, 'Committing capture', rootIds[0] || ids[0]);
         const res = await defaultApiClient.postBatches({ run_id, records });
         if (res.ok) {
           await recordAcknowledgedXBatch({id:batchId,run_id,items:records,root_ids:rootIds},res.data);
@@ -1427,6 +1439,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
       let response: ExtensionResponse<any>;
       let result: any;
       try {
+        await recordXActivity(run_id, expect_thread ? 'Reading thread' : message.payload?.expect_article ? 'Reading article' : 'Reading post', String(tweet_id));
         if (!collector.focus) throw new Error('X background rendering session is unavailable.');
         if (detailTabId == null) {
           const tab = await chrome.tabs.create({ url: status_url, active: false, windowId: collector.windowId });

@@ -140,3 +140,19 @@ it('shows standalone maintenance failures even without a run error', async () =>
   expect(container.textContent).toContain('Free disk space');
  }finally{act(()=>root.unmount());}
 });
+
+it('shows changing local activity before item counts and never mixes another run into the row',async()=>{
+ let listener:(changes:any,area:string)=>void=()=>{};
+ const activity={run_id:'live',stage:'Reading post',item_id:'101',updated_at:'2026-10-15T01:00:00Z'};
+ vi.stubGlobal('chrome',{storage:{local:{get:async()=>({x_live_activity:activity})},onChanged:{addListener:(fn:any)=>{listener=fn;},removeListener:vi.fn()}}});
+ const api={getStatus:async()=>({ok:true,data:{}}),getErrors:async()=>({ok:true,data:{items:[]}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[{run_id:'live',source:'x',status:'running'}]}}),getRun:async()=>({ok:true,data:{run_id:'live',status:'running',counts:{}}})} as any;
+ const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+ try{
+  await act(async()=>root.render(<DiagnosticsView api={api} runs={{}}/>));
+  expect(container.textContent).toContain('Activity: Reading post');expect(container.textContent).toContain('Post: 101');expect(container.textContent).toContain('No item counts recorded yet.');
+  await act(async()=>listener({x_live_activity:{newValue:{...activity,stage:'Committing capture'}}},'local'));
+  expect(container.textContent).toContain('Activity: Committing capture');
+  await act(async()=>listener({x_live_activity:{newValue:{...activity,run_id:'other',stage:'Another profile run'}}},'local'));
+  expect(container.textContent).not.toContain('Another profile run');expect(container.textContent).not.toContain('Post: 101');
+ }finally{act(()=>root.unmount());vi.unstubAllGlobals();}
+});

@@ -1,0 +1,6 @@
+{
+  "scope": "Run-bound live stage and current-post progress before first delivery",
+  "before": "FAIL: worker publishes no activity; Diagnostics shows only counts/status",
+  "after": "PASS: 88 worker/recovery/Diagnostics tests; initial two regressions FAIL-before/PASS-after, foreign run hidden, optional metadata rejection preserves capture",
+  "installed": "NOTRUN"
+}

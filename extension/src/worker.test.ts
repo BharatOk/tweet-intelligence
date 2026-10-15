@@ -476,6 +476,24 @@ describe('X run background focus integration', () => {
     await handleMessage({ type: 'CANCEL_RUN', payload: { run_id: 'focus-run' } });
     await run;
   });
+  it('does not abort capture when optional activity storage rejects a write',async()=>{
+    api.storage.local.set.mockImplementation(async(value:any)=>{if(value.x_live_activity)throw new Error('Activity storage unavailable');});
+    expect((await handleMessage({type:'RUN_NOW',payload:{source:'x'}})).ok).toBe(true);
+    expect(finish).toHaveBeenCalledWith('focus-run',expect.objectContaining({status:'completed',counts:expect.objectContaining({saved:1})}));
+  });
+  it('publishes run-bound activity before counts exist and while a canonical post is being read', async () => {
+    api.tabs.create=vi.fn(async(options:any)=>options.url==='https://x.com/notifications'?{id:42,windowId:900}:{id:91,windowId:900});
+    api.tabs.get.mockImplementation(async(id:number)=>({id,windowId:900,status:'complete',url:id===91?'https://x.com/a/status/101':'https://x.com/i/timeline'}));
+    api.tabs.sendMessage.mockImplementation(async(_id:number,m:any)=>m.type==='START_X_COLLECTION'?new Promise(()=>{}):m.type==='EXTRACT_X_DETAIL'?{ok:true,data:{record:{kind:'tweet',tweet_id:'101',content_state:'complete',clean_text:'Full post'}}}:{ok:true,data:{stopped:true}});
+    vi.spyOn(defaultApiClient,'cancelRun').mockResolvedValue({ok:true,data:{source:'x',status:'interrupted'}} as any);
+    const run=handleMessage({type:'RUN_NOW',payload:{source:'x'}});
+    await vi.waitFor(()=>expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION'})));
+    try {
+      expect(api.storage.local.set).toHaveBeenCalledWith({x_live_activity:expect.objectContaining({run_id:'focus-run',stage:'Reading followed posts'})});
+      expect((await handleMessage({type:'EXTRACT_X_DETAIL',payload:{run_id:'focus-run',tweet_id:'101',status_url:'https://x.com/a/status/101',expect_thread:false}})).ok).toBe(true);
+      expect(api.storage.local.set).toHaveBeenCalledWith({x_live_activity:expect.objectContaining({run_id:'focus-run',item_id:'101',stage:'Reading post'})});
+    } finally {await handleMessage({type:'CANCEL_RUN',payload:{run_id:'focus-run'}});await run;}
+  });
   it('persists its owned detail tab before attaching so interrupted recovery can close it', async () => {
     api.tabs.create=vi.fn(async(options:any)=>options.url==='https://x.com/notifications'?{id:42,windowId:900}:{id:91,windowId:900});
     api.tabs.get.mockImplementation(async(id:number)=>({id,windowId:900,status:'complete',url:id===91?'https://x.com/a/status/101':'https://x.com/i/timeline'}));

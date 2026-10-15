@@ -28,6 +28,9 @@ export type ExtensionMessageType =
   | 'X_ACCOUNT_STATE'
   | 'X_STATUS';
 
+export const X_LIVE_ACTIVITY_STORAGE_KEY = 'x_live_activity';
+export interface XLiveActivity {run_id: string; stage: string; item_id?: string; updated_at: string}
+
 export interface XBatchPayload {
   run_id: string;
   records: any[];
