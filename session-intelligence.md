@@ -89,8 +89,6 @@ U=user,C=Codex,B=both. Mechanisms prove tested scope only; breadth: Section7.
 
 **OF-127 — Interruption (C), partial:** click/unchanged target≠termination proof. Mounted-preflight passed; debugger-instrumented after-ACK failed without native cause. No-worker-debugger recovery changed thread/target and retained same-run ACK. Other boundaries/root cause open.
 
-**OF-128 — Locator (C), resolved:** persist verified detail ID before attach/navigation; actual native restart retains cursor and cleans owned tabs.
-
 **OF-129 — Rendering, PARTIAL (C):** old content remained active during recovery detach. Stop its coordinator first; regression and actual background restart/second commit/cleanup pass. Minimized before-first-ACK passes; later boundaries remain NOTRUN; no network/cancel attribution.
 
 ### Core/storage/configuration
@@ -99,7 +97,6 @@ U=user,C=Codex,B=both. Mechanisms prove tested scope only; breadth: Section7.
 - pythonw missing streams broke Uvicorn → hidden python/explicit logs (C).
 - Battery/runtime limit/crash restart/installer/child-exit faults → managed task/child recovery (C).
 - Redirected stdout blocked flush → direct log-file handles (C).
-- Stop hit clients/rejected base Python → proven task/child/venv identity, no broad kill (C).
 - Missing host → approved per-user Chromium registration/installer; migrated cold Start open (B).
 - Migrated ID/trust split → manifest pin/sole origin preserve IndexedDB (C).
 - Blocking HTTP/MCP storage/channel/export → threads, verified-cache status/busy receipts (C).
@@ -195,7 +192,8 @@ Evidence paths below are in repository `docs`.
 | Recovery | X-WORKER-NO-DEBUGGER-POSTACK-OCT14.jsonl:205755_7df3e8 thread/target changed, same run/root/receipt/save preserved and completed; not all boundaries. |
 | Latest lifecycle | X-EXPLICIT-CANCEL-MARKER-LIVE-OCT14.json: native Pause/manual hold survives worker Stop; controlled marker clears after Resume ACK, same X run success. Historical YouTube e1d8db is terminal failed16channels/0transcripts; never resume it. |
 | Deployment/activity | X-MINIMIZED-RECOVERY-OCT15.json: native minimized before-first-ACK handoff/delivery/cleanup PASS. X-QUOTED-ARTICLE-THREAD-REPAIR-OCT15.json: nested threads/full article/eight-record commit;166tests and normal guards installed. Cold account wait30online seconds; current-app-target.txt owns identity. |
-| Configured cap | X-CONFIGURED-CAP-VERIFIED-OCT15.json: saved4 yields4root ACKs/25updated records,13parent/vector/span checks PASS, owned tabs/outbox/executor empty. NUMERIC-SETTINGS-LIVE-OCT15.json:12native invalid drafts blocked without requests/preferences changes. Original220/all preferences and normal saved-stop worker restored;29focused tests PASS. OF-034/133 retired. |
+| Configured cap | X-CONFIGURED-CAP-VERIFIED-OCT15.json:4root ACKs/25records, parent audit/cleanup PASS. NUMERIC-SETTINGS-LIVE-OCT15.json:12invalid Saves blocked;29tests. Original220/all preferences and production worker restored; OF-034/133 retired. |
+| Collector delivery | X-COLLECTOR-UNKNOWN-ACK-VERIFIED-OCT15.json:259309bytes/four chunks, eight-record lost-ACK/retained IDB/native failed+successful Retry/exact source+digest/no recount PASS; six parent vectors/spans valid, settings restored. OF-078 retired; mid-write/>25record scopes open. |
 | YouTube baseline |370parents/18channels/cap45/English/bothpolicies; @MitchellKeller_ Add scoped; full619582char/16668cue/751vector parent and staged restart proofs; source/cooldown errors explicit. |
 | Model/resources |fp32 all-MiniLM-L6-v2 ONNX/equivalent spans/unit384vectors/package<500MiB; DuckDB256MB/2threads/256MBtemp, BLAS2/small batches. RAM150MiB idle/350MiB active whole family unmet; OF-070 owns measurements/rejected probes. |
 
@@ -203,7 +201,7 @@ Evidence paths below are in repository `docs`.
 
 - **X recovery:** OF-129 background handoff passes; minimized before-first-ACK passes; later boundaries open, historical injection/channel causes unknown.
 - **X fidelity:** listed exact sources pass; authored sequences/end and metadata exception breadth lack full proof.
-- **X delivery:** atomic/replay/cursor mechanisms exist; capacity, source oversize and retry repair lack full proof; configured cap passed above.
+- **X delivery:** atomic/replay/cursor mechanisms exist; capacity, permanent-rejection repair and mid-write interruption lack full proof; cap/oversize/lost-ACK passed above.
 - **YouTube:** API/archive/recovery exists; natural source/track variants, embedding controls/outage and staging-age boundary remain unverified.
 - **Startup/backups:** managed/manual paths exist; migrated cold Start and installed unattended/power/daily-failure behavior unverified.
 - **UI/assistant:** scoped controls/tools exist; fresh/degraded/accessibility/client-conflict and full integration unverified.
