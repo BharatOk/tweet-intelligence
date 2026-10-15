@@ -104,9 +104,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
     };
   }, [api, coreConnected, loadRetry]);
 
-  const handleSave = async (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!settings) return;
+    if (!e.currentTarget.checkValidity()) { e.currentTarget.reportValidity(); return; }
     if (!isValidScheduleTime(settings.schedule.x_time) || !isValidScheduleTime(settings.schedule.youtube_time)) {
       setSaveStatus({
         type: 'error',
@@ -362,12 +363,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
             <input
               id="ti-setting-5"
               type="number"
+              required
               min={1}
               max={5000}
               className="form-input"
-              value={settings.max_posts_per_run ?? settings.accounts.max_posts_per_run ?? 200}
+              value={Number.isNaN(settings.max_posts_per_run) ? '' : settings.max_posts_per_run ?? settings.accounts.max_posts_per_run ?? 200}
               onChange={(e) => {
-                const val = parseInt(e.target.value, 10) || 200;
+                const val = e.currentTarget.valueAsNumber;
                 setSettings({
                   ...settings,
                   max_posts_per_run: val,
@@ -397,16 +399,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
             <input
               id="ti-setting-6"
               type="number"
+              required
               min={1}
               max={90}
               className="form-input"
-              value={settings.channels.auto_discovery_days}
+              value={Number.isNaN(settings.channels.auto_discovery_days) ? '' : settings.channels.auto_discovery_days}
               onChange={(e) =>
                 setSettings({
                   ...settings,
                   channels: {
                     ...settings.channels,
-                    auto_discovery_days: parseInt(e.target.value, 10) || 7,
+                    auto_discovery_days: e.currentTarget.valueAsNumber,
                   },
                 })
               }
@@ -441,12 +444,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
             <input
               id="ti-setting-8"
               type="number"
+              required
               min={1}
               max={500}
               className="form-input"
-              value={settings.max_videos_per_channel ?? settings.channels.max_videos_per_channel ?? 50}
+              value={Number.isNaN(settings.max_videos_per_channel) ? '' : settings.max_videos_per_channel ?? settings.channels.max_videos_per_channel ?? 50}
               onChange={(e) => {
-                const val = parseInt(e.target.value, 10) || 50;
+                const val = e.currentTarget.valueAsNumber;
                 setSettings({
                   ...settings,
                   max_videos_per_channel: val,

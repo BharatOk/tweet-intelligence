@@ -183,3 +183,16 @@ describe('SettingsView background policy', () => {
     expect(putSettings).not.toHaveBeenCalled();
   });
 });
+
+it.each(['ti-setting-5','ti-setting-6','ti-setting-8'].flatMap(id=>['0','','1.5','-1','999999'].map(value=>({id,value}))))('preserves invalid numeric draft $id=$value and sends no settings write',async({id,value})=>{
+ const api={getSettings:vi.fn(async()=>({ok:true,data:{max_posts_per_run:220,max_videos_per_channel:45,channels:{auto_discovery_days:1}}})),putSettings:vi.fn(async()=>({ok:true,data:{}}))} as any;
+ const container=document.createElement('div');document.body.append(container);const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+ try{
+  await act(async()=>root.render(<SettingsView api={api}/>));
+  const input=container.querySelector<HTMLInputElement>('#'+id)!;
+  await act(async()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));});
+  expect(input.value).toBe(value);expect(input.checkValidity()).toBe(false);
+  await act(async()=>container.querySelector('form')!.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
+  expect(api.putSettings).not.toHaveBeenCalled();
+ }finally{act(()=>root.unmount());container.remove();}
+});
