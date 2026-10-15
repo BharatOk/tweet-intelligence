@@ -1,0 +1,240 @@
+# Tweet Intelligence — Session Intelligence
+
+Active Codex record; PROJECT_NOTES.md owns setup/plan. Scoped findings are not release proof.
+
+## 1. Standing Directives
+
+- D-001 [session-log] Before resuming after compaction, use conversation-to-project-claude incrementally on only the segment since the prior compaction; merge scoped directives and changed current outcomes/paths, verify prompt coverage, exclude AGENTS, never regenerate/create brief, then read PROJECT_NOTES.
+- D-002 [cancellation] Leave wording unchanged for Codex's deliberate Stop; do not re-investigate that known action as unexplained user cancellation.
+- D-003 [project] Complete full scope: X, other subsystems, integration, then RAM/aesthetics; never redefine done around existing passes.
+- D-004 [documents] Stay within25,000characters; supersede state, use one home per fact, remove old copies/appendices, retain unresolved specifics/reasoning/rejection reasons.
+- D-005 [authority] Apply later user decisions, amend conflicting plans, distinguish attached instructions from requests, and verify pasted model feedback independently.
+- D-006 [approach] Choose the simplest complete solution; audit your approach/generated evidence adversarially, not just code; avoid speculative/repeated diagnosis/retries.
+- D-007 [scope] Change only necessary lines, preserve unrelated work/data, and clean up only your own orphans.
+- D-008 [evidence] Inventory/live-test every popup/app control and plausible cascade; require written PASS evidence beyond builds/fixtures/flags/counts.
+- D-009 [failures] Apply ObservedFailures.md exact Mandatory update protocol: search root cause first, edit named fields in place, retire only fully verified fixes to index, merge IDs without detail, preserve NOTRUN/BLOCKED and re-evaluate repaired areas.
+- D-010 [notes] Keep PROJECT_NOTES.md lean/current; move topic detail, replace stale lines, and read it plus this record after compaction.
+- D-011 [reading] Read requested files in main via Get-Content -LiteralPath "path" -Raw; finish truncation without delegation/summaries.
+- D-012 [git] Commit/push each intended change through Git CLI, stage named files and preserve unrelated dirty work and shallow history.
+- D-013 [execution] Do not revive mandatory delegation/main-work prohibitions; execute appropriately and delegate requested side tasks.
+- D-014 [browser] Use documented browser-use in the existing signed-in browser; preserve tabs/profiles, avoid native/IAB substitutes or fixed-profile barriers.
+- D-015 [reconnect] Close browser-use connections only; run permitted watcher BEFORE reconnect, respect policy blocks, and require changed evidence for diagnosis.
+- D-016 [deployment] Match contexts/executing code; pin owned tabs/window, revalidate IDs, await commands before dependent work.
+- D-017 [windows] Use owned background X tabs in the existing window; no new/user-window closure or focus/state changes; support minimized/inactive use.
+- D-018 [debugger] Scope debugger to owned X focus/viewport; detach on terminal/Stop/failure, respect notice cancel, clear only on ACKed explicit Resume.
+- D-019 [observation] Observe source/pipeline every couple seconds; hold/fix first missed expansion/thread/article/stall without user supervision.
+- D-020 [volume] Preserve200+observed committed roots across continuation; exclude descendants/updates, never replay verified prefixes for narrow fixes.
+- D-021 [observer] On observation loss, actually Pause/verify, retain item/tabs/counts/deadlines and Resume SAME run after recovery; expiry is not termination.
+- D-022 [history] Keep terminal failed rows immutable; use explicit linked retry with committed cursor if a successor is necessary.
+- D-023 [stream] Use one browser stream; read files/HTTP during observation, Pause before separate inspection, then Resume same run.
+- D-024 [saved-stop] Temporarily bypass only necessary tests; preserve complete checkpoints and restore/verify production stopping/configured cap afterward.
+- D-025 [X-source] Reveal full long posts/direct/quoted articles/authored threads; verify end/parent/quote identity, reject incomplete previews.
+- D-026 [DOM] Use visible expansion text/correct scope, tolerate replaced/virtualized DOM; Show this thread belongs on timeline cards, not direct status pages.
+- D-027 [network] Pause online budgets/retain state/recover brief/repeated/long outages; responsive Stop, no end/logout from outage/bootstrap.
+- D-028 [database] Keep Core sole DuckDB owner; inspect HTTP/test temp DBs, prove restart identity, never infer lock from wrapped I/O error.
+- D-029 [YouTube] Use API worker/no acquisition tabs; honor policies, persist channels, full parents/cues/chunks/vectors and valid staging until ACK.
+- D-030 [source-links] Allow intentional source/timestamp tabs; close owned tests, never re-investigate confirmed personal YouTube browsing as an app fault.
+- D-031 [embeddings] Verify parents/spans/pinned model/cross-kind semantic retrieval; reject placeholders and shared-token coincidence as proof.
+- D-032 [startup] Deliver auto Core startup/absent-Core extension Start; never remove it or repeatedly restart a healthy owner.
+- D-033 [attribution] Respect confirmed human Wi-Fi/minimization/notice/restoration actions unless new evidence proves an app fault.
+- D-034 [iteration] Use focused tests/content builds, full worker/UI/release builds and installed proof; never reload an active run for convenience.
+- D-035 [continuation] Separate unfinished features/gates, preserve all requirements, continue autonomously and avoid repeat approvals.
+- D-036 [considerations] Keep proposed concerns distinct from decisions in considerations.md, append useful new thoughts, and mark ✓ only on verified completion.
+
+## 2. Session Overview
+
+Gemini's incomplete build and Codex's green reports failed live scrutiny. The user required control/source/storage evidence, self-critique instead of an app-only audit, and an end to speculative diagnosis/stale-runtime tests/weak observation/prefix replay. Many contracts now have scoped repairs; release is unproven. Section7 owns current state.
+
+## 3. Problem Landscape
+
+U=user,C=Codex,B=both. Mechanisms prove tested scope only; breadth: Section7.
+
+### X source/identity
+
+| Specific failure | Resolution / mechanism | Origin |
+|---|---|---|
+| Same-tab BFCache/pagehide closed response port | Mounted timeline plus reusable owned detail tab. | C |
+| Bootstrap/child loading misread as account failure | Main-document readiness and mounted identity preflight. | C |
+| Reload singleton omitted receiver/listener | Idempotent refresh for verified missing receiver. | C |
+| Worker sender had no tab URL; prefix-ID collision | Canonical payload binding/exact status identity. | C |
+| Show more replaced DOM or grew while control remained | Stable own text, identity and authored-control disappearance. | B |
+| Virtualization lost ordered thread members | Retain ordered candidates and verify canonically. | B |
+| Third-party replies/late Discover more polluted thread | Remove proven recommendations; authored end excludes viral replies. | C |
+| Temporary stability became false completeness | Explicit partial coverage until authored end. | B |
+| Tall article exhausted thread scrolling budget | Step beyond mounted body to authored continuation. | C |
+| Quote-only parent copied quote text/same-author metadata | Separate own parent from quoted descendants. | C |
+| Direct/quoted intent lost across handoffs | Carry identity/intent through detail/member verification. | B |
+| Dean→Khushi→Claude nested thread required false intermediate thread | Verify actual nested identity without that invented requirement. | C |
+| Direct/quoted article previews without anchors/tweetText skipped | Open semantic preview, verify body/blocks/end/binding. | U |
+| Article settlement waited for page/reply bottom | Settle authored body/end instead. | C |
+| Code/image/GIF widgets replaced authored text | Code/author spans and semantic image/video descriptions. | C |
+
+### X lifecycle/delivery
+
+| Specific failure | Resolution / mechanism | Origin |
+|---|---|---|
+| Driverless/manual-labelled scheduled rows | Source due/trigger dispatch and active coordination; old unexplained origin unproven. | B |
+| All-source Run now omitted YouTube | Explicit separate-source jobs/errors/cooldown. | B |
+| Blank progress before delivery | Run-bound local stage/current-post snapshot; native View progress shows activity before counts. Exceptions open. | U |
+| Records/updates inflated root counts | Separate roots/examined/processed/new/updated/archive. | B |
+| Pause only changed Core or revived terminal rows | Worker/content ACK, retained deadlines/tabs, explicit Resume. | B |
+| Observer cancellation repeated prefixes | Actual Pause/same-run resume; confirmed closed-target tolerance. | B |
+| Refresh lost anchor/scroll | Durable seen-ID dedup; unseen/reordered cards remain eligible. | B |
+| Partial bundle advanced complete checkpoints | Complete-only cursor plus atomic root/descendant receipt. | C |
+| Queue called saved; replay recounted | Persist ACK before outbox delete; idempotency/manual permanent rejection. | B |
+| Resume retained native cancellation marker | Clear only on acknowledged explicit Resume. | C |
+| JS visibility did not render/new tab viewport zero | Native focus with virtual viewport. | B |
+| Extra windows/orphans | Current-window tabs; durable owned locators. | U |
+| Wrong-profile/stale reload | Context match and executing bytes, not resource fetch. | C |
+
+**OF-127 — Interruption (C), partial:** click/unchanged target≠termination proof. Mounted-preflight passed; debugger-instrumented after-ACK failed without native cause. No-worker-debugger recovery changed thread/target and retained same-run ACK. Other boundaries/root cause open.
+
+**OF-128 — Locator (C), resolved:** persist verified detail ID before attach/navigation; actual native restart retains cursor and cleans owned tabs.
+
+**OF-129 — Rendering, PARTIAL (C):** old content remained active during recovery detach. Stop its coordinator first; regression and actual background restart/second commit/cleanup pass. Minimized before-first-ACK passes; later boundaries remain NOTRUN; no network/cancel attribution.
+
+### Core/storage/configuration
+
+- “Offline” causes: exit/startup/access denial/contention/log stall; health≠storage readiness (B).
+- pythonw missing streams broke Uvicorn → hidden python/explicit logs (C).
+- Battery/runtime limit/crash restart/installer/child-exit faults → managed task/child recovery (C).
+- Redirected stdout blocked flush → direct log-file handles (C).
+- Stop hit clients/rejected base Python → proven task/child/venv identity, no broad kill (C).
+- Missing host → approved per-user Chromium registration/installer; migrated cold Start open (B).
+- Migrated ID/trust split → manifest pin/sole origin preserve IndexedDB (C).
+- Blocking HTTP/MCP storage/channel/export → threads, verified-cache status/busy receipts (C).
+- Nested vector write stall → equivalent JSON cast; ingestion deadline separate from health (C).
+- Handle/cap/Shorts/live/language/schedule alias split → synced validation/independent times (B).
+- Transient read erased settings → quarantine corruption/preserve preferences (C).
+
+### YouTube
+
+- Cap/Add/dropped channels/driverless or skipped Retry → saved settings/tracked durable work (B).
+- RSS/404 invented date/omitted feed/foreign channel → proven identity/date/classification/bounded redirects (C).
+- IP/transport block → queue/cooldown; wrong language unavailable, no translation/endless retry (C).
+- Blank/rounded/mismatched cues → chosen track/raw cues/parent/hash/end/spans validation (C).
+- Stranded restart → staged source/ACK-before-delete (B).
+- Valid staging expired → retain until ACK, prune aged failed/corrupt results (C).
+- Embedding Stop/disable still committed → commit fences; live phase open (C).
+- Premiere → honest unavailability; after-release captions open (C).
+
+### Retrieval/UI/backups/resources
+
+- Library race/envelope/Thread404/empty members → latest-request/stored-thread guards (B).
+- Aliases/post-ranking filters → originals/ambiguity, draft criteria/pre-ranking author/date/status (C).
+- Empty-parent placeholders → retain parent/remove vectors; encoder outage → labelled keyword fallback/model retry (C).
+- English score/Hindi parent → video/language/generated identity/exact-track selection (C).
+- Tweet/thread duplicates/unread media/truncated parent/null-days → dedup/full delivery/paging (C).
+- Missing onboarding → Core/account/channels/schedule/write-read-rollback/Finish; fresh/denial open (C).
+- Focus/labels/popup geometry/dialog rejection/export/error/status → scoped accessibility, full states open (C).
+- Backup replaced connection/cursors/waited for YouTube → independent snapshots; live exceptions open (C).
+- Package/RAM → equivalent ONNX/bounds/selective projections; whole-family target unmet (C).
+- Fragmentation/compaction tie order → preserved rows/stable source-key ranking (C).
+
+## 4. Solutions Archive
+
+Accepted reasoning: Section5; findings/untested scopes: Section7. Closed paths:
+
+- Gemini HTTP-only Start: abandoned; cannot launch absent Core from sandbox.
+- Gemini native stdout corruption: unestablished; C# host redirects child output.
+- Broad-kill/duplicate Core: rejected; uncertain identity/one owner.
+- Longer readiness alone: insufficient for logger/process faults.
+- Same-tab Back: abandoned after BFCache port loss.
+- Empty SPA history state: not a complete mounting explanation; bounded reload remains recovery.
+- Stable cards/whole viral reply bottom: rejected as authored-end proof.
+- JS visibility spoof: failed to render.
+- Temporary collection window: superseded by user; extra windows waste RAM.
+- Restore/focus minimized user window: rejected workflow violation.
+- Observer restart/exact-anchor requirement: abandoned for prefix replay/missing anchor.
+- Single-job-only volume rule: rejected invented restriction.
+- Partial-as-complete/placeholder vectors/queued-as-saved: rejected fidelity violations.
+- Inbuilt browser: agent-access constraint blocked trial; browser-use resumed.
+- Unsafe DB limits/prepacking/checkpoint/model-unload/one-track shortcuts: rejected failures or altered semantics.
+- Isolated inference: experimental, not installed proof; excludes wrappers/storage/concurrency.
+- App-only conduct investigation: task substitution, rejected by user.
+- Append-only history and mandatory orchestration: retired as restrictive/context-bloating.
+
+## 5. Decision Log — Operative Reasoning
+
+**A. Authority/evidence — user, firm.** Conflicting specs misdirect; later words govern. Green builds coexisted with broken Thread/settings/capture, requiring independent runtime proof. Model feedback is hypothesis, not authority. Old-plan/fixture-only release closed (D-005/D-008).
+
+**B. Startup/ownership — collaborative, firm for current architecture.** A sandbox cannot execute a launcher or wake an absent HTTP listener. Task handles logon; fixed-action native host supplies explicit Start. Host discovery, console streams, process lifetime and pipe flush are separate measured layers, not one speculative cause. Core alone owns DuckDB; HTTP/temp inspection avoids a second owner. Wrapped I/O error cannot establish lock. Revisit bridge only if a simpler method meets both startup behaviors (D-028/D-032).
+
+**C. Navigation/fidelity — Codex applying user requirements, firm.** Same-tab navigation destroyed the source document; retain it and reuse owned detail. Canonical identity/author/quote/end checks prevent previews/stable counts from losing real content. Replies/recommendations/media loaders differ from authored text; articles need body/block/parent proof. Removing canonical checks to reduce requests sacrifices completeness (D-025/D-026).
+
+**D. Rendering/windows — user/collaborative, firm in approved scope.** JS visibility produced no frames; native focus did, but new minimized pages also need viewport dimensions. Temporary collection windows were later superseded for memory/workflow reasons. Current-window tabs must preserve user state. Notice dismissal is cancellation; automatic reattach overrides intent. Explicit Resume clears only after ACK. Positive rendering probes cannot conceal the transition failure (D-017/D-018).
+
+**E. Continuation/delivery — user/collaborative, firm.** Observer cancellation replayed verified work, so Pause must preserve source/deadlines. X can omit an anchor after refresh; durable seen IDs, not recovered scroll position, permit unseen/reordered capture. Root/descendants/receipt commit atomically; partial source cannot advance complete cursor. Persist ACK before outbox deletion, prevent replay recounting, retain permanent rejection, and link successors without old save totals or terminal mutation (D-020–D-024).
+
+**F. Network/availability — user, firm.** Confirmed brief/long Wi-Fi loss invalidates assuming every reload error is scraper failure/logout/end. Exclude offline intervals from budgets and retain/restore work with responsive Stop. Rate/IP block differs from outage and needs cooldown. Unavailability is explicit (D-027/D-029/D-033).
+
+**G. Transcripts — user/collaborative, firm.** Channel metadata is not transcript completion. API worker must retain full parent/raw cues/hash/chosen track/end/spans/vectors. Valid unacknowledged staging may outlive a day; targeted success cannot erase full-channel warnings. Translation cannot replace requested language; track identity must survive ranking. Tabs are intentional source-link actions only (D-029–D-031).
+
+**H. Settings/retrieval/resources — collaborative, firm except measured optimizations.** Alias divergence made UI saves ineffective; sync/independent times/shared timezone/bad-null validation protect intent. Failed reads cannot erase preferences. Filters precede ranking; draft criteria stay separate. Model replacement needs source/vector/span equivalence; RAM cannot change retrieval/concurrency. Runtime/gates: Section7.
+
+**I. Records/conduct — user, firm.** Compaction erased failures, requiring durable instructions/hypotheses. Bloated history/orchestration then degraded work and were retired. Preserve future-relevant facts, reject speculation/task substitution, supersede state (D-001/D-004/D-006/D-009/D-010).
+
+## 6. What Was Understood But Not Said
+
+The user should not catch missed articles. Quota complaints require simpler verified work, not weaker outcomes/more agents. Human attribution and executing-code checks must challenge remembered Codex reports; compaction creates version skew.
+
+## 7. Open Loops and Current Continuation
+
+Evidence paths below are in repository `docs`.
+
+### Verified scopes / stopped state
+
+| Scope | Evidence and limitation |
+|---|---|
+| X volume | X-OBSERVED-ROOT-RECONCILIATION-OCT14.json:204 committed/directly observed roots,0 gaps; deliberate cleanup Stop. No fresh volume replay for each patch. |
+| Archive structure | X-CHECKPOINT-PARENT-INTEGRITY-OCT14.json:366 parents/33 root threads,0 model/span/vector/completeness failures; not unseen source-end proof. |
+| Long ordinary | X-LONG-SOURCE-READBACK-OCT14.json: exact installed3319/3469-character raw/clean parents; its earlier article failure stays historical. |
+| GIF article | X-ARTICLE-GIF-DESCRIPTIONS-LIVE-OCT14.json:2110123888147599832 exact parent/27124chars/216blocks/five video descriptions; archive untouched; tests pass. |
+| Quote/article | X-QUOTE-ARTICLE-COMMITTED-OCT14.json:parent2109797263732273621/quote2101014272021008735 exact; source end proven by packet, not an API boolean. |
+| Saved stop | X-PRODUCTION-BOUNDARY-EXACT-OCT14.json:actual overlap2110464519776727491 from prior checkpoints,1examined/0writes/failures; probe removed. |
+| Recovery | X-WORKER-NO-DEBUGGER-POSTACK-OCT14.jsonl:205755_7df3e8 thread/target changed, same run/root/receipt/save preserved and completed; not all boundaries. |
+| Latest lifecycle | X-EXPLICIT-CANCEL-MARKER-LIVE-OCT14.json: native Pause/manual hold survives worker Stop; controlled marker clears after Resume ACK, same X run success. Historical YouTube e1d8db is terminal failed16channels/0transcripts; never resume it. |
+| Deployment/activity | X-MINIMIZED-RECOVERY-OCT15.json: native minimized before-first-ACK handoff/delivery/cleanup PASS. X-QUOTED-ARTICLE-THREAD-REPAIR-OCT15.json: nested threads/full article/eight-record commit;166tests and normal guards installed. Cold account wait30online seconds; current-app-target.txt owns identity. |
+| Configured cap | X-CONFIGURED-CAP-VERIFIED-OCT15.json: saved4 yields4root ACKs/25updated records,13parent/vector/span checks PASS, owned tabs/outbox/executor empty. NUMERIC-SETTINGS-LIVE-OCT15.json:12native invalid drafts blocked without requests/preferences changes. Original220/all preferences and normal saved-stop worker restored;29focused tests PASS. OF-034/133 retired. |
+| YouTube baseline |370parents/18channels/cap45/English/bothpolicies; @MitchellKeller_ Add scoped; full619582char/16668cue/751vector parent and staged restart proofs; source/cooldown errors explicit. |
+| Model/resources |fp32 all-MiniLM-L6-v2 ONNX/equivalent spans/unit384vectors/package<500MiB; DuckDB256MB/2threads/256MBtemp, BLAS2/small batches. RAM150MiB idle/350MiB active whole family unmet; OF-070 owns measurements/rejected probes. |
+
+### Features incomplete or not fully verified
+
+- **X recovery:** OF-129 background handoff passes; minimized before-first-ACK passes; later boundaries open, historical injection/channel causes unknown.
+- **X fidelity:** listed exact sources pass; authored sequences/end and metadata exception breadth lack full proof.
+- **X delivery:** atomic/replay/cursor mechanisms exist; capacity, source oversize and retry repair lack full proof; configured cap passed above.
+- **YouTube:** API/archive/recovery exists; natural source/track variants, embedding controls/outage and staging-age boundary remain unverified.
+- **Startup/backups:** managed/manual paths exist; migrated cold Start and installed unattended/power/daily-failure behavior unverified.
+- **UI/assistant:** scoped controls/tools exist; fresh/degraded/accessibility/client-conflict and full integration unverified.
+- **RAM:** whole-family compliance unmet; experiment uninstalled; deferred.
+
+### Tests and gates still to pass
+
+Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-ACCEPTANCE.md, PROJECT-ACCEPTANCE-REQUIREMENTS.md; current rows outrank old counts.
+
+- **X:** preterminal interruption cleanup/rendering transition; preflight/member/save/unknownACK; Pause/notice cancel/detach/permission/signout/route/rate/challenge; no-growth/deleted/reordered continuity; broken controls/metadata; oversize/disk/outbox; no postStop writes/social actions.
+- **YouTube:** natural304/redirect/feed identity/transport/unavailable/post-premiere, multiple tracks/reset, exact embedding controls/outage, real restart/valid aged staging, cap/Shorts/live/language combinations, no acquisition tabs.
+- **Operations:** pinned-origin cold Start/preflight, logon/reboot/sleep/DST/clock/battery/soak, sole-owner occupied-port/power loss, daily concurrent/failing/corrupt/pruned/low-disk backup recovery.
+- **UI/retrieval/integration:** all conditional cascades; fresh onboarding/modal/keyboard/screen-reader/clipboard/degraded; cross-kind paraphrase/negative/track/alias/author/date/status; assistant-client/context-conflict/privacy/security/integration.
+- **RAM last:** measured ledger, all Core/inference/launcher processes and concurrency, both limits without altered fidelity.
+
+### Immediate sequence
+
+1. Quote/article/thread, cold identity and configured cap verified; finish remaining X lifecycle/source cases without prefix replay.
+2. Finish minimized after-ACK/member/save interruption gates; respect manual pause/notice cancel.
+3. Preserve ACK/roots; use linked Retry, no terminal mutation/prefix replay; finish D-003 sequence.
+
+Retry only explicit retryable STORAGE_BUSY; hold before secondary reads. Native interruption proof excludes worker debugger. Remove test bypasses.
+
+## 8. Shared Language
+
+Root=timeline candidate, not descendants/updates; ACK=durable receipt/checkpoint; outbox=retained IndexedDB delivery; source end=authored boundary; linked Retry=successor/immutable old history; saved stop=complete overlap, not continuation dedup; Core/dist=live owner/build; PASS/PARTIAL/FAIL/NOTRUN=scope; OF/UI/L=failure/control/gate IDs.
+
+## 9. Quality Fingerprint — Observed
+
+User fluent in MV3/DuckDB/CDP/HTTP/MCP/cues/vectors. Short updates/exact evidence worked; speculation/stale proof/false success/user supervision/prefix replay did not. Pushback must be evidenced; app audit≠conduct critique. Separate facts/hypotheses/features/gates.
+
+## 10. Tone and Relationship
+
+User-led/direct. Activity without working capture damaged trust. Evidence/self-critique/real Pause/API transcripts/current-window minimized use/lean records replaced prior workflow. Size correction weakens no obligation.
