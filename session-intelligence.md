@@ -198,7 +198,7 @@ Evidence paths below are in repository `docs`.
 
 ### Features incomplete or not fully verified
 
-- **X recovery:** OF113/OF111 reply guards PASS; allocation deferred. OF116 failed Resume ACK PASS/real notice open. OF119 orphan repair installed/89tests; live cleanup next. OF129 later minimized gates open.
+- **X recovery:** OF113/OF111 reply guards PASS; allocation deferred. OF116 failed Resume ACK PASS/real notice open. OF119 guarded orphan cleanup live PASS/89tests. OF129 later minimized gates open.
 - **X fidelity:** OF136 post-detail/held-Resume account fences PASS; actual logout open (X-RESUME-ACCOUNT-HOLD-LIVE-OCT15.json).
 - **X delivery:** queue recovery/blocked alarm pass; X-COMPLETE-ENVELOPE-REPAIR-OCT15.json owns installed25-record-cap removal/direct+staged31record/temp-crash rollback. Genuine >25-record source and production mid-write remain NOTRUN; archive max18members.
 - **YouTube:** API/archive/recovery exists; natural source/track variants, embedding controls/outage and staging-age boundary remain unverified.

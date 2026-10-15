@@ -114,10 +114,10 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-113 — Closed detail channel ended extraction — one owned-source retry; repeated/foreign-window/document/cancel guards fail explicitly without delivery. | FIXED | — |
 | OF-114 — Restored extension view unreadable — typed navigation of same owned target restores verified management/app access. | FIXED | — |
 | OF-115 — Whole-page resources blocked mounted X — main-frame interactive/complete readiness allows verified downstream collection. | FIXED | — |
-| OF-116 — Explicit Resume retains earlier debugger cancellation | PARTIAL | Verify explicit Resume clears only on ACK and automatic recovery never overrides cancel. |
+| OF-116 — Explicit Resume retains earlier debugger cancellation | PARTIAL | Verify real notice-dismissal separation; failed/successful explicit ACK and automatic Stop-intent recovery pass. |
 | OF-117 — Tall article exhausted thread scroll passes — advance past retained root body, verify actual authored continuation/end. | FIXED | — |
 | OF-118 — Article widgets replaced authored text — semantic code/Draft/image/video descriptions exactly match full stored article. | FIXED | — |
-| OF-119 — Extra windows/reload orphans — current-window owned tabs/durable identity and installed cleanup preserve user tabs/window. | FIXED | — |
+| OF-119 — Cancelled orphan left an owned X tab — acknowledged cancellation now cleans persisted same-session/window X tabs; rejection/ownership guards verified. | FIXED | — |
 | OF-120 — Resumed timeline dispatch loses its result / Retry ignores retained prefix | PARTIAL | Verify exact resumed-dispatch failure cases after rendering repair. |
 | OF-121 — Retained partial capture is incorrectly a completed checkpoint | PARTIAL | Verify unfinished source cannot stop a real retry/run. |
 | OF-122 — Pause races content injection on a loading owned document | PARTIAL | Verify active detail-document replacement Pause; early preflight now passes. |
@@ -841,10 +841,11 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Hypothesis / established cause:** Explicit acknowledged Resume retained an earlier debugger-cancellation marker; its original creator was not recorded.
 - **Evidence:** docs/X-WORKER-RECOVERY-LIVE-OCT14.jsonl: native resume/recovery cancellation with retained one-root/six-record checkpoint.
 - **Tried / results:** Clear marker only after successful explicit Core Resume; automatic recovery respects it; failed/missing checkpoint never clears. Regression/build/executing install PASS. docs/X-EXPLICIT-CANCEL-MARKER-LIVE-OCT14.json: actual Pause/worker Stop preserves manual hold/marker; native same-run Resume clears after ACK and ends success.
-- **Not yet tried:** NOTRUN: failed Core Resume ACK and real notice-dismissal separation; controlled marker/native successful Resume and manual-pause worker replacement PASS.
+- **Not yet tried:** NOTRUN: real notice-dismissal separation. Controlled prior marker is not evidence of actual notice dismissal.
+- **Tried / results (ACK boundary):** docs/X-RESUME-ACK-FAILURE-LIVE-OCT15.json: native worker Stop preserves manual pause; controlled marker at explicit Resume boundary survives rejected Core ACK with identical checkpoint/zero collectors; successful next ACK clears it, native Stop cleans same run. Marker before startup correctly means Stop intent; cancellation and owned cleanup pass (docs/X-CANCELLED-ORPHAN-CLEANUP-LIVE-OCT15.json).
 - **Dependencies:** Respect notice dismissal/manual pause.
 - **Related:** OF-105
-- **Next action:** Verify failed Core Resume acknowledgement preserves marker; retain successful native Resume/manual-hold proof.
+- **Next action:** Verify real debugger-notice cancellation versus explicit Resume; do not repeat passed acknowledgement guards.
 
 ## OF-120 — Resumed timeline dispatch loses its result / Retry ignores retained prefix
 

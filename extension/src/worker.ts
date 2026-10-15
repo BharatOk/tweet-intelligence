@@ -56,6 +56,23 @@ function validXCheckpoint(value: any, runId: string): value is XResumeCheckpoint
     value.after_tweet_id === value.captured_root_ids.at(-1) && value.seen_tweet_ids.includes(value.after_tweet_id);
 }
 
+async function closeCancelledXTabs(runId: string): Promise<void> {
+  const key = `x_resume_${runId}`;
+  const owned = await chrome.storage.local.get([key, `x_owned_run_${runId}`]);
+  const checkpoint = owned[key] as XResumeCheckpoint | undefined;
+  const session = await chrome.storage.session?.get('x_browser_session_id');
+  if (owned[`x_owned_run_${runId}`] !== true || !validXCheckpoint(checkpoint, runId) ||
+      !checkpoint?.browser_session_id || checkpoint.browser_session_id !== session?.x_browser_session_id ||
+      checkpoint.window_id == null) return;
+  for (const id of new Set([checkpoint.tab_id, checkpoint.detail_tab_id])) {
+    if (id == null) continue;
+    const tab = await chrome.tabs.get(id).catch(() => null);
+    if (tab?.windowId === checkpoint.window_id && /^https:\/\/(?:x\.com|twitter\.com)\//.test(tab.url || '')) {
+      await chrome.tabs.remove(id);
+    }
+  }
+}
+
 export async function recordAcknowledgedXBatch(batch: Pick<OutboxBatch,'id'|'run_id'|'items'|'root_ids'>, receipt: any): Promise<void> {
   if (typeof chrome === 'undefined' || !chrome.storage?.local || !batch.root_ids?.length) return;
   const key = `x_resume_${batch.run_id}`;
@@ -91,7 +108,10 @@ export function recoverInterruptedXCollectors(api: any = defaultApiClient, resum
         if(!ownership[`x_resume_${candidate.run_id}`]&&!ownership[`x_owned_run_${candidate.run_id}`])continue;
         const cancelledKey=`x_focus_cancelled_${candidate.run_id}`;
         if((await chrome.storage.local.get([cancelledKey]))[cancelledKey]){
-          await api.cancelRun(candidate.run_id);
+          const cancelled = await api.cancelRun(candidate.run_id);
+          if (cancelled.ok && cancelled.data?.status === 'interrupted' && cancelled.data?.stop_reason === 'user_cancelled') {
+            await closeCancelledXTabs(candidate.run_id);
+          }
           continue;
         }
         if(candidate.status==='paused' && !candidate.coverage?.collector_pause?.recovery_required)continue;
@@ -1339,6 +1359,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
             }
           }));
           stopAcknowledged = results.some(Boolean);
+          await closeCancelledXTabs(runId);
         } catch {
           stopAcknowledged = false;
         }

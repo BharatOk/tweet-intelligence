@@ -605,6 +605,20 @@ describe('X run background focus integration', () => {
     const resume=vi.fn();await (await import('./worker')).recoverInterruptedXCollectors(recovered,resume as any);
     expect(recovered.cancelRun).toHaveBeenCalledWith('focus-run');expect(resume).not.toHaveBeenCalled();
   });
+  it.each(['owned','rejected','foreign-session','foreign-window','foreign-url','not-owned','missing-tab'])('cleans only verified cancelled orphan tabs (%s)',async scenario=>{
+    const checkpoint={run_id:'orphan',captured_root_ids:[],seen_tweet_ids:[],after_tweet_id:'',saved_count:0,window_id:900,tab_id:42,detail_tab_id:91,browser_session_id:'live-session'};
+    const values:Record<string,any>={x_resume_orphan:checkpoint,x_owned_run_orphan:scenario!=='not-owned',x_focus_cancelled_orphan:true};
+    api.storage.local.get.mockImplementation(async(keys:any)=>Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(k=>[k,values[k]])));
+    api.storage.session={get:vi.fn().mockResolvedValue({x_browser_session_id:scenario==='foreign-session'?'other-session':'live-session'})};
+    api.tabs.get.mockImplementation(async(id:number)=>{
+      if(scenario==='missing-tab')throw Error('No tab with id: '+id);
+      return {id,windowId:scenario==='foreign-window'?901:900,url:scenario==='foreign-url'?'https://example.com/':'https://x.com/notifications'};
+    });
+    const recovered={getStatus:vi.fn().mockResolvedValue({ok:true,data:{active_runs:[{run_id:'orphan',source:'x',status:'paused'}]}}),cancelRun:vi.fn().mockResolvedValue(scenario==='rejected'?{ok:false,error:{message:'Unavailable'}}:{ok:true,data:{source:'x',status:'interrupted',stop_reason:'user_cancelled'}})};
+    const resume=vi.fn();await (await import('./worker')).recoverInterruptedXCollectors(recovered,resume as any);
+    expect(resume).not.toHaveBeenCalled();
+    expect(api.tabs.remove.mock.calls.map(([id]:any)=>id)).toEqual(scenario==='owned'?[42,91]:[]);
+  });
   it('does not abort capture when optional activity storage rejects a write',async()=>{
     api.storage.local.set.mockImplementation(async(value:any)=>{if(value.x_live_activity)throw new Error('Activity storage unavailable');});
     expect((await handleMessage({type:'RUN_NOW',payload:{source:'x'}})).ok).toBe(true);

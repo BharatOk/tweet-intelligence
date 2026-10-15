@@ -1,0 +1,2081 @@
+{
+  "scope": "Installed paused checkpoint after native worker Stop: rejected Core Resume must preserve cancellation marker/hold; explicit successful ACK clears marker. Controlled prior marker, not real notice dismissal.",
+  "cases": [],
+  "samples": [
+    {
+      "time": "2026-10-15T21:12:38.318980+00:00",
+      "run_id": "run_20261015_211236_8d4877",
+      "activity": {
+        "run_id": "run_20261015_211236_8d4877",
+        "stage": "Opening notifications",
+        "updated_at": "2026-10-15T21:12:36.474Z"
+      },
+      "checkpoint": {
+        "after_tweet_id": "",
+        "browser_session_id": "d963401f-9ec9-4d5f-b88d-4f6d6f9261f8",
+        "captured_root_ids": [],
+        "run_id": "run_20261015_211236_8d4877",
+        "saved_count": 0,
+        "seen_tweet_ids": [],
+        "tab_id": 1705415549,
+        "window_id": 1705415224
+      },
+      "pages": [
+        {
+          "documentId": "7D9BA3560EC601BCE26D09B9774AECF6",
+          "frameId": 0,
+          "result": {
+            "cards": [],
+            "ready": "interactive",
+            "text": "",
+            "url": "https://x.com/notifications",
+            "y": 0
+          }
+        }
+      ],
+      "run": {
+        "run_id": "run_20261015_211236_8d4877",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-15",
+        "status": "running",
+        "started_at": "2026-10-15T17:12:36.420893-04:00",
+        "finished_at": null,
+        "coverage": {},
+        "errors": [],
+        "counts": {},
+        "stop_reason": null,
+        "retry_after": null
+      }
+    },
+    {
+      "time": "2026-10-15T21:12:39.312438+00:00",
+      "run_id": "run_20261015_211236_8d4877",
+      "activity": {
+        "run_id": "run_20261015_211236_8d4877",
+        "stage": "Opening notifications",
+        "updated_at": "2026-10-15T21:12:36.474Z"
+      },
+      "checkpoint": {
+        "after_tweet_id": "",
+        "browser_session_id": "d963401f-9ec9-4d5f-b88d-4f6d6f9261f8",
+        "captured_root_ids": [],
+        "run_id": "run_20261015_211236_8d4877",
+        "saved_count": 0,
+        "seen_tweet_ids": [],
+        "tab_id": 1705415549,
+        "window_id": 1705415224
+      },
+      "pages": [
+        {
+          "documentId": "7D9BA3560EC601BCE26D09B9774AECF6",
+          "frameId": 0,
+          "result": {
+            "cards": [],
+            "ready": "interactive",
+            "text": "",
+            "url": "https://x.com/notifications",
+            "y": 0
+          }
+        }
+      ],
+      "run": {
+        "run_id": "run_20261015_211236_8d4877",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-15",
+        "status": "paused",
+        "started_at": "2026-10-15T17:12:36.420893-04:00",
+        "finished_at": null,
+        "coverage": {
+          "network_wait": {
+            "waiting": false,
+            "since": "2026-10-15T21:12:38.338964+00:00",
+            "last_seen": "2026-10-15T21:12:38.338964+00:00",
+            "paused_ms": 0
+          },
+          "collector_pause": {
+            "since": "2026-10-15T21:12:38.338964+00:00"
+          }
+        },
+        "errors": [],
+        "counts": {},
+        "stop_reason": null,
+        "retry_after": null
+      }
+    },
+    {
+      "time": "2026-10-15T21:12:44.202201+00:00",
+      "run_id": "run_20261015_211236_8d4877",
+      "activity": {
+        "run_id": "run_20261015_211236_8d4877",
+        "stage": "Opening notifications",
+        "updated_at": "2026-10-15T21:12:36.474Z"
+      },
+      "checkpoint": {
+        "after_tweet_id": "",
+        "browser_session_id": "d963401f-9ec9-4d5f-b88d-4f6d6f9261f8",
+        "captured_root_ids": [],
+        "run_id": "run_20261015_211236_8d4877",
+        "saved_count": 0,
+        "seen_tweet_ids": [],
+        "tab_id": 1705415549,
+        "window_id": 1705415224
+      },
+      "pages": [
+        {
+          "documentId": "AA26CAD02920BF872D358BCA27D965E6",
+          "frameId": 0,
+          "result": {
+            "cards": [
+              "New post notifications for \nNick Abraham\n and 5 others\u00b7\n11m",
+              "Z\u03bbZZ\n liked your reply\u00b7\n20h\nmerging 240k line PR to main?",
+              "Will Breton\n@bretonwill\n\u00b7\nOct 14\nReplying to \n@OverTimeBharat\nSent!\n43",
+              "Will Breton\n liked your reply\u00b7\nOct 14\nGTM",
+              "AMMAR AHMAD\n followed you\u00b7\nOct 14",
+              "Mitchell Keller\n@MitchellKeller_\n\u00b7\nOct 12\nReplying to \n@OverTimeBharat\nScript + decision model\n\nScript will be over aggressive at times would need lots of tuning\n21",
+              "Sabo\n@MrColdEmail\n\u00b7\nOct 9\nReplying to \n@OverTimeBharat\nDM'd\n8",
+              "Sabo\n liked your reply\u00b7\nOct 9\nINBOX",
+              "Recent post from Claude\u00b7\nOct 8\nClaude Dashboards and Claude Motion are in beta today.\n\nAsk Claude to turn your data into live dashboards and your ideas into animated explainers.",
+              "Recent post from Rockstar Games\u00b7\nOct 3",
+              "Adam Rehm\n liked your reply\u00b7\nOct 2\nGpt is retarded compared to claude"
+            ],
+            "ready": "complete",
+            "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nNotifications\nAll\nMentions\nSee new posts\nNotifications\nNew post notifications for \nNick Abraham\n and 5 others\u00b7\n11m\nZ\u03bbZZ\n liked your reply\u00b7\n20h\nmerging 240k line PR to main?\nWill Breton\n@bretonwill\n\u00b7\nOct 14\nReplying to \n@OverTimeBharat\nSent!\n43\nWill Breton\n liked your reply\u00b7\nOct 14\nGTM\nAMMAR AHMAD\n followed you\u00b7\nOct 14\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 12\nReplying to \n@OverTimeBharat\nScript + decision model\n\nScript will be over aggressive at times would need lots of tuning\n21\nSabo\n@MrColdEmail\n\u00b7\nOct 9\nReplying to \n@OverTimeBharat\nDM'd\n8\nSabo\n liked your reply\u00b7\nOct 9\nINBOX\nRecent post from Claude\u00b7\nOct 8\nClaude Dashboards and Claude Motion are in beta today.\n\nAsk Claude to turn your data into live dashboards and your ideas into animated explainers.\nRecent post from Rockstar Games\u00b7\nOct 3\nAdam Rehm\n liked your reply\u00b7\nOct 2\nGpt is retarded compared to claude\nLive on X\nBill Ackman\n is hosting\nSaritha for NY Attorney General Interview and Q&A\n+271\nTrending now\nWhat\u2019s happening\nEntertainment \u00b7 Trending\n#HrithikRoshan\nTrending in India\n#Ramayana\nPolitics \u00b7 Trending\nZelenskyy\nShow more\nWho to follow\ndenzell\n@cdxker\nFollow\nLiam\n@iamliamsheridan\nFollow\nkanav\n@kanavtwt\nFollow\nShow more\nTerms\n \u00b7\nPrivacy\n \u00b7\nCookies\n \u00b7\nAccessibility\n \u00b7\nAds Info\n \u00b7\nMore\n\u00a9 2026 X Corp.",
+            "url": "https://x.com/notifications",
+            "y": 0
+          }
+        }
+      ],
+      "run": {
+        "run_id": "run_20261015_211236_8d4877",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-15",
+        "status": "paused",
+        "started_at": "2026-10-15T17:12:36.420893-04:00",
+        "finished_at": null,
+        "coverage": {
+          "network_wait": {
+            "waiting": false,
+            "since": "2026-10-15T21:12:38.338964+00:00",
+            "last_seen": "2026-10-15T21:12:38.338964+00:00",
+            "paused_ms": 0
+          },
+          "collector_pause": {
+            "since": "2026-10-15T21:12:38.338964+00:00"
+          }
+        },
+        "errors": [],
+        "counts": {},
+        "stop_reason": null,
+        "retry_after": null
+      }
+    },
+    {
+      "time": "2026-10-15T21:12:46.629497+00:00",
+      "run_id": "run_20261015_211236_8d4877",
+      "activity": {
+        "run_id": "run_20261015_211236_8d4877",
+        "stage": "Opening notifications",
+        "updated_at": "2026-10-15T21:12:46.286Z"
+      },
+      "checkpoint": {
+        "after_tweet_id": "",
+        "browser_session_id": "d963401f-9ec9-4d5f-b88d-4f6d6f9261f8",
+        "captured_root_ids": [],
+        "run_id": "run_20261015_211236_8d4877",
+        "saved_count": 0,
+        "seen_tweet_ids": [],
+        "tab_id": 1705415549,
+        "window_id": 1705415224
+      },
+      "pages": [
+        {
+          "documentId": "AA26CAD02920BF872D358BCA27D965E6",
+          "frameId": 0,
+          "result": {
+            "cards": [
+              "New post notifications for \nNick Abraham\n and 5 others\u00b7\n11m",
+              "Z\u03bbZZ\n liked your reply\u00b7\n20h\nmerging 240k line PR to main?",
+              "Will Breton\n@bretonwill\n\u00b7\nOct 14\nReplying to \n@OverTimeBharat\nSent!\n43",
+              "Will Breton\n liked your reply\u00b7\nOct 14\nGTM",
+              "AMMAR AHMAD\n followed you\u00b7\nOct 14",
+              "Mitchell Keller\n@MitchellKeller_\n\u00b7\nOct 12\nReplying to \n@OverTimeBharat\nScript + decision model\n\nScript will be over aggressive at times would need lots of tuning\n21",
+              "Sabo\n@MrColdEmail\n\u00b7\nOct 9\nReplying to \n@OverTimeBharat\nDM'd\n8",
+              "Sabo\n liked your reply\u00b7\nOct 9\nINBOX",
+              "Recent post from Claude\u00b7\nOct 8\nClaude Dashboards and Claude Motion are in beta today.\n\nAsk Claude to turn your data into live dashboards and your ideas into animated explainers.",
+              "Recent post from Rockstar Games\u00b7\nOct 3",
+              "Adam Rehm\n liked your reply\u00b7\nOct 2\nGpt is retarded compared to claude"
+            ],
+            "ready": "complete",
+            "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nNotifications\nAll\nMentions\nSee new posts\nNotifications\nNew post notifications for \nNick Abraham\n and 5 others\u00b7\n11m\nZ\u03bbZZ\n liked your reply\u00b7\n20h\nmerging 240k line PR to main?\nWill Breton\n@bretonwill\n\u00b7\nOct 14\nReplying to \n@OverTimeBharat\nSent!\n43\nWill Breton\n liked your reply\u00b7\nOct 14\nGTM\nAMMAR AHMAD\n followed you\u00b7\nOct 14\nMitchell Keller\n@MitchellKeller_\n\u00b7\nOct 12\nReplying to \n@OverTimeBharat\nScript + decision model\n\nScript will be over aggressive at times would need lots of tuning\n21\nSabo\n@MrColdEmail\n\u00b7\nOct 9\nReplying to \n@OverTimeBharat\nDM'd\n8\nSabo\n liked your reply\u00b7\nOct 9\nINBOX\nRecent post from Claude\u00b7\nOct 8\nClaude Dashboards and Claude Motion are in beta today.\n\nAsk Claude to turn your data into live dashboards and your ideas into animated explainers.\nRecent post from Rockstar Games\u00b7\nOct 3\nAdam Rehm\n liked your reply\u00b7\nOct 2\nGpt is retarded compared to claude\nLive on X\nBill Ackman\n is hosting\nSaritha for NY Attorney General Interview and Q&A\n+271\nTrending now\nWhat\u2019s happening\nEntertainment \u00b7 Trending\n#HrithikRoshan\nTrending in India\n#Ramayana\nPolitics \u00b7 Trending\nZelenskyy\nShow more\nWho to follow\ndenzell\n@cdxker\nFollow\nLiam\n@iamliamsheridan\nFollow\nkanav\n@kanavtwt\nFollow\nShow more\nTerms\n \u00b7\nPrivacy\n \u00b7\nCookies\n \u00b7\nAccessibility\n \u00b7\nAds Info\n \u00b7\nMore\n\u00a9 2026 X Corp.",
+            "url": "https://x.com/notifications",
+            "y": 0
+          }
+        }
+      ],
+      "run": {
+        "run_id": "run_20261015_211236_8d4877",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-15",
+        "status": "running",
+        "started_at": "2026-10-15T17:12:36.420893-04:00",
+        "finished_at": null,
+        "coverage": {
+          "network_wait": {
+            "waiting": false,
+            "since": "2026-10-15T21:12:38.338964+00:00",
+            "last_seen": "2026-10-15T21:12:38.338964+00:00",
+            "paused_ms": 0
+          },
+          "collector_pause": {
+            "paused_ms": 7914.166
+          }
+        },
+        "errors": [],
+        "counts": {},
+        "stop_reason": null,
+        "retry_after": null
+      }
+    }
+  ],
+  "discarded_setup": {
+    "run_id": "run_20261015_211008_017e25",
+    "cause": "Artificial cancel marker before worker recovery is Stop intent; recovery correctly interrupted that run before any Resume request. Marker now set only at explicit Resume boundary.",
+    "terminal": {
+      "run_id": "run_20261015_211008_017e25",
+      "source": "x",
+      "trigger": "manual",
+      "relevant_date": "2026-10-15",
+      "status": "interrupted",
+      "started_at": "2026-10-15T17:10:08.167770-04:00",
+      "finished_at": "2026-10-15T17:11:05.434546-04:00",
+      "coverage": {
+        "network_wait": {
+          "waiting": false,
+          "since": "2026-10-15T21:10:09.845215+00:00",
+          "last_seen": "2026-10-15T21:10:09.845215+00:00",
+          "paused_ms": 0
+        },
+        "collector_pause": {
+          "since": "2026-10-15T21:10:09.845215+00:00"
+        }
+      },
+      "errors": [],
+      "counts": {},
+      "stop_reason": "user_cancelled",
+      "retry_after": null
+    }
+  },
+  "settings_before": {
+    "schedule": {
+      "x_time": "07:00",
+      "youtube_time": "09:30",
+      "timezone": "America/New_York",
+      "automatic_enabled": true,
+      "enabled": true,
+      "local_hour": 7,
+      "local_minute": 0,
+      "time_zone": "America/New_York"
+    },
+    "x": {
+      "expected_account": "@OverTimeBharat",
+      "background_policy": "visible_on_demand",
+      "last_automatic_date": "2026-10-15",
+      "max_posts_per_run": 220,
+      "detected_account": "@OverTimeBharat"
+    },
+    "youtube": {
+      "last_automatic_date": "2026-10-15",
+      "default_languages": [
+        "en"
+      ],
+      "include_shorts": false,
+      "include_live": true,
+      "include_archived_live": true,
+      "max_videos_per_channel": 45
+    },
+    "storage": {
+      "data_dir": "data",
+      "max_backups": 7,
+      "backup_retention_days": 7
+    },
+    "accounts": {
+      "expected_x_handle": "@OverTimeBharat",
+      "background_policy": "visible_on_demand",
+      "max_posts_per_run": 220
+    },
+    "channels": {
+      "auto_discovery_days": 1,
+      "preferred_languages": [
+        "en"
+      ],
+      "include_shorts": false,
+      "include_live": true,
+      "max_videos_per_channel": 45
+    },
+    "max_posts_per_run": 220,
+    "max_videos_per_channel": 45
+  },
+  "window_before": {
+    "alwaysOnTop": false,
+    "focused": true,
+    "height": 928,
+    "id": 1705415224,
+    "incognito": false,
+    "left": -7,
+    "state": "maximized",
+    "top": -7,
+    "type": "normal",
+    "width": 1456
+  },
+  "tabs_before": [
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://chatgpt.com/cdn/assets/favicon.6a33781f61.svg",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415225,
+      "incognito": false,
+      "index": 0,
+      "lastAccessed": 1791959362775.483,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Agtech Climate Data Keywords",
+      "url": "https://chatgpt.com/g/g-gonKw2hcp-apollo-gpt/c/69810a1c-86cc-8324-b4fd-73a1214f2bf8",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/documents/images/docs-favicon-2026-v2.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415226,
+      "incognito": false,
+      "index": 1,
+      "lastAccessed": 1791959362445.784,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Frameworks - Google Docs",
+      "url": "https://docs.google.com/document/d/1aqhSD_22h6BWJiynnvfEB-cyWG55vJkKcG3KCmpgOUs/edit?tab=t.0#heading=h.g8l3xlv62jci",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/documents/images/kix-favicon9.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415227,
+      "incognito": false,
+      "index": 2,
+      "lastAccessed": 1791959362458.566,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Access denied",
+      "url": "https://docs.google.com/document/d/1UiZ28LFlYI5nR6UIcrM6cAJKcZePvtocNG5Jlw9D3N8/edit?tab=t.0",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/documents/images/kix-favicon9.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415228,
+      "incognito": false,
+      "index": 3,
+      "lastAccessed": 1791959362470.065,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Access denied",
+      "url": "https://docs.google.com/document/d/1S7SiBZ5AMMSYA-FfE4h84PayX1pdgxhZ-z5YV_C5E8Y/edit?tab=t.0",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/documents/images/docs-favicon-2026-v2.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415229,
+      "incognito": false,
+      "index": 4,
+      "lastAccessed": 1791959362477.893,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Price - Google Docs",
+      "url": "https://docs.google.com/document/d/1zAtol-l_WVw7_jRzVZz5-RVl7BcZiFzAFm7ZJwRwLyE/edit?tab=t.0",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://github.githubassets.com/favicons/favicon-dark.svg",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415230,
+      "incognito": false,
+      "index": 5,
+      "lastAccessed": 1791959362487.644,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "shark-outreach-forge/src/components/NewHero2.tsx at main \u00b7 BharatOk/shark-outreach-forge",
+      "url": "https://github.com/BharatOk/shark-outreach-forge/blob/main/src/components/NewHero2.tsx",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://cdn.prod.website-files.com/6336c0ecc4a07d5c2a6b36c2/6373bc0500a60422bf9c2ea9_MailReach%20favicon.png",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415231,
+      "incognito": false,
+      "index": 6,
+      "lastAccessed": 1791959362496.761,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Upgrade - MailReach",
+      "url": "https://www.mailreach.co/upgrade",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://app.clay.com/assets/favicon-production-1OO0hkk9.png",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415232,
+      "incognito": false,
+      "index": 7,
+      "lastAccessed": 1791959362507.681,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Go to market with unique data \u2014 and the ability to act on it",
+      "url": "https://app.clay.com/workspaces/1213277/workbooks/wb_0tgbvyvvZvBCYMHnHaQ/tables/t_0tgykqz9EtCrNSrSyKT/views/gv_0tgbvyvZynyVkmEQt8T",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://www.gstatic.com/images/branding/searchlogo/ico/favicon.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415233,
+      "incognito": false,
+      "index": 8,
+      "lastAccessed": 1791959362520.482,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Google Search",
+      "url": "https://www.google.com/search?q=&sca_esv=4e0bfa84728bf4dd&sxsrf=ANbL-n75Uj0upkB6o7vemF-xcD60a0lG1g%3A1774554639686&source=hp&ei=D47FaeTcJ6bgseMPjJrI0Ao&iflsig=AFdpzrgAAAAAacWcH72MIL3s1aBsOO6jj3sQyiO3B47t&aep=22&ved=0ahUKEwikoLmXq76TAxUmcGwGHQwNEqoQteYPCBk&oq=&gs_lp=Egdnd3Mtd2l6IgBIAFAAWABwAHgAkAEAmAEAoAEAqgEAuAEByAEAmAIAoAIAmAMAkgcAoAcAsgcAuAcAwgcAyAcAgAgB&sclient=gws-wiz&mstk=AUtExfB_Gxwp5G_7rV_XaxgJDaPq1TriuHdG5FVcvhCu82a_4cfSSVViU5ozv3ExNqI9Ms-zqYzXAicjU0MasqYBA9MCUNcyL-klvsQaxUHK0tIg8c_GgtG5U9Ra2HdAuxe9PGnv2tVVc5mLmcYhxh_F-_5YY2ZJae6rrJ8gSI_8E4o3n5arYRlCLxoRPR42GRrZnVPwcBL0FYDJWKfpp3pcrBzTMTLNzBHRBK_jnKltgM5GBa0V1D3dMnEzaK2WjNxgztW-4pyOmL-_LggziN0693xC-WpKD8I2l8A&csuir=1&udm=50&arv=1&mtid=H47FaaPdDsScseMPvNX50Ak",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://data.ny.gov/api/assets/CC0177A8-993C-4383-AA8E-FDC41F2AF46F",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415234,
+      "incognito": false,
+      "index": 9,
+      "lastAccessed": 1791959362528.644,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Food Safety Inspections \u2013 Current Ratings | State of New York",
+      "url": "https://data.ny.gov/Economic-Development/Food-Safety-Inspections-Current-Ratings/d6dy-3h7r/about_data",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://data.ny.gov/api/assets/CC0177A8-993C-4383-AA8E-FDC41F2AF46F",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415235,
+      "incognito": false,
+      "index": 10,
+      "lastAccessed": 1791959362540.874,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Retail Food Stores | State of New York",
+      "url": "https://data.ny.gov/Economic-Development/Retail-Food-Stores/9a8c-vfzj/data_preview",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://foodpermit.fdacs.gov/favicon.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415236,
+      "incognito": false,
+      "index": 11,
+      "lastAccessed": 1791959362553.627,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "foodpermit.fdacs.gov",
+      "url": "https://foodpermit.fdacs.gov/Visit/Default.aspx?id=99997182319033",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/spreadsheets/spreadsheets-2026-v3.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415237,
+      "incognito": false,
+      "index": 12,
+      "lastAccessed": 1791959362562.279,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Untitled spreadsheet - Google Sheets",
+      "url": "https://docs.google.com/spreadsheets/d/1AYo-a_bf1GvmhgZFwCfUf4wZf-BzijR3yXeR5M1wWGs/edit?gid=149412272#gid=149412272",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://www.gstatic.com/images/branding/searchlogo/ico/favicon.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415238,
+      "incognito": false,
+      "index": 13,
+      "lastAccessed": 1791959362573.381,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "https://clearspot.ai/ Scour all the different pages on this specific website only, not any other site. and, deeply research different pages of this particular site to find all detail, relevant info. You must bring all the required detailed data that I need from this particular site and their pages only, not at all from any other source or site. Among other things in your research, you must: read their whole home page, their customers page in any remotely relevant pages that their official site has. Make searches to find different pages of this website in your search results. Keep visiting their official site pages until you are 100% sure that you have navigated to as many of their official site pages as you possibly can. Visit their official site pages, Including but not limited to: - the home page - all industries /and/or similar pages. - all sub-industries and/or all remotely similar pages. - about and/or similar pages. - each one of the pages that could be remotely related to their offerings or products. - Google Search",
+      "url": "https://www.google.com/search?authuser=1&mtid=wwo7av_VPIjOseMPqYTfyA0&udm=50&arv=1&atvm=2&ved=0CGgQ2_wOahcKEwjwi_va1KGVAxUAAAAAHQAAAAAQHw&mstk=AUtExfAp7oce_WqAj0R433tby9_Xc8xIWymlv9M29E_aMpregkBbWrJRIMPZcpkaqFozzYVPa7A8yagPg8MGL2fuy9h76mIr-zKgEMKBGVPu6APr1JNecuN7xrfqMYE1p9beytLP0AyfhQ6fwUKY1TNDvjK562KzK4a2r6Y&csuir=1&aep=26&q=https%3A%2F%2Fclearspot.ai%2F+%0A%0AScour+all+the+different+pages+on+this+specific+website+only%2C+not+any+other+site.+and%2C+deeply+research+different+pages+of+this+particular+site+to+find+all+detail%2C+relevant+info.+You+must+bring+all+the+required+detailed+data+that+I+need+from+this+particular+site+and+their+pages+only%2C+not+at+all+from+any+other+source+or+site.+%0A%0AAmong+other+things+in+your+research%2C+you+must%3A+read+their+whole+home+page%2C+their+customers+page+in+any+remotely+relevant+pages+that+their+official+site+has.+Make+searches+to+find+different+pages+of+this+website+in+your+search+results.%0A%0A%0A%0AKeep+visiting+their+official+site+pages+until+you+are+100%25+sure+that+you+have+navigated+to+as+many+of+their+official+site+pages+as+you+possibly+can.%0A%0A%0A%0AVisit+their+official+site+pages%2C+Including+but+not+limited+to%3A%0A%0A-+the+home+page++%0A%0A-+all+industries+%2Fand%2For+similar+pages.++%0A%0A-+all+sub-industries+and%2For+all+remotely+similar+pages.++%0A%0A-+about+and%2For+similar+pages.%0A%0A-+each+one+of+the+pages+that+could+be+remotely+related+to+their+offerings+or+products.&lns_mode=cvst&sei=03ytapebIIDf2roP_N_4mA8",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://www.gstatic.com/images/branding/searchlogo/ico/favicon.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415239,
+      "incognito": false,
+      "index": 14,
+      "lastAccessed": 1791959362604.819,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "https://clearspot.ai/ Scour all the different pages on this specific website only, not any other site. and, deeply research different pages of this particular site to find all detail, relevant info. You must bring all the required detailed data that I need from this particular site and their pages only, not at all from any other source or site. Among other things in your research, you must: read their whole home page, their customers page in any remotely relevant pages that their official site has. Make searches to find different pages of this website in your search results.Keep visiting their official site pages until you are 100% sure that you have navigated to as many of their official site pages as you possibly can.Visit their official site pages, Including but not limited to:- the home page - all industries /and/or similar pages. - all sub-industries and/or all remotely similar pages. - about and/or similar pages.- each one of the pages that could be remotely related to their offerings or products. You must return a detailed, exhaustive, evidence based, very detailed report. - Google Search",
+      "url": "https://www.google.com/search?q=https%3A%2F%2Fclearspot.ai%2F+Scour+all+the+different+pages+on+this+specific+website+only%2C+not+any+other+site.+and%2C+deeply+research+different+pages+of+this+particular+site+to+find+all+detail%2C+relevant+info.+You+must+bring+all+the+required+detailed+data+that+I+need+from+this+particular+site+and+their+pages+only%2C+not+at+all+from+any+other+source+or+site.+Among+other+things+in+your+research%2C+you+must%3A+read+their+whole+home+page%2C+their+customers+page+in+any+remotely+relevant+pages+that+their+official+site+has.+Make+searches+to+find+different+pages+of+this+website+in+your+search+results.Keep+visiting+their+official+site+pages+until+you+are+100%25+sure+that+you+have+navigated+to+as+many+of+their+official+site+pages+as+you+possibly+can.Visit+their+official+site+pages%2C+Including+but+not+limited+to%3A-+the+home+page+-+all+industries+%2Fand%2For+similar+pages.+-+all+sub-industries+and%2For+all+remotely+similar+pages.+-+about+and%2For+similar+pages.-+each+one+of+the+pages+that+could+be+remotely+related+to+their+offerings+or+products.++You+must+return+a+detailed%2C+exhaustive%2C+evidence+based%2C+very+detailed+report.&sca_esv=eb7e31ac54169e18&cs=0&sxsrf=APpeQntaJ16bxgdHBFJGsU_0ZJqQ1SAjUQ%3A1782368868092&source=hp&fbs=ABfTbFVyMZGZf1hfvX9uKjN_-G8cn05EoNqnRUpRtqDK_L3JtT0h7PdEdL8le1RT1QApqDk6Xgj81XD-eI6Ci1zzkZGhtNfnDx8od9B-9MLFTBLI44S7iK7cBAOfHwQngoFTv_Z4RfHTRsPqiT9Wbhk9pk5ZPRd7-ETFbkjoosmm4dyxq_Kw2eOZ_gOuAOcgRjdc54qQmsUE1AlDY2bXCrhjoTI4aBKLjw&aep=1&ntc=1&sa=X&ved=2ahUKEwinw_a54aGVAxUf-jgGHa-kB7AQ2J8OegQIDxAD&biw=1697&bih=795&dpr=0.8&mstk=AUtExfC-ChyKhb7RG_wzgDIbhzHyTJaNynYLV6auYQmL_LlYiTll3EZ1X3pDyrX3OTAFqWU-LJxWj_41fVLHBM7wf48QFLshJPm0_w8nv_metIjOWLlGrWZ7vQbzOnEkVVuRS1BDXfAUs5wFvIPVJ313DmmymuLsNLl-Zra6QvLSSmsZADrs8xf70ts3Em5CguRKz3BT_EwTAvawJG--5FmEAd0rT8teVwkS_1GNu4wXLkzEJKF3g4WEtgO2xF-Ble8m1jzS12de2YnnQWNAPiNL7fPbfT9lsXKaCyuFuvjiyRQdP6bs6zOx-UvaDxggRTC8n0GrFyX23V_vYA&csuir=1&mtid=bso8atawBOKp4-EP1PXjmA4&lns_mode=cvst&udm=50&arv=1&atvm=2",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/spreadsheets/favicon4.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415240,
+      "incognito": false,
+      "index": 15,
+      "lastAccessed": 1791959362636.556,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Access denied",
+      "url": "https://docs.google.com/spreadsheets/d/1hYZI15lHipwu3oE_d9HyXtfcoPL4Dm6XG8bfQaOCbJc/edit?pli=1&gid=1020535958#gid=1020535958",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/spreadsheets/favicon4.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415241,
+      "incognito": false,
+      "index": 16,
+      "lastAccessed": 1791959362646.71,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Access denied",
+      "url": "https://docs.google.com/spreadsheets/d/1-BEP-l3jkPUXpNALDQCM3tgYZSnIGnYWz5zlTdSHm7U/edit?gid=31853103#gid=31853103",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/spreadsheets/spreadsheets-2026-v3.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415242,
+      "incognito": false,
+      "index": 17,
+      "lastAccessed": 1791959362659.919,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Conveneince - Heavy footprint of refrigeration racks under AIM complaince - Google Sheets",
+      "url": "https://docs.google.com/spreadsheets/d/1GFN0OeSR83WcqbFsw4R9EX1SXuEArZpImf5ZzD43QP8/edit?pli=1&gid=1599068986#gid=1599068986",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/documents/images/docs-favicon-2026-v2.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415243,
+      "incognito": false,
+      "index": 18,
+      "lastAccessed": 1791959362684.181,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Standarized Prompts - Google Docs",
+      "url": "https://docs.google.com/document/d/16ArhyrJUdX92pM_dca6Hw_zMXpG2ZiBk0yGUIBHdWQQ/edit?tab=t.0",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/spreadsheets/spreadsheets-2026-v3.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415244,
+      "incognito": false,
+      "index": 19,
+      "lastAccessed": 1791959362695.998,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Untitled spreadsheet - Google Sheets",
+      "url": "https://docs.google.com/spreadsheets/d/147RRoyyMJ4TB4qXAmjXF7sBYFYKThHvkQMZOskB35eU/edit?pli=1&gid=307728894#gid=307728894",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://www.gstatic.com/images/branding/searchlogo/ico/favicon.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415245,
+      "incognito": false,
+      "index": 20,
+      "lastAccessed": 1791959362709.813,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "I messaged a potential client who had an automation company for companies that process orders, and on their website's main page, the company Fabral was listed. It's basically a B2B SaaS company. Can you try to find what I am looking for? - Google Search",
+      "url": "https://www.google.com/search?q=I+messaged+a+potential+client+who+had+an+automation+company+for+companies+that+process+orders%2C+and+on+their+website%27s+main+page%2C+the+company+Fabral+was+listed.+It%27s+basically+a+B2B+SaaS+company.+Can+you+try+to+find+what+I+am+looking+for%3F+&sca_esv=e1de1afd13af4db2&sxsrf=APpeQntn8LIbHQhhae1LQUYrSfMRYKYMfw%3A1782762372128&ei=hMtCauO4B5yVseMP0cr0oAU&biw=1697&bih=795&uact=5&sclient=gws-wiz-serp&udm=50&fbs=ABfTbFVyMZGZf1hfvX9uKjN_-G8cn05EoNqnRUpRtqDK_L3JtT0h7PdEdL8le1RT1QApqDk6Xgj81XD-eI6Ci1zzkZGhtNfnDx8od9B-9MLFTBLI4ypMrKcTBuCLlkZHixUuMBVHkYQcS-cJ_iN7ajmnoeG68nPRVmdoonb2Qbbg69D9PqJXjTnXL7ZSx1Zkt-jODnNJAWGHj5Phpp0q4YwO2Ak07upO_g&aep=10&ntc=1&mstk=AUtExfAICwlrV_M0PefYwCPtP-UTjhBxD37YH2MaOrgHtqt3zb2o9gbWt6j_sQNftcOqVhhT8uZ7MGqvFZNw67u17FtaPb0VYDZ1HWqn6ccNCf2w0nwoPTG2oR1emUSxslD-HmyLxkxIm1Etyhvqd-oSLV9NydgevM9xuBkJQVpBElqH1jY1qh7tH2Z5SQRjIMh2BAIjKAFJp052TmenFJLO32ZIjDZKXTrqf_EPPoWVthyR81DodC3g1xA92ood2C3zCruZ0lzcUsgBsgf97DxaJTOY-JU3-UZaL3KYs5kG5YBR8oGP2m-KmaRaKCJyQstZ9CaVNHL0ZJOjSw&aioh=3&csuir=1&cs=0&mtid=IcxCauGYAbaS4-EP26Pe4QI&atvm=2",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": true,
+      "favIconUrl": "https://www.google.com/images/branding/product/ico/web_maps_icon_32dp.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 0,
+      "highlighted": false,
+      "id": 1705415433,
+      "incognito": false,
+      "index": 21,
+      "lastAccessed": 1792080881884.002,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "1001 Rolling Fields Cir - Google Maps",
+      "url": "https://www.google.com/maps/@35.6084328,-87.0611311,208a,75y,134.43h,90t/data=!3m7!1e1!3m5!1stS61W_ZTTRrWtBhLFLPKYQ!2e0!6shttps:%2F%2Fstreetviewpixels-pa.clients6.google.com%2Fv1%2Fthumbnail%3Fcb_client%3Dmaps_sv.tactile%26w%3D900%26h%3D600%26pitch%3D0%26panoid%3DtS61W_ZTTRrWtBhLFLPKYQ%26yaw%3D134.43!7i16384!8i8192?entry=ttu&g_ep=EgoyMDI2MTAxMi4wIKXMDSoASAFQAw%3D%3D",
+      "width": 0,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "",
+      "frozen": false,
+      "groupId": -1,
+      "height": 769,
+      "highlighted": false,
+      "id": 1705415364,
+      "incognito": false,
+      "index": 22,
+      "lastAccessed": 1792097917634.102,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "complete",
+      "title": "Extensions",
+      "url": "chrome://extensions/",
+      "width": 1430,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "",
+      "frozen": false,
+      "groupId": -1,
+      "height": 826,
+      "highlighted": false,
+      "id": 1705415494,
+      "incognito": false,
+      "index": 23,
+      "lastAccessed": 1792096943403.455,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "complete",
+      "title": "Tweet Intelligence - Management & Library",
+      "url": "chrome-extension://abcckjflghfoiodbijgppbkfbojalidk/app.html#/overview",
+      "width": 1430,
+      "windowId": 1705415224
+    },
+    {
+      "active": true,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://github.githubassets.com/favicons/favicon.svg",
+      "frozen": false,
+      "groupId": -1,
+      "height": 769,
+      "highlighted": true,
+      "id": 1705415523,
+      "incognito": false,
+      "index": 24,
+      "lastAccessed": 1792098490295.512,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": true,
+      "splitViewId": -1,
+      "status": "complete",
+      "title": "tweet-intelligence/session-intelligence.md at master \u00b7 BharatOk/tweet-intelligence",
+      "url": "https://github.com/BharatOk/tweet-intelligence/blob/master/session-intelligence.md",
+      "width": 1430,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://abs.twimg.com/favicons/twitter.3.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 769,
+      "highlighted": false,
+      "id": 1705415540,
+      "incognito": false,
+      "index": 25,
+      "lastAccessed": 1792098608313.168,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "complete",
+      "title": "Notifications / X",
+      "url": "https://x.com/notifications",
+      "width": 1430,
+      "windowId": 1705415224
+    }
+  ],
+  "run_id": "run_20261015_211236_8d4877",
+  "initial_pause": {
+    "ok": true,
+    "data": {
+      "run_id": "run_20261015_211236_8d4877",
+      "source": "x",
+      "trigger": "manual",
+      "relevant_date": "2026-10-15",
+      "status": "paused",
+      "started_at": "2026-10-15T17:12:36.420893-04:00",
+      "finished_at": null,
+      "coverage": {
+        "network_wait": {
+          "waiting": false,
+          "since": "2026-10-15T21:12:38.338964+00:00",
+          "last_seen": "2026-10-15T21:12:38.338964+00:00",
+          "paused_ms": 0
+        },
+        "collector_pause": {
+          "since": "2026-10-15T21:12:38.338964+00:00"
+        }
+      },
+      "errors": [],
+      "counts": {},
+      "stop_reason": null,
+      "retry_after": null,
+      "collector_pause_acknowledged": true
+    }
+  },
+  "held_before_stop": {
+    "x_resume_run_20261015_211236_8d4877": {
+      "after_tweet_id": "",
+      "browser_session_id": "d963401f-9ec9-4d5f-b88d-4f6d6f9261f8",
+      "captured_root_ids": [],
+      "run_id": "run_20261015_211236_8d4877",
+      "saved_count": 0,
+      "seen_tweet_ids": [],
+      "tab_id": 1705415549,
+      "window_id": 1705415224
+    }
+  },
+  "events": [
+    {
+      "event": "worker_stop_before",
+      "checkpoint": {
+        "after_tweet_id": "",
+        "browser_session_id": "d963401f-9ec9-4d5f-b88d-4f6d6f9261f8",
+        "captured_root_ids": [],
+        "run_id": "run_20261015_211236_8d4877",
+        "saved_count": 0,
+        "seen_tweet_ids": [],
+        "tab_id": 1705415549,
+        "window_id": 1705415224
+      },
+      "worker_targets": [
+        "5768D6FC58B90C2F85E50D7741C12B69"
+      ],
+      "run": {
+        "run_id": "run_20261015_211236_8d4877",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-15",
+        "status": "paused",
+        "started_at": "2026-10-15T17:12:36.420893-04:00",
+        "finished_at": null,
+        "coverage": {
+          "network_wait": {
+            "waiting": false,
+            "since": "2026-10-15T21:12:38.338964+00:00",
+            "last_seen": "2026-10-15T21:12:38.338964+00:00",
+            "paused_ms": 0
+          },
+          "collector_pause": {
+            "since": "2026-10-15T21:12:38.338964+00:00"
+          }
+        },
+        "errors": [],
+        "counts": {},
+        "stop_reason": null,
+        "retry_after": null
+      }
+    },
+    {
+      "event": "native_worker_stop_clicked",
+      "run_id": "run_20261015_211236_8d4877"
+    }
+  ],
+  "after_worker_stop": {
+    "x_resume_run_20261015_211236_8d4877": {
+      "after_tweet_id": "",
+      "browser_session_id": "d963401f-9ec9-4d5f-b88d-4f6d6f9261f8",
+      "captured_root_ids": [],
+      "run_id": "run_20261015_211236_8d4877",
+      "saved_count": 0,
+      "seen_tweet_ids": [],
+      "tab_id": 1705415549,
+      "window_id": 1705415224
+    }
+  },
+  "startup_settled": {
+    "x_resume_run_20261015_211236_8d4877": {
+      "after_tweet_id": "",
+      "browser_session_id": "d963401f-9ec9-4d5f-b88d-4f6d6f9261f8",
+      "captured_root_ids": [],
+      "run_id": "run_20261015_211236_8d4877",
+      "saved_count": 0,
+      "seen_tweet_ids": [],
+      "tab_id": 1705415549,
+      "window_id": 1705415224
+    }
+  },
+  "resume_boundary_state": {
+    "x_focus_cancelled_run_20261015_211236_8d4877": true,
+    "x_resume_run_20261015_211236_8d4877": {
+      "after_tweet_id": "",
+      "browser_session_id": "d963401f-9ec9-4d5f-b88d-4f6d6f9261f8",
+      "captured_root_ids": [],
+      "run_id": "run_20261015_211236_8d4877",
+      "saved_count": 0,
+      "seen_tweet_ids": [],
+      "tab_id": 1705415549,
+      "window_id": 1705415224
+    }
+  },
+  "rejected_ui": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAcceptance Core Resume rejected\nERROR\nNext due: Oct 16, 2026, 07:00 AM\nAttention needed \u2014 532 issues need review.\nLast attempted: Oct 15, 2026, 05:12 PM\nLast complete: Oct 15, 2026, 09:13 AM\n1224\nSaved items\n532\nNeed attention\n0\nQueued batches\nResume\nX (Twitter)\nPAUSED\nStored records: 749\nCoverage: Unknown\nLast complete: Oct 15, 2026, 09:13 AM\nYouTube Channels\nERROR\nStored records: 455\nCoverage: Unknown\nLast complete: Oct 12, 2026, 06:32 PM\nErrors (1):\nYouTube transcript fetching is paused until 2026-10-16T00:00:00-04:00 after a source block.\nRetry available after Oct 16, 2026, 12:00 AM\nCheck logs and retry\nRetry",
+  "after_rejected_resume": {
+    "x_focus_cancelled_run_20261015_211236_8d4877": true,
+    "x_resume_run_20261015_211236_8d4877": {
+      "after_tweet_id": "",
+      "browser_session_id": "d963401f-9ec9-4d5f-b88d-4f6d6f9261f8",
+      "captured_root_ids": [],
+      "run_id": "run_20261015_211236_8d4877",
+      "saved_count": 0,
+      "seen_tweet_ids": [],
+      "tab_id": 1705415549,
+      "window_id": 1705415224
+    }
+  },
+  "rejected_run": {
+    "run_id": "run_20261015_211236_8d4877",
+    "source": "x",
+    "trigger": "manual",
+    "relevant_date": "2026-10-15",
+    "status": "paused",
+    "started_at": "2026-10-15T17:12:36.420893-04:00",
+    "finished_at": null,
+    "coverage": {
+      "network_wait": {
+        "waiting": false,
+        "since": "2026-10-15T21:12:38.338964+00:00",
+        "last_seen": "2026-10-15T21:12:38.338964+00:00",
+        "paused_ms": 0
+      },
+      "collector_pause": {
+        "since": "2026-10-15T21:12:38.338964+00:00"
+      }
+    },
+    "errors": [],
+    "counts": {},
+    "stop_reason": null,
+    "retry_after": null
+  },
+  "rejected_status": {
+    "ok": true,
+    "data": {
+      "core": {
+        "ok": true,
+        "data": {
+          "service": "tweet-intelligence-core",
+          "version": "0.1.0",
+          "timestamp": "2026-10-15T21:12:44.172652+00:00",
+          "core_available": true,
+          "storage_state": "ok",
+          "x_state": "paused",
+          "youtube_state": "error",
+          "active_runs": [
+            {
+              "run_id": "run_20261015_211236_8d4877",
+              "source": "x",
+              "trigger": "manual",
+              "relevant_date": "2026-10-15",
+              "status": "paused",
+              "started_at": "2026-10-15T17:12:36.420893-04:00",
+              "finished_at": null,
+              "coverage": {
+                "network_wait": {
+                  "waiting": false,
+                  "since": "2026-10-15T21:12:38.338964+00:00",
+                  "last_seen": "2026-10-15T21:12:38.338964+00:00",
+                  "paused_ms": 0
+                },
+                "collector_pause": {
+                  "since": "2026-10-15T21:12:38.338964+00:00"
+                }
+              },
+              "errors": [],
+              "counts": {},
+              "stop_reason": null,
+              "retry_after": null
+            }
+          ],
+          "active_run": {
+            "run_id": "run_20261015_211236_8d4877",
+            "source": "x",
+            "status": "paused",
+            "created_at": "2026-10-15T17:12:36.420893-04:00",
+            "items_total": 0,
+            "items_saved": 0,
+            "items_updated": 0,
+            "items_failed": 0
+          },
+          "db": {
+            "status": "connected",
+            "path": "C:\\Users\\mohit\\OneDrive\\Documents\\Tweet Intelligence\\data\\tweet_intelligence.duckdb"
+          },
+          "sources": {
+            "x": {
+              "status": "paused",
+              "last_attempted_at": "2026-10-15T17:12:36.420893-04:00",
+              "last_completed_at": "2026-10-15T09:13:44.996251-04:00",
+              "items_count": 749,
+              "coverage_until": null,
+              "errors": []
+            },
+            "youtube": {
+              "status": "error",
+              "last_attempted_at": "2026-10-15T09:30:09.209978-04:00",
+              "last_completed_at": "2026-10-12T18:32:21.571980-04:00",
+              "items_count": 455,
+              "coverage_until": null,
+              "errors": [
+                {
+                  "source": "youtube",
+                  "code": "YOUTUBE_SOURCE_COOLDOWN",
+                  "message": "YouTube transcript fetching is paused until 2026-10-16T00:00:00-04:00 after a source block.",
+                  "resolved": false,
+                  "retryable": true,
+                  "retry_after": "2026-10-16T00:00:00-04:00",
+                  "action": "Check logs and retry",
+                  "technical_context": "",
+                  "first_seen_at": "2026-10-15T13:33:05.408508+00:00",
+                  "last_seen_at": "2026-10-15T13:33:05.408508+00:00"
+                }
+              ]
+            }
+          },
+          "counters": {
+            "new_saved": 1224,
+            "need_attention": 532,
+            "pending": 0
+          },
+          "schedule": {
+            "daily_run_time": "07:00",
+            "next_due_time": "2026-10-16T07:00:00-04:00",
+            "next_due_times": {
+              "x": "2026-10-16T07:00:00-04:00",
+              "youtube": "2026-10-16T09:30:00-04:00"
+            },
+            "time_zone": "America/New_York"
+          },
+          "accounts": {
+            "expected_x_handle": "@OverTimeBharat",
+            "detected_x_handle": "@OverTimeBharat",
+            "is_matched": true
+          },
+          "x_last_attempt_at": "2026-10-15T17:12:36.420893-04:00",
+          "x_last_complete_at": "2026-10-15T09:13:44.996251-04:00",
+          "youtube_last_attempt_at": "2026-10-15T09:30:09.209978-04:00",
+          "youtube_last_complete_at": "2026-10-12T18:32:21.571980-04:00",
+          "next_due_time": "2026-10-16T07:00:00-04:00",
+          "x_batch_activity": {
+            "run_id": "run_20261015_205138_4dadc3",
+            "batch_key": "4eb82f9b92c9b844ff1b60cec522605717f68304c4906a6bb3d126d077c3abe8",
+            "records": 8,
+            "started_at": "2026-10-15T20:52:49.161200+00:00",
+            "phase": "committed",
+            "embedding_ms": 1338.5606999981974,
+            "lock_wait_ms": 0.05579999924520962,
+            "commit_ms": 18.855800000892486,
+            "total_ms": 2601.9773000007262
+          },
+          "pending_outbox_count": 0,
+          "unresolved_error_count": 532
+        }
+      },
+      "x_collectors": [],
+      "outbox_count": 0,
+      "emergency_error": {
+        "message": "Could not persist network waiting for X run run_20261014_100021_0ce1e3: Network state requires a running X collector.",
+        "source": "worker",
+        "timestamp": "2026-10-14T10:21:38.936Z"
+      },
+      "timestamp": 1792098764176
+    }
+  },
+  "after_acked_resume": {
+    "x_focus_cancelled_run_20261015_211236_8d4877": false,
+    "x_resume_run_20261015_211236_8d4877": {
+      "after_tweet_id": "",
+      "browser_session_id": "d963401f-9ec9-4d5f-b88d-4f6d6f9261f8",
+      "captured_root_ids": [],
+      "run_id": "run_20261015_211236_8d4877",
+      "saved_count": 0,
+      "seen_tweet_ids": [],
+      "tab_id": 1705415549,
+      "window_id": 1705415224
+    }
+  },
+  "resume_probe": {
+    "blocked": false,
+    "calls": [
+      {
+        "url": "http://127.0.0.1:3010/v1/runs/run_20261015_211236_8d4877/resume",
+        "blocked": true
+      },
+      {
+        "url": "http://127.0.0.1:3010/v1/runs/run_20261015_211236_8d4877/resume",
+        "blocked": false
+      }
+    ]
+  },
+  "final_pause": {
+    "ok": true,
+    "data": {
+      "run_id": "run_20261015_211236_8d4877",
+      "source": "x",
+      "trigger": "manual",
+      "relevant_date": "2026-10-15",
+      "status": "paused",
+      "started_at": "2026-10-15T17:12:36.420893-04:00",
+      "finished_at": null,
+      "coverage": {
+        "network_wait": {
+          "waiting": false,
+          "since": "2026-10-15T21:12:46.658911+00:00",
+          "last_seen": "2026-10-15T21:12:46.658911+00:00",
+          "paused_ms": 0
+        },
+        "collector_pause": {
+          "paused_ms": 7914.166,
+          "since": "2026-10-15T21:12:46.658911+00:00"
+        }
+      },
+      "errors": [],
+      "counts": {},
+      "stop_reason": null,
+      "retry_after": null,
+      "collector_pause_acknowledged": true
+    }
+  },
+  "terminal": {
+    "run_id": "run_20261015_211236_8d4877",
+    "source": "x",
+    "trigger": "manual",
+    "relevant_date": "2026-10-15",
+    "status": "interrupted",
+    "started_at": "2026-10-15T17:12:36.420893-04:00",
+    "finished_at": "2026-10-15T17:12:47.093928-04:00",
+    "coverage": {
+      "network_wait": {
+        "waiting": false,
+        "since": "2026-10-15T21:12:46.658911+00:00",
+        "last_seen": "2026-10-15T21:12:46.658911+00:00",
+        "paused_ms": 0
+      },
+      "collector_pause": {
+        "paused_ms": 7914.166,
+        "since": "2026-10-15T21:12:46.658911+00:00"
+      }
+    },
+    "errors": [],
+    "counts": {},
+    "stop_reason": "user_cancelled",
+    "retry_after": null
+  },
+  "result": "PASS scoped: native worker Stop preserves paused checkpoint/controlled prior cancel marker; rejected Core Resume leaves identical checkpoint/marker/zero collectors; next explicit successful Core ACK clears marker and native Stop cleans same run. Real notice dismissal remains NOTRUN.",
+  "settings_unchanged": true,
+  "window_after": {
+    "alwaysOnTop": false,
+    "focused": true,
+    "height": 928,
+    "id": 1705415224,
+    "incognito": false,
+    "left": -7,
+    "state": "maximized",
+    "top": -7,
+    "type": "normal",
+    "width": 1456
+  },
+  "tabs_after": [
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://chatgpt.com/cdn/assets/favicon.6a33781f61.svg",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415225,
+      "incognito": false,
+      "index": 0,
+      "lastAccessed": 1791959362775.483,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Agtech Climate Data Keywords",
+      "url": "https://chatgpt.com/g/g-gonKw2hcp-apollo-gpt/c/69810a1c-86cc-8324-b4fd-73a1214f2bf8",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/documents/images/docs-favicon-2026-v2.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415226,
+      "incognito": false,
+      "index": 1,
+      "lastAccessed": 1791959362445.784,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Frameworks - Google Docs",
+      "url": "https://docs.google.com/document/d/1aqhSD_22h6BWJiynnvfEB-cyWG55vJkKcG3KCmpgOUs/edit?tab=t.0#heading=h.g8l3xlv62jci",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/documents/images/kix-favicon9.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415227,
+      "incognito": false,
+      "index": 2,
+      "lastAccessed": 1791959362458.566,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Access denied",
+      "url": "https://docs.google.com/document/d/1UiZ28LFlYI5nR6UIcrM6cAJKcZePvtocNG5Jlw9D3N8/edit?tab=t.0",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/documents/images/kix-favicon9.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415228,
+      "incognito": false,
+      "index": 3,
+      "lastAccessed": 1791959362470.065,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Access denied",
+      "url": "https://docs.google.com/document/d/1S7SiBZ5AMMSYA-FfE4h84PayX1pdgxhZ-z5YV_C5E8Y/edit?tab=t.0",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/documents/images/docs-favicon-2026-v2.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415229,
+      "incognito": false,
+      "index": 4,
+      "lastAccessed": 1791959362477.893,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Price - Google Docs",
+      "url": "https://docs.google.com/document/d/1zAtol-l_WVw7_jRzVZz5-RVl7BcZiFzAFm7ZJwRwLyE/edit?tab=t.0",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://github.githubassets.com/favicons/favicon-dark.svg",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415230,
+      "incognito": false,
+      "index": 5,
+      "lastAccessed": 1791959362487.644,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "shark-outreach-forge/src/components/NewHero2.tsx at main \u00b7 BharatOk/shark-outreach-forge",
+      "url": "https://github.com/BharatOk/shark-outreach-forge/blob/main/src/components/NewHero2.tsx",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://cdn.prod.website-files.com/6336c0ecc4a07d5c2a6b36c2/6373bc0500a60422bf9c2ea9_MailReach%20favicon.png",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415231,
+      "incognito": false,
+      "index": 6,
+      "lastAccessed": 1791959362496.761,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Upgrade - MailReach",
+      "url": "https://www.mailreach.co/upgrade",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://app.clay.com/assets/favicon-production-1OO0hkk9.png",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415232,
+      "incognito": false,
+      "index": 7,
+      "lastAccessed": 1791959362507.681,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Go to market with unique data \u2014 and the ability to act on it",
+      "url": "https://app.clay.com/workspaces/1213277/workbooks/wb_0tgbvyvvZvBCYMHnHaQ/tables/t_0tgykqz9EtCrNSrSyKT/views/gv_0tgbvyvZynyVkmEQt8T",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://www.gstatic.com/images/branding/searchlogo/ico/favicon.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415233,
+      "incognito": false,
+      "index": 8,
+      "lastAccessed": 1791959362520.482,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Google Search",
+      "url": "https://www.google.com/search?q=&sca_esv=4e0bfa84728bf4dd&sxsrf=ANbL-n75Uj0upkB6o7vemF-xcD60a0lG1g%3A1774554639686&source=hp&ei=D47FaeTcJ6bgseMPjJrI0Ao&iflsig=AFdpzrgAAAAAacWcH72MIL3s1aBsOO6jj3sQyiO3B47t&aep=22&ved=0ahUKEwikoLmXq76TAxUmcGwGHQwNEqoQteYPCBk&oq=&gs_lp=Egdnd3Mtd2l6IgBIAFAAWABwAHgAkAEAmAEAoAEAqgEAuAEByAEAmAIAoAIAmAMAkgcAoAcAsgcAuAcAwgcAyAcAgAgB&sclient=gws-wiz&mstk=AUtExfB_Gxwp5G_7rV_XaxgJDaPq1TriuHdG5FVcvhCu82a_4cfSSVViU5ozv3ExNqI9Ms-zqYzXAicjU0MasqYBA9MCUNcyL-klvsQaxUHK0tIg8c_GgtG5U9Ra2HdAuxe9PGnv2tVVc5mLmcYhxh_F-_5YY2ZJae6rrJ8gSI_8E4o3n5arYRlCLxoRPR42GRrZnVPwcBL0FYDJWKfpp3pcrBzTMTLNzBHRBK_jnKltgM5GBa0V1D3dMnEzaK2WjNxgztW-4pyOmL-_LggziN0693xC-WpKD8I2l8A&csuir=1&udm=50&arv=1&mtid=H47FaaPdDsScseMPvNX50Ak",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://data.ny.gov/api/assets/CC0177A8-993C-4383-AA8E-FDC41F2AF46F",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415234,
+      "incognito": false,
+      "index": 9,
+      "lastAccessed": 1791959362528.644,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Food Safety Inspections \u2013 Current Ratings | State of New York",
+      "url": "https://data.ny.gov/Economic-Development/Food-Safety-Inspections-Current-Ratings/d6dy-3h7r/about_data",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://data.ny.gov/api/assets/CC0177A8-993C-4383-AA8E-FDC41F2AF46F",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415235,
+      "incognito": false,
+      "index": 10,
+      "lastAccessed": 1791959362540.874,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Retail Food Stores | State of New York",
+      "url": "https://data.ny.gov/Economic-Development/Retail-Food-Stores/9a8c-vfzj/data_preview",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://foodpermit.fdacs.gov/favicon.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415236,
+      "incognito": false,
+      "index": 11,
+      "lastAccessed": 1791959362553.627,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "foodpermit.fdacs.gov",
+      "url": "https://foodpermit.fdacs.gov/Visit/Default.aspx?id=99997182319033",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/spreadsheets/spreadsheets-2026-v3.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415237,
+      "incognito": false,
+      "index": 12,
+      "lastAccessed": 1791959362562.279,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Untitled spreadsheet - Google Sheets",
+      "url": "https://docs.google.com/spreadsheets/d/1AYo-a_bf1GvmhgZFwCfUf4wZf-BzijR3yXeR5M1wWGs/edit?gid=149412272#gid=149412272",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://www.gstatic.com/images/branding/searchlogo/ico/favicon.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415238,
+      "incognito": false,
+      "index": 13,
+      "lastAccessed": 1791959362573.381,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "https://clearspot.ai/ Scour all the different pages on this specific website only, not any other site. and, deeply research different pages of this particular site to find all detail, relevant info. You must bring all the required detailed data that I need from this particular site and their pages only, not at all from any other source or site. Among other things in your research, you must: read their whole home page, their customers page in any remotely relevant pages that their official site has. Make searches to find different pages of this website in your search results. Keep visiting their official site pages until you are 100% sure that you have navigated to as many of their official site pages as you possibly can. Visit their official site pages, Including but not limited to: - the home page - all industries /and/or similar pages. - all sub-industries and/or all remotely similar pages. - about and/or similar pages. - each one of the pages that could be remotely related to their offerings or products. - Google Search",
+      "url": "https://www.google.com/search?authuser=1&mtid=wwo7av_VPIjOseMPqYTfyA0&udm=50&arv=1&atvm=2&ved=0CGgQ2_wOahcKEwjwi_va1KGVAxUAAAAAHQAAAAAQHw&mstk=AUtExfAp7oce_WqAj0R433tby9_Xc8xIWymlv9M29E_aMpregkBbWrJRIMPZcpkaqFozzYVPa7A8yagPg8MGL2fuy9h76mIr-zKgEMKBGVPu6APr1JNecuN7xrfqMYE1p9beytLP0AyfhQ6fwUKY1TNDvjK562KzK4a2r6Y&csuir=1&aep=26&q=https%3A%2F%2Fclearspot.ai%2F+%0A%0AScour+all+the+different+pages+on+this+specific+website+only%2C+not+any+other+site.+and%2C+deeply+research+different+pages+of+this+particular+site+to+find+all+detail%2C+relevant+info.+You+must+bring+all+the+required+detailed+data+that+I+need+from+this+particular+site+and+their+pages+only%2C+not+at+all+from+any+other+source+or+site.+%0A%0AAmong+other+things+in+your+research%2C+you+must%3A+read+their+whole+home+page%2C+their+customers+page+in+any+remotely+relevant+pages+that+their+official+site+has.+Make+searches+to+find+different+pages+of+this+website+in+your+search+results.%0A%0A%0A%0AKeep+visiting+their+official+site+pages+until+you+are+100%25+sure+that+you+have+navigated+to+as+many+of+their+official+site+pages+as+you+possibly+can.%0A%0A%0A%0AVisit+their+official+site+pages%2C+Including+but+not+limited+to%3A%0A%0A-+the+home+page++%0A%0A-+all+industries+%2Fand%2For+similar+pages.++%0A%0A-+all+sub-industries+and%2For+all+remotely+similar+pages.++%0A%0A-+about+and%2For+similar+pages.%0A%0A-+each+one+of+the+pages+that+could+be+remotely+related+to+their+offerings+or+products.&lns_mode=cvst&sei=03ytapebIIDf2roP_N_4mA8",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://www.gstatic.com/images/branding/searchlogo/ico/favicon.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415239,
+      "incognito": false,
+      "index": 14,
+      "lastAccessed": 1791959362604.819,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "https://clearspot.ai/ Scour all the different pages on this specific website only, not any other site. and, deeply research different pages of this particular site to find all detail, relevant info. You must bring all the required detailed data that I need from this particular site and their pages only, not at all from any other source or site. Among other things in your research, you must: read their whole home page, their customers page in any remotely relevant pages that their official site has. Make searches to find different pages of this website in your search results.Keep visiting their official site pages until you are 100% sure that you have navigated to as many of their official site pages as you possibly can.Visit their official site pages, Including but not limited to:- the home page - all industries /and/or similar pages. - all sub-industries and/or all remotely similar pages. - about and/or similar pages.- each one of the pages that could be remotely related to their offerings or products. You must return a detailed, exhaustive, evidence based, very detailed report. - Google Search",
+      "url": "https://www.google.com/search?q=https%3A%2F%2Fclearspot.ai%2F+Scour+all+the+different+pages+on+this+specific+website+only%2C+not+any+other+site.+and%2C+deeply+research+different+pages+of+this+particular+site+to+find+all+detail%2C+relevant+info.+You+must+bring+all+the+required+detailed+data+that+I+need+from+this+particular+site+and+their+pages+only%2C+not+at+all+from+any+other+source+or+site.+Among+other+things+in+your+research%2C+you+must%3A+read+their+whole+home+page%2C+their+customers+page+in+any+remotely+relevant+pages+that+their+official+site+has.+Make+searches+to+find+different+pages+of+this+website+in+your+search+results.Keep+visiting+their+official+site+pages+until+you+are+100%25+sure+that+you+have+navigated+to+as+many+of+their+official+site+pages+as+you+possibly+can.Visit+their+official+site+pages%2C+Including+but+not+limited+to%3A-+the+home+page+-+all+industries+%2Fand%2For+similar+pages.+-+all+sub-industries+and%2For+all+remotely+similar+pages.+-+about+and%2For+similar+pages.-+each+one+of+the+pages+that+could+be+remotely+related+to+their+offerings+or+products.++You+must+return+a+detailed%2C+exhaustive%2C+evidence+based%2C+very+detailed+report.&sca_esv=eb7e31ac54169e18&cs=0&sxsrf=APpeQntaJ16bxgdHBFJGsU_0ZJqQ1SAjUQ%3A1782368868092&source=hp&fbs=ABfTbFVyMZGZf1hfvX9uKjN_-G8cn05EoNqnRUpRtqDK_L3JtT0h7PdEdL8le1RT1QApqDk6Xgj81XD-eI6Ci1zzkZGhtNfnDx8od9B-9MLFTBLI44S7iK7cBAOfHwQngoFTv_Z4RfHTRsPqiT9Wbhk9pk5ZPRd7-ETFbkjoosmm4dyxq_Kw2eOZ_gOuAOcgRjdc54qQmsUE1AlDY2bXCrhjoTI4aBKLjw&aep=1&ntc=1&sa=X&ved=2ahUKEwinw_a54aGVAxUf-jgGHa-kB7AQ2J8OegQIDxAD&biw=1697&bih=795&dpr=0.8&mstk=AUtExfC-ChyKhb7RG_wzgDIbhzHyTJaNynYLV6auYQmL_LlYiTll3EZ1X3pDyrX3OTAFqWU-LJxWj_41fVLHBM7wf48QFLshJPm0_w8nv_metIjOWLlGrWZ7vQbzOnEkVVuRS1BDXfAUs5wFvIPVJ313DmmymuLsNLl-Zra6QvLSSmsZADrs8xf70ts3Em5CguRKz3BT_EwTAvawJG--5FmEAd0rT8teVwkS_1GNu4wXLkzEJKF3g4WEtgO2xF-Ble8m1jzS12de2YnnQWNAPiNL7fPbfT9lsXKaCyuFuvjiyRQdP6bs6zOx-UvaDxggRTC8n0GrFyX23V_vYA&csuir=1&mtid=bso8atawBOKp4-EP1PXjmA4&lns_mode=cvst&udm=50&arv=1&atvm=2",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/spreadsheets/favicon4.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415240,
+      "incognito": false,
+      "index": 15,
+      "lastAccessed": 1791959362636.556,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Access denied",
+      "url": "https://docs.google.com/spreadsheets/d/1hYZI15lHipwu3oE_d9HyXtfcoPL4Dm6XG8bfQaOCbJc/edit?pli=1&gid=1020535958#gid=1020535958",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/spreadsheets/favicon4.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415241,
+      "incognito": false,
+      "index": 16,
+      "lastAccessed": 1791959362646.71,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Access denied",
+      "url": "https://docs.google.com/spreadsheets/d/1-BEP-l3jkPUXpNALDQCM3tgYZSnIGnYWz5zlTdSHm7U/edit?gid=31853103#gid=31853103",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/spreadsheets/spreadsheets-2026-v3.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415242,
+      "incognito": false,
+      "index": 17,
+      "lastAccessed": 1791959362659.919,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Conveneince - Heavy footprint of refrigeration racks under AIM complaince - Google Sheets",
+      "url": "https://docs.google.com/spreadsheets/d/1GFN0OeSR83WcqbFsw4R9EX1SXuEArZpImf5ZzD43QP8/edit?pli=1&gid=1599068986#gid=1599068986",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/documents/images/docs-favicon-2026-v2.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415243,
+      "incognito": false,
+      "index": 18,
+      "lastAccessed": 1791959362684.181,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Standarized Prompts - Google Docs",
+      "url": "https://docs.google.com/document/d/16ArhyrJUdX92pM_dca6Hw_zMXpG2ZiBk0yGUIBHdWQQ/edit?tab=t.0",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://ssl.gstatic.com/docs/spreadsheets/spreadsheets-2026-v3.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415244,
+      "incognito": false,
+      "index": 19,
+      "lastAccessed": 1791959362695.998,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "Untitled spreadsheet - Google Sheets",
+      "url": "https://docs.google.com/spreadsheets/d/147RRoyyMJ4TB4qXAmjXF7sBYFYKThHvkQMZOskB35eU/edit?pli=1&gid=307728894#gid=307728894",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://www.gstatic.com/images/branding/searchlogo/ico/favicon.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 827,
+      "highlighted": false,
+      "id": 1705415245,
+      "incognito": false,
+      "index": 20,
+      "lastAccessed": 1791959362709.813,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "I messaged a potential client who had an automation company for companies that process orders, and on their website's main page, the company Fabral was listed. It's basically a B2B SaaS company. Can you try to find what I am looking for? - Google Search",
+      "url": "https://www.google.com/search?q=I+messaged+a+potential+client+who+had+an+automation+company+for+companies+that+process+orders%2C+and+on+their+website%27s+main+page%2C+the+company+Fabral+was+listed.+It%27s+basically+a+B2B+SaaS+company.+Can+you+try+to+find+what+I+am+looking+for%3F+&sca_esv=e1de1afd13af4db2&sxsrf=APpeQntn8LIbHQhhae1LQUYrSfMRYKYMfw%3A1782762372128&ei=hMtCauO4B5yVseMP0cr0oAU&biw=1697&bih=795&uact=5&sclient=gws-wiz-serp&udm=50&fbs=ABfTbFVyMZGZf1hfvX9uKjN_-G8cn05EoNqnRUpRtqDK_L3JtT0h7PdEdL8le1RT1QApqDk6Xgj81XD-eI6Ci1zzkZGhtNfnDx8od9B-9MLFTBLI4ypMrKcTBuCLlkZHixUuMBVHkYQcS-cJ_iN7ajmnoeG68nPRVmdoonb2Qbbg69D9PqJXjTnXL7ZSx1Zkt-jODnNJAWGHj5Phpp0q4YwO2Ak07upO_g&aep=10&ntc=1&mstk=AUtExfAICwlrV_M0PefYwCPtP-UTjhBxD37YH2MaOrgHtqt3zb2o9gbWt6j_sQNftcOqVhhT8uZ7MGqvFZNw67u17FtaPb0VYDZ1HWqn6ccNCf2w0nwoPTG2oR1emUSxslD-HmyLxkxIm1Etyhvqd-oSLV9NydgevM9xuBkJQVpBElqH1jY1qh7tH2Z5SQRjIMh2BAIjKAFJp052TmenFJLO32ZIjDZKXTrqf_EPPoWVthyR81DodC3g1xA92ood2C3zCruZ0lzcUsgBsgf97DxaJTOY-JU3-UZaL3KYs5kG5YBR8oGP2m-KmaRaKCJyQstZ9CaVNHL0ZJOjSw&aioh=3&csuir=1&cs=0&mtid=IcxCauGYAbaS4-EP26Pe4QI&atvm=2",
+      "width": 1432,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": true,
+      "favIconUrl": "https://www.google.com/images/branding/product/ico/web_maps_icon_32dp.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 0,
+      "highlighted": false,
+      "id": 1705415433,
+      "incognito": false,
+      "index": 21,
+      "lastAccessed": 1792080881884.002,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "unloaded",
+      "title": "1001 Rolling Fields Cir - Google Maps",
+      "url": "https://www.google.com/maps/@35.6084328,-87.0611311,208a,75y,134.43h,90t/data=!3m7!1e1!3m5!1stS61W_ZTTRrWtBhLFLPKYQ!2e0!6shttps:%2F%2Fstreetviewpixels-pa.clients6.google.com%2Fv1%2Fthumbnail%3Fcb_client%3Dmaps_sv.tactile%26w%3D900%26h%3D600%26pitch%3D0%26panoid%3DtS61W_ZTTRrWtBhLFLPKYQ%26yaw%3D134.43!7i16384!8i8192?entry=ttu&g_ep=EgoyMDI2MTAxMi4wIKXMDSoASAFQAw%3D%3D",
+      "width": 0,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "",
+      "frozen": false,
+      "groupId": -1,
+      "height": 769,
+      "highlighted": false,
+      "id": 1705415364,
+      "incognito": false,
+      "index": 22,
+      "lastAccessed": 1792097917634.102,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "complete",
+      "title": "Extensions",
+      "url": "chrome://extensions/",
+      "width": 1430,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "",
+      "frozen": false,
+      "groupId": -1,
+      "height": 826,
+      "highlighted": false,
+      "id": 1705415494,
+      "incognito": false,
+      "index": 23,
+      "lastAccessed": 1792096943403.455,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "complete",
+      "title": "Tweet Intelligence - Management & Library",
+      "url": "chrome-extension://abcckjflghfoiodbijgppbkfbojalidk/app.html#/diagnostics",
+      "width": 1430,
+      "windowId": 1705415224
+    },
+    {
+      "active": true,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://github.githubassets.com/favicons/favicon.svg",
+      "frozen": false,
+      "groupId": -1,
+      "height": 769,
+      "highlighted": true,
+      "id": 1705415523,
+      "incognito": false,
+      "index": 24,
+      "lastAccessed": 1792098490295.512,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": true,
+      "splitViewId": -1,
+      "status": "complete",
+      "title": "tweet-intelligence/session-intelligence.md at master \u00b7 BharatOk/tweet-intelligence",
+      "url": "https://github.com/BharatOk/tweet-intelligence/blob/master/session-intelligence.md",
+      "width": 1430,
+      "windowId": 1705415224
+    },
+    {
+      "active": false,
+      "audible": false,
+      "autoDiscardable": true,
+      "discarded": false,
+      "favIconUrl": "https://abs.twimg.com/favicons/twitter.3.ico",
+      "frozen": false,
+      "groupId": -1,
+      "height": 769,
+      "highlighted": false,
+      "id": 1705415540,
+      "incognito": false,
+      "index": 25,
+      "lastAccessed": 1792098608313.168,
+      "mutedInfo": {
+        "muted": false
+      },
+      "pinned": false,
+      "selected": false,
+      "splitViewId": -1,
+      "status": "complete",
+      "title": "Notifications / X",
+      "url": "https://x.com/notifications",
+      "width": 1430,
+      "windowId": 1705415224
+    }
+  ],
+  "queue_final": [],
+  "cleanup_verified": true
+}
