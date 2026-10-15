@@ -65,7 +65,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-064 — Channel dialog keyboard focus escapes to underlying controls | PARTIAL | Check pending-operation guard during the next necessary Add/remove test. |
 | OF-065 — Embedding tuple becomes inconsistent during model outage recapture | PARTIAL | Verify source/tuple identity through actual controlled recapture and recovery. |
 | OF-066 — Successful X receipt hides missing semantic indexing | PARTIAL | Test installed indexing shortcut/isolation and unchanged source. |
-| OF-067 — Hidden Overview retains old status and queue count | PARTIAL | Verify popup visibility refresh when its lifecycle gate runs. |
+| OF-067 — Hidden Overview retains old status and queue count | PARTIAL | Preserve acknowledged control state through older busy snapshots; verify focused regression and installed native Resume/Pause on retained run before popup visibility gate. |
 | OF-068 — Error writers omitted occurrence fields/duplicates — common write normalization merges identity and preserves resolved history. | FIXED | — |
 | OF-069 — Setup queried unloaded X document — read only mounted documents; explicit Open X and account recovery verified. | FIXED | — |
 | OF-070 — Runtime package/RAM targets and missing DuckDB bounds | DEFERRED | After integration, measure complete process family using retained workloads. |
@@ -534,13 +534,13 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Hidden-page throttled timers left Overview status/queue stale.
+- **Hypothesis / established cause:** Hidden-page timers left Overview stale; independently reproduced: successful lifecycle ACK is discarded when the immediate status fetch returns a labelled busy snapshot of the earlier state.
 - **Evidence:** docs/STORAGE-FAILURE-LIVE-OCT11.json: visibility_refresh_live restores actual queue/errors without reload and UI Retry succeeds.
-- **Tried / results:** visibilitychange/focus refresh supplements polling; app native activation scope passes.
-- **Not yet tried:** NOTRUN: popup hidden-to-visible branch separately.
+- **Tried / results:** visibilitychange/focus refresh supplements polling; app native activation scope passes. New app/popup Resume regression fails: worker acknowledges running, busy snapshot leaves Resume control. Native member test hit this missing Pause control (docs/X-MEMBER-PAUSE-RESUME-LIVE-OCT15.json); same run is held, no restart.
+- **Not yet tried:** NOTRUN: installed busy-snapshot lifecycle control repair; popup hidden-to-visible branch separately.
 - **Dependencies:** Preserve selected user tab.
 - **Related:** OF-040
-- **Next action:** Verify popup visibility refresh when its lifecycle gate runs.
+- **Next action:** Preserve acknowledged control state through older busy snapshots; verify focused regression and installed native Resume/Pause on retained run before popup visibility gate.
 
 ## OF-070 — Runtime package/RAM targets and missing DuckDB bounds
 
@@ -794,7 +794,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Not yet tried:** NOTRUN: >25-record real source bundle and interruption during descendant commit. Actual eight-record oversized collector lost-ACK preserves zero-root checkpoint until replay ACK; exact envelope/source/counters verified (docs/X-COLLECTOR-UNKNOWN-ACK-VERIFIED-OCT15.json).
 - **Dependencies:** Complete the linked gates before retirement.
 - **Related:** OF-040, OF-078, OF-121
-- **Next action:** Core repair installed idle with settings/eight sources unchanged; verify real >25-record collector bundle after browser access returns. Browser handshake timed out; no acquisition started.
+- **Next action:** Core repair installed; browser access restored. Archived thread inventory largest18members (docs/X-THREAD-SIZE-INVENTORY-OCT15.json); a genuine >25-record source remains unencountered. Verify that source and production mid-write rollback without inventing/padding records or repeating passed eight-record replay.
 
 ## OF-107 — Standalone maintenance errors absent from Diagnostics UI
 
@@ -920,7 +920,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Classification:** tool/sandbox-only verification blocker
 - **Hypothesis / established cause:** First native Stop click did not establish termination. Mounted-preflight/native after-ACK replacement succeeded; debugger-instrumented injection/channel failures have unknown cause.
 - **Evidence:** docs/X-WORKER-NO-DEBUGGER-POSTACK-OCT14.jsonl:205755_7df3e8 thread/target changes, same root/receipt/save and success. docs/X-WORKER-PREFLIGHT-RECOVERY-OCT14.jsonl: mounted-preflight remount/success.
-- **Tried / results:** Corrected shadow-host Stop locator and removed worker debugger instrumentation. Active Stop probe reached acknowledged Pause and a Stop marker, but released the network fault before observing the Stop reply; it does not prove failed cancellation. Owned inspector body was also not mounted when a scope-only evidence filter ran; helper stopped before native worker termination (docs/X-STOP-ACTIVE-CANCEL-LIVE-OCT15.jsonl). This is a helper readiness failure, not a collector restart failure. Minimized post-ACK test stopped at its initial window-state guard before any mutation. Fresh browser-use reset/reconnect restored access; current window is fullscreen, so minimized later boundaries remain NOTRUN without changing user state.
+- **Tried / results:** Corrected shadow-host Stop locator and removed worker debugger instrumentation. Active Stop probe reached acknowledged Pause and a Stop marker, but released the network fault before observing the Stop reply; it does not prove failed cancellation. Owned inspector body was also not mounted when a scope-only evidence filter ran; helper stopped before native worker termination (docs/X-STOP-ACTIVE-CANCEL-LIVE-OCT15.jsonl). This is a helper readiness failure, not a collector restart failure. Minimized post-ACK test stopped at its initial window-state guard before any mutation. Fresh browser-use reset/reconnect restored access; current window is fullscreen, so minimized later boundaries remain NOTRUN without changing user state. Member Pause verifier failed its exact paused-state equality assertion after native Pause; collector remains paused, hooks removed (docs/X-MEMBER-PAUSE-RESUME-LIVE-OCT15.json). Paused counts/ACKs/URLs stayed fixed; detail scrolled once0→450, actor unestablished. Continuation resumed same run/member, then helper raced absent Pause UI before refresh; emergency Pause preserved state. A readiness-gated continuation also timed out15s waiting for native Pause while Core reported running; emergency Pause retained same run. Diagnose status/control freshness before any further retry; no product-code cause established.
 - **Not yet tried:** Verifier omitted-empty-ACK indexing corrected; ordinary Stop readback passes without replay (docs/X-NATIVE-ORDINARY-STOP-OCT15.json). Thread Stop has interrupted outcome/unchanged ACKs, but its window guard saw minimized→maximized/focused; attribution unknown, window preservation unproven (docs/X-NATIVE-THREAD-STOP-OCT15.json). Injection-pending/member/save/unknownACK and minimized later boundaries remain NOTRUN (OF-129).
 - **Dependencies:** prove actual worker state, no debugger attached to worker for ordinary fault test.
 - **Related:** OF-105, OF-128, OF-129
@@ -937,4 +937,3 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** preserve manual Pause/notice cancel, immutable failed row and committed root.
 - **Related:** OF-042, OF-105, OF-127, OF-128
 - **Next action:** Verify remaining minimized after-ACK and member/save boundaries without replaying the retained prefix.
-

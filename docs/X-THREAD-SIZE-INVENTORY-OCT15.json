@@ -1,0 +1,468 @@
+{
+  "scope": "HTTP inventory of archived thread sizes to find a genuine >25-record live candidate; not new source-completeness proof.",
+  "threads": [
+    {
+      "id": "2110441994887528641",
+      "url": "https://x.com/DeanFiacco/status/2110441994887528641",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2110417278961606801",
+      "url": "https://x.com/MitchellKeller_/status/2110417278961606801",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2110248739206312201",
+      "url": "https://x.com/MitchellKeller_/status/2110248739206312201",
+      "members": 3,
+      "coverage": "complete"
+    },
+    {
+      "id": "2110194712086974624",
+      "url": "https://x.com/MitchellKeller_/status/2110194712086974624",
+      "members": 3,
+      "coverage": "complete"
+    },
+    {
+      "id": "2110123888147599832",
+      "url": "https://x.com/MitchellKeller_/status/2110123888147599832",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2110117621240881208",
+      "url": "https://x.com/MitchellKeller_/status/2110117621240881208",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2110085740646539277",
+      "url": "https://x.com/jordan_ross_8F/status/2110085740646539277",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2110081230318538947",
+      "url": "https://x.com/matthewsoldit/status/2110081230318538947",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2110079282374451514",
+      "url": "https://x.com/DeanFiacco/status/2110079282374451514",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2110071312316063766",
+      "url": "https://x.com/scaling_shields/status/2110071312316063766",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2110066034480672955",
+      "url": "https://x.com/MitchellKeller_/status/2110066034480672955",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2110060738702200960",
+      "url": "https://x.com/Alexzartarian/status/2110060738702200960",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2110037899634757690",
+      "url": "https://x.com/codyschneider/status/2110037899634757690",
+      "members": 4,
+      "coverage": "complete"
+    },
+    {
+      "id": "2110022010558705975",
+      "url": "https://x.com/MitchellKeller_/status/2110022010558705975",
+      "members": 3,
+      "coverage": "complete"
+    },
+    {
+      "id": "2110014654416064807",
+      "url": "https://x.com/cbwritescopy/status/2110014654416064807",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2110010038760996931",
+      "url": "https://x.com/andrehaykaljr/status/2110010038760996931",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2109963106944487774",
+      "url": "https://x.com/coldemailchris/status/2109963106944487774",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2109917123153744335",
+      "url": "https://x.com/Alexzartarian/status/2109917123153744335",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2109746962488774928",
+      "url": "https://x.com/leonardo_plym/status/2109746962488774928",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2109698760666431671",
+      "url": "https://x.com/DeanFiacco/status/2109698760666431671",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2109688620051513856",
+      "url": "https://x.com/GadzhiIman/status/2109688620051513856",
+      "members": 6,
+      "coverage": "complete"
+    },
+    {
+      "id": "2109659874225500406",
+      "url": "https://x.com/MitchellKeller_/status/2109659874225500406",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2109658671949259049",
+      "url": "https://x.com/cbwritescopy/status/2109658671949259049",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2109644279094050991",
+      "url": "https://x.com/NickAbraham12/status/2109644279094050991",
+      "members": 12,
+      "coverage": "complete"
+    },
+    {
+      "id": "2109638216500629605",
+      "url": "https://x.com/theoutboundhero/status/2109638216500629605",
+      "members": 18,
+      "coverage": "complete"
+    },
+    {
+      "id": "2109634981454594550",
+      "url": "https://x.com/MitchellKeller_/status/2109634981454594550",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2109322492045365406",
+      "url": "https://x.com/alexh459/status/2109322492045365406",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2109320119533113621",
+      "url": "https://x.com/theoutboundhero/status/2109320119533113621",
+      "members": 5,
+      "coverage": "complete"
+    },
+    {
+      "id": "2108705318800871677",
+      "url": "https://x.com/theoutboundhero/status/2108705318800871677",
+      "members": 3,
+      "coverage": "complete"
+    },
+    {
+      "id": "2108619197588631619",
+      "url": "https://x.com/clientascension/status/2108619197588631619",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2108583766495277381",
+      "url": "https://x.com/leonardo_plym/status/2108583766495277381",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2108573726971478122",
+      "url": "https://x.com/MitchellKeller_/status/2108573726971478122",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2108573577272537420",
+      "url": "https://x.com/CrowdReply_io/status/2108573577272537420",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2108565524225405242",
+      "url": "https://x.com/MitchellKeller_/status/2108565524225405242",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2108513558418117008",
+      "url": "https://x.com/coldemailchris/status/2108513558418117008",
+      "members": 7,
+      "coverage": "complete"
+    },
+    {
+      "id": "2108507988306653445",
+      "url": "https://x.com/MitchellKeller_/status/2108507988306653445",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2108346769075487095",
+      "url": "https://x.com/Alexzartarian/status/2108346769075487095",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2108320639744606331",
+      "url": "https://x.com/DeanFiacco/status/2108320639744606331",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2108274818063688018",
+      "url": "https://x.com/MitchellKeller_/status/2108274818063688018",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2108257014443082033",
+      "url": "https://x.com/vasuman/status/2108257014443082033",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2108241580364644575",
+      "url": "https://x.com/yassin_baum/status/2108241580364644575",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2108231200359719048",
+      "url": "https://x.com/cbwritescopy/status/2108231200359719048",
+      "members": 9,
+      "coverage": "complete"
+    },
+    {
+      "id": "2108222426001907999",
+      "url": "https://x.com/MitchellKeller_/status/2108222426001907999",
+      "members": 3,
+      "coverage": "complete"
+    },
+    {
+      "id": "2108196725764825346",
+      "url": "https://x.com/MitchellKeller_/status/2108196725764825346",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2108180871165448380",
+      "url": "https://x.com/yassin_baum/status/2108180871165448380",
+      "members": 4,
+      "coverage": "complete"
+    },
+    {
+      "id": "2108173681516216714",
+      "url": "https://x.com/MitchellKeller_/status/2108173681516216714",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2107879134152024192",
+      "url": "https://x.com/yassin_baum/status/2107879134152024192",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2107878375532704092",
+      "url": "https://x.com/coldemailchris/status/2107878375532704092",
+      "members": 11,
+      "coverage": "complete"
+    },
+    {
+      "id": "2107845064760099112",
+      "url": "https://x.com/MitchellKeller_/status/2107845064760099112",
+      "members": 3,
+      "coverage": "complete"
+    },
+    {
+      "id": "2107522596845822135",
+      "url": "https://x.com/claudeai/status/2107522596845822135",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2107482879349424635",
+      "url": "https://x.com/scottastevenson/status/2107482879349424635",
+      "members": 3,
+      "coverage": "complete"
+    },
+    {
+      "id": "2107471444917809292",
+      "url": "https://x.com/MitchellKeller_/status/2107471444917809292",
+      "members": 3,
+      "coverage": "complete"
+    },
+    {
+      "id": "2107458932851524089",
+      "url": "https://x.com/MitchellKeller_/status/2107458932851524089",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2107423956395589784",
+      "url": "https://x.com/jasonzhou1993/status/2107423956395589784",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2107215682752680171",
+      "url": "https://x.com/DeanFiacco/status/2107215682752680171",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2107164861364883730",
+      "url": "https://x.com/cbwritescopy/status/2107164861364883730",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2107137264488722717",
+      "url": "https://x.com/MitchellKeller_/status/2107137264488722717",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2107104040333287611",
+      "url": "https://x.com/RyaneSaaS/status/2107104040333287611",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2107092984214806918",
+      "url": "https://x.com/MitchellKeller_/status/2107092984214806918",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2107063388845314123",
+      "url": "https://x.com/coldemailchris/status/2107063388845314123",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2106847718639632443",
+      "url": "https://x.com/coldemailchris/status/2106847718639632443",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2106806589218787811",
+      "url": "https://x.com/codyschneider/status/2106806589218787811",
+      "members": 4,
+      "coverage": "complete"
+    },
+    {
+      "id": "2106399902863597821",
+      "url": "https://x.com/MitchellKeller_/status/2106399902863597821",
+      "members": 3,
+      "coverage": "complete"
+    },
+    {
+      "id": "2106128360216895705",
+      "url": "https://x.com/theoutboundhero/status/2106128360216895705",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2106006574862897634",
+      "url": "https://x.com/yassin_baum/status/2106006574862897634",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2105976840456425509",
+      "url": "https://x.com/coldemailchris/status/2105976840456425509",
+      "members": 9,
+      "coverage": "complete"
+    },
+    {
+      "id": "2105310727892533565",
+      "url": "https://x.com/MitchellKeller_/status/2105310727892533565",
+      "members": 4,
+      "coverage": "complete"
+    },
+    {
+      "id": "2104967545468105196",
+      "url": "https://x.com/xyz/status/2104967545468105196",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2104572840175714434",
+      "url": "https://x.com/coldemailchris/status/2104572840175714434",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2088654122807603502",
+      "url": "https://x.com/realcolegordon/status/2088654122807603502",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2069287891617075215",
+      "url": "https://x.com/aryanlabde/status/2069287891617075215",
+      "members": 3,
+      "coverage": "complete"
+    },
+    {
+      "id": "2066562139746177117",
+      "url": "https://x.com/MitchellKeller_/status/2066562139746177117",
+      "members": 2,
+      "coverage": "complete"
+    },
+    {
+      "id": "2102107618005426459",
+      "url": "https://x.com/i/status/2102107618005426459",
+      "members": 0,
+      "coverage": "partial"
+    },
+    {
+      "id": "2102415689307041933",
+      "url": "https://x.com/i/status/2102415689307041933",
+      "members": 0,
+      "coverage": "partial"
+    },
+    {
+      "id": "2102536313010520125",
+      "url": "https://x.com/i/status/2102536313010520125",
+      "members": 0,
+      "coverage": "partial"
+    },
+    {
+      "id": "2102814245230416280",
+      "url": "https://x.com/itsmarcosruiz/status/2102814245230416280",
+      "members": 0,
+      "coverage": "partial"
+    },
+    {
+      "id": "2102833386947793355",
+      "url": "https://x.com/i/status/2102833386947793355",
+      "members": 0,
+      "coverage": "partial"
+    }
+  ],
+  "largest_stored_members": 18
+}

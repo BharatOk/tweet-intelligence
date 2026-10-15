@@ -114,3 +114,22 @@ for(const [name,Component] of [['app',FullApp],['popup',PopupApp]] as const){
   }finally{act(()=>root.unmount());vi.restoreAllMocks();mocks.outboxCount=0;}
  });
 }
+
+for(const [name,Component] of [['app',FullApp],['popup',PopupApp]] as const){
+ it(`${name} retains acknowledged Resume while storage supplies an older paused snapshot`,async()=>{
+  mocks.status={active_run:{run_id:'retained',status:'paused'},sources:{x:{status:'paused',items_count:0,errors:[]}},counters:{}};
+  mocks.outboxCount=0;
+  vi.stubGlobal('chrome',{runtime:{sendMessage:vi.fn(async()=>{mocks.status={...mocks.status,storage_busy:true};return {ok:true,data:{run_id:'retained',status:'running',collector_pause_acknowledged:true}};})}});
+  const container=document.createElement('div');const root=createRoot(container);
+  try{
+   await act(async()=>root.render(<Component/>));
+   const resume=[...container.querySelectorAll('button')].find(b=>b.textContent?.trim()==='Resume')!;
+   await act(async()=>resume.dispatchEvent(new MouseEvent('click',{bubbles:true})));
+   expect([...container.querySelectorAll('button')].some(b=>b.textContent?.trim()==='Pause')).toBe(true);
+   expect(container.textContent).toContain('Storage is busy');
+   mocks.status={...mocks.status,storage_busy:false,active_run:null,sources:{x:{status:'idle',items_count:0,errors:[]}}};
+   await act(async()=>window.dispatchEvent(new Event('focus')));
+   expect([...container.querySelectorAll('button')].some(b=>b.textContent?.trim()==='Run now')).toBe(true);
+  }finally{act(()=>root.unmount());}
+ });
+}
