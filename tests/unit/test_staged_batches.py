@@ -24,7 +24,7 @@ class TestStagedBatches(unittest.TestCase):
                         staging_dir=root/'staging', errors_log_path=root/'errors.log', backup_dir=root/'backups')
                     with TestClient(app) as client:
                         repository.create_run(owner, run_id='large', source='x', trigger='manual')
-                        text = 'Full Unicode source 🚀 भारत. ' * 6000
+                        text = 'Full Unicode source ðŸš€ à¤­à¤¾à¤°à¤¤. ' * 6000
                         record = {'kind':'tweet','tweet_id':'large_source', 'raw_text':text,
                             'clean_text':text,'author_handle':'@original','content_state':'complete',
                             'embeddings':[[1.0]+[0.0]*383]}
@@ -70,3 +70,34 @@ class TestStagedBatches(unittest.TestCase):
                         self.assertEqual(send(0,ordinal=True).status_code,400)
             finally:
                 owner.close()
+
+    def test_cancelled_staged_source_reuses_same_key_for_manual_recovery(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);owner=DatabaseOwner(root/'test.duckdb');owner.init_schema()
+            try:
+                with patch.object(search,'get_default_engine',return_value=Mock(degraded=False)):
+                    from backend.tweet_intelligence.core import create_app
+                    app=create_app(db_owner=owner,config_manager=ConfigManager(root/'settings.json'),
+                        staging_dir=root/'staging',errors_log_path=root/'errors.log',backup_dir=root/'backups')
+                    with TestClient(app) as client:
+                        repository.create_run(owner,run_id='cancelled',source='x',trigger='manual')
+                        text='Original full source. '*10000
+                        raw=json.dumps({'run_id':'cancelled','records':[{'kind':'tweet','tweet_id':'held','raw_text':text,
+                            'embeddings':[[1.0]+[0.0]*383]}]}).encode()
+                        digest=hashlib.sha256(raw).hexdigest();parts=[raw[i:i+65536] for i in range(0,len(raw),65536)]
+                        def send(i,manual=False):
+                            final=i==len(parts)-1
+                            return client.post('/v1/x/content-chunks',json={'run_id':'cancelled','kind':'batch',
+                                'item_key':'batch_'+digest,'ordinal':i,'final':final,'bytes_b64':base64.b64encode(parts[i]).decode(),
+                                **({'final_sha256':digest,**({'manual_retry':True} if manual else {})} if final else {})})
+                        for i in range(len(parts)-1):self.assertEqual(send(i).status_code,200)
+                        self.assertEqual(client.post('/v1/runs/cancelled/cancel').status_code,200)
+                        self.assertEqual(send(len(parts)-1).status_code,409)
+                        self.assertIsNone(repository.get_tweet(owner,'held'))
+                        staged=root/'staging'/f'batch_{digest}.batch.staged';self.assertTrue(staged.exists())
+                        self.assertEqual(send(len(parts)-1,True).status_code,200)
+                        self.assertEqual(repository.get_tweet(owner,'held')['raw_text'],text)
+                        self.assertFalse(staged.exists())
+                        self.assertEqual(list((root/'staging').glob('*.batch.staged')),[])
+                        self.assertEqual(repository.get_run(owner,'cancelled')['counts']['records_processed'],1)
+            finally:owner.close()

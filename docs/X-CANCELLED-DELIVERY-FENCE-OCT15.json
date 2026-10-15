@@ -146,6 +146,37 @@
   "tests": {
     "backend": 52,
     "frontend": 83,
-    "live_delayed_save": "NOTRUN"
-  }
+    "live_delayed_save": "PASS: docs/X-SAVE-STOP-LIVE-OCT15.json",
+    "staged_backend": 6,
+    "staged_frontend": 10,
+    "production_build": "PASS",
+    "live_oversized_cancelled_recovery": "NOTRUN"
+  },
+  "installation": {
+    "health": {
+      "product": "Tweet Intelligence",
+      "version": "0.1.0",
+      "ready": true,
+      "message": "OK"
+    },
+    "settings_unchanged": true,
+    "source_hashes_unchanged": {
+      "/v1/tweets/2110248739206312201": true,
+      "/v1/threads/2110123888147599832": true,
+      "/v1/tweets/2110123888147599832": true,
+      "/v1/articles/2110123888147599832": true,
+      "/v1/tweets/2110154122192212172": true,
+      "/v1/tweets/2110258071255798226": true,
+      "/v1/tweets/2110278966086873132": true,
+      "/v1/threads/2110248739206312201": true
+    }
+  },
+  "installed_direct_worker": {
+    "target": "D7C56389320F05D952965A0112D0B519",
+    "context": "EE43B3071FAA44785127C8FD1CCFDF2E",
+    "worker_sha256": "ada5c2687681f294390667a18c489714f8d5bedd04cf671b3fec1c00a80d5c24",
+    "executing_matches_disk": true,
+    "same_existing_window": 1705415224
+  },
+  "staged_recovery": "Manual consent travels on final chunk; exact source bytes/digest stay stable, retained staging is deleted only after success; temporary-owner regression PASS."
 }

@@ -1975,6 +1975,9 @@ def create_app(
                     raise ValueError("Staged batch run does not match upload run")
             except (ValueError, UnicodeError) as exc:
                 return error_response(code="INVALID_JSON", message=str(exc), status_code=400)
+            if "manual_retry" in payload:
+                batch_payload["manual_retry"] = payload["manual_retry"]
+                reassembled_bytes = json.dumps(batch_payload, ensure_ascii=False).encode("utf-8")
             response = ingest_batch(raw_body=reassembled_bytes, db=db)
             if response.status_code == 200:
                 staging_file.unlink(missing_ok=True)

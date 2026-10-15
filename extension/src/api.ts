@@ -341,10 +341,12 @@ export class ApiClient {
   async postBatches(batch: { run_id: string; source?: string; items?: any[]; records?: any[]; manual_retry?: boolean }): Promise<ApiResponse<any>> {
     // Live article+parent commit measured 12.8s; keep ingestion bounded separately from health/status.
     const body = JSON.stringify({run_id: batch.run_id, records: batch.records || batch.items || [], ...(batch.manual_retry ? {manual_retry: true} : {})});
-    const bytes = new TextEncoder().encode(body);
+    let bytes = new TextEncoder().encode(body);
     if (bytes.length <= 131072) {
       return this.request('/v1/x/batches', {method: 'POST', body}, Math.max(this.timeoutMs, 30000));
     }
+    // Consent travels on the final chunk; source bytes/key stay identical on manual retry.
+    if (batch.manual_retry) bytes = new TextEncoder().encode(JSON.stringify({run_id: batch.run_id, records: batch.records || batch.items || []}));
     // Stage the whole envelope, including capture metadata and relationships.
     const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)))
       .map(value => value.toString(16).padStart(2, '0')).join('');
@@ -354,7 +356,7 @@ export class ApiClient {
       let binary = '';
       for (const value of part) binary += String.fromCharCode(value);
       const response = await this.postChunk({run_id: batch.run_id, item_key: `batch_${digest}`,
-        kind: 'batch', ordinal, final, bytes_b64: btoa(binary), ...(final ? {final_sha256: digest} : {})});
+        kind: 'batch', ordinal, final, bytes_b64: btoa(binary), ...(final ? {final_sha256: digest, ...(batch.manual_retry ? {manual_retry: true} : {})} : {})});
       if (!response.ok || final) return response;
     }
     throw new Error('Oversized batch contains no transport bytes');
@@ -369,6 +371,7 @@ export class ApiClient {
     final: boolean;
     bytes_b64: string;
     final_sha256?: string;
+    manual_retry?: boolean;
   }): Promise<ApiResponse<any>> {
     return this.request('/v1/x/content-chunks', {
       method: 'POST',

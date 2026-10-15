@@ -60,5 +60,6 @@ it.each([false,true])('preserves explicit manual recovery consent through direct
  const records=[{kind:'tweet',tweet_id:'1',raw_text:'full source'.repeat(staged?20000:1)}];
  await new ApiClient().postBatches({run_id:'stopped',records,manual_retry:true});
  const envelope=staged?JSON.parse(Buffer.concat(calls.map(c=>Buffer.from(c.bytes_b64,'base64'))).toString('utf8')):calls[0];
- expect(envelope).toEqual({run_id:'stopped',records,manual_retry:true});
+ expect(envelope).toEqual({run_id:'stopped',records,...(!staged?{manual_retry:true}:{})});
+ if(staged)expect(calls.at(-1)).toMatchObject({manual_retry:true,final:true});
 });
