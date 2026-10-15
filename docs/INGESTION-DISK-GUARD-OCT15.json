@@ -43,8 +43,20 @@
     }
   },
   "limitations": [
-    "Counts overlap; do not sum.",
-    "No installed low-disk collector, physical disk exhaustion or production YouTube recovery proof.",
+    "Test counts overlap; do not sum.",
+    "Installed Core threshold/hysteresis/warning and production YouTube low-disk recovery BLOCKED.",
     "Browser quota guard not covered."
-  ]
+  ],
+  "installed_worker": {
+    "result": "PASS scoped",
+    "evidence": "docs/X-LOW-DISK-WORKER-LIVE-OCT15.json",
+    "core_threshold_proof": false
+  },
+  "deployment_blocker": {
+    "result": "BLOCKED",
+    "action": "Controlled sole-Core maintenance/test launch",
+    "review_reason": "No reason supplied",
+    "executed": false,
+    "production_core": "Unchanged; healthy storage, no active run."
+  }
 }

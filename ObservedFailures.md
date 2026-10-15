@@ -535,13 +535,13 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Hidden-page timers left Overview stale; independently reproduced: successful lifecycle ACK is discarded when the immediate status fetch returns a labelled busy snapshot of the earlier state.
+- **Hypothesis / established cause:** Hidden-page polling left status stale; busy snapshots discarded newer lifecycle ACKs. Overview navigation also reused cached state until polling; it now explicitly requests fresh status.
 - **Evidence:** docs/STORAGE-FAILURE-LIVE-OCT11.json: visibility_refresh_live restores actual queue/errors without reload and UI Retry succeeds.
-- **Tried / results:** visibilitychange/focus refresh supplements polling; app native activation scope passes. FAIL-before/PASS-after:17focused tests/build; app/popup hold ACKed active-run status through older busy snapshots, active-run controls outrank stale source badges. Installed native app/popup Resume/Pause under controlled older busy snapshots PASS (docs/X-BUSY-LIFECYCLE-CONTROLS-LIVE-OCT15.json). Native member test hit this missing Pause control (docs/X-MEMBER-PAUSE-RESUME-LIVE-OCT15.json); same run is held, no restart.
+- **Tried / results:** Busy-ACK repair:17tests/build/native app+popup PASS (docs/X-BUSY-LIFECYCLE-CONTROLS-LIVE-OCT15.json). Overview navigation FAIL-before/PASS-after,17UI tests/build; app-only reload/native Resume completes the same held low-disk delivery (docs/X-LOW-DISK-WORKER-LIVE-OCT15.json).
 - **Not yet tried:** Installed busy-snapshot branch PASS; NOTRUN: popup hidden-to-visible branch separately.
 - **Dependencies:** Preserve selected user tab.
 - **Related:** OF-040
-- **Next action:** Diagnose missing native Resume during the retained low-disk run: Core confirms X paused, but Overview exposed no Resume within15s (docs/X-LOW-DISK-WORKER-LIVE-OCT15.json). Keep same run/source/queued batch; popup return branch remains NOTRUN.
+- **Next action:** Verify popup hidden-to-visible branch; do not repeat passed busy-ACK/navigation checks. Low-disk delivery completed and intentional Stop cleaned its collector; no held run remains.
 
 ## OF-070 — Runtime package/RAM targets and missing DuckDB bounds
 
@@ -945,8 +945,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Classification:** product failure
 - **Hypothesis / established cause:** Ingestion omitted the planned512MiB stop/1GiB resume/5GiB warning. Shared guard now checks before X embedding/writes/staging and YouTube discovery/fetch/commit; persists hysteresis in atomic settings and exposes status warning.
 - **Evidence:** docs/INGESTION-DISK-GUARD-OCT15.json.
-- **Tried / results:** FAIL-before:511MiB accepted a new root. PASS-after:87backend regressions and five focused disk boundaries;91worker/UI tests and production build. Worker now pauses same queued source on LOW_DISK_SPACE; Resume retries same batch, Stop retains it. Installed proof NOTRUN.
-- **Not yet tried:** Installed low-disk X outbox retention/native Retry and warning; production transcript recovery. Browser quota exhaustion remains separate.
+- **Tried / results:** PASS:87backend regressions/five focused disk cases,91worker/UI tests/build. Installed worker injected503 pauses actual source; native same-run Resume commits exact four-record bundle/one ACK/queue0, original window/settings preserved (docs/X-LOW-DISK-WORKER-LIVE-OCT15.json). Automatic approval review blocked controlled Core maintenance/test launch without a stated reason; command did not run, production Core unchanged.
+- **Not yet tried:** BLOCKED: installed Core threshold/hysteresis/visible warning and production transcript recovery; worker response injection does not prove these. Browser quota exhaustion remains separate.
 - **Dependencies:** Keep Core sole owner; preserve complete parents/outbox/manual Stop; simulate measurement rather than fill disk.
 - **Related:** OF-040, OF-053
-- **Next action:** Install idle build/Core safely; verify real collector retaining a low-disk delivery and exact native Retry recovery.
+- **Next action:** Resolve Core installation/test access, then measure installed512MiB/1GiB hysteresis and warning. Do not repeat passed worker-only hold/recovery.

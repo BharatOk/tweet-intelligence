@@ -1,6 +1,6 @@
 # Tweet Intelligence - Project Instructions and Notes
 
-Last updated: 2026-10-14.
+Last updated: 2026-10-15.
 
 ## How to maintain this file
 
@@ -88,13 +88,13 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 - Live activity precedes Core durable counts. Native preflight/article/ordinary/thread Stop and cleanup pass in scoped evidence. OF134 late delivery after Stop repaired/installed: actual direct rejection/full retained source/native Retry once PASS; oversized native Stop/Retry same digest/staging cleanup/exact descendants also PASS (docs/X-STAGED-SAVE-STOP-LIVE-OCT15.json), OF134 retired. Native member Pause/Resume preserved seven root ACKs; busy-snapshot control repair passes installed app/popup (docs/X-BUSY-LIFECYCLE-CONTROLS-LIVE-OCT15.json). Other lifecycle/rendering gates remain open.
 - X403571 finished with eight atomic updated records after native same-run Resume; quote thread/article proof: docs/X-QUOTED-ARTICLE-THREAD-REPAIR-OCT15.json. Normal guard/configured cap rebuilt and executing-byte verified; cold identity guard is30online seconds. Historical held YouTube e1d8db is now terminal failed (16channels synced); never resume that terminal row.
 - Native configured4-root cap/final atomic delivery and12numeric invalid Save cases verified; original220/all preferences and production saved-stop restored (docs/X-CONFIGURED-CAP-VERIFIED-OCT15.json).
-- Actual four-chunk collector lost-ACK and permanent-rejection/worker/mixed-alarm recovery pass. Independent app/popup queue Retry now passes failed retention/successful replay/stale-error clearing without new run/recount;8source responses/all settings unchanged (docs/X-QUEUE-CONTROLS-LIVE-OCT15.json). Browser restart/mid-write/capacity remain open.
+- OF135: shared512MiB stop/1GiB resume/5GiB warning guard built/tested/pushed; Core installation/live threshold gate BLOCKED by automatic approval review. Installed worker actual-source hold/native same-run Resume/four-record readback/one ACK/cleanup PASS; no installed Core threshold claim (docs/X-LOW-DISK-WORKER-LIVE-OCT15.json).
 - Core25-record cap conflicts with full-root delivery;54tests pass for repair/direct+staged31records/abrupt temp-owner rollback. Installed after scheduled YouTube059791 ended; settings/eight sources unchanged, live long-source proof NOTRUN (docs/X-COMPLETE-ENVELOPE-REPAIR-OCT15.json).
 - RAM progress in OF070; deferred until functional/integration complete. Aesthetics deferred.
 
 ## Current next steps
 
-1. X204/204 committed/observed roots retained; native Stop/cleanup and366-parent/33-thread integrity artifacts pushed. Installed GIF article matches27124chars/216blocks; ordinary3319/3469char posts match raw/clean source. Production saved-stop installed after79worker/UItests; exact native boundary2110464519776727491 returns overlap=true,1examined/0writes/0errors (0f0cdf7). Production stopping/cap executing restore verified: docs/X-PRODUCTION-RESTORE-OWNERSHIP-OCT14.json. OF129 source-order repair passes native background restart/second-root commit/cleanup; minimized detail-before-first-ACK recovery now passes (docs/X-MINIMIZED-RECOVERY-OCT15.json). Minimized after-ACK/member/save boundaries remain NOTRUN; continue without200prefix replay.
+1. Preserve204observed roots; no prefix replay. Finish remaining X gates in docs/X-CONTENT-ACCEPTANCE.md. OF135 Core installation/threshold gate blocked; do not repeat verified worker hold. Overview navigation refresh repaired; app-only reload/native Resume finishes same delivery, Stop cleans it. Popup return/minimized later boundaries remain open.
 2. Preserve actual saved YouTube policies (current45/en/include_shorts=false/include_live=true), archive and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
 3. X exceptional cases: docs/X-CONTENT-ACCEPTANCE.md; preserve prior evidence, no replay.
 
