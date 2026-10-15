@@ -21,7 +21,7 @@ Scope: finish X independently before other subsystems, then integrated acceptanc
 | All parent-owned Show this thread links, excluding nested quote controls | Source exact status-link binding; live two threads | PARTIAL |
 | Full authored sequence/order, direct member text, replies separated | Real3-member and2-member payloads; broad/long/deleted/branched cases pending | PARTIAL |
 | Source end proof, lazy loading, virtualization, reordered/recycled nodes | Settled bottoms and neighbor-order regression; broad run pending | PARTIAL |
-| Canonical article identity/full body/lazy blocks/oversize staging | Four installed full-body/source-end/exact text+blocks readbacks in X-CAPTURE-OCT09.jsonl; oversize staging live gate remains open | PARTIAL |
+| Canonical article identity/full body/lazy blocks/oversize staging | Four installed full-body/source-end/exact text+blocks readbacks in X-CAPTURE-OCT09.jsonl; actual259309-byte/four-chunk collector envelope, lost-ACK and native Retry now PASS in X-COLLECTOR-UNKNOWN-ACK-VERIFIED-OCT15.json | PARTIAL |
 | Quote/repost/link/media/poll representation and unknown source dates | X-QUOTED-ARTICLE-THREAD-REPAIR-OCT15.json: real outer three-member thread plus quoted two-member article thread commits eight records/zero errors; full27124-character article and model/spans pass. Other metadata cases open | PARTIAL |
 | Unicode/newlines/RTL survive capture/message/storage/readback | Fixtures and root newlines; broader live proof pending | PARTIAL |
 
@@ -31,12 +31,13 @@ Scope: finish X independently before other subsystems, then integrated acceptanc
 |---|---|---|
 | ≥200 unique timeline items; useful source breadth | X-OBSERVED-ROOT-RECONCILIATION-OCT14.json:204distinct directly observed committed roots/0gaps across retained continuation; no prefix replay. Source exception breadth remains separate. | PASS (volume scope only) |
 | First-second visible run ID/stage and ongoing real progress | X-LIVE-ACTIVITY-OCT15.json: native View progress/zero-count post/committing/settled counts PASS;88tests. First-second timing from native Run now and exceptional/recovery visibility NOTRUN. | PARTIAL |
+| Configured limit includes final allowed root | X-CONFIGURED-CAP-VERIFIED-OCT15.json: persisted cap4 yields4root ACKs/25records; final root committed, cleanup complete; original220/production stopping restored. | PASS configured boundary scope |
 | No indefinite stall; bounded actionable failure and durable run outcome | Detail timers/Core upper deadline exist; early/no-progress proof pending | PARTIAL |
 | Stop during preflight/traversal/thread/member verification/save; no later click/save | X-STOP-ACTIVE-RECOVERY-OCT15.json: native preflight/article Stop, failed Core cancellation, content ACK, native worker replacement, reconciled outcome and unchanged checkpoints/owned cleanup PASS. Traversal/thread/member/save boundaries remain NOTRUN. | PARTIAL |
 | Navigation cleanup: only owned detail tabs close; original timeline/scroll survives; user focus respected | Two thread scopes survive; intervention cases pending | PARTIAL |
 | Save each capture durably before next work; queued ≠ committed | STORAGE-FAILURE-LIVE-OCT11.json: actual retained source/replay/ACK-first counts; current atomic receipts and two parents in X-ACTIVITY-PARENT-INTEGRITY-OCT15.json. Unknown/oversized boundaries separate. | PASS tested delivery scope; exceptional PARTIAL |
 | Atomic authors/content/counts; rollback on poisoned record | Injected second-record failure rollback PASS | PARTIAL |
-| Retry receipt prevents timeout/replay recount; new vs updated truthful | Unit PASS; wide-v2 receipts reconcile41 processed=31new+10updated; live timeout/replay still pending | PARTIAL |
+| Retry receipt prevents timeout/replay recount; new vs updated truthful | X-COLLECTOR-UNKNOWN-ACK-VERIFIED-OCT15.json: actual eight-record/four-chunk commit loses ACK, retained IDB/cursor0, native failed Retry keeps source, successful Retry ACKs once/counts unchanged/queue0. Other receipt boundaries remain open | PARTIAL |
 | Core/DB/offline/outbox errors visible; no lost full text, capacity pause, eventual replay | Prior payload retained/replayed; corrected live semantics pending | PARTIAL |
 | Health/progress remain responsive while saving | Unit PASS including finish-storage wait; wide-v2 had2 one-second HTTP timeouts among147 samples | PARTIAL |
 | Challenge/rate/sensitive/login/deleted/unavailable/changed-markup paths | Source/fixture guards; real exception coverage pending | PARTIAL |

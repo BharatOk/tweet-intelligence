@@ -76,7 +76,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-075 — Channel summaries OOM at bounded DB memory — separated scalar/nested projections preserve complete installed pages. | FIXED | — |
 | OF-076 — Universal tweet/thread duplicates — canonical family dedup before ranking/paging, installed owner/SSE/Library verified. | FIXED | — |
 | OF-077 — Thread search hid unread media — retained root/member flags now match installed owner/SSE/Library. | FIXED | — |
-| OF-078 — Oversized captures cannot reach Core | PARTIAL | Verify real collector oversize/native retry boundary. |
+| OF-078 — Oversized delivery exceeded HTTP limit — chunk/hash whole atomic envelope; actual collector four-chunk lost-ACK, retained IndexedDB and native failed/successful Retry verified. | FIXED | — |
 | OF-079 — Canonical RSS root omitted UC prefix — normalize only proven canonical link/author identity; real feeds/coordinator verified. | FIXED | — |
 | OF-080 — Recovery ignores retained errors beyond the latest50runs | PARTIAL | Use next eligible retained old error to verify exact resolution, without manufacturing production rows. |
 | OF-081 — Complete transcript hides failed semantic indexing | PARTIAL | Verify real transcript encoder outage/recovery when approved action is available. |
@@ -390,7 +390,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Hypothesis / established cause:** Queue/receipt counters claimed saved early; replay recounted and left errors/banner stale. Atomic receipts/ACK-first replay and UI guards installed.
 - **Evidence:** docs/STORAGE-FAILURE-LIVE-OCT11.json: full IDB preservation, lost ACK, worker replacement, single-count Retry/error clearing PASS for driver-created run.
 - **Tried / results:** Retain delivery before send; duplicate receipts preserve counts; clear only fresh owner no-errors plus actual queue0.
-- **Not yet tried:** NOTRUN: collector-specific unknown-ACK/atomic descendant interruption and permanently rejected repair; oversize scope OF-078.
+- **Not yet tried:** NOTRUN: interruption during descendant writes and permanently rejected repair. Actual collector four-chunk lost-ACK/retained IDB/native failed-and-successful Retry/cursor/no recount now PASS (docs/X-COLLECTOR-UNKNOWN-ACK-VERIFIED-OCT15.json).
 - **Dependencies:** immutable old outcomes/full source preserved.
 - **Related:** OF-104, OF-106, OF-129
 - **Next action:** Verify collector delivery boundaries without weakening existing lost-ACK proof.
@@ -572,18 +572,6 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Not yet tried:** NOTRUN: fresh offline installation and actual assistant-client setup.
 - **Dependencies:** Sole owner/fixed origin; preserve assistant config.
 - **Next action:** Verify fresh-install path on disposable state after functional gates.
-
-## OF-078 — Oversized captures cannot reach Core
-
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** Worker/outbox sent oversized JSON directly beyond Core128KiB limit.
-- **Evidence:** docs/OVERSIZED-BATCH-LIVE-OCT12.json: interrupted staged real retained article automatically replays exactly once, full parent identical/queue0.
-- **Tried / results:** 64KiB UTF-8 chunks/SHA plus final atomic delivery installed; temp unknown-ACK/order/rollback regressions pass.
-- **Not yet tried:** NOTRUN: collector-produced oversized root bundle and native Retry before auto replay.
-- **Dependencies:** preserve IDB until receipt.
-- **Related:** OF-040, OF-106
-- **Next action:** Verify real collector oversize/native retry boundary.
 
 ## OF-080 — Recovery ignores retained errors beyond the latest50runs
 
@@ -812,7 +800,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Hypothesis / established cause:** Twenty-five-record splitting advanced root checkpoint before all descendants committed.
 - **Evidence:** docs/CLAUDE-RELIABILITY-REVIEW.md:31-record/30-member single delivery regression PASS. docs/X-ATOMIC-PARENT-STORAGE-OCT14.json: one real six-record root/thread/article receipt PASS.
 - **Tried / results:** Merged atomic root plus descendants envelope with explicit root metadata; checkpoint ACK persists before outbox deletion.
-- **Not yet tried:** NOTRUN: installed large real bundle interruption/unknownACK and no partial checkpoint advancement.
+- **Not yet tried:** NOTRUN: >25-record real source bundle and interruption during descendant commit. Actual eight-record oversized collector lost-ACK preserves zero-root checkpoint until replay ACK; exact envelope/source/counters verified (docs/X-COLLECTOR-UNKNOWN-ACK-VERIFIED-OCT15.json).
 - **Dependencies:** Complete the linked gates before retirement.
 - **Related:** OF-040, OF-078, OF-121
 - **Next action:** Verify atomic collector interruption at descendant/ACK boundary.
@@ -930,7 +918,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Hypothesis / established cause:** Concurrent browser inspection/timeouts caused prior observer loss; cause unproven. A marker helper also read a busy receipt before its emergency hold, allowing the same503 to skip finally. This helper-order defect is established; no Core outage claimed.
 - **Evidence:** docs/X-WORKER-RECOVERY-LIVE-OCT14.jsonl: original64-root cursor retained, later sequential acknowledged Pause/read/Resume succeeds.
 - **Tried / results:** Shared session receipt helper now retries only explicit retryable STORAGE_BUSY on run reads; marker finally holds actual collector before secondary receipt lookup. Actual eeeb0d hold ACK preserved, same-run native Resume succeeds;204-root proof retained. A restoration helper searched fields before Settings mounted; the unchanged page then exposed controls. Waiting for actual readiness permits native baseline Save/reload (docs/X-CONFIGURED-CAP-RESTORE-OCT15.json).
-- **Not yet tried:** NOTRUN: remaining loss-of-observation/control-failure boundaries.
+- **Not yet tried:** NOTRUN: remaining loss-of-observation/control-failure boundaries. Unknown-ACK helper targeted only direct batches, but the real large collector delivery completed without invoking that hook; fault state committed=null/blocked=0 means no lost-ACK or replay proof. A subsequent idle-worker target lookup stopped before Retry. Corrected final-chunk hook captured actual eight-record Core receipt with retained queue/unadvanced checkpoint. Readback then incorrectly compared stored article text against absent payload.text; actual payload.content_text matches the27124-character parent. The helper now uses that field contract. Original no-fault attempt cannot close the gate (docs/X-COLLECTOR-UNKNOWN-ACK-CHUNKED-OCT15.jsonl).
 - **Dependencies:** preserve cursor/no prefix replay.
 - **Related:** OF-003, OF-111
 - **Next action:** Use one stream; on another observer loss verify actual Pause and same-run resume.
