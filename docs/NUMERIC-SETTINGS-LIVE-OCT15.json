@@ -1,0 +1,286 @@
+{
+  "baseline_caps": {
+    "x": 220,
+    "videos": 45,
+    "discovery": 1
+  },
+  "steps": [
+    {
+      "field": "Max Posts Per Run",
+      "entered": "0",
+      "native_save_point": {
+        "x": 1289.0364990234375,
+        "y": 42.00000190734863
+      },
+      "field_state": {
+        "value": "0",
+        "valid": false,
+        "required": true,
+        "missing": false,
+        "underflow": true,
+        "overflow": false,
+        "fraction": false,
+        "message": "Value must be greater than or equal to 1."
+      },
+      "settings_requests": 0,
+      "all_persisted_preferences_unchanged": true,
+      "observed_at": "2026-10-15T07:33:35.689382+00:00"
+    },
+    {
+      "field": "Max Posts Per Run",
+      "entered": "",
+      "native_save_point": {
+        "x": 1289.0364990234375,
+        "y": 42.00000190734863
+      },
+      "field_state": {
+        "value": "",
+        "valid": false,
+        "required": true,
+        "missing": true,
+        "underflow": false,
+        "overflow": false,
+        "fraction": false,
+        "message": "Please fill out this field."
+      },
+      "settings_requests": 0,
+      "all_persisted_preferences_unchanged": true,
+      "observed_at": "2026-10-15T07:33:36.108874+00:00"
+    },
+    {
+      "field": "Max Posts Per Run",
+      "entered": "1.5",
+      "native_save_point": {
+        "x": 1289.0364990234375,
+        "y": 42.00000190734863
+      },
+      "field_state": {
+        "value": "1.5",
+        "valid": false,
+        "required": true,
+        "missing": false,
+        "underflow": false,
+        "overflow": false,
+        "fraction": true,
+        "message": "Please enter a valid value. The two nearest valid values are 1 and 2."
+      },
+      "settings_requests": 0,
+      "all_persisted_preferences_unchanged": true,
+      "observed_at": "2026-10-15T07:33:36.527692+00:00"
+    },
+    {
+      "field": "Max Posts Per Run",
+      "entered": "5001",
+      "native_save_point": {
+        "x": 1289.0364990234375,
+        "y": 42.00000190734863
+      },
+      "field_state": {
+        "value": "5001",
+        "valid": false,
+        "required": true,
+        "missing": false,
+        "underflow": false,
+        "overflow": true,
+        "fraction": false,
+        "message": "Value must be less than or equal to 5000."
+      },
+      "settings_requests": 0,
+      "all_persisted_preferences_unchanged": true,
+      "observed_at": "2026-10-15T07:33:36.973462+00:00"
+    },
+    {
+      "field": "Auto-Discovery Window (Days)",
+      "entered": "0",
+      "native_save_point": {
+        "x": 1289.0364990234375,
+        "y": 42.00000190734863
+      },
+      "field_state": {
+        "value": "0",
+        "valid": false,
+        "required": true,
+        "missing": false,
+        "underflow": true,
+        "overflow": false,
+        "fraction": false,
+        "message": "Value must be greater than or equal to 1."
+      },
+      "settings_requests": 0,
+      "all_persisted_preferences_unchanged": true,
+      "observed_at": "2026-10-15T07:33:37.464752+00:00"
+    },
+    {
+      "field": "Auto-Discovery Window (Days)",
+      "entered": "",
+      "native_save_point": {
+        "x": 1289.0364990234375,
+        "y": 42.00000190734863
+      },
+      "field_state": {
+        "value": "",
+        "valid": false,
+        "required": true,
+        "missing": true,
+        "underflow": false,
+        "overflow": false,
+        "fraction": false,
+        "message": "Please fill out this field."
+      },
+      "settings_requests": 0,
+      "all_persisted_preferences_unchanged": true,
+      "observed_at": "2026-10-15T07:33:37.858928+00:00"
+    },
+    {
+      "field": "Auto-Discovery Window (Days)",
+      "entered": "1.5",
+      "native_save_point": {
+        "x": 1289.0364990234375,
+        "y": 42.00000190734863
+      },
+      "field_state": {
+        "value": "1.5",
+        "valid": false,
+        "required": true,
+        "missing": false,
+        "underflow": false,
+        "overflow": false,
+        "fraction": true,
+        "message": "Please enter a valid value. The two nearest valid values are 1 and 2."
+      },
+      "settings_requests": 0,
+      "all_persisted_preferences_unchanged": true,
+      "observed_at": "2026-10-15T07:33:38.296368+00:00"
+    },
+    {
+      "field": "Auto-Discovery Window (Days)",
+      "entered": "91",
+      "native_save_point": {
+        "x": 1289.0364990234375,
+        "y": 42.00000190734863
+      },
+      "field_state": {
+        "value": "91",
+        "valid": false,
+        "required": true,
+        "missing": false,
+        "underflow": false,
+        "overflow": true,
+        "fraction": false,
+        "message": "Value must be less than or equal to 90."
+      },
+      "settings_requests": 0,
+      "all_persisted_preferences_unchanged": true,
+      "observed_at": "2026-10-15T07:33:38.703961+00:00"
+    },
+    {
+      "field": "Max Videos Per Channel Sync",
+      "entered": "0",
+      "native_save_point": {
+        "x": 1289.0364990234375,
+        "y": 42.00000190734863
+      },
+      "field_state": {
+        "value": "0",
+        "valid": false,
+        "required": true,
+        "missing": false,
+        "underflow": true,
+        "overflow": false,
+        "fraction": false,
+        "message": "Value must be greater than or equal to 1."
+      },
+      "settings_requests": 0,
+      "all_persisted_preferences_unchanged": true,
+      "observed_at": "2026-10-15T07:33:39.182067+00:00"
+    },
+    {
+      "field": "Max Videos Per Channel Sync",
+      "entered": "",
+      "native_save_point": {
+        "x": 1289.0364990234375,
+        "y": 42.00000190734863
+      },
+      "field_state": {
+        "value": "",
+        "valid": false,
+        "required": true,
+        "missing": true,
+        "underflow": false,
+        "overflow": false,
+        "fraction": false,
+        "message": "Please fill out this field."
+      },
+      "settings_requests": 0,
+      "all_persisted_preferences_unchanged": true,
+      "observed_at": "2026-10-15T07:33:39.609975+00:00"
+    },
+    {
+      "field": "Max Videos Per Channel Sync",
+      "entered": "1.5",
+      "native_save_point": {
+        "x": 1289.0364990234375,
+        "y": 42.00000190734863
+      },
+      "field_state": {
+        "value": "1.5",
+        "valid": false,
+        "required": true,
+        "missing": false,
+        "underflow": false,
+        "overflow": false,
+        "fraction": true,
+        "message": "Please enter a valid value. The two nearest valid values are 1 and 2."
+      },
+      "settings_requests": 0,
+      "all_persisted_preferences_unchanged": true,
+      "observed_at": "2026-10-15T07:33:40.061722+00:00"
+    },
+    {
+      "field": "Max Videos Per Channel Sync",
+      "entered": "501",
+      "native_save_point": {
+        "x": 1289.0364990234375,
+        "y": 42.00000190734863
+      },
+      "field_state": {
+        "value": "501",
+        "valid": false,
+        "required": true,
+        "missing": false,
+        "underflow": false,
+        "overflow": true,
+        "fraction": false,
+        "message": "Value must be less than or equal to 500."
+      },
+      "settings_requests": 0,
+      "all_persisted_preferences_unchanged": true,
+      "observed_at": "2026-10-15T07:33:40.462860+00:00"
+    }
+  ],
+  "cap_save": {
+    "native_save_point": {
+      "x": 1289.0364990234375,
+      "y": 42.00000190734863
+    },
+    "changed_fields": [
+      "accounts.max_posts_per_run",
+      "max_posts_per_run",
+      "x.max_posts_per_run"
+    ],
+    "cap": 4,
+    "x_alias": 4,
+    "accounts_alias": 4,
+    "body": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSettings & Configuration\nRun setup\nSave Settings\nSettings saved successfully.\nDaily Ingestion Schedule\nX Collection Time\nYouTube Collection Time\nTime Zone\nX Account Binding\nExpected X Handle\nAccount Mismatch Policy\nStrict Match (Block collection on mismatch)\nLegacy warn-only setting (mismatches blocked)\nVisible on demand (mismatches blocked)\nMax Posts Per Run\nYouTube Channel Defaults\nAuto-Discovery Window (Days)\nPreferred Languages (comma-separated)\nMax Videos Per Channel Sync\nInclude YouTube Shorts\nInclude Archived Live Streams\nAssistant connection\n\nMerge this MCP entry into your assistant configuration. Preserve existing entries, including YourMemory. Core must be running. A cloud assistant may send selected archive results outside this computer.\n\nCopy MCP configuration\nStorage & Maintenance\nData Directory (Read-only)\nDatabase Backups\nSafe snapshot verification before pruning old copies\nCreate Backup Now"
+  },
+  "after_reload": {
+    "value": "4",
+    "valid": true,
+    "required": true,
+    "missing": false,
+    "underflow": false,
+    "overflow": false,
+    "fraction": false,
+    "message": ""
+  }
+}

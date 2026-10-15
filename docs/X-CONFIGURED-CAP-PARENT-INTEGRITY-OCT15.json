@@ -1,0 +1,300 @@
+{
+  "time_utc": "2026-10-15T07:40:20.797203+00:00",
+  "run_id": "run_20261015_073642_25d022",
+  "root_count": 4,
+  "checkpoint": {
+    "acknowledged_batch_ids": [
+      "batch_1792049880823_kro8max",
+      "batch_1792049899968_9fufv7l",
+      "batch_1792049941883_lr0444s",
+      "batch_1792049980544_uxrvib8"
+    ],
+    "after_tweet_id": "2110561533595996638",
+    "browser_session_id": "092cba22-4a48-4923-b53a-b753cb4f5479",
+    "captured_root_ids": [
+      "2110248739206312201",
+      "2110417278961606801",
+      "2110194712086974624",
+      "2110561533595996638"
+    ],
+    "detail_tab_id": 1705415067,
+    "run_id": "run_20261015_073642_25d022",
+    "saved_count": 0,
+    "seen_tweet_ids": [
+      "2110248739206312201",
+      "2110123888147599832",
+      "2110154122192212172",
+      "2110258071255798226",
+      "2110278966086873132",
+      "2110417278961606801",
+      "2110413976307675326",
+      "2110447621588365617",
+      "2110194712086974624",
+      "2110214636750667837",
+      "2110224943908565377",
+      "2110561533595996638"
+    ],
+    "tab_id": 1705415066,
+    "window_id": 1705414837
+  },
+  "records": [
+    {
+      "kind": "tweet",
+      "id": "2110248739206312201",
+      "model_name": "all-MiniLM-L6-v2",
+      "expected_model": true,
+      "state": "complete",
+      "characters": 753,
+      "sha256": "3652fabfa25164a7245cf7ec1a2bba4cd07499deb9401f2c3ef27e2adff47224",
+      "vectors": 1,
+      "spans": 1,
+      "vectors_finite_unit384": true,
+      "exact_parent_spans": true,
+      "PASS": true,
+      "checked_at": "2026-10-15T03:37:55.618000-04:00"
+    },
+    {
+      "kind": "tweet",
+      "id": "2110123888147599832",
+      "model_name": "all-MiniLM-L6-v2",
+      "expected_model": true,
+      "state": "complete",
+      "characters": 26972,
+      "sha256": "2374f9f6139c7f7be169115825dc5fe5101cbe5e1ae192f4824711449a6afaf1",
+      "vectors": 31,
+      "spans": 31,
+      "vectors_finite_unit384": true,
+      "exact_parent_spans": true,
+      "PASS": true,
+      "checked_at": "2026-10-15T03:39:38.139000-04:00"
+    },
+    {
+      "kind": "article",
+      "id": "2110123888147599832",
+      "model_name": "all-MiniLM-L6-v2",
+      "expected_model": true,
+      "state": "complete",
+      "characters": 27124,
+      "sha256": "f103060dcd8f27d5f1c3de46978c83771075a256f96d1d3676a9bcbf295f0632",
+      "vectors": 31,
+      "spans": 31,
+      "vectors_finite_unit384": true,
+      "exact_parent_spans": true,
+      "PASS": true,
+      "checked_at": "2026-10-15T03:39:38.133000-04:00"
+    },
+    {
+      "kind": "tweet",
+      "id": "2110154122192212172",
+      "model_name": "all-MiniLM-L6-v2",
+      "expected_model": true,
+      "state": "complete",
+      "characters": 324,
+      "sha256": "e4aea316d81acb02f96b9b79d2c3e7730984347ee63959ee9d741c89df45548a",
+      "vectors": 1,
+      "spans": 1,
+      "vectors_finite_unit384": true,
+      "exact_parent_spans": true,
+      "PASS": true,
+      "checked_at": "2026-10-15T03:39:40.528000-04:00"
+    },
+    {
+      "kind": "tweet",
+      "id": "2110258071255798226",
+      "model_name": "all-MiniLM-L6-v2",
+      "expected_model": true,
+      "state": "complete",
+      "characters": 69,
+      "sha256": "fabb70cf0dee356273ccc659408cba2178782f6a03b1e3c9ecbfea4a40697957",
+      "vectors": 1,
+      "spans": 1,
+      "vectors_finite_unit384": true,
+      "exact_parent_spans": true,
+      "PASS": true,
+      "checked_at": "2026-10-15T03:37:58.071000-04:00"
+    },
+    {
+      "kind": "tweet",
+      "id": "2110278966086873132",
+      "model_name": "all-MiniLM-L6-v2",
+      "expected_model": true,
+      "state": "complete",
+      "characters": 324,
+      "sha256": "9b44a2de6ef236c97b1ba491765cc100bd957db7648403d6d2bc0b79d27534d6",
+      "vectors": 1,
+      "spans": 1,
+      "vectors_finite_unit384": true,
+      "exact_parent_spans": true,
+      "PASS": true,
+      "checked_at": "2026-10-15T03:38:00.797000-04:00"
+    },
+    {
+      "kind": "tweet",
+      "id": "2110417278961606801",
+      "model_name": "all-MiniLM-L6-v2",
+      "expected_model": true,
+      "state": "complete",
+      "characters": 5,
+      "sha256": "549ce58984289d8f03917ff58fa5b197809b7c4a6422d2095ad177175e8b3a04",
+      "vectors": 1,
+      "spans": 1,
+      "vectors_finite_unit384": true,
+      "exact_parent_spans": true,
+      "PASS": true,
+      "checked_at": "2026-10-15T03:38:17.585000-04:00"
+    },
+    {
+      "kind": "tweet",
+      "id": "2110413976307675326",
+      "model_name": "all-MiniLM-L6-v2",
+      "expected_model": true,
+      "state": "complete",
+      "characters": 450,
+      "sha256": "b8059aba349a63f944040b20d348e804f334d85ed5eecddcfab2a2f999f95e64",
+      "vectors": 1,
+      "spans": 1,
+      "vectors_finite_unit384": true,
+      "exact_parent_spans": true,
+      "PASS": true,
+      "checked_at": "2026-10-15T03:38:17.584000-04:00"
+    },
+    {
+      "kind": "tweet",
+      "id": "2110447621588365617",
+      "model_name": "all-MiniLM-L6-v2",
+      "expected_model": true,
+      "state": "complete",
+      "characters": 62,
+      "sha256": "2d2c298b4ed12aa0804072d639125e9a5bca7603cde4909bb6e5ef423f3430d6",
+      "vectors": 1,
+      "spans": 1,
+      "vectors_finite_unit384": true,
+      "exact_parent_spans": true,
+      "PASS": true,
+      "checked_at": "2026-10-15T03:38:19.964000-04:00"
+    },
+    {
+      "kind": "tweet",
+      "id": "2110194712086974624",
+      "model_name": "all-MiniLM-L6-v2",
+      "expected_model": true,
+      "state": "complete",
+      "characters": 931,
+      "sha256": "c5b23d9d83bc2915484892be1713e4d3d64df13b4d0a3fb480ff73a4941309af",
+      "vectors": 1,
+      "spans": 1,
+      "vectors_finite_unit384": true,
+      "exact_parent_spans": true,
+      "PASS": true,
+      "checked_at": "2026-10-15T03:38:57.121000-04:00"
+    },
+    {
+      "kind": "tweet",
+      "id": "2110214636750667837",
+      "model_name": "all-MiniLM-L6-v2",
+      "expected_model": true,
+      "state": "complete",
+      "characters": 69,
+      "sha256": "fabb70cf0dee356273ccc659408cba2178782f6a03b1e3c9ecbfea4a40697957",
+      "vectors": 1,
+      "spans": 1,
+      "vectors_finite_unit384": true,
+      "exact_parent_spans": true,
+      "PASS": true,
+      "checked_at": "2026-10-15T03:38:59.530000-04:00"
+    },
+    {
+      "kind": "tweet",
+      "id": "2110224943908565377",
+      "model_name": "all-MiniLM-L6-v2",
+      "expected_model": true,
+      "state": "complete",
+      "characters": 62,
+      "sha256": "2d2c298b4ed12aa0804072d639125e9a5bca7603cde4909bb6e5ef423f3430d6",
+      "vectors": 1,
+      "spans": 1,
+      "vectors_finite_unit384": true,
+      "exact_parent_spans": true,
+      "PASS": true,
+      "checked_at": "2026-10-15T03:39:01.867000-04:00"
+    },
+    {
+      "kind": "tweet",
+      "id": "2110561533595996638",
+      "model_name": "all-MiniLM-L6-v2",
+      "expected_model": true,
+      "state": "complete",
+      "characters": 111,
+      "sha256": "e3db67cbab5454f8bbcde28886aa2661586df092d538426de0db5185966ef6e8",
+      "vectors": 1,
+      "spans": 1,
+      "vectors_finite_unit384": true,
+      "exact_parent_spans": true,
+      "PASS": true,
+      "checked_at": "2026-10-15T03:39:12.166000-04:00"
+    }
+  ],
+  "threads": [
+    {
+      "thread_id": "2110248739206312201",
+      "tweet_ids": [
+        "2110248739206312201",
+        "2110258071255798226",
+        "2110278966086873132"
+      ],
+      "coverage_state": "complete",
+      "coverage": {
+        "source_end_observed": true,
+        "member_detail_verified": true,
+        "bottom_checks": 3,
+        "unresolved_continuation": false,
+        "consistent_order": true,
+        "parsed_every_card": true,
+        "verification_revision": 2,
+        "context_boundary_tweet_id": "2110259981651951868",
+        "reason": "Authored prefix retained across viewport traversal, settled at source bottom, and each member verified on its canonical page."
+      }
+    },
+    {
+      "thread_id": "2110417278961606801",
+      "tweet_ids": [
+        "2110417278961606801",
+        "2110447621588365617"
+      ],
+      "coverage_state": "complete",
+      "coverage": {
+        "source_end_observed": true,
+        "member_detail_verified": true,
+        "bottom_checks": 3,
+        "unresolved_continuation": false,
+        "consistent_order": true,
+        "parsed_every_card": true,
+        "verification_revision": 2,
+        "context_boundary_tweet_id": "2110575524267393176",
+        "reason": "Authored prefix retained across viewport traversal, settled at source bottom, and each member verified on its canonical page."
+      }
+    },
+    {
+      "thread_id": "2110194712086974624",
+      "tweet_ids": [
+        "2110194712086974624",
+        "2110214636750667837",
+        "2110224943908565377"
+      ],
+      "coverage_state": "complete",
+      "coverage": {
+        "source_end_observed": true,
+        "member_detail_verified": true,
+        "bottom_checks": 3,
+        "unresolved_continuation": false,
+        "consistent_order": true,
+        "parsed_every_card": true,
+        "verification_revision": 2,
+        "context_boundary_tweet_id": "2110411958583542012",
+        "reason": "Authored prefix retained across viewport traversal, settled at source bottom, and each member verified on its canonical page."
+      }
+    }
+  ],
+  "failures": [],
+  "scope": "Live sole-owner HTTP structural parent/span/vector validation for acknowledged roots at this checkpoint; independent source capture observations are separate."
+}

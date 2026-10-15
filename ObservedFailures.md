@@ -32,7 +32,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-031 — Settings schedule diverges from scheduler / invalid input | PARTIAL | Verify independent due-source/date behavior with restored production settings. |
 | OF-032 — Stop guard rejects Windows venv redirector owner | PARTIAL | Exercise remaining stop shape only during required maintenance. |
 | OF-033 — Core responsiveness during storage and logging | PARTIAL | Measure exact installed slow operation/health/control responsiveness; sample stack if it actually stalls. |
-| OF-034 — Capture cap skips last allowed post / false overlap | PARTIAL | Run maximum-limit gate without replaying verified sources as new roots. |
+| OF-034 — Capture cap skipped last root — pre-acceptance guard preserves exact configured root limit, last atomic delivery and cleanup; native saved-stop has separate proof. | FIXED | — |
 | OF-035 — Incorrect status date/counters/busy labels — latest attempt, canonical saved total and neutral storage-busy reporting match installed owner. | FIXED | — |
 | OF-036 — Parent identity/date and quoted text ownership | PARTIAL | Verify remaining concrete metadata/quote cases only. |
 | OF-037 — Legacy structurally empty threads show COMPLETE | PARTIAL | Read back those five legacy rows and their Library state. |
@@ -131,7 +131,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-130 — Failed Core Stop lost intent — persist owned cancellation before dispatch, reconcile it before paused recovery; native preflight/article Stop, worker replacement and no later delivery verified. | FIXED | — |
 | OF-131 — Diagnostics failures hid Stop — retain last-known controls, report unavailable receipts, recover and remove terminal controls; native failure/Stop/recovery verified. | FIXED | — |
 | OF-132 — Article masked quoted thread intent — honor visible thread intent alongside article intent; native eight-record nested capture, full article and production restoration verified. | FIXED | — |
-| OF-133 — Numeric settings coerce invalid input to defaults | PARTIAL | Reject invalid drafts without changing confirmed preferences. |
+| OF-133 — Numeric drafts became defaults — preserve drafts and native bounds/required/step validity; invalid Save sends no settings request, valid cap persists/controls collector and original preferences restore. | FIXED | — |
 
 
 ## Mandatory update protocol
@@ -271,7 +271,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Hypothesis / established cause:** Missing receiver/classic-bundle and reload dispatch defects repaired; historical causes not all attributed.
 - **Evidence:** docs/X-PRODUCTION-RESTORE-OWNERSHIP-OCT14.json: executing restored worker matches disk. docs/X-WORKER-NO-DEBUGGER-POSTACK-OCT14.jsonl: scoped remount/recovery PASS.
 - **Tried / results:** Standalone classic content build; idempotent injection and known missing-listener retry installed.
-- **Not yet tried:** NOTRUN: all stale-document/reload/reinjection boundaries; minimized recovery boundary remains NOTRUN.
+- **Not yet tried:** NOTRUN: remaining stale-document/reload/reinjection boundaries; minimized before-first-ACK recovery PASS, later boundaries NOTRUN (OF-129).
 - **Dependencies:** idle reload only.
 - **Related:** OF-113, OF-120, OF-129
 - **Next action:** Verify remaining owned-document receiver boundaries after rendering repair.
@@ -347,18 +347,6 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** health ready differs from storage busy.
 - **Related:** OF-001, OF-102
 - **Next action:** Measure exact installed slow operation/health/control responsiveness; sample stack if it actually stalls.
-
-## OF-034 — Capture cap skips last allowed post / false overlap
-
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** Post-increment cap guard skipped last allowed root and fabricated overlap.
-- **Evidence:** docs/X-PRODUCTION-BOUNDARY-EXACT-OCT14.json: real complete overlap gives1examined/0writes/0errors.
-- **Tried / results:** Cap check moved before next acceptance; configured cap and production saved-stop restored/executing verified.
-- **Not yet tried:** NOTRUN: installed exact configured-maximum final item/flush/cleanup.
-- **Dependencies:** Production guard remains enabled except narrowly authorized test.
-- **Related:** OF-121
-- **Next action:** Run maximum-limit gate without replaying verified sources as new roots.
 
 ## OF-036 — Parent identity/date and quoted text ownership
 
@@ -812,7 +800,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Hypothesis / established cause:** Durable cursor was consumed only by explicit Resume; worker death had no automatic continuation.
 - **Evidence:** docs/X-WORKER-NO-DEBUGGER-POSTACK-OCT14.jsonl: native thread/target replacement retains same run/ACK and succeeds in scoped test.
 - **Tried / results:** Merged startup/status-alarm recovery/outbox ACK-first replay; other-profile/manual-pause guards implemented.
-- **Not yet tried:** NOTRUN: all worker/Core/browser loss boundaries; minimized rendering recovery remains NOTRUN.
+- **Not yet tried:** NOTRUN: remaining worker/Core/browser loss boundaries; minimized before-first-ACK recovery PASS, later boundaries NOTRUN (OF-129).
 - **Dependencies:** respect manual pause/notice marker.
 - **Related:** OF-127, OF-129
 - **Next action:** Verify remaining interruption boundaries after the scoped handoff repair.
@@ -907,7 +895,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Hypothesis / established cause:** Resumed dispatch lost response; Retry discarded durable prefix. Original native cause sanitized, not established.
 - **Evidence:** docs/X-OBSERVED-ROOT-RECONCILIATION-OCT14.json: linked64→204 roots/140 new ACKs without prefix recount. docs/X-PRODUCTION-RESTORE-OWNERSHIP-OCT14.json: production code executing.
 - **Tried / results:** Proactive idempotent injection/safe stage metadata; legitimate successor copies root/seen/anchor, resets delivery/save counters and preserves failed history.
-- **Not yet tried:** NOTRUN: induced resumed dispatch categories and remaining failure boundary; minimized boundary OF-129 remains NOTRUN.
+- **Not yet tried:** NOTRUN: induced resumed dispatch categories and remaining failure boundary; minimized before-first-ACK recovery PASS, later boundaries NOTRUN (OF-129).
 - **Dependencies:** No terminal revival; coalesced jobs not assigned foreign cursor.
 - **Next action:** Verify exact resumed-dispatch failure cases after rendering repair.
 
@@ -941,7 +929,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Classification:** tool/sandbox-only verification blocker
 - **Hypothesis / established cause:** Concurrent browser inspection/timeouts caused prior observer loss; cause unproven. A marker helper also read a busy receipt before its emergency hold, allowing the same503 to skip finally. This helper-order defect is established; no Core outage claimed.
 - **Evidence:** docs/X-WORKER-RECOVERY-LIVE-OCT14.jsonl: original64-root cursor retained, later sequential acknowledged Pause/read/Resume succeeds.
-- **Tried / results:** Shared session receipt helper now retries only explicit retryable STORAGE_BUSY on run reads; marker finally holds actual collector before secondary receipt lookup. Actual eeeb0d hold ACK preserved, same-run native Resume succeeds;204-root proof retained.
+- **Tried / results:** Shared session receipt helper now retries only explicit retryable STORAGE_BUSY on run reads; marker finally holds actual collector before secondary receipt lookup. Actual eeeb0d hold ACK preserved, same-run native Resume succeeds;204-root proof retained. A restoration helper searched fields before Settings mounted; the unchanged page then exposed controls. Waiting for actual readiness permits native baseline Save/reload (docs/X-CONFIGURED-CAP-RESTORE-OCT15.json).
 - **Not yet tried:** NOTRUN: remaining loss-of-observation/control-failure boundaries.
 - **Dependencies:** preserve cursor/no prefix replay.
 - **Related:** OF-003, OF-111
@@ -954,7 +942,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Hypothesis / established cause:** First native Stop click did not establish termination. Mounted-preflight/native after-ACK replacement succeeded; debugger-instrumented injection/channel failures have unknown cause.
 - **Evidence:** docs/X-WORKER-NO-DEBUGGER-POSTACK-OCT14.jsonl:205755_7df3e8 thread/target changes, same root/receipt/save and success. docs/X-WORKER-PREFLIGHT-RECOVERY-OCT14.jsonl: mounted-preflight remount/success.
 - **Tried / results:** Corrected shadow-host Stop locator and removed worker debugger instrumentation. Active Stop probe reached acknowledged Pause and a Stop marker, but released the network fault before observing the Stop reply; it does not prove failed cancellation. Owned inspector body was also not mounted when a scope-only evidence filter ran; helper stopped before native worker termination (docs/X-STOP-ACTIVE-CANCEL-LIVE-OCT15.jsonl). This is a helper readiness failure, not a collector restart failure.
-- **Not yet tried:** NOTRUN: injection-pending/member/save/unknownACK boundaries; minimized rendering boundary remains NOTRUN.
+- **Not yet tried:** NOTRUN: injection-pending/member/save/unknownACK boundaries; minimized before-first-ACK recovery PASS, later boundaries NOTRUN (OF-129).
 - **Dependencies:** prove actual worker state, no debugger attached to worker for ordinary fault test.
 - **Related:** OF-105, OF-128, OF-129
 - **Next action:** After rendering repair, finish remaining scoped interruption gates.
@@ -970,15 +958,3 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** preserve manual Pause/notice cancel, immutable failed row and committed root.
 - **Related:** OF-042, OF-105, OF-127, OF-128
 - **Next action:** Verify remaining minimized after-ACK and member/save boundaries without replaying the retained prefix.
-
-## OF-133 — Invalid numeric drafts become defaults
-
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** Numeric onChange handlers use parseInt(value) || default. The live X cap changes entered0 into200, hiding invalid input instead of preserving/rejecting it; Save could therefore send an unintended valid default.
-- **Evidence:** docs/X-CAP-ZERO-DRAFT-OCT15.json: native220→entered0→displayed200 while persisted cap remains220.
-- **Tried / results:** Draft-only live probe reproduced the coercion; restored220 without Save. Fifteen invalid-draft regressions FAIL-before/PASS-after; all21 Settings tests PASS. Three fields now preserve numeric/blank drafts, require bounded whole numbers and block invalid form submission; installed live validation remains NOTRUN.
-- **Not yet tried:** NOTRUN: repaired zero/blank/fraction/bounds rejection, valid save/consumer and baseline restoration.
-- **Dependencies:** Preserve all confirmed settings and unrelated fields; inspect same numeric-handler cause before editing.
-- **Related:** OF-030, OF-031, OF-098
-- **Next action:** Reproduce in focused UI tests, remove silent coercion, and live-verify rejection plus valid cap enforcement.

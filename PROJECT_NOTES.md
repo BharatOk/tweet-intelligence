@@ -87,6 +87,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 - Release/UI gates: docs/RELEASE-GATES.md and docs/LIVE-INTERACTION-CHECKS.md. Merged PR findings: docs/CLAUDE-RELIABILITY-REVIEW.md (OF096–108).
 - Live activity/current-post stages precede counts; Core owns durable counters. Stop repairs installed with normal guards: docs/X-STOP-ACTIVE-RECOVERY-OCT15.json. Native preflight/article Stop, failed Core cancellation, content ACK, worker replacement/reconciliation, unchanged delivery and resolved UI PASS. Other lifecycle/source gates remain open.
 - X403571 finished with eight atomic updated records after native same-run Resume; quote thread/article proof: docs/X-QUOTED-ARTICLE-THREAD-REPAIR-OCT15.json. Normal guard/configured cap rebuilt and executing-byte verified; cold identity guard is30online seconds. Historical held YouTube e1d8db is now terminal failed (16channels synced); never resume that terminal row.
+- Native configured4-root cap/final atomic delivery and12numeric invalid Save cases verified; original220/all preferences and production saved-stop restored (docs/X-CONFIGURED-CAP-VERIFIED-OCT15.json).
 - RAM progress in OF070; deferred until functional/integration complete. Aesthetics deferred.
 
 ## Current next steps
