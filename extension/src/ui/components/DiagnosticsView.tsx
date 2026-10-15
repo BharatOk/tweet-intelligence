@@ -61,6 +61,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
   const [backendStartMessage, setBackendStartMessage] = useState<string | null>(null);
   const [runDetails, setRunDetails] = useState<Record<string, any>>({});
   const [runMessage, setRunMessage] = useState<string | null>(null);
+  const [pendingCancelRunId, setPendingCancelRunId] = useState<string | null>(null);
   const [runRefreshError, setRunRefreshError] = useState<string | null>(null);
   const [activeRuns, setActiveRuns] = useState<DiagnosticActiveRun[]>([]);
   const [latestRuns, setLatestRuns] = useState<DiagnosticActiveRun[]>([]);
@@ -139,8 +140,18 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
     return () => { active = false; if (timer !== undefined) window.clearInterval(timer); };
   }, [api, runs, refreshEpoch]);
 
+  useEffect(() => {
+    if (!pendingCancelRunId) return;
+    const receipt = runDetails[pendingCancelRunId];
+    if (receipt?.status === 'interrupted' && receipt.stop_reason === 'user_cancelled') {
+      setRunMessage(`Run ${pendingCancelRunId} interrupted. Recorded Stop was reconciled.`);
+      setPendingCancelRunId(null);
+    }
+  }, [pendingCancelRunId, runDetails]);
+
   const cancelTrackedRun = async (runId: string) => {
     setRunMessage(null);
+    setPendingCancelRunId(null);
     if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
       setRunMessage(`Could not stop ${runId}: extension worker is unavailable.`);
       return;
@@ -150,6 +161,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
       if (runtimeError) {
         setRunMessage(`Could not stop ${runId}: ${runtimeError.message || 'extension worker did not respond.'}`);
       } else if (!response?.ok) {
+        if (response?.data?.stop_intent_retained) setPendingCancelRunId(runId);
         const collectorNote = response?.data?.collector_stop_acknowledged
           ? ` The X collector acknowledged Stop, but the backend run was not marked interrupted.${response.data?.stop_intent_retained ? ' Stop is recorded in this browser and will be retried when Core is available.' : ' Stop could not be retained across a browser restart; retry while this browser is open.'}`
           : '';

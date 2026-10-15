@@ -1,0 +1,151 @@
+{
+  "tabs": [
+    null,
+    null
+  ],
+  "state": {
+    "ok": true,
+    "data": {
+      "core": {
+        "ok": true,
+        "data": {
+          "service": "tweet-intelligence-core",
+          "version": "0.1.0",
+          "timestamp": "2026-10-15T03:11:37.284249+00:00",
+          "core_available": true,
+          "storage_state": "ok",
+          "x_state": "idle",
+          "youtube_state": "paused",
+          "active_runs": [
+            {
+              "run_id": "run_20261015_014833_e1d8db",
+              "source": "youtube",
+              "trigger": "manual",
+              "relevant_date": "2026-10-14",
+              "status": "paused",
+              "started_at": "2026-10-14T21:48:33.605962-04:00",
+              "finished_at": null,
+              "coverage": {
+                "collector_pause": {
+                  "since": "2026-10-15T01:49:39.801046+00:00"
+                }
+              },
+              "errors": [
+                {
+                  "source": "youtube",
+                  "code": "RSS_SYNC_FAILED",
+                  "message": "Channel UC2D2CMWXMOVWx7giW1n3LIg feed sync failed: 500 Server Error: Internal Server Error for url: https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg",
+                  "item_id": "UC2D2CMWXMOVWx7giW1n3LIg",
+                  "resolved": false,
+                  "action": "Check logs and retry",
+                  "technical_context": "",
+                  "retryable": false,
+                  "first_seen_at": "2026-10-15T01:48:44.036859+00:00",
+                  "last_seen_at": "2026-10-15T01:48:44.036859+00:00"
+                }
+              ],
+              "counts": {
+                "channels_synced": 13,
+                "gaps_detected": [],
+                "transcripts_completed": 0,
+                "transcripts_failed": 0
+              },
+              "stop_reason": null,
+              "retry_after": null
+            }
+          ],
+          "active_run": {
+            "run_id": "run_20261015_014833_e1d8db",
+            "source": "youtube",
+            "status": "paused",
+            "created_at": "2026-10-14T21:48:33.605962-04:00",
+            "items_total": 0,
+            "items_saved": 0,
+            "items_updated": 0,
+            "items_failed": 1
+          },
+          "db": {
+            "status": "connected",
+            "path": "C:\\Users\\mohit\\OneDrive\\Documents\\Tweet Intelligence\\data\\tweet_intelligence.duckdb"
+          },
+          "sources": {
+            "x": {
+              "status": "idle",
+              "last_attempted_at": "2026-10-14T23:07:15.571298-04:00",
+              "last_completed_at": "2026-10-14T22:36:52.581742-04:00",
+              "items_count": 734,
+              "coverage_until": null,
+              "errors": []
+            },
+            "youtube": {
+              "status": "paused",
+              "last_attempted_at": "2026-10-14T21:48:33.605962-04:00",
+              "last_completed_at": "2026-10-12T18:32:21.571980-04:00",
+              "items_count": 370,
+              "coverage_until": null,
+              "errors": [
+                {
+                  "source": "youtube",
+                  "code": "RSS_SYNC_FAILED",
+                  "message": "Channel UC2D2CMWXMOVWx7giW1n3LIg feed sync failed: 500 Server Error: Internal Server Error for url: https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg",
+                  "item_id": "UC2D2CMWXMOVWx7giW1n3LIg",
+                  "resolved": false,
+                  "action": "Check logs and retry",
+                  "technical_context": "",
+                  "retryable": false,
+                  "first_seen_at": "2026-10-15T01:48:44.036859+00:00",
+                  "last_seen_at": "2026-10-15T01:48:44.036859+00:00"
+                }
+              ]
+            }
+          },
+          "counters": {
+            "new_saved": 1124,
+            "need_attention": 729,
+            "pending": 0
+          },
+          "schedule": {
+            "daily_run_time": "07:00",
+            "next_due_time": "2026-10-15T07:00:00-04:00",
+            "next_due_times": {
+              "x": "2026-10-15T07:00:00-04:00",
+              "youtube": "2026-10-15T09:30:00-04:00"
+            },
+            "time_zone": "America/New_York"
+          },
+          "accounts": {
+            "expected_x_handle": "@OverTimeBharat",
+            "detected_x_handle": "@OverTimeBharat",
+            "is_matched": true
+          },
+          "x_last_attempt_at": "2026-10-14T23:07:15.571298-04:00",
+          "x_last_complete_at": "2026-10-14T22:36:52.581742-04:00",
+          "youtube_last_attempt_at": "2026-10-14T21:48:33.605962-04:00",
+          "youtube_last_complete_at": "2026-10-12T18:32:21.571980-04:00",
+          "next_due_time": "2026-10-15T07:00:00-04:00",
+          "x_batch_activity": {
+            "run_id": "run_20261015_023544_6fe8a3",
+            "batch_key": "5270159f758c0d3eaa634fcc2e2b049f2647f0368ebf223233222138b43a941c",
+            "records": 4,
+            "started_at": "2026-10-15T02:36:50.178102+00:00",
+            "phase": "committed",
+            "embedding_ms": 2032.3504999978468,
+            "lock_wait_ms": 0.027600006433203816,
+            "commit_ms": 8.829400001559407,
+            "total_ms": 2388.493799997377
+          },
+          "pending_outbox_count": 0,
+          "unresolved_error_count": 729
+        }
+      },
+      "x_collectors": [],
+      "outbox_count": 0,
+      "emergency_error": {
+        "message": "Could not persist network waiting for X run run_20261014_100021_0ce1e3: Network state requires a running X collector.",
+        "source": "worker",
+        "timestamp": "2026-10-14T10:21:38.936Z"
+      },
+      "timestamp": 1792033897296
+    }
+  }
+}

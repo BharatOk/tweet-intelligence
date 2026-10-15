@@ -168,3 +168,18 @@ it('retains Stop after a transient Diagnostics failure while showing unavailable
   expect(container.textContent).toContain('Status: unavailable');expect(container.textContent).toContain('Stop this run');
  }finally{act(()=>root.unmount());}
 });
+
+it('clears reconciled durable Stop feedback only after the actual Core cancellation receipt',async()=>{
+ let interrupted=false;
+ vi.stubGlobal('chrome',{runtime:{sendMessage:(_:any,done:any)=>done({ok:false,error:{message:'Core unavailable'},data:{collector_stop_acknowledged:true,stop_intent_retained:true}})}});
+ const row=()=>({run_id:'held',source:'x',status:interrupted?'interrupted':'paused',stop_reason:interrupted?'user_cancelled':null});
+ const api={getStatus:async()=>({ok:true,data:{}}),getErrors:async()=>({ok:true,data:{items:[]}}),getDiagnostics:async()=>({ok:true,data:{active_runs:interrupted?[]:[row()],latest_runs:[row()]}}),getRun:async()=>({ok:true,data:row()})} as any;
+ const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+ try{
+  await act(async()=>root.render(<DiagnosticsView api={api} runs={{x:{run_id:'held',status:'paused'}}}/>));
+  const stop=[...container.querySelectorAll('button')].find(b=>b.textContent==='Stop this run')!;
+  await act(async()=>stop.click());expect(container.textContent).toContain('Stop is recorded in this browser');
+  interrupted=true;await act(async()=>{await new Promise(resolve=>setTimeout(resolve,2150));});
+  expect(container.textContent).toContain('Status: interrupted');expect(container.textContent).not.toContain('Stop is recorded in this browser');
+ }finally{act(()=>root.unmount());vi.unstubAllGlobals();}
+});

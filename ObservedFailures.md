@@ -128,7 +128,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-127 — Induced preflight worker Stop / injection failure | PARTIAL | After rendering repair, finish remaining scoped interruption gates. |
 | OF-128 — Lost owned detail locator — persist before attach/navigation; verified same-run restart/continuation closes owned tabs only. | FIXED | — |
 | OF-129 — Native focus gap during worker recovery | PARTIAL | Verify minimized handoff and remaining interruption boundaries. |
-| OF-130 — Failed backend Stop loses durable local cancellation intent | PARTIAL | Verify active extraction failed-cancel ACK/no post-Stop commit. |
+| OF-130 — Failed Core Stop lost intent — persist owned cancellation before dispatch, reconcile it before paused recovery; native preflight/article Stop, worker replacement and no later delivery verified. | FIXED | — |
 | OF-131 — Diagnostics failures hid Stop — retain last-known controls, report unavailable receipts, recover and remove terminal controls; native failure/Stop/recovery verified. | FIXED | — |
 
 
@@ -256,7 +256,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Classification:** product failure
 - **Hypothesis / established cause:** Error-envelope, stale tracked jobs, offline metrics and newest-occurrence ordering were established UI/reporting defects; latest repairs have live proofs.
 - **Evidence:** docs/DIAGNOSTICS-BACKUP-OCT11.json: actual metrics/export/offline recovery PASS. docs/ERROR-ORDER-LIVE-OCT12.json: newest stored occurrence/UI agreement PASS.
-- **Tried / results:** Latest source receipts poll continuously; metrics recover without remount; unknown historical dates stay unknown.
+- **Tried / results:** Latest source receipts poll continuously; metrics recover without remount; unknown historical dates stay unknown. Stale failed-Stop action feedback reproduced live/regression FAIL-before; a run-bound pending Stop now changes only after Core confirms interrupted/user_cancelled. Native worker-recovery UI shows reconciled success, no old error (docs/X-STOP-RECONCILED-UI-LIVE-OCT15.jsonl);93 tests/build PASS.
 - **Not yet tried:** NOTRUN: exceptional fallback/emergency logging and installed standalone backup failure.
 - **Dependencies:** no fabricated timestamps; owner HTTP only.
 - **Related:** OF-107
@@ -951,7 +951,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Classification:** tool/sandbox-only verification blocker
 - **Hypothesis / established cause:** First native Stop click did not establish termination. Mounted-preflight/native after-ACK replacement succeeded; debugger-instrumented injection/channel failures have unknown cause.
 - **Evidence:** docs/X-WORKER-NO-DEBUGGER-POSTACK-OCT14.jsonl:205755_7df3e8 thread/target changes, same root/receipt/save and success. docs/X-WORKER-PREFLIGHT-RECOVERY-OCT14.jsonl: mounted-preflight remount/success.
-- **Tried / results:** Corrected shadow-host Stop locator; removed worker debugger variable; retained committed prefix and restored normal production stopping/cap.
+- **Tried / results:** Corrected shadow-host Stop locator and removed worker debugger instrumentation. Active Stop probe reached acknowledged Pause and a Stop marker, but released the network fault before observing the Stop reply; it does not prove failed cancellation. Owned inspector body was also not mounted when a scope-only evidence filter ran; helper stopped before native worker termination (docs/X-STOP-ACTIVE-CANCEL-LIVE-OCT15.jsonl). This is a helper readiness failure, not a collector restart failure.
 - **Not yet tried:** NOTRUN: injection-pending/member/save/unknownACK boundaries; minimized rendering boundary remains NOTRUN.
 - **Dependencies:** prove actual worker state, no debugger attached to worker for ordinary fault test.
 - **Related:** OF-105, OF-128, OF-129
@@ -968,15 +968,3 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** preserve manual Pause/notice cancel, immutable failed row and committed root.
 - **Related:** OF-042, OF-105, OF-127, OF-128
 - **Next action:** Verify handoff in a naturally minimized existing window; complete remaining interruption boundaries without prefix replay.
-
-## OF-130 — Stop intent is not durable when Core cancellation fails
-
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** Failed Core cancellation lost in-memory Stop intent; persisted marker fixes that. Paused rows were also excluded before marker reconciliation; recovery now checks owned Stop intent before preserving ordinary manual pause.
-- **Evidence:** docs/X-STOP-FAILURE-REPAIR-OCT15.json: regression reaches actual local Stop acknowledgement/backend rejection, then fails because no durable stop marker exists.
-- **Tried / results:** Running/paused recovery and early-loading Pause regressions FAIL-before/PASS-after;92 focused tests/build/executing bytes PASS. Native failed Stop retains marker; actual worker termination then wake cancels same paused Core row without reopening collection (docs/X-STOP-PREFLIGHT-RECOVERY-OCT15.json).
-- **Not yet tried:** NOTRUN: failed Core cancellation during active content extraction with content Stop ACK and no post-Stop commit.
-- **Dependencies:** Reuse the existing profile-local cancellation fence; never mark another profile's ownership; explicit Resume clears only after Core ACK.
-- **Related:** OF-116, OF-003
-- **Next action:** Verify failed cancellation during active content extraction, source ACK and no post-Stop commit.

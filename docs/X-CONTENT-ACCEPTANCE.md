@@ -5,7 +5,7 @@ Scope: finish X independently before other subsystems, then integrated acceptanc
 ## Required volume and observation
 
 - At least **200 unique live-observed timeline items across the authorized checkpoint continuation**, not seven records, thread members, retries, or updates counted as unique timeline items.
-- Production complete-only saved stopping and configured cap are restored. Exact native overlap is proved by X-PRODUCTION-BOUNDARY-EXACT-OCT14.json; latest restored executing bytes/build are in X-LIVE-ACTIVITY-OCT15.json. Temporary bounded test bypasses are removed.
+- Production complete-only saved stopping and configured cap are restored. Exact native overlap is proved by X-PRODUCTION-BOUNDARY-EXACT-OCT14.json; latest restored executing bytes/build are in X-STOP-ACTIVE-RECOVERY-OCT15.json. Temporary bounded test bypasses are removed.
 - Observe actual source tabs every few seconds, with timestamp/URL/DOM or screenshots. Record gaps/errors honestly; source capture, worker acknowledgment, Core run, committed parent/member text and metadata must reconcile.
 - Identify live Show more/prose ellipsis, Show this thread, canonical articles and other blockers actually encountered. Missing live types are NOTRUN, not proof.
 
@@ -32,7 +32,7 @@ Scope: finish X independently before other subsystems, then integrated acceptanc
 | ≥200 unique timeline items; useful source breadth | X-OBSERVED-ROOT-RECONCILIATION-OCT14.json:204distinct directly observed committed roots/0gaps across retained continuation; no prefix replay. Source exception breadth remains separate. | PASS (volume scope only) |
 | First-second visible run ID/stage and ongoing real progress | X-LIVE-ACTIVITY-OCT15.json: native View progress/zero-count post/committing/settled counts PASS;88tests. First-second timing from native Run now and exceptional/recovery visibility NOTRUN. | PARTIAL |
 | No indefinite stall; bounded actionable failure and durable run outcome | Detail timers/Core upper deadline exist; early/no-progress proof pending | PARTIAL |
-| Stop during preflight/traversal/thread/member verification/save; no later click/save | Historical no-ack Stop; active handshake needs retest | PARTIAL |
+| Stop during preflight/traversal/thread/member verification/save; no later click/save | X-STOP-ACTIVE-RECOVERY-OCT15.json: native preflight/article Stop, failed Core cancellation, content ACK, native worker replacement, reconciled outcome and unchanged checkpoints/owned cleanup PASS. Traversal/thread/member/save boundaries remain NOTRUN. | PARTIAL |
 | Navigation cleanup: only owned detail tabs close; original timeline/scroll survives; user focus respected | Two thread scopes survive; intervention cases pending | PARTIAL |
 | Save each capture durably before next work; queued ≠ committed | STORAGE-FAILURE-LIVE-OCT11.json: actual retained source/replay/ACK-first counts; current atomic receipts and two parents in X-ACTIVITY-PARENT-INTEGRITY-OCT15.json. Unknown/oversized boundaries separate. | PASS tested delivery scope; exceptional PARTIAL |
 | Atomic authors/content/counts; rollback on poisoned record | Injected second-record failure rollback PASS | PARTIAL |
