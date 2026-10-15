@@ -43,7 +43,7 @@ Active Codex record; PROJECT_NOTES.md owns setup/plan. Scoped findings are not r
 
 ## 2. Session Overview
 
-Source/storage proof and self-critique govern; Section7 owns current state.
+Section7 owns current state.
 
 ## 3. Problem Landscape
 
@@ -194,7 +194,7 @@ Evidence paths below are in repository `docs`.
 | Deployment/activity | X-MINIMIZED-RECOVERY-OCT15.json: native minimized before-first-ACK handoff/delivery/cleanup PASS. X-QUOTED-ARTICLE-THREAD-REPAIR-OCT15.json: nested threads/full article/eight-record commit;166tests and normal guards installed. Cold account wait30online seconds; current-app-target.txt owns identity. |
 | Configured cap | X-CONFIGURED-CAP-VERIFIED-OCT15.json:4root ACKs/25records, parent audit/cleanup PASS. NUMERIC-SETTINGS-LIVE-OCT15.json:12invalid Saves blocked;29tests. Original220/all preferences and production worker restored; OF-034/133 retired. |
 | Collector delivery | X-COLLECTOR-UNKNOWN-ACK-VERIFIED-OCT15.json:259309bytes/four chunks, eight-record lost-ACK/retained IDB/native failed+successful Retry/exact source+digest/no recount PASS; six parent vectors/spans valid, settings restored. OF-078 retired; mid-write/>25record scopes open. |
-| YouTube baseline |370parents/18channels/cap45/English/bothpolicies; @MitchellKeller_ Add scoped; full619582char/16668cue/751vector parent and staged restart proofs; source/cooldown errors explicit. |
+| YouTube baseline |370parents/18channels/cap45/English/Shortsfalse/Livetrue; @MitchellKeller_ Add scoped; full619582char/16668cue/751vector parent and staged restart proofs; source/cooldown errors explicit. |
 | Model/resources |fp32 all-MiniLM-L6-v2 ONNX/equivalent spans/unit384vectors/package<500MiB; DuckDB256MB/2threads/256MBtemp, BLAS2/small batches. RAM150MiB idle/350MiB active whole family unmet; OF-070 owns measurements/rejected probes. |
 
 ### Features incomplete or not fully verified
@@ -219,8 +219,8 @@ Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-AC
 
 ### Immediate sequence
 
-1. Fresh reconnect works; executing worker matches dist. Owned app/context: current-app-target.txt; fullscreen preserved. Five empty legacy threads report partial (X-LEGACY-THREAD-STATE-OCT15.json); finish Library check. Real >25record/minimized later gates open.
-2. Finish minimized after-ACK/member/save interruption gates; respect manual pause/notice cancel.
+1. Fresh connection/executing dist verified; current-app-target.txt owns identity. Five legacy Library partial cards/details PASS; OF-037 retired. Native ordinary/thread Stop preserve prior ACKs/no later writes/cleanup; thread window change unattributed, minimized proof excluded.
+2. OF-134: late delivery after Stop reproduced/repaired; installed direct rejection/full queued source/native Retry once PASS (X-SAVE-STOP-LIVE-OCT15.json). Final worker b3443b installed; next: actual oversized stopped delivery/native Retry/staging cleanup. Then minimized after-ACK/member gates.
 3. Preserve ACK/roots; use linked Retry, no terminal mutation/prefix replay; finish D-003 sequence.
 
 Retry only explicit retryable STORAGE_BUSY; hold before secondary reads. Native interruption proof excludes worker debugger. Remove test bypasses.
@@ -235,4 +235,4 @@ User fluent in MV3/DuckDB/CDP/HTTP/MCP/cues/vectors. Short updates/exact evidenc
 
 ## 10. Tone and Relationship
 
-User-led/direct; working capture, evidence, real Pause, API transcripts and lean records govern.
+User-led/direct; evidence and lean records govern.
