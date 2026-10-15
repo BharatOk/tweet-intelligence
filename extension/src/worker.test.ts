@@ -102,6 +102,41 @@ describe('X run background focus integration', () => {
   });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
+  it.each(['resume','stop'])('holds the same queued delivery on low disk until %s',async action=>{
+    const stored:Record<string,any>={};
+    api.storage.local.get.mockImplementation(async(keys:any)=>Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(k=>[k,stored[k]])));
+    api.storage.local.set.mockImplementation(async(value:any)=>{Object.assign(stored,value);});
+    api.tabs.sendMessage.mockImplementation(async (_id:number,message:any)=>message.type==='START_X_COLLECTION'
+      ? new Promise(()=>{}) : {ok:true,data:{paused:message.payload?.paused,stopped:true}});
+    vi.spyOn(defaultApiClient,'pauseRun').mockResolvedValue({ok:true,data:{run_id:'focus-run',status:'paused'}} as any);
+    vi.spyOn(defaultApiClient,'resumeRun').mockResolvedValue({ok:true,data:{run_id:'focus-run',status:'running'}} as any);
+    vi.spyOn(defaultApiClient,'cancelRun').mockResolvedValue({ok:true,data:{source:'x',status:'interrupted',stop_reason:'user_cancelled'}} as any);
+    vi.spyOn(defaultOutbox,'add').mockResolvedValue('held-disk');
+    vi.spyOn(defaultOutbox,'markRejected').mockResolvedValue();
+    const remove=vi.spyOn(defaultOutbox,'remove').mockResolvedValue();
+    const post=vi.spyOn(defaultApiClient,'postBatches')
+      .mockResolvedValueOnce({ok:false,error:{code:'LOW_DISK_SPACE',message:'Free at least 1 GiB',retryable:true}})
+      .mockResolvedValue({ok:true,data:{accepted:1,saved:0,updated:1}});
+    const run=handleMessage({type:'RUN_NOW',payload:{source:'x'}});
+    await vi.waitFor(()=>expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION'})));
+    const delivery=handleMessage({type:'X_BATCH',payload:{run_id:'focus-run',root_ids:['101'],records:[{kind:'tweet',tweet_id:'101'}]}});
+    try{
+      await vi.waitFor(()=>expect(defaultApiClient.pauseRun).toHaveBeenCalledWith('focus-run'));
+      expect(remove).not.toHaveBeenCalled();expect(post).toHaveBeenCalledOnce();
+      expect(finish).not.toHaveBeenCalled();
+      if(action==='resume'){
+        await handleMessage({type:'RESUME_RUN',payload:{run_id:'focus-run'}});
+        expect(await delivery).toMatchObject({ok:true,data:{updated:1}});
+        expect(defaultOutbox.add).toHaveBeenCalledOnce();expect(remove).toHaveBeenCalledWith('held-disk');
+        expect(post).toHaveBeenCalledTimes(2);
+      }else{
+        await handleMessage({type:'CANCEL_RUN',payload:{run_id:'focus-run'}});
+        expect(await delivery).toMatchObject({ok:false,data:{queued:true}});
+        expect(remove).not.toHaveBeenCalled();expect(post).toHaveBeenCalledOnce();
+      }
+    }finally{await handleMessage({type:'CANCEL_RUN',payload:{run_id:'focus-run'}});await run;}
+  });
+
   it.each([true,false])('keeps network-report failures only while the collector is active (terminal=%s)', async terminal => {
     let complete:(value:any)=>void=()=>{};
     let reportDone:(value:any)=>void=()=>{};

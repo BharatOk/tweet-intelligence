@@ -1412,7 +1412,17 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
       }
       try {
         await recordXActivity(run_id, 'Committing capture', rootIds[0] || ids[0]);
-        const res = await defaultApiClient.postBatches({ run_id, records });
+        let res = await defaultApiClient.postBatches({ run_id, records });
+        while (res.error?.code === 'LOW_DISK_SPACE' && batchCollector && !batchCollector.cancelRequested) {
+          // Keep this source/message and outbox ID; a manual hold must not be
+          // bypassed by automatic outbox replay after space becomes available.
+          await defaultOutbox.markRejected(batchId, { ...res.error, retryable: false });
+          const paused = await handleMessage({ type: 'PAUSE_RUN', payload: { run_id } });
+          if (!paused.ok) throw new Error(paused.error?.message || 'Could not persist low-disk pause.');
+          await recordXActivity(run_id, 'Paused: free at least 1 GiB, then Resume', rootIds[0] || ids[0]);
+          await waitForCollectorResume(batchCollector);
+          res = await defaultApiClient.postBatches({ run_id, records });
+        }
         if (res.ok) {
           await recordAcknowledgedXBatch({id:batchId,run_id,items:records,root_ids:rootIds},res.data);
           await defaultOutbox.remove(batchId);

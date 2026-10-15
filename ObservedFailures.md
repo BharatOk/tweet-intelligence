@@ -945,7 +945,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Classification:** product failure
 - **Hypothesis / established cause:** Ingestion omitted the planned512MiB stop/1GiB resume/5GiB warning. Shared guard now checks before X embedding/writes/staging and YouTube discovery/fetch/commit; persists hysteresis in atomic settings and exposes status warning.
 - **Evidence:** docs/INGESTION-DISK-GUARD-OCT15.json.
-- **Tried / results:** FAIL-before:511MiB accepted a new root. PASS-after:87backend regression tests; five focused threshold/unknown measurement/late-write/YouTube staging tests;16UI tests; production build. No installed fault test yet.
+- **Tried / results:** FAIL-before:511MiB accepted a new root. PASS-after:87backend regressions and five focused disk boundaries;91worker/UI tests and production build. Worker now pauses same queued source on LOW_DISK_SPACE; Resume retries same batch, Stop retains it. Installed proof NOTRUN.
 - **Not yet tried:** Installed low-disk X outbox retention/native Retry and warning; production transcript recovery. Browser quota exhaustion remains separate.
 - **Dependencies:** Keep Core sole owner; preserve complete parents/outbox/manual Stop; simulate measurement rather than fill disk.
 - **Related:** OF-040, OF-053

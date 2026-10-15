@@ -29,7 +29,17 @@
     },
     "production_build": {
       "result": "PASS",
-      "log": "session/disk-guard-build-oct15.log"
+      "log": "session/disk-pause-build-oct15.log"
+    },
+    "worker_ui": {
+      "count": 91,
+      "result": "PASS",
+      "log": "session/disk-pause-after-oct15.log",
+      "checks": [
+        "Low disk pauses owning collector/Core without terminal finish.",
+        "Resume retries same outbox ID; acknowledgment precedes deletion.",
+        "Stop preserves blocked complete source."
+      ]
     }
   },
   "limitations": [
