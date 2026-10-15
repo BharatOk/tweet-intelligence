@@ -221,7 +221,8 @@ Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-AC
 1. current-app-target.txt owns identity. Legacy controls/ordinary-thread Stop PASS; OF037 retired; window shift unattributed. Preserve204roots/no replay.
 2. OF134 retired: direct/staged Stop/Retry once/stage cleanup. Member Pause/Resume retains seven ACKs; scroll shift unattributed (X-MEMBER-PAUSE-RESUME-LIVE-OCT15.json).
 3. OF067 busy ACK/native app+popup PASS; popup return NOTRUN. Overview navigation refresh/17tests/build/native Resume PASS.
-4. OF135 guard built/tested. Worker injected low-disk hold/native same-run Resume/exact four-record readback/one ACK/queue0/Stop cleanup/settings+window PASS (X-LOW-DISK-WORKER-LIVE-OCT15.json). Core test launch blocked by automatic review/no reason; not executed, live Core unchanged. Installed thresholds/warning/transcript recovery BLOCKED; quota separate.9aa3285 pushed. Continue independent X gates.
+4. OF135 worker PASS; Core launch review denied/no reason, never executed. Installed thresholds/transcripts BLOCKED.
+5. OF040 failed outbox add now holds same source/run until Resume; no false queued ACK.80tests/build and installed injected-quota/Resume/exact readback/one ACK/cleanup/settings+window PASS (X-OUTBOX-WRITE-HOLD-LIVE-OCT15.json). Physical quota/restart NOTRUN; d2522d6 pushed.
 
 Retry only explicit retryable STORAGE_BUSY; hold before secondary reads. Native interruption proof excludes worker debugger. Remove test bypasses.
 
