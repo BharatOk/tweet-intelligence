@@ -218,9 +218,9 @@ Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-AC
 
 ### Immediate sequence
 
-1. Fresh connection/executing dist verified; current-app-target.txt owns identity. Five legacy Library partial cards/details PASS; OF-037 retired. Native ordinary/thread Stop preserve prior ACKs/no later writes/cleanup; thread window change unattributed, minimized proof excluded.
+1. current-app-target.txt owns identity. Legacy partial Library and native ordinary/thread Stop PASS; OF-037 retired. Thread window change unattributed; minimized proof excluded.
 2. OF-134 retired: direct/staged Stop fences; native Retry same digest commits once/removes stage (X-STAGED-SAVE-STOP-LIVE-OCT15.json). Member Pause/Resume retains seven ACKs/completes pending bundle; first paused scroll shift actor unknown (X-MEMBER-PAUSE-RESUME-LIVE-OCT15.json). OF-067 busy snapshot hid Pause after ACK;17tests/build/native app+popup repair PASS (X-BUSY-LIFECYCLE-CONTROLS-LIVE-OCT15.json). 03c1342 pushed; idle collector/outbox0. Minimized later/browser restart/popup visibility gates open.
-3. Preserve ACK/roots; use linked Retry, no terminal mutation/prefix replay; finish D-003 sequence.
+3. OF-135 OPEN: planned <512MiB stop/≥1GiB resume/<5GiB warning absent. Ledger1e25c38 unpushed; guard not implemented. Finish disk retention/recovery then D-003; preserve ACKs, no prefix replay.
 
 Retry only explicit retryable STORAGE_BUSY; hold before secondary reads. Native interruption proof excludes worker debugger. Remove test bypasses.
 
