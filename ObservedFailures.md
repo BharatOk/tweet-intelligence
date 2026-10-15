@@ -133,7 +133,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-132 — Article masked quoted thread intent — honor visible thread intent alongside article intent; native eight-record nested capture, full article and production restoration verified. | FIXED | — |
 | OF-133 — Numeric drafts became defaults — preserve drafts and native bounds/required/step validity; invalid Save sends no settings request, valid cap persists/controls collector and original preferences restore. | FIXED | — |
 | OF-134 — New X delivery commits after acknowledged Stop | FIXED | Commit fences reject new cancelled-run delivery; receipt replay and explicit manual Retry preserve full source/staging identity. |
-| OF-135 — Planned low-disk ingestion thresholds absent | OPEN | Add512MiB stop/1GiB resume guard; verify retained X source and visible recovery. |
+| OF-135 — Planned low-disk ingestion thresholds absent | PARTIAL | Verify installed retained X delivery/native Retry and visible thresholds. |
 
 
 ## Mandatory update protocol
@@ -941,12 +941,12 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 ## OF-135 — Planned low-disk ingestion thresholds absent
 
-- **Status:** OPEN
+- **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Source inspection finds no ingestion free-space check; maintenance/backup defaults use50MiB, while BUILD-PLAN requires512MiB stop/1GiB resume and5GiB warning.
-- **Evidence:** Original outputs/BUILD-PLAN.md Resource budget versus extension/src/worker.ts X_BATCH and backend/tweet_intelligence/core.py ingestion paths.
-- **Tried / results:** Source search confirms backup-only checks; no disk mutation or fault driver has run.
-- **Not yet tried:** Threshold regression, installed low-disk X retention/recovery, transcript commit guard and visible warning.
-- **Dependencies:** Keep Core sole owner, preserve complete outbox/parents and manual Stop; use controlled measurement faults rather than filling disk.
+- **Hypothesis / established cause:** Ingestion omitted the planned512MiB stop/1GiB resume/5GiB warning. Shared guard now checks before X embedding/writes/staging and YouTube discovery/fetch/commit; persists hysteresis in atomic settings and exposes status warning.
+- **Evidence:** docs/INGESTION-DISK-GUARD-OCT15.json.
+- **Tried / results:** FAIL-before:511MiB accepted a new root. PASS-after:87backend regression tests; five focused threshold/unknown measurement/late-write/YouTube staging tests;16UI tests; production build. No installed fault test yet.
+- **Not yet tried:** Installed low-disk X outbox retention/native Retry and warning; production transcript recovery. Browser quota exhaustion remains separate.
+- **Dependencies:** Keep Core sole owner; preserve complete parents/outbox/manual Stop; simulate measurement rather than fill disk.
 - **Related:** OF-040, OF-053
-- **Next action:** Add smallest shared disk guard and focused threshold/recovery tests, then installed X verification.
+- **Next action:** Install idle build/Core safely; verify real collector retaining a low-disk delivery and exact native Retry recovery.

@@ -30,6 +30,7 @@ from pydantic import BaseModel, Field
 
 from backend.tweet_intelligence.paths import DATA_DIR, DB_PATH, project_path
 from backend.tweet_intelligence.config import ConfigManager, get_config_manager
+from backend.tweet_intelligence.storage_guard import IngestionDiskGuard, IngestionDiskUnavailable
 from backend.tweet_intelligence.db_owner import (
     DatabaseBackupError,
     DatabaseError,
@@ -324,6 +325,10 @@ def run_youtube_pipeline(
     """
     from . import youtube_retries
     config = get_config_manager()
+    owner_path = getattr(db, "db_path", None)
+    data_dir = Path(owner_path).parent if owner_path and str(owner_path) != ":memory:" else project_path(config.load_settings().get("storage", {}).get("data_dir", "data"))
+    disk_guard = IngestionDiskGuard(data_dir, config)
+    disk_guard.require_space()
     if max_videos_per_channel is None:
         max_videos_per_channel = _configured_max_videos_per_channel(config)
     channel_policy = config.load_settings().get("channels", {})
@@ -470,6 +475,8 @@ def run_youtube_pipeline(
             except Exception:
                 langs = ["en"]
 
+        disk_guard.require_space()
+
         # Mark fetching while preserving authentic RSS title
         repository.upsert_video(
             db,
@@ -546,6 +553,11 @@ def run_youtube_pipeline(
                         break
                     if run_id and (repository.get_run(db, run_id) or {}).get('status') == 'paused':
                         continue
+                    try:
+                        disk_guard.require_space()
+                    except IngestionDiskUnavailable:
+                        repository._execute(db, "UPDATE videos SET transcript_status = 'pending' WHERE video_id = ? AND transcript_status = 'fetching'", [vid_id])
+                        raise
                     repository.upsert_transcript(db, t_payload, return_stored=False)
                     repository.upsert_video(
                         db,
@@ -858,6 +870,19 @@ def create_app(
             app.state.scheduler = sched
         return sched
 
+    def get_ingestion_disk_guard():
+        guard = getattr(app.state, "ingestion_disk_guard", None)
+        if guard is None:
+            # The actual owner path wins over editable settings and launch cwd.
+            db_path = getattr(app.state.db, "db_path", None)
+            data_dir = Path(db_path).parent if db_path and str(db_path) != ":memory:" else app.state.data_dir
+            guard = app.state.ingestion_disk_guard = IngestionDiskGuard(data_dir, get_config())
+        return guard
+
+    def disk_failure(exc):
+        return error_response(code=exc.code, message=str(exc), retryable=True,
+                              action="Free at least 1 GiB on the archive drive, then retry retained source.", status_code=503)
+
     # ------------------------------------------------------------------
     # Routes
     # ------------------------------------------------------------------
@@ -905,6 +930,11 @@ def create_app(
         db = app.state.db
         cfg = get_config()
         settings = cfg.load_settings()
+
+        try:
+            disk_space = get_ingestion_disk_guard().inspect()
+        except IngestionDiskUnavailable as exc:
+            disk_space = {"status": "unavailable", "ingestion_paused": True, "message": str(exc)}
 
         storage_ok = False
         active_runs_list: List[Dict[str, Any]] = []
@@ -1001,6 +1031,7 @@ def create_app(
                 "timestamp": now_dt.isoformat(),
                 "core_available": True,
                 "storage_state": "ok" if storage_ok else "degraded",
+                "disk_space": disk_space,
                 "x_state": source_states["x"],
                 "youtube_state": source_states["youtube"],
                 "active_runs": active_runs_list,
@@ -1528,6 +1559,8 @@ def create_app(
                 return error_response(code="RUN_CANCELLED", message="Run stopped; full source remains queued for explicit manual Retry.",
                                       retryable=False, status_code=409)
 
+            get_ingestion_disk_guard().require_space()
+
             embedding_started = perf_counter()
             activity = {**activity, "phase": "embedding"}
             app.state.x_batch_activity = activity
@@ -1564,6 +1597,7 @@ def create_app(
                         app.state.x_batch_activity = {**activity, "phase": "cancelled"}
                         return error_response(code="RUN_CANCELLED", message="Run stopped; full source remains queued for explicit manual Retry.",
                                               retryable=False, status_code=409)
+                    get_ingestion_disk_guard().require_space()
                     for rec in records:
                         # Auto-upsert author metadata if present
                         author_id = rec.get("author_id")
@@ -1669,6 +1703,9 @@ def create_app(
                 except Exception:
                     conn.execute("ROLLBACK")
                     raise
+        except IngestionDiskUnavailable as exc:
+            app.state.x_batch_activity = {**activity, "phase": "waiting_for_disk", "total_ms": (perf_counter() - started) * 1000}
+            return disk_failure(exc)
         except Exception as exc:
             app.state.x_batch_activity = {**activity, "phase": "failed", "total_ms": (perf_counter() - started) * 1000}
             # Commit failure: record durable error and return failure envelope without acknowledging
@@ -1761,6 +1798,11 @@ def create_app(
                 message=f"Decoded chunk exceeds {MAX_REQUEST_BYTES} bytes.",
                 status_code=status.HTTP_413_CONTENT_TOO_LARGE,
             )
+
+        try:
+            get_ingestion_disk_guard().require_space()
+        except IngestionDiskUnavailable as exc:
+            return disk_failure(exc)
 
         # Write chunk into staging file
         staging_dir = Path(app.state.staging_dir)

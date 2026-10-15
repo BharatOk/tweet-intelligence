@@ -114,6 +114,12 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
         </div>
       )}
 
+      {status?.disk_space?.message && (
+        <div role="alert" style={{ padding: '12px 14px', border: '1px solid #D97706', borderRadius: '8px' }}>
+          {status.disk_space.message}
+        </div>
+      )}
+
       {/* Account mismatch banner */}
       {isAccountMismatch && (
         <div

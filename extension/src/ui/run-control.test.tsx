@@ -135,3 +135,16 @@ for(const [name,Component] of [['app',FullApp],['popup',PopupApp]] as const){
   }finally{act(()=>root.unmount());vi.restoreAllMocks();}
  });
 }
+
+for(const [name,Component] of [['app',FullApp],['popup',PopupApp]] as const){
+ it(`${name} exposes the archive disk warning and recovery threshold`,async()=>{
+  mocks.outboxCount=0;
+  mocks.status={disk_space:{status:'low_disk_space',ingestion_paused:true,message:'Ingestion paused: free at least 1 GiB, then retry retained source.'},sources:{x:{status:'idle',items_count:0,errors:[]}},counters:{}};
+  vi.stubGlobal('chrome',{runtime:{sendMessage:vi.fn()}});
+  const container=document.createElement('div');const root=createRoot(container);
+  try{
+   await act(async()=>root.render(<Component/>));
+   expect([...container.querySelectorAll('[role="alert"]')].some(e=>e.textContent?.includes('free at least 1 GiB'))).toBe(true);
+  }finally{act(()=>root.unmount());}
+ });
+}

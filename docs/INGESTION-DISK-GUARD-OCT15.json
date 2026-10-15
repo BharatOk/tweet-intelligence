@@ -1,0 +1,40 @@
+{
+  "scope": "Code and isolated-database threshold proof; installed behavior NOTRUN",
+  "thresholds_bytes": {
+    "stop": 536870912,
+    "resume": 1073741824,
+    "warning": 5368709120
+  },
+  "before": {
+    "test": "test_x_disk_guard.TestXDiskGuard.test_retention_and_resume",
+    "result": "FAIL",
+    "actual": "HTTP200 accepted at511MiB",
+    "log": "session/disk-guard-before-oct15.log"
+  },
+  "after": {
+    "backend_regression": {
+      "count": 87,
+      "result": "PASS",
+      "log": "session/disk-guard-backend-oct15.log"
+    },
+    "focused_boundaries": {
+      "count": 5,
+      "result": "PASS",
+      "log": "session/disk-guard-boundaries-oct15.log"
+    },
+    "ui": {
+      "count": 16,
+      "result": "PASS",
+      "log": "session/disk-guard-ui-oct15.log"
+    },
+    "production_build": {
+      "result": "PASS",
+      "log": "session/disk-guard-build-oct15.log"
+    }
+  },
+  "limitations": [
+    "Counts overlap; do not sum.",
+    "No installed low-disk collector, physical disk exhaustion or production YouTube recovery proof.",
+    "Browser quota guard not covered."
+  ]
+}

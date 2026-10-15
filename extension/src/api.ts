@@ -20,6 +20,7 @@ export interface ApiResponse<T = unknown> {
 }
 
 export interface SystemStatusData {
+  disk_space?: { free_bytes?: number; target_dir?: string; status: string; ingestion_paused: boolean; message?: string | null };
   storage_busy?: boolean;
   status_observed_at?: string;
   service: string;
