@@ -274,3 +274,25 @@ it('uses the authored video description instead of a generic poster and player c
   body.innerHTML = '<section data-block="true"><img alt="GIF"><video aria-label="Authored funnel diagram"></video><button aria-label="Pause">Pause</button><span>GIF</span></section>';
   expect(parseArticleBlocks(body).map(block => block.content)).toEqual(['Authored funnel diagram']);
 });
+
+it('carries visible quoted article thread intent from the timeline even without quoted prose',async()=>{
+ document.body.innerHTML='<a data-testid="AppTabBar_Profile_Link" href="/OverTimeBharat"></a><h2 role="heading">Posts</h2>'+quotedPreview;
+ const quote=document.querySelector('[data-testid="article-cover-image"]')!.closest('[role="link"]')!;
+ quote.querySelector('[data-testid="tweetText"]')?.remove();quote.insertAdjacentHTML('beforeend','<span class="new-layout">Show\nthis thread</span>');
+ let requested:any;
+ vi.stubGlobal('chrome',{runtime:{sendMessage:(m:any,cb?:any)=>{
+  if(m.type==='EXTRACT_X_DETAIL'){requested=m.payload;cb({ok:true,data:{record:{kind:'tweet',tweet_id:m.payload.tweet_id,content_state:'complete'}}});}
+  else{const response={ok:true,data:{saved:1}};cb?.(response);return Promise.resolve(response);}
+ }}});
+ await new XContentCoordinator().executeTimelineScrape(document,{runId:'article-thread-intent',maxPostsPerRun:1});
+ expect(requested).toMatchObject({expect_quoted_thread:true,expect_article:true,expect_thread:false});
+});
+it('preserves timeline-only quoted thread intent when the quoted post also contains an article',async()=>{
+ vi.useFakeTimers();window.history.replaceState(null,'','/troyaitken_/status/2107924196764586474');
+ document.body.innerHTML='<a data-testid="AppTabBar_Profile_Link" href="/OverTimeBharat"></a>'+quotedPreview;
+ const quote=document.querySelector('[data-testid="article-cover-image"]')!.closest('[role="link"]')!;
+ quote.addEventListener('click',()=>window.history.replaceState(null,'','/troyaitken_/status/2107433841732317652'));
+ const pending=extractXDetailRecord(document,{tweetId:'2107924196764586474',expectThread:false,expectQuotedThread:true});
+ await vi.advanceTimersByTimeAsync(20000);
+ expect((await pending).record.quoted_detail).toMatchObject({expect_thread:true,expect_article:true});
+});

@@ -567,7 +567,7 @@ export async function extractXDetailRecord(
         observed.set(item.tweet_id, { ...item, article_preview_detected: Boolean(article.querySelector(SELECTORS.articlePreview)),
           quoted_thread_detected: (item.tweet_id === options.tweetId && options.expectQuotedThread === true) ||
             Array.from(article.querySelectorAll('[role="link"]')).some(el => el.querySelector(SELECTORS.userName) &&
-              el.querySelector(SELECTORS.tweetText) && Array.from(el.querySelectorAll('span')).some(span =>
+              (el.querySelector(SELECTORS.tweetText) || el.querySelector(SELECTORS.articlePreview)) && Array.from(el.querySelectorAll('span')).some(span =>
                 /^(show this thread|show thread)$/i.test((span.textContent || '').replace(/\s+/g, ' ').trim()))) });
         snapshot.push(item.tweet_id);
       }
@@ -712,7 +712,7 @@ export async function extractXDetailRecord(
   if (options.expectQuotedThread && !quotedControl) return { error: `Quoted thread in ${options.tweetId} has no verified opening control.` };
   if (quotedControl) {
     const expectArticle = Boolean(quotedControl.querySelector(SELECTORS.articlePreview));
-    const expectThread = !expectArticle && (options.expectQuotedThread || Array.from(quotedControl.querySelectorAll('span')).some(span =>
+    const expectThread = (options.expectQuotedThread || Array.from(quotedControl.querySelectorAll('span')).some(span =>
       /^(show this thread|show thread)$/i.test((span.textContent || '').replace(/\s+/g, ' ').trim())));
     assertSafeTarget(quotedControl);
     quotedControl.scrollIntoView?.({ block: 'center' });
@@ -1245,7 +1245,7 @@ export class XContentCoordinator {
           }) as HTMLElement | null;
 
           if (!isCancelled()) {
-            const detail = await requestXDetailRecord(options.runId, extracted, Boolean(showThreadBtn), Boolean(tweetEl.querySelector(SELECTORS.articlePreview)), threadButtons.some(el => /^(show this thread|show thread)$/i.test((el.textContent || '').replace(/\s+/g, ' ').trim()) && Boolean(el.closest('[role="link"]')?.querySelector(SELECTORS.userName)) && !el.closest('[role="link"]')?.querySelector(SELECTORS.articlePreview)));
+            const detail = await requestXDetailRecord(options.runId, extracted, Boolean(showThreadBtn), Boolean(tweetEl.querySelector(SELECTORS.articlePreview)), threadButtons.some(el => /^(show this thread|show thread)$/i.test((el.textContent || '').replace(/\s+/g, ' ').trim()) && Boolean(el.closest('[role="link"]')?.querySelector(SELECTORS.userName))));
             if (isCancelled()) break;
             if (!detail.ok || !detail.record) {
               totalFailed++;

@@ -364,7 +364,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Classification:** product failure
 - **Hypothesis / established cause:** Nested quote prose was stored as parent text; quote article controls lacking tweetText were missed. Own/quote identity repairs installed.
 - **Evidence:** docs/X-QUOTE-OWNERSHIP-LIVE-OCT10.json: quote-only own text empty/related members exact. docs/X-QUOTE-ARTICLE-COMMITTED-OCT14.json: quoted article and binding exact.
-- **Tried / results:** Canonical recursive quote verification and semantic article controls preserve separate parents.
+- **Tried / results:** Canonical recursive quote/article verification preserves separate parents. New minimized run shows a quoted-article Show this thread control but commits only outer post/quoted root/article; the retained quoted thread has two members and the new cursor lacks its continuation (docs/X-MINIMIZED-PARENT-INTEGRITY-OCT15.json). Two failing regressions confirm timeline and canonical-quote logic explicitly suppress thread intent whenever an article preview exists. Current live continuation still requires exact post-fix verification; no full quoted-thread pass claimed.
 - **Not yet tried:** NOTRUN: remaining metadata/date/author/Unicode/RTL/nested quote corpus in acceptance matrix.
 - **Dependencies:** never substitute quote text as own prose.
 - **Related:** OF-025, OF-005

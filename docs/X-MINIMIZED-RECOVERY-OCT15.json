@@ -1,0 +1,23 @@
+{
+  "run_id": "run_20261015_031544_e42f9a",
+  "window_state": "minimized/unfocused throughout",
+  "observations": 55,
+  "worker_targets": [
+    "0D5E8A08F43F0A7C3E9CD48B6F6732E3",
+    "28F359A859CE3A8F263E77563724F046"
+  ],
+  "native_replacement": "PASS: old/new worker targets and native STARTING state",
+  "same_run_recovery": "PASS: zero-root interrupted detail read resumes and commits one root",
+  "canonical_article": "visited and stored; nested quoted-thread fidelity FAIL tracked by OF-036",
+  "counts": {
+    "saved": 1,
+    "failed": 0,
+    "timeline_items_examined": 2,
+    "records_processed": 3,
+    "updated": 2
+  },
+  "cleanup": "PASS: executor empty, owned timeline/detail absent, outbox0; same user window minimized",
+  "parent_integrity": "docs/X-MINIMIZED-PARENT-INTEGRITY-OCT15.json",
+  "evidence": "docs/X-MINIMIZED-DETAIL-HANDOFF-OCT15.jsonl",
+  "scope": "Minimized native focus handoff at detail-before-first-ACK; other interruption boundaries remain separate."
+}
