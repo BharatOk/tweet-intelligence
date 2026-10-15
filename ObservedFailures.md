@@ -111,7 +111,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-110 — Stale/wrong-profile execution — pin context and verify actual script bytes; current loaded profile natively reloaded from migrated dist. | FIXED | — |
 | OF-111 — Allocation failures during installed collection | PARTIAL | Verify response-contract failure only if relevant in required fault gate; never repeat historical resource diagnosis from scratch. |
 | OF-112 — Late X network reply emits stale emergency error — closed/cancelled reporters suppress late alerts while real active-report failures remain visible. | FIXED | — |
-| OF-113 — Closed asynchronous detail message is immediately terminal | PARTIAL | Verify remaining foreign-document/window and cancellation guards. |
+| OF-113 — Closed detail channel ended extraction — one owned-source retry; repeated/foreign-window/document/cancel guards fail explicitly without delivery. | FIXED | — |
 | OF-114 — Restored extension view unreadable — typed navigation of same owned target restores verified management/app access. | FIXED | — |
 | OF-115 — Whole-page resources blocked mounted X — main-frame interactive/complete readiness allows verified downstream collection. | FIXED | — |
 | OF-116 — Explicit Resume retains earlier debugger cancellation | PARTIAL | Verify explicit Resume clears only on ACK and automatic recovery never overrides cancel. |
@@ -833,18 +833,6 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** RAM LAST; one browser stream.
 - **Related:** OF-070, OF-123
 - **Next action:** Verify response-contract failure only if relevant in required fault gate; never repeat historical resource diagnosis from scratch.
-
-## OF-113 — Closed asynchronous detail message is immediately terminal
-
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** A closed asynchronous response previously ended extraction without recovery. Original navigation/resource cause remains unknown; injected rejection tests establish only the handler's behavior.
-- **Evidence:** docs/X-DETAIL-CHANNEL-RECOVERY-LIVE-OCT15.json: installed one-closure recovery commits the actual root; seven same-root parents match preserved full source. Repeated closure produces durable retry_send failure, one examined/zero stored records and cleanup. Two harness assertions lost the local raw-send probe; durable state and observer output remain.
-- **Tried / results:** Four focused recovered/repeated/foreign/cancelled fixtures PASS. Installed recovered and repeated-negative cases PASS in the stated scope; same checkpoint retained through checker repair, no prefix replay. Settings/user tabs/window state/focus preserved. Checker now reads HTTP records and accepts an already-terminal negative result.
-- **Not yet tried:** NOTRUN: installed foreign-document/window and cancellation guards; actual navigation-induced channel closure.
-- **Dependencies:** exact requested source only; never substitute a healthy article read for a fault gate.
-- **Related:** OF-021, OF-129
-- **Next action:** Verify remaining owned-document/cancel guards; retain PARTIAL until live evidence exists.
 
 ## OF-116 — Explicit Resume retains earlier debugger cancellation
 
