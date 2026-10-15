@@ -130,7 +130,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-129 — Native focus gap during worker recovery | PARTIAL | Verify minimized handoff and remaining interruption boundaries. |
 | OF-130 — Failed Core Stop lost intent — persist owned cancellation before dispatch, reconcile it before paused recovery; native preflight/article Stop, worker replacement and no later delivery verified. | FIXED | — |
 | OF-131 — Diagnostics failures hid Stop — retain last-known controls, report unavailable receipts, recover and remove terminal controls; native failure/Stop/recovery verified. | FIXED | — |
-| OF-132 — Article preview suppresses quoted Show this thread intent | PARTIAL | Verify final production restoration after successful live capture. |
+| OF-132 — Article masked quoted thread intent — honor visible thread intent alongside article intent; native eight-record nested capture, full article and production restoration verified. | FIXED | — |
 
 
 ## Mandatory update protocol
@@ -969,15 +969,3 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** preserve manual Pause/notice cancel, immutable failed row and committed root.
 - **Related:** OF-042, OF-105, OF-127, OF-128
 - **Next action:** Verify remaining minimized after-ACK and member/save boundaries without replaying the retained prefix.
-
-## OF-132 — Article preview suppresses quoted thread intent
-
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** Timeline and canonical quote guards explicitly excluded thread intent when an article preview existed; thread-member detection also required quoted prose. Visible Show this thread on an article quote therefore lost its continuation requirement.
-- **Evidence:** docs/X-QUOTED-ARTICLE-THREAD-REPAIR-OCT15.json: real quote/thread source, eight-record atomic receipt, five tweet IDs including the quote continuation, full27124-character article unchanged, zero parent/model/span failures.
-- **Tried / results:** Two regressions FAIL-before/PASS-after; explicit no-thread article remains no-thread. The live403571 job paused on observer receipt timeout, resumed natively under the same ID, then completed with eight updates/zero errors/owned cleanup.166 restored-source regressions PASS.
-- **Not yet tried:** NOTRUN: final production bundle restoration/executing-byte verification; compiled live regression was bounded to one root with saved stopping bypassed.
-- **Dependencies:** Preserve existing parents; no terminal history mutation; finish production restoration before retirement.
-- **Related:** OF-036, OF-005, OF-043
-- **Next action:** Install and verify the rebuilt normal guard/configured-cap bundle, then retire this fully verified cause.

@@ -22,7 +22,7 @@ Scope: finish X independently before other subsystems, then integrated acceptanc
 | Full authored sequence/order, direct member text, replies separated | Real3-member and2-member payloads; broad/long/deleted/branched cases pending | PARTIAL |
 | Source end proof, lazy loading, virtualization, reordered/recycled nodes | Settled bottoms and neighbor-order regression; broad run pending | PARTIAL |
 | Canonical article identity/full body/lazy blocks/oversize staging | Four installed full-body/source-end/exact text+blocks readbacks in X-CAPTURE-OCT09.jsonl; oversize staging live gate remains open | PARTIAL |
-| Quote/repost/link/media/poll representation and unknown source dates | Dates/URLs scoped evidence; remaining metadata concerns open | PARTIAL |
+| Quote/repost/link/media/poll representation and unknown source dates | X-QUOTED-ARTICLE-THREAD-REPAIR-OCT15.json: real outer three-member thread plus quoted two-member article thread commits eight records/zero errors; full27124-character article and model/spans pass. Other metadata cases open | PARTIAL |
 | Unicode/newlines/RTL survive capture/message/storage/readback | Fixtures and root newlines; broader live proof pending | PARTIAL |
 
 ## Runtime and delivery gates still requiring live evidence
@@ -54,7 +54,7 @@ Raw source and readback packets: `docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl`. Failu
 
 ## Current window contract (user2026-10-14)
 
-Runs use owned background timeline/detail tabs in the current existing browser window; no new collection windows. Cleanup closes only those owned tabs, never the user window. This supersedes the earlier temporary-window design; historical window-cleanup proofs below retain their original scope. Current204-root continuation is retained. X-RECOVERY-RENDERING-HANDOFF-OCT14.json verifies native replacement/same-run continuation/owned cleanup in a maximized unfocused window; minimized recovery and exceptional boundaries remain open.
+Runs use owned background timeline/detail tabs in the current existing browser window; no new collection windows. Cleanup closes only those owned tabs, never the user window. This supersedes the earlier temporary-window design; historical window-cleanup proofs below retain their original scope. Current204-root continuation is retained. X-RECOVERY-RENDERING-HANDOFF-OCT14.json verifies native replacement/same-run continuation/owned cleanup in a maximized unfocused window; X-MINIMIZED-RECOVERY-OCT15.json adds minimized detail-before-first-ACK recovery/one-root commit/cleanup; minimized later boundaries remain open.
 
 ## Current lifecycle evidence
 
