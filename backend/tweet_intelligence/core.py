@@ -1452,6 +1452,9 @@ def create_app(
 
         run_id = payload.get("run_id")
         records = payload.get("records")
+        manual_retry = payload.get("manual_retry", False)
+        if type(manual_retry) is not bool:
+            return error_response(code="INVALID_BATCH", message="manual_retry must be a boolean.", status_code=400)
 
         if not run_id or not isinstance(run_id, str):
             return error_response(
@@ -1521,6 +1524,10 @@ def create_app(
                 app.state.x_batch_activity = {**activity, "phase": "replayed", "total_ms": (perf_counter() - started) * 1000}
                 return success_response({**receipt, "replayed": True})
 
+            if run.get("stop_reason") == "user_cancelled" and not manual_retry:
+                return error_response(code="RUN_CANCELLED", message="Run stopped; full source remains queued for explicit manual Retry.",
+                                      retryable=False, status_code=409)
+
             embedding_started = perf_counter()
             activity = {**activity, "phase": "embedding"}
             app.state.x_batch_activity = activity
@@ -1552,6 +1559,11 @@ def create_app(
                         conn.execute("ROLLBACK")
                         app.state.x_batch_activity = {**activity, "phase": "replayed", "total_ms": (perf_counter() - started) * 1000}
                         return success_response({**receipt, "replayed": True})
+                    if current.get("stop_reason") == "user_cancelled" and not manual_retry:
+                        conn.execute("ROLLBACK")
+                        app.state.x_batch_activity = {**activity, "phase": "cancelled"}
+                        return error_response(code="RUN_CANCELLED", message="Run stopped; full source remains queued for explicit manual Retry.",
+                                              retryable=False, status_code=409)
                     for rec in records:
                         # Auto-upsert author metadata if present
                         author_id = rec.get("author_id")

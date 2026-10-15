@@ -201,6 +201,7 @@ export class OutboxQueue {
         run_id: batch.run_id,
         source: batch.source,
         items: batch.items,
+        ...(force ? {manual_retry: true} : {}),
       });
 
       if (res.ok) {

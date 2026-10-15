@@ -53,3 +53,12 @@ it('stops upload on rejection so the worker retains the original outbox batch', 
   expect(await new ApiClient().postBatches({run_id:'large',records:[{text:'x'.repeat(200000)}]})).toEqual(failure);
   expect(fetcher).toHaveBeenCalledTimes(1);
 });
+
+it.each([false,true])('preserves explicit manual recovery consent through direct/staged transport (staged=%s)',async(staged)=>{
+ vi.stubGlobal('crypto',webcrypto);const calls:any[]=[];
+ vi.stubGlobal('fetch',vi.fn(async(_url,options)=>{calls.push(JSON.parse(options.body));return {json:async()=>({ok:true,data:{accepted:1}})}}));
+ const records=[{kind:'tweet',tweet_id:'1',raw_text:'full source'.repeat(staged?20000:1)}];
+ await new ApiClient().postBatches({run_id:'stopped',records,manual_retry:true});
+ const envelope=staged?JSON.parse(Buffer.concat(calls.map(c=>Buffer.from(c.bytes_b64,'base64'))).toString('utf8')):calls[0];
+ expect(envelope).toEqual({run_id:'stopped',records,manual_retry:true});
+});

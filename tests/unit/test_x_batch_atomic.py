@@ -63,10 +63,35 @@ class TestXBatchAtomic(unittest.TestCase):
                         before = repository.get_run(owner, 'stopped')
                         self.assertEqual(before['status'], 'interrupted')
                         self.assertEqual(before['counts']['saved'], 1)
-                        # A receipt from before Stop remains readable without renewed consent.
+                        # A committed receipt remains readable without renewed consent.
+                        self.assertEqual(client.post('/v1/x/batches', json={**payload,'manual_retry':'true'}).status_code,400)
                         receipt = client.post('/v1/x/batches', json=payload)
                         self.assertTrue(receipt.json()['data']['replayed'])
                         self.assertEqual(repository.get_run(owner, 'stopped')['counts'], before['counts'])
+            finally:
+                owner.close()
+
+    def test_stop_during_embedding_fences_the_pending_transaction(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            owner = DatabaseOwner(root / 'test.duckdb'); owner.init_schema()
+            try:
+                with patch.object(search, 'get_default_engine', return_value=Mock(degraded=False)):
+                    from backend.tweet_intelligence.core import create_app
+                    app = create_app(db_owner=owner, config_manager=ConfigManager(root / 'settings.json'),
+                        staging_dir=root / 'staging', errors_log_path=root / 'errors.log', backup_dir=root / 'backups')
+                    with TestClient(app) as client:
+                        repository.create_run(owner, run_id='pending', source='x', trigger='manual')
+                        def cancelled_while_encoding(*args, **kwargs):
+                            self.assertEqual(client.post('/v1/runs/pending/cancel').status_code, 200)
+                            return [[1.0]+[0.0]*383], [], 'all-MiniLM-L6-v2'
+                        with patch.object(search, 'generate_content_embeddings', side_effect=cancelled_while_encoding):
+                            result = client.post('/v1/x/batches', json={'run_id':'pending','records':[
+                                {'kind':'tweet','tweet_id':'late','author_handle':'@late','raw_text':'Full source'}]})
+                        self.assertEqual(result.status_code,409,result.text)
+                        self.assertIsNone(repository.get_tweet(owner,'late'))
+                        self.assertIsNone(repository.get_author(owner,'author_late'))
+                        self.assertEqual(repository.get_run(owner,'pending')['counts'],{})
             finally:
                 owner.close()
 
