@@ -183,3 +183,19 @@ it('clears reconciled durable Stop feedback only after the actual Core cancellat
   expect(container.textContent).toContain('Status: interrupted');expect(container.textContent).not.toContain('Stop is recorded in this browser');
  }finally{act(()=>root.unmount());vi.unstubAllGlobals();}
 });
+
+it('shows initial and changing browser emergency errors while Core is healthy',async()=>{
+ let listener:(changes:any,area:string)=>void=()=>{};
+ const remove=vi.fn();
+ vi.stubGlobal('chrome',{storage:{local:{get:async()=>({emergency_error:{source:'worker',timestamp:'2026-10-15T20:00:00Z',message:'Active network report failed'}})},onChanged:{addListener:(fn:any)=>{listener=fn;},removeListener:remove}}});
+ const api={getStatus:async()=>({ok:true,data:{}}),getErrors:async()=>({ok:true,data:{items:[]}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[]}})} as any;
+ const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+ try{
+  await act(async()=>root.render(<DiagnosticsView api={api} runs={{}}/>));
+  expect(container.textContent).toContain('Active network report failed');
+  await act(async()=>listener({emergency_error:{newValue:{source:'worker',timestamp:'2026-10-15T20:01:00Z',message:'New local failure'}}},'local'));
+  expect(container.textContent).toContain('New local failure');expect(container.textContent).not.toContain('Active network report failed');
+  await act(async()=>listener({emergency_error:{newValue:undefined}},'local'));
+  expect(container.textContent).not.toContain('New local failure');
+ }finally{act(()=>root.unmount());expect(remove).toHaveBeenCalledOnce();vi.unstubAllGlobals();}
+});

@@ -110,7 +110,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-109 — Driverless X Retry/early error clear — worker dispatch with Core guard reaches actual atomic source storage. | FIXED | — |
 | OF-110 — Stale/wrong-profile execution — pin context and verify actual script bytes; current loaded profile natively reloaded from migrated dist. | FIXED | — |
 | OF-111 — Allocation failures during installed collection | PARTIAL | Verify response-contract failure only if relevant in required fault gate; never repeat historical resource diagnosis from scratch. |
-| OF-112 — Late X network reply emits stale emergency error | PARTIAL | Verify delayed reply under required lifecycle fault test. |
+| OF-112 — Late X network reply emits stale emergency error — closed/cancelled reporters suppress late alerts while real active-report failures remain visible. | FIXED | — |
 | OF-113 — Closed asynchronous detail message is immediately terminal | PARTIAL | Verify precise installed channel failure recovery, not another healthy article read. |
 | OF-114 — Restored extension view unreadable — typed navigation of same owned target restores verified management/app access. | FIXED | — |
 | OF-115 — Whole-page resources blocked mounted X — main-frame interactive/complete readiness allows verified downstream collection. | FIXED | — |
@@ -259,13 +259,13 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Error-envelope, stale tracked jobs, offline metrics and newest-occurrence ordering were established UI/reporting defects; latest repairs have live proofs.
+- **Hypothesis / established cause:** Earlier envelope/connection/order repairs have scoped proofs. Current Diagnostics never reads emergency_error from browser storage or worker status, so a locally cached worker error has no display path while Core is online or offline.
 - **Evidence:** docs/DIAGNOSTICS-BACKUP-OCT11.json: actual metrics/export/offline recovery PASS. docs/ERROR-ORDER-LIVE-OCT12.json: newest stored occurrence/UI agreement PASS.
-- **Tried / results:** Latest source receipts poll continuously; metrics recover without remount; unknown historical dates stay unknown. Stale failed-Stop action feedback reproduced live/regression FAIL-before; a run-bound pending Stop now changes only after Core confirms interrupted/user_cancelled. Native worker-recovery UI shows reconciled success, no old error (docs/X-STOP-RECONCILED-UI-LIVE-OCT15.jsonl);93 tests/build PASS.
-- **Not yet tried:** NOTRUN: exceptional fallback/emergency logging and installed standalone backup failure.
+- **Tried / results:** Latest source receipts poll continuously; metrics recover without remount; unknown historical dates stay unknown. Stale failed-Stop action feedback reproduced live/regression FAIL-before; a run-bound pending Stop now changes only after Core confirms interrupted/user_cancelled. Native worker-recovery UI shows reconciled success, no old error (docs/X-STOP-RECONCILED-UI-LIVE-OCT15.jsonl);93 tests/build PASS. New cached-error regression FAIL-before/PASS-after; Diagnostics loads/watches browser emergency state and includes it in export.94worker/UI tests/full build PASS. Installed active response failure displays immediately; late terminal response is suppressed after native Stop, with prior cache/settings/window/focus/user tabs restored (docs/X-NETWORK-LATE-REPLY-LIVE-OCT15.json).
+- **Not yet tried:** NOTRUN: remaining exceptional fallback paths and installed standalone backup failure. Cached worker emergency display while Core is healthy is verified; this is not an offline-Core proof.
 - **Dependencies:** no fabricated timestamps; owner HTTP only.
 - **Related:** OF-107
-- **Next action:** Verify remaining emergency/standalone error paths, retaining existing metrics proofs.
+- **Next action:** Verify offline-Core cached-error visibility and installed standalone backup failure; retain passed online emergency and metric evidence.
 
 ## OF-021 — X content receiver absent after reload
 
@@ -833,17 +833,6 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** RAM LAST; one browser stream.
 - **Related:** OF-070, OF-123
 - **Next action:** Verify response-contract failure only if relevant in required fault gate; never repeat historical resource diagnosis from scratch.
-
-## OF-112 — Late X network reply emits stale emergency error
-
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** Queued network reply wrote stale emergency error after run closure.
-- **Evidence:** extension/src/worker.reliability.test.ts: delayed terminal reply FAIL-before/PASS-after with active failure retained.
-- **Tried / results:** Close network reporter before finish/cleanup; skip closed queued work/stale reply alerts; installed executing source verified.
-- **Not yet tried:** NOTRUN: installed delayed-reply terminal/active pair.
-- **Dependencies:** Preserve real active errors; no new collector solely for narration.
-- **Next action:** Verify delayed reply under required lifecycle fault test.
 
 ## OF-113 — Closed asynchronous detail message is immediately terminal
 

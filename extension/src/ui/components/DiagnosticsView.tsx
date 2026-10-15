@@ -8,7 +8,7 @@ import React, { useState, useEffect } from 'react';
 import { Activity, Download, Terminal, RefreshCw, CheckCircle, XCircle } from 'lucide-react';
 import { ApiClient, DiagnosticActiveRun, DiagnosticsData, SystemStatusData } from '../../api';
 import { defaultOutbox } from '../../outbox';
-import { XLiveActivity, X_LIVE_ACTIVITY_STORAGE_KEY } from '../../messages';
+import { EmergencyErrorPayload, XLiveActivity, X_LIVE_ACTIVITY_STORAGE_KEY } from '../../messages';
 import { formatFriendlyDate } from '../state';
 
 interface DiagnosticsViewProps {
@@ -66,14 +66,19 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
   const [activeRuns, setActiveRuns] = useState<DiagnosticActiveRun[]>([]);
   const [latestRuns, setLatestRuns] = useState<DiagnosticActiveRun[]>([]);
   const [refreshEpoch, setRefreshEpoch] = useState(0);
+  const [emergencyError, setEmergencyError] = useState<EmergencyErrorPayload | null>(null);
   const [xActivity, setXActivity] = useState<XLiveActivity | null>(null);
   useEffect(() => {
     if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
     let active = true;
-    void chrome.storage.local.get(X_LIVE_ACTIVITY_STORAGE_KEY).then((stored: any) => {
-      if (active) setXActivity(stored[X_LIVE_ACTIVITY_STORAGE_KEY] || null);
+    void chrome.storage.local.get([X_LIVE_ACTIVITY_STORAGE_KEY, 'emergency_error']).then((stored: any) => {
+      if (active) {
+        setXActivity(stored[X_LIVE_ACTIVITY_STORAGE_KEY] || null);
+        setEmergencyError(stored.emergency_error || null);
+      }
     }).catch(() => { if (active) setXActivity(null); });
     const listener = (changes: any, area: string) => {
+      if (area === 'local' && changes.emergency_error) setEmergencyError(changes.emergency_error.newValue || null);
       if (area === 'local' && changes[X_LIVE_ACTIVITY_STORAGE_KEY]) setXActivity(changes[X_LIVE_ACTIVITY_STORAGE_KEY].newValue || null);
     };
     chrome.storage.onChanged?.addListener(listener);
@@ -255,6 +260,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
       core_online: isCoreOnline,
       core_diagnostics: diagnosticReport,
       outbox_pending_count: outboxCount,
+      browser_emergency_error: emergencyError,
 
       browser_environment: {
         userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
@@ -436,6 +442,10 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
       {/* Error Log Summary */}
       <div className="ti-card" style={{ gap: '10px' }}>
         <h3 style={{ fontSize: '14px', fontWeight: 600 }}>Recent Error Logs</h3>
+        {emergencyError && <div role="alert" style={{ fontSize: '12px', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+          <strong>Browser error ({emergencyError.source})</strong> · {formatErrorTimestamp(emergencyError.timestamp)}
+          <div>{emergencyError.message}</div>
+        </div>}
         {isCoreOnline && (diagnosticReport?.recent_errors?.from_errors_log || []).map((line, index) => (
           <div key={`core-log-${index}`} style={{ fontSize: '12px', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
             {line}
