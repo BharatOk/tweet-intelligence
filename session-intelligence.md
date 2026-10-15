@@ -133,7 +133,6 @@ U=user,C=Codex,B=both. Mechanisms prove tested scope only; breadth: Section7.
 Accepted reasoning: Section5; findings/untested scopes: Section7. Closed paths:
 
 - Gemini HTTP-only Start: abandoned; cannot launch absent Core from sandbox.
-- Gemini native stdout corruption: unestablished; C# host redirects child output.
 - Broad-kill/duplicate Core: rejected; uncertain identity/one owner.
 - Longer readiness alone: insufficient for logger/process faults.
 - Same-tab Back: abandoned after BFCache port loss.
@@ -190,7 +189,7 @@ Evidence paths below are in repository `docs`.
 | Quote/article | X-QUOTE-ARTICLE-COMMITTED-OCT14.json:parent2109797263732273621/quote2101014272021008735 exact; source end proven by packet, not an API boolean. |
 | Saved stop | X-PRODUCTION-BOUNDARY-EXACT-OCT14.json:actual overlap2110464519776727491 from prior checkpoints,1examined/0writes/failures; probe removed. |
 | Recovery | X-WORKER-NO-DEBUGGER-POSTACK-OCT14.jsonl:205755_7df3e8 thread/target changed, same run/root/receipt/save preserved and completed; not all boundaries. |
-| Latest lifecycle | X-EXPLICIT-CANCEL-MARKER-LIVE-OCT14.json: native Pause/manual hold survives worker Stop; controlled marker clears after Resume ACK, same X run success. Historical YouTube e1d8db is terminal failed16channels/0transcripts; never resume it. |
+| Latest lifecycle | X-EXPLICIT-CANCEL-MARKER-LIVE-OCT14.json: native Pause/manual hold survives worker Stop; controlled marker clears after Resume ACK, same X run success. YouTube e1d8db terminal failed; never resume it. |
 | Deployment/activity | X-MINIMIZED-RECOVERY-OCT15.json: native minimized before-first-ACK handoff/delivery/cleanup PASS. X-QUOTED-ARTICLE-THREAD-REPAIR-OCT15.json: nested threads/full article/eight-record commit;166tests and normal guards installed. Cold account wait30online seconds; current-app-target.txt owns identity. |
 | Configured cap | X-CONFIGURED-CAP-VERIFIED-OCT15.json:4root ACKs/25records, parent audit/cleanup PASS. NUMERIC-SETTINGS-LIVE-OCT15.json:12invalid Saves blocked;29tests. Original220/all preferences and production worker restored; OF-034/133 retired. |
 | Collector delivery | X-COLLECTOR-UNKNOWN-ACK-VERIFIED-OCT15.json:259309bytes/four chunks, eight-record lost-ACK/retained IDB/native failed+successful Retry/exact source+digest/no recount PASS; six parent vectors/spans valid, settings restored. OF-078 retired; mid-write/>25record scopes open. |
@@ -201,7 +200,7 @@ Evidence paths below are in repository `docs`.
 
 - **X recovery:** OF-129 background handoff passes; minimized before-first-ACK passes; later boundaries open, historical injection/channel causes unknown.
 - **X fidelity:** listed exact sources pass; authored sequences/end and metadata exception breadth lack full proof.
-- **X delivery:** X-QUEUE-CONTROLS-LIVE-OCT15.json proves app/popup recovery without recount/new run; permanent rejection/worker/mixed alarm pass. Core25-record cutoff reproduced;54tests pass for direct/staged31records and temp-owner crash rollback. X-COMPLETE-ENVELOPE-REPAIR-OCT15.json owns installation/source preservation; real long-source proof open.
+- **X delivery:** queue recovery/blocked alarm pass; X-COMPLETE-ENVELOPE-REPAIR-OCT15.json owns installed25-record-cap removal/direct+staged31record/temp-crash rollback. Genuine >25-record source and production mid-write remain NOTRUN; archive max18members.
 - **YouTube:** API/archive/recovery exists; natural source/track variants, embedding controls/outage and staging-age boundary remain unverified.
 - **Startup/backups:** managed/manual paths exist; migrated cold Start and installed unattended/power/daily-failure behavior unverified.
 - **UI/assistant:** scoped controls/tools exist; fresh/degraded/accessibility/client-conflict and full integration unverified.
@@ -220,7 +219,7 @@ Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-AC
 ### Immediate sequence
 
 1. Fresh connection/executing dist verified; current-app-target.txt owns identity. Five legacy Library partial cards/details PASS; OF-037 retired. Native ordinary/thread Stop preserve prior ACKs/no later writes/cleanup; thread window change unattributed, minimized proof excluded.
-2. OF-134 retired: direct/staged Stop rejects late source; Retry same digest commits once/removes stage. X-STAGED-SAVE-STOP-LIVE-OCT15.json:exact eight-record descendants; b3443b installed/pushed. Next: member Pause/Resume, minimized later gates; preserve window state.
+2. OF-134 retired: direct/staged Stop fences; native Retry same digest commits once/removes stage (X-STAGED-SAVE-STOP-LIVE-OCT15.json). Member Pause/Resume retains seven ACKs/completes pending bundle; first paused scroll shift actor unknown (X-MEMBER-PAUSE-RESUME-LIVE-OCT15.json). OF-067 busy snapshot hid Pause after ACK;17tests/build/native app+popup repair PASS (X-BUSY-LIFECYCLE-CONTROLS-LIVE-OCT15.json). 03c1342 pushed; idle collector/outbox0. Minimized later/browser restart/popup visibility gates open.
 3. Preserve ACK/roots; use linked Retry, no terminal mutation/prefix replay; finish D-003 sequence.
 
 Retry only explicit retryable STORAGE_BUSY; hold before secondary reads. Native interruption proof excludes worker debugger. Remove test bypasses.
