@@ -120,7 +120,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-119 — Cancelled orphan left an owned X tab — acknowledged cancellation now cleans persisted same-session/window X tabs; rejection/ownership guards verified. | FIXED | — |
 | OF-120 — Resumed timeline dispatch loses its result / Retry ignores retained prefix | PARTIAL | Verify exact resumed-dispatch failure cases after rendering repair. |
 | OF-121 — Retained partial capture is incorrectly a completed checkpoint | PARTIAL | Verify unfinished source cannot stop a real retry/run. |
-| OF-122 — Pause races content injection on a loading owned document | PARTIAL | Verify active detail-document replacement Pause; early preflight now passes. |
+| OF-122 — Pause raced loading documents — preflight latch and missing-listener reinjection hold real replacement DOM; same-run Resume dispatch and Stop cleanup verified. | FIXED | — |
 | OF-123 — Observer loss and Core collector deadline in linked existing-window run | PARTIAL | Use one stream; on another observer loss verify actual Pause and same-run resume. |
 | OF-124 — Quoted article waited for reply-page bottom — authored-body settlement yields exact installed parent/article storage. | FIXED | — |
 | OF-125 — X Retry aborted on busy receipt — bounded retry only explicit retryable storage busy, native linked continuation verified. | FIXED | — |
@@ -869,18 +869,6 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** production configured cap/saved-stop restored.
 - **Related:** OF-106
 - **Next action:** Verify unfinished source cannot stop a real retry/run.
-
-## OF-122 — Pause races content injection on a loading owned document
-
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** Early Pause contacted a loading document before START_X_COLLECTION existed; content injection could race navigation. Worker now latches preflight Pause locally and checks it immediately before dispatch; already-running/restored coordinators still require content acknowledgement.
-- **Evidence:** docs/X-WORKER-RECOVERY-LIVE-OCT14.jsonl: actual missing-listener Pause, then listeners mount/ACK.
-- **Tried / results:** Loading-preflight regression FAIL-before/PASS-after;92 focused tests/build PASS. Installed native early Pause/failed Stop/restart gate succeeds without missing receiver (docs/X-STOP-PREFLIGHT-RECOVERY-OCT15.json).
-- **Not yet tried:** NOTRUN: content already running while a detail document is replaced during Pause.
-- **Dependencies:** current owned document only.
-- **Related:** OF-003
-- **Next action:** Verify Pause at an active detail-document replacement boundary.
 
 ## OF-123 — Observer loss and Core collector deadline in linked existing-window run
 
