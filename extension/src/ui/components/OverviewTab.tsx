@@ -68,8 +68,8 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
     status?.accounts && status.accounts.is_matched === false
   );
 
-  const isRunning = mainState === 'running' || status?.active_run?.status === 'running';
-  const isPaused = mainState === 'paused' || status?.active_run?.status === 'paused';
+  const isRunning = status?.active_run ? status.active_run.status === 'running' : mainState === 'running';
+  const isPaused = status?.active_run ? status.active_run.status === 'paused' : mainState === 'paused';
 
   const defaultSourceData = {
     status: 'idle' as const,

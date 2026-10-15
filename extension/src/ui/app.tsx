@@ -40,6 +40,7 @@ export const FullApp: React.FC = () => {
   const [channels, setChannels] = useState<ChannelItem[]>([]);
   const [isLoadingChannels, setIsLoadingChannels] = useState(false);
   const deliveryRetryError = useRef(false);
+  const acknowledgedControl = useRef<{runId: string; status: "running" | "paused"} | null>(null);
   const [latestRuns, setLatestRuns] = useState<Record<string, { run_id: string; status?: string }>>({});
 
   useEffect(() => {
@@ -80,7 +81,14 @@ export const FullApp: React.FC = () => {
     try {
       const res = await defaultApiClient.getStatus();
       if (res.ok && res.data) {
-        setStatus(res.data);
+        const acknowledged = acknowledgedControl.current;
+        // Busy snapshots retain old counts; they must not undo a newer control ACK.
+        if (res.data.storage_busy && acknowledged && res.data.active_run?.run_id === acknowledged.runId) {
+          setStatus({...res.data, active_run: {...res.data.active_run, status: acknowledged.status}});
+        } else {
+          acknowledgedControl.current = null;
+          setStatus(res.data);
+        }
         const xErrors = res.data.sources?.x?.errors;
         if (deliveryRetryError.current && Array.isArray(xErrors) && !xErrors.some(e => ['DB_COMMIT_FAILED', 'X_BATCH_QUEUED'].includes(e.code)) && await defaultOutbox.count().catch(() => null) === 0) {
           deliveryRetryError.current = false;
@@ -187,6 +195,11 @@ export const FullApp: React.FC = () => {
       }
       const response = await chrome.runtime.sendMessage({ type, payload: { run_id: runId } });
       if (!response?.ok) throw new Error(response?.error?.message || 'The collector did not acknowledge this action.');
+      if (response.data?.run_id === runId && ['running', 'paused'].includes(response.data.status)) {
+        acknowledgedControl.current = {runId, status: response.data.status};
+        setStatus(previous => previous?.active_run?.run_id === runId
+          ? {...previous, active_run: {...previous.active_run, status: response.data.status}} : previous);
+      }
       await fetchStatus();
     } catch (error: any) {
       setRunError(error?.message || 'Could not change the run state.');

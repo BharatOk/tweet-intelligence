@@ -117,6 +117,8 @@ for(const [name,Component] of [['app',FullApp],['popup',PopupApp]] as const){
 
 for(const [name,Component] of [['app',FullApp],['popup',PopupApp]] as const){
  it(`${name} retains acknowledged Resume while storage supplies an older paused snapshot`,async()=>{
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+  vi.spyOn(document,'hidden','get').mockReturnValue(false);
   mocks.status={active_run:{run_id:'retained',status:'paused'},sources:{x:{status:'paused',items_count:0,errors:[]}},counters:{}};
   mocks.outboxCount=0;
   vi.stubGlobal('chrome',{runtime:{sendMessage:vi.fn(async()=>{mocks.status={...mocks.status,storage_busy:true};return {ok:true,data:{run_id:'retained',status:'running',collector_pause_acknowledged:true}};})}});
@@ -130,6 +132,6 @@ for(const [name,Component] of [['app',FullApp],['popup',PopupApp]] as const){
    mocks.status={...mocks.status,storage_busy:false,active_run:null,sources:{x:{status:'idle',items_count:0,errors:[]}}};
    await act(async()=>window.dispatchEvent(new Event('focus')));
    expect([...container.querySelectorAll('button')].some(b=>b.textContent?.trim()==='Run now')).toBe(true);
-  }finally{act(()=>root.unmount());}
+  }finally{act(()=>root.unmount());vi.restoreAllMocks();}
  });
 }
