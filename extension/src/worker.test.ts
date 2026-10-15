@@ -476,6 +476,21 @@ describe('X run background focus integration', () => {
     await handleMessage({ type: 'CANCEL_RUN', payload: { run_id: 'focus-run' } });
     await run;
   });
+  it('retains manual Stop intent when Core rejects cancellation so recovery cannot restart capture',async()=>{
+    const values:Record<string,any>={};
+    api.storage.local.get.mockImplementation(async(keys:any)=>Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(k=>[k,values[k]])));
+    api.storage.local.set.mockImplementation(async(v:any)=>{Object.assign(values,v);});
+    api.tabs.sendMessage.mockImplementation(async(_id:number,m:any)=>m.type==='START_X_COLLECTION'?new Promise(()=>{}):{ok:true,data:{stopped:true}});
+    vi.spyOn(defaultApiClient,'cancelRun').mockResolvedValue({ok:false,error:{code:'HTTP_ERROR',message:'Core unavailable'}} as any);
+    const work=handleMessage({type:'RUN_NOW',payload:{source:'x'}});
+    await vi.waitFor(()=>expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION'})));
+    const stopped=await handleMessage({type:'CANCEL_RUN',payload:{run_id:'focus-run'}});await work;
+    expect(stopped).toMatchObject({ok:false,data:{collector_stop_acknowledged:true,backend_cancelled:false}});
+    expect(values['x_focus_cancelled_focus-run']).toBe(true);
+    const recovered={getStatus:vi.fn().mockResolvedValue({ok:true,data:{active_runs:[{run_id:'focus-run',source:'x',status:'running'}]}}),cancelRun:vi.fn().mockResolvedValue({ok:true})};
+    const resume=vi.fn();await (await import('./worker')).recoverInterruptedXCollectors(recovered,resume as any);
+    expect(recovered.cancelRun).toHaveBeenCalledWith('focus-run');expect(resume).not.toHaveBeenCalled();
+  });
   it('does not abort capture when optional activity storage rejects a write',async()=>{
     api.storage.local.set.mockImplementation(async(value:any)=>{if(value.x_live_activity)throw new Error('Activity storage unavailable');});
     expect((await handleMessage({type:'RUN_NOW',payload:{source:'x'}})).ok).toBe(true);

@@ -715,7 +715,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     if (!checkpoints.ok || !checkpoints.data) {
       throw new Error(checkpoints.error?.message || 'Could not read saved X checkpoints; collection was not started.');
     }
-    const knownCheckpointIds: string[] = []; // TEMPORARY minimized recovery gate.
+    const knownCheckpointIds: string[] = checkpoints.data.checkpoints.filter(id => !resume?.retry_item_ids?.includes(id));
 
     let maxPostsPerRun = 200;
     const settings = await defaultApiClient.getSettings();
@@ -798,7 +798,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     await recordXActivity(runId, 'Reading followed posts');
     const message = {
       type: 'START_X_COLLECTION',
-      payload: { run_id: runId, knownCheckpointIds, max_posts_per_run: 2, expected_account: collector.expectedAccount, ...(resume ? {resume:{seenTweetIds:resume.seen_tweet_ids,afterTweetId:resume.after_tweet_id,capturedCount:resume.captured_root_ids.length,savedCount:resume.saved_count}} : {}) },
+      payload: { run_id: runId, knownCheckpointIds, max_posts_per_run: maxPostsPerRun, expected_account: collector.expectedAccount, ...(resume ? {resume:{seenTweetIds:resume.seen_tweet_ids,afterTweetId:resume.after_tweet_id,capturedCount:resume.captured_root_ids.length,savedCount:resume.saved_count}} : {}) },
     };
     if (resume && chrome.scripting?.executeScript) {
       try { await chrome.scripting.executeScript({target:{tabId},files:['content_x.js']}); }
@@ -1264,6 +1264,16 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
       if (!runId) return { ok: false, error: { code: 'BAD_REQUEST', message: 'Missing run_id' } };
       const collector = activeXCollectors.get(runId);
       if (collector) collector.cancelRequested = true;
+      let stopIntentRetained = false;
+      try {
+        if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+          const owned = collector || (await chrome.storage.local.get([`x_owned_run_${runId}`, `x_resume_${runId}`]));
+          if (collector || owned?.[`x_owned_run_${runId}`] || owned?.[`x_resume_${runId}`]) {
+            await chrome.storage.local.set({[`x_focus_cancelled_${runId}`]:true});
+            stopIntentRetained = true;
+          }
+        }
+      } catch { /* Local Stop must still proceed; failed persistence is disclosed below. */ }
       let stopAcknowledged = false;
       if (collector?.tabId != null && typeof chrome !== 'undefined' && chrome.tabs) {
         let tabs: any[] = [];
@@ -1296,7 +1306,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
       if (!cancelled.ok) {
         return {
           ...cancelled,
-          data: { backend_cancelled: false, collector_stop_acknowledged: stopAcknowledged },
+          data: { backend_cancelled: false, collector_stop_acknowledged: stopAcknowledged, stop_intent_retained: stopIntentRetained },
         } as any;
       }
       const row = cancelled.data as any;

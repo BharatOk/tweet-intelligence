@@ -128,8 +128,8 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-127 — Induced preflight worker Stop / injection failure | PARTIAL | After rendering repair, finish remaining scoped interruption gates. |
 | OF-128 — Lost owned detail locator — persist before attach/navigation; verified same-run restart/continuation closes owned tabs only. | FIXED | — |
 | OF-129 — Native focus gap during worker recovery | PARTIAL | Verify minimized handoff and remaining interruption boundaries. |
-| OF-130 — Failed backend Stop loses durable local cancellation intent | OPEN | Verify durable Stop across failed Core cancellation/recovery. |
-| OF-131 — Transient Diagnostics failure removes Stop controls | OPEN | Retain known controls and verify live rejected reads/recovery. |
+| OF-130 — Failed backend Stop loses durable local cancellation intent | PARTIAL | Verify durable Stop across failed Core cancellation/recovery. |
+| OF-131 — Transient Diagnostics failure removes Stop controls | PARTIAL | Retain known controls and verify live rejected reads/recovery. |
 
 
 ## Mandatory update protocol
@@ -963,7 +963,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Classification:** product failure
 - **Hypothesis / established cause:** Established source defect: recovery detaches timeline rendering before stopping its retained content collector; ordering regression FAILS. Corrected handoff passes actual native worker replacement with source continuation in an unfocused maximized window; minimized scope remains unverified. Network/cancellation unproven.
 - **Evidence:** docs/X-DETAIL-RECOVERY-CLEANUP-OCT14.jsonl: run_20261014_211108_43ff21 retains root2110478308861157853/oneACK/save; after actual worker replacement source hidden/unfocused1000x800/6cards, capture+dispatch failure, tabs/outbox0.
-- **Tried / results:** Ordering regression FAIL-before/PASS-after;76focused tests/full build PASS, exact installed worker bytes match. docs/X-RECOVERY-RENDERING-HANDOFF-OCT14.json: actual f8ceff retains firstACK, adds second root, seven updated records/zero errors/tabs/outbox; normal limits restored and executing bytes verified. Durable detail locator repairs cleanup but not rendering. Latest native replacement also retains two roots/six updated records and settles owned tabs/outbox0 (docs/X-MINIMIZED-HANDOFF-OCT15.jsonl); every observed window state was maximized, so this does not pass minimized recovery. Production guard/cap restored in source; rebuilt runtime verification pending.
+- **Tried / results:** Ordering regression FAIL-before/PASS-after;76focused tests/full build PASS, exact installed worker bytes match. docs/X-RECOVERY-RENDERING-HANDOFF-OCT14.json: actual f8ceff retains firstACK, adds second root, seven updated records/zero errors/tabs/outbox; normal limits restored and executing bytes verified. Durable detail locator repairs cleanup but not rendering. Latest native replacement also retains two roots/six updated records and settles owned tabs/outbox0 (docs/X-MINIMIZED-HANDOFF-OCT15.jsonl); every observed window state was maximized, so this does not pass minimized recovery. Production guard/cap restored and executing bytes verified in docs/X-STOP-FAILURE-REPAIR-OCT15.json.
 - **Not yet tried:** NOTRUN: minimized-window handoff and remaining interruption boundaries.
 - **Dependencies:** preserve manual Pause/notice cancel, immutable failed row and committed root.
 - **Related:** OF-042, OF-105, OF-127, OF-128
@@ -971,24 +971,24 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 ## OF-130 — Stop intent is not durable when Core cancellation fails
 
-- **Status:** OPEN
+- **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** CANCEL_RUN sets only the in-memory cancelRequested flag. If Core cancellation fails and worker state disappears, recovery can see the still-active durable run without a cancellation marker and restart collection.
+- **Hypothesis / established cause:** Before repair, CANCEL_RUN set only the in-memory cancelRequested flag. If Core cancellation fails and worker state disappears, recovery can see the still-active durable run without a cancellation marker and restart collection.
 - **Evidence:** docs/X-STOP-FAILURE-REPAIR-OCT15.json: regression reaches actual local Stop acknowledgement/backend rejection, then fails because no durable stop marker exists.
-- **Tried / results:** Regression FAIL-before/PASS-after: durable cancellation fence prevents automatic collection restart after rejected Core cancellation;90 focused tests PASS. Installed gate remains NOTRUN.
+- **Tried / results:** Regression FAIL-before/PASS-after: durable cancellation fence prevents automatic collection restart after rejected Core cancellation;90 focused tests PASS. Full production build and executing-byte installation PASS; failed-cancellation live gate NOTRUN.
 - **Not yet tried:** NOTRUN: installed failed cancel, worker restart and no-recapture/acknowledgement recovery.
 - **Dependencies:** Reuse the existing profile-local cancellation fence; never mark another profile's ownership; explicit Resume clears only after Core ACK.
 - **Related:** OF-116, OF-003
-- **Next action:** Persist manual Stop intent independently of Core acknowledgement, then verify real failure/restart/reconciliation.
+- **Next action:** Verify installed failed cancellation, worker replacement and cancellation reconciliation without recapture.
 
 ## OF-131 — Diagnostics read failure hides Stop
 
-- **Status:** OPEN
+- **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Every failed getDiagnostics response replaces active/latest run catalogs with empty arrays. Tracked fallback rows are non-active, so Stop disappears precisely when receipts are unavailable.
+- **Hypothesis / established cause:** Before repair, every failed getDiagnostics response replaced active/latest run catalogs with empty arrays. Tracked fallback rows were non-active, so Stop disappears precisely when receipts are unavailable.
 - **Evidence:** docs/X-STOP-FAILURE-REPAIR-OCT15.json: UI regression shows Stop initially, then unavailable receipt and missing Stop after a rejected Diagnostics poll.
-- **Tried / results:** Regression FAIL-before/PASS-after retains Stop and reports unknown counts honestly;90 focused tests PASS. Production TypeScript build rejects incomplete fallback-run metadata; correcting the fallback shape is required before deployment.
-- **Not yet tried:** NOTRUN: installed app-only rejected Diagnostics reads, available Stop, recovery and terminal-control removal.
+- **Tried / results:** Regression FAIL-before/PASS-after;90 focused tests and corrected metadata/full production build PASS. Installed app-only network rejection retains Stop, reports unavailable status/counts, and automatically recovers (docs/DIAGNOSTICS-STOP-RETENTION-LIVE-OCT15.json). Existing paused job unchanged; production executing bytes verified.
+- **Not yet tried:** PARTIAL: installed rejected reads/available Stop/recovery PASS. NOTRUN: actual Stop click under rejected reads and terminal-control removal.
 - **Dependencies:** Keep last-known controls distinct from fresh status/counters; terminal rows must not remain stoppable.
 - **Related:** OF-011, OF-003
-- **Next action:** Preserve known run catalogs on failed refresh, expose the refresh error, and verify native Stop remains available.
+- **Next action:** Verify native Stop under rejected reads and terminal-control removal; retain existing recovery proof.

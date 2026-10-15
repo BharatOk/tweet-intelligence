@@ -156,3 +156,15 @@ it('shows changing local activity before item counts and never mixes another run
   expect(container.textContent).not.toContain('Another profile run');expect(container.textContent).not.toContain('Post: 101');
  }finally{act(()=>root.unmount());vi.unstubAllGlobals();}
 });
+
+it('retains Stop after a transient Diagnostics failure while showing unavailable receipts honestly',async()=>{
+ let failed=false;
+ const api={getStatus:async()=>({ok:true,data:{}}),getErrors:async()=>({ok:true,data:{items:[]}}),getDiagnostics:async()=>failed?{ok:false,error:{message:'Diagnostics temporarily busy'}}:{ok:true,data:{active_runs:[{run_id:'owned',source:'x',status:'running'}]}},getRun:async()=>failed?{ok:false,error:{message:'Receipt temporarily busy'}}:{ok:true,data:{run_id:'owned',source:'x',status:'running',counts:{saved:1}}}} as any;
+ const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+ try{
+  await act(async()=>root.render(<DiagnosticsView api={api} runs={{x:{run_id:'owned',status:'running'}}}/>));
+  expect(container.textContent).toContain('Stop this run');failed=true;
+  await act(async()=>{await new Promise(resolve=>setTimeout(resolve,2150));});
+  expect(container.textContent).toContain('Status: unavailable');expect(container.textContent).toContain('Stop this run');
+ }finally{act(()=>root.unmount());}
+});

@@ -61,6 +61,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
   const [backendStartMessage, setBackendStartMessage] = useState<string | null>(null);
   const [runDetails, setRunDetails] = useState<Record<string, any>>({});
   const [runMessage, setRunMessage] = useState<string | null>(null);
+  const [runRefreshError, setRunRefreshError] = useState<string | null>(null);
   const [activeRuns, setActiveRuns] = useState<DiagnosticActiveRun[]>([]);
   const [latestRuns, setLatestRuns] = useState<DiagnosticActiveRun[]>([]);
   const [refreshEpoch, setRefreshEpoch] = useState(0);
@@ -110,9 +111,10 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
         if (!active) return;
         setDiagnosticReport(diagnostics.ok && diagnostics.data ? diagnostics.data : null);
         const currentActiveRuns = diagnostics.ok && diagnostics.data?.active_runs || [];
-        setActiveRuns(currentActiveRuns);
+        if (diagnostics.ok && diagnostics.data) setActiveRuns(currentActiveRuns);
         const currentLatestRuns = diagnostics.ok && diagnostics.data?.latest_runs || [];
-        setLatestRuns(currentLatestRuns);
+        if (diagnostics.ok && diagnostics.data) setLatestRuns(currentLatestRuns);
+        setRunRefreshError(diagnostics.ok && diagnostics.data ? null : diagnostics.error?.message || 'Run list unavailable; showing last known runs.');
         const rows = mergeDiagnosticRunRows(currentActiveRuns, runs, currentLatestRuns);
         const results: Array<readonly [string, Awaited<ReturnType<ApiClient['getRun']>>]> = [];
         for (const run of rows) {
@@ -124,7 +126,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
           const next = { ...previous };
           for (const [runId, result] of results) {
             if (result.ok && result.data) next[runId] = result.data;
-            else next[runId] = { run_id: runId, status: 'unavailable', errors: [result.error?.message || 'Could not read this run.'] };
+            else next[runId] = { run_id: runId, status: 'unavailable', last_verified_status: previous[runId]?.status === 'unavailable' ? previous[runId]?.last_verified_status : previous[runId]?.status, errors: [result.error?.message || 'Could not read this run.'] };
           }
           return next;
         });
@@ -149,7 +151,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
         setRunMessage(`Could not stop ${runId}: ${runtimeError.message || 'extension worker did not respond.'}`);
       } else if (!response?.ok) {
         const collectorNote = response?.data?.collector_stop_acknowledged
-          ? ' The X collector acknowledged Stop, but the backend run was not marked interrupted.'
+          ? ` The X collector acknowledged Stop, but the backend run was not marked interrupted.${response.data?.stop_intent_retained ? ' Stop is recorded in this browser and will be retried when Core is available.' : ' Stop could not be retained across a browser restart; retry while this browser is open.'}`
           : '';
         setRunMessage(`${response?.error?.message || `Could not cancel ${runId}.`}${collectorNote}`);
       } else if (response.data?.backend_cancelled && response.data?.collector_stop_acknowledged) {
@@ -271,6 +273,12 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
     return `${(bytes / Math.pow(1024, idx)).toFixed(2)} ${units[idx]}`;
   };
 
+  const locallyKnownActive = Object.entries(runs).map(([source, tracked]) => {
+    const detail = runDetails[tracked.run_id];
+    const state = detail?.status === 'unavailable' ? detail.last_verified_status || tracked.status : detail?.status || tracked.status;
+    return {run_id:tracked.run_id,source,status:state,relevant_date:detail?.relevant_date || "",started_at:detail?.started_at || null,finished_at:detail?.finished_at || null};
+  }).filter(run => run.status === 'running' || run.status === 'paused');
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -311,7 +319,8 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
         <section className="ti-card" aria-label="Latest manual run progress">
           <h3 style={{ fontSize: '14px', fontWeight: 600 }}>Run progress</h3>
           {runMessage && <div role="status">{runMessage}</div>}
-          {mergeDiagnosticRunRows(activeRuns, runs, latestRuns).map((tracked) => {
+          {runRefreshError && <div role="status">Run list refresh unavailable: {runRefreshError}. Last known controls are retained.</div>}
+          {mergeDiagnosticRunRows([...activeRuns, ...locallyKnownActive], runs, latestRuns).map((tracked) => {
             const run = runDetails[tracked.run_id] || {};
             const counts = run.counts || {};
             const statusValue = run.status || tracked.trackedStatus || 'starting';
@@ -320,10 +329,10 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
               <div><strong>{tracked.source === 'x' ? 'X' : tracked.source === 'youtube' ? 'YouTube' : tracked.source}</strong> · {tracked.run_id}</div>
               <div>Status: {statusValue === 'running' && run.coverage?.network_wait?.waiting ? 'Waiting for network — collection will resume automatically' : statusValue}</div>
               {tracked.source === 'x' && xActivity?.run_id === tracked.run_id && <div>{statusValue === 'running' ? 'Activity' : 'Last activity'}: {xActivity.stage}{xActivity.item_id && <> · Post: {xActivity.item_id}</>} · Updated: {formatFriendlyDate(xActivity.updated_at)}</div>}
-              <div>Counts: {Object.keys(counts).length > 0 ? Object.entries(counts).map(([key, value]) => `${key}: ${value}`).join(' · ') : 'No item counts recorded yet.'}</div>
+              <div>Counts: {statusValue === 'unavailable' ? 'Unavailable' : Object.keys(counts).length > 0 ? Object.entries(counts).map(([key, value]) => `${key}: ${value}`).join(' · ') : 'No item counts recorded yet.'}</div>
               {run.retry_after && <div>Retry available after {formatFriendlyDate(run.retry_after)}</div>}
               {errors.map((error: any, index: number) => <div key={index} style={{ color: error?.resolved ? 'var(--text-secondary)' : 'var(--status-error)' }}>{error?.resolved && 'Resolved: '}{typeof error === 'string' ? error : error.message || JSON.stringify(error)}</div>)}
-              {tracked.active && <button type="button" className="btn btn-secondary" style={{ marginTop: '6px' }} onClick={() => void cancelTrackedRun(tracked.run_id)}>Stop this run</button>}
+              {tracked.active && !['success','completed','partial','failed','interrupted'].includes(statusValue) && <button type="button" className="btn btn-secondary" style={{ marginTop: '6px' }} onClick={() => void cancelTrackedRun(tracked.run_id)}>Stop this run</button>}
             </div>;
           })}
         </section>
