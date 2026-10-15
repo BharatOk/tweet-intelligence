@@ -14,7 +14,7 @@ Scope: finish X independently before other subsystems, then integrated acceptanc
 | Case | Current evidence | State |
 |---|---|---|
 | Notifications → exact followed Posts timeline; no Home fallback | Earlier live routing; fixtures | PARTIAL |
-| Saved account binding; wrong account/session expires mid-run | Source guards/fixtures, signed-in positive | PARTIAL |
+| Saved account binding; wrong account/session expires mid-run | Existing configured mismatch/restoration PASS. X-ACCOUNT-DELIVERY-BOUNDARY-LIVE-OCT15.json adds installed account change after canonical read: durable mismatch/zero delivery/cleanup/restored detection/settings. Actual logout and later storage waits remain NOTRUN | PARTIAL |
 | Every new post gets canonical detail check including ordinary text | X-OBSERVED-ROOT-RECONCILIATION-OCT14.json:204 directly observed committed roots/0 gaps; structural parent/model/span audit separate. Exceptional source variants below remain open. | PASS normal traversal scope |
 | Show more grows exact same post, survives replaced DOM node; canonical full text | Two real expanded thread roots; broader cases pending | PARTIAL |
 | Ellipsis: decorative link label vs natural prose vs truncation | Live link decoration; fixture natural canonical ellipsis | PARTIAL |

@@ -429,6 +429,23 @@ describe('X own-profile identity fallback', () => {
 });
 
 describe('X progressive delivery and pending records', () => {
+  it('refuses delivery when the account changes while canonical detail is being read',async()=>{
+    document.body.innerHTML=`<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>
+      <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Root</div></article>`;
+    const send=vi.fn((message,callback)=>{
+      if(message.type==='X_NETWORK_STATE')return Promise.resolve({ok:true});
+      if(message.type==='EXTRACT_X_DETAIL'){
+        document.querySelector('[data-testid="SideNav_AccountSwitcher_Button"]')!.textContent='@OtherAccount';
+        callback({ok:true,data:{record:{kind:'tweet',tweet_id:'101',raw_text:'Full verified source',clean_text:'Full verified source',content_state:'complete'}}});
+      }else callback({ok:true,data:{saved:1}});
+    });
+    vi.stubGlobal('chrome',{runtime:{sendMessage:send}});
+    const result=await new XContentCoordinator().executeTimelineScrape(document,{runId:'changed-during-detail',maxPostsPerRun:1});
+    expect(result).toMatchObject({ok:false,totalSaved:0,totalFailed:1,error:expect.stringContaining('Different X account')});
+    expect(send.mock.calls.filter(([m])=>m.type==='X_BATCH')).toHaveLength(0);
+    expect(send.mock.calls.filter(([m])=>m.type==='X_CAPTURE_ERROR')).toHaveLength(1);
+  });
+
   afterEach(() => vi.unstubAllGlobals());
   it.each(['Unexpanded Show more', 'Unexpanded Show this thread', 'Article body missing', 'Detail page did not mount'])('halts after %s without opening the next card', async (failure) => {
     document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>

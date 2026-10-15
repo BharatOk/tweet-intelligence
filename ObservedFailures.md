@@ -134,6 +134,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-133 — Numeric drafts became defaults — preserve drafts and native bounds/required/step validity; invalid Save sends no settings request, valid cap persists/controls collector and original preferences restore. | FIXED | — |
 | OF-134 — New X delivery commits after acknowledged Stop | FIXED | Commit fences reject new cancelled-run delivery; receipt replay and explicit manual Retry preserve full source/staging identity. |
 | OF-135 — Planned low-disk ingestion thresholds absent | PARTIAL | Verify installed retained X delivery/native Retry and visible thresholds. |
+| OF-136 — Account changes during detail extraction can cross delivery boundary | PARTIAL | Verify later storage-wait identity changes/logout; post-detail fence live PASS. |
 
 
 ## Mandatory update protocol
@@ -950,3 +951,15 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** Keep Core sole owner; preserve complete parents/outbox/manual Stop; simulate measurement rather than fill disk.
 - **Related:** OF-040, OF-053
 - **Next action:** Resolve Core installation/test access, then measure installed512MiB/1GiB hysteresis and warning. Do not repeat passed worker-only hold/recovery.
+
+## OF-136 — Account changes during detail extraction can cross delivery boundary
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** Identity was checked before canonical extraction but not before delivery. A changed marker during extraction reproduced ok=true/saved1 after the account no longer matched. Existing bounded preflight now rechecks the owning timeline before delivery.
+- **Evidence:** docs/X-ACCOUNT-DELIVERY-BOUNDARY-LIVE-OCT15.json: actual canonical response followed by owned timeline marker change yields durable mismatch/zero batch posts/zero processed records/owned cleanup; settings, detection cache, window state/focus and user tabs restored/preserved.
+- **Tried / results:** Regression FAIL-before/PASS-after;64 focused account/content/error tests pass; content build passes and installed behavior verifies new fence. Real cookies/login were not altered.
+- **Not yet tried:** NOTRUN: actual logout/re-login and identity change during later outbox/disk waits after the content-to-worker handoff.
+- **Dependencies:** Preserve real login/preferences/archive; alter only owned test-page markers.
+- **Related:** OF-058, OF-040
+- **Next action:** Verify identity remains bound across delayed storage/Resume; actual session transition remains a separate live scope.

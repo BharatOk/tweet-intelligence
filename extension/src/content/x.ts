@@ -1193,6 +1193,15 @@ export class XContentCoordinator {
         const newRecords: Array<{ kind: 'tweet' | 'thread' | 'article'; [key: string]: any }> = [];
         const flushRecords = async (rootId: string) => {
           if (errorReportingFailed) return;
+          // Canonical extraction can outlive an account/session transition.
+          // Revalidate the owning timeline before handing any source to storage.
+          const deliveryAccount = await this.runPreflight(doc, isCancelled);
+          if (isCancelled()) return;
+          if (!deliveryAccount.ok) {
+            totalFailed++;
+            await reportFailure(deliveryAccount.error || 'X account changed before capture delivery.', rootId);
+            return;
+          }
           // One root and its descendants commit atomically; HTTP staging bounds transport.
           for (const batch of [newRecords.splice(0)]) {
             if (!batch.length) continue;
