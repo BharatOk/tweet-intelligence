@@ -7,7 +7,7 @@ Active Codex record; PROJECT_NOTES.md owns setup/plan. Scoped findings are not r
 - D-001 [session-log] Before resuming after compaction, use conversation-to-project-claude incrementally on only the segment since the prior compaction; merge scoped directives and changed current outcomes/paths, verify prompt coverage, exclude AGENTS, never regenerate/create brief, then read PROJECT_NOTES.
 - D-002 [cancellation] Leave wording unchanged for Codex's deliberate Stop; do not re-investigate that known action as unexplained user cancellation.
 - D-003 [project] Complete full scope: X, other subsystems, integration, then RAM/aesthetics; never redefine done around existing passes.
-- D-004 [documents] Stay within25,000characters; supersede state, use one home per fact, remove old copies/appendices, retain unresolved specifics/reasoning/rejection reasons.
+- D-004 [documents] Never mirror this file; stay within25,000characters; supersede state, use one home per fact, remove old copies/appendices, retain unresolved specifics/reasoning/rejection reasons.
 - D-005 [authority] Apply later user decisions, amend conflicting plans, distinguish attached instructions from requests, and verify pasted model feedback independently.
 - D-006 [approach] Choose the simplest complete solution; audit your approach/generated evidence adversarially, not just code; avoid speculative/repeated diagnosis/retries.
 - D-007 [scope] Change only necessary lines, preserve unrelated work/data, and clean up only your own orphans.
@@ -219,7 +219,7 @@ Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-AC
 
 ### Immediate sequence
 
-1. Quote/article/thread, cold identity and configured cap verified; finish remaining X lifecycle/source cases without prefix replay.
+1. Verify installed queue controls after Core resolver repair/restart; retained blocked delivery needs native recovery. Other X gates remain open.
 2. Finish minimized after-ACK/member/save interruption gates; respect manual pause/notice cancel.
 3. Preserve ACK/roots; use linked Retry, no terminal mutation/prefix replay; finish D-003 sequence.
 
