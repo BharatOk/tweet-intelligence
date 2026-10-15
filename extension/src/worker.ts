@@ -29,7 +29,7 @@ const X_DETAIL_RESPONSE_TIMEOUT_MS = 40_000;
 
 type XResumeCheckpoint = {run_id:string; captured_root_ids:string[]; seen_tweet_ids:string[]; after_tweet_id:string; saved_count:number; window_id?:number; tab_id?:number; detail_tab_id?:number; acknowledged_batch_ids?:string[]; continued_from_run_id?:string; prior_root_count?:number; retry_item_ids?:string[]; browser_session_id?:string};
 
-type ActiveXCollector = { windowId?: number; tabId?: number; detailTabId?: number; detailBusy?: boolean; expectedAccount?: string; cancelRequested: boolean; checkpoint?: XResumeCheckpoint; requestedRootIds?: Set<string>; paused?: boolean; stopAcknowledged?: boolean; offlineTabs?: Set<number>; networkHeartbeat?: ReturnType<typeof setInterval>; networkWrites?: Promise<void>; lastNetworkWaiting?: boolean; networkClosed?: boolean; focus?: XBackgroundFocus };
+type ActiveXCollector = { windowId?: number; tabId?: number; detailTabId?: number; detailBusy?: boolean; sourceStarted?: boolean; expectedAccount?: string; cancelRequested: boolean; checkpoint?: XResumeCheckpoint; requestedRootIds?: Set<string>; paused?: boolean; stopAcknowledged?: boolean; offlineTabs?: Set<number>; networkHeartbeat?: ReturnType<typeof setInterval>; networkWrites?: Promise<void>; lastNetworkWaiting?: boolean; networkClosed?: boolean; focus?: XBackgroundFocus };
 const activeXCollectors = new Map<string, ActiveXCollector>();
 
 async function recordXActivity(runId: string, stage: string, itemId?: string): Promise<void> {
@@ -82,7 +82,7 @@ export function recoverInterruptedXCollectors(api: any = defaultApiClient, resum
     if(typeof chrome==='undefined'||!chrome.storage?.local)return;
     const status=await api.getStatus();if(!status.ok || status.data?.storage_busy)return;
     const runs=(status.data?.active_runs||[]).filter((r:any)=>r.source==='x' &&
-      (r.status==='running'||(r.status==='paused'&&r.coverage?.collector_pause?.recovery_required)));
+      (r.status==='running'||r.status==='paused'));
     for(const candidate of runs){
       if(activeXCollectors.has(candidate.run_id))continue;
       try{
@@ -94,6 +94,7 @@ export function recoverInterruptedXCollectors(api: any = defaultApiClient, resum
           await api.cancelRun(candidate.run_id);
           continue;
         }
+        if(candidate.status==='paused' && !candidate.coverage?.collector_pause?.recovery_required)continue;
         // Replay unknown acknowledgements first; their root metadata advances the cursor.
         await defaultOutbox.replayAll(api);
         if((await defaultOutbox.getAll()).some(b=>b.run_id===candidate.run_id))throw new Error('Pending X deliveries must commit or be repaired before continuation.');
@@ -155,6 +156,8 @@ async function waitForCollectorResume(collector: ActiveXCollector): Promise<void
 }
 async function setCollectorPaused(runId: string, collector: ActiveXCollector, paused: boolean): Promise<void> {
   collector.paused = paused;
+  // Before dispatch, this worker gate owns the pause; no content coordinator exists yet.
+  if (collector.sourceStarted === false) return;
   const tabs = [collector.tabId, collector.detailTabId].filter((id): id is number => id != null);
   const replies = await Promise.all(tabs.map(async id => {
     const message = {type:'SET_X_COLLECTION_PAUSED', payload:{run_id:runId, paused}};
@@ -659,7 +662,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
   let failed = 0;
   let queued = 0;
   const timelineCounts: Record<string, number> = {};
-  const collector: ActiveXCollector = { cancelRequested: false, checkpoint:resume, requestedRootIds:new Set(resume?.captured_root_ids || []) };
+  const collector: ActiveXCollector = { cancelRequested: false, sourceStarted:Boolean(resume?.tab_id), checkpoint:resume, requestedRootIds:new Set(resume?.captured_root_ids || []) };
   activeXCollectors.set(runId, collector);
   collector.networkHeartbeat = setInterval(() => {
     if (!collector.paused) persistXNetwork(runId, collector);
@@ -683,6 +686,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
         if(row.data?.status==='paused')return {ok:true,data:{run_id:runId,status:'paused',coalesced:true}};
         if(row.data?.status!=='running')throw new Error('A terminal X run cannot be restarted from its beginning.');
         resume={...previous,saved_count:Number(row.data.counts?.saved)||0};
+        collector.sourceStarted=resume.tab_id!=null;
         collector.checkpoint=resume;collector.requestedRootIds=new Set(resume.captured_root_ids);
       }
     }
@@ -747,6 +751,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     if (restoredTab && (restoredTab.windowId !== resume?.window_id || !/^https:\/\/(?:x\.com|twitter\.com)\//.test(restoredTab.url || ''))) {
       throw new Error('Resume tab does not belong to the selected X collection window.');
     }
+    collector.sourceStarted = Boolean(restoredTab);
     const collectionWindow = restoredTab ? {id:restoredTab.windowId} : await chrome.windows.getLastFocused({windowTypes:['normal']});
     collector.windowId = collectionWindow.id;
     if (collector.windowId == null) throw new Error('No existing browser window is available for X collection.');
@@ -770,6 +775,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
       } catch(error:any) {
         if (!/Receiving end does not exist/.test(error?.message || '')) throw error;
       }
+      collector.sourceStarted = false;
       // Only this extension can detach its previous session. Other debuggers remain untouched.
       try { await chrome.debugger.detach({tabId}); }
       catch(error:any) { if(!/not attached|No tab with id/i.test(error?.message||''))throw error; }
@@ -804,6 +810,8 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
       try { await chrome.scripting.executeScript({target:{tabId},files:['content_x.js']}); }
       catch { throw new Error('X collection dispatch failed at inject_content_script (X_DISPATCH_INJECTION_FAILED).'); }
     }
+    await waitForCollectorResume(collector);
+    collector.sourceStarted = true;
     const result = await Promise.race([
       collector.focus.failure,
       withTimeout(sendXCollectionMessageWithRecovery(chrome, tabId, message, () => collector.cancelRequested),

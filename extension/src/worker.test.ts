@@ -156,6 +156,23 @@ describe('X run background focus integration', () => {
     expect(result).toMatchObject({ok:false,error:{message:'Checkpoint lookup unavailable'}});
     expect(api.windows.create).not.toHaveBeenCalled();
   });
+  it('holds a loading preflight before content dispatch without requiring a not-yet-mounted receiver',async()=>{
+    let onUpdate:(id:number,info:any)=>void=()=>{};
+    api.tabs.get.mockImplementation(async(id:number)=>({id,windowId:900,status:'loading',url:'https://x.com/notifications'}));
+    api.tabs.onUpdated.addListener=vi.fn(fn=>{onUpdate=fn;});
+    api.tabs.onRemoved={addListener:vi.fn(),removeListener:vi.fn()};
+    api.scripting={executeScript:vi.fn().mockResolvedValue([{frameId:0,result:'loading'}])};
+    api.tabs.sendMessage.mockRejectedValue(new Error('Receiving end does not exist.'));
+    vi.spyOn(defaultApiClient,'pauseRun').mockResolvedValue({ok:true,data:{run_id:'focus-run',status:'paused'}} as any);
+    vi.spyOn(defaultApiClient,'cancelRun').mockResolvedValue({ok:true,data:{run_id:'focus-run',source:'x',status:'interrupted',stop_reason:'user_cancelled'}} as any);
+    const work=handleMessage({type:'RUN_NOW',payload:{source:'x'}});
+    try {
+      await vi.waitFor(()=>expect(api.scripting.executeScript).toHaveBeenCalled());
+      expect(await handleMessage({type:'PAUSE_RUN',payload:{run_id:'focus-run'}})).toMatchObject({ok:true,data:{collector_pause_acknowledged:true}});
+      onUpdate(42,{status:'complete'});await new Promise(resolve=>setTimeout(resolve,50));
+      expect(api.tabs.sendMessage.mock.calls.some(([,m]:any)=>m.type==='START_X_COLLECTION')).toBe(false);
+    }finally{await handleMessage({type:'CANCEL_RUN',payload:{run_id:'focus-run'}});onUpdate(42,{status:'complete'});await work;}
+  });
   it('pauses the live collector, holds the next detail and resumes the same run', async () => {
     let complete: (value:any)=>void=()=>{};
     let missingPauseListener = true;
@@ -476,7 +493,7 @@ describe('X run background focus integration', () => {
     await handleMessage({ type: 'CANCEL_RUN', payload: { run_id: 'focus-run' } });
     await run;
   });
-  it('retains manual Stop intent when Core rejects cancellation so recovery cannot restart capture',async()=>{
+  it.each(['running','paused'])('retains manual Stop intent after rejected cancellation so %s recovery cannot restart capture',async(status)=>{
     const values:Record<string,any>={};
     api.storage.local.get.mockImplementation(async(keys:any)=>Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(k=>[k,values[k]])));
     api.storage.local.set.mockImplementation(async(v:any)=>{Object.assign(values,v);});
@@ -487,7 +504,7 @@ describe('X run background focus integration', () => {
     const stopped=await handleMessage({type:'CANCEL_RUN',payload:{run_id:'focus-run'}});await work;
     expect(stopped).toMatchObject({ok:false,data:{collector_stop_acknowledged:true,backend_cancelled:false}});
     expect(values['x_focus_cancelled_focus-run']).toBe(true);
-    const recovered={getStatus:vi.fn().mockResolvedValue({ok:true,data:{active_runs:[{run_id:'focus-run',source:'x',status:'running'}]}}),cancelRun:vi.fn().mockResolvedValue({ok:true})};
+    const recovered={getStatus:vi.fn().mockResolvedValue({ok:true,data:{active_runs:[{run_id:'focus-run',source:'x',status}]}}),cancelRun:vi.fn().mockResolvedValue({ok:true})};
     const resume=vi.fn();await (await import('./worker')).recoverInterruptedXCollectors(recovered,resume as any);
     expect(recovered.cancelRun).toHaveBeenCalledWith('focus-run');expect(resume).not.toHaveBeenCalled();
   });

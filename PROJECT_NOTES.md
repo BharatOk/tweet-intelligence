@@ -85,7 +85,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 - X204-root traversal intentionally stopped after native cleanup test; current checks below; older220roots/219observed proof and43-root cursor retained in docs/X-ACCEPTANCE-OCT10.jsonl. Worker-interruption/rendering gate open (OF129).
 - YouTube370stored records; API RSS/discovery/IP-blocking errors retained, full source/recovery gates open. Backup8tables preserves two full parents/cues/vectors/spans; natural/concurrent/failure backup scopes open.
 - Release/UI gates: docs/RELEASE-GATES.md and docs/LIVE-INTERACTION-CHECKS.md. Merged PR findings: docs/CLAUDE-RELIABILITY-REVIEW.md (OF096–108).
-- Live activity/current-post stages precede counts; Core owns durable counters. Stop failure repairs installed with production guards restored: docs/X-STOP-FAILURE-REPAIR-OCT15.json. Native Diagnostics failed-read retention/recovery PASS; failed-cancellation/restart gate remains open (OF130/131).
+- Live activity/current-post stages precede counts; Core owns durable counters. Stop repairs installed with normal guards: docs/X-STOP-PREFLIGHT-RECOVERY-OCT15.json. Native preflight Pause/failed Stop/worker replacement/reconciliation and terminal controls PASS; active-extraction failed cancellation remains open (OF130).
 - Current X marker run eeeb0d ended success after native same-run Resume; YouTube e1d8db is deliberately paused with13channels synced/0transcripts. Resume that same job later, not a new fetch. Marker evidence: docs/X-EXPLICIT-CANCEL-MARKER-LIVE-OCT14.json.
 - RAM progress in OF070; deferred until functional/integration complete. Aesthetics deferred.
 

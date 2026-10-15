@@ -1,9 +1,9 @@
 {
   "protocol_exact": "PASS",
   "unique_ids": 126,
-  "details": 71,
+  "details": 70,
   "fixed_and_merged_details": 0,
   "required_fields": "PASS",
-  "bytes": 84668,
+  "bytes": 83783,
   "live_gates": "NOTRUN/BLOCKED retained; fixtures do not retire entries"
 }

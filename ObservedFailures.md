@@ -120,7 +120,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-119 — Extra windows/reload orphans — current-window owned tabs/durable identity and installed cleanup preserve user tabs/window. | FIXED | — |
 | OF-120 — Resumed timeline dispatch loses its result / Retry ignores retained prefix | PARTIAL | Verify exact resumed-dispatch failure cases after rendering repair. |
 | OF-121 — Retained partial capture is incorrectly a completed checkpoint | PARTIAL | Verify unfinished source cannot stop a real retry/run. |
-| OF-122 — Pause races content injection on a loading owned document | PARTIAL | Exercise pause/injection race during required preflight boundary. |
+| OF-122 — Pause races content injection on a loading owned document | PARTIAL | Verify active detail-document replacement Pause; early preflight now passes. |
 | OF-123 — Observer loss and Core collector deadline in linked existing-window run | PARTIAL | Use one stream; on another observer loss verify actual Pause and same-run resume. |
 | OF-124 — Quoted article waited for reply-page bottom — authored-body settlement yields exact installed parent/article storage. | FIXED | — |
 | OF-125 — X Retry aborted on busy receipt — bounded retry only explicit retryable storage busy, native linked continuation verified. | FIXED | — |
@@ -128,8 +128,8 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-127 — Induced preflight worker Stop / injection failure | PARTIAL | After rendering repair, finish remaining scoped interruption gates. |
 | OF-128 — Lost owned detail locator — persist before attach/navigation; verified same-run restart/continuation closes owned tabs only. | FIXED | — |
 | OF-129 — Native focus gap during worker recovery | PARTIAL | Verify minimized handoff and remaining interruption boundaries. |
-| OF-130 — Failed backend Stop loses durable local cancellation intent | PARTIAL | Verify durable Stop across failed Core cancellation/recovery. |
-| OF-131 — Transient Diagnostics failure removes Stop controls | PARTIAL | Retain known controls and verify live rejected reads/recovery. |
+| OF-130 — Failed backend Stop loses durable local cancellation intent | PARTIAL | Verify active extraction failed-cancel ACK/no post-Stop commit. |
+| OF-131 — Diagnostics failures hid Stop — retain last-known controls, report unavailable receipts, recover and remove terminal controls; native failure/Stop/recovery verified. | FIXED | — |
 
 
 ## Mandatory update protocol
@@ -925,13 +925,13 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Pause on loading owned document hit missing receiver before injection.
+- **Hypothesis / established cause:** Early Pause contacted a loading document before START_X_COLLECTION existed; content injection could race navigation. Worker now latches preflight Pause locally and checks it immediately before dispatch; already-running/restored coordinators still require content acknowledgement.
 - **Evidence:** docs/X-WORKER-RECOVERY-LIVE-OCT14.jsonl: actual missing-listener Pause, then listeners mount/ACK.
-- **Tried / results:** Exact missing-receiver case injects owned content and retries Pause once; other errors surface; tests/build/normal native Pause pass.
-- **Not yet tried:** NOTRUN: installed precisely reproduced loading-race retry.
+- **Tried / results:** Loading-preflight regression FAIL-before/PASS-after;92 focused tests/build PASS. Installed native early Pause/failed Stop/restart gate succeeds without missing receiver (docs/X-STOP-PREFLIGHT-RECOVERY-OCT15.json).
+- **Not yet tried:** NOTRUN: content already running while a detail document is replaced during Pause.
 - **Dependencies:** current owned document only.
 - **Related:** OF-003
-- **Next action:** Exercise pause/injection race during required preflight boundary.
+- **Next action:** Verify Pause at an active detail-document replacement boundary.
 
 ## OF-123 — Observer loss and Core collector deadline in linked existing-window run
 
@@ -973,22 +973,10 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Before repair, CANCEL_RUN set only the in-memory cancelRequested flag. If Core cancellation fails and worker state disappears, recovery can see the still-active durable run without a cancellation marker and restart collection.
+- **Hypothesis / established cause:** Failed Core cancellation lost in-memory Stop intent; persisted marker fixes that. Paused rows were also excluded before marker reconciliation; recovery now checks owned Stop intent before preserving ordinary manual pause.
 - **Evidence:** docs/X-STOP-FAILURE-REPAIR-OCT15.json: regression reaches actual local Stop acknowledgement/backend rejection, then fails because no durable stop marker exists.
-- **Tried / results:** Regression FAIL-before/PASS-after: durable cancellation fence prevents automatic collection restart after rejected Core cancellation;90 focused tests PASS. Full production build and executing-byte installation PASS; failed-cancellation live gate NOTRUN.
-- **Not yet tried:** NOTRUN: installed failed cancel, worker restart and no-recapture/acknowledgement recovery.
+- **Tried / results:** Running/paused recovery and early-loading Pause regressions FAIL-before/PASS-after;92 focused tests/build/executing bytes PASS. Native failed Stop retains marker; actual worker termination then wake cancels same paused Core row without reopening collection (docs/X-STOP-PREFLIGHT-RECOVERY-OCT15.json).
+- **Not yet tried:** NOTRUN: failed Core cancellation during active content extraction with content Stop ACK and no post-Stop commit.
 - **Dependencies:** Reuse the existing profile-local cancellation fence; never mark another profile's ownership; explicit Resume clears only after Core ACK.
 - **Related:** OF-116, OF-003
-- **Next action:** Verify installed failed cancellation, worker replacement and cancellation reconciliation without recapture.
-
-## OF-131 — Diagnostics read failure hides Stop
-
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** Before repair, every failed getDiagnostics response replaced active/latest run catalogs with empty arrays. Tracked fallback rows were non-active, so Stop disappears precisely when receipts are unavailable.
-- **Evidence:** docs/X-STOP-FAILURE-REPAIR-OCT15.json: UI regression shows Stop initially, then unavailable receipt and missing Stop after a rejected Diagnostics poll.
-- **Tried / results:** Regression FAIL-before/PASS-after;90 focused tests and corrected metadata/full production build PASS. Installed app-only network rejection retains Stop, reports unavailable status/counts, and automatically recovers (docs/DIAGNOSTICS-STOP-RETENTION-LIVE-OCT15.json). Existing paused job unchanged; production executing bytes verified.
-- **Not yet tried:** PARTIAL: installed rejected reads/available Stop/recovery PASS. NOTRUN: actual Stop click under rejected reads and terminal-control removal.
-- **Dependencies:** Keep last-known controls distinct from fresh status/counters; terminal rows must not remain stoppable.
-- **Related:** OF-011, OF-003
-- **Next action:** Verify native Stop under rejected reads and terminal-control removal; retain existing recovery proof.
+- **Next action:** Verify failed cancellation during active content extraction, source ACK and no post-Stop commit.
