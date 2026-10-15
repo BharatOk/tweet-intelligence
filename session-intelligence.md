@@ -203,7 +203,7 @@ Evidence paths below are in repository `docs`.
 - **X delivery:** queue recovery/blocked alarm pass; X-COMPLETE-ENVELOPE-REPAIR-OCT15.json owns installed25-record-cap removal/direct+staged31record/temp-crash rollback. Genuine >25-record source and production mid-write remain NOTRUN; archive max18members.
 - **YouTube:** API/archive/recovery exists; natural source/track variants, embedding controls/outage and staging-age boundary remain unverified.
 - **Startup/backups:** managed/manual paths exist; migrated cold Start and installed unattended/power/daily-failure behavior unverified.
-- **UI/assistant:** scoped controls/tools exist; fresh/degraded/accessibility/client-conflict and full integration unverified.
+- **UI:** Active/late report pair PASS (X-NETWORK-LATE-REPLY-LIVE-OCT15.json); offline/backup/client gates open.
 - **RAM:** whole-family compliance unmet; experiment uninstalled; deferred.
 
 ### Tests and gates still to pass
