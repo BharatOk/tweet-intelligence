@@ -220,7 +220,7 @@ Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-AC
 ### Immediate sequence
 
 1. Fresh connection/executing dist verified; current-app-target.txt owns identity. Five legacy Library partial cards/details PASS; OF-037 retired. Native ordinary/thread Stop preserve prior ACKs/no later writes/cleanup; thread window change unattributed, minimized proof excluded.
-2. OF-134: late delivery after Stop reproduced/repaired; installed direct rejection/full queued source/native Retry once PASS (X-SAVE-STOP-LIVE-OCT15.json). Final worker b3443b installed; next: actual oversized stopped delivery/native Retry/staging cleanup. Then minimized after-ACK/member gates.
+2. OF-134 retired: direct/staged Stop rejects late source; Retry same digest commits once/removes stage. X-STAGED-SAVE-STOP-LIVE-OCT15.json:exact eight-record descendants; b3443b installed/pushed. Next: member Pause/Resume, minimized later gates; preserve window state.
 3. Preserve ACK/roots; use linked Retry, no terminal mutation/prefix replay; finish D-003 sequence.
 
 Retry only explicit retryable STORAGE_BUSY; hold before secondary reads. Native interruption proof excludes worker debugger. Remove test bypasses.
