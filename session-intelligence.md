@@ -199,7 +199,7 @@ Evidence paths below are in repository `docs`.
 ### Features incomplete or not fully verified
 
 - **X recovery:** OF-129 background handoff passes; minimized before-first-ACK passes; later boundaries open, historical injection/channel causes unknown.
-- **X fidelity:** listed exact sources pass; authored sequences/end and metadata exception breadth lack full proof.
+- **X fidelity:** Sources pass; end/metadata breadth open. Missing-canonical injection fails/zero writes/owned cleanup (X-MISSING-CANONICAL-LIVE-OCT15.json).
 - **X delivery:** queue recovery/blocked alarm pass; X-COMPLETE-ENVELOPE-REPAIR-OCT15.json owns installed25-record-cap removal/direct+staged31record/temp-crash rollback. Genuine >25-record source and production mid-write remain NOTRUN; archive max18members.
 - **YouTube:** API/archive/recovery exists; natural source/track variants, embedding controls/outage and staging-age boundary remain unverified.
 - **Startup/backups:** managed/manual paths exist; migrated cold Start and installed unattended/power/daily-failure behavior unverified.
@@ -222,7 +222,7 @@ Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-AC
 2. OF134 retired: direct/staged Stop/Retry once/stage cleanup. Member Pause/Resume retains seven ACKs; scroll shift unattributed (X-MEMBER-PAUSE-RESUME-LIVE-OCT15.json).
 3. OF067 busy ACK/native app+popup PASS; popup return NOTRUN. Overview navigation refresh/17tests/build/native Resume PASS.
 4. OF135 worker PASS; Core launch review denied/no reason, never executed. Installed thresholds/transcripts BLOCKED.
-5. OF040 failed outbox add now holds same source/run until Resume; no false queued ACK.80tests/build and installed injected-quota/Resume/exact readback/one ACK/cleanup/settings+window PASS (X-OUTBOX-WRITE-HOLD-LIVE-OCT15.json). Physical quota/restart NOTRUN; d2522d6 pushed.
+5. OF040 failed outbox add now holds same source/run until Resume; no false queued ACK.84tests/build and installed injected-quota/Resume/exact readback/one ACK/cleanup/settings+window PASS (X-OUTBOX-WRITE-HOLD-LIVE-OCT15.json). Physical quota/restart NOTRUN; 4350280 pushed.
 
 Retry only explicit retryable STORAGE_BUSY; hold before secondary reads. Native interruption proof excludes worker debugger. Remove test bypasses.
 
