@@ -1222,9 +1222,15 @@ def resolve_committed_delivery(db: Any, run_id: str, batch_key: str) -> None:
     coverage['delivery_replayed_receipts'] = sorted(keys)
     errors = run.get('errors') or []
     if sum(int(receipts[key].get('accepted') or 0) for key in keys if key in receipts) >= queued:
+        delivery_codes = ('DB_COMMIT_FAILED', 'X_BATCH_QUEUED', 'X_BATCH_REJECTED')
+        delivery_messages = {error.get('message') for error in errors
+                             if error.get('code') in delivery_codes and error.get('message')}
         for error in errors:
-            if error.get('code') in ('DB_COMMIT_FAILED', 'X_BATCH_QUEUED') or (
-                error.get('code') == 'MANUAL_RUN_FAILED' and error.get('message', '').startswith('X records retained for retry;')
+            if error.get('code') in delivery_codes or (
+                error.get('code') == 'MANUAL_RUN_FAILED' and (
+                    error.get('message') in delivery_messages or
+                    error.get('message', '').startswith('X records retained for retry;')
+                )
             ):
                 error['resolved'] = True
                 error['resolved_at'] = datetime.now(timezone.utc).isoformat()

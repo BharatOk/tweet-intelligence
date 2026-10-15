@@ -9,6 +9,26 @@ from backend.tweet_intelligence.db_owner import DatabaseOwner
 
 
 class IndexingFailureStatus(unittest.TestCase):
+    def test_delivery_resolution_matches_structured_cause_without_message_prefix(self):
+        with tempfile.TemporaryDirectory() as folder:
+            db=DatabaseOwner(Path(folder)/'test.duckdb');db.init_schema()
+            try:
+                for index,code in enumerate(('X_BATCH_QUEUED','X_BATCH_REJECTED')):
+                    with self.subTest(code=code):
+                        run_id=f'delivery-wording-{index}'
+                        message='X records retained; Core did not acknowledge storage: rejected.'
+                        if index:message='Delivery response wording changed; source is retained.'
+                        repository.create_run(db,run_id=run_id,source='x',trigger='manual')
+                        for error_code,text in ((code,message),('MANUAL_RUN_FAILED',message),('MANUAL_RUN_FAILED','A separate capture failed.')):
+                            repository.append_run_error(db,run_id,{'source':'x','code':error_code,'message':text,'resolved':False})
+                        repository.update_run_status(db,run_id,status='partial',counts={'queued_at_finish':8},coverage={'x_batch_receipts':{'a':{'accepted':8}}})
+                        repository.resolve_committed_delivery(db,run_id,'a')
+                        run=repository.get_run(db,run_id)
+                        self.assertEqual([e['resolved'] for e in run['errors']],[True,True,False])
+                        self.assertEqual(run['status'],'partial')
+                        self.assertEqual(run['counts']['queued_at_finish'],8)
+            finally:db.close()
+
     def test_delivery_resolution_requires_distinct_committed_receipts(self):
         with tempfile.TemporaryDirectory() as folder:
             db=DatabaseOwner(Path(folder)/'test.duckdb');db.init_schema()

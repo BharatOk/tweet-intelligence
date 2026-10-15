@@ -288,6 +288,13 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             </>
           )}
         </div>
+        {queuedBatches != null && queuedBatches > 0 && (
+          <button type="button" className="btn btn-secondary" style={{ width: '100%', marginTop: '8px' }}
+            onClick={() => onRetrySourceError('x', undefined, 'X_BATCH_QUEUED')}>
+            <RefreshCw size={14} />
+            <span>Retry queued batches</span>
+          </button>
+        )}
       </div>
 
       {/* Source Cards */}

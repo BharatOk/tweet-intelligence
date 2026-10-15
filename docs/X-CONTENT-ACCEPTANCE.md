@@ -38,7 +38,7 @@ Scope: finish X independently before other subsystems, then integrated acceptanc
 | Save each capture durably before next work; queued ≠ committed | STORAGE-FAILURE-LIVE-OCT11.json: actual retained source/replay/ACK-first counts; current atomic receipts and two parents in X-ACTIVITY-PARENT-INTEGRITY-OCT15.json. Unknown/oversized boundaries separate. | PASS tested delivery scope; exceptional PARTIAL |
 | Atomic authors/content/counts; rollback on poisoned record | Injected second-record failure rollback PASS | PARTIAL |
 | Retry receipt prevents timeout/replay recount; new vs updated truthful | X-COLLECTOR-UNKNOWN-ACK-VERIFIED-OCT15.json: actual eight-record/four-chunk commit loses ACK, retained IDB/cursor0, native failed Retry keeps source, successful Retry ACKs once/counts unchanged/queue0. Other receipt boundaries remain open | PARTIAL |
-| Core/DB/offline/outbox errors visible; no lost full text, capacity pause, eventual replay | Prior payload retained/replayed; corrected live semantics pending | PARTIAL |
+| Core/DB/offline/outbox errors visible; no lost full text, capacity pause, eventual replay | X-QUEUE-CONTROLS-LIVE-OCT15.json: actual app/popup independent Retry, permanent failure retains complete source; success clears queue/attributable errors, no recount/new run; capacity/disk open | PARTIAL |
 | Health/progress remain responsive while saving | Unit PASS including finish-storage wait; wide-v2 had2 one-second HTTP timeouts among147 samples | PARTIAL |
 | Challenge/rate/sensitive/login/deleted/unavailable/changed-markup paths | Source/fixture guards; real exception coverage pending | PARTIAL |
 | Prohibited Like/Repost/Reply/Follow/Bookmark/Send never touched | Safety fixtures; sustained live observation pending | PARTIAL |

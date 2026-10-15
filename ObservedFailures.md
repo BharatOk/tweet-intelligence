@@ -38,7 +38,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-037 — Legacy structurally empty threads show COMPLETE | PARTIAL | Read back those five legacy rows and their Library state. |
 | OF-038 — Thread semantic noise — model-compatible member scores and measured floor retain paraphrases/reject tested negatives. | FIXED | — |
 | OF-039 — Library remains OFFLINE after Core recovery | PARTIAL | Verify Settings failure/recovery while preserving preferences. |
-| OF-040 — Queued delivery falsely counted saved / replay counter inflation | PARTIAL | Verify collector delivery boundaries without weakening existing lost-ACK proof. |
+| OF-040 — Queued delivery falsely counted saved / replay counter inflation | PARTIAL | Verify mid-write/capacity boundaries; installed app/popup replay passed. |
 | OF-041 — Blank/preview article marked complete — canonical full body/blocks/authored end verified for direct and quoted sources. | FIXED | — |
 | OF-042 — Background/minimized X rendering / debugger cancellation | PARTIAL | Verify minimized recovery transition; retain intermittent scheduled-case evidence. |
 | OF-043 — Show more delayed settlement / stale identity | PARTIAL | Observe a new relevant expansion variant and verify full source/store. |
@@ -102,7 +102,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-101 — Daily backup and cursor invalidation | PARTIAL | Verify real daily boundary and concurrent/failure scopes without closing owner. |
 | OF-102 — MCP blocks async transport | PARTIAL | Verify installed slow MCP operation yields while another tool/control responds. |
 | OF-103 — Working-directory-dependent archive | PARTIAL | Verify installed launcher/CLI paths from different cwd without new DB owner. |
-| OF-104 — Permanent rejected outbox replay | PARTIAL | Verify real IndexedDB rejection persistence and explicit repaired retry. |
+| OF-104 — Permanent rejected outbox replay | PARTIAL | Full-browser restart remains; installed rejection/worker/alarm/Retry/mixed queue passed. |
 | OF-105 — Dead service worker continuation missing | PARTIAL | Verify remaining interruption boundaries after the scoped handoff repair. |
 | OF-106 — Root checkpoint could precede descendant commit | PARTIAL | Verify atomic collector interruption at descendant/ACK boundary. |
 | OF-107 — Standalone maintenance errors absent from Diagnostics UI | PARTIAL | Observe installed controlled backup failure/recovery UI. |
@@ -387,13 +387,13 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Queue/receipt counters claimed saved early; replay recounted and left errors/banner stale. Atomic receipts/ACK-first replay and UI guards installed.
-- **Evidence:** docs/STORAGE-FAILURE-LIVE-OCT11.json: full IDB preservation, lost ACK, worker replacement, single-count Retry/error clearing PASS for driver-created run.
-- **Tried / results:** Retain delivery before send; duplicate receipts preserve counts; clear only fresh owner no-errors plus actual queue0.
-- **Not yet tried:** NOTRUN: interruption during descendant writes and permanently rejected repair. Actual collector four-chunk lost-ACK/retained IDB/native failed-and-successful Retry/cursor/no recount now PASS (docs/X-COLLECTOR-UNKNOWN-ACK-VERIFIED-OCT15.json).
+- **Hypothesis / established cause:** Queued deliveries/replay previously inflated saved counts. Current stale MANUAL_RUN_FAILED came from a legacy message-prefix match; resolution now matches the structured delivery cause and preserves unrelated failures/terminal history.
+- **Evidence:** docs/X-QUEUE-CONTROLS-LIVE-OCT15.json: native app/popup Retry, failed retention, successful queue/error clearing, unchanged eight source responses/settings/counts and no new run PASS.
+- **Tried / results:** Atomic receipts/ACK-first replay; actual four-chunk lost ACK and permanent rejection; structured-cause resolver and independent queued Retry. Five backend/twelve UI tests and production build pass; installed live proof preserves unrelated YouTube errors.
+- **Not yet tried:** NOTRUN: interruption during descendant writes and remaining capacity/disk boundaries. Full-browser rejection restart is OF-104.
 - **Dependencies:** immutable old outcomes/full source preserved.
 - **Related:** OF-104, OF-106, OF-129
-- **Next action:** Verify collector delivery boundaries without weakening existing lost-ACK proof.
+- **Next action:** Verify interruption during descendant writes without changing retained archive or repeating passed source traversal.
 
 ## OF-042 — Background/minimized X rendering / debugger cancellation
 
@@ -775,11 +775,11 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Classification:** product failure
 - **Hypothesis / established cause:** Automatic replay retried permanent rejection indefinitely.
 - **Evidence:** docs/CLAUDE-RELIABILITY-REVIEW.md: nonretryable/manual/transient/legacy503 regression PASS.
-- **Tried / results:** Merged permanent rejected IDB stays blocked; manual Retry allowed, unrelated transient replay continues, thrown attempts persist.
-- **Not yet tried:** NOTRUN: true installed rejection/browser restart/manual repair/Retry and mixed transient queue.
+- **Tried / results:** Merged permanent rejected IDB stays blocked; manual Retry allowed, unrelated transient replay continues, thrown attempts persist. Actual eight-record collector rejection survives extension/worker replacement, an automatic alarm skips it, and native Retry commits once (docs/X-PERMANENT-REJECTION-VERIFIED-OCT15.json). Mixed restored real envelopes prove automatic transient replay while blocked source stays unchanged (docs/X-MIXED-QUEUE-RECOVERY-OCT15.json).
+- **Not yet tried:** NOTRUN: full-browser restart. Installed rejection/worker replacement/automatic skip/native Retry/mixed queue and independent app/popup recovery PASS.
 - **Dependencies:** retain complete original delivery.
 - **Related:** OF-040
-- **Next action:** Verify real IndexedDB rejection persistence and explicit repaired retry.
+- **Next action:** Verify the retained rejection through a full-browser restart when that can preserve user work; do not repeat passed worker-replacement/native Retry checks.
 
 ## OF-105 — Dead service worker continuation missing
 
@@ -918,7 +918,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Hypothesis / established cause:** Concurrent browser inspection/timeouts caused prior observer loss; cause unproven. A marker helper also read a busy receipt before its emergency hold, allowing the same503 to skip finally. This helper-order defect is established; no Core outage claimed.
 - **Evidence:** docs/X-WORKER-RECOVERY-LIVE-OCT14.jsonl: original64-root cursor retained, later sequential acknowledged Pause/read/Resume succeeds.
 - **Tried / results:** Shared session receipt helper now retries only explicit retryable STORAGE_BUSY on run reads; marker finally holds actual collector before secondary receipt lookup. Actual eeeb0d hold ACK preserved, same-run native Resume succeeds;204-root proof retained. A restoration helper searched fields before Settings mounted; the unchanged page then exposed controls. Waiting for actual readiness permits native baseline Save/reload (docs/X-CONFIGURED-CAP-RESTORE-OCT15.json).
-- **Not yet tried:** NOTRUN: remaining loss-of-observation/control-failure boundaries. Unknown-ACK helper targeted only direct batches, but the real large collector delivery completed without invoking that hook; fault state committed=null/blocked=0 means no lost-ACK or replay proof. A subsequent idle-worker target lookup stopped before Retry. Corrected final-chunk hook captured actual eight-record Core receipt with retained queue/unadvanced checkpoint. Readback then incorrectly compared stored article text against absent payload.text; actual payload.content_text matches the27124-character parent. The helper now uses that field contract. Original no-fault attempt cannot close the gate (docs/X-COLLECTOR-UNKNOWN-ACK-CHUNKED-OCT15.jsonl).
+- **Not yet tried:** NOTRUN: remaining loss-of-observation/control-failure boundaries. Tool corrections: chunk large CDP payloads at12k; isolate installer globals; compare API data to saved data baselines; actual article source field is content_text. Corrected evidence is saved without recollection.
 - **Dependencies:** preserve cursor/no prefix replay.
 - **Related:** OF-003, OF-111
 - **Next action:** Use one stream; on another observer loss verify actual Pause and same-run resume.

@@ -12,6 +12,29 @@ import { FullApp } from './app';
 import { PopupApp } from './popup';
 afterEach(()=>vi.unstubAllGlobals());
 for(const [name,Component] of [['app',FullApp],['popup',PopupApp]] as const){
+ it(`${name} retries retained deliveries even when source errors have cleared`,async()=>{
+  mocks.outboxCount=1;mocks.status={sources:{x:{status:'idle',items_count:1,errors:[]}},counters:{}};
+  vi.spyOn(document,'hidden','get').mockReturnValue(false);
+  const sendMessage=vi.fn().mockResolvedValueOnce({ok:true,data:{replayed:0,failed:1}}).mockResolvedValue({ok:true,data:{replayed:1,failed:0}});
+  vi.stubGlobal('chrome',{runtime:{sendMessage}});(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+  const container=document.createElement('div');const root=createRoot(container);
+  try{
+   await act(async()=>root.render(<Component/>));
+   const button=[...container.querySelectorAll('button')].find(b=>b.textContent?.trim()==='Retry queued batches');
+   expect(button).toBeDefined();
+   await act(async()=>button!.dispatchEvent(new MouseEvent('click',{bubbles:true})));
+   expect(sendMessage).toHaveBeenLastCalledWith({type:'REPLAY_OUTBOX'});
+   expect(container.textContent).toContain('1 queued batches remain unacknowledged');
+   mocks.outboxCount=0;
+   await act(async()=>button!.dispatchEvent(new MouseEvent('click',{bubbles:true})));
+   await act(async()=>document.dispatchEvent(new Event('visibilitychange')));
+   expect(container.textContent).not.toContain('remain unacknowledged');
+   expect([...container.querySelectorAll('button')].some(b=>b.textContent?.trim()==='Retry queued batches')).toBe(false);
+   expect(sendMessage.mock.calls.every(([message])=>message.type==='REPLAY_OUTBOX')).toBe(true);
+  }finally{act(()=>root.unmount());vi.restoreAllMocks();mocks.outboxCount=0;}
+ });
+}
+for(const [name,Component] of [['app',FullApp],['popup',PopupApp]] as const){
   for(const [state,label,type] of [['running','Pause','PAUSE_RUN'],['paused','Resume','RESUME_RUN']] as const){
     it(`${name} ${label} controls the actual collector through the worker`,async()=>{
       mocks.status={active_run:{run_id:'retained',status:state},sources:{x:{status:state,items_count:0,errors:[]}},counters:{},accounts:{is_matched:true}};
