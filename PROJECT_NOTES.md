@@ -83,10 +83,10 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 
 - Migrated/pinned abcc identity and one allowed Core/native origin installed; existing archive/IndexedDB preserved. Deployment: docs/MERGED-DEPLOYMENT-OCT13.json. Native cold Start remains NOTRUN (approval review).
 - X204-root traversal intentionally stopped after native cleanup test; current checks below; older220roots/219observed proof and43-root cursor retained in docs/X-ACCEPTANCE-OCT10.jsonl. Worker-interruption/rendering gate open (OF129).
-- YouTube370stored records; API RSS/discovery/IP-blocking errors retained, full source/recovery gates open. Backup8tables preserves two full parents/cues/vectors/spans; natural/concurrent/failure backup scopes open.
+- YouTube audited baseline370; current owner reports455stored records (later additions unverified). API/source/recovery and backup concurrency/failure gates remain open; preserve archive and verified snapshots.
 - Release/UI gates: docs/RELEASE-GATES.md and docs/LIVE-INTERACTION-CHECKS.md. Merged PR findings: docs/CLAUDE-RELIABILITY-REVIEW.md (OF096–108).
 - Live activity/current-post stages precede counts; Core owns durable counters. Stop repairs installed with normal guards: docs/X-STOP-ACTIVE-RECOVERY-OCT15.json. Native preflight/article Stop, failed Core cancellation, content ACK, worker replacement/reconciliation, unchanged delivery and resolved UI PASS. Other lifecycle/source gates remain open.
-- Current X marker run eeeb0d ended success after native same-run Resume; YouTube e1d8db is deliberately paused with13channels synced/0transcripts. Resume that same job later, not a new fetch. Marker evidence: docs/X-EXPLICIT-CANCEL-MARKER-LIVE-OCT14.json.
+- X403571 finished with eight atomic updated records after native same-run Resume; quote thread/article proof: docs/X-QUOTED-ARTICLE-THREAD-REPAIR-OCT15.json. Temporary compiled one-root bypass awaits normal production restoration. Historical held YouTube e1d8db is now terminal failed (16channels synced); never resume that terminal row.
 - RAM progress in OF070; deferred until functional/integration complete. Aesthetics deferred.
 
 ## Current next steps

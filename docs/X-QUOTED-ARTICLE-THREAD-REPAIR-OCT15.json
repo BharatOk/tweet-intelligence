@@ -1,0 +1,42 @@
+{
+  "run_id": "run_20261015_070024_403571",
+  "outer_root": "2110248739206312201",
+  "quote_root": "2110123888147599832",
+  "quote_thread_members": [
+    "2110123888147599832",
+    "2110154122192212172"
+  ],
+  "all_five_tweet_ids_acknowledged": [
+    "2110248739206312201",
+    "2110123888147599832",
+    "2110154122192212172",
+    "2110258071255798226",
+    "2110278966086873132"
+  ],
+  "source_quote_thread_end": {
+    "source_end_observed": true,
+    "member_detail_verified": true,
+    "bottom_checks": 3,
+    "unresolved_continuation": false,
+    "consistent_order": true,
+    "parsed_every_card": true,
+    "verification_revision": 2,
+    "context_boundary_tweet_id": "2110441391218184621",
+    "reason": "Authored prefix retained across viewport traversal, settled at source bottom, and each member verified on its canonical page."
+  },
+  "article_characters": 27124,
+  "article_sha_unchanged": true,
+  "parent_failures": [],
+  "counts": {
+    "saved": 0,
+    "failed": 0,
+    "timeline_items_examined": 1,
+    "records_processed": 8,
+    "updated": 8
+  },
+  "owned_tabs_absent": true,
+  "observation_pause_resume": "actual Pause after receipt timeout, native Resume same run; no prefix replay",
+  "evidence": "docs/X-QUOTED-ARTICLE-THREAD-LIVE-OCT15.jsonl",
+  "integrity": "docs/X-QUOTED-THREAD-PARENT-INTEGRITY-OCT15.json",
+  "production_restore": "PENDING"
+}

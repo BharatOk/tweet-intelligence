@@ -1,0 +1,10 @@
+{
+  "cause": "8-online-second identity deadline precedes observed cold X identity rendering",
+  "repair": "30-online-second budget, retaining early account/challenge and finite failure guards",
+  "fixture_before": "FAIL:18-second identity arrives after terminal mount error",
+  "focused_after": "166/166 PASS with normal source guards",
+  "build": "PASS: full production build with source guard/configured cap restored",
+  "live": "PASS:403571 reaches authenticated Posts, canonical quote/thread and atomic delivery; observer timeout held/resumed same run",
+  "probe": "docs/X-EMPTY-BOOTSTRAP-PROBE-OCT15.json",
+  "live_evidence": "docs/X-QUOTED-ARTICLE-THREAD-LIVE-OCT15.jsonl"
+}

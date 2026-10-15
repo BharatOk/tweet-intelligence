@@ -1,19 +1,19 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
-import { XContentCoordinator, extractXDetailRecord } from './x';
+import { ACCOUNT_MOUNT_TIMEOUT_MS, XContentCoordinator, extractXDetailRecord } from './x';
 afterEach(() => vi.useRealTimers());
 it('reports an empty X shell as mount failure rather than asserting logout', async () => {
   vi.useFakeTimers();
   document.body.innerHTML = '';
   const result = new XContentCoordinator().runPreflight(document);
-  await vi.advanceTimersByTimeAsync(8000);
+  await vi.advanceTimersByTimeAsync(ACCOUNT_MOUNT_TIMEOUT_MS);
   expect((await result).error).toContain('X page did not mount;');
 });
 it('does not mistake invisible bootstrap text for a mounted X interface', async () => {
   vi.useFakeTimers();
   document.body.innerHTML = '<noscript>Enable JavaScript</noscript><style>body { color: white; }</style><script>window.__BOOTSTRAP__ = {};</script><div id="react-root"></div>';
   const result = new XContentCoordinator().runPreflight(document);
-  await vi.advanceTimersByTimeAsync(8000);
+  await vi.advanceTimersByTimeAsync(ACCOUNT_MOUNT_TIMEOUT_MS);
   expect((await result).error).toContain('X page did not mount;');
 });
 it('detects the visible X reload screen immediately instead of waiting for missing tweet content', async () => {
@@ -24,7 +24,7 @@ it('classifies the live Refresh error heading as a mount failure, not logout', a
   vi.useFakeTimers();
   document.body.innerHTML = '<h2>Something went wrong, but don’t fret — it’s not your fault.</h2><button>Refresh</button>';
   const result = new XContentCoordinator().runPreflight(document);
-  await vi.advanceTimersByTimeAsync(8000);
+  await vi.advanceTimersByTimeAsync(ACCOUNT_MOUNT_TIMEOUT_MS);
   expect((await result).error).toContain('X page did not mount;');
 });
 it.each(['Something went wrong. Try reloading.', 'Looks like you lost your connection. Please check it and try again.'])('does not mistake post prose for the X reload screen: %s', async (text) => {

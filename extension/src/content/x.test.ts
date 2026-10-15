@@ -290,6 +290,13 @@ describe('X account preflight DOM mount wait', () => {
     await expect(resultPromise).resolves.toMatchObject({ ok: true, status: 'READY', currentHandle: '@OverTimeBharat' });
   });
 
+  it('waits for an observed cold-load identity that mounts after eighteen seconds',async()=>{
+    vi.useFakeTimers();const doc=document.implementation.createHTMLDocument('X');
+    const pending=new XContentCoordinator().runPreflight(doc);
+    setTimeout(()=>{doc.body.innerHTML='<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button>';},18_000);
+    await vi.advanceTimersByTimeAsync(19_000);
+    await expect(pending).resolves.toMatchObject({ok:true,status:'READY',currentHandle:'@OverTimeBharat'});
+  });
   it('does not assert logout from an empty shell after the finite mount deadline', async () => {
     vi.useFakeTimers();
     const doc = document.implementation.createHTMLDocument('X');

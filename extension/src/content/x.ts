@@ -28,7 +28,7 @@ export function formatDetailFailureForRun(error: any): string {
 
 export const EXPECTED_X_ACCOUNT = '@OverTimeBharat';
 export const RATE_LIMIT_GUARD_DURATION_MS = 60 * 60 * 1000; // 1 hour bounded guard
-export const ACCOUNT_MOUNT_TIMEOUT_MS = 8_000;
+export const ACCOUNT_MOUNT_TIMEOUT_MS = 30_000;
 const ACCOUNT_MOUNT_POLL_INTERVAL_MS = 500;
 
 export interface PreflightResult {

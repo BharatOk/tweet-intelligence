@@ -130,6 +130,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-129 — Native focus gap during worker recovery | PARTIAL | Verify minimized handoff and remaining interruption boundaries. |
 | OF-130 — Failed Core Stop lost intent — persist owned cancellation before dispatch, reconcile it before paused recovery; native preflight/article Stop, worker replacement and no later delivery verified. | FIXED | — |
 | OF-131 — Diagnostics failures hid Stop — retain last-known controls, report unavailable receipts, recover and remove terminal controls; native failure/Stop/recovery verified. | FIXED | — |
+| OF-132 — Article preview suppresses quoted Show this thread intent | PARTIAL | Verify final production restoration after successful live capture. |
 
 
 ## Mandatory update protocol
@@ -340,7 +341,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Classification:** product failure
 - **Hypothesis / established cause:** Blocking async handlers, storage lock waits and output-pipe logging were established; all historical timeouts cannot be attributed to one cause.
 - **Evidence:** docs/CORE-RELIABILITY-CHECKS-OCT09.md: real logging.flush stack/direct-file repair. tests/unit/test_youtube_sync_responsive.py: explicit sync barrier FAIL-before/PASS-after.
-- **Tried / results:** Threaded HTTP/MCP work, verified cached status/retryable busy receipts, direct logs and explicit sync offload installed; no duplicate owner.
+- **Tried / results:** Threaded HTTP/MCP work and cached status installed. New real X observer HTTP read timed out after8s while reading a quoted article/thread; actual Pause succeeded and the same403571 run/checkpoint is held (docs/X-QUOTED-ARTICLE-THREAD-LIVE-OCT15.jsonl). This establishes a slow/failed receipt read, not a Core crash or DB-lock cause; no restart attempted. Immediate health/status reads recover promptly (docs/X-OBSERVER-RECEIPT-TIMEOUT-OCT15.json); native same-run Resume and successful delivery retain the cursor.
 - **Not yet tried:** NOTRUN: installed deliberately slow source/concurrent resource/busy-UI/long-soak scope.
 - **Dependencies:** health ready differs from storage busy.
 - **Related:** OF-001, OF-102
@@ -364,10 +365,10 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Classification:** product failure
 - **Hypothesis / established cause:** Nested quote prose was stored as parent text; quote article controls lacking tweetText were missed. Own/quote identity repairs installed.
 - **Evidence:** docs/X-QUOTE-OWNERSHIP-LIVE-OCT10.json: quote-only own text empty/related members exact. docs/X-QUOTE-ARTICLE-COMMITTED-OCT14.json: quoted article and binding exact.
-- **Tried / results:** Canonical recursive quote/article verification preserves separate parents. New minimized run shows a quoted-article Show this thread control but commits only outer post/quoted root/article; the retained quoted thread has two members and the new cursor lacks its continuation (docs/X-MINIMIZED-PARENT-INTEGRITY-OCT15.json). Two failing regressions confirm timeline and canonical-quote logic explicitly suppress thread intent whenever an article preview exists. Current live continuation still requires exact post-fix verification; no full quoted-thread pass claimed.
+- **Tried / results:** Canonical recursive quote verification and semantic article controls preserve separate parents. The distinct article/thread intent exclusion is tracked in OF-132.
 - **Not yet tried:** NOTRUN: remaining metadata/date/author/Unicode/RTL/nested quote corpus in acceptance matrix.
 - **Dependencies:** never substitute quote text as own prose.
-- **Related:** OF-025, OF-005
+- **Related:** OF-025, OF-005, OF-132
 - **Next action:** Verify remaining concrete metadata/quote cases only.
 
 ## OF-037 — Legacy structurally empty threads show COMPLETE
@@ -435,7 +436,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Classification:** product failure
 - **Hypothesis / established cause:** Two-second entry search/unrelated-cell fallback and misclassified Retry screen caused false logout/source-entry failure.
 - **Evidence:** docs/X-PAUSE-RUN-123-RESULT-OCT10.json: repaired entry traversed123 roots. docs/X-REPEATED-OUTAGE-RETEST-OCT10.json: repeated offline same item/Stop PASS.
-- **Tried / results:** Thirty online-second authentic notification/Posts entry, no Home fallback; exact Retry screen and bounded reload recovery installed.
+- **Tried / results:** Thirty online-second authentic notification/Posts entry/no Home fallback and bounded reload installed. Exact quote regression now stops before any post: notifications document mounts only its shell and reports unknown account state (docs/X-QUOTED-ARTICLE-THREAD-LIVE-OCT15.jsonl). Zero writes; owned tab cleaned. A separate owned-page probe loads scripts with HTTP200/no failed resources, remains empty beyond eight seconds, then renders the signed-in @OverTimeBharat interface (docs/X-EMPTY-BOOTSTRAP-PROBE-OCT15.json). The eight-online-second identity deadline was too short. The30-second online budget passes the18-second regression, finite empty-page failure, wrong-account/challenge guards, and the real source-to-capture path. Full restored-source suite166 PASS; logout/network loss were not established.
 - **Not yet tried:** NOTRUN: natural repeated outage during full reload, source-error bootstrap and very long outage/watchdog.
 - **Dependencies:** source existence cannot be inferred offline.
 - **Related:** OF-025, OF-042
@@ -961,10 +962,22 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Established source defect: recovery detaches timeline rendering before stopping its retained content collector; ordering regression FAILS. Corrected handoff passes actual native worker replacement with source continuation in an unfocused maximized window; minimized scope remains unverified. Network/cancellation unproven.
+- **Hypothesis / established cause:** Established source defect: recovery detaches timeline rendering before stopping its retained content collector; ordering regression FAILS. Corrected handoff passes actual native worker replacement with source continuation in an unfocused maximized window; minimized before-first-ACK handoff also passes (docs/X-MINIMIZED-RECOVERY-OCT15.json); later boundaries remain unverified. Network/cancellation unproven.
 - **Evidence:** docs/X-DETAIL-RECOVERY-CLEANUP-OCT14.jsonl: run_20261014_211108_43ff21 retains root2110478308861157853/oneACK/save; after actual worker replacement source hidden/unfocused1000x800/6cards, capture+dispatch failure, tabs/outbox0.
 - **Tried / results:** Ordering regression FAIL-before/PASS-after;76focused tests/full build PASS, exact installed worker bytes match. docs/X-RECOVERY-RENDERING-HANDOFF-OCT14.json: actual f8ceff retains firstACK, adds second root, seven updated records/zero errors/tabs/outbox; normal limits restored and executing bytes verified. Durable detail locator repairs cleanup but not rendering. Latest native replacement also retains two roots/six updated records and settles owned tabs/outbox0 (docs/X-MINIMIZED-HANDOFF-OCT15.jsonl); every observed window state was maximized, so this does not pass minimized recovery. Production guard/cap restored and executing bytes verified in docs/X-STOP-FAILURE-REPAIR-OCT15.json.
-- **Not yet tried:** NOTRUN: minimized-window handoff and remaining interruption boundaries.
+- **Not yet tried:** NOTRUN: minimized after-ACK/member/save/unknown-ACK interruption boundaries. Max/background after-ACK and minimized detail-before-first-ACK recovery PASS.
 - **Dependencies:** preserve manual Pause/notice cancel, immutable failed row and committed root.
 - **Related:** OF-042, OF-105, OF-127, OF-128
-- **Next action:** Verify handoff in a naturally minimized existing window; complete remaining interruption boundaries without prefix replay.
+- **Next action:** Verify remaining minimized after-ACK and member/save boundaries without replaying the retained prefix.
+
+## OF-132 — Article preview suppresses quoted thread intent
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** Timeline and canonical quote guards explicitly excluded thread intent when an article preview existed; thread-member detection also required quoted prose. Visible Show this thread on an article quote therefore lost its continuation requirement.
+- **Evidence:** docs/X-QUOTED-ARTICLE-THREAD-REPAIR-OCT15.json: real quote/thread source, eight-record atomic receipt, five tweet IDs including the quote continuation, full27124-character article unchanged, zero parent/model/span failures.
+- **Tried / results:** Two regressions FAIL-before/PASS-after; explicit no-thread article remains no-thread. The live403571 job paused on observer receipt timeout, resumed natively under the same ID, then completed with eight updates/zero errors/owned cleanup.166 restored-source regressions PASS.
+- **Not yet tried:** NOTRUN: final production bundle restoration/executing-byte verification; compiled live regression was bounded to one root with saved stopping bypassed.
+- **Dependencies:** Preserve existing parents; no terminal history mutation; finish production restoration before retirement.
+- **Related:** OF-036, OF-005, OF-043
+- **Next action:** Install and verify the rebuilt normal guard/configured-cap bundle, then retire this fully verified cause.

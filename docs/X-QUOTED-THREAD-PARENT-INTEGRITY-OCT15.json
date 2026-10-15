@@ -1,0 +1,143 @@
+{
+  "time_utc": "2026-10-15T07:08:56.874103+00:00",
+  "run_id": "run_20261015_070024_403571",
+  "root_count": 1,
+  "checkpoint": {
+    "acknowledged_batch_ids": [
+      "batch_1792047982693_cqihz1g"
+    ],
+    "after_tweet_id": "2110248739206312201",
+    "browser_session_id": "2d578c05-72e2-414a-ade2-490c1b152cfe",
+    "captured_root_ids": [
+      "2110248739206312201"
+    ],
+    "detail_tab_id": 1705415058,
+    "run_id": "run_20261015_070024_403571",
+    "saved_count": 0,
+    "seen_tweet_ids": [
+      "2110248739206312201",
+      "2110123888147599832",
+      "2110154122192212172",
+      "2110258071255798226",
+      "2110278966086873132"
+    ],
+    "tab_id": 1705415057,
+    "window_id": 1705414837
+  },
+  "records": [
+    {
+      "kind": "tweet",
+      "id": "2110248739206312201",
+      "model_name": "all-MiniLM-L6-v2",
+      "expected_model": true,
+      "state": "complete",
+      "characters": 753,
+      "sha256": "3652fabfa25164a7245cf7ec1a2bba4cd07499deb9401f2c3ef27e2adff47224",
+      "vectors": 1,
+      "spans": 1,
+      "vectors_finite_unit384": true,
+      "exact_parent_spans": true,
+      "PASS": true,
+      "checked_at": "2026-10-15T03:06:17.913000-04:00"
+    },
+    {
+      "kind": "tweet",
+      "id": "2110123888147599832",
+      "model_name": "all-MiniLM-L6-v2",
+      "expected_model": true,
+      "state": "complete",
+      "characters": 26972,
+      "sha256": "2374f9f6139c7f7be169115825dc5fe5101cbe5e1ae192f4824711449a6afaf1",
+      "vectors": 31,
+      "spans": 31,
+      "vectors_finite_unit384": true,
+      "exact_parent_spans": true,
+      "PASS": true,
+      "checked_at": "2026-10-15T03:06:14.743000-04:00"
+    },
+    {
+      "kind": "article",
+      "id": "2110123888147599832",
+      "model_name": "all-MiniLM-L6-v2",
+      "expected_model": true,
+      "state": "complete",
+      "characters": 27124,
+      "sha256": "f103060dcd8f27d5f1c3de46978c83771075a256f96d1d3676a9bcbf295f0632",
+      "vectors": 31,
+      "spans": 31,
+      "vectors_finite_unit384": true,
+      "exact_parent_spans": true,
+      "PASS": true,
+      "checked_at": "2026-10-15T03:06:14.731000-04:00"
+    },
+    {
+      "kind": "tweet",
+      "id": "2110154122192212172",
+      "model_name": "all-MiniLM-L6-v2",
+      "expected_model": true,
+      "state": "complete",
+      "characters": 324,
+      "sha256": "e4aea316d81acb02f96b9b79d2c3e7730984347ee63959ee9d741c89df45548a",
+      "vectors": 1,
+      "spans": 1,
+      "vectors_finite_unit384": true,
+      "exact_parent_spans": true,
+      "PASS": true,
+      "checked_at": "2026-10-15T03:06:17.912000-04:00"
+    },
+    {
+      "kind": "tweet",
+      "id": "2110258071255798226",
+      "model_name": "all-MiniLM-L6-v2",
+      "expected_model": true,
+      "state": "complete",
+      "characters": 69,
+      "sha256": "fabb70cf0dee356273ccc659408cba2178782f6a03b1e3c9ecbfea4a40697957",
+      "vectors": 1,
+      "spans": 1,
+      "vectors_finite_unit384": true,
+      "exact_parent_spans": true,
+      "PASS": true,
+      "checked_at": "2026-10-15T03:06:20.324000-04:00"
+    },
+    {
+      "kind": "tweet",
+      "id": "2110278966086873132",
+      "model_name": "all-MiniLM-L6-v2",
+      "expected_model": true,
+      "state": "complete",
+      "characters": 324,
+      "sha256": "9b44a2de6ef236c97b1ba491765cc100bd957db7648403d6d2bc0b79d27534d6",
+      "vectors": 1,
+      "spans": 1,
+      "vectors_finite_unit384": true,
+      "exact_parent_spans": true,
+      "PASS": true,
+      "checked_at": "2026-10-15T03:06:22.663000-04:00"
+    }
+  ],
+  "threads": [
+    {
+      "thread_id": "2110248739206312201",
+      "tweet_ids": [
+        "2110248739206312201",
+        "2110258071255798226",
+        "2110278966086873132"
+      ],
+      "coverage_state": "complete",
+      "coverage": {
+        "source_end_observed": true,
+        "member_detail_verified": true,
+        "bottom_checks": 3,
+        "unresolved_continuation": false,
+        "consistent_order": true,
+        "parsed_every_card": true,
+        "verification_revision": 2,
+        "context_boundary_tweet_id": "2110259981651951868",
+        "reason": "Authored prefix retained across viewport traversal, settled at source bottom, and each member verified on its canonical page."
+      }
+    }
+  ],
+  "failures": [],
+  "scope": "Live sole-owner HTTP structural parent/span/vector validation for acknowledged roots at this checkpoint; independent source capture observations are separate."
+}
