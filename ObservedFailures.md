@@ -108,7 +108,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-107 — Standalone maintenance errors absent from Diagnostics UI | PARTIAL | Observe installed controlled backup failure/recovery UI. |
 | OF-108 — Folder migration changes extension identity | PARTIAL | Verify migrated-origin cold Start when permitted; remaining recovery/outbox/backups tracked separately. |
 | OF-109 — Driverless X Retry/early error clear — worker dispatch with Core guard reaches actual atomic source storage. | FIXED | — |
-| OF-110 — Reload targeted wrong profile — pin app/manager/worker context and verify executing bytes before tests. | FIXED | — |
+| OF-110 — Live profile executes older worker than current disk build | PARTIAL | Deploy idle matching-context build and verify executing bytes. |
 | OF-111 — Allocation failures during installed collection | PARTIAL | Verify response-contract failure only if relevant in required fault gate; never repeat historical resource diagnosis from scratch. |
 | OF-112 — Late X network reply emits stale emergency error | PARTIAL | Verify delayed reply under required lifecycle fault test. |
 | OF-113 — Closed asynchronous detail message is immediately terminal | PARTIAL | Verify precise installed channel failure recovery, not another healthy article read. |
@@ -800,6 +800,17 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Not yet tried:** BLOCKED: exact installed native cold Start click rejected before execution without reason; do not substitute launcher as UI proof.
 - **Dependencies:** Related OF-009, OF-099; current archive/IDB preserved.
 - **Next action:** Verify migrated-origin cold Start when permitted; remaining recovery/outbox/backups tracked separately.
+
+## OF-110 — Executing profile/version mismatch
+
+- **Status:** PARTIAL
+- **Classification:** tool/sandbox-only verification blocker
+- **Hypothesis / established cause:** Fresh connection exposes a different context with older local cursors; its executing worker differs from current disk. Do not diagnose new source behavior against these old bytes. Original wrong-profile reload was corrected; another loaded profile still needs deployment.
+- **Evidence:** docs/X-CONTEXT-REFRESH-OCT14.json: current worker SHA8c83ff differs from restored production983ca9; prior handoff cursor absent, older204-root cursor retained; Core idle.
+- **Tried / results:** Started/verified updated watcher before fresh attach; actual page reads work. Created one owned app tab in the current existing window and matched worker/context; no capture run or prefix replay.
+- **Not yet tried:** NOTRUN: current context reload/executing-byte match and native marker verification.
+- **Dependencies:** Preserve profile-local cursor/IndexedDB and working user tabs; no active collector during reload.
+- **Next action:** Install current production build in this idle context, verify actual script bytes, then continue native lifecycle gate.
 
 ## OF-111 — Allocation failures during installed collection
 

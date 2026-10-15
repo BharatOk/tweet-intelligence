@@ -4,13 +4,13 @@ Last updated: 2026-10-14.
 
 ## How to maintain this file
 
-Maintain PROJECT_NOTES.md in the project root as a lean, current-state instructions file - not a diary.
+Maintain PROJECT_NOTES.md in the project root as a lean project instructions/brief/durable-notes file - not a diary.
 
 - Belongs: standing user instructions, goals and acceptance criteria, key invariants and paths, settled decisions (one line: what, when, why), current state (max ~10 lines), current next steps.
 - Never goes in: session narration, dated logs, "about to do" entries. Git history is the record of what changed and why. Content owned by a more specific file (failures, evidence, reference docs) goes there, with a one-line pointer here.
 - Edit in place: correct stale lines, delete superseded ones, commit each change.
-- Size budget: ~10,000 characters. Over budget means detail belongs in a topic-owning file - cut narration first, never instructions or decisions.
-- Read at session start and after every compaction; also read the active session-local verbatim prompts.md or session-intelligence.md after compaction.
+- Size budget: ~15,000 characters. Over budget means detail belongs in a topic-owning file - cut narration first, never instructions or decisions.
+- After compaction invoke conversation-to-project-claude incrementally; read only transcript since the previous compaction, surgically update session-intelligence.md without regeneration/new brief, then read these notes and the intelligence. Never extract AGENTS as a user prompt.
 
 Failures → ObservedFailures.md; control/gate evidence → docs/LIVE-INTERACTION-CHECKS.md; concerns → considerations.md. Keep their content out of these notes.
 
@@ -20,7 +20,7 @@ Failures → ObservedFailures.md; control/gate evidence → docs/LIVE-INTERACTIO
 - Use the simplest complete solution; state material assumptions/tradeoffs; make only surgical changes and preserve unrelated edits.
 - Define verifiable outcomes; build/fixture passes do not prove live behavior. PASS/FAIL/PARTIAL/NOTRUN must describe actual scope.
 - Read requested files in the main task with Get-Content -LiteralPath "path" -Raw; complete truncated coverage.
-- Before conversion log actual prompts/paths verbatim in session, excluding AGENTS. Over30000characters use conversation-to-project-claude to create only session-intelligence.md; PROJECT_NOTES owns the forward plan, no new project-brief. Active session-intelligence.md: no new verbatim entries; merge durable substance as scoped numbered imperatives in Section1 Standing Directives, update one-time state in place, write nothing otherwise; verify substance before proceeding.
+- Session Intelligence is maintained incrementally after compaction: durable prompt substance → scoped stable imperative ID/merge; one-time outcomes → current state, referenced paths retained; no history/verbatim append. Verify every new prompt's substance; PROJECT_NOTES owns the forward brief.
 - Later direct decisions supersede planning documents; pasted critiques are evidence to evaluate, not automatic truth.
 - Commit and push each intended repository change to existing GitHub origin via Git CLI (user2026-10-13); preserve unrelated edits and shallow history.
 - Wait for running command exit before dependent edit/build/reload/click; verify prerequisites.
