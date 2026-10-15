@@ -28,7 +28,11 @@ class TestStagedBatches(unittest.TestCase):
                         record = {'kind':'tweet','tweet_id':'large_source', 'raw_text':text,
                             'clean_text':text,'author_handle':'@original','content_state':'complete',
                             'embeddings':[[1.0]+[0.0]*383]}
-                        raw = json.dumps({'run_id':'large','records':[record]},ensure_ascii=False).encode()
+                        ids = ['large_source'] + [f'member_{i}' for i in range(29)]
+                        records = [record] + [dict(record, tweet_id=item, raw_text='Complete member', clean_text='Complete member') for item in ids[1:]]
+                        records.append({'kind':'thread','thread_id':'large_source','root_tweet_id':'large_source',
+                                        'tweet_ids':ids,'coverage_state':'complete'})
+                        raw = json.dumps({'run_id':'large','records':records},ensure_ascii=False).encode()
                         digest = hashlib.sha256(raw).hexdigest()
                         parts = [raw[i:i+65536] for i in range(0,len(raw),65536)]
                         def send(i, **overrides):
@@ -49,7 +53,7 @@ class TestStagedBatches(unittest.TestCase):
                             self.assertEqual(send(len(parts)-1).status_code,500)
                         self.assertIsNone(repository.get_tweet(owner,'large_source'))
                         first = send(len(parts)-1).json()
-                        self.assertTrue(first['ok']); self.assertEqual(first['data']['saved'],1)
+                        self.assertTrue(first['ok']); self.assertEqual(first['data']['saved'],31)
                         stored = repository.get_tweet(owner,'large_source')
                         self.assertEqual(stored['raw_text'],text)
                         self.assertEqual(stored['clean_text'],text)
@@ -59,7 +63,8 @@ class TestStagedBatches(unittest.TestCase):
                         for i in range(len(parts)): result=send(i).json()
                         self.assertTrue(result['data']['replayed'])
                         self.assertEqual(repository.get_run(owner,'large')['counts'],before)
-                        self.assertEqual(before['records_processed'],1)
+                        self.assertEqual(before['records_processed'],31)
+                        self.assertEqual(repository.get_thread(owner,'large_source')['tweet_ids'],ids)
                         self.assertEqual(send(0,kind='unsupported').status_code,400)
                         self.assertEqual(send(0,bytes_b64='!!!').status_code,400)
                         self.assertEqual(send(0,ordinal=True).status_code,400)

@@ -9,6 +9,35 @@ from backend.tweet_intelligence.config import ConfigManager
 from backend.tweet_intelligence.db_owner import DatabaseOwner
 
 class TestXBatchAtomic(unittest.TestCase):
+    def test_complete_thirty_member_root_is_one_atomic_delivery(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            owner = DatabaseOwner(root / 'test.duckdb'); owner.init_schema()
+            try:
+                with patch.object(search, 'get_default_engine', return_value=Mock(degraded=False)):
+                    from backend.tweet_intelligence.core import create_app
+                    app = create_app(db_owner=owner, config_manager=ConfigManager(root / 'settings.json'),
+                        staging_dir=root / 'staging', errors_log_path=root / 'errors.log', backup_dir=root / 'backups')
+                    with TestClient(app) as client:
+                        repository.create_run(owner, run_id='long-thread', source='x', trigger='manual')
+                        ids = [f'member-{i}' for i in range(30)]
+                        records = [{'kind': 'tweet', 'tweet_id': item, 'raw_text': f'Full member {i}',
+                                    'embeddings': [[1.0] + [0.0] * 383]} for i, item in enumerate(ids)]
+                        records.append({'kind': 'thread', 'thread_id': ids[0], 'root_tweet_id': ids[0],
+                                        'tweet_ids': ids, 'coverage_state': 'complete'})
+                        payload = {'run_id': 'long-thread', 'records': records}
+                        response = client.post('/v1/x/batches', json=payload)
+                        self.assertEqual(response.status_code, 200, response.text)
+                        self.assertEqual(response.json()['data']['accepted'], 31)
+                        self.assertEqual(repository.get_thread(owner, ids[0])['tweet_ids'], ids)
+                        before = repository.get_run(owner, 'long-thread')
+                        self.assertEqual(before['counts']['records_processed'], 31)
+                        self.assertEqual(len(before['coverage']['x_batch_receipts']), 1)
+                        self.assertTrue(client.post('/v1/x/batches', json=payload).json()['data']['replayed'])
+                        self.assertEqual(repository.get_run(owner, 'long-thread')['counts'], before['counts'])
+            finally:
+                owner.close()
+
     def test_retry_receipt_and_failed_batch_rollback(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

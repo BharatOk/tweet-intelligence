@@ -3,7 +3,7 @@
 Tests:
 - FastAPI TestClient on /health, /v1/status, /v1/settings, /v1/runs
 - 128 KiB body size limit enforcement on /v1/x/batches and /v1/x/content-chunks
-- Batch ingestion: 1-25 records validation, natural key upserts, run progress counts
+- Batch ingestion: complete-envelope validation, natural key upserts, run progress counts
 - Outbox failure protocol: rejection on DB failure, no commit acknowledgement
 - Durable error structure and errors.log fallback when DB write fails
 """
@@ -390,7 +390,7 @@ class TestApiCore(unittest.TestCase):
     # ------------------------------------------------------------------
 
     def test_batch_ingestion_size_validation(self):
-        """POST /v1/x/batches rejects batches with 0 or >25 records."""
+        """POST /v1/x/batches rejects empty or non-array records."""
         # 0 records
         resp = self.client.post(
             "/v1/x/batches",
@@ -400,14 +400,11 @@ class TestApiCore(unittest.TestCase):
         self.assertFalse(resp.json()["ok"])
         self.assertEqual(resp.json()["error"]["code"], "INVALID_BATCH_SIZE")
 
-        # 26 records
-        records_26 = [{"tweet_id": f"tw_{i}", "url": f"https://x.com/post/{i}", "raw_text": f"text {i}"} for i in range(26)]
-        resp = self.client.post(
-            "/v1/x/batches",
-            json={"run_id": "run_1", "records": records_26},
-        )
-        self.assertEqual(resp.status_code, 400)
-        self.assertEqual(resp.json()["error"]["code"], "INVALID_BATCH_SIZE")
+        for records in (None, {}, 'not an array', 26):
+            with self.subTest(records=records):
+                resp = self.client.post('/v1/x/batches', json={'run_id':'run_1','records':records})
+                self.assertEqual(resp.status_code, 400)
+                self.assertEqual(resp.json()['error']['code'], 'INVALID_BATCH_SIZE')
 
     def test_batch_ingestion_and_run_counts(self):
         """POST /v1/x/batches ingests records, updates run counts, and handles idempotent replay."""

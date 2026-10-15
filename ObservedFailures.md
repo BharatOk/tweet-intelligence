@@ -390,7 +390,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Hypothesis / established cause:** Queued deliveries/replay previously inflated saved counts. Current stale MANUAL_RUN_FAILED came from a legacy message-prefix match; resolution now matches the structured delivery cause and preserves unrelated failures/terminal history.
 - **Evidence:** docs/X-QUEUE-CONTROLS-LIVE-OCT15.json: native app/popup Retry, failed retention, successful queue/error clearing, unchanged eight source responses/settings/counts and no new run PASS.
 - **Tried / results:** Atomic receipts/ACK-first replay; actual four-chunk lost ACK and permanent rejection; structured-cause resolver and independent queued Retry. Five backend/twelve UI tests and production build pass; installed live proof preserves unrelated YouTube errors.
-- **Not yet tried:** NOTRUN: interruption during descendant writes and remaining capacity/disk boundaries. Full-browser rejection restart is OF-104.
+- **Not yet tried:** NOTRUN: production descendant-write interruption and capacity/disk boundaries. Temporary actual-ingestion process-crash rollback/reopen/retry PASS (docs/X-COMPLETE-ENVELOPE-REPAIR-OCT15.json); full-browser rejection restart is OF-104.
 - **Dependencies:** immutable old outcomes/full source preserved.
 - **Related:** OF-104, OF-106, OF-129
 - **Next action:** Verify interruption during descendant writes without changing retained archive or repeating passed source traversal.
@@ -797,13 +797,13 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Twenty-five-record splitting advanced root checkpoint before all descendants committed.
-- **Evidence:** docs/CLAUDE-RELIABILITY-REVIEW.md:31-record/30-member single delivery regression PASS. docs/X-ATOMIC-PARENT-STORAGE-OCT14.json: one real six-record root/thread/article receipt PASS.
-- **Tried / results:** Merged atomic root plus descendants envelope with explicit root metadata; checkpoint ACK persists before outbox deletion.
+- **Hypothesis / established cause:** Root checkpoint previously preceded descendant commit. Whole-root delivery is installed, but Core still rejects any envelope over25 records; the worker31-record test did not exercise Core. A30-member root plus thread reproduces INVALID_BATCH_SIZE before any commit.
+- **Evidence:** tests/unit/test_x_batch_atomic.py::test_complete_thirty_member_root_is_one_atomic_delivery FAILS before repair:31-record whole root returns400/nonretryable INVALID_BATCH_SIZE. Prior real eight-record atomic/replay proof remains valid.
+- **Tried / results:** Removed conflicting Core25-record cap; nonempty validation/HTTP128KiB/chunk hash validation/atomic receipt retained.54focused API/chunk tests pass, including direct/staged31records. Abrupt temp-owner exit73 after all source SQL rolls back all parents/author/thread/receipt/counters; reopen Retry commits once (docs/X-COMPLETE-ENVELOPE-REPAIR-OCT15.json).
 - **Not yet tried:** NOTRUN: >25-record real source bundle and interruption during descendant commit. Actual eight-record oversized collector lost-ACK preserves zero-root checkpoint until replay ACK; exact envelope/source/counters verified (docs/X-COLLECTOR-UNKNOWN-ACK-VERIFIED-OCT15.json).
 - **Dependencies:** Complete the linked gates before retirement.
 - **Related:** OF-040, OF-078, OF-121
-- **Next action:** Verify atomic collector interruption at descendant/ACK boundary.
+- **Next action:** Core repair installed idle with settings/eight sources unchanged; verify real >25-record collector bundle after browser access returns. Browser handshake timed out; no acquisition started.
 
 ## OF-107 — Standalone maintenance errors absent from Diagnostics UI
 
@@ -929,7 +929,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Classification:** tool/sandbox-only verification blocker
 - **Hypothesis / established cause:** First native Stop click did not establish termination. Mounted-preflight/native after-ACK replacement succeeded; debugger-instrumented injection/channel failures have unknown cause.
 - **Evidence:** docs/X-WORKER-NO-DEBUGGER-POSTACK-OCT14.jsonl:205755_7df3e8 thread/target changes, same root/receipt/save and success. docs/X-WORKER-PREFLIGHT-RECOVERY-OCT14.jsonl: mounted-preflight remount/success.
-- **Tried / results:** Corrected shadow-host Stop locator and removed worker debugger instrumentation. Active Stop probe reached acknowledged Pause and a Stop marker, but released the network fault before observing the Stop reply; it does not prove failed cancellation. Owned inspector body was also not mounted when a scope-only evidence filter ran; helper stopped before native worker termination (docs/X-STOP-ACTIVE-CANCEL-LIVE-OCT15.jsonl). This is a helper readiness failure, not a collector restart failure.
+- **Tried / results:** Corrected shadow-host Stop locator and removed worker debugger instrumentation. Active Stop probe reached acknowledged Pause and a Stop marker, but released the network fault before observing the Stop reply; it does not prove failed cancellation. Owned inspector body was also not mounted when a scope-only evidence filter ran; helper stopped before native worker termination (docs/X-STOP-ACTIVE-CANCEL-LIVE-OCT15.jsonl). This is a helper readiness failure, not a collector restart failure. Minimized post-ACK test stopped at the initial window-state guard before any run/settings mutation; subsequent browser-use daemon was absent and one fresh handshake timed out. No app cause established; retain NOTRUN until access/state permit.
 - **Not yet tried:** NOTRUN: injection-pending/member/save/unknownACK boundaries; minimized before-first-ACK recovery PASS, later boundaries NOTRUN (OF-129).
 - **Dependencies:** prove actual worker state, no debugger attached to worker for ordinary fault test.
 - **Related:** OF-105, OF-128, OF-129

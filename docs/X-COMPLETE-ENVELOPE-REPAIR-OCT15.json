@@ -1,0 +1,304 @@
+{
+  "scope": "Temporary-owner regressions for whole-root ingestion, not installed browser acceptance.",
+  "failure_before": {
+    "test": "tests.unit.test_x_batch_atomic.TestXBatchAtomic.test_complete_thirty_member_root_is_one_atomic_delivery",
+    "status": 400,
+    "code": "INVALID_BATCH_SIZE",
+    "records": 31
+  },
+  "repair": "Nonempty whole-root envelope; HTTP byte guard and staged hash/ordinal/run validation retained. No root splitting.",
+  "checks": {
+    "direct_31_records": "PASS",
+    "staged_31_records": "PASS",
+    "whole_root_receipt_and_replay_counts": "PASS",
+    "abrupt_process_exit_73_after_root_member_article_author_thread_SQL": "PASS: no partial rows/receipt/counters after reopen; retry commits four records once",
+    "api_and_chunk_tests": 54
+  },
+  "test_log_sha256": "27a8b3aab1d92eee43a932bae498690a9ff014999bccff9df5f8f9d566f8ed86",
+  "installation": "PASS: verified sole owner stopped; one fixed managed restart; health ready, all settings/eight source responses unchanged. >25-record production delivery remains NOTRUN.",
+  "observed_active_runs": [],
+  "live_long_source": "NOTRUN: browser handshake unavailable; no acquisition started.",
+  "plan_contract_commit": "a807e3d",
+  "before_status": {
+    "service": "tweet-intelligence-core",
+    "version": "0.1.0",
+    "timestamp": "2026-10-15T13:33:25.219612+00:00",
+    "core_available": true,
+    "storage_state": "ok",
+    "x_state": "idle",
+    "youtube_state": "error",
+    "active_runs": [],
+    "active_run": null,
+    "db": {
+      "status": "connected",
+      "path": "C:\\Users\\mohit\\OneDrive\\Documents\\Tweet Intelligence\\data\\tweet_intelligence.duckdb"
+    },
+    "sources": {
+      "x": {
+        "status": "idle",
+        "last_attempted_at": "2026-10-15T09:11:26.873563-04:00",
+        "last_completed_at": "2026-10-15T09:13:44.996251-04:00",
+        "items_count": 739,
+        "coverage_until": null,
+        "errors": []
+      },
+      "youtube": {
+        "status": "error",
+        "last_attempted_at": "2026-10-15T09:30:09.209978-04:00",
+        "last_completed_at": "2026-10-12T18:32:21.571980-04:00",
+        "items_count": 455,
+        "coverage_until": null,
+        "errors": [
+          {
+            "source": "youtube",
+            "code": "YOUTUBE_SOURCE_COOLDOWN",
+            "message": "YouTube transcript fetching is paused until 2026-10-16T00:00:00-04:00 after a source block.",
+            "resolved": false,
+            "retryable": true,
+            "retry_after": "2026-10-16T00:00:00-04:00",
+            "action": "Check logs and retry",
+            "technical_context": "",
+            "first_seen_at": "2026-10-15T13:33:05.408508+00:00",
+            "last_seen_at": "2026-10-15T13:33:05.408508+00:00"
+          }
+        ]
+      }
+    },
+    "counters": {
+      "new_saved": 1214,
+      "need_attention": 517,
+      "pending": 0
+    },
+    "schedule": {
+      "daily_run_time": "07:00",
+      "next_due_time": "2026-10-16T07:00:00-04:00",
+      "next_due_times": {
+        "x": "2026-10-16T07:00:00-04:00",
+        "youtube": "2026-10-16T09:30:00-04:00"
+      },
+      "time_zone": "America/New_York"
+    },
+    "accounts": {
+      "expected_x_handle": "@OverTimeBharat",
+      "detected_x_handle": "@OverTimeBharat",
+      "is_matched": true
+    },
+    "x_last_attempt_at": "2026-10-15T09:11:26.873563-04:00",
+    "x_last_complete_at": "2026-10-15T09:13:44.996251-04:00",
+    "youtube_last_attempt_at": "2026-10-15T09:30:09.209978-04:00",
+    "youtube_last_complete_at": "2026-10-12T18:32:21.571980-04:00",
+    "next_due_time": "2026-10-16T07:00:00-04:00",
+    "x_batch_activity": {
+      "run_id": "run_20261015_131126_a3c005",
+      "batch_key": "8e8c6748c766ff55c50442463ba493d675896f8c63b82f58ecf998656dd09ad7",
+      "records": 1,
+      "started_at": "2026-10-15T13:13:44.702815+00:00",
+      "phase": "committed",
+      "embedding_ms": 115.27750000004744,
+      "lock_wait_ms": 0.028400000019246363,
+      "commit_ms": 9.775700000091092,
+      "total_ms": 278.9454000001115
+    },
+    "pending_outbox_count": 0,
+    "unresolved_error_count": 517
+  },
+  "before_settings": {
+    "schedule": {
+      "x_time": "07:00",
+      "youtube_time": "09:30",
+      "timezone": "America/New_York",
+      "automatic_enabled": true,
+      "enabled": true,
+      "local_hour": 7,
+      "local_minute": 0,
+      "time_zone": "America/New_York"
+    },
+    "x": {
+      "expected_account": "@OverTimeBharat",
+      "background_policy": "visible_on_demand",
+      "last_automatic_date": "2026-10-15",
+      "max_posts_per_run": 220,
+      "detected_account": "@OverTimeBharat"
+    },
+    "youtube": {
+      "last_automatic_date": "2026-10-15",
+      "default_languages": [
+        "en"
+      ],
+      "include_shorts": false,
+      "include_live": true,
+      "include_archived_live": true,
+      "max_videos_per_channel": 45
+    },
+    "storage": {
+      "data_dir": "data",
+      "max_backups": 7,
+      "backup_retention_days": 7
+    },
+    "accounts": {
+      "expected_x_handle": "@OverTimeBharat",
+      "background_policy": "visible_on_demand",
+      "max_posts_per_run": 220
+    },
+    "channels": {
+      "auto_discovery_days": 1,
+      "preferred_languages": [
+        "en"
+      ],
+      "include_shorts": false,
+      "include_live": true,
+      "max_videos_per_channel": 45
+    },
+    "max_posts_per_run": 220,
+    "max_videos_per_channel": 45
+  },
+  "before_sources": {
+    "/v1/tweets/2110248739206312201": "a020e6c1fff9bb5d0735b20ea518bb3032640be2ed5693c695d3343e0bf84986",
+    "/v1/threads/2110123888147599832": "9028fdb3c4b929b38c447d38bcf41df93801ec44b07f579a068e937ec7de4151",
+    "/v1/tweets/2110123888147599832": "9ae68ca088be3139709f31da5ad24b756acc84d9ddcbcb54a5d2447c7385b429",
+    "/v1/articles/2110123888147599832": "c051a6bbe0cf5d47f0500286f11f3cfb0e05f6bd1f120f5de4f1d8c51b91a101",
+    "/v1/tweets/2110154122192212172": "e854c0f214cab317490c4c9dbf2de0b5e8be5dae02f1ef3e9b5ba08c237edcde",
+    "/v1/tweets/2110258071255798226": "faeb48b8104e9c7988a91fc74dea45a780b13453649d5cdc5e0dbe5d4e3b0f6f",
+    "/v1/tweets/2110278966086873132": "4b04f6ed3d02e27be5fe77917ebc2569a618d62128cdce509f5affe1a9d64497",
+    "/v1/threads/2110248739206312201": "07e9cf5738ccbc9fe93e8f53b8120ff4f2cdaad6ccb5f8fee93c72b67db7e1d1"
+  },
+  "after_health": {
+    "product": "Tweet Intelligence",
+    "version": "0.1.0",
+    "ready": true,
+    "message": "OK"
+  },
+  "after_settings": {
+    "schedule": {
+      "x_time": "07:00",
+      "youtube_time": "09:30",
+      "timezone": "America/New_York",
+      "automatic_enabled": true,
+      "enabled": true,
+      "local_hour": 7,
+      "local_minute": 0,
+      "time_zone": "America/New_York"
+    },
+    "x": {
+      "expected_account": "@OverTimeBharat",
+      "background_policy": "visible_on_demand",
+      "last_automatic_date": "2026-10-15",
+      "max_posts_per_run": 220,
+      "detected_account": "@OverTimeBharat"
+    },
+    "youtube": {
+      "last_automatic_date": "2026-10-15",
+      "default_languages": [
+        "en"
+      ],
+      "include_shorts": false,
+      "include_live": true,
+      "include_archived_live": true,
+      "max_videos_per_channel": 45
+    },
+    "storage": {
+      "data_dir": "data",
+      "max_backups": 7,
+      "backup_retention_days": 7
+    },
+    "accounts": {
+      "expected_x_handle": "@OverTimeBharat",
+      "background_policy": "visible_on_demand",
+      "max_posts_per_run": 220
+    },
+    "channels": {
+      "auto_discovery_days": 1,
+      "preferred_languages": [
+        "en"
+      ],
+      "include_shorts": false,
+      "include_live": true,
+      "max_videos_per_channel": 45
+    },
+    "max_posts_per_run": 220,
+    "max_videos_per_channel": 45
+  },
+  "after_sources": {
+    "/v1/tweets/2110248739206312201": "a020e6c1fff9bb5d0735b20ea518bb3032640be2ed5693c695d3343e0bf84986",
+    "/v1/threads/2110123888147599832": "9028fdb3c4b929b38c447d38bcf41df93801ec44b07f579a068e937ec7de4151",
+    "/v1/tweets/2110123888147599832": "9ae68ca088be3139709f31da5ad24b756acc84d9ddcbcb54a5d2447c7385b429",
+    "/v1/articles/2110123888147599832": "c051a6bbe0cf5d47f0500286f11f3cfb0e05f6bd1f120f5de4f1d8c51b91a101",
+    "/v1/tweets/2110154122192212172": "e854c0f214cab317490c4c9dbf2de0b5e8be5dae02f1ef3e9b5ba08c237edcde",
+    "/v1/tweets/2110258071255798226": "faeb48b8104e9c7988a91fc74dea45a780b13453649d5cdc5e0dbe5d4e3b0f6f",
+    "/v1/tweets/2110278966086873132": "4b04f6ed3d02e27be5fe77917ebc2569a618d62128cdce509f5affe1a9d64497",
+    "/v1/threads/2110248739206312201": "07e9cf5738ccbc9fe93e8f53b8120ff4f2cdaad6ccb5f8fee93c72b67db7e1d1"
+  },
+  "after_status": {
+    "service": "tweet-intelligence-core",
+    "version": "0.1.0",
+    "timestamp": "2026-10-15T13:34:10.281609+00:00",
+    "core_available": true,
+    "storage_state": "ok",
+    "x_state": "idle",
+    "youtube_state": "error",
+    "active_runs": [],
+    "active_run": null,
+    "db": {
+      "status": "connected",
+      "path": "C:\\Users\\mohit\\OneDrive\\Documents\\Tweet Intelligence\\data\\tweet_intelligence.duckdb"
+    },
+    "sources": {
+      "x": {
+        "status": "idle",
+        "last_attempted_at": "2026-10-15T09:11:26.873563-04:00",
+        "last_completed_at": "2026-10-15T09:13:44.996251-04:00",
+        "items_count": 739,
+        "coverage_until": null,
+        "errors": []
+      },
+      "youtube": {
+        "status": "error",
+        "last_attempted_at": "2026-10-15T09:30:09.209978-04:00",
+        "last_completed_at": "2026-10-12T18:32:21.571980-04:00",
+        "items_count": 455,
+        "coverage_until": null,
+        "errors": [
+          {
+            "source": "youtube",
+            "code": "YOUTUBE_SOURCE_COOLDOWN",
+            "message": "YouTube transcript fetching is paused until 2026-10-16T00:00:00-04:00 after a source block.",
+            "resolved": false,
+            "retryable": true,
+            "retry_after": "2026-10-16T00:00:00-04:00",
+            "action": "Check logs and retry",
+            "technical_context": "",
+            "first_seen_at": "2026-10-15T13:33:05.408508+00:00",
+            "last_seen_at": "2026-10-15T13:33:05.408508+00:00"
+          }
+        ]
+      }
+    },
+    "counters": {
+      "new_saved": 1214,
+      "need_attention": 517,
+      "pending": 0
+    },
+    "schedule": {
+      "daily_run_time": "07:00",
+      "next_due_time": "2026-10-16T07:00:00-04:00",
+      "next_due_times": {
+        "x": "2026-10-16T07:00:00-04:00",
+        "youtube": "2026-10-16T09:30:00-04:00"
+      },
+      "time_zone": "America/New_York"
+    },
+    "accounts": {
+      "expected_x_handle": "@OverTimeBharat",
+      "detected_x_handle": "@OverTimeBharat",
+      "is_matched": true
+    },
+    "x_last_attempt_at": "2026-10-15T09:11:26.873563-04:00",
+    "x_last_complete_at": "2026-10-15T09:13:44.996251-04:00",
+    "youtube_last_attempt_at": "2026-10-15T09:30:09.209978-04:00",
+    "youtube_last_complete_at": "2026-10-12T18:32:21.571980-04:00",
+    "next_due_time": "2026-10-16T07:00:00-04:00",
+    "x_batch_activity": null,
+    "pending_outbox_count": 0,
+    "unresolved_error_count": 517
+  }
+}

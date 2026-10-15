@@ -1440,7 +1440,7 @@ def create_app(
         raw_body: bytes = Depends(verify_bounded_body),
         db: Any = Depends(get_db),
     ):
-        """Ingest batch of 1-25 viewport records with atomic commit acknowledgement."""
+        """Commit one complete root/descendant envelope with atomic acknowledgement."""
         try:
             payload = json.loads(raw_body.decode("utf-8"))
         except Exception as exc:
@@ -1460,11 +1460,11 @@ def create_app(
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
 
-        if not isinstance(records, list) or len(records) < 1 or len(records) > 25:
+        if not isinstance(records, list) or not records:
             return error_response(
                 code="INVALID_BATCH_SIZE",
-                message="records must be an array of 1 to 25 items.",
-                action="Send batches sized between 1 and 25 items.",
+                message="records must be a nonempty array.",
+                action="Send the complete root and descendants as one envelope; stage bodies over the HTTP byte limit.",
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
 

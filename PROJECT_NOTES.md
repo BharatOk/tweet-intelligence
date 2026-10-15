@@ -89,6 +89,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 - X403571 finished with eight atomic updated records after native same-run Resume; quote thread/article proof: docs/X-QUOTED-ARTICLE-THREAD-REPAIR-OCT15.json. Normal guard/configured cap rebuilt and executing-byte verified; cold identity guard is30online seconds. Historical held YouTube e1d8db is now terminal failed (16channels synced); never resume that terminal row.
 - Native configured4-root cap/final atomic delivery and12numeric invalid Save cases verified; original220/all preferences and production saved-stop restored (docs/X-CONFIGURED-CAP-VERIFIED-OCT15.json).
 - Actual four-chunk collector lost-ACK and permanent-rejection/worker/mixed-alarm recovery pass. Independent app/popup queue Retry now passes failed retention/successful replay/stale-error clearing without new run/recount;8source responses/all settings unchanged (docs/X-QUEUE-CONTROLS-LIVE-OCT15.json). Browser restart/mid-write/capacity remain open.
+- Core25-record cap conflicts with full-root delivery;54tests pass for repair/direct+staged31records/abrupt temp-owner rollback. Installed after scheduled YouTube059791 ended; settings/eight sources unchanged, live long-source proof NOTRUN (docs/X-COMPLETE-ENVELOPE-REPAIR-OCT15.json).
 - RAM progress in OF070; deferred until functional/integration complete. Aesthetics deferred.
 
 ## Current next steps
