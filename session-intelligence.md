@@ -43,7 +43,7 @@ Active Codex record; PROJECT_NOTES.md owns setup/plan. Scoped findings are not r
 
 ## 2. Session Overview
 
-Gemini's incomplete build and Codex's green reports failed live scrutiny. The user required control/source/storage evidence, self-critique instead of an app-only audit, and an end to speculative diagnosis/stale-runtime tests/weak observation/prefix replay. Many contracts now have scoped repairs; release is unproven. Section7 owns current state.
+False green reports require live source/storage evidence and self-critique. Release is unproven; Section7 owns current state.
 
 ## 3. Problem Landscape
 
@@ -201,7 +201,7 @@ Evidence paths below are in repository `docs`.
 
 - **X recovery:** OF-129 background handoff passes; minimized before-first-ACK passes; later boundaries open, historical injection/channel causes unknown.
 - **X fidelity:** listed exact sources pass; authored sequences/end and metadata exception breadth lack full proof.
-- **X delivery:** atomic/replay/cursor mechanisms exist; capacity, permanent-rejection repair and mid-write interruption lack full proof; cap/oversize/lost-ACK passed above.
+- **X delivery:** X-PERMANENT-REJECTION-VERIFIED-OCT15.json / X-MIXED-QUEUE-RECOVERY-OCT15.json prove real rejection/worker replacement/alarm/manual and mixed replay. Stale manual-error and independent Retry repairs pass5backend/12UItests/build; installed after idle Core restart, live check pending. Full-browser restart/capacity/mid-write open.
 - **YouTube:** API/archive/recovery exists; natural source/track variants, embedding controls/outage and staging-age boundary remain unverified.
 - **Startup/backups:** managed/manual paths exist; migrated cold Start and installed unattended/power/daily-failure behavior unverified.
 - **UI/assistant:** scoped controls/tools exist; fresh/degraded/accessibility/client-conflict and full integration unverified.
