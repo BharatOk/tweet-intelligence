@@ -131,7 +131,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-130 — Failed Core Stop lost intent — persist owned cancellation before dispatch, reconcile it before paused recovery; native preflight/article Stop, worker replacement and no later delivery verified. | FIXED | — |
 | OF-131 — Diagnostics failures hid Stop — retain last-known controls, report unavailable receipts, recover and remove terminal controls; native failure/Stop/recovery verified. | FIXED | — |
 | OF-132 — Article masked quoted thread intent — honor visible thread intent alongside article intent; native eight-record nested capture, full article and production restoration verified. | FIXED | — |
-| OF-133 — Numeric settings coerce invalid input to defaults | OPEN | Reject invalid drafts without changing confirmed preferences. |
+| OF-133 — Numeric settings coerce invalid input to defaults | PARTIAL | Reject invalid drafts without changing confirmed preferences. |
 
 
 ## Mandatory update protocol
@@ -973,11 +973,11 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 ## OF-133 — Invalid numeric drafts become defaults
 
-- **Status:** OPEN
+- **Status:** PARTIAL
 - **Classification:** product failure
 - **Hypothesis / established cause:** Numeric onChange handlers use parseInt(value) || default. The live X cap changes entered0 into200, hiding invalid input instead of preserving/rejecting it; Save could therefore send an unintended valid default.
 - **Evidence:** docs/X-CAP-ZERO-DRAFT-OCT15.json: native220→entered0→displayed200 while persisted cap remains220.
-- **Tried / results:** Draft-only live probe reproduced the coercion; restored220 without Save. No persisted change occurred.
+- **Tried / results:** Draft-only live probe reproduced the coercion; restored220 without Save. Fifteen invalid-draft regressions FAIL-before/PASS-after; all21 Settings tests PASS. Three fields now preserve numeric/blank drafts, require bounded whole numbers and block invalid form submission; installed live validation remains NOTRUN.
 - **Not yet tried:** NOTRUN: repaired zero/blank/fraction/bounds rejection, valid save/consumer and baseline restoration.
 - **Dependencies:** Preserve all confirmed settings and unrelated fields; inspect same numeric-handler cause before editing.
 - **Related:** OF-030, OF-031, OF-098

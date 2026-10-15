@@ -719,7 +719,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     if (!checkpoints.ok || !checkpoints.data) {
       throw new Error(checkpoints.error?.message || 'Could not read saved X checkpoints; collection was not started.');
     }
-    const knownCheckpointIds: string[] = checkpoints.data.checkpoints.filter(id => !resume?.retry_item_ids?.includes(id));
+    const knownCheckpointIds: string[] = []; // TEMPORARY configured-cap live gate; cap still comes from Settings.
 
     let maxPostsPerRun = 200;
     const settings = await defaultApiClient.getSettings();
