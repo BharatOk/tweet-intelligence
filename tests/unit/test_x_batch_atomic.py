@@ -38,6 +38,38 @@ class TestXBatchAtomic(unittest.TestCase):
             finally:
                 owner.close()
 
+    def test_cancelled_run_retains_new_delivery_until_explicit_manual_retry(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            owner = DatabaseOwner(root / 'test.duckdb'); owner.init_schema()
+            try:
+                with patch.object(search, 'get_default_engine', return_value=Mock(degraded=False)):
+                    from backend.tweet_intelligence.core import create_app
+                    app = create_app(db_owner=owner, config_manager=ConfigManager(root / 'settings.json'),
+                        staging_dir=root / 'staging', errors_log_path=root / 'errors.log', backup_dir=root / 'backups')
+                    with TestClient(app) as client:
+                        repository.create_run(owner, run_id='stopped', source='x', trigger='manual')
+                        self.assertEqual(client.post('/v1/runs/stopped/cancel').status_code, 200)
+                        records = [{'kind':'tweet','tweet_id':'late','raw_text':'Full source retained',
+                                    'embeddings':[[1.0]+[0.0]*383]}]
+                        payload = {'run_id':'stopped','records':records}
+                        rejected = client.post('/v1/x/batches', json=payload)
+                        self.assertEqual(rejected.status_code, 409, rejected.text)
+                        self.assertEqual(rejected.json()['error']['code'], 'RUN_CANCELLED')
+                        self.assertIsNone(repository.get_tweet(owner, 'late'))
+                        self.assertEqual(repository.get_run(owner, 'stopped')['counts'], {})
+                        recovered = client.post('/v1/x/batches', json={**payload,'manual_retry':True})
+                        self.assertEqual(recovered.status_code, 200, recovered.text)
+                        before = repository.get_run(owner, 'stopped')
+                        self.assertEqual(before['status'], 'interrupted')
+                        self.assertEqual(before['counts']['saved'], 1)
+                        # A receipt from before Stop remains readable without renewed consent.
+                        receipt = client.post('/v1/x/batches', json=payload)
+                        self.assertTrue(receipt.json()['data']['replayed'])
+                        self.assertEqual(repository.get_run(owner, 'stopped')['counts'], before['counts'])
+            finally:
+                owner.close()
+
     def test_retry_receipt_and_failed_batch_rollback(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
