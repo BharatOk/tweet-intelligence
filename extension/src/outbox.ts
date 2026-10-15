@@ -86,6 +86,14 @@ export class OutboxQueue {
       return id;
     }
 
+    // Estimates are advisory: avoid a write that clearly cannot fit, while
+    // the actual transaction remains authoritative for overhead/racing writes.
+    const storage = typeof navigator !== 'undefined' ? navigator.storage : undefined;
+    const estimate = await storage?.estimate?.().catch(() => undefined);
+    if (Number.isFinite(estimate?.quota) && Number.isFinite(estimate?.usage) &&
+        estimate!.quota! - estimate!.usage! < new TextEncoder().encode(JSON.stringify(batch)).byteLength) {
+      throw new DOMException('Browser storage quota cannot fit this complete capture.', 'QuotaExceededError');
+    }
     const db = await this.getDB();
     return new Promise<string>((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
