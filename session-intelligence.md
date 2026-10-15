@@ -199,7 +199,7 @@ Evidence paths below are in repository `docs`.
 ### Features incomplete or not fully verified
 
 - **X recovery:** OF-129 background handoff passes; minimized before-first-ACK passes; later boundaries open, historical injection/channel causes unknown.
-- **X fidelity:** Sources pass; end/metadata breadth open. Missing-canonical injection fails/zero writes/owned cleanup (X-MISSING-CANONICAL-LIVE-OCT15.json).
+- **X fidelity:** OF136 post-detail account fence/live zero-write mismatch PASS (X-ACCOUNT-DELIVERY-BOUNDARY-LIVE-OCT15.json); later wait/logout scopes open.
 - **X delivery:** queue recovery/blocked alarm pass; X-COMPLETE-ENVELOPE-REPAIR-OCT15.json owns installed25-record-cap removal/direct+staged31record/temp-crash rollback. Genuine >25-record source and production mid-write remain NOTRUN; archive max18members.
 - **YouTube:** API/archive/recovery exists; natural source/track variants, embedding controls/outage and staging-age boundary remain unverified.
 - **Startup/backups:** managed/manual paths exist; migrated cold Start and installed unattended/power/daily-failure behavior unverified.
