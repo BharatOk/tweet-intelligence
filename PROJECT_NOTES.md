@@ -23,7 +23,7 @@ Failures → ObservedFailures.md; control/gate evidence → docs/LIVE-INTERACTIO
 - Session Intelligence is maintained incrementally after compaction: durable prompt substance → scoped stable imperative ID/merge; one-time outcomes → current state, referenced paths retained; no history/verbatim append. Verify every new prompt's substance; PROJECT_NOTES owns the forward brief.
 - Later direct decisions supersede planning documents; pasted critiques are evidence to evaluate, not automatic truth.
 - Commit and push each intended repository change to existing GitHub origin via Git CLI (user2026-10-13); preserve unrelated edits and shallow history.
-- Wait for running command exit before dependent edit/build/reload/click; verify prerequisites.
+- Wait for running command exit before dependent edit/build/reload/click; verify prerequisites. Core terminal status can precede browser cleanup: verify executor response and owned-target inventory before claiming cleanup.
 - Use browser-use/signed-in browser and preserve working tabs. MUST match app/manager/worker browserContextId before reload/testing. Create owned tabs from pinned app/windowId; new_tab can choose a different profile when user focus changes. Fetched disk source is not executing-worker proof (OF110).
 - Browser reconnect: outputs/project-brief.md. C:\Scripts\Watcher.ps1 BEFORE connect when permitted; no policy bypass. Pin verified Brave9222/existing daemon; verify context, executing bytes and controls.
 - Follow the exact Mandatory update protocol in ObservedFailures.md: two tiers, root-cause deduplication, named current fields, verified retirement and NOTRUN/BLOCKED preservation. Written live evidence required.
