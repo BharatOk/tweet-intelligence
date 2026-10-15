@@ -35,7 +35,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-034 — Capture cap skipped last root — pre-acceptance guard preserves exact configured root limit, last atomic delivery and cleanup; native saved-stop has separate proof. | FIXED | — |
 | OF-035 — Incorrect status date/counters/busy labels — latest attempt, canonical saved total and neutral storage-busy reporting match installed owner. | FIXED | — |
 | OF-036 — Parent identity/date and quoted text ownership | PARTIAL | Verify remaining concrete metadata/quote cases only. |
-| OF-037 — Legacy structurally empty threads show COMPLETE | PARTIAL | HTTP partial state verified; native Library presentation remains. |
+| OF-037 — Empty legacy threads falsely labelled complete | FIXED | Structural coverage stays partial; installed Library cards/details preserve recapture warnings. |
 | OF-038 — Thread semantic noise — model-compatible member scores and measured floor retain paraphrases/reject tested negatives. | FIXED | — |
 | OF-039 — Library remains OFFLINE after Core recovery | PARTIAL | Verify Settings failure/recovery while preserving preferences. |
 | OF-040 — Queued delivery falsely counted saved / replay counter inflation | PARTIAL | Verify mid-write/capacity boundaries; installed app/popup replay passed. |
@@ -360,16 +360,6 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-025, OF-005, OF-132
 - **Next action:** Verify remaining concrete metadata/quote cases only.
 
-## OF-037 — Legacy structurally empty threads show COMPLETE
-
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** Legacy complete threads had no structural members/text.
-- **Evidence:** docs/X-LEGACY-THREAD-STATE-OCT15.json: sole-owner HTTP readback confirms all five legacy empty threads have coverage_state=partial and no members; no recovered source claimed.
-- **Tried / results:** Rows/text retained, incomplete status and missing-capture UI corrected.
-- **Not yet tried:** NOTRUN: native Library presentation of those five rows. HTTP coverage state is verified; original source recovery is separate.
-- **Dependencies:** Core HTTP; no mass rewrite.
-- **Next action:** Verify the five retained rows in Library once browser connection returns; do not repeat the completed HTTP audit.
 
 ## OF-039 — Library remains OFFLINE after Core recovery
 
@@ -929,7 +919,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Classification:** tool/sandbox-only verification blocker
 - **Hypothesis / established cause:** First native Stop click did not establish termination. Mounted-preflight/native after-ACK replacement succeeded; debugger-instrumented injection/channel failures have unknown cause.
 - **Evidence:** docs/X-WORKER-NO-DEBUGGER-POSTACK-OCT14.jsonl:205755_7df3e8 thread/target changes, same root/receipt/save and success. docs/X-WORKER-PREFLIGHT-RECOVERY-OCT14.jsonl: mounted-preflight remount/success.
-- **Tried / results:** Corrected shadow-host Stop locator and removed worker debugger instrumentation. Active Stop probe reached acknowledged Pause and a Stop marker, but released the network fault before observing the Stop reply; it does not prove failed cancellation. Owned inspector body was also not mounted when a scope-only evidence filter ran; helper stopped before native worker termination (docs/X-STOP-ACTIVE-CANCEL-LIVE-OCT15.jsonl). This is a helper readiness failure, not a collector restart failure. Minimized post-ACK test stopped at the initial window-state guard before any run/settings mutation; subsequent browser-use daemon was absent and one fresh handshake timed out. No app cause established; retain NOTRUN until access/state permit.
+- **Tried / results:** Corrected shadow-host Stop locator and removed worker debugger instrumentation. Active Stop probe reached acknowledged Pause and a Stop marker, but released the network fault before observing the Stop reply; it does not prove failed cancellation. Owned inspector body was also not mounted when a scope-only evidence filter ran; helper stopped before native worker termination (docs/X-STOP-ACTIVE-CANCEL-LIVE-OCT15.jsonl). This is a helper readiness failure, not a collector restart failure. Minimized post-ACK test stopped at its initial window-state guard before any mutation. Fresh browser-use reset/reconnect restored access; current window is fullscreen, so minimized later boundaries remain NOTRUN without changing user state.
 - **Not yet tried:** NOTRUN: injection-pending/member/save/unknownACK boundaries; minimized before-first-ACK recovery PASS, later boundaries NOTRUN (OF-129).
 - **Dependencies:** prove actual worker state, no debugger attached to worker for ordinary fault test.
 - **Related:** OF-105, OF-128, OF-129

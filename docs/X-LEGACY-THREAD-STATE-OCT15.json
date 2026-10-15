@@ -1,5 +1,5 @@
 {
-  "scope": "Read-only sole-owner HTTP inspection of five legacy structurally empty threads. No source recovery/complete capture claimed. UI presentation remains NOTRUN.",
+  "scope": "Read-only sole-owner HTTP and native installed Library cards/details for five legacy structurally empty threads. No source recovery or complete capture claimed.",
   "threads": [
     {
       "thread_id": "2102536313010520125",
@@ -63,5 +63,52 @@
     }
   ],
   "http_result": "PASS: all five explicitly partial; no invented members or complete label",
-  "ui_result": "NOTRUN: browser connection unavailable"
+  "ui_result": "PASS: all five native Library cards/details explicitly PARTIAL; no complete coverage claim. Four empty cards request recapture; one root snippet is retained without inventing structural members.",
+  "native_library_details": [
+    {
+      "text": "THREAD - unknown\nCapture State:\nPARTIAL\nOriginal source\nThread coverage: partial\nAuthor: unknown\n@unknown\nCollected: Unknown date\nClose",
+      "links": [
+        {
+          "text": "Original source",
+          "href": "https://x.com/i/status/2102107618005426459"
+        }
+      ]
+    },
+    {
+      "text": "THREAD - unknown\nCapture State:\nPARTIAL\nOriginal source\nThread coverage: partial\nAuthor: unknown\n@unknown\nCollected: Unknown date\nClose",
+      "links": [
+        {
+          "text": "Original source",
+          "href": "https://x.com/i/status/2102415689307041933"
+        }
+      ]
+    },
+    {
+      "text": "THREAD - unknown\nCapture State:\nPARTIAL\nOriginal source\nThread coverage: partial\nAuthor: unknown\n@unknown\nCollected: Unknown date\nClose",
+      "links": [
+        {
+          "text": "Original source",
+          "href": "https://x.com/i/status/2102536313010520125"
+        }
+      ]
+    },
+    {
+      "text": "THREAD - @itsmarcosruiz\nCapture State:\nPARTIAL\nOriginal source\nThread coverage: partial\nUnread media notice: Item contains attached media/video without searchable transcript text.\nAuthor: @itsmarcosruiz\n@itsmarcosruiz\nCollected: Unknown date\nEdit author aliases\nTHREAD SEQUENCE (1 TWEETS)\nTweet #1\n@itsmarcosruiz\n\nsup @clientascension\n\nClose",
+      "links": [
+        {
+          "text": "Original source",
+          "href": "https://x.com/itsmarcosruiz/status/2102814245230416280"
+        }
+      ]
+    },
+    {
+      "text": "THREAD - unknown\nCapture State:\nPARTIAL\nOriginal source\nThread coverage: partial\nAuthor: unknown\n@unknown\nCollected: Unknown date\nClose",
+      "links": [
+        {
+          "text": "Original source",
+          "href": "https://x.com/i/status/2102833386947793355"
+        }
+      ]
+    }
+  ]
 }

@@ -25,7 +25,7 @@ Failures → ObservedFailures.md; control/gate evidence → docs/LIVE-INTERACTIO
 - Commit and push each intended repository change to existing GitHub origin via Git CLI (user2026-10-13); preserve unrelated edits and shallow history.
 - Wait for running command exit before dependent edit/build/reload/click; verify prerequisites. Core terminal status can precede browser cleanup: verify executor response and owned-target inventory before claiming cleanup.
 - Use browser-use/signed-in browser and preserve working tabs. MUST match app/manager/worker browserContextId before reload/testing. Create owned tabs from pinned app/windowId; new_tab can choose a different profile when user focus changes. Fetched disk source is not executing-worker proof (OF110).
-- Browser reconnect: outputs/project-brief.md. C:\Scripts\Watcher.ps1 BEFORE connect when permitted; no policy bypass. Pin verified Brave9222/existing daemon; verify context, executing bytes and controls.
+- Browser reconnect: drop stale browser-use connections and connect fresh before diagnosis; preserve browser/tabs, avoid repeat watcher questions. If needed/permitted, C:\Scripts\Watcher.ps1 runs BEFORE connection. Pin Brave9222; verify context/executing bytes/controls.
 - Follow the exact Mandatory update protocol in ObservedFailures.md: two tiers, root-cause deduplication, named current fields, verified retirement and NOTRUN/BLOCKED preservation. Written live evidence required.
 - X automation must tolerate future DOM changes: detect expansion controls by user-facing text, not CSS classes/test identifiers; preserve post/quote scope and fail explicitly when identity/completeness cannot be established. See considerations.md.
 - X network outages must pause online-time budgets, preserve the current item/committed archive, resume automatically after reconnection, and keep Stop responsive. Brief and >40s outage live evidence required; never infer source end while offline.
@@ -95,7 +95,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 ## Current next steps
 
 1. X204/204 committed/observed roots retained; native Stop/cleanup and366-parent/33-thread integrity artifacts pushed. Installed GIF article matches27124chars/216blocks; ordinary3319/3469char posts match raw/clean source. Production saved-stop installed after79worker/UItests; exact native boundary2110464519776727491 returns overlap=true,1examined/0writes/0errors (0f0cdf7). Production stopping/cap executing restore verified: docs/X-PRODUCTION-RESTORE-OWNERSHIP-OCT14.json. OF129 source-order repair passes native background restart/second-root commit/cleanup; minimized detail-before-first-ACK recovery now passes (docs/X-MINIMIZED-RECOVERY-OCT15.json). Minimized after-ACK/member/save boundaries remain NOTRUN; continue without200prefix replay.
-2. Preserve YouTube archive/45/bothtrue/en and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
+2. Preserve actual saved YouTube policies (current45/en/include_shorts=false/include_live=true), archive and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
 3. X exceptional cases: docs/X-CONTENT-ACCEPTANCE.md; preserve prior evidence, no replay.
 
 4. RAM LAST: resume OF070 measured/rejected/installed evidence after functional/integration completion. Never restart diagnosis or count the experimental partial process boundary as whole-service PASS.
