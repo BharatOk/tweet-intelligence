@@ -541,7 +541,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Not yet tried:** Installed busy-snapshot branch PASS; NOTRUN: popup hidden-to-visible branch separately.
 - **Dependencies:** Preserve selected user tab.
 - **Related:** OF-040
-- **Next action:** Verify remaining popup hidden-to-visible branch; do not repeat passed busy-snapshot control cycles.
+- **Next action:** Diagnose missing native Resume during the retained low-disk run: Core confirms X paused, but Overview exposed no Resume within15s (docs/X-LOW-DISK-WORKER-LIVE-OCT15.json). Keep same run/source/queued batch; popup return branch remains NOTRUN.
 
 ## OF-070 — Runtime package/RAM targets and missing DuckDB bounds
 
