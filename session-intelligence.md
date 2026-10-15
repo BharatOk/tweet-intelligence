@@ -218,9 +218,10 @@ Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-AC
 
 ### Immediate sequence
 
-1. current-app-target.txt owns identity. Legacy partial Library and native ordinary/thread Stop PASS; OF-037 retired. Thread window change unattributed; minimized proof excluded.
-2. OF-134 retired: direct/staged Stop fences; native Retry same digest commits once/removes stage (X-STAGED-SAVE-STOP-LIVE-OCT15.json). Member Pause/Resume retains seven ACKs/completes pending bundle; first paused scroll shift actor unknown (X-MEMBER-PAUSE-RESUME-LIVE-OCT15.json). OF-067 busy snapshot hid Pause after ACK;17tests/build/native app+popup repair PASS (X-BUSY-LIFECYCLE-CONTROLS-LIVE-OCT15.json). 03c1342 pushed; idle collector/outbox0. Minimized later/browser restart/popup visibility gates open.
-3. OF-135 OPEN: planned <512MiB stop/≥1GiB resume/<5GiB warning absent. Ledger1e25c38 unpushed; guard not implemented. Finish disk retention/recovery then D-003; preserve ACKs, no prefix replay.
+1. current-app-target.txt owns identity. Legacy controls/ordinary-thread Stop PASS; OF037 retired; window shift unattributed. Preserve204roots/no replay.
+2. OF134 retired: direct/staged Stop/Retry once/stage cleanup. Member Pause/Resume retains seven ACKs; scroll shift unattributed (X-MEMBER-PAUSE-RESUME-LIVE-OCT15.json).
+3. OF067 busy ACK/native app+popup PASS; popup return NOTRUN. Overview navigation refresh/17tests/build/native Resume PASS.
+4. OF135 guard built/tested. Worker injected low-disk hold/native same-run Resume/exact four-record readback/one ACK/queue0/Stop cleanup/settings+window PASS (X-LOW-DISK-WORKER-LIVE-OCT15.json). Core test launch blocked by automatic review/no reason; not executed, live Core unchanged. Installed thresholds/warning/transcript recovery BLOCKED; quota separate.9aa3285 pushed. Continue independent X gates.
 
 Retry only explicit retryable STORAGE_BUSY; hold before secondary reads. Native interruption proof excludes worker debugger. Remove test bypasses.
 
