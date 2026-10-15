@@ -178,10 +178,10 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Core-only Pause and paused-run discovery/UI lost the collector; ACK/status repairs installed. Current source also emits no stage/current-post activity: View progress opens a counts-only Diagnostics row, blank until first delivery.
+- **Hypothesis / established cause:** Core-only Pause and paused-run discovery/UI lost the collector; ACK/status repairs installed. Missing pre-delivery stage/current-post reporting was also confirmed and repaired with one run-bound local activity snapshot; Core remains authoritative for stored counts.
 - **Evidence:** docs/X-OVERVIEW-PAUSE-RETEST-OCT10.json: installed app Pause/Resume and held DOM PASS. docs/X-POPUP-LIFECYCLE-OCT10.json: popup.html controls/paused Diagnostics Stop PASS. docs/X-GENERAL-OBSERVER-EXCEPTION-OCT10.json: actual observer loss held same run before/after commits.
-- **Tried / results:** Terminal revival/offline Stop/current paused status repaired. Two new worker/UI activity regressions FAIL before repair; no phase exists before counts. Latest cleanup/volume proof supersedes prefix replay.
-- **Not yet tried:** NOTRUN: installed first-count-free activity/current-post updates, toolbar lifecycle, first-member/stalled boundaries and full restart/notice semantics.
+- **Tried / results:** Terminal revival/offline Stop/current paused status repaired. Activity regressions FAIL-before/PASS-after;88focused tests/full build pass. docs/X-LIVE-ACTIVITY-OCT15.json: native View progress shows current post with zero counts, delivery then settled success/counts; two parents/model/spans pass; production stopping/cap restored. Latest cleanup/volume proof supersedes prefix replay.
+- **Not yet tried:** NOTRUN: exceptional activity/recovery visibility, toolbar lifecycle, first-member/stalled boundaries and full restart/notice semantics.
 - **Dependencies:** OF-002, OF-116, OF-129; preserve ACK/current item and immutable terminal history.
 - **Next action:** Finish remaining lifecycle boundaries after the recovery rendering repair.
 

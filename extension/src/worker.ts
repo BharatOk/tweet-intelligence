@@ -715,7 +715,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     if (!checkpoints.ok || !checkpoints.data) {
       throw new Error(checkpoints.error?.message || 'Could not read saved X checkpoints; collection was not started.');
     }
-    const knownCheckpointIds: string[] = []; // TEMPORARY live activity gate.
+    const knownCheckpointIds: string[] = checkpoints.data.checkpoints.filter(id => !resume?.retry_item_ids?.includes(id));
 
     let maxPostsPerRun = 200;
     const settings = await defaultApiClient.getSettings();
@@ -798,7 +798,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     await recordXActivity(runId, 'Reading followed posts');
     const message = {
       type: 'START_X_COLLECTION',
-      payload: { run_id: runId, knownCheckpointIds, max_posts_per_run: 1, expected_account: collector.expectedAccount, ...(resume ? {resume:{seenTweetIds:resume.seen_tweet_ids,afterTweetId:resume.after_tweet_id,capturedCount:resume.captured_root_ids.length,savedCount:resume.saved_count}} : {}) },
+      payload: { run_id: runId, knownCheckpointIds, max_posts_per_run: maxPostsPerRun, expected_account: collector.expectedAccount, ...(resume ? {resume:{seenTweetIds:resume.seen_tweet_ids,afterTweetId:resume.after_tweet_id,capturedCount:resume.captured_root_ids.length,savedCount:resume.saved_count}} : {}) },
     };
     if (resume && chrome.scripting?.executeScript) {
       try { await chrome.scripting.executeScript({target:{tabId},files:['content_x.js']}); }

@@ -5,7 +5,7 @@ Scope: finish X independently before other subsystems, then integrated acceptanc
 ## Required volume and observation
 
 - At least **200 unique live-observed timeline items across the authorized checkpoint continuation**, not seven records, thread members, retries, or updates counted as unique timeline items.
-- Saved stopping passed its historical installed scope in X-SAVED-CHECKPOINT-STOP-OCT10.json. As of2026-10-14 it is temporarily bypassed for broad live validation; restore complete-only checkpoint stopping and rerun its production regression before release. Retained volume evidence remains valid for its observed scope.
+- Production complete-only saved stopping and configured cap are restored. Exact native overlap is proved by X-PRODUCTION-BOUNDARY-EXACT-OCT14.json; latest restored executing bytes/build are in X-LIVE-ACTIVITY-OCT15.json. Temporary bounded test bypasses are removed.
 - Observe actual source tabs every few seconds, with timestamp/URL/DOM or screenshots. Record gaps/errors honestly; source capture, worker acknowledgment, Core run, committed parent/member text and metadata must reconcile.
 - Identify live Show more/prose ellipsis, Show this thread, canonical articles and other blockers actually encountered. Missing live types are NOTRUN, not proof.
 
@@ -15,7 +15,7 @@ Scope: finish X independently before other subsystems, then integrated acceptanc
 |---|---|---|
 | Notifications → exact followed Posts timeline; no Home fallback | Earlier live routing; fixtures | PARTIAL |
 | Saved account binding; wrong account/session expires mid-run | Source guards/fixtures, signed-in positive | PARTIAL |
-| Every new post gets canonical detail check including ordinary text | Wide-v2:38 observed canonical targets stored complete with384-dimensional vectors; full breadth pending | PARTIAL |
+| Every new post gets canonical detail check including ordinary text | X-OBSERVED-ROOT-RECONCILIATION-OCT14.json:204 directly observed committed roots/0 gaps; structural parent/model/span audit separate. Exceptional source variants below remain open. | PASS normal traversal scope |
 | Show more grows exact same post, survives replaced DOM node; canonical full text | Two real expanded thread roots; broader cases pending | PARTIAL |
 | Ellipsis: decorative link label vs natural prose vs truncation | Live link decoration; fixture natural canonical ellipsis | PARTIAL |
 | All parent-owned Show this thread links, excluding nested quote controls | Source exact status-link binding; live two threads | PARTIAL |
@@ -29,19 +29,19 @@ Scope: finish X independently before other subsystems, then integrated acceptanc
 
 | Gate / failure mode | Current evidence | State |
 |---|---|---|
-| ≥200 unique timeline items; useful source breadth | Retained220 includes219 distinct directly observed roots; one earlier root187 has an observation gap. Checkpoint continuation adds33 with no prefix extraction. X-CONTINUATION-RESULT-OCT10.json | PASS (volume scope only) |
-| First-second visible run ID/stage and ongoing real progress | Run ID exists; item flushing source changed | PARTIAL |
+| ≥200 unique timeline items; useful source breadth | X-OBSERVED-ROOT-RECONCILIATION-OCT14.json:204distinct directly observed committed roots/0gaps across retained continuation; no prefix replay. Source exception breadth remains separate. | PASS (volume scope only) |
+| First-second visible run ID/stage and ongoing real progress | X-LIVE-ACTIVITY-OCT15.json: native View progress/zero-count post/committing/settled counts PASS;88tests. First-second timing from native Run now and exceptional/recovery visibility NOTRUN. | PARTIAL |
 | No indefinite stall; bounded actionable failure and durable run outcome | Detail timers/Core upper deadline exist; early/no-progress proof pending | PARTIAL |
 | Stop during preflight/traversal/thread/member verification/save; no later click/save | Historical no-ack Stop; active handshake needs retest | PARTIAL |
 | Navigation cleanup: only owned detail tabs close; original timeline/scroll survives; user focus respected | Two thread scopes survive; intervention cases pending | PARTIAL |
-| Save each capture durably before next work; queued ≠ committed | Source fixed with unit evidence, matched live build pending | PARTIAL |
+| Save each capture durably before next work; queued ≠ committed | STORAGE-FAILURE-LIVE-OCT11.json: actual retained source/replay/ACK-first counts; current atomic receipts and two parents in X-ACTIVITY-PARENT-INTEGRITY-OCT15.json. Unknown/oversized boundaries separate. | PASS tested delivery scope; exceptional PARTIAL |
 | Atomic authors/content/counts; rollback on poisoned record | Injected second-record failure rollback PASS | PARTIAL |
 | Retry receipt prevents timeout/replay recount; new vs updated truthful | Unit PASS; wide-v2 receipts reconcile41 processed=31new+10updated; live timeout/replay still pending | PARTIAL |
 | Core/DB/offline/outbox errors visible; no lost full text, capacity pause, eventual replay | Prior payload retained/replayed; corrected live semantics pending | PARTIAL |
 | Health/progress remain responsive while saving | Unit PASS including finish-storage wait; wide-v2 had2 one-second HTTP timeouts among147 samples | PARTIAL |
 | Challenge/rate/sensitive/login/deleted/unavailable/changed-markup paths | Source/fixture guards; real exception coverage pending | PARTIAL |
 | Prohibited Like/Repost/Reply/Follow/Bookmark/Send never touched | Safety fixtures; sustained live observation pending | PARTIAL |
-| Restore and live-test last-saved overlap behavior before release | Installed 0fbefe natural success/1 examined/0writes/cleanup; restored and current5efdec live-verified:5new roots/6examined,0errors/cleanup; X-FINAL-SAVED-STOP-OCT10.json | PARTIAL |
+| Restore and live-test last-saved overlap behavior before release | X-PRODUCTION-BOUNDARY-EXACT-OCT14.json: exact actual overlap/1examined/0writes/0errors; current production guard/cap restored/executing proof in X-LIVE-ACTIVITY-OCT15.json. Partial-source retry exclusion remains separate. | PASS complete saved-stop scope |
 
 Raw source and readback packets: `docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl`. Failures/hypotheses: `ObservedFailures.md`. Scope success on two easy threads does not close these gates.
 
@@ -54,7 +54,7 @@ Raw source and readback packets: `docs/X-LIVE-OCTOBER-OBSERVATIONS.jsonl`. Failu
 
 ## Current window contract (user2026-10-14)
 
-Runs use owned background timeline/detail tabs in the current existing browser window; no new collection windows. Cleanup closes only those owned tabs, never the user window. This supersedes the earlier temporary-window design; historical window-cleanup proofs below retain their original scope. Current run44-root checkpoint and source regression scope: OF119/docs/X-WORKER-RECOVERY-LIVE-OCT14.jsonl. Existing-window minimized/background/source/terminal-cleanup verification remains open.
+Runs use owned background timeline/detail tabs in the current existing browser window; no new collection windows. Cleanup closes only those owned tabs, never the user window. This supersedes the earlier temporary-window design; historical window-cleanup proofs below retain their original scope. Current204-root continuation is retained. X-RECOVERY-RENDERING-HANDOFF-OCT14.json verifies native replacement/same-run continuation/owned cleanup in a maximized unfocused window; minimized recovery and exceptional boundaries remain open.
 
 ## Current lifecycle evidence
 
