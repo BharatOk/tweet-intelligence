@@ -108,7 +108,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-107 — Standalone maintenance errors absent from Diagnostics UI | PARTIAL | Observe installed controlled backup failure/recovery UI. |
 | OF-108 — Folder migration changes extension identity | PARTIAL | Verify migrated-origin cold Start when permitted; remaining recovery/outbox/backups tracked separately. |
 | OF-109 — Driverless X Retry/early error clear — worker dispatch with Core guard reaches actual atomic source storage. | FIXED | — |
-| OF-110 — Live profile executes older worker than current disk build | PARTIAL | Deploy idle matching-context build and verify executing bytes. |
+| OF-110 — Stale/wrong-profile execution — pin context and verify actual script bytes; current loaded profile natively reloaded from migrated dist. | FIXED | — |
 | OF-111 — Allocation failures during installed collection | PARTIAL | Verify response-contract failure only if relevant in required fault gate; never repeat historical resource diagnosis from scratch. |
 | OF-112 — Late X network reply emits stale emergency error | PARTIAL | Verify delayed reply under required lifecycle fault test. |
 | OF-113 — Closed asynchronous detail message is immediately terminal | PARTIAL | Verify precise installed channel failure recovery, not another healthy article read. |
@@ -801,17 +801,6 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** Related OF-009, OF-099; current archive/IDB preserved.
 - **Next action:** Verify migrated-origin cold Start when permitted; remaining recovery/outbox/backups tracked separately.
 
-## OF-110 — Executing profile/version mismatch
-
-- **Status:** PARTIAL
-- **Classification:** tool/sandbox-only verification blocker
-- **Hypothesis / established cause:** Fresh connection exposes a different context with older local cursors; its executing worker differs from current disk. Do not diagnose new source behavior against these old bytes. Original wrong-profile reload was corrected; another loaded profile still needs deployment.
-- **Evidence:** docs/X-CONTEXT-REFRESH-OCT14.json: current worker SHA8c83ff differs from restored production983ca9; prior handoff cursor absent, older204-root cursor retained; Core idle.
-- **Tried / results:** Started/verified updated watcher before fresh attach; actual page reads work. Created one owned app tab in the current existing window and matched worker/context; no capture run or prefix replay.
-- **Not yet tried:** NOTRUN: current context reload/executing-byte match and native marker verification.
-- **Dependencies:** Preserve profile-local cursor/IndexedDB and working user tabs; no active collector during reload.
-- **Next action:** Install current production build in this idle context, verify actual script bytes, then continue native lifecycle gate.
-
 ## OF-111 — Allocation failures during installed collection
 
 - **Status:** PARTIAL
@@ -851,10 +840,10 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Classification:** product failure
 - **Hypothesis / established cause:** Explicit acknowledged Resume retained an earlier debugger-cancellation marker; its original creator was not recorded.
 - **Evidence:** docs/X-WORKER-RECOVERY-LIVE-OCT14.jsonl: native resume/recovery cancellation with retained one-root/six-record checkpoint.
-- **Tried / results:** Clear marker only after successful explicit Core Resume; automatic recovery respects it; failed/missing checkpoint never clears. Regression/build/executing install PASS.
-- **Not yet tried:** NOTRUN: installed controlled marker Resume/failed Resume and automatic cancellation separation.
+- **Tried / results:** Clear marker only after successful explicit Core Resume; automatic recovery respects it; failed/missing checkpoint never clears. Regression/build/executing install PASS. docs/X-EXPLICIT-CANCEL-MARKER-LIVE-OCT14.json: actual Pause/worker Stop preserves manual hold/marker; native same-run Resume clears after ACK and ends success.
+- **Not yet tried:** NOTRUN: failed Core Resume ACK and real notice-dismissal separation; controlled marker/native successful Resume and manual-pause worker replacement PASS.
 - **Dependencies:** Respect notice dismissal/manual pause; Related OF-105.
-- **Next action:** Verify explicit Resume clears only on ACK and automatic recovery never overrides cancel.
+- **Next action:** Verify failed Core Resume acknowledgement preserves marker; retain successful native Resume/manual-hold proof.
 
 ## OF-120 — Resumed timeline dispatch loses its result / Retry ignores retained prefix
 
@@ -893,9 +882,9 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** tool/sandbox-only verification blocker
-- **Hypothesis / established cause:** Concurrent browser inspection and observer reads timed out; emergency Pause initially failed. Tool timeout cause unproven; deadline expired one old row.
+- **Hypothesis / established cause:** Concurrent browser inspection/timeouts caused prior observer loss; cause unproven. A marker helper also read a busy receipt before its emergency hold, allowing the same503 to skip finally. This helper-order defect is established; no Core outage claimed.
 - **Evidence:** docs/X-WORKER-RECOVERY-LIVE-OCT14.jsonl: original64-root cursor retained, later sequential acknowledged Pause/read/Resume succeeds.
-- **Tried / results:** One browser stream, actual collector Pause before separate inspection, missing optional/stale target guards and busy-only receipt retry implemented;204-root proof retained.
+- **Tried / results:** Shared session receipt helper now retries only explicit retryable STORAGE_BUSY on run reads; marker finally holds actual collector before secondary receipt lookup. Actual eeeb0d hold ACK preserved, same-run native Resume succeeds;204-root proof retained.
 - **Not yet tried:** NOTRUN: remaining loss-of-observation/control-failure boundaries.
 - **Dependencies:** Related OF-003, OF-111; preserve cursor/no prefix replay.
 - **Next action:** Use one stream; on another observer loss verify actual Pause and same-run resume.

@@ -1,0 +1,435 @@
+{
+  "scope": "Native Pause, prior cancellation marker, manual-pause worker replacement and explicit Resume ACK; controlled local marker, not real notice dismissal",
+  "events": [
+    {
+      "event": "native_pause_and_controlled_prior_marker",
+      "run": {
+        "run_id": "run_20261015_014833_eeeb0d",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-14",
+        "status": "paused",
+        "started_at": "2026-10-14T21:48:33.695541-04:00",
+        "finished_at": null,
+        "coverage": {
+          "network_wait": {
+            "waiting": false,
+            "since": "2026-10-15T01:48:38.047626+00:00",
+            "last_seen": "2026-10-15T01:48:38.047626+00:00",
+            "paused_ms": 0
+          },
+          "collector_pause": {
+            "since": "2026-10-15T01:48:38.047626+00:00"
+          }
+        },
+        "errors": [],
+        "counts": {},
+        "stop_reason": null,
+        "retry_after": null
+      },
+      "local": {
+        "x_focus_cancelled_run_20261015_014833_eeeb0d": true,
+        "x_resume_run_20261015_014833_eeeb0d": {
+          "after_tweet_id": "",
+          "browser_session_id": "68ef3139-a07d-40b0-8ef8-f378d2359ad1",
+          "captured_root_ids": [],
+          "run_id": "run_20261015_014833_eeeb0d",
+          "saved_count": 0,
+          "seen_tweet_ids": [],
+          "tab_id": 1705414966,
+          "window_id": 1705414837
+        }
+      },
+      "app": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nX: X collection dispatch failed at initial_send (X_DISPATCH_INITIAL_SEND_FAILED). closed_response_channel The core also failed to persist the failed run: Run 'run_20261015_014833_eeeb0d' is not active (status 'paused').\nERROR\nNext due: Oct 15, 2026, 07:00 AM\nAttention needed \u2014 729 issues need review.\nLast attempted: Oct 14, 2026, 09:48 PM\nLast complete: Oct 14, 2026, 06:23 PM\n1123\nSaved items\n729\nNeed attention\n0\nQueued batches\nResume\nX (Twitter)\nPAUSED\nStored records: 733\nCoverage: Unknown\nLast complete: Oct 14, 2026, 06:23 PM\nYouTube Channels\nPAUSED\nStored records: 370\nCoverage: Unknown\nLast complete: Oct 12, 2026, 06:32 PM\nErrors (1):\nChannel UC2D2CMWXMOVWx7giW1n3LIg feed sync failed: 500 Server Error: Internal Server Error for url: https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg\nCheck logs and retry"
+    },
+    {
+      "event": "worker_stop_before",
+      "checkpoint": {
+        "after_tweet_id": "",
+        "browser_session_id": "68ef3139-a07d-40b0-8ef8-f378d2359ad1",
+        "captured_root_ids": [],
+        "run_id": "run_20261015_014833_eeeb0d",
+        "saved_count": 0,
+        "seen_tweet_ids": [],
+        "tab_id": 1705414966,
+        "window_id": 1705414837
+      },
+      "worker_targets": [
+        "0618644F024F7B9A60AF4C630FECFAA5",
+        "56BCE176AC85318C61B59F2BDCCB598D",
+        "47C0440A52F0E687F5F7C974A7BF2F87",
+        "E48E5C6EEA08278F471C8126F507415B",
+        "C3D65C0965493B5F2EFDA5DE4F0FC704",
+        "45DAAEBCB6DC7BF7FB412D8755F98180",
+        "7FC0A91CFA00D9B50BB93DCE102D5723",
+        "762762F612707B4FBBBE105D8B1EC1A3",
+        "AD04052E98B54C5D9D6DB389FB42C4DA",
+        "DC4EA8651E437C54556950DEB8F2982D",
+        "1C3F6BCDF7127F14BDEF607AD0C03B90",
+        "03EE4AB82CD0F63559256D672A9F5872",
+        "233802EDC97B5D36BD6353D7B2C7E354",
+        "014F1D1B022250EC39A7198F3147B640",
+        "9873B07C3830E187B3BDBE056E247364",
+        "32FA32653F90AF340ADA2E1D829BF02E",
+        "4AE625C70F7B28F111B9E3FF2A803D84",
+        "EDF17DE3C89F304A98A3B9977716A677",
+        "065AACA6E17163BC33402606BCB10E88",
+        "D5FD540076E03D7BC8CE4FC7470CD154"
+      ],
+      "run": {
+        "run_id": "run_20261015_014833_eeeb0d",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-14",
+        "status": "paused",
+        "started_at": "2026-10-14T21:48:33.695541-04:00",
+        "finished_at": null,
+        "coverage": {
+          "network_wait": {
+            "waiting": false,
+            "since": "2026-10-15T01:48:38.047626+00:00",
+            "last_seen": "2026-10-15T01:48:38.047626+00:00",
+            "paused_ms": 0
+          },
+          "collector_pause": {
+            "since": "2026-10-15T01:48:38.047626+00:00"
+          }
+        },
+        "errors": [],
+        "counts": {},
+        "stop_reason": null,
+        "retry_after": null
+      }
+    },
+    {
+      "event": "native_worker_stop_clicked",
+      "run_id": "run_20261015_014833_eeeb0d"
+    },
+    {
+      "event": "manual_pause_preserved_after_worker_stop",
+      "run": {
+        "run_id": "run_20261015_014833_eeeb0d",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-14",
+        "status": "paused",
+        "started_at": "2026-10-14T21:48:33.695541-04:00",
+        "finished_at": null,
+        "coverage": {
+          "network_wait": {
+            "waiting": false,
+            "since": "2026-10-15T01:48:38.047626+00:00",
+            "last_seen": "2026-10-15T01:48:38.047626+00:00",
+            "paused_ms": 0
+          },
+          "collector_pause": {
+            "since": "2026-10-15T01:48:38.047626+00:00"
+          }
+        },
+        "errors": [],
+        "counts": {},
+        "stop_reason": null,
+        "retry_after": null
+      },
+      "local": {
+        "x_focus_cancelled_run_20261015_014833_eeeb0d": true,
+        "x_resume_run_20261015_014833_eeeb0d": {
+          "after_tweet_id": "",
+          "browser_session_id": "68ef3139-a07d-40b0-8ef8-f378d2359ad1",
+          "captured_root_ids": [],
+          "run_id": "run_20261015_014833_eeeb0d",
+          "saved_count": 0,
+          "seen_tweet_ids": [],
+          "tab_id": 1705414966,
+          "window_id": 1705414837
+        }
+      },
+      "targets_before": [
+        "0618644F024F7B9A60AF4C630FECFAA5",
+        "56BCE176AC85318C61B59F2BDCCB598D",
+        "47C0440A52F0E687F5F7C974A7BF2F87",
+        "E48E5C6EEA08278F471C8126F507415B",
+        "C3D65C0965493B5F2EFDA5DE4F0FC704",
+        "45DAAEBCB6DC7BF7FB412D8755F98180",
+        "7FC0A91CFA00D9B50BB93DCE102D5723",
+        "762762F612707B4FBBBE105D8B1EC1A3",
+        "AD04052E98B54C5D9D6DB389FB42C4DA",
+        "DC4EA8651E437C54556950DEB8F2982D",
+        "1C3F6BCDF7127F14BDEF607AD0C03B90",
+        "03EE4AB82CD0F63559256D672A9F5872",
+        "233802EDC97B5D36BD6353D7B2C7E354",
+        "014F1D1B022250EC39A7198F3147B640",
+        "9873B07C3830E187B3BDBE056E247364",
+        "32FA32653F90AF340ADA2E1D829BF02E",
+        "4AE625C70F7B28F111B9E3FF2A803D84",
+        "EDF17DE3C89F304A98A3B9977716A677",
+        "065AACA6E17163BC33402606BCB10E88",
+        "D5FD540076E03D7BC8CE4FC7470CD154"
+      ],
+      "targets_after": [
+        "0618644F024F7B9A60AF4C630FECFAA5",
+        "56BCE176AC85318C61B59F2BDCCB598D",
+        "47C0440A52F0E687F5F7C974A7BF2F87",
+        "E48E5C6EEA08278F471C8126F507415B",
+        "C3D65C0965493B5F2EFDA5DE4F0FC704",
+        "45DAAEBCB6DC7BF7FB412D8755F98180",
+        "7FC0A91CFA00D9B50BB93DCE102D5723",
+        "AD04052E98B54C5D9D6DB389FB42C4DA",
+        "DC4EA8651E437C54556950DEB8F2982D",
+        "1C3F6BCDF7127F14BDEF607AD0C03B90",
+        "03EE4AB82CD0F63559256D672A9F5872",
+        "233802EDC97B5D36BD6353D7B2C7E354",
+        "014F1D1B022250EC39A7198F3147B640",
+        "9873B07C3830E187B3BDBE056E247364",
+        "4AE625C70F7B28F111B9E3FF2A803D84",
+        "EDF17DE3C89F304A98A3B9977716A677",
+        "065AACA6E17163BC33402606BCB10E88",
+        "D5FD540076E03D7BC8CE4FC7470CD154"
+      ]
+    },
+    {
+      "event": "native_resume_ack_clears_prior_marker",
+      "run": {
+        "run_id": "run_20261015_014833_eeeb0d",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-14",
+        "status": "running",
+        "started_at": "2026-10-14T21:48:33.695541-04:00",
+        "finished_at": null,
+        "coverage": {
+          "network_wait": {
+            "waiting": false,
+            "since": "2026-10-15T01:48:38.047626+00:00",
+            "last_seen": "2026-10-15T01:48:38.047626+00:00",
+            "paused_ms": 0
+          },
+          "collector_pause": {
+            "paused_ms": 131978.02300000002
+          }
+        },
+        "errors": [],
+        "counts": {},
+        "stop_reason": null,
+        "retry_after": null
+      },
+      "local": {
+        "x_focus_cancelled_run_20261015_014833_eeeb0d": false,
+        "x_resume_run_20261015_014833_eeeb0d": {
+          "after_tweet_id": "",
+          "browser_session_id": "68ef3139-a07d-40b0-8ef8-f378d2359ad1",
+          "captured_root_ids": [],
+          "run_id": "run_20261015_014833_eeeb0d",
+          "saved_count": 0,
+          "seen_tweet_ids": [],
+          "tab_id": 1705414970,
+          "window_id": 1705414837
+        }
+      },
+      "app": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Oct 15, 2026, 07:00 AM\nAttention needed \u2014 729 issues need review.\nLast attempted: Oct 14, 2026, 09:48 PM\nLast complete: Oct 14, 2026, 06:23 PM\n1123\nSaved items\n729\nNeed attention\n0\nQueued batches\nResume\nX (Twitter)\nPAUSED\nStored records: 733\nCoverage: Unknown\nLast complete: Oct 14, 2026, 06:23 PM\nYouTube Channels\nPAUSED\nStored records: 370\nCoverage: Unknown\nLast complete: Oct 12, 2026, 06:32 PM\nErrors (1):\nChannel UC2D2CMWXMOVWx7giW1n3LIg feed sync failed: 500 Server Error: Internal Server Error for url: https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg\nCheck logs and retry"
+    },
+    {
+      "event": "same_run_observation",
+      "run": {
+        "run_id": "run_20261015_014833_eeeb0d",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-14",
+        "status": "running",
+        "started_at": "2026-10-14T21:48:33.695541-04:00",
+        "finished_at": null,
+        "coverage": {
+          "network_wait": {
+            "waiting": false,
+            "since": "2026-10-15T01:48:38.047626+00:00",
+            "last_seen": "2026-10-15T01:48:38.047626+00:00",
+            "paused_ms": 0
+          },
+          "collector_pause": {
+            "paused_ms": 131978.02300000002
+          }
+        },
+        "errors": [],
+        "counts": {},
+        "stop_reason": null,
+        "retry_after": null
+      },
+      "local": {
+        "x_focus_cancelled_run_20261015_014833_eeeb0d": false,
+        "x_resume_run_20261015_014833_eeeb0d": {
+          "after_tweet_id": "",
+          "browser_session_id": "68ef3139-a07d-40b0-8ef8-f378d2359ad1",
+          "captured_root_ids": [],
+          "run_id": "run_20261015_014833_eeeb0d",
+          "saved_count": 0,
+          "seen_tweet_ids": [],
+          "tab_id": 1705414970,
+          "window_id": 1705414837
+        }
+      },
+      "source": [
+        {
+          "documentId": "955158807209C67949A180046E800960",
+          "frameId": 0,
+          "result": {
+            "cards": 0,
+            "paused": null,
+            "url": "https://x.com/notifications",
+            "visible": "visible"
+          }
+        }
+      ]
+    },
+    {
+      "event": "same_run_observation",
+      "run": {
+        "run_id": "run_20261015_014833_eeeb0d",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-14",
+        "status": "running",
+        "started_at": "2026-10-14T21:48:33.695541-04:00",
+        "finished_at": null,
+        "coverage": {
+          "network_wait": {
+            "waiting": false,
+            "since": "2026-10-15T01:50:51.624010+00:00",
+            "last_seen": "2026-10-15T01:50:51.624010+00:00",
+            "paused_ms": 0
+          },
+          "collector_pause": {
+            "paused_ms": 131978.02300000002
+          }
+        },
+        "errors": [],
+        "counts": {},
+        "stop_reason": null,
+        "retry_after": null
+      },
+      "local": {
+        "x_focus_cancelled_run_20261015_014833_eeeb0d": false,
+        "x_resume_run_20261015_014833_eeeb0d": {
+          "after_tweet_id": "",
+          "browser_session_id": "68ef3139-a07d-40b0-8ef8-f378d2359ad1",
+          "captured_root_ids": [],
+          "run_id": "run_20261015_014833_eeeb0d",
+          "saved_count": 0,
+          "seen_tweet_ids": [],
+          "tab_id": 1705414970,
+          "window_id": 1705414837
+        }
+      },
+      "source": [
+        {
+          "documentId": "E305914DE108A588CECEB574BE2DA3B4",
+          "frameId": 0,
+          "result": {
+            "cards": 0,
+            "paused": null,
+            "url": "https://x.com/notifications",
+            "visible": "visible"
+          }
+        }
+      ]
+    },
+    {
+      "event": "same_run_observation",
+      "run": {
+        "run_id": "run_20261015_014833_eeeb0d",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-14",
+        "status": "running",
+        "started_at": "2026-10-14T21:48:33.695541-04:00",
+        "finished_at": null,
+        "coverage": {
+          "network_wait": {
+            "waiting": false,
+            "since": "2026-10-15T01:50:51.624010+00:00",
+            "last_seen": "2026-10-15T01:50:51.624010+00:00",
+            "paused_ms": 0
+          },
+          "collector_pause": {
+            "paused_ms": 131978.02300000002
+          }
+        },
+        "errors": [],
+        "counts": {},
+        "stop_reason": null,
+        "retry_after": null
+      },
+      "local": {
+        "x_focus_cancelled_run_20261015_014833_eeeb0d": false,
+        "x_resume_run_20261015_014833_eeeb0d": {
+          "after_tweet_id": "",
+          "browser_session_id": "68ef3139-a07d-40b0-8ef8-f378d2359ad1",
+          "captured_root_ids": [],
+          "run_id": "run_20261015_014833_eeeb0d",
+          "saved_count": 0,
+          "seen_tweet_ids": [],
+          "tab_id": 1705414970,
+          "window_id": 1705414837
+        }
+      },
+      "source": [
+        {
+          "documentId": "E305914DE108A588CECEB574BE2DA3B4",
+          "frameId": 0,
+          "result": {
+            "cards": 0,
+            "paused": null,
+            "url": "https://x.com/i/timeline",
+            "visible": "visible"
+          }
+        }
+      ]
+    },
+    {
+      "event": "terminal_or_held",
+      "run": {
+        "run_id": "run_20261015_014833_eeeb0d",
+        "source": "x",
+        "trigger": "manual",
+        "relevant_date": "2026-10-14",
+        "status": "success",
+        "started_at": "2026-10-14T21:48:33.695541-04:00",
+        "finished_at": "2026-10-14T21:50:56.067281-04:00",
+        "coverage": {
+          "network_wait": {
+            "waiting": false,
+            "since": "2026-10-15T01:50:51.624010+00:00",
+            "last_seen": "2026-10-15T01:50:51.624010+00:00",
+            "paused_ms": 0
+          },
+          "collector_pause": {
+            "paused_ms": 131978.02300000002
+          }
+        },
+        "errors": [],
+        "counts": {
+          "saved": 0,
+          "failed": 0,
+          "timeline_items_examined": 1,
+          "updated": 0,
+          "records_processed": 0
+        },
+        "stop_reason": null,
+        "retry_after": null
+      },
+      "local": {
+        "x_focus_cancelled_run_20261015_014833_eeeb0d": false,
+        "x_resume_run_20261015_014833_eeeb0d": {
+          "after_tweet_id": "",
+          "browser_session_id": "68ef3139-a07d-40b0-8ef8-f378d2359ad1",
+          "captured_root_ids": [],
+          "run_id": "run_20261015_014833_eeeb0d",
+          "saved_count": 0,
+          "seen_tweet_ids": [],
+          "tab_id": 1705414970,
+          "window_id": 1705414837
+        }
+      }
+    }
+  ],
+  "result": "PASS native explicit Resume/controlled prior marker and manual-pause preservation; failed Core ACK/real notice dismissal NOTRUN"
+}
