@@ -18,7 +18,7 @@ Active Codex record; PROJECT_NOTES.md owns setup/plan. Scoped findings are not r
 - D-012 [git] Commit/push each intended change through Git CLI, stage named files and preserve unrelated dirty work and shallow history.
 - D-013 [execution] Do not revive mandatory delegation/main-work prohibitions; execute appropriately and delegate requested side tasks.
 - D-014 [browser] Use documented browser-use in the existing signed-in browser; preserve tabs/profiles, avoid native/IAB substitutes or fixed-profile barriers.
-- D-015 [reconnect] Close browser-use connections only; run permitted watcher BEFORE reconnect, respect policy blocks, and require changed evidence for diagnosis.
+- D-015 [reconnect] Drop stale browser-use connections and connect fresh before diagnosis; preserve tabs, avoid repeat watcher questions, start a needed permitted watcher BEFORE connecting.
 - D-016 [deployment] Match contexts/executing code; pin owned tabs/window, revalidate IDs, await commands before dependent work.
 - D-017 [windows] Use owned background X tabs in the existing window; no new/user-window closure or focus/state changes; support minimized/inactive use.
 - D-018 [debugger] Scope debugger to owned X focus/viewport; detach on terminal/Stop/failure, respect notice cancel, clear only on ACKed explicit Resume.
@@ -43,7 +43,7 @@ Active Codex record; PROJECT_NOTES.md owns setup/plan. Scoped findings are not r
 
 ## 2. Session Overview
 
-False green reports require live source/storage evidence and self-critique. Release is unproven; Section7 owns current state.
+Source/storage proof and self-critique govern; Section7 owns current state.
 
 ## 3. Problem Landscape
 
@@ -219,7 +219,7 @@ Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-AC
 
 ### Immediate sequence
 
-1. Core whole-root repair installed; settings/eight sources unchanged. Browser handshake timed out before minimized post-ACK test, no run/settings change. Real >25record source and minimized later boundaries remain open.
+1. Fresh reconnect works; executing worker matches dist. Owned app/context: current-app-target.txt; fullscreen preserved. Five empty legacy threads report partial (X-LEGACY-THREAD-STATE-OCT15.json); finish Library check. Real >25record/minimized later gates open.
 2. Finish minimized after-ACK/member/save interruption gates; respect manual pause/notice cancel.
 3. Preserve ACK/roots; use linked Retry, no terminal mutation/prefix replay; finish D-003 sequence.
 
@@ -235,4 +235,4 @@ User fluent in MV3/DuckDB/CDP/HTTP/MCP/cues/vectors. Short updates/exact evidenc
 
 ## 10. Tone and Relationship
 
-User-led/direct. Activity without working capture damaged trust. Evidence/self-critique/real Pause/API transcripts/current-window minimized use/lean records replaced prior workflow. Size correction weakens no obligation.
+User-led/direct; working capture, evidence, real Pause, API transcripts and lean records govern.
