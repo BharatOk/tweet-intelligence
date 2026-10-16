@@ -140,6 +140,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-139 — Transcript parent/video completion commits separately | PARTIAL | Verify installed source commit/recovery after offline transformation. |
 | OF-140 — YouTube jobs read global app/config resources | PARTIAL | Verify installed policies/staging through shared app pipeline after transformation. |
 | OF-141 — Shutdown discards live producer handles before owner close | PARTIAL | Verify installed shutdown/restart with retained source after transformation. |
+| OF-142 — Offline compaction compares logical snapshot physical bytes | OPEN | Reproduce source-change guard on disposable data before repair. |
 
 ## Mandatory update protocol
 
@@ -990,3 +991,15 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Not yet tried:** Installed shutdown/restart/source staging boundaries NOTRUN; live testing paused. Archive-scale backup success remains OF-101.
 - **Dependencies:** Preserve manual pause and pending identities; no staging ACK on shutdown. Complete remaining transformation/offline gates before installation.
 - **Next action:** Verify installed shutdown/restart with retained source after transformation.
+
+## OF-142 — Offline compaction compares logical snapshot physical bytes
+
+- **Status:** OPEN
+- **Classification:** product failure
+- **Hypothesis / established cause:** Source review: compact_offline_archive compares source-file SHA256 to the logical backup-file SHA256. Equal logical rows do not imply equal physical database bytes, so the guard can reject unchanged archives. This is not an observed production corruption.
+- **Evidence:** backend/tweet_intelligence/maintenance.py: compact_offline_archive.
+- **Tried / results:** Traced backup snapshot creation and pre-replacement guard; no repair yet.
+- **Not yet tried:** Disposable full compaction guard regression.
+- **Dependencies:** Keep original/recovery copies; establish working backup first (OF-101). No production compaction or RAM-gate work now.
+- **Related:** OF-101, OF-070
+- **Next action:** Reproduce source-change guard on disposable data before repair.
