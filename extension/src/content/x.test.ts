@@ -81,7 +81,7 @@ describe('X content-script receiver recovery after extension reload', () => {
     };
     Object.defineProperty(page, '__tweetIntelligenceX', { configurable: true, writable: true, value: staleCoordinator });
     Object.defineProperty(page, '__tweetIntelligenceXMessageListener', { configurable: true, writable: true, value: vi.fn() });
-    vi.stubGlobal('chrome', { runtime: { onMessage } });
+    vi.stubGlobal('chrome', { runtime: { id: 'test-extension-id', onMessage } });
 
     try {
       expect(activeListeners).toHaveLength(0); // The prior extension runtime listener is gone after reload.
@@ -93,7 +93,7 @@ describe('X content-script receiver recovery after extension reload', () => {
 
       const response = vi.fn();
       const resume={seenTweetIds:['101'],afterTweetId:'101',capturedCount:1,savedCount:1};
-      activeListeners[0]({ type: 'START_X_COLLECTION', payload: { run_id: 'run_after_reload',resume } }, {}, response);
+      activeListeners[0]({ type: 'START_X_COLLECTION', payload: { run_id: 'run_after_reload',resume } }, { id: 'test-extension-id' }, response);
       await vi.waitFor(() => expect(response).toHaveBeenCalledWith({ ok: true, totalSaved: 1, totalFailed: 0 }));
       expect(staleCoordinator.executeTimelineScrape).toHaveBeenCalledWith(document, expect.objectContaining({ runId: 'run_after_reload',resume }));
     } finally {
@@ -123,13 +123,13 @@ describe('X content-script receiver recovery after extension reload', () => {
     };
     Object.defineProperty(page, '__tweetIntelligenceX', { configurable: true, writable: true, value: staleCoordinator });
     Object.defineProperty(page, '__tweetIntelligenceXMessageListener', { configurable: true, writable: true, value: vi.fn() });
-    vi.stubGlobal('chrome', { runtime: { onMessage } });
+    vi.stubGlobal('chrome', { runtime: { id: 'test-extension-id', onMessage } });
 
     try {
       expect(initializeContentScript()).toBe(staleCoordinator);
       expect(activeListeners).toHaveLength(1);
       const response = vi.fn();
-      activeListeners[0]({ type: 'START_X_COLLECTION', payload: { run_id: 'run_stale_listener' } }, {}, response);
+      activeListeners[0]({ type: 'START_X_COLLECTION', payload: { run_id: 'run_stale_listener' } }, { id: 'test-extension-id' }, response);
       await vi.waitFor(() => expect(response).toHaveBeenCalledWith({ ok: true, totalSaved: 0, totalFailed: 0 }));
     } finally {
       if (priorCoordinator === undefined) delete page.__tweetIntelligenceX;

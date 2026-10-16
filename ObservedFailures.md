@@ -1096,9 +1096,9 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Eighteen regressions establish active capture/error/detail branches accepted foreign or incomplete sender identity. Browser ingress now requires extension/main-frame/X origin/current owned window and tab; suspended batch delivery additionally requires the saved browser session. Worker-local recursion retains its existing contract.
+- **Hypothesis / established cause:** Two further regressions establish content Start/Stop accepted unauthenticated senders; both now require the extension identity. Eighteen regressions establish active capture/error/detail branches accepted foreign or incomplete sender identity. Browser ingress now requires extension/main-frame/X origin/current owned window and tab; suspended batch delivery additionally requires the saved browser session. Worker-local recursion retains its existing contract.
 - **Evidence:** docs/X-RUNTIME-OWNERSHIP-OCT16.json.
-- **Tried / results:** Eighteen negative regressions FAIL-before/PASS-after.143 affected X tests and TypeScript PASS, including nested quote extraction/root attribution, durable ACK, owned late delivery, damaged-cursor retention and stale-session/reused-window rejection. Two legacy network fixtures required real frame/window metadata; assertions retained.
+- **Tried / results:** Eighteen negative regressions FAIL-before/PASS-after.143 affected X tests and TypeScript PASS, including nested quote extraction/root attribution, durable ACK, owned late delivery, damaged-cursor retention and stale-session/reused-window rejection. Two legacy network fixtures required real frame/window metadata; assertions retained. All121 pre-change content tests PASS; two Start/Stop regressions FAIL-before/PASS-after,57 affected coordinator/control tests and TypeScript PASS. Reload recovery retains authenticated senders.
 - **Not yet tried:** Installed runtime ingress/late delivery after transformation deployment: NOTRUN.
 - **Dependencies:** Preserve current-window cleanup, manual holds, source state, no postStop writes and durable recovery; no live reload during transformation.
 - **Next action:** Verify installed owned/foreign ingress and suspended delivery after deployment.

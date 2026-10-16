@@ -1370,6 +1370,11 @@ export function initializeContentScript(): XContentCoordinator {
       }
     }
     const messageListener = (message: any, sender: any, sendResponse: (res: any) => void) => {
+      if (['START_X_COLLECTION', 'STOP_X_COLLECTION'].includes(message?.type) &&
+          (!chrome.runtime.id || sender?.id !== chrome.runtime.id)) {
+        sendResponse({ ok: false, error: { code: 'UNTRUSTED_X_CONTROL', message: 'X control rejected an untrusted sender.' } });
+        return false;
+      }
       if (message?.type === 'GET_X_ACCOUNT') {
         if (sender?.id !== chrome.runtime.id) return false;
         sendResponse({ ok: true, data: detectLoggedInAccount(document) });

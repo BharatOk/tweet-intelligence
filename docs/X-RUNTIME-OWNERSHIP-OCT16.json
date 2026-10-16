@@ -34,6 +34,16 @@
   },
   "paths": [
     "extension/src/worker.ts",
-    "extension/src/worker.test.ts"
-  ]
+    "extension/src/worker.test.ts",
+    "extension/src/content/x.ts",
+    "extension/src/content/x.test.ts",
+    "extension/src/content/control-ownership.test.ts"
+  ],
+  "content_receiver": {
+    "preservation": "Authenticated worker Start/Stop, coordinator reuse after reload, stale listener recovery, same run/resume options",
+    "before": "2 unauthenticated Start/Stop regressions FAIL",
+    "after": "57 coordinator/control tests PASS; TypeScript exit0",
+    "baseline": "121 content tests PASS before control guard",
+    "installed": "NOTRUN"
+  }
 }
