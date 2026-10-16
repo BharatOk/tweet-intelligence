@@ -1,0 +1,21 @@
+{
+  "status": "OFFLINE PASS; INSTALLED NOTRUN",
+  "before": {
+    "command": "python -m unittest three focused TestMCPServerSSE thread regressions",
+    "result": "3 FAIL: foreign conversation reply/detached member/order; missing member labelled complete; raw source/coverage reason omitted"
+  },
+  "after": {
+    "command": ".venv/Scripts/python.exe -m unittest tests.unit.test_mcp_server tests.unit.test_mcp_config_preservation tests.unit.test_repository tests.unit.test_api_core tests.unit.test_search_canonical -q",
+    "result": "73 tests PASS",
+    "focused": "3 PASS"
+  },
+  "preserved": [
+    "Nine MCP tools and exact signatures",
+    "Root ID alias, full text, date/author/URL/state/media notice",
+    "Stored member order; tweet_ids fallback; legacy explicit association with unknown coverage",
+    "Missing/all-missing/incomplete member warning without archive mutation",
+    "Real disposable loopback SSE list/search/thread invocation",
+    "Non-destructive assistant configuration"
+  ],
+  "verification_limit": "Temporary/in-memory archive only; installed and assistant-client acceptance NOTRUN. Initial broad command named nonexistent tests.unit.test_api; collection error corrected, not a product failure."
+}

@@ -141,6 +141,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-140 — YouTube jobs read global app/config resources | PARTIAL | Verify installed policies/staging through shared app pipeline after transformation. |
 | OF-141 — Shutdown discards live producer handles before owner close | PARTIAL | Verify installed shutdown/restart with retained source after transformation. |
 | OF-142 — Offline compaction compares logical snapshot physical bytes | PARTIAL | Preserve repair; leave production compaction until the final RAM gate. |
+| OF-143 — MCP thread retrieval ignores stored membership/order | PARTIAL | Installed thread/source/coverage verification after deployment. |
 
 ## Mandatory update protocol
 
@@ -1003,3 +1004,15 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** Keep original/recovery copies. Backup repair is OF-101; RAM remains last per user.
 - **Related:** OF-101, OF-070
 - **Next action:** Preserve repair; leave production compaction until the final RAM gate.
+
+## OF-143 — MCP thread retrieval ignores stored membership/order
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** Established in disposable regressions: conversation/timestamp selection included unrelated replies and omitted detached stored members; empty cleaned text and coverage reasons were dropped. Retrieval now follows stored IDs/order, warns on missing/incomplete members and retains raw text.
+- **Evidence:** docs/MCP-THREAD-RETRIEVAL-REPAIR-OCT16.json.
+- **Tried / results:** Three regressions FAIL before/PASS after. Seventy-three affected MCP/config/repository/API/search tests PASS, including real disposable loopback SSE get_thread/root alias.
+- **Not yet tried:** Installed MCP/assistant retrieval after transformation deployment.
+- **Dependencies:** Preserve root-ID lookup, full text/date/author/source/status/media notices and legacy thread association with honest unknown coverage.
+- **Related:** OF-029, OF-037
+- **Next action:** Verify installed thread retrieval against full stored source/order and partial/missing coverage after deployment.

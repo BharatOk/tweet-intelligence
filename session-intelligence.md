@@ -220,7 +220,7 @@ Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-AC
 
 ### Immediate sequence
 
-Live testing PAUSED. Review/repair state: GOALS-FIRST-REASSESSMENT-OCT16.md; reviewed hashes: GOALS-FIRST-FILE-DISPOSITIONS-OCT16.json. OF101 bounded isolated backup passes archive-copy full-row/cursor proof and40tests. Uninstalled; daily/recovery gates open: BOUNDED-BACKUP-OWNER-BUDGET-OCT16.json. Controlled Resume dispatch branches PASS; historical cause unknown. Blocked launch never ran (OF123).
+Live testing PAUSED. GOALS-FIRST-REASSESSMENT-OCT16.md owns source decisions, offline repairs and evidence; GOALS-FIRST-FILE-DISPOSITIONS-OCT16.json owns reviewed hashes. YouTube commit/resources/shutdown and isolated backup/compaction repaired, uninstalled. OF143 thread membership/source repaired;73tests pass, installed NOTRUN. Controlled Resume branches pass; historical cause unknown. OF123 launch never ran.
 
 Retry only explicit retryable STORAGE_BUSY; hold before secondary reads. Native interruption proof excludes worker debugger. Remove test bypasses.
 

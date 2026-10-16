@@ -215,32 +215,56 @@ def search_tweets(
 def get_thread(thread_id: str) -> str:
     """Retrieve full tweet thread by thread_id or root tweet_id, with coverage state."""
     db = get_db()
-    # Check threads table first
-    thread_row = db.execute(
-        "SELECT thread_id, root_tweet_id, coverage_state, coverage, updated_at FROM threads WHERE thread_id = ? OR root_tweet_id = ?",
-        [thread_id, thread_id],
-    ).fetchone()
+    # Stored capture order, not conversation replies or timestamps, defines a thread.
+    warnings = []
+    with db.transaction() as conn:
+        thread_row = conn.execute(
+            """SELECT thread_id, root_tweet_id, coverage_state, coverage, members, tweet_ids
+               FROM threads WHERE thread_id = ? OR root_tweet_id = ?""",
+            [thread_id, thread_id],
+        ).fetchone()
+        target_thread_id = thread_row[0] if thread_row else thread_id
+        coverage_state = (thread_row[2] or "unknown") if thread_row else "unknown"
+        projection = """SELECT tweet_id, url, author_id, author_handle, author_name,
+                               COALESCE(NULLIF(clean_text, ''), raw_text, ''), posted_at,
+                               content_state, media, is_thread_root FROM tweets"""
+        if thread_row:
+            coverage = json.loads(thread_row[3]) if isinstance(thread_row[3], str) else thread_row[3]
+            members = json.loads(thread_row[4]) if isinstance(thread_row[4], str) else thread_row[4]
+            tweet_ids = json.loads(thread_row[5]) if isinstance(thread_row[5], str) else thread_row[5]
+            ordered_ids = [m['tweet_id'] for m in (members or []) if isinstance(m, dict) and m.get('tweet_id')]
+            ordered_ids = list(dict.fromkeys(ordered_ids or tweet_ids or []))
+            if isinstance(coverage, dict) and coverage.get('reason'):
+                warnings.append(f"Capture coverage: {coverage['reason']}")
+            if ordered_ids:
+                rows_by_id = {r[0]: r for r in conn.execute(
+                    projection + " WHERE tweet_id IN (SELECT unnest(?::VARCHAR[]))", [ordered_ids]
+                ).fetchall()}
+                rows = [rows_by_id[t] for t in ordered_ids if t in rows_by_id]
+                missing = [t for t in ordered_ids if t not in rows_by_id]
+                if missing:
+                    warnings.append('Missing saved thread members: ' + ', '.join(missing))
+                    coverage_state = 'partial'
+            else:
+                rows = conn.execute(projection + ' WHERE tweet_id = ?', [thread_row[1]]).fetchall()
+                warnings.append('Stored thread membership is missing; authored order and completeness are unknown.')
+                coverage_state = 'unknown'
+        else:
+            # Keep legacy explicit associations, without treating replies as authored members.
+            rows = conn.execute(
+                projection + ' WHERE thread_id = ? OR tweet_id = ? ORDER BY posted_at ASC, tweet_id ASC',
+                [target_thread_id, target_thread_id],
+            ).fetchall()
+            warnings.append('No saved thread coverage; authored order and completeness are unknown.')
 
-    target_thread_id = thread_row[0] if thread_row else thread_id
-    coverage_state = thread_row[2] if thread_row else "unknown"
-
-    # Query tweets belonging to thread
-    rows = db.execute(
-        """
-        SELECT tweet_id, url, author_id, author_handle, author_name,
-               clean_text, posted_at, content_state, media, is_thread_root
-        FROM tweets
-        WHERE thread_id = ? OR tweet_id = ? OR conversation_id = ?
-        ORDER BY posted_at ASC, tweet_id ASC
-        """,
-        [target_thread_id, target_thread_id, target_thread_id],
-    ).fetchall()
-
-    if not rows:
+    if not rows and not thread_row:
         return f"Thread '{thread_id}' not found."
-
+    if coverage_state == 'complete' and any(r[7] != 'complete' for r in rows):
+        coverage_state = 'partial'
+        warnings.append('One or more saved thread members have incomplete capture state.')
     output = [
         f"=== Thread: {target_thread_id} | Coverage: [{coverage_state}] | Total Tweets: {len(rows)} ===",
+        *[f'Warning: {warning}' for warning in warnings],
         "",
     ]
 

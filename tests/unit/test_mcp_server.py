@@ -314,6 +314,62 @@ class TestMCPServerSSE(unittest.TestCase):
         self.assertIn("Universal Search Results", res9)
         self.assertIn("art_deepdive", res9)
 
+    def test_thread_uses_stored_order_and_excludes_conversation_replies(self):
+        # The archived membership is authoritative even after tweets have lost
+        # their denormalized thread link and timestamps disagree with its order.
+        self.db.execute("UPDATE tweets SET thread_id=NULL, posted_at=? WHERE tweet_id='t_2'",[self.now-timedelta(days=1)])
+        self.db.execute("UPDATE tweets SET conversation_id='th_100' WHERE tweet_id='t_k1'")
+        result = get_thread('th_100')
+        self.assertIn('ID: t_2',result)
+        self.assertNotIn('ID: t_k1',result)
+        self.assertLess(result.index('ID: t_1'),result.index('ID: t_2'))
+        self.assertEqual(get_thread('t_1'),result)
+
+    def test_thread_missing_member_is_explicit_and_not_complete(self):
+        self.db.execute("DELETE FROM tweets WHERE tweet_id='t_2'")
+        result = get_thread('th_100')
+        self.assertIn('t_2',result)
+        self.assertIn('missing',result.lower())
+        self.assertIn('Coverage: [partial]',result)
+        self.assertNotIn('Coverage: [complete]',result)
+
+    def test_thread_keeps_raw_full_text_and_coverage_reason(self):
+        self.db.execute("UPDATE tweets SET clean_text='' WHERE tweet_id='t_2'")
+        self.db.execute("UPDATE threads SET coverage_state='partial',coverage=? WHERE thread_id='th_100'",
+                        [json.dumps({'reason':'Authored continuation not proven'})])
+        result = get_thread('th_100')
+        self.assertIn('Next milestone will focus on agent autonomy',result)
+        self.assertIn('Authored continuation not proven',result)
+        self.assertIn('Coverage: [partial]',result)
+
+    def test_thread_legacy_membership_fallback_and_missing_metadata(self):
+        self.db.execute("UPDATE threads SET members='[]' WHERE thread_id='th_100'")
+        self.assertIn('ID: t_2', get_thread('th_100'))
+        self.db.execute("UPDATE threads SET tweet_ids='[]' WHERE thread_id='th_100'")
+        result = get_thread('th_100')
+        self.assertIn('ID: t_1', result)
+        self.assertIn('Coverage: [unknown]', result)
+        self.assertIn('membership is missing', result)
+        self.db.execute("DELETE FROM threads")
+        self.db.execute("UPDATE tweets SET conversation_id='th_100' WHERE tweet_id='t_k1'")
+        result = get_thread('th_100')
+        self.assertIn('ID: t_2', result)
+        self.assertNotIn('ID: t_k1', result)
+        self.assertIn('Coverage: [unknown]', result)
+        self.assertIn('ID: t_k1', get_thread('t_k1'))
+        self.assertIn('not found', get_thread('missing'))
+
+    def test_thread_all_missing_and_partial_members_cannot_claim_complete(self):
+        self.db.execute("UPDATE tweets SET content_state='partial' WHERE tweet_id='t_2'")
+        result = get_thread('th_100')
+        self.assertIn('Coverage: [partial]', result)
+        self.assertIn("Tweet capture state is 'partial'", result)
+        self.db.execute("DELETE FROM tweets WHERE thread_id='th_100'")
+        result = get_thread('th_100')
+        self.assertIn('Coverage: [partial]', result)
+        self.assertIn('Missing saved thread members: t_1, t_2', result)
+        self.assertIn('Total Tweets: 0', result)
+
     def test_transcript_status_describes_saved_track_not_next_fetch(self):
         for acquisition, retained in [('pending', 'complete'), ('failed', 'complete'), ('complete', 'partial')]:
             with self.subTest(acquisition=acquisition, retained=retained):
@@ -556,6 +612,12 @@ class TestMCPServerSSE(unittest.TestCase):
                     )
                     self.assertIn("[Tweet]", content_text)
                     self.assertIn("Compute clusters are scaling rapidly", content_text)
+
+                    thread_result = await session.call_tool('get_thread', {'thread_id': 't_1'})
+                    self.assertFalse(thread_result.is_error)
+                    thread_text = ''.join(c.text for c in thread_result.content if hasattr(c, 'text'))
+                    self.assertIn('Coverage: [complete]', thread_text)
+                    self.assertLess(thread_text.index('ID: t_1'), thread_text.index('ID: t_2'))
 
         try:
             asyncio.run(run_client_check())
