@@ -1,0 +1,19 @@
+{
+  "draft_rejected": {
+    "result": "PARTIAL: temporary scale test stopped after more than190seconds",
+    "evidence": "Two py-spy samples in importlib.find_spec called by backup line325 destination.executemany; output WAL grew slowly. Exact Python conversion cause not independently isolated.",
+    "decision": "Use native bounded Parquet batch transfer to avoid nested Python value rebinding; retain isolated destination.",
+    "production": "Untouched by temporary test"
+  },
+  "native_draft_result": {
+    "result": "FAIL scale: destination automatic checkpoint fatal OOM60.9/61.0MiB; no production access",
+    "candidate": "Checkpoint after each completed native insert, with automatic threshold deferred, at same64MB budget.",
+    "temporary_cleanup_blocker": "Automatic approval review denied deleting owned ti-backup-isolation-rw6trecc; no reason supplied; no retry."
+  },
+  "scope": "Temporary verified-archive copy; production database never opened.",
+  "source": "C:\\Users\\mohit\\OneDrive\\Documents\\Tweet Intelligence\\data\\backups\\backup_20261015_041210_792856.duckdb",
+  "tables": [],
+  "failure": "Snapshot failed; prior backups retained: FATAL Error: Failed to create checkpoint because of error: FATAL Error: Failed to create checkpoint: Out of Memory Error: failed to pin block of size 256.0 KiB (61.0 MiB/61.0 MiB used)\n\nPossible solutions:\n* Reducing the number of threads (SET threads=X)\n* Disabling insertion-order preservation (SET preserve_insertion_order=false)\n* Increasing the memory limit (SET memory_limit='...GB')\n\nSee also https://duckdb.org/docs/stable/guides/performance/how_to_tune_workloads",
+  "source_after_failure": 354,
+  "result": "FAIL scale, source still usable"
+}

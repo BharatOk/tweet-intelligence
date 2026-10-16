@@ -1,6 +1,6 @@
 # Tweet Intelligence - Project Instructions and Notes
 
-Last updated: 2026-10-15.
+Last updated: 2026-10-16.
 
 ## How to maintain this file
 
@@ -69,6 +69,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 - 2026-10-13: Pin the existing migrated unpacked ID abcckjflghfoiodbijgppbkfbojalidk via manifest key; Core/native host trust that sole origin. Preserves current profile-local IndexedDB across future folder moves; original jfif ID evidence is historical (OF108).
 
 - 2026-10-06: Mandatory delegation/main-execution restriction retired; choose method for task. Delegate explicitly requested side tasks.
+- 2026-10-16: LIVE TESTING PAUSED. Reassess all subsystems from user goals, challenge assumptions, classify rewrite/transformation/minimal edits; finish justified changes before live acceptance. Thinking from scratch is not blanket rewriting. Before EVERY code change preserve all useful behaviors, however small. Review: docs/GOALS-FIRST-REASSESSMENT-OCT16.md.
 - Finish X, then other parts and integration; no subsystem oscillation.
 - 2026-10-07: Approved chrome.debugger solely for native focus on X collection tabs; detach on terminal/Stop/failure. Addresses background rendering without production browser-use.
 - 2026-10-14: Restored-page continuation deduplicates all committed seen IDs; anchor is diagnostic. X omitted it in80samples. Allow unseen/reordered cards; retain roots/counts/atomic ACKs.
@@ -94,7 +95,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 
 ## Current next steps
 
-1. Preserve204observed roots; no prefix replay. OF123 management reads restored by owned navigation; run9e4d40 now terminal failed at resumed injection (OF120), never revive it. Fresh/minimized-navigation injections passed; historical cause unestablished. Three controlled Resume dispatch failures pass durable errors/zero delivery/cursor/owned cleanup (docs/X-RESUMED-DISPATCH-CONTROLLED-OCT16.json; docs/X-RESUMED-DISPATCH-REMAINING-OCT16.json). OF119 retired: guarded cancelled-orphan cleanup passes installed native worker Stop,89worker tests/full build; settings/tabs/window/focus preserved (docs/X-CANCELLED-ORPHAN-CLEANUP-LIVE-OCT15.json). OF116 failed/successful Resume ACK guards PASS; real notice separation NOTRUN (docs/X-RESUME-ACK-FAILURE-LIVE-OCT15.json). Finish remaining X gates in docs/X-CONTENT-ACCEPTANCE.md. OF135 Core installation/threshold gate blocked; do not repeat verified worker hold. Overview navigation refresh/native Resume/Stop verified. Outbox-write rejection now holds same run/source;84tests/build and installed injected-quota/native Resume/one ACK/cleanup PASS (docs/X-OUTBOX-WRITE-HOLD-LIVE-OCT15.json); installed advisory quota preflight rejects before write/post (docs/X-OUTBOX-CAPACITY-PREFLIGHT-OCT15.json); physical quota/restart NOTRUN. OF122 retired: real active-detail reload/native Pause holds replacement DOM/checkpoint; same-run Resume dispatch/Stop/zero delivery PASS (docs/X-DETAIL-REPLACEMENT-PAUSE-LIVE-OCT15.json). Popup return/minimized later boundaries remain open. OF111 missing/invalid-shape/wrong-identity reply gates PASS with zero writes/ACK/visible errors; allocation work deferred to RAM (docs/X-DETAIL-RESPONSE-CONTRACT-LIVE-OCT15.json). OF113 retired: installed single recovery/repeated rejection/foreign document/native cancellation/window-metadata guards verified; five focused tests PASS (docs/X-DETAIL-CHANNEL-GUARDS-LIVE-OCT15.json; window scope in X-DETAIL-CHANNEL-WINDOW-GUARD-LIVE-OCT15.json). OF112 late-response suppression/active emergency display verified (docs/X-NETWORK-LATE-REPLY-LIVE-OCT15.json); OF011 offline/backup scopes remain open. OF136 post-detail account fence passes64tests/content build/installed zero-write mismatch/cleanup; retained-delivery native Resume rejects mismatched identity and recovers once after restoration (docs/X-RESUME-ACCOUNT-HOLD-LIVE-OCT15.json); actual session transition NOTRUN.
+1. Complete goals-first source/design review before live testing; preserve204observed roots/archive. OF101 backup draft fails archive-sized checkpoint; temporary source survives, installed recovery unperformed. Never install failed draft. Review owns source coverage, preservation contract and implementation order.
 2. Preserve actual saved YouTube policies (current45/en/include_shorts=false/include_live=true), archive and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
 3. X exceptional cases: docs/X-CONTENT-ACCEPTANCE.md; injected DOM rate/challenge failures/visible errors/zero delivery/owned cleanup PASS (docs/X-SOURCE-BLOCKERS-LIVE-OCT15.json); natural restrictions remain NOTRUN. Preserve prior evidence, no replay.
 

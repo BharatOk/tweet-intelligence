@@ -40,6 +40,8 @@ Active Codex record; PROJECT_NOTES.md owns setup/plan.
 - D-034 [iteration] Use focused tests/content builds, full worker/UI/release builds and installed proof; never reload an active run for convenience.
 - D-035 [continuation] Separate unfinished features/gates, preserve all requirements, continue autonomously and avoid repeat approvals.
 - D-036 [considerations] Keep proposed concerns distinct from decisions in considerations.md, append useful new thoughts, and mark ✓ only on verified completion.
+- D-037 [reassessment] Pause live testing; reassess all subsystems from user goals, challenge assumptions, classify rewrite/transformation/minimal edits; complete justified changes before live acceptance.
+- D-038 [preservation] Before EVERY code change preserve every useful behavior, however small; thinking from scratch is not blanket rewriting. Improve experience where it serves user goals.
 
 ## 2. Session Overview
 
@@ -218,11 +220,7 @@ Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-AC
 
 ### Immediate sequence
 
-1. OF120 three controlled resumed-dispatch failures/cleanup PASS; historical injection cause unreproduced. Preserve204roots; finish capture fidelity.
-2. OF134 retired: direct/staged Stop/Retry once/stage cleanup. Member Pause/Resume retains seven ACKs; scroll shift unattributed (X-MEMBER-PAUSE-RESUME-LIVE-OCT15.json).
-3. OF067 busy ACK/native app+popup PASS; popup return NOTRUN. Overview navigation refresh/17tests/build/native Resume PASS.
-4. OF135 worker PASS; Core launch review denied/no reason, never executed. Installed thresholds/transcripts BLOCKED.
-5. OF040 failed outbox add now holds same source/run until Resume; no false queued ACK.84tests/build and installed injected-quota/Resume/exact readback/one ACK/cleanup/settings+window PASS (X-OUTBOX-WRITE-HOLD-LIVE-OCT15.json). Physical quota/restart NOTRUN; 4350280 pushed.
+Live testing PAUSED. Goals-first review: GOALS-FIRST-REASSESSMENT-OCT16.md. OF101 uninstalled backup draft fails archive-scale CHECKPOINT; temporary source survives, production recovery unperformed. Never install failed draft. Evidence: BACKUP-FAILURE-CONTAINMENT-OCT16.json. Controlled Resume dispatch branches PASS; historical cause unknown. Blocked launch never ran (OF123).
 
 Retry only explicit retryable STORAGE_BUSY; hold before secondary reads. Native interruption proof excludes worker debugger. Remove test bypasses.
 
