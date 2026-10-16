@@ -76,7 +76,7 @@ Complete source/caller review and preservation matrix; reproduce confirmed struc
 
 ## Implemented preservation scope
 
-Repository projection now decodes only schema JSON fields. Error append/resolution now share the locked owner connection across their full update and compose with caller rollback. Five regressions failed before repair and pass afterward;15 repository and51 affected ingestion/YouTube/error tests pass. Exact evidence: REPOSITORY-FIDELITY-REPAIR-OCT16.json. No installation/live claim. Remaining transformations above are pending.
+Repository projection now decodes only schema JSON fields. Error append/resolution now share the locked owner connection across their full update and compose with caller rollback. Five regressions failed before repair and pass afterward;15 repository and51 affected ingestion/YouTube/error tests pass. Exact evidence: REPOSITORY-FIDELITY-REPAIR-OCT16.json. No installation/live claim. Legacy whole-item staging now shares the atomic envelope commit/receipt path; strict UTF-8, metadata, cancellation, counters and ACK-before-delete are covered. Prepared model outages do not retry inside the transaction; ordinary repository recovery is preserved. Sixty affected tests plus six final staged-item tests pass (overlapping scopes, not a summed total); disposable process-crash rollback included. Evidence: SHARED-INGESTION-REPAIR-OCT16.json. Remaining transformations above are pending.
 
 ## Next work
 

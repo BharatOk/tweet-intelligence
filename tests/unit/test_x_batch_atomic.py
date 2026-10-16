@@ -107,9 +107,9 @@ class TestXBatchAtomic(unittest.TestCase):
                         repository.create_run(owner, run_id='batch', source='x', trigger='manual')
                         records = [{'kind':'tweet','tweet_id':str(i),'author_handle':'@author','raw_text':f'Full post {i}','embeddings':[[1.0]+[0.0]*383]} for i in range(2)]
                         original = repository.upsert_tweet
-                        def poisoned(db, record):
+                        def poisoned(db, record, **kwargs):
                             if record['tweet_id'] == '1': raise RuntimeError('injected commit failure')
-                            return original(db, record)
+                            return original(db, record, **kwargs)
                         with patch.object(repository, 'upsert_tweet', side_effect=poisoned):
                             self.assertEqual(client.post('/v1/x/batches', json={'run_id':'batch','records':records}).status_code, 500)
                         self.assertIsNone(repository.get_tweet(owner,'0'))

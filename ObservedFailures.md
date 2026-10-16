@@ -325,7 +325,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** docs/SETTINGS-LIVE-OCT11.json: save/reload aliases and timezone rejection PASS.
 - **Tried / results:** Independent HH:MM/shared timezone and validation implemented; tests pass.
 - **Not yet tried:** NOTRUN: installed independent due firing, DST/clock/sleep boundaries; preexisting malformed file fallback remains.
-- **Dependencies:** Complete the linked gates before retirement.
+- **Dependencies:** Complete the linked gates before retirement. Source review also establishes that legacy single-item staging bypasses the atomic receipt/cancellation path, replaces invalid UTF-8 and deletes staging before counter/error updates; four legacy regressions FAIL-before/PASS-after: counter rollback retains staging, replay does not recount, cancellation holds for explicit Retry, invalid UTF-8 remains retained. Both legacy item and staged batch formats now share the direct-envelope commit helper.
 - **Related:** OF-004, OF-054
 - **Next action:** Verify independent due-source/date behavior with restored production settings.
 
@@ -526,9 +526,9 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** X receipt hid missing vectors; kind-colliding IDs merged errors; source Retry recollected instead of backfill.
+- **Hypothesis / established cause:** X receipt hid missing vectors; kind-colliding IDs merged errors; source Retry recollected instead of backfill. New controlled tweet/article tests establish that an empty prepared model result invokes embedding again under the commit lock through the global default engine (two calls rather than one). Prepared ingestion now disables the second attempt; ordinary repository retries remain unchanged.
 - **Evidence:** docs/INDEXING-RECOVERY-LIVE-OCT11.json: installed partial/full source retained, Diagnostics recovery indexes/resolves without changing hashes.
-- **Tried / results:** Per-kind EMBEDDING_FAILED/partial terminal guard and source-card indexing shortcut implemented; regression passes.
+- **Tried / results:** Per-kind EMBEDDING_FAILED/partial terminal guard and source-card indexing shortcut implemented. Prepared-model outage regression FAIL-before/PASS-after for tweet/article; existing outage recapture/recovery tests PASS.
 - **Not yet tried:** NOTRUN: installed same-numeric-ID kind isolation and app/popup Retry shortcut.
 - **Dependencies:** preserve full sources and existing model.
 - **Related:** OF-065, OF-060

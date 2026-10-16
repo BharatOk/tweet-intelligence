@@ -1471,7 +1471,10 @@ def create_app(
         raw_body: bytes = Depends(verify_bounded_body),
         db: Any = Depends(get_db),
     ):
-        """Commit one complete root/descendant envelope with atomic acknowledgement."""
+        return commit_x_envelope(raw_body, db)
+
+    def commit_x_envelope(raw_body: bytes, db: Any, *, staged_article: bool = False):
+        """Shared atomic commit for direct envelopes and both staged formats."""
         try:
             payload = json.loads(raw_body.decode("utf-8"))
         except Exception as exc:
@@ -1481,6 +1484,8 @@ def create_app(
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
 
+        if not isinstance(payload, dict):
+            return error_response(code="INVALID_BATCH", message="Batch must be a JSON object.", status_code=400)
         run_id = payload.get("run_id")
         records = payload.get("records")
         manual_retry = payload.get("manual_retry", False)
@@ -1625,7 +1630,7 @@ def create_app(
                                 updated += 1
                             else:
                                 saved += 1
-                            stored = repository.upsert_tweet(conn, rec)
+                            stored = repository.upsert_tweet(conn, rec, embed_if_missing=False)
                             if (stored.get('clean_text') or stored.get('raw_text') or '').strip() and not stored.get('embeddings'):
                                 indexing_failures.append((tweet_id, 'tweet', stored.get('url'), stored.get('model_name')))
 
@@ -1636,7 +1641,9 @@ def create_app(
                                 updated += 1
                             else:
                                 saved += 1
-                            stored = repository.upsert_article(conn, rec)
+                            if staged_article:
+                                rec["full_body_checked_at"] = datetime.now(timezone.utc)
+                            stored = repository.upsert_article(conn, rec, embed_if_missing=False)
                             if (stored.get('text') or stored.get('raw_text') or '').strip() and not stored.get('embeddings'):
                                 indexing_failures.append((article_id, 'article', stored.get('url'), stored.get('model_name')))
 
@@ -1755,6 +1762,10 @@ def create_app(
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
 
+        if not isinstance(payload, dict):
+            return error_response(code="INVALID_RECORD", message="Chunk must be a JSON object.", status_code=400)
+        if type(payload.get("final", False)) is not bool:
+            return error_response(code="INVALID_RECORD", message="final must be a boolean.", status_code=400)
         run_id = payload.get("run_id")
         item_key = payload.get("item_key")
         kind = payload.get("kind", "article")
@@ -2025,119 +2036,29 @@ def create_app(
                 staging_file.unlink(missing_ok=True)
             return response
 
-        # Full content verified! Reassemble text and commit atomically
-        full_text = reassembled_bytes.decode("utf-8", errors="replace")
+        # Adapt the legacy whole-item transport to the same atomic receipt contract.
+        # Never replace undecodable source bytes or delete staging before durable ACK.
+        try:
+            full_text = reassembled_bytes.decode("utf-8")
+        except UnicodeError as exc:
+            return error_response(code="INVALID_UTF8", message=str(exc), status_code=400)
         merged_meta = {}
         for o in sorted_ordinals:
             merged_meta.update(by_ordinal[o].get("metadata", {}))
-
-        engine = getattr(app.state, "embedding_engine", None)
-        if engine is None:
-            try:
-                engine = search.get_default_engine()
-            except Exception:
-                engine = None
-
-        embs, spans, m_name = [], [], "all-MiniLM-L6-v2"
-        if engine is not None and full_text.strip():
-            try:
-                embs, spans, m_name = search.generate_content_embeddings(full_text, engine=engine)
-            except Exception as exc:
-                logger.warning("Embedding calculation failed for staged item %s: %s", item_key, exc)
-
-        try:
-            author_id = merged_meta.get("author_id")
-            if author_id and (merged_meta.get("author_handle") or merged_meta.get("author_name")):
-                repository.upsert_author(
-                    db,
-                    {
-                        "author_id": author_id,
-                        "platform": "x",
-                        "handle": merged_meta.get("author_handle"),
-                        "name": merged_meta.get("author_name"),
-                    },
-                )
-
-            if kind == "article":
-                repository.upsert_article(
-                    db,
-                    {
-                        "article_id": item_key,
-                        "url": source_url,
-                        "linked_tweet_id": merged_meta.get("linked_tweet_id"),
-                        "author_id": author_id,
-                        "title": merged_meta.get("title"),
-                        "author_handle": merged_meta.get("author_handle"),
-                        "author_name": merged_meta.get("author_name"),
-                        "raw_text": full_text,
-                        "text": full_text,
-                        "content_state": "complete",
-                        "published_at": merged_meta.get("published_at"),
-                        "collected_at": datetime.now(timezone.utc),
-                        "full_body_checked_at": datetime.now(timezone.utc),
-                        "embeddings": embs,
-                        "chunk_spans": spans,
-                        "model_name": m_name,
-                    },
-                )
-            elif kind == "tweet":
-                repository.upsert_tweet(
-                    db,
-                    {
-                        "tweet_id": item_key,
-                        "url": source_url,
-                        "author_id": author_id,
-                        "author_handle": merged_meta.get("author_handle"),
-                        "author_name": merged_meta.get("author_name"),
-                        "raw_text": full_text,
-                        "clean_text": full_text,
-                        "content_state": "complete",
-                        "collected_at": datetime.now(timezone.utc),
-                        "embeddings": embs,
-                        "chunk_spans": spans,
-                        "model_name": m_name,
-                    },
-                )
-
-            # Clean up staging file upon successful DB commit
-            staging_file.unlink(missing_ok=True)
-
-            # Resolve matching errors for this item upon commit
-            repository.resolve_matching_errors(db, run_id=run_id, item_id=item_key, item_url=source_url)
-
-            # Update run metrics
-            if run_id:
-                run = repository.get_run(db, run_id)
-                if run:
-                    counts = run.get("counts") or {}
-                    counts["records_processed"] = counts.get("records_processed", 0) + 1
-                    counts["saved"] = counts.get("saved", 0) + 1
-                    repository.update_run_status(db, run_id, status=run["status"], counts=counts)
-
-        except Exception as exc:
-            err_obj = {
-                "source": "x",
-                "code": "DB_COMMIT_FAILED",
-                "message": f"Failed to commit verified whole item '{item_key}': {exc}",
-                "action": "Retain staging file and retry final commit.",
-                "retryable": True,
-                "technical_context": str(exc),
-            }
-            log_error(db, run_id, err_obj, errors_log_path=app.state.errors_log_path)
-            return error_response(
-                code="DB_COMMIT_FAILED",
-                message=f"Database commit failed for whole item: {exc}",
-                retryable=True,
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            )
-
-        return success_response(
-            {
-                "item_key": item_key,
-                "committed": True,
-                "sha256": calculated_sha,
-            }
-        )
+        transport_fields = {"run_id", "item_key", "kind", "source_url", "manual_retry",
+                            "embeddings", "chunk_spans", "model_name"}
+        record = {key: value for key, value in merged_meta.items() if key not in transport_fields}
+        record.update(kind=kind, url=source_url, raw_text=full_text, content_state="complete")
+        record["article_id" if kind == "article" else "tweet_id"] = item_key
+        record["text" if kind == "article" else "clean_text"] = full_text
+        envelope = {"run_id": run_id, "records": [record], "manual_retry": payload.get("manual_retry", False)}
+        response = commit_x_envelope(json.dumps(envelope, ensure_ascii=False).encode("utf-8"),
+                                     db, staged_article=kind == "article")
+        if response.status_code != 200:
+            return response
+        receipt = json.loads(response.body)["data"]
+        staging_file.unlink(missing_ok=True)
+        return success_response({**receipt, "item_key": item_key, "committed": True, "sha256": calculated_sha})
 
     # ------------------------------------------------------------------
     # Item Retrieval

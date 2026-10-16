@@ -151,7 +151,7 @@ def _auto_embed(
         logger.warning("Auto-embedding generation skipped due to error: %s", exc)
 
 
-def upsert_tweet(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
+def upsert_tweet(db: Any, data: Dict[str, Any], *, embed_if_missing: bool = True) -> Dict[str, Any]:
     """Upsert tweet with non-downgrade guarantee:
 
     A complete content_state cannot be overwritten by preview, partial, unavailable, or failed.
@@ -164,7 +164,8 @@ def upsert_tweet(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
     raw_text = data.get("raw_text") or data.get("clean_text") or data.get("text") or data.get("content_text") or ""
     clean_text = data.get("clean_text") or raw_text
     fb_text = f"Tweet {tweet_id} by {author_name or author_handle or 'unknown'}: {url}"
-    _auto_embed(data, clean_text, fallback_text=fb_text)
+    if embed_if_missing:
+        _auto_embed(data, clean_text, fallback_text=fb_text)
     posted_at = data.get("posted_at")
     collected_at = data.get("collected_at") or datetime.now(timezone.utc)
     likes = data.get("likes", 0)
@@ -375,7 +376,7 @@ def invalidate_invalid_thread_claims(db: Any) -> List[str]:
 # ----------------------------------------------------------------------
 
 
-def upsert_article(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
+def upsert_article(db: Any, data: Dict[str, Any], *, embed_if_missing: bool = True) -> Dict[str, Any]:
     """Upsert article with non-downgrade guarantee."""
     article_id = data["article_id"]
     url = (data.get("url") or "").strip() or f"https://x.com/i/article/{article_id}"
@@ -387,7 +388,8 @@ def upsert_article(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
     raw_text = data.get("raw_text") or data.get("content_text") or data.get("text") or ""
     text = data.get("text") or data.get("content_text") or raw_text
     fb_text = title or f"Article {article_id}: {url}"
-    _auto_embed(data, text, fallback_text=fb_text)
+    if embed_if_missing:
+        _auto_embed(data, text, fallback_text=fb_text)
     blocks = _to_json_str(data.get("blocks"), "[]")
     preview_text = data.get("preview_text")
     published_at = data.get("published_at")
