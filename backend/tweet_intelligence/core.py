@@ -3026,109 +3026,15 @@ def create_app(
     def backfill_embeddings_endpoint(
         db: Any = Depends(get_db),
     ):
-        """Compute and persist 384-dimensional vector embeddings for all DuckDB rows with embeddings IS NULL."""
-        engine = getattr(app.state, "embedding_engine", None)
-        if engine is None:
-            try:
-                engine = search.get_default_engine()
-            except Exception:
-                engine = None
-
-        tweets_updated = 0
-        articles_updated = 0
-        transcripts_updated = 0
-        errors = []
-        empty_parents_cleared = 0
-
+        """Repair indexing through the same source-fenced path as offline maintenance."""
+        from backend.tweet_intelligence.indexing import backfill_embeddings
         try:
-            # Remove historical placeholder/metadata vectors without changing
-            # source text, capture state, or any retained archive record.
-            for table, text_sql in [
-                ("tweets", "COALESCE(NULLIF(clean_text, ''), raw_text, '')"),
-                ("articles", "COALESCE(NULLIF(text, ''), raw_text, '')"),
-                ("transcripts", "COALESCE(text, '')"),
-            ]:
-                ids = db.execute(f"SELECT COUNT(*) FROM {table} WHERE trim({text_sql}) = '' AND array_length(embeddings) > 0").fetchone()
-                empty_parents_cleared += int(ids[0])
-                db.execute(f"UPDATE {table} SET embeddings = NULL, chunk_spans = '[]'::JSON WHERE trim({text_sql}) = '' AND array_length(embeddings) > 0")
-            # 1. Tweets
-            t_rows = db.execute("SELECT tweet_id, clean_text, raw_text, author_name, author_handle, url FROM tweets WHERE (embeddings IS NULL OR array_length(embeddings) = 0) AND trim(COALESCE(NULLIF(clean_text, ''), raw_text, '')) <> ''").fetchall()
-            for tid, c_txt, r_txt, a_name, a_handle, url in t_rows:
-                txt = c_txt or r_txt or ""
-                fb = f"Tweet {tid} by {a_name or a_handle or 'unknown'}: {url or ''}"
-                try:
-                    embs, spans, m_name = search.generate_content_embeddings(txt, engine=engine, fallback_text=fb)
-                    if not embs:
-                        raise ValueError("Embedding model produced no vectors; source text was preserved.")
-                    spans_json = json.dumps(spans, ensure_ascii=False)
-                    db.execute(
-                        "UPDATE tweets SET embeddings = ?, chunk_spans = ?::JSON, model_name = ? WHERE tweet_id = ?",
-                        [embs, spans_json, m_name, tid],
-                    )
-                    tweets_updated += 1
-                    repository.resolve_matching_errors(db, item_id=tid, error_code='EMBEDDING_FAILED', item_kind='tweet')
-                except Exception as exc:
-                    errors.append(f"Tweet {tid}: {exc}")
-
-            # 2. Articles
-            a_rows = db.execute("SELECT article_id, text, raw_text, title, url FROM articles WHERE (embeddings IS NULL OR array_length(embeddings) = 0) AND trim(COALESCE(NULLIF(text, ''), raw_text, '')) <> ''").fetchall()
-            for aid, txt_val, r_txt, title, url in a_rows:
-                txt = txt_val or r_txt or ""
-                fb = title or f"Article {aid}: {url or ''}"
-                try:
-                    embs, spans, m_name = search.generate_content_embeddings(txt, engine=engine, fallback_text=fb)
-                    if not embs:
-                        raise ValueError("Embedding model produced no vectors; source text was preserved.")
-                    spans_json = json.dumps(spans, ensure_ascii=False)
-                    db.execute(
-                        "UPDATE articles SET embeddings = ?, chunk_spans = ?::JSON, model_name = ? WHERE article_id = ?",
-                        [embs, spans_json, m_name, aid],
-                    )
-                    articles_updated += 1
-                    repository.resolve_matching_errors(db, item_id=aid, error_code='EMBEDDING_FAILED', item_kind='article')
-                except Exception as exc:
-                    errors.append(f"Article {aid}: {exc}")
-
-            # 3. Transcripts
-            tr_rows = db.execute("SELECT video_id, language, is_generated, text, cues FROM transcripts WHERE (embeddings IS NULL OR array_length(embeddings) = 0) AND trim(COALESCE(text, '')) <> ''").fetchall()
-            for vid, lang, is_gen, txt, raw_cues in tr_rows:
-                cues_list = None
-                if raw_cues:
-                    try:
-                        cues_list = json.loads(raw_cues) if isinstance(raw_cues, str) else raw_cues
-                    except Exception:
-                        cues_list = None
-                fb = f"Transcript for video {vid} ({lang})"
-                try:
-                    embs, spans, m_name = search.generate_content_embeddings(txt or "", cues=cues_list, engine=engine, fallback_text=fb)
-                    if not embs:
-                        raise ValueError("Embedding model produced no vectors; source text was preserved.")
-                    spans_json = json.dumps(spans, ensure_ascii=False)
-                    db.execute(
-                        "UPDATE transcripts SET embeddings = ?, chunk_spans = ?::JSON, model_name = ? WHERE video_id = ? AND language = ? AND is_generated = ?",
-                        [embs, spans_json, m_name, vid, lang, is_gen],
-                    )
-                    transcripts_updated += 1
-                    repository.resolve_matching_errors(db, item_id=vid, error_code='EMBEDDING_FAILED', item_kind='video')
-                except Exception as exc:
-                    errors.append(f"Transcript {vid}: {exc}")
-
-            db.execute("CHECKPOINT")
+            return success_response(backfill_embeddings(db, getattr(app.state, "embedding_engine", None)))
         except Exception as exc:
             return error_response(
-                code="BACKFILL_FAILED",
-                message=f"Backfill error: {exc}",
+                code="BACKFILL_FAILED", message=f"Backfill error: {exc}",
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
-
-        return success_response({
-            "tweets_backfilled": tweets_updated,
-            "articles_backfilled": articles_updated,
-            "transcripts_backfilled": transcripts_updated,
-            "total_backfilled": tweets_updated + articles_updated + transcripts_updated,
-            "empty_parents_cleared": empty_parents_cleared,
-            "errors": errors,
-        })
 
     # ------------------------------------------------------------------
     # MCP Server SSE Mount

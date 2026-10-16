@@ -220,7 +220,7 @@ Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-AC
 
 ### Immediate sequence
 
-Live testing PAUSED. GOALS-FIRST-REASSESSMENT-OCT16.md owns source decisions, offline repairs and evidence; GOALS-FIRST-FILE-DISPOSITIONS-OCT16.json owns reviewed hashes. YouTube commit/resources/shutdown and isolated backup/compaction repaired, uninstalled. OF143 thread membership/source repaired;73tests pass, installed NOTRUN. Controlled Resume branches pass; historical cause unknown. OF123 launch never ran.
+Live testing PAUSED. GOALS-FIRST-REASSESSMENT-OCT16.md owns repairs/evidence/next source/X/UI/install work; reviewed hashes: GOALS-FIRST-FILE-DISPOSITIONS-OCT16.json. Thread/stdio/model/shared indexing repaired offline; installed NOTRUN. Controlled Resume branches pass; historical cause unknown. OF123 launch never ran.
 
 Retry only explicit retryable STORAGE_BUSY; hold before secondary reads. Native interruption proof excludes worker debugger. Remove test bypasses.
 

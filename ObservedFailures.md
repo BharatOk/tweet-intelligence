@@ -144,6 +144,8 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-143 — MCP thread retrieval ignores stored membership/order | PARTIAL | Installed thread/source/coverage verification after deployment. |
 | OF-144 — Legacy stdio bypasses Core retrieval/ownership contracts | PARTIAL | Installed assistant transport/config verification after deployment. |
 | OF-145 — Cross-kind search scores incompatible model vectors | PARTIAL | Installed cross-kind semantic/negative/fallback verification after deployment. |
+| OF-146 — Standalone backfill falls back to direct live-file access | PARTIAL | Installed HTTP/CLI ownership verification after deployment. |
+| OF-147 — Backfill lacks source/model commit fence | PARTIAL | Installed concurrent indexing/source/track recovery after deployment. |
 
 ## Mandatory update protocol
 
@@ -1041,3 +1043,26 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** Preserve filters/track identity/fusion/paging, keyword fallback/listing and all stored sources.
 - **Related:** OF-038
 - **Next action:** Verify installed semantic/negative retrieval and literal fallback after deployment.
+
+## OF-146 — Standalone backfill falls back to direct live-file access
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** Regression establishes automatic direct access after failed HTTP and unguarded online direct mode. CLI now uses HTTP by default, requires explicit guarded offline ownership, shares Core indexing and source-aware remaining counts; errors/unverified responses exit nonzero.
+- **Evidence:** docs/SHARED-BACKFILL-CONTRACT-OCT16.json.
+- **Tried / results:** CLI regressions FAIL-before/PASS-after;26 combined preservation tests PASS, including closed disposable archive offline repair, HTTP-only failure/no-open and verified/error exit codes. Initial test reached old live read-only verifier; owner lock refused it. Corrected test forbids any database open on that path.
+- **Not yet tried:** Installed HTTP backfill/control and alternate cwd CLI after deployment.
+- **Dependencies:** Preserve CLI flags/custom paths/port, explicit offline repair, source/track tuples and truthful exit codes.
+- **Next action:** Verify installed HTTP backfill and explicit offline CLI ownership after deployment.
+
+## OF-147 — Backfill lacks source/model commit fence
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** Established regressions: generation followed by unconditional ID update overwrote a changed parent with stale vectors, and incompatible nonempty models were skipped. Shared indexing now generates outside locks, compares exact parent/cues at commit, updates tuple/errors atomically and repairs incompatible provenance.
+- **Evidence:** docs/SHARED-BACKFILL-CONTRACT-OCT16.json.
+- **Tried / results:** Source-change/model-repair regressions FAIL-before/PASS-after;26 preservation tests PASS. Cue changes fence commit; error-update failure rolls back vectors; video errors remain unresolved until all saved nonempty tracks are indexed. Source-aware final counts use one owner lock.
+- **Not yet tried:** Installed concurrent source/indexing/error recovery after transformation deployment.
+- **Dependencies:** Generation outside lock; source-fenced atomic tuple/error update; matching tuples and full tracks preserved.
+- **Related:** OF-065, OF-145
+- **Next action:** Verify installed concurrent indexing, track/error recovery and source fidelity after deployment.
