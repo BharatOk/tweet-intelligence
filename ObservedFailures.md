@@ -851,12 +851,12 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Resumed dispatch lost response; Retry discarded durable prefix. Original native cause sanitized, not established.
-- **Evidence:** docs/X-OBSERVED-ROOT-RECONCILIATION-OCT14.json: linked64→204 roots/140 new ACKs without prefix recount. docs/X-PRODUCTION-RESTORE-OWNERSHIP-OCT14.json: production code executing.
-- **Tried / results:** Proactive idempotent injection/safe stage metadata; legitimate successor copies root/seen/anchor, resets delivery/save counters and preserves failed history.
+- **Hypothesis / established cause:** Resumed dispatch lost response; Retry discarded durable prefix. Current same-run Resume reaches content injection failure before START; underlying injection cause not yet established, so closed-channel probe remains NOTRUN.
+- **Evidence:** docs/X-RESUMED-CLOSED-CHANNEL-LIVE-OCT16.json: real same-run Resume ends failed/X_DISPATCH_INJECTION_FAILED before injected START hook; zero records/posts, settings/window preserved. Prior retained-prefix proof: docs/X-OBSERVED-ROOT-RECONCILIATION-OCT14.json.
+- **Tried / results:** Proactive idempotent injection/safe stage metadata; legitimate successor retains root/seen/anchor and resets save counters. One new owned Notifications tab reached complete and injected content_x.js successfully with actual host permission (docs/X-CONTENT-INJECTION-CAUSE-OCT16.json); this rules out a persistent file/permission failure in that probe, not a transient cause of the prior Resume failure.
 - **Not yet tried:** NOTRUN: induced resumed dispatch categories and remaining failure boundary; minimized before-first-ACK recovery PASS, later boundaries NOTRUN (OF-129).
 - **Dependencies:** No terminal revival; coalesced jobs not assigned foreign cursor.
-- **Next action:** Verify exact resumed-dispatch failure cases after rendering repair.
+- **Next action:** Establish the actual browser injection error and repair that cause; terminal9e4d40 stays immutable. Closed-channel/repeated-receiver live cases remain NOTRUN.
 
 ## OF-121 — Retained partial capture is incorrectly a completed checkpoint
 
@@ -874,13 +874,13 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** tool/sandbox-only verification blocker
-- **Hypothesis / established cause:** Current management target changed and its replacement page reads time out even after fresh browser-use reconnect; cause unestablished. Earlier receipt-helper ordering allowed busy reads to skip emergency hold; that helper defect is repaired.
-- **Evidence:** docs/X-RESUMED-DISPATCH-FAILURES-LIVE-OCT16.json: actual preflight Pause/native worker Stop, same run remains paused; no dispatch fault result exists. Replacement management target is recorded there.
+- **Hypothesis / established cause:** Management target changed and renderer reads timed out; same-owned-target Page.navigate restored renderer access. Lifecycle active request did not restore reads; freezing is not established. Later browser context/window changed; cause unattributed. Earlier receipt-helper ordering allowed busy reads to skip emergency hold; that helper defect is repaired.
+- **Evidence:** docs/X-MANAGEMENT-RENDERER-RECOVERY-OCT16.json: browser navigation history responded while renderer commands timed out; lifecycle active request failed to restore access, exact owned Page.navigate restored it. Core/manual pause was preserved during that restoration.
 - **Tried / results:** Fresh daemon reconnect found the same-context management page but Runtime read timed out. Nine dispatch regressions PASS, not live proof. Source-blocker Stop helper terminal race reconciled without replay (docs/X-SOURCE-BLOCKERS-LIVE-OCT15.json). Earlier sequential actual Pause/Resume retains the204-root cursor; receipt helpers hold before secondary reads and retry only explicit retryable STORAGE_BUSY.
-- **Not yet tried:** BLOCKED: current paused-run resumed dispatch cases; no further blind page-read retry. Remaining observation-loss/control-failure boundaries NOTRUN.
+- **Not yet tried:** NOTRUN: remaining observation-loss/control-failure boundaries. Management access restored by exact owned-tab navigation; no remaining page-read blocker established. Resumed-dispatch injection failure is OF120.
 - **Dependencies:** One browser stream; preserve current item/cursor/user window and actual Pause. Helpers: explicit pinned target/session;12k payload chunks; actual article field content_text; wait for mounted controls; never restore a missing hook or require Stop after a terminal receipt.
 - **Related:** OF-003, OF-110, OF-111, OF-120
-- **Next action:** Restore readable existing management context, update current-app-target.txt to its verified target, then continue the same paused run's dispatch probe; do not start another setup or replay the verified prefix.
+- **Next action:** Retain scoped navigation recovery/current target pinning; exact resumed injection failure now belongs to OF120. Do not repeat frozen-page diagnosis or revive terminal9e4d40.
 
 ## OF-127 — Induced preflight worker Stop / injection failure
 

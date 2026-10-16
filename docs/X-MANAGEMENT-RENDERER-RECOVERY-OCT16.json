@@ -1,0 +1,106 @@
+{
+  "target": {
+    "targetId": "F3BADA129FD158B277B07BC77BB6A76F",
+    "type": "page",
+    "title": "Tweet Intelligence - Management & Library",
+    "url": "chrome-extension://abcckjflghfoiodbijgppbkfbojalidk/app.html#/diagnostics",
+    "attached": true,
+    "canAccessOpener": false,
+    "browserContextId": "EE43B3071FAA44785127C8FD1CCFDF2E"
+  },
+  "session": "026B755DBCEB18A1278C4133826FA48A",
+  "Page.getFrameTree": {
+    "error": "Page.getFrameTree timed out after 5s waiting for the daemon"
+  },
+  "Page.getNavigationHistory": {
+    "currentIndex": 1,
+    "entries": [
+      {
+        "id": 1083,
+        "url": "chrome-extension://abcckjflghfoiodbijgppbkfbojalidk/app.html#/overview",
+        "userTypedURL": "chrome-extension://abcckjflghfoiodbijgppbkfbojalidk/app.html#/overview",
+        "title": "Tweet Intelligence - Management & Library",
+        "transitionType": "reload"
+      },
+      {
+        "id": 1084,
+        "url": "chrome-extension://abcckjflghfoiodbijgppbkfbojalidk/app.html#/diagnostics",
+        "userTypedURL": "chrome-extension://abcckjflghfoiodbijgppbkfbojalidk/app.html#/overview",
+        "title": "Tweet Intelligence - Management & Library",
+        "transitionType": "reload"
+      }
+    ]
+  },
+  "Runtime.getIsolateId": {
+    "error": "Runtime.getIsolateId timed out after 5s waiting for the daemon"
+  },
+  "lifecycle_probe": {
+    "hypothesis": "Frozen management document accounts for renderer-only timeouts; one active-lifecycle request should restore read without changing window state.",
+    "official_source": "https://github.com/ChromeDevTools/devtools-protocol/blob/master/json/browser_protocol.json",
+    "window_before": {
+      "windowId": 1705415224,
+      "bounds": {
+        "left": -7,
+        "top": -7,
+        "width": 1456,
+        "height": 928,
+        "windowState": "maximized"
+      }
+    },
+    "active_reply": {},
+    "error": "Runtime.evaluate timed out after 5s waiting for the daemon",
+    "window_after": {
+      "windowId": 1705415224,
+      "bounds": {
+        "left": -7,
+        "top": -7,
+        "width": 1456,
+        "height": 928,
+        "windowState": "maximized"
+      }
+    }
+  },
+  "owned_navigation_probe": {
+    "method": "Page.navigate",
+    "url": "chrome-extension://abcckjflghfoiodbijgppbkfbojalidk/app.html#/diagnostics",
+    "navigation": {
+      "frameId": "F3BADA129FD158B277B07BC77BB6A76F",
+      "loaderId": "E2003C7269E5D86CFE0278D67E31B30B",
+      "isDownload": false
+    },
+    "read": {
+      "result": {
+        "type": "object",
+        "value": {
+          "url": "chrome-extension://abcckjflghfoiodbijgppbkfbojalidk/app.html#/diagnostics",
+          "ready": "interactive",
+          "text": ""
+        }
+      }
+    },
+    "held_run": {
+      "run_id": "run_20261016_051448_9e4d40",
+      "source": "x",
+      "trigger": "manual",
+      "relevant_date": "2026-10-16",
+      "status": "paused",
+      "started_at": "2026-10-16T01:14:48.954454-04:00",
+      "finished_at": null,
+      "coverage": {
+        "network_wait": {
+          "waiting": false,
+          "since": "2026-10-16T05:14:54.179650+00:00",
+          "last_seen": "2026-10-16T05:14:54.179650+00:00",
+          "paused_ms": 0
+        },
+        "collector_pause": {
+          "since": "2026-10-16T05:14:54.179650+00:00"
+        }
+      },
+      "errors": [],
+      "counts": {},
+      "stop_reason": null,
+      "retry_after": null
+    }
+  }
+}
