@@ -2,11 +2,14 @@
 .SYNOPSIS
     Runs end-to-end verification of Tweet Intelligence.
 .DESCRIPTION
-    Executes doctor checks, temporary database self-test, Python unit test suite,
+    Executes doctor checks, temporary database self-test, Python test suite,
     and Vitest frontend test suite.
 #>
 
 $ErrorActionPreference = "Stop"
+$ProjectRoot=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+Push-Location -LiteralPath $ProjectRoot
+try {
 
 Write-Host "==================================================" -ForegroundColor Cyan
 Write-Host "Tweet Intelligence - Full System Verification" -ForegroundColor Cyan
@@ -37,17 +40,18 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
-# 3. Python Unit Test Suite
-Write-Host "`n[3/4] Running Python Unit Tests..." -ForegroundColor Cyan
-& $PythonExe -m unittest discover -s tests
+# 3. Python Suite (unit, integration, stress and root tests)
+Write-Host "`n[3/4] Running Python Tests..." -ForegroundColor Cyan
+& $PythonExe (Join-Path $PSScriptRoot 'run_python_tests.py')
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "[FAIL] Python unit tests failed." -ForegroundColor Red
+    Write-Host "[FAIL] Python tests failed." -ForegroundColor Red
     exit 1
 }
 
 # 4. Vitest Frontend Test Suite
 Write-Host "`n[4/4] Running Vitest Frontend Tests..." -ForegroundColor Cyan
-npm test
+$NodeExe=(Get-Command node -ErrorAction Stop).Source
+& $NodeExe (Join-Path $ProjectRoot 'node_modules\vitest\vitest.mjs') run --config (Join-Path $ProjectRoot 'config\vite.config.ts')
 if ($LASTEXITCODE -ne 0) {
     Write-Host "[FAIL] Vitest frontend tests failed." -ForegroundColor Red
     exit 1
@@ -57,3 +61,4 @@ Write-Host "`n==================================================" -ForegroundCol
 Write-Host "ALL VERIFICATION CHECKS PASSED [PASS]" -ForegroundColor Green
 Write-Host "==================================================" -ForegroundColor Green
 exit 0
+} finally { Pop-Location }

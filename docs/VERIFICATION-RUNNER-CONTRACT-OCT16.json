@@ -1,0 +1,32 @@
+{
+  "status": "PASS",
+  "scope": "Offline verifier behavior, not project release acceptance",
+  "contract": {
+    "preserve": [
+      "doctor preflight",
+      "temporary test-db only",
+      "original Python root/unit/integration/stress discovery scope",
+      "frontend Vitest suite",
+      "nonzero test failure propagation"
+    ],
+    "change": "verify.ps1 anchors to its repository and restores caller cwd. Python runner rejects zero tests and propagates discovery/assertion failure. Vitest uses explicit installed CLI/config."
+  },
+  "verification": {
+    "fixture_methods": 5,
+    "cases": [
+      "empty suite returns2",
+      "assertion failure returns1",
+      "collection failure returns1",
+      "passing suite executes from unrelated cwd",
+      "root/integration/stress scope retained"
+    ],
+    "PowerShell_parse": "PASS",
+    "full_project_suites": "NOTRUN as part of this verifier check",
+    "installed": "No installation or runtime mutation"
+  },
+  "paths": [
+    "scripts/verify.ps1",
+    "scripts/run_python_tests.py",
+    "tests/unit/test_verification_runner.py"
+  ]
+}
