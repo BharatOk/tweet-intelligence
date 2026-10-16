@@ -1,0 +1,33 @@
+{
+  "status": "PARTIAL",
+  "failure_id": "OF-152",
+  "contract": {
+    "caller": "DiagnosticsView Check Status, parent connection change, Start and indexing refresh",
+    "preserve": [
+      "status/DB/backup metrics",
+      "source errors and browser emergency state",
+      "run progress, retained Stop controls and reconciliation",
+      "verified startup/indexing actions",
+      "outbox data unchanged",
+      "export existing fields"
+    ],
+    "change": "Status, local queue count and errors update independently with per-check ownership. Pending local count cannot block server recheck. Unavailable queue is null, never fabricated zero; error-read failures remain explicit."
+  },
+  "verification": {
+    "before": "3 local/error/pending read regressions FAIL. Remaining pending-queue Check Status assertion FAIL before completion separation.",
+    "after": "61 affected UI tests PASS across six files; includes18 Diagnostics tests",
+    "typescript": "tsc --project config/tsconfig.json --noEmit exit0",
+    "additional": [
+      "Older failed status cannot overwrite newer success.",
+      "Export preserves null local queue and distinct error causes.",
+      "Recovered local count clears only its own warning.",
+      "Server results and Check Status remain usable while local count is pending."
+    ],
+    "installed": "NOTRUN",
+    "deployment": "NOTRUN; live phase remains paused"
+  },
+  "paths": [
+    "extension/src/ui/components/DiagnosticsView.tsx",
+    "extension/src/ui/components/DiagnosticsView.test.tsx"
+  ]
+}

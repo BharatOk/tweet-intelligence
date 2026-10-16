@@ -152,6 +152,8 @@ This ledger exists so failure observations survive context compaction. No app-re
 
 | OF-151 — Channel-list read failures look like an empty archive | PARTIAL | Verify installed initial/retained-list failures and Retry. |
 
+| OF-152 — Local Diagnostics read failure falsely reports server offline | PARTIAL | Verify installed local/error-read failure, recovery and export. |
+
 ## Mandatory update protocol
 
 Purpose, kept in the file header: this ledger exists so failure observations survive context compaction. No app-related failure, however small, should ever need to be re-diagnosed from scratch.
@@ -274,7 +276,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Earlier envelope/connection/order repairs have scoped proofs. Current Diagnostics never reads emergency_error from browser storage or worker status, so a locally cached worker error has no display path while Core is online or offline.
+- **Hypothesis / established cause:** Earlier envelope/connection/order and browser emergency display repairs have scoped proofs. Independent diagnostics-read failures remain under review (OF-152); cached error offline and standalone backup gates remain open.
 - **Evidence:** docs/DIAGNOSTICS-BACKUP-OCT11.json: actual metrics/export/offline recovery PASS. docs/ERROR-ORDER-LIVE-OCT12.json: newest stored occurrence/UI agreement PASS.
 - **Tried / results:** Latest source receipts poll continuously; metrics recover without remount; unknown historical dates stay unknown. Stale failed-Stop action feedback reproduced live/regression FAIL-before; a run-bound pending Stop now changes only after Core confirms interrupted/user_cancelled. Native worker-recovery UI shows reconciled success, no old error (docs/X-STOP-RECONCILED-UI-LIVE-OCT15.jsonl);93 tests/build PASS. New cached-error regression FAIL-before/PASS-after; Diagnostics loads/watches browser emergency state and includes it in export.94worker/UI tests/full build PASS. Installed active response failure displays immediately; late terminal response is suppressed after native Stop, with prior cache/settings/window/focus/user tabs restored (docs/X-NETWORK-LATE-REPLY-LIVE-OCT15.json).
 - **Not yet tried:** NOTRUN: remaining exceptional fallback paths and installed standalone backup failure. Cached worker emergency display while Core is healthy is verified; this is not an offline-Core proof.
@@ -1115,3 +1117,15 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Not yet tried:** Installed initial/retained-list failures, overlapping Add refresh and Retry: NOTRUN.
 - **Dependencies:** Preserve channels on failed reads; Add/toggle/delete/language persistence remain acknowledged actions. No deployment during transformation.
 - **Next action:** Verify installed load failures, retained rows and Retry after deployment.
+
+## OF-152 — Local Diagnostics read failure falsely reports server offline
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** Coupled Promise.all discarded independent status/errors on local failure and blocked server recheck behind pending IndexedDB. Each read now owns its result; server-check completion is independent of local count, and older checks cannot overwrite newer results.
+- **Evidence:** docs/DIAGNOSTICS-INDEPENDENT-READS-OCT16.json.
+- **Tried / results:** Three failure/pending/error regressions FAIL-before/PASS-after; a further pending-read button assertion FAIL-before/PASS-after.61 affected UI tests and TypeScript PASS. Explicit null queue/error export, independent recovery and reversed check ordering verified; existing run/emergency/backup/start/indexing tests retained.
+- **Not yet tried:** Installed local IndexedDB failure/pending read, error-read recovery and exported states: NOTRUN.
+- **Dependencies:** Preserve real status/metrics, run controls/receipts, emergency/backup errors and queued source contents. No deployment during transformation.
+- **Related:** OF-011
+- **Next action:** Verify installed independent failure/recovery, responsive recheck and truthful exports after deployment.

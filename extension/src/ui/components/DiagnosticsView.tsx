@@ -4,7 +4,7 @@
  * recent error logs, "Export diagnostics" action, and backend start guidance.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Activity, Download, Terminal, RefreshCw, CheckCircle, XCircle } from 'lucide-react';
 import { ApiClient, DiagnosticActiveRun, DiagnosticsData, SystemStatusData } from '../../api';
 import { defaultOutbox } from '../../outbox';
@@ -52,7 +52,11 @@ export function formatErrorTimestamp(timestamp: string | null | undefined): stri
 export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onCoreReady, coreConnected }) => {
   const [diagnosticReport, setDiagnosticReport] = useState<DiagnosticsData | null>(null);
   const [status, setStatus] = useState<SystemStatusData | null>(null);
-  const [outboxCount, setOutboxCount] = useState<number>(0);
+  const [outboxCount, setOutboxCount] = useState<number | null>(null);
+  const [outboxReadError, setOutboxReadError] = useState<string | null>(null);
+  const [errorReadError, setErrorReadError] = useState<string | null>(null);
+  const checkRequest = useRef(0);
+  useEffect(() => () => { checkRequest.current++; }, []);
   const [recentErrors, setRecentErrors] = useState<any[]>([]);
   const [isChecking, setIsChecking] = useState<boolean>(false);
   const [isStartingBackend, setIsStartingBackend] = useState<boolean>(false);
@@ -184,31 +188,36 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
   };
 
   const runDiagnosticsCheck = async () => {
+    const request = ++checkRequest.current;
+    const current = () => request === checkRequest.current;
     setIsChecking(true);
-    try {
-      const [statusRes, count, errRes] = await Promise.all([
-        api.getStatus(),
-        defaultOutbox.count(),
-        api.getErrors(5),
-      ]);
-
-      if (statusRes.ok && statusRes.data) {
-        setStatus(statusRes.data);
-        setIsCoreOnline(true);
-      } else {
-        setIsCoreOnline(false);
-      }
-
-      setOutboxCount(count);
-
-      if (errRes.ok && errRes.data) {
-        setRecentErrors(errRes.data.items || []);
-      }
-    } catch {
-      setIsCoreOnline(false);
-    } finally {
-      setIsChecking(false);
-    }
+    // Each result owns its indicator. A failed or blocked local IndexedDB read
+    // cannot discard successful server status or error-log reads.
+    const statusCheck = Promise.resolve().then(() => api.getStatus()).then(result => {
+        if (!current()) return;
+        if (result.ok && result.data) {
+          setStatus(result.data);
+          setIsCoreOnline(true);
+        } else setIsCoreOnline(false);
+      }).catch(() => { if (current()) setIsCoreOnline(false); });
+    void Promise.resolve().then(() => defaultOutbox.count()).then(count => {
+        if (!current()) return;
+        setOutboxCount(count);
+        setOutboxReadError(null);
+      }).catch(() => {
+        if (!current()) return;
+        setOutboxCount(null);
+        setOutboxReadError('Local queued-delivery count unavailable.');
+      });
+    const errorsCheck = Promise.resolve().then(() => api.getErrors(5)).then(result => {
+        if (!current()) return;
+        if (result.ok && result.data) {
+          setRecentErrors(result.data.items || []);
+          setErrorReadError(null);
+        } else setErrorReadError(result.error?.message || 'Could not read recent run errors.');
+      }).catch(() => { if (current()) setErrorReadError('Could not read recent run errors.'); });
+    await Promise.all([statusCheck, errorsCheck]);
+    if (current()) setIsChecking(false);
   };
 
   useEffect(() => {
@@ -260,6 +269,8 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
       core_online: isCoreOnline,
       core_diagnostics: diagnosticReport,
       outbox_pending_count: outboxCount,
+      outbox_read_error: outboxReadError,
+      recent_errors_read_error: errorReadError,
       browser_emergency_error: emergencyError,
 
       browser_environment: {
@@ -412,11 +423,12 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
         <div className="ti-card">
           <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>IndexedDB Outbox Queue</span>
           <div style={{ fontSize: '20px', fontWeight: 700, fontFamily: 'var(--font-mono)', marginTop: '4px' }}>
-            {outboxCount} batches
+            {outboxCount === null ? 'Unavailable' : `${outboxCount} batches`}
           </div>
           <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-            {outboxCount === 0 ? 'No queued batches' : 'Pending loopback replay'}
+            {outboxCount === null ? 'Queue count has not been verified.' : outboxCount === 0 ? 'No queued batches' : 'Pending loopback replay'}
           </span>
+          {outboxReadError && <div role="alert">{outboxReadError}</div>}
         </div>
 
         {/* Free Disk Space */}
@@ -456,9 +468,10 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
           {isIndexing ? 'Retrying indexing…' : 'Retry missing embeddings'}
         </button>
         {indexingMessage && <div role="status">{indexingMessage}</div>}
+        {errorReadError && <div role="alert">Recent run errors unavailable: {errorReadError}{recentErrors.length > 0 ? ' Showing last loaded errors.' : ''}</div>}
         {recentErrors.length === 0 ? (
           <div style={{ fontSize: '12px', color: 'var(--text-muted)', padding: '8px 0' }}>
-            No recent run errors.
+            {errorReadError ? 'Recent run errors unavailable.' : 'No recent run errors.'}
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>

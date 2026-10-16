@@ -3,7 +3,8 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 import { DiagnosticsView, mergeDiagnosticRunRows } from './DiagnosticsView';
-vi.mock('../../outbox', () => ({ defaultOutbox: { count: async () => 0 } }));
+vi.mock('../../outbox', () => ({ defaultOutbox: { count: vi.fn(async () => 0) } }));
+import { defaultOutbox } from '../../outbox';
 
 it('refreshes offline metrics when the parent Core connection recovers',async()=>{
   let online=false;
@@ -198,4 +199,71 @@ it('shows initial and changing browser emergency errors while Core is healthy',a
   await act(async()=>listener({emergency_error:{newValue:undefined}},'local'));
   expect(container.textContent).not.toContain('New local failure');
  }finally{act(()=>root.unmount());expect(remove).toHaveBeenCalledOnce();vi.unstubAllGlobals();}
+});
+
+it('separates a local outbox failure from successful status and error reads',async()=>{
+ vi.mocked(defaultOutbox.count).mockRejectedValueOnce(new Error('IndexedDB unavailable'));
+ const api={getStatus:async()=>({ok:true,data:{db:{status:'connected'}}}),getErrors:async()=>({ok:true,data:{items:[{code:'PRESERVED_ERROR',message:'Known acquisition failure'}]}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[]}})} as any;
+ const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+ try{
+  await act(async()=>root.render(<DiagnosticsView api={api} runs={{}}/>));
+  expect(container.textContent).toContain('Connected');expect(container.textContent).toContain('Known acquisition failure');
+  const queue=[...container.querySelectorAll('.ti-card')].find(e=>e.textContent?.includes('IndexedDB Outbox Queue'))!;
+  expect(queue.textContent).toContain('Unavailable');expect(queue.textContent).not.toContain('No queued batches');
+  expect(container.textContent).not.toContain('Start backend');
+ }finally{act(()=>root.unmount());}
+});
+it('shows successful server reads while a local queue read is still pending',async()=>{
+ let complete!:(count:number)=>void;vi.mocked(defaultOutbox.count).mockImplementationOnce(()=>new Promise(resolve=>{complete=resolve;}));
+ const api={getStatus:async()=>({ok:true,data:{db:{status:'connected'}}}),getErrors:async()=>({ok:true,data:{items:[]}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[]}})} as any;
+ const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+ try{
+  await act(async()=>root.render(<DiagnosticsView api={api} runs={{}}/>));
+  expect(container.textContent).toContain('Connected');expect(container.textContent).not.toContain('No queued batches');
+  expect([...container.querySelectorAll('button')].find(b=>b.textContent==='Check Status')!.disabled).toBe(false);
+ }finally{await act(async()=>complete(0));act(()=>root.unmount());}
+});
+it('does not disguise an error-log read failure as an empty error log or lost connection',async()=>{
+ let fail=true;const api={getStatus:async()=>({ok:true,data:{}}),getErrors:async()=>{if(fail)throw new Error('Error read unavailable');return {ok:true,data:{items:[]}};},getDiagnostics:async()=>({ok:true,data:{active_runs:[]}})} as any;
+ const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+ try{
+  await act(async()=>root.render(<DiagnosticsView api={api} runs={{}}/>));
+  expect(container.textContent).toContain('Connected');expect(container.textContent).toContain('Recent run errors unavailable');expect(container.textContent).not.toContain('No recent run errors.');
+  fail=false;await act(async()=>[...container.querySelectorAll('button')].find(b=>b.textContent==='Check Status')!.click());
+  expect(container.textContent).toContain('No recent run errors.');expect(container.textContent).not.toContain('Recent run errors unavailable');
+ }finally{act(()=>root.unmount());}
+});
+
+it('rejects an older offline result after a newer connection check succeeds',async()=>{
+ let oldDone!:(value:any)=>void;
+ const getStatus=vi.fn().mockImplementationOnce(()=>new Promise(resolve=>{oldDone=resolve;})).mockResolvedValue({ok:true,data:{db:{status:'connected'}}});
+ const api={getStatus,getErrors:async()=>({ok:true,data:{items:[]}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[]}})} as any;
+ const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+ try{
+  await act(async()=>root.render(<DiagnosticsView api={api} runs={{}} coreConnected={false}/>));
+  await act(async()=>root.render(<DiagnosticsView api={api} runs={{}} coreConnected={true}/>));
+  expect(container.textContent).toContain('Connected');
+  await act(async()=>oldDone({ok:false}));
+  expect(container.textContent).toContain('Connected');expect(container.textContent).not.toContain('Start backend');
+ }finally{act(()=>root.unmount());}
+});
+it('exports unknown local queue truthfully and clears only its recovered error',async()=>{
+ vi.mocked(defaultOutbox.count).mockRejectedValueOnce(new Error('IndexedDB unavailable'));
+ let report:any;
+ const OriginalURL=URL;
+ vi.stubGlobal('URL',class extends OriginalURL{static createObjectURL=vi.fn(()=> 'blob:diagnostics');static revokeObjectURL=vi.fn();});
+ vi.stubGlobal('Blob',class{constructor(parts:any[]){report=JSON.parse(parts[0]);}});
+ const click=vi.spyOn(HTMLAnchorElement.prototype,'click').mockImplementation(()=>{});
+ const api={getStatus:async()=>({ok:true,data:{}}),getErrors:async()=>({ok:false,error:{message:'Error reader unavailable'}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[]}})} as any;
+ const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+ try{
+  await act(async()=>root.render(<DiagnosticsView api={api} runs={{}}/>));
+  const button=(text:string)=>[...container.querySelectorAll('button')].find(b=>b.textContent===text)!;
+  await act(async()=>button('Export diagnostics').click());
+  expect(report).toMatchObject({core_online:true,outbox_pending_count:null,outbox_read_error:'Local queued-delivery count unavailable.',recent_errors_read_error:'Error reader unavailable'});
+  vi.mocked(defaultOutbox.count).mockResolvedValueOnce(3);
+  await act(async()=>button('Check Status').click());
+  await act(async()=>button('Export diagnostics').click());
+  expect(report).toMatchObject({core_online:true,outbox_pending_count:3,outbox_read_error:null,recent_errors_read_error:'Error reader unavailable'});
+ }finally{act(()=>root.unmount());click.mockRestore();vi.unstubAllGlobals();}
 });
