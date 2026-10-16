@@ -1,6 +1,6 @@
 # Tweet Intelligence — Session Intelligence
 
-Active Codex record; PROJECT_NOTES.md owns setup/plan. Scoped findings are not release proof.
+Active Codex record; PROJECT_NOTES.md owns setup/plan.
 
 ## 1. Standing Directives
 
@@ -9,7 +9,7 @@ Active Codex record; PROJECT_NOTES.md owns setup/plan. Scoped findings are not r
 - D-003 [project] Complete full scope: X, other subsystems, integration, then RAM/aesthetics; never redefine done around existing passes.
 - D-004 [documents] Maintain this sole file in the project root with GitHub diff history; never mirror it. Keep≤25,000characters; supersede state, one home per fact, retain unresolved specifics/reasons.
 - D-005 [authority] Apply later user decisions, amend conflicting plans, distinguish attached instructions from requests, and verify pasted model feedback independently.
-- D-006 [approach] Choose the simplest complete solution; audit your approach/generated evidence adversarially, not just code; avoid speculative/repeated diagnosis/retries.
+- D-006 [approach] Serve user goals; avoid mechanism fixation/overcomplication; audit your approach/evidence adversarially; avoid speculative/repeated diagnosis.
 - D-007 [scope] Change only necessary lines, preserve unrelated work/data, and clean up only your own orphans.
 - D-008 [evidence] Inventory/live-test every popup/app control and plausible cascade; require written PASS evidence beyond builds/fixtures/flags/counts.
 - D-009 [failures] Apply ObservedFailures.md exact Mandatory update protocol: search root cause first, edit named fields in place, retire only fully verified fixes to index, merge IDs without detail, preserve NOTRUN/BLOCKED and re-evaluate repaired areas.
@@ -35,7 +35,7 @@ Active Codex record; PROJECT_NOTES.md owns setup/plan. Scoped findings are not r
 - D-029 [YouTube] Use API worker/no acquisition tabs; honor policies, persist channels, full parents/cues/chunks/vectors and valid staging until ACK.
 - D-030 [source-links] Allow intentional source/timestamp tabs; close owned tests, never re-investigate confirmed personal YouTube browsing as an app fault.
 - D-031 [embeddings] Verify parents/spans/pinned model/cross-kind semantic retrieval; reject placeholders and shared-token coincidence as proof.
-- D-032 [startup] Deliver auto Core startup/absent-Core extension Start; never remove it or repeatedly restart a healthy owner.
+- D-032 [startup] Deliver reliable unattended Core/startup/extension Start; avoid repetitive status reports/attention; never restart a healthy owner.
 - D-033 [attribution] Respect confirmed human Wi-Fi/minimization/notice/restoration actions unless new evidence proves an app fault.
 - D-034 [iteration] Use focused tests/content builds, full worker/UI/release builds and installed proof; never reload an active run for convenience.
 - D-035 [continuation] Separate unfinished features/gates, preserve all requirements, continue autonomously and avoid repeat approvals.
@@ -218,7 +218,7 @@ Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-AC
 
 ### Immediate sequence
 
-1. OF123 reads restored;9e4d40 failed at Resume injection, immutable. OF120 cause open; fresh loaded-source injection PASS. Keep204roots/no replay.
+1. OF120 three controlled resumed-dispatch failures/cleanup PASS; historical injection cause unreproduced. Preserve204roots; finish capture fidelity.
 2. OF134 retired: direct/staged Stop/Retry once/stage cleanup. Member Pause/Resume retains seven ACKs; scroll shift unattributed (X-MEMBER-PAUSE-RESUME-LIVE-OCT15.json).
 3. OF067 busy ACK/native app+popup PASS; popup return NOTRUN. Overview navigation refresh/17tests/build/native Resume PASS.
 4. OF135 worker PASS; Core launch review denied/no reason, never executed. Installed thresholds/transcripts BLOCKED.
