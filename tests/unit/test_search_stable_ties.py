@@ -16,7 +16,7 @@ class StableSearchTies(unittest.TestCase):
                 db.init_schema()
                 for identity in order:
                     repository.upsert_tweet(db,{'tweet_id':identity,'clean_text':'workflow offer',
-                        'embeddings':[vector],'chunk_spans':[{'text':'workflow offer','start_char':0,'end_char':14}]})
+                        'model_name':engine.model_name,'embeddings':[vector],'chunk_spans':[{'text':'workflow offer','start_char':0,'end_char':14}]})
                 results.append(search.search_content(db,'workflow',historical=True,engine=engine))
         self.assertEqual(results[0],results[1])
         self.assertEqual([r['id'] for r in results[0]['items']],['a','b','c'])

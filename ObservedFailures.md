@@ -143,6 +143,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-142 — Offline compaction compares logical snapshot physical bytes | PARTIAL | Preserve repair; leave production compaction until the final RAM gate. |
 | OF-143 — MCP thread retrieval ignores stored membership/order | PARTIAL | Installed thread/source/coverage verification after deployment. |
 | OF-144 — Legacy stdio bypasses Core retrieval/ownership contracts | PARTIAL | Installed assistant transport/config verification after deployment. |
+| OF-145 — Cross-kind search scores incompatible model vectors | PARTIAL | Installed cross-kind semantic/negative/fallback verification after deployment. |
 
 ## Mandatory update protocol
 
@@ -1028,3 +1029,15 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Not yet tried:** Installed assistant stdio/SSE invocation after transformation deployment.
 - **Dependencies:** Preserve nine tool schemas/full results, root-independent startup, no archive opens, explicit unavailable errors, unrelated assistant settings.
 - **Next action:** Verify installed assistant transport/config startup and full-source retrieval after deployment.
+
+## OF-145 — Cross-kind search scores incompatible model vectors
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** Established in disposable tests: tweet/article/transcript vectors with foreign/unknown model names yielded semantic-only matches and invalid fused ranks. All source kinds now require matching model provenance for semantic scoring; literal text remains searchable.
+- **Evidence:** docs/SEARCH-MODEL-COMPATIBILITY-OCT16.json.
+- **Tried / results:** Two regressions FAIL-before/PASS-after;39 search tests PASS, including actual MiniLM paraphrase/rank fusion, streaming, track selection, filters and keyword/listing. Existing known-vector fixtures now name their generator instead of implicitly using unknown provenance.
+- **Not yet tried:** Installed cross-kind semantic/negative and keyword model-outage evidence after deployment.
+- **Dependencies:** Preserve filters/track identity/fusion/paging, keyword fallback/listing and all stored sources.
+- **Related:** OF-038
+- **Next action:** Verify installed semantic/negative retrieval and literal fallback after deployment.

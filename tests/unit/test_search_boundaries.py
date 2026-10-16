@@ -19,7 +19,7 @@ class TestSearchBoundaries(unittest.TestCase):
     def add(self, ident, text, cosine):
         vector = [[cosine, math.sqrt(1 - cosine**2)] + [0.0] * 382]
         repository.upsert_tweet(self.db, {'tweet_id': ident, 'clean_text': text, 'raw_text': text,
-            'embeddings': vector, 'chunk_spans': [{'text': text, 'start_char': 0, 'end_char': len(text)}]})
+            'embeddings': vector, 'model_name': self.engine.model_name, 'chunk_spans': [{'text': text, 'start_char': 0, 'end_char': len(text)}]})
 
     def test_noise_is_excluded_but_paraphrase_and_keyword_fallback_survive(self):
         self.add('noise', 'Cold email workflow', .148)
@@ -51,7 +51,7 @@ class TestSearchBoundaries(unittest.TestCase):
     def test_search_excerpt_does_not_replace_full_parent_or_merge_distinct_kinds(self):
         text = 'Canonical phrase ' + 'source ' * 500
         self.add('same', text, .3)
-        repository.upsert_article(self.db, {'article_id': 'same', 'text': text, 'embeddings': [[1.0] + [0.0] * 383],
+        repository.upsert_article(self.db, {'article_id': 'same', 'text': text, 'model_name': self.engine.model_name, 'embeddings': [[1.0] + [0.0] * 383],
             'chunk_spans': [{'text': text, 'start_char': 0, 'end_char': len(text)}]})
         result = search.search_content(self.db, 'Canonical phrase', kind='all', engine=self.engine)
         self.assertEqual({x['kind'] for x in result['items']}, {'tweet', 'article'})

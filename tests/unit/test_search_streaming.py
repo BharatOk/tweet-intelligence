@@ -26,7 +26,7 @@ class TestSearchStreaming(unittest.TestCase):
             vectors = [unrelated, relevant] if index == 24 else [unrelated]
             spans = [{'text': 'first'}, {'text': 'the matching second chunk'}]
             self.db.execute(
-                "INSERT INTO tweets (tweet_id, url, clean_text, raw_text, embeddings, chunk_spans, collected_at, content_state) VALUES (?, ?, ?, ?, ?, ?, current_timestamp, 'complete')",
+                "INSERT INTO tweets (tweet_id, url, clean_text, raw_text, embeddings, chunk_spans, model_name, collected_at, content_state) VALUES (?, ?, ?, ?, ?, ?, 'all-MiniLM-L6-v2', current_timestamp, 'complete')",
                 [str(index), f'https://x.com/i/status/{index}', 'parent source text', 'parent source text', vectors, json.dumps(spans)],
             )
         execute = self.db.execute
@@ -61,7 +61,7 @@ class TestSearchStreaming(unittest.TestCase):
         unrelated = [0.0, 1.0] + [0.0] * 382
         for identity in ('first', 'second', 'third'):
             self.db.execute(
-                "INSERT INTO tweets (tweet_id,url,clean_text,raw_text,embeddings,chunk_spans,collected_at,content_state) VALUES (?,?,'parent','parent',?,?,current_timestamp,'complete')",
+                "INSERT INTO tweets (tweet_id,url,clean_text,raw_text,embeddings,chunk_spans,model_name,collected_at,content_state) VALUES (?,?,'parent','parent',?,?,'all-MiniLM-L6-v2',current_timestamp,'complete')",
                 [identity, 'https://x.com/i/status/' + identity,
                  [unrelated] * 16 + [relevant],
                  json.dumps([{'text': f'{identity} span {index}'} for index in range(17)])],
@@ -96,7 +96,7 @@ class TestSearchStreaming(unittest.TestCase):
         source = 'Full Unicode source ' * 1000 + ' late_tail_keyword'
         for index in range(17):
             self.db.execute(
-                "INSERT INTO tweets (tweet_id,url,clean_text,raw_text,embeddings,chunk_spans,collected_at,content_state) VALUES (?,?,?,?,?,?,current_timestamp,'complete')",
+                "INSERT INTO tweets (tweet_id,url,clean_text,raw_text,embeddings,chunk_spans,model_name,collected_at,content_state) VALUES (?,?,?,?,?,?,'all-MiniLM-L6-v2',current_timestamp,'complete')",
                 [str(index), 'https://x.com/i/status/' + str(index), source, source,
                  [[0.0, 1.0] + [0.0] * 382], json.dumps([{'text': str(index)}])],
             )
@@ -145,7 +145,7 @@ class TestSearchStreaming(unittest.TestCase):
         source='Full Unicode हिन्दी 😀 source. ' * 10000 + ' unique_tail_keyword'
         payload=transcripts.build_transcript_payload('long','en',False,
             [{'text':source,'start':0,'duration':1}])
-        repository.upsert_transcript(self.db,{**payload,'embeddings':[[1.0]+[0.0]*383],
+        repository.upsert_transcript(self.db,{**payload,'model_name':self.engine.model_name, 'embeddings':[[1.0]+[0.0]*383],
             'chunk_spans':[{'text':payload['text'],'start_char':0,'end_char':len(payload['text'])}]})
         execute=self.db.execute
         observed=[]
@@ -187,7 +187,7 @@ class TestSearchStreaming(unittest.TestCase):
             'url':'https://youtube.com/watch?v=saved', 'title':'Retained caption', 'transcript_status':'pending'})
         payload = transcripts.build_transcript_payload('saved','en',False,
             [{'text':'Whole retained source','start':0.0,'duration':1.0}])
-        repository.upsert_transcript(self.db, {**payload, 'embeddings':[[1.0] + [0.0] * 383],
+        repository.upsert_transcript(self.db, {**payload, 'model_name':self.engine.model_name, 'embeddings':[[1.0] + [0.0] * 383],
             'chunk_spans':[{'text':'Whole retained source'}]})
         for fetch_status, state in [('pending', 'complete'), ('failed', 'complete'), ('complete', 'partial')]:
             with self.subTest(fetch_status=fetch_status, state=state):
@@ -212,7 +212,7 @@ class TestSearchStreaming(unittest.TestCase):
             for language in ('en', 'hi'):
                 payload = transcripts.build_transcript_payload(vid, language, False,
                     [{'text':f'Full {language} source {index}', 'start':0.0, 'duration':1.0}])
-                repository.upsert_transcript(self.db, {**payload, 'embeddings':[[1.0] + [0.0] * 383],
+                repository.upsert_transcript(self.db, {**payload, 'model_name':self.engine.model_name, 'embeddings':[[1.0] + [0.0] * 383],
                     'chunk_spans':[{'text':f'Matched {language} span {index}'}]})
         expected = search_content(self.db, 'bounded', kind='youtube', historical=True, limit=100, engine=self.engine)
         execute = self.db.execute
@@ -239,7 +239,7 @@ class TestSearchStreaming(unittest.TestCase):
                                        ('hi', 'Unrelated Hindi parent', [0.0, 1.0] + [0.0] * 382)]:
             payload = transcripts.build_transcript_payload('tracks', language, False,
                 [{'text':text, 'start':0.0, 'duration':1.0}])
-            repository.upsert_transcript(self.db, {**payload, 'embeddings':[vector],
+            repository.upsert_transcript(self.db, {**payload, 'model_name':self.engine.model_name, 'embeddings':[vector],
                 'chunk_spans':[{'text':text}]})
         result = search_content(self.db, 'question without keyword overlap', kind='youtube', historical=True, engine=self.engine)
         self.assertEqual(result['total'], 1)
@@ -259,7 +259,7 @@ class TestSearchStreaming(unittest.TestCase):
                                               (True, [0.8, 0.6] + [0.0] * 382, 'partial')]:
                 payload = transcripts.build_transcript_payload(vid, 'en', generated,
                     [{'text':f'Parent {index} generated={generated}', 'start':0, 'duration':1}])
-                repository.upsert_transcript(self.db, {**payload, 'content_state':state, 'embeddings':[vector],
+                repository.upsert_transcript(self.db, {**payload, 'content_state':state, 'model_name':self.engine.model_name, 'embeddings':[vector],
                     'chunk_spans':[{'text':payload['text']}]})
         result = search_content(self.db, 'bounded retrieval', kind='youtube', historical=True, limit=100, engine=self.engine)
         self.assertEqual(result['total'], 100)

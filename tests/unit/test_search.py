@@ -164,13 +164,13 @@ class TestSearchRetrieval(unittest.TestCase):
         embs2 = self.engine.embed_chunks(chunks2)
 
         self.db.execute(
-            "INSERT INTO tweets (tweet_id, url, raw_text, clean_text, collected_at, posted_at, content_state, embeddings, chunk_spans) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO tweets (tweet_id, url, raw_text, clean_text, collected_at, posted_at, content_state, embeddings, chunk_spans, model_name) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'all-MiniLM-L6-v2')",
             ["t1", "https://x.com/1", p1, p1, now, now, "complete", embs1, json.dumps(chunks1)],
         )
         self.db.execute(
-            "INSERT INTO tweets (tweet_id, url, raw_text, clean_text, collected_at, posted_at, content_state, embeddings, chunk_spans) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO tweets (tweet_id, url, raw_text, clean_text, collected_at, posted_at, content_state, embeddings, chunk_spans, model_name) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'all-MiniLM-L6-v2')",
             ["t2", "https://x.com/2", p2, p2, now, now, "complete", embs2, json.dumps(chunks2)],
         )
 
@@ -200,13 +200,13 @@ class TestSearchRetrieval(unittest.TestCase):
         embs2 = self.engine.embed_chunks(chunks2)
 
         self.db.execute(
-            "INSERT INTO tweets (tweet_id, url, raw_text, clean_text, collected_at, posted_at, content_state, embeddings, chunk_spans) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO tweets (tweet_id, url, raw_text, clean_text, collected_at, posted_at, content_state, embeddings, chunk_spans, model_name) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'all-MiniLM-L6-v2')",
             ["t_sec", "https://x.com/sec", p1, p1, now, now, "complete", embs1, json.dumps(chunks1)],
         )
         self.db.execute(
-            "INSERT INTO tweets (tweet_id, url, raw_text, clean_text, collected_at, posted_at, content_state, embeddings, chunk_spans) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO tweets (tweet_id, url, raw_text, clean_text, collected_at, posted_at, content_state, embeddings, chunk_spans, model_name) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'all-MiniLM-L6-v2')",
             ["t_gen", "https://x.com/gen", p2, p2, now, now, "complete", embs2, json.dumps(chunks2)],
         )
 
@@ -231,18 +231,18 @@ class TestSearchRetrieval(unittest.TestCase):
         embs = self.engine.embed_chunks(chunks)
 
         self.db.execute(
-            "INSERT INTO tweets (tweet_id, url, raw_text, clean_text, collected_at, posted_at, content_state, embeddings, chunk_spans) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO tweets (tweet_id, url, raw_text, clean_text, collected_at, posted_at, content_state, embeddings, chunk_spans, model_name) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'all-MiniLM-L6-v2')",
             ["t_recent", "https://x.com/recent", content, content, now, date_recent, "complete", embs, json.dumps(chunks)],
         )
         self.db.execute(
-            "INSERT INTO tweets (tweet_id, url, raw_text, clean_text, collected_at, posted_at, content_state, embeddings, chunk_spans) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO tweets (tweet_id, url, raw_text, clean_text, collected_at, posted_at, content_state, embeddings, chunk_spans, model_name) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'all-MiniLM-L6-v2')",
             ["t_90d", "https://x.com/90d", content, content, now, date_90d, "complete", embs, json.dumps(chunks)],
         )
         self.db.execute(
-            "INSERT INTO tweets (tweet_id, url, raw_text, clean_text, collected_at, posted_at, content_state, embeddings, chunk_spans) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO tweets (tweet_id, url, raw_text, clean_text, collected_at, posted_at, content_state, embeddings, chunk_spans, model_name) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'all-MiniLM-L6-v2')",
             ["t_180d", "https://x.com/180d", content, content, now, date_180d, "complete", embs, json.dumps(chunks)],
         )
 
@@ -276,13 +276,13 @@ class TestSearchRetrieval(unittest.TestCase):
         embs = self.engine.embed_chunks(chunks)
 
         self.db.execute(
-            "INSERT INTO tweets (tweet_id, url, raw_text, clean_text, collected_at, posted_at, content_state, embeddings, chunk_spans) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO tweets (tweet_id, url, raw_text, clean_text, collected_at, posted_at, content_state, embeddings, chunk_spans, model_name) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'all-MiniLM-L6-v2')",
             ["t_old", "https://x.com/old", content, content, now, date_old, "complete", embs, json.dumps(chunks)],
         )
         self.db.execute(
-            "INSERT INTO tweets (tweet_id, url, raw_text, clean_text, collected_at, posted_at, content_state, embeddings, chunk_spans) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO tweets (tweet_id, url, raw_text, clean_text, collected_at, posted_at, content_state, embeddings, chunk_spans, model_name) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'all-MiniLM-L6-v2')",
             ["t_new", "https://x.com/new", content, content, now, date_recent, "complete", embs, json.dumps(chunks)],
         )
 
@@ -315,8 +315,8 @@ class TestSearchRetrieval(unittest.TestCase):
         now = datetime.now(timezone.utc)
         p = "Building reliable LLM applications with prompt engineering and caching."
         self.db.execute(
-            "INSERT INTO tweets (tweet_id, url, raw_text, clean_text, collected_at, posted_at, content_state, embeddings, chunk_spans) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO tweets (tweet_id, url, raw_text, clean_text, collected_at, posted_at, content_state, embeddings, chunk_spans, model_name) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'all-MiniLM-L6-v2')",
             ["t_deg", "https://x.com/deg", p, p, now, now, "complete", None, "[]"],
         )
 
@@ -391,8 +391,8 @@ class TestSearchRetrieval(unittest.TestCase):
         now = datetime.now(timezone.utc)
         p = "Building production grade AI agent pipelines with evaluation benchmarks."
         self.db.execute(
-            "INSERT INTO tweets (tweet_id, url, raw_text, clean_text, collected_at, posted_at, content_state, embeddings, chunk_spans) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO tweets (tweet_id, url, raw_text, clean_text, collected_at, posted_at, content_state, embeddings, chunk_spans, model_name) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'all-MiniLM-L6-v2')",
             ["t_http", "https://x.com/http", p, p, now, now, "complete", None, "[]"],
         )
 

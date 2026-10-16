@@ -587,12 +587,12 @@ def search_content(
         sql = """
         SELECT tweet_id, url, author_id, author_handle, author_name,
                clean_text, raw_text, posted_at, media, content_state,
-               embeddings, chunk_spans
+               embeddings, chunk_spans, model_name
         FROM tweets
         """
         rows = iter_rows(sql)
         for r in rows:
-            t_id, url, a_id, handle, name, clean_txt, raw_txt, posted, media_raw, state, embs, spans = r
+            t_id, url, a_id, handle, name, clean_txt, raw_txt, posted, media_raw, state, embs, spans, model_name = r
             if author_id and a_id != author_id:
                 continue
             if cutoff_dt and (posted is None or posted < cutoff_dt):
@@ -632,7 +632,7 @@ def search_content(
                 "search_text": clean_txt or raw_txt or "",
                 "date": posted,
                 "capture_status": state or "complete",
-                "embeddings": embs,
+                "embeddings": embs if model_name == engine.model_name else None,
                 "chunk_spans": spans_list,
                 "unread_media": has_unread_media,
                 "warnings": [f"Capture state: {state}"] if state != "complete" else [],
@@ -741,12 +741,12 @@ def search_content(
         sql = """
         SELECT article_id, url, author_id, author_handle, author_name,
                title, text, raw_text, published_at, blocks, content_state,
-               embeddings, chunk_spans
+               embeddings, chunk_spans, model_name
         FROM articles
         """
         rows = iter_rows(sql)
         for r in rows:
-            a_id_val, url, a_id, handle, name, title, txt, raw_txt, pub, blocks_raw, state, embs, spans = r
+            a_id_val, url, a_id, handle, name, title, txt, raw_txt, pub, blocks_raw, state, embs, spans, model_name = r
             if author_id and a_id != author_id:
                 continue
             if cutoff_dt and (pub is None or pub < cutoff_dt):
@@ -787,7 +787,7 @@ def search_content(
                 "search_text": f"{title or ''} {txt or ''} {raw_txt or ''}",
                 "date": pub,
                 "capture_status": state or "complete",
-                "embeddings": embs,
+                "embeddings": embs if model_name == engine.model_name else None,
                 "chunk_spans": spans_list,
                 "unread_media": has_unread_media,
                 "warnings": [f"Capture state: {state}"] if state != "complete" else [],
@@ -798,7 +798,7 @@ def search_content(
         sql = """
         SELECT t.video_id, v.url, y.author_id, y.handle, y.name,
                v.title, t.text, v.published_at, t.content_state,
-               t.embeddings, t.chunk_spans, v.transcript_status, t.language, t.is_generated
+               t.embeddings, t.chunk_spans, v.transcript_status, t.language, t.is_generated, t.model_name
         FROM transcripts t
         JOIN videos v ON t.video_id = v.video_id
         JOIN youtube_channels y ON v.channel_id = y.channel_id
@@ -816,7 +816,7 @@ def search_content(
                 )
         rows = transcript_rows()
         for r in rows:
-            v_id, url, a_id, handle, name, title, txt, pub, state, embs, spans, t_status, language, is_generated = r
+            v_id, url, a_id, handle, name, title, txt, pub, state, embs, spans, t_status, language, is_generated, model_name = r
             if author_id and a_id != author_id:
                 continue
             if cutoff_dt and (pub is None or pub < cutoff_dt):
@@ -849,7 +849,7 @@ def search_content(
                 "search_text": f"{title or ''} {txt or ''}",
                 "date": pub,
                 "capture_status": state or "partial",
-                "embeddings": embs,
+                "embeddings": embs if model_name == engine.model_name else None,
                 "chunk_spans": spans_list,
                 "unread_media": has_unread_media,
                 "warnings": [f"Another transcript fetch is {t_status}; this saved {language} transcript is {state}."] if t_status != "complete" else [],
