@@ -5,6 +5,7 @@ strict non-downgrade rules (preventing preview/partial from overwriting complete
 SHA-256 transcript content hashing, author alias updates, and run/error lifecycle queries.
 """
 
+from contextlib import nullcontext
 from datetime import date, datetime, timezone
 import hashlib
 import json
@@ -878,26 +879,28 @@ def _merge_run_error(errors: List[Dict[str, Any]], error: Dict[str, Any]) -> Non
 
 def append_run_error(db: Any, run_id: str, error_obj: Dict[str, Any]) -> None:
     """Append a structured error object to the runs.errors JSON array."""
-    row = _fetchone(db, "SELECT errors FROM runs WHERE run_id = ?", [run_id])
-    if row is None:
-        raise ValueError(f"Run '{run_id}' not found.")
+    with db.transaction() if hasattr(db, "transaction") else nullcontext(db) as conn:
+        db = conn
+        row = _fetchone(db, "SELECT errors FROM runs WHERE run_id = ?", [run_id])
+        if row is None:
+            raise ValueError(f"Run '{run_id}' not found.")
 
-    raw_errors = row[0]
-    if raw_errors:
-        if isinstance(raw_errors, str):
-            try:
-                cur_errors = json.loads(raw_errors)
-            except Exception:
+        raw_errors = row[0]
+        if raw_errors:
+            if isinstance(raw_errors, str):
+                try:
+                    cur_errors = json.loads(raw_errors)
+                except Exception:
+                    cur_errors = []
+            elif isinstance(raw_errors, list):
+                cur_errors = list(raw_errors)
+            else:
                 cur_errors = []
-        elif isinstance(raw_errors, list):
-            cur_errors = list(raw_errors)
         else:
             cur_errors = []
-    else:
-        cur_errors = []
 
-    _merge_run_error(cur_errors, error_obj)
-    _execute(db, "UPDATE runs SET errors = ? WHERE run_id = ?", [json.dumps(cur_errors), run_id])
+        _merge_run_error(cur_errors, error_obj)
+        _execute(db, "UPDATE runs SET errors = ? WHERE run_id = ?", [json.dumps(cur_errors), run_id])
 
 
 def finish_manual_run(
@@ -1157,60 +1160,62 @@ def resolve_matching_errors(
     Sets 'resolved' = True and 'resolved_at' = ISO timestamp.
     Returns the count of resolved error objects.
     """
-    if not item_url and not item_id and not source and not run_id:
-        return 0
+    with db.transaction() if hasattr(db, "transaction") else nullcontext(db) as conn:
+        db = conn
+        if not item_url and not item_id and not source and not run_id:
+            return 0
 
-    now_iso = datetime.now(timezone.utc).isoformat()
-    if run_id:
-        rows = _fetchall(db, "SELECT run_id, errors FROM runs WHERE run_id = ?", [run_id])
-    else:
-        rows = _fetchall(db, "SELECT run_id, errors FROM runs WHERE errors IS NOT NULL ORDER BY started_at DESC")
+        now_iso = datetime.now(timezone.utc).isoformat()
+        if run_id:
+            rows = _fetchall(db, "SELECT run_id, errors FROM runs WHERE run_id = ?", [run_id])
+        else:
+            rows = _fetchall(db, "SELECT run_id, errors FROM runs WHERE errors IS NOT NULL ORDER BY started_at DESC")
 
-    resolved_count = 0
-    for r_id, raw_errors in rows:
-        if not raw_errors:
-            continue
-        try:
-            err_list = json.loads(raw_errors) if isinstance(raw_errors, str) else list(raw_errors)
-        except Exception:
-            continue
-
-        modified = False
-        for err in err_list:
-            if not isinstance(err, dict):
+        resolved_count = 0
+        for r_id, raw_errors in rows:
+            if not raw_errors:
                 continue
-            if err.get("resolved", False):
-                continue
-            if error_code and err.get('code') != error_code:
-                continue
-            if exclude_error_code and err.get('code') == exclude_error_code:
-                continue
-            if item_kind and err.get('item_kind') and err['item_kind'] != item_kind:
+            try:
+                err_list = json.loads(raw_errors) if isinstance(raw_errors, str) else list(raw_errors)
+            except Exception:
                 continue
 
-            match = False
-            if item_url and err.get("item_url") == item_url:
-                match = True
-            elif item_id and (
-                err.get("item_id") == item_id
-                or err.get("item_key") == item_id
-                or err.get("tweet_id") == item_id
-                or err.get("article_id") == item_id
-            ):
-                match = True
-            elif source and not item_url and not item_id and err.get("source") == source:
-                match = True
+            modified = False
+            for err in err_list:
+                if not isinstance(err, dict):
+                    continue
+                if err.get("resolved", False):
+                    continue
+                if error_code and err.get('code') != error_code:
+                    continue
+                if exclude_error_code and err.get('code') == exclude_error_code:
+                    continue
+                if item_kind and err.get('item_kind') and err['item_kind'] != item_kind:
+                    continue
 
-            if match:
-                err["resolved"] = True
-                err["resolved_at"] = now_iso
-                modified = True
-                resolved_count += 1
+                match = False
+                if item_url and err.get("item_url") == item_url:
+                    match = True
+                elif item_id and (
+                    err.get("item_id") == item_id
+                    or err.get("item_key") == item_id
+                    or err.get("tweet_id") == item_id
+                    or err.get("article_id") == item_id
+                ):
+                    match = True
+                elif source and not item_url and not item_id and err.get("source") == source:
+                    match = True
 
-        if modified:
-            _execute(db, "UPDATE runs SET errors = ? WHERE run_id = ?", [json.dumps(err_list), r_id])
+                if match:
+                    err["resolved"] = True
+                    err["resolved_at"] = now_iso
+                    modified = True
+                    resolved_count += 1
 
-    return resolved_count
+            if modified:
+                _execute(db, "UPDATE runs SET errors = ? WHERE run_id = ?", [json.dumps(err_list), r_id])
+
+        return resolved_count
 
 
 def resolve_committed_delivery(db: Any, run_id: str, batch_key: str) -> None:

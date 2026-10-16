@@ -136,6 +136,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-135 — Planned low-disk ingestion thresholds absent | PARTIAL | Verify installed retained X delivery/native Retry and visible thresholds. |
 | OF-136 — Account changes during detail extraction can cross delivery boundary | PARTIAL | Actual session transition remains unverified; post-detail and retained-delivery Resume fences pass installed tests. |
 | OF-137 — Repository interprets literal source prose as JSON | PARTIAL | Verify installed full-source projections after offline reassessment. |
+| OF-138 — Concurrent run-error updates can overwrite each other | PARTIAL | Verify installed concurrent error visibility after reassessment repairs. |
 
 
 ## Mandatory update protocol
@@ -942,3 +943,14 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Not yet tried:** Installed full-source projection NOTRUN; live testing remains paused.
 - **Dependencies:** Complete reassessment repairs/offline gates before installation; no migration.
 - **Next action:** Verify installed source projection with exact retained text when live acceptance resumes.
+
+## OF-138 — Concurrent run-error updates can overwrite each other
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** Controlled append/append and resolve/append tests lost the second error because the owner lock covered individual queries only. Owner.execute also uses an independent cursor outside a caller transaction. Both helpers now use the locked owner connection for the whole operation, without nested SQL BEGIN.
+- **Evidence:** tests/unit/test_repository_error_concurrency.py.
+- **Tried / results:** Three regressions FAIL before/PASS after: both competing writes retain errors; resolution preserves unrelated errors; rollback composes with an existing transaction. Fifteen repository tests and51 affected ingestion/YouTube/error regressions PASS.
+- **Not yet tried:** Installed concurrent error visibility NOTRUN; live testing remains paused.
+- **Dependencies:** Preserve normalized identity/deduplication, resolved history, item/kind/code filters and raw-connection fixtures.
+- **Next action:** Verify installed concurrent error reporting with retained source/control acceptance after offline repairs.

@@ -74,6 +74,10 @@ The user outcomes above are not certified. Existing acceptance documents retain 
 
 Complete source/caller review and preservation matrix; reproduce confirmed structural defects with disposable deterministic tests; complete focused and full offline regressions/production build; only then resume installed/live source/persistence/control acceptance. Preserve204observed roots; do not repeat the200-prefix for narrow regressions. Original release/control matrices remain authoritative for unpassed runtime scopes.
 
+## Implemented preservation scope
+
+Repository projection now decodes only schema JSON fields. Error append/resolution now share the locked owner connection across their full update and compose with caller rollback. Five regressions failed before repair and pass afterward;15 repository and51 affected ingestion/YouTube/error tests pass. Exact evidence: REPOSITORY-FIDELITY-REPAIR-OCT16.json. No installation/live claim. Remaining transformations above are pending.
+
 ## Next work
 
 Implement the ordered preservation contracts above. Start with exact stored-text projection, then shared ingestion/resource ownership. Commit bounded changes with failing-before/passing-after tests; do not substitute document expansion for implementation. No isolated live probing during this phase.
