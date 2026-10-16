@@ -13,7 +13,7 @@ class YouTubeRetries(unittest.TestCase):
         self.db=DatabaseOwner(self.tmp.name+'/archive.duckdb');self.db.init_schema()
         self.config=ConfigManager(self.tmp.name+'/settings.json')
         channels.add_channel(self.db,'UC_retry',name='Retry')
-        repository.upsert_video(self.db,{'video_id':'retry','channel_id':'UC_retry','title':'Retry','url':'https://www.youtube.com/watch?v=retry','transcript_status':'failed'})
+        repository.upsert_video(self.db,{'video_id':'retry','channel_id':'UC_retry','title':'Retry','url':'https://www.youtube.com/watch?v=retry','transcript_status':'failed','content_kind':'regular'})
         self.now=datetime(2026,10,11,tzinfo=timezone.utc)
     def tearDown(self):
         self.db.close();self.tmp.cleanup()
@@ -61,7 +61,7 @@ class YouTubeRetries(unittest.TestCase):
         worker.assert_not_called()
     def test_exact_retry_scope_is_applied_before_limit(self):
         self.db.execute("UPDATE videos SET transcript_status='pending' WHERE video_id='retry'")
-        repository.upsert_video(self.db,{'video_id':'newer','channel_id':'UC_retry','title':'Newer','url':'https://www.youtube.com/watch?v=newer'})
+        repository.upsert_video(self.db,{'video_id':'newer','channel_id':'UC_retry','title':'Newer','url':'https://www.youtube.com/watch?v=newer','content_kind':'regular'})
         with patch.object(core.rss,'sync_channel_feed',return_value={'channel_id':'UC_retry','gap_detected':False}),patch.object(core.youtube_worker,'fetch_video_transcript',return_value={'status':'failed','error':'controlled source failure'}) as fetch:
             core.run_youtube_pipeline(self.db,channel_ids=['UC_retry'],video_ids=['retry'],max_videos_per_channel=1)
         self.assertEqual(fetch.call_args.args[0],'retry');fetch.assert_called_once()

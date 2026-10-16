@@ -363,6 +363,13 @@ def run_youtube_pipeline(
     transcripts_failed = 0
     indexing_errors = []
 
+    def source_warning(channel_id, code, message):
+        error = {'source':'youtube', 'code':code, 'message':message,
+                 'item_id':channel_id, 'resolved':False}
+        indexing_errors.append(error)
+        if run_id:
+            repository.append_run_error(db, run_id, error)
+
     def can_continue() -> bool:
         if should_stop is not None and should_stop():
             raise scheduler.RunShutdown()
@@ -401,21 +408,15 @@ def run_youtube_pipeline(
                                              bootstrap_days=bootstrap_days, policy=channel_policy)
             repository._execute(db,"UPDATE youtube_channels SET retry_attempts=0,retry_after=NULL WHERE channel_id=?",[cid])
             feed_results.append(feed_res)
+            if feed_res.get('warnings'):
+                source_warning(cid, 'DISCOVERY_PARTIAL', '; '.join(feed_res['warnings']))
+            else:
+                for code in ('RSS_SYNC_FAILED', 'DISCOVERY_PARTIAL'):
+                    repository.resolve_matching_errors(db, item_id=cid, source='youtube', error_code=code)
             persist_progress()
         except Exception as exc:
             youtube_retries.schedule_retry(db,cid,"failed",channel=True)
-            if run_id:
-                repository.append_run_error(
-                    db,
-                    run_id,
-                    {
-                        "source": "youtube",
-                        "code": "RSS_SYNC_FAILED",
-                        "message": f"Channel {cid} feed sync failed: {exc}",
-                        "item_id": cid,
-                        "resolved": False,
-                    },
-                )
+            source_warning(cid, 'RSS_SYNC_FAILED', f'Channel {cid} feed sync failed: {exc}')
 
     # Track any window gaps detected
     gaps_detected = [res["channel_id"] for res in feed_results if res.get("gap_detected")]
@@ -448,12 +449,24 @@ def run_youtube_pipeline(
             excluded.append('short')
         if not (channel.get('include_live', True) and channel.get('include_archived_live', True) and channel_policy.get('include_live', True)):
             excluded.append('archived_live')
+        require_known_kind = len(excluded) > 1
+        if require_known_kind:
+            unknown = repository._execute(db,
+                "SELECT count(*) FROM videos WHERE transcript_status='pending' AND channel_id=? AND content_kind IS NULL " +
+                ("AND video_id IN (" + ','.join('?' for _ in video_ids) + ")" if video_ids else ("AND FALSE" if video_ids == [] else "")),
+                [channel_id, *(video_ids or [])]).fetchone()[0]
+            if unknown:
+                source_warning(channel_id, 'YOUTUBE_CLASSIFICATION_UNKNOWN',
+                    'Video type is unverified; pending sources retained until Shorts/live policy can be enforced.')
+            else:
+                repository.resolve_matching_errors(db, item_id=channel_id, source='youtube', error_code='YOUTUBE_CLASSIFICATION_UNKNOWN')
         res = repository._execute(
             db,
             "SELECT video_id, channel_id, title, url FROM videos "
             "WHERE transcript_status = 'pending' AND channel_id = ? " +
             ("AND video_id IN (" + ",".join("?" for _ in video_ids) + ") " if video_ids else ("AND FALSE " if video_ids == [] else "")) +
             "AND (content_kind IS NULL OR content_kind NOT IN (" + ','.join('?' for _ in excluded) + ")) "
+            + ("AND content_kind IS NOT NULL " if require_known_kind else "") +
             "ORDER BY " + priority + "published_at DESC, discovered_at DESC LIMIT ?",
             [channel_id, *(video_ids or []), *excluded, *discovered_ids, max_videos_per_channel],
         )
@@ -481,6 +494,10 @@ def run_youtube_pipeline(
         if not chan_data.get("enabled"):
             continue
         kind = (repository.get_video(db, vid_id) or {}).get('content_kind')
+        if kind is None and not (chan_data.get('include_shorts', True) and channel_policy.get('include_shorts', True)
+                and chan_data.get('include_live', True) and chan_data.get('include_archived_live', True) and channel_policy.get('include_live', True)):
+            source_warning(c_id, 'YOUTUBE_CLASSIFICATION_UNKNOWN', 'Video type is unverified; source retained pending classification.')
+            continue
         if kind == 'live_pending':
             continue  # Retain metadata until the broadcast becomes a verified replay.
         if kind == 'short' and not (chan_data.get('include_shorts', True) and channel_policy.get('include_shorts', True)):

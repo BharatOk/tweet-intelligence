@@ -45,7 +45,8 @@ def fetch_channel_feed(channel: Dict[str, Any]) -> tuple[Optional[bytes], Dict[s
     url = 'https://www.youtube.com/feeds/videos.xml?' + urllib.parse.urlencode({'channel_id':channel['channel_id']})
     headers = {'User-Agent':'TweetIntelligenceRSS/1.0'}
     for field, header in [('rss_etag','If-None-Match'),('rss_last_modified','If-Modified-Since')]:
-        if channel.get(field): headers[header] = channel[field]
+        if channel.get(field) and not channel.get('last_error'):
+            headers[header] = channel[field]
     for attempt in range(4):
         response = requests.get(url, headers=headers, timeout=(5,20), allow_redirects=False)
         try:
@@ -371,7 +372,7 @@ def parse_channel_videos_html(
             raise ValueError("Channel video card has incomplete identity/title.")
         if vid not in seen:
             seen.add(vid)
-            kind = 'short' if surface == 'shorts' else None
+            kind = 'short' if surface == 'shorts' else ('regular' if selected_url.rstrip('/').endswith('/videos') else None)
             if surface == 'streams':
                 # Both legacy and current grids expose broadcast state badges.
                 badge_text = json.dumps(card.get('badges', [])) + json.dumps(card.get('thumbnailOverlays', [])) + json.dumps(card.get('contentImage', {}).get('thumbnailViewModel', {}).get('overlays', [])[:1])
@@ -396,7 +397,14 @@ def discover_channel_surfaces(channel: Dict[str, Any], known_video_ids: Set[str]
         surfaces.append('shorts')
     if channel.get('include_live', True) and channel.get('include_archived_live', True):
         surfaces.append('streams')
-    pages = [parse_channel_videos_html(channel, known_video_ids, max_videos, surface=surface)['entries'] for surface in surfaces]
+    pages, warnings = [], []
+    for surface in surfaces:
+        try:
+            pages.append(parse_channel_videos_html(channel, known_video_ids, max_videos, surface=surface)['entries'])
+        except (OSError, ValueError) as exc:
+            warnings.append(f'{surface} discovery: {exc}')
+    if not pages:
+        raise ValueError('; '.join(warnings))
     kinds = {item['video_id']:item.get('content_kind') for page in pages for item in page if item.get('content_kind')}
     entries, seen = [], set()
     for index in range(max((len(page) for page in pages), default=0)):
@@ -406,8 +414,8 @@ def discover_channel_surfaces(channel: Dict[str, Any], known_video_ids: Set[str]
                 item['content_kind'] = kinds.get(item['video_id'], item.get('content_kind'))
                 entries.append(item);seen.add(item['video_id'])
                 if len(entries) == max_videos:
-                    return {'entries':entries, 'gap_detected':False}
-    return {'entries':entries, 'gap_detected':False}
+                    return {'entries':entries, 'gap_detected':False, 'warnings':warnings}
+    return {'entries':entries, 'gap_detected':False, 'warnings':warnings}
 
 
 def video_publication_date(video_id: str, channel_id: str) -> datetime:
@@ -491,36 +499,40 @@ def sync_channel_feed(
                 logger.warning('Discarding RSS identity mismatch: expected=%s observed=%s', channel_id, parsed['channel_id'])
                 validators = {}  # Never cache validators from another channel's feed.
                 parsed = discover_channel_surfaces(channel, known_ids, max_videos)
-                if is_new:
-                    cutoff = datetime.now(timezone.utc) - timedelta(days=bootstrap_days)
-                    for item in parsed['entries']:
-                        item['published_at'] = video_publication_date(item['video_id'], channel_id)
-                    parsed['entries'] = [item for item in parsed['entries'] if item['published_at'] >= cutoff]
             elif xml_content is None and http_fetcher is None and parsed['entries']:
                 all_kinds = dict(channel, include_shorts=True, include_live=True, include_archived_live=True)
-                grid = discover_channel_surfaces(all_kinds, known_ids, max_videos)
+                try:
+                    grid = discover_channel_surfaces(all_kinds, known_ids, max_videos)
+                except (OSError, ValueError) as exc:
+                    # The independently verified feed remains usable metadata.
+                    grid = {'entries':[], 'warnings':[f'Classification unavailable: {exc}']}
+                parsed['warnings'] = list(grid.get('warnings', []))
                 source_entries = {item['video_id']:item for item in grid['entries']}
                 for item in parsed['entries']:
                     item['content_kind'] = source_entries.get(item['video_id'], {}).get('content_kind')
+                    if not item['content_kind'] and not (repository.get_video(db, item['video_id']) or {}).get('content_kind'):
+                        parsed['warnings'].append(f"Video type unknown: {item['video_id']}")
                 seen = {item['video_id'] for item in parsed['entries']}
                 parsed['entries'].extend(item for item in grid['entries'] if item['video_id'] not in seen)
                 parsed['entries'] = [item for item in parsed['entries'] if not (
                     item.get('content_kind') == 'short' and not channel['include_shorts']
                     or item.get('content_kind') in ('archived_live', 'live_pending') and not (channel['include_live'] and channel['include_archived_live'])
                 )][:max_videos]
-                if is_new:
-                    cutoff = datetime.now(timezone.utc) - timedelta(days=bootstrap_days)
-                    for item in parsed['entries']:
-                        if item.get('published_at') is None:
-                            item['published_at'] = video_publication_date(item['video_id'], channel_id)
-                    parsed['entries'] = [item for item in parsed['entries'] if item['published_at'] >= cutoff]
         else:
             parsed = discover_channel_surfaces(channel, known_ids, max_videos)
-            if is_new:
-                cutoff = datetime.now(timezone.utc) - timedelta(days=bootstrap_days)
-                for item in parsed["entries"]:
-                    item["published_at"] = video_publication_date(item["video_id"], channel_id)
-                parsed["entries"] = [item for item in parsed["entries"] if item["published_at"] >= cutoff]
+        if is_new:
+            cutoff = datetime.now(timezone.utc) - timedelta(days=bootstrap_days)
+            eligible = []
+            for item in parsed['entries']:
+                if item.get('published_at') is None:
+                    try:
+                        item['published_at'] = video_publication_date(item['video_id'], channel_id)
+                    except (OSError, ValueError) as exc:
+                        parsed.setdefault('warnings', []).append(f"Bootstrap date unverified for {item['video_id']}: {exc}")
+                        continue  # Do not invent recency or discard independently dated items.
+                if item['published_at'] >= cutoff:
+                    eligible.append(item)
+            parsed['entries'] = eligible
     except Exception as exc:
         repository._execute(
             db, "UPDATE youtube_channels SET last_attempt_at = ?, last_error = ? WHERE channel_id = ?",
@@ -550,13 +562,15 @@ def sync_channel_feed(
     # Update channel timestamps
     channel_update = dict(stored_channel, **validators)
     channel_update["last_checked_at"] = now
-    channel_update["last_error"] = None
+    warnings = parsed.get('warnings', [])
+    channel_update["last_error"] = 'DISCOVERY_PARTIAL: ' + '; '.join(warnings) if warnings else None
     repository.upsert_channel(db, channel_update)
-    repository._execute(db, "UPDATE youtube_channels SET last_error = NULL WHERE channel_id = ?", [channel_id])
+    repository._execute(db, "UPDATE youtube_channels SET last_error = ? WHERE channel_id = ?", [channel_update['last_error'], channel_id])
 
     return {
         "channel_id": channel_id,
         "gap_detected": parsed["gap_detected"],
         "videos_found": len(parsed["entries"]),
         "videos": upserted_videos,
+        "warnings": warnings,
     }

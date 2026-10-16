@@ -462,7 +462,7 @@ class TestYouTubeRSSAndChannels(unittest.TestCase):
             mock_resp = unittest.mock.MagicMock(status_code=200,headers={})
             mock_resp.content = sample_xml.encode("utf-8")
             mock_url.return_value = mock_resp
-            self.grid_patch = patch("backend.tweet_intelligence.rss.discover_channel_surfaces", return_value={"entries":[],"gap_detected":False})
+            self.grid_patch = patch("backend.tweet_intelligence.rss.discover_channel_surfaces", return_value={"entries":[{'video_id':'vid_sync_01','content_kind':'regular'}],"gap_detected":False})
             self.grid_patch.start()
             self.addCleanup(self.grid_patch.stop)
 
@@ -501,6 +501,7 @@ class TestYouTubeRSSAndChannels(unittest.TestCase):
             self.db,
             {
                 "video_id": "vid_scope_a1",
+                "content_kind": "regular",
                 "channel_id": chan_a,
                 "url": "https://youtube.com/watch?v=vid_scope_a1",
                 "title": "Video Scope A1",
@@ -511,6 +512,7 @@ class TestYouTubeRSSAndChannels(unittest.TestCase):
             self.db,
             {
                 "video_id": "vid_scope_b1",
+                "content_kind": "regular",
                 "channel_id": chan_b,
                 "url": "https://youtube.com/watch?v=vid_scope_b1",
                 "title": "Video Scope B1",

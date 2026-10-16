@@ -22,7 +22,7 @@ class YouTubeAppResources(unittest.TestCase):
                     db.init_schema()
                     channels.add_channel(db, 'UC_owned', name='Owned')
                     repository.upsert_video(db, {'video_id':'source','channel_id':'UC_owned',
-                        'title':'Source','url':'https://youtube.com/watch?v=source'})
+                        'title':'Source','url':'https://youtube.com/watch?v=source','content_kind':'regular'})
                     app = core.create_app(db_owner=db, config_manager=config, staging_dir=root/'staging')
                     engine = object()
                     app.state.embedding_engine = engine

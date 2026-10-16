@@ -219,7 +219,7 @@ class YouTubeRunControls(unittest.TestCase):
         channels.add_channel(self.db, 'UC_test', name='Test')
         for vid in ('first', 'second'):
             repository.upsert_video(self.db, {'video_id': vid, 'channel_id': 'UC_test',
-                                             'title': vid, 'url': 'https://youtube.com/watch?v='+vid})
+                                             'title': vid, 'url': 'https://youtube.com/watch?v='+vid, 'content_kind':'regular'})
 
     def tearDown(self):
         self.db.close()

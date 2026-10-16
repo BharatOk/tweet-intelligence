@@ -147,6 +147,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-146 — Standalone backfill falls back to direct live-file access | PARTIAL | Installed HTTP/CLI ownership verification after deployment. |
 | OF-147 — Backfill lacks source/model commit fence | PARTIAL | Installed concurrent indexing/source/track recovery after deployment. |
 | OF-148 — Channel resolver borrows unrelated page identity | PARTIAL | Installed resolution/Add identity after deployment. |
+| OF-149 — Discovery/classification coupling loses valid feed or bypasses policy | PARTIAL | Installed discovery/policy/date recovery after deployment. |
 
 ## Mandatory update protocol
 
@@ -251,7 +252,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Tried / results:** Approved Mitchell Add and45 complete parents audited; API-only acquisition, policy/language/retry/queue/cancellation and long source repairs installed. Source/raw cues/end/spans/vectors retained;30-parent audit preserved an older generated snapshot differing from current captions rather than rewriting it.
 - **Not yet tried:** NOTRUN: aggregate queue-progress retest; natural304/redirect/track/no-caption/translation/live/post-premiere cases; installed network failure/recovery and exceptional cap/policy combinations.
 - **Dependencies:** Sole owner; cap45/English/both policies baseline; approved Mitchell ID UCCGG9j6abrpdKNgKlMBh6Ag.
-- **Related:** OF-023, OF-081, OF-089, OF-091
+- **Related:** OF-023, OF-081, OF-089, OF-091, OF-148, OF-149
 - **Next action:** Resume remaining API-source/recovery gates after X; do not flood blocked sources or invent archive completion.
 
 ## OF-009 — Extension Start backend fails
@@ -1078,3 +1079,14 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Not yet tried:** Installed channel resolution/Add source identity after transformation deployment.
 - **Dependencies:** Preserve handles/channel/legacy URLs, names/entities, credential/video/host/length rejection, CRUD/source policies and offline canonical-ID input.
 - **Next action:** Verify installed resolution/Add with exact source channel identity after deployment.
+
+## OF-149 — Discovery/classification coupling loses valid feed or bypasses policy
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** Established by five regressions: optional surface/date failures discarded verified feed/pages, unknown types bypassed restrictive policy, and direct sync omitted source errors. Discovery now retains independent proof and warnings; unknown types wait when needed to enforce policy.
+- **Evidence:** docs/DISCOVERY-CLASSIFICATION-CONTRACT-OCT16.json.
+- **Tried / results:** Five regressions FAIL-before/PASS-after;105 affected tests PASS. Verified surfaces survive another failure; source/date uncertainty stays explicit; known-type recovery resolves only corresponding errors without refetching complete source. Older intended-regular fixtures now state their source type; assertions retained.
+- **Not yet tried:** Installed partial-discovery, policy/date/conditional recovery and Add/queue behavior after deployment.
+- **Dependencies:** Preserve canonical source identity, cap/round-robin, bootstrap dates, pending metadata, saved policies, conditional feed recovery and truthful partial status.
+- **Next action:** Verify installed partial-discovery/policy/date recovery after deployment; preserve uncertain candidates and existing sources.

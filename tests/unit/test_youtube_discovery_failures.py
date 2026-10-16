@@ -160,6 +160,15 @@ class YouTubeDiscoveryFailures(unittest.TestCase):
                 item=rss.parse_channel_videos_html(repository.get_channel(self.db,'UC_test'),surface='streams')['entries'][0]
                 self.assertEqual(item['content_kind'],expected)
 
+    def test_regular_kind_requires_positive_selected_videos_surface(self):
+        data = self.data()
+        tab = data['contents']['twoColumnBrowseResultsRenderer']['tabs'][0]['tabRenderer']
+        for route, expected in [('/@test/videos', 'regular'), ('', None)]:
+            tab['endpoint'] = {'commandMetadata': {'webCommandMetadata': {'url': route}}}
+            with self.subTest(route=route), patch.object(rss.urllib.request, 'urlopen', return_value=self.html_response(data)):
+                item = rss.parse_channel_videos_html(repository.get_channel(self.db, 'UC_test'))['entries'][0]
+                self.assertEqual(item['content_kind'], expected)
+
     def test_mismatched_rss_is_discarded_for_independently_verified_channel(self):
         self.db.execute("UPDATE youtube_channels SET last_checked_at=CURRENT_TIMESTAMP WHERE channel_id='UC_test'")
         xml='<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015"><yt:channelId>UC_other</yt:channelId><entry><yt:videoId>wrong_video</yt:videoId><title>Wrong source</title></entry></feed>'
