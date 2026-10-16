@@ -1,6 +1,6 @@
 # Goals-first reassessment — Tweet Intelligence
 
-Status: IN PROGRESS. Live testing paused by the user on October16. This is an independent source/design review, not a release certificate. Do not resume live probes or install the failed backup draft while this review is incomplete.
+Status: SOURCE REVIEW COMPLETE; IMPLEMENTATION IN PROGRESS. Live testing paused by the user on October16. This is an independent source/design review, not a release certificate. Do not resume live probes or install the failed backup draft until the justified changes and offline preservation gates are complete.
 
 ## Authority and outcome
 
@@ -21,7 +21,7 @@ Product outcomes: unattended complete followed-account X posts/threads/direct an
 
 For each changed behavior record: current callers/inputs/outputs, useful behavior to retain, negative cases, persisted data/compatibility, and focused regression evidence. No removal of controls, policies, source fields, warning states or recovery semantics to make tests pass. Preserve full-over-partial upserts, eight-table schema/natural keys, atomic root+descendant receipts, ACK-before-outbox-delete, permanent rejection retention/manual Retry, complete-only overlap, committed-prefix continuation, terminal history, account/window ownership, no social actions, offline/pause budget exclusions, configured caps, source-link behavior, all transcript tracks/raw cues/full parents/spans/vectors, aliases/filters/paging, honest degraded/partial states and verified-backup retention. Existing evidence remains scoped, not automatically invalidated or promoted.
 
-## Design from the goals — provisional until remaining sources are read
+## Design from the goals — selected architecture
 
 Keep the extension for signed-in X DOM access and current-window owned tabs; keep one local data owner and API-only isolated transcript workers. A platform replacement would introduce migration risk without demonstrated benefit. Keep source adapters separate from delivery and run lifecycle. Both small and oversized content must use one validated atomic commit contract. Derive UI status from acknowledged work, with distinct source completeness/indexing/queued states. A failed maintenance operation must never invalidate the archive. Operations must shut down producers before closing their storage owner.
 
@@ -42,7 +42,29 @@ Avoid new frameworks, generic job engines, database tables, profile setup, or bl
 
 ## File disposition and review coverage
 
-No final rewrite decision until source/caller coverage is complete. Fully read: core.py, db_owner.py, config.py, scheduler.py, transcripts.py, youtube_worker.py, youtube_retries.py; worker.ts; content/{x,selectors,extract,articles,threads,network}.ts; messages.ts, detailResponse.ts, xBackgroundFocus.ts. maintenance.py and outbox.ts require completion of truncated output. Remaining production modules, UI, build/install/native launchers and corresponding tests must still be read. Source inventory will record hashes and final disposition per file.
+All production backend modules/schema, extension worker/content/API/outbox/UI/components/styles, thin src harness, native host/manifest, install/start/stop/uninstall/package/verify/backfill scripts and build inputs have been fully read. Per-file hashes, disposition and reason: GOALS-FIRST-FILE-DISPOSITIONS-OCT16.json. Generated outputs/dependency trees and historical observer scripts are excluded. Affected tests are read before each change; no claim that every historical test has been audited.
+
+### Additional source-established gaps and preservation obligations
+
+| Boundary / gap | Decision | Must preserve / regression oracle |
+|---|---|---|
+| Repository guesses JSON from any string prefix, including literal post/article/transcript text and names. | Minimal schema-aware decoding; no migration. | All eight tables: exact prose/IDs/titles/errors remain strings; aliases/cues/coverage/blocks/spans stay structured; vectors and non-downgrade unchanged. |
+| Legacy stdio MCP opens a second DB and duplicates retrieval; installed SSE uses owner. SSE thread retrieval ignores stored member ordering. | Replace alternate storage authority with shared transport/contract; repair stored thread projection. | Nine advertised tools, optional days/exact tracks/full parents/media/coverage/paging; offline errors never open archive. |
+| Standalone backfill can direct-open after any failed HTTP health probe and still uses placeholder/NULL-only indexing logic. | Reuse maintenance semantics; explicit offline-file operations only with verified ownership. | Source bytes, all tracks/cues/spans, no invented vectors, honest unavailable model, root-independent paths. |
+| Packager pins obsolete origin; uninstaller checks old task action/wrong registry hive and deletes staging. | One installed ownership contract across lifecycle scripts. | Sole pinned ID, foreign task/process refusal, settings/database and all unacknowledged deliveries; disposable install/uninstall tests first. |
+| UI polling can overlap and overwrite newer control results; initial channel failure resembles empty state; local outbox failure resembles server outage. | Minimal shared response ownership and explicit local/source states. | Acknowledged Pause/Resume/Stop, last-known busy controls, source policies, total/paging, no optimistic saved claims. |
+| RSS success still depends on ancillary HTML classification; metadata identity can be taken from unrelated nested content. | Independent discovery/classification outcomes, identity-bound metadata and explicit unknown coverage. | Bootstrap dates/caps, Shorts/live policy, redirects/304/retries, persistent sources and API-only transcripts. |
+| Source-specific vector selection and lifecycle/global-resource ownership need contract proof. | Reproduce before altering; one app/resource owner and pinned-model ranking. | Keyword fallback, ranking/filter order, exact tracks, cancellation fences and unrelated run history. |
+
+### Transformation order and stop conditions
+
+1. Storage/projection fidelity and atomic delivery: exact values, prepared embedding outcomes, one receipt/ACK contract. Prove with disposable databases and deterministic fault injection.
+2. Run/resource ownership: one app-owned pipeline/coordinator; cooperative stop/drain, readiness, request responsiveness and maintenance isolation. Do not install the failed backup draft; archive-scale success is mandatory.
+3. Retrieval and YouTube: one source contract across HTTP/MCP; isolated API acquisition, strict identity and policy truth. Preserve source data through every failure.
+4. X coordinator and UI: exercise the actual production state machine offline, then change only demonstrated ownership/uncertainty gaps; preserve semantic adapters and all useful detail checks.
+5. Install/package lifecycle: validate on disposable configuration/process/task fixtures; build the release. Live source/control/restart gates follow only after these changes. RAM and aesthetics last.
+
+Whole-file rewrites are justified only for duplicated unsafe alternate implementations (legacy stdio/backfill). A larger file is not itself a reason to split or rewrite. Potential races/UX gaps above are source-review findings until focused tests establish the precise behavior; do not invent live incidents.
 
 ## Features unfinished or not fully established
 
@@ -54,4 +76,4 @@ Complete source/caller review and preservation matrix; reproduce confirmed struc
 
 ## Next work
 
-Finish full source coverage, trace all entry points and persisted-state ownership, then finalize the per-file rewrite/transform/minimal/retain decisions with regression obligations. Implement coherent slices in dependency order; no further isolated live probing during this phase.
+Implement the ordered preservation contracts above. Start with exact stored-text projection, then shared ingestion/resource ownership. Commit bounded changes with failing-before/passing-after tests; do not substitute document expansion for implementation. No isolated live probing during this phase.

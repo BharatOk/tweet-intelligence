@@ -1,0 +1,474 @@
+{
+  "status": "SOURCE_REVIEW_COMPLETE_IMPLEMENTATION_PENDING",
+  "scope": "Production runtime, UI, native host, operational install/package/maintenance and build inputs. Test/generated/observer scripts are not production review coverage; read affected tests before each change. Hashes identify reviewed working-tree bytes, not committed or installed bytes. Disposition is bounded authority to change, not an instruction to make speculative edits.",
+  "files": [
+    {
+      "path": "backend/tweet_intelligence/__init__.py",
+      "sha256": "e2f0b8fe78ecbeadfd139ffb2f46aee81262ffa6e761be2a7d2d18fd968d8843",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "backend/tweet_intelligence/__main__.py",
+      "sha256": "bcde3cce3cf9979e398d4c105eb2717619e2186e4b43c0635ba1f7787e81add8",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "backend/tweet_intelligence/channels.py",
+      "sha256": "25ab3fdfa68c8b333de43386f4a06f896179ddca4989442972cd238a776c576a",
+      "disposition": "minimal",
+      "reason": "Bind discovered metadata to requested channel identity; retain canonical handle/ID resolution and bounded redirects."
+    },
+    {
+      "path": "backend/tweet_intelligence/config.py",
+      "sha256": "e9e05feb8d7f383bfffd0ee2621d64db64df958aafc77bf716e64fcc4e057857",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "backend/tweet_intelligence/core.py",
+      "sha256": "b7f1958c769b4524782148fe3ed545a08ceb9c1c5e2d74ca4c326d36113987f6",
+      "disposition": "transform",
+      "reason": "One app-owned resource/ingestion/run contract; consistent blocking-I/O boundary; readiness and drained shutdown."
+    },
+    {
+      "path": "backend/tweet_intelligence/db_owner.py",
+      "sha256": "317c92248b1386171c4006962f873a26ec729caf94f03f19848923555cb936a5",
+      "disposition": "transform",
+      "reason": "Isolate backup failure from live owner; archive-sized checkpoint must pass before installation; retain independent result cursors."
+    },
+    {
+      "path": "backend/tweet_intelligence/diagnostics.py",
+      "sha256": "c0e43fe1e965918965986ac2ddbbf22a47994ef2503c3a3f6500c9ddb187a196",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "backend/tweet_intelligence/maintenance.py",
+      "sha256": "cb459c62bedcea073b19c855cecc96b1aea3b4ab641cdd573692745645cd9e8d",
+      "disposition": "transform",
+      "reason": "Preserve parent/vector/track semantics; coordinate cancellable maintenance and backup result truth with resource owner."
+    },
+    {
+      "path": "backend/tweet_intelligence/mcp_server.py",
+      "sha256": "3eb4197b377911a134d12ff8b7eb14e5fe93a2684e8460fccb7f9b54aec2bab1",
+      "disposition": "minimal",
+      "reason": "Retrieve stored ordered thread members/coverage using repository contract; retain nine tools/full parents and paging."
+    },
+    {
+      "path": "backend/tweet_intelligence/mcp_stdio.py",
+      "sha256": "bb0b041039c3e9b104a1cdf40b2afefb159d7ee2ae75a00179d8680d70a33a96",
+      "disposition": "rewrite",
+      "reason": "Replace duplicate direct-DB server with supported single-owner transport adapter; preserve nine tool contracts and safe configuration behavior. Adapter design requires contract tests before implementation."
+    },
+    {
+      "path": "backend/tweet_intelligence/minilm.py",
+      "sha256": "f0b266b18388cc57712ce9ce06a6a7a302c204cd52190b50b5cf8826e6ea3f45",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "backend/tweet_intelligence/paths.py",
+      "sha256": "da5a4f6852e24bce67cbeccf775c0bbcd184b622f30535cf692756adc923f5bc",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "backend/tweet_intelligence/repository.py",
+      "sha256": "1519113cbe341b592fb832bf5f6894002866c62e26157f728d73be24cc6d8ecd",
+      "disposition": "minimal",
+      "reason": "Decode schema JSON fields only; preserve literal source text; protect error read-modify-write and prepared embedding outcomes."
+    },
+    {
+      "path": "backend/tweet_intelligence/rss.py",
+      "sha256": "2573ff75facca62f3771c984b3fb3693381378e69a53d4c381e8476e677e9f95",
+      "disposition": "transform",
+      "reason": "Separate valid discovery from ancillary classification availability; strict channel identity; truthful skipped-source coverage."
+    },
+    {
+      "path": "backend/tweet_intelligence/scheduler.py",
+      "sha256": "4be4a7d22b08fadc5f4fc0361291c7e58a5a97777469a58220bf80d019e33c6b",
+      "disposition": "transform",
+      "reason": "Coalesced ownership, atomic claim and cooperative stop/drain before owner close; preserve schedules/backoff."
+    },
+    {
+      "path": "backend/tweet_intelligence/search.py",
+      "sha256": "11ad286c000d18b652a50cbc0e2def89cd4143d3e0402471d68c1ff42aee3075",
+      "disposition": "minimal",
+      "reason": "Verify pinned-model candidate selection and recovery; retain RRF, pre-ranking filters, exact tracks and keyword fallback."
+    },
+    {
+      "path": "backend/tweet_intelligence/sql/schema.sql",
+      "sha256": "7a42833342a75d750eae9b32f54b6ef9ec0ad5c107ec6c60fe21ffa42ca6785d",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "backend/tweet_intelligence/storage_guard.py",
+      "sha256": "28625d9aa924c5da222b030f8d9aa6a9f79b1a90574d8f1a4cdf01a97e2dd89c",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "backend/tweet_intelligence/transcripts.py",
+      "sha256": "dd6787878982f5a4fa8b2ea4a1f06cba8604aaccf084379e11172e2338519db2",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "backend/tweet_intelligence/youtube_retries.py",
+      "sha256": "57eee9d0c694884c3f6e04028f5232fce294a07bb41f1bf1146ac1b082bc0cf8",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "backend/tweet_intelligence/youtube_worker.py",
+      "sha256": "3cc3c352468f96d2a81742966a2cb9a2f471795b87b917c5cafa16e085e93336",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "config/package.json",
+      "sha256": "74e6f00f95210e834462b35fe0e29d9b766a45e69011753c0198cf11b5db0c78",
+      "disposition": "retain",
+      "reason": "Preserve existing launch/build/source behavior; adjust only if a verified shared contract requires it."
+    },
+    {
+      "path": "config/requirements.in",
+      "sha256": "9d4473a0656d13740c31366ee3a30ba8fd89680b353207c280f4ff7ab3329a4b",
+      "disposition": "retain",
+      "reason": "Preserve existing launch/build/source behavior; adjust only if a verified shared contract requires it."
+    },
+    {
+      "path": "config/requirements.lock",
+      "sha256": "4fb465b79d1b9f053b6de672c88abaed0073b570bf0a50c5768d77cc886b6441",
+      "disposition": "retain",
+      "reason": "Preserve existing launch/build/source behavior; adjust only if a verified shared contract requires it."
+    },
+    {
+      "path": "config/scripts/assert-content-scripts.mjs",
+      "sha256": "67b1a2c60ce39d5d9dcfca5d5843aca97d236c82722ac7e46ae58f647eb33d8d",
+      "disposition": "retain",
+      "reason": "Preserve existing launch/build/source behavior; adjust only if a verified shared contract requires it."
+    },
+    {
+      "path": "config/tsconfig.json",
+      "sha256": "6fc1cb2577737cfa21c92a2592598bdfc0b30901b6f9c899f12902dc11514fd6",
+      "disposition": "retain",
+      "reason": "Preserve existing launch/build/source behavior; adjust only if a verified shared contract requires it."
+    },
+    {
+      "path": "config/vite.config.ts",
+      "sha256": "30d76cb5676e31542604de44b5186d4384e4e7341d11f1b42be6c6887fd87b1c",
+      "disposition": "retain",
+      "reason": "Preserve existing launch/build/source behavior; adjust only if a verified shared contract requires it."
+    },
+    {
+      "path": "config/vite.content.config.ts",
+      "sha256": "3dd68d7c45f945805995d04df3e4ce117a55c4013e538d93d4496b84774feac2",
+      "disposition": "retain",
+      "reason": "Preserve existing launch/build/source behavior; adjust only if a verified shared contract requires it."
+    },
+    {
+      "path": "extension/app.html",
+      "sha256": "3a2ad1f31f2e0b301ee4b2325977d92d7a618e48047cd1cc8fadc3a5da561bcb",
+      "disposition": "retain",
+      "reason": "Preserve existing launch/build/source behavior; adjust only if a verified shared contract requires it."
+    },
+    {
+      "path": "extension/manifest.json",
+      "sha256": "2fdc1e4fb62874d9a5845b1ea3f8df3b0106a025b86804d480b83497ea904caf",
+      "disposition": "retain",
+      "reason": "Preserve existing launch/build/source behavior; adjust only if a verified shared contract requires it."
+    },
+    {
+      "path": "extension/popup.html",
+      "sha256": "98ce058ea128fb88713bb189bbb2e497b215d83f57b3a209b4622b2ce91a34bd",
+      "disposition": "retain",
+      "reason": "Preserve existing launch/build/source behavior; adjust only if a verified shared contract requires it."
+    },
+    {
+      "path": "extension/src/alarms.ts",
+      "sha256": "2a05b58b354c6495bbe593020a1138cfe34bf9d500b982c7a364b42d656e3d38",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "extension/src/api.ts",
+      "sha256": "e0e4b53d667d3a6048258daa72b2c3fe77fb8b2a2c5c41bb2c4e605d6cd615a2",
+      "disposition": "minimal",
+      "reason": "Validate response envelopes/status; separate run acceptance from durable completion without losing MV3 lifetime."
+    },
+    {
+      "path": "extension/src/content/articles.ts",
+      "sha256": "002d8035bdd24d444d5660324938f077436f3d6502071aa45ce1eb2fb788e217",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "extension/src/content/extract.ts",
+      "sha256": "18b142cf7225d74e61c1dea4079f488269a402cdb70e7f37df5f5dca57c878f9",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "extension/src/content/network.ts",
+      "sha256": "d6ee9e3288a04f27020482f370cd8b9a13675c252ae2e6bec62ea4edc69b85af",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "extension/src/content/selectors.ts",
+      "sha256": "39d63e659318090d0d1daece570aa1922172976c05cbcdae16925746fc7ed175",
+      "disposition": "minimal",
+      "reason": "Centralize semantic control recognition/scope and honest unsupported states; retain visible-text detection."
+    },
+    {
+      "path": "extension/src/content/threads.ts",
+      "sha256": "22cc1f9f01e3e0ebd16b7c0f7d2f5904a4f50921ebf2450a96a5d8250027c06f",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "extension/src/content/x.ts",
+      "sha256": "e1f966775c553aad63fdc7f6f189b3f6bcc2e63a3cf15d205d768ff97ed91edd",
+      "disposition": "transform",
+      "reason": "Expose deterministic production coordinator tests and explicit source outcome/uncertainty; retain canonical long/thread/article/quote verification."
+    },
+    {
+      "path": "extension/src/detailResponse.ts",
+      "sha256": "a05768815325eb49e2b87df4f42c24089e407ea082daf73bffab7f155183e7f9",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "extension/src/messages.ts",
+      "sha256": "f84d804d9451933333eae17152a090d04b493a2ece5f5d99509ba86217157a3f",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "extension/src/outbox.ts",
+      "sha256": "83d66d2bc080d7d17dcae9d3e868c26895d28fdcf96c9339a810048b1deb4785",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "extension/src/types.d.ts",
+      "sha256": "216bde9704d8dff202683036b6637fed8a3c14e158a69dcccd00a4a874975a83",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "extension/src/ui/ErrorBoundary.tsx",
+      "sha256": "f0d087f2bf81ff977cd5e85496c4cbe83aa115d1becec5fb8973c1aab195332e",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "extension/src/ui/app.tsx",
+      "sha256": "81c57adcd61ee9d05e74fb2e720b15e8175c6bf434537ca5db4a7f4830a7b5aa",
+      "disposition": "minimal",
+      "reason": "Prevent stale polling results overwriting acknowledged controls; retain routes, busy receipts and last-known status."
+    },
+    {
+      "path": "extension/src/ui/components/AuthorAliasesEditor.tsx",
+      "sha256": "0005174a5451b32ebe48a0fc931cf37da0df1d4ecc602b296b4a84e08350a91c",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "extension/src/ui/components/ChannelAddModal.tsx",
+      "sha256": "a39cc216627607ebeafd9999fa8aa157037518951744e714136681e099eef427",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "extension/src/ui/components/ChannelsTab.tsx",
+      "sha256": "3cafd48e9d4ca540a0cc52b893f2160650ae22a160d1d6fd6bd23f590a4c13f0",
+      "disposition": "minimal",
+      "reason": "Expose load failure distinctly from no channels; honor paging/total and retained policies."
+    },
+    {
+      "path": "extension/src/ui/components/DiagnosticsView.tsx",
+      "sha256": "ea859f11d87ed9e1b0f4ae2ed6c32afea784f9f0a9a177c9bc0f51f07c2bcbe3",
+      "disposition": "minimal",
+      "reason": "Keep maintenance timeout/result uncertainty honest and preserve source-specific error controls."
+    },
+    {
+      "path": "extension/src/ui/components/DocumentDetailModal.tsx",
+      "sha256": "a4ce6b44c5fc365217123332f1794fec9bc8d894e1d9b22d1b2cbf09b165efb4",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "extension/src/ui/components/Header.tsx",
+      "sha256": "abf80ad63ab8070b54af3ce3e4ce3a3b759c6d265ac1d238658d10644caee9ba",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "extension/src/ui/components/LibraryView.tsx",
+      "sha256": "75ea78ad347237b53ba296a7667ee9bba85ffd90c5a8102bc26b7a6d5ddfcfda",
+      "disposition": "minimal",
+      "reason": "Preserve full coverage warnings and guard detail request identity; retain filters and exact tracks."
+    },
+    {
+      "path": "extension/src/ui/components/OnboardingWizard.tsx",
+      "sha256": "76cb657811b8b0a019677acbd12699f6f7c3084406099cd356ad0150bf0ccdd7",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "extension/src/ui/components/OverviewTab.tsx",
+      "sha256": "76385a122fb935a48aa44f19671cec496208488752b154f7d943fae399341aa7",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "extension/src/ui/components/SettingsView.tsx",
+      "sha256": "fc1c34c6fd60e8614e62cbdbf806876409de3f68b4b211da6b09da8073e9c262",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "extension/src/ui/components/SourceCard.tsx",
+      "sha256": "9e3364568c2fe008193545da812116670405285af48736c44fa27fd93aff9d0a",
+      "disposition": "minimal",
+      "reason": "Bind retry pending state and prevent duplicate user dispatch while preserving backend coalescing."
+    },
+    {
+      "path": "extension/src/ui/components/StatusStrip.tsx",
+      "sha256": "b619567de9e731b24d159223045ab8ef590859d8d37778d693c6c128913a04cf",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "extension/src/ui/components/useDialogFocus.ts",
+      "sha256": "147cf833221cbf68ad9b0fc5663206c5b9051c367111c201dcbf045471157c95",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "extension/src/ui/popup.tsx",
+      "sha256": "569a3cfe07024317d61ab9d157a7662f212acd58896e1e8bf6beea425af1a1d4",
+      "disposition": "minimal",
+      "reason": "Same polling/acknowledgement rule as app; distinguish IndexedDB failure from backend outage."
+    },
+    {
+      "path": "extension/src/ui/retry-source.ts",
+      "sha256": "6e60f4b9ea3881bb826d62ccac3b2f5634055ee764e2d388ce9fcc01bd490fc9",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "extension/src/ui/state.ts",
+      "sha256": "842a050be2be643d1a71e6d388f775651f7c6fccc0831b2a5385ee7379e3a653",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "extension/src/ui/styles.css",
+      "sha256": "163405266924d0cc54f41c4d27beea161105a2e2ff03f25a4cc5ff45556a8dcb",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "extension/src/worker.ts",
+      "sha256": "f6785fdf78083380492c385f78ba397aadc3cb01f00cea3afb2f40226709b0d6",
+      "disposition": "transform",
+      "reason": "Make run/tab authority, acknowledged controls and durable recovery explicit; retain full capture adapters and atomic outbox delivery."
+    },
+    {
+      "path": "extension/src/xBackgroundFocus.ts",
+      "sha256": "5f3e6574704b8488581735c0688a1d4d36ced3c6172c4c866d798e830c2202ed",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "extension/x_page_errors.js",
+      "sha256": "382b61afcdc9bef8475a33d32ccb2f243f7f38c5170a129df82369d2109303d2",
+      "disposition": "retain",
+      "reason": "Preserve existing launch/build/source behavior; adjust only if a verified shared contract requires it."
+    },
+    {
+      "path": "native_host/TweetIntelligenceNativeHost.cs",
+      "sha256": "0867118cac34b61aa26a975b870f1853bcf60392255747824ca6f671a60f7925",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "native_host/manifest.json",
+      "sha256": "47ba406d61d2666a8c541e4684fd4c873dbade36d228723fed86bdbe7a7b5c03",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "scripts/backfill_embeddings.py",
+      "sha256": "33aab8b8dca171dcb3eb6ce8504dd66eabb35ecdd99caa376dc511be25f19d37",
+      "disposition": "rewrite",
+      "reason": "Use existing shared maintenance contract; never direct-open live archive after failed health probe; remove placeholder generation/NULL-only success logic."
+    },
+    {
+      "path": "scripts/build-native-host.ps1",
+      "sha256": "008c62f343e710314dac8caa76fbfd5543495aa8e00f1c894347303fc3ddd001",
+      "disposition": "retain",
+      "reason": "Preserve existing launch/build/source behavior; adjust only if a verified shared contract requires it."
+    },
+    {
+      "path": "scripts/install-startup.ps1",
+      "sha256": "5dfe63fc7891150924666ec13355498cfb2b66ca31790c035106f1c3af2810c1",
+      "disposition": "minimal",
+      "reason": "Match launcher/uninstaller task/host identity and preserve unrelated tasks/config."
+    },
+    {
+      "path": "scripts/install.ps1",
+      "sha256": "f0318cce05b0f7ff427d8e1b20370982457a764074c3e17e36532e9d5af9e1de",
+      "disposition": "minimal",
+      "reason": "Honor declared data path and root-independent invocation; preserve settings/staging/upgrades."
+    },
+    {
+      "path": "scripts/package.ps1",
+      "sha256": "7a78bf7bd58cb62390f51517b45378da63069ad009c95d39622be0b72948307c",
+      "disposition": "minimal",
+      "reason": "Derive native origin from pinned manifest instead of obsolete ID; preserve isolated packaging."
+    },
+    {
+      "path": "scripts/start.ps1",
+      "sha256": "81976ff34edec1fedabcd034d41b7bc073b7959db0e547a26c971235d239f9b6",
+      "disposition": "retain",
+      "reason": "Preserve existing launch/build/source behavior; adjust only if a verified shared contract requires it."
+    },
+    {
+      "path": "scripts/stop.ps1",
+      "sha256": "e3394f3541d996fd0027e1194a0213bcf038d6d8ab507c9abac7fb9c966075f6",
+      "disposition": "transform",
+      "reason": "Coordinate owned supervisor and child so explicit Stop remains stopped; preserve foreign-process refusal."
+    },
+    {
+      "path": "scripts/uninstall.ps1",
+      "sha256": "2a76300e9aa9dd0f98753c348da37937f9aca380bc5a6d4e5d57037fe68dc49d",
+      "disposition": "transform",
+      "reason": "Stop only verified managed task/child, unregister exact installed host, retain unacknowledged staging/data."
+    },
+    {
+      "path": "scripts/verify.ps1",
+      "sha256": "c878713dca0b7f19628e7645c0043442c7985e053bee5f327206aa7188255743",
+      "disposition": "minimal",
+      "reason": "Use project-root suite paths and nonzero discovery; report live gates NOTRUN."
+    },
+    {
+      "path": "src/App.tsx",
+      "sha256": "e0d17a07cb5a6cdfce603bf900a9579e7480b44222a5144ed4407f4df2bb657a",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    },
+    {
+      "path": "src/main.tsx",
+      "sha256": "b8b70c8d32e6ed6a83648d1a1328fcafc619214013ebba8648674933cb9efb60",
+      "disposition": "retain",
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+    }
+  ]
+}

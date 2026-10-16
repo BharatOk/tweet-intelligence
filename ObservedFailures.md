@@ -559,12 +559,12 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Upgrade initialized already-owned DB and overwrote malformed assistant config.
+- **Hypothesis / established cause:** Upgrade initialized already-owned DB and overwrote malformed assistant config (previous repairs preserved). Source reassessment confirms packaging still requires the retired jfif native origin while the bundled host allows abcc; uninstall still checks the retired Background task arguments and Brave registry hive instead of the installed Managed action/Chromium hive, and deletes unacknowledged staging.
 - **Evidence:** docs/UPGRADE-LIVE-OCT12.json: full live upgrade same Core/archive/settings/config preservation PASS.
 - **Tried / results:** Reuse verified owner HTTP; installed-root paths; guarded merge rejects malformed config without writes.
-- **Not yet tried:** NOTRUN: fresh offline installation and actual assistant-client setup.
+- **Not yet tried:** Source contract checks reproduce the origin/task/hive disagreement; execution NOTRUN. Fresh offline installation, uninstall preservation and actual assistant-client setup remain NOTRUN.
 - **Dependencies:** Sole owner/fixed origin; preserve assistant config.
-- **Next action:** Verify fresh-install path on disposable state after functional gates.
+- **Next action:** Align packaging/install/uninstall ownership and preserve unacknowledged source; verify with disposable installer contracts before live operations.
 
 ## OF-080 — Recovery ignores retained errors beyond the latest50runs
 
