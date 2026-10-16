@@ -44,5 +44,10 @@
     "change": "Timer polls skip the latest pending status/channel/queue read. Explicit focus, mutation and control refresh may supersede it; stale completion cannot clear a newer pending marker.",
     "after": "63 affected UI tests PASS, including14 response-ownership and18 independent Diagnostics tests; TypeScript exit0.",
     "installed": "NOTRUN"
+  },
+  "full_ui_gate": {
+    "command": "node node_modules/vitest/vitest.mjs run --config config/vite.config.ts extension/src/ui",
+    "result": "104 tests PASS across12 files",
+    "scope": "Offline rendered/logic tests only; installed controls and live cascades NOTRUN"
   }
 }

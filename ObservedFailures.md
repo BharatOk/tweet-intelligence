@@ -576,7 +576,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Upgrade initialized already-owned DB and overwrote malformed assistant config (previous repairs preserved). Source reassessment confirms packaging still requires the retired jfif native origin while the bundled host allows abcc; uninstall still checks the retired Background task arguments and Brave registry hive instead of the installed Managed action/Chromium hive, and deletes unacknowledged staging.
+- **Hypothesis / established cause:** Upgrade initialized already-owned DB and overwrote malformed assistant config (previous repairs preserved). Source reassessment confirms packaging still requires the retired jfif native origin while the bundled host allows abcc; uninstall still checks the retired Background task arguments and Brave registry hive instead of the installed Managed action/Chromium hive, and deletes unacknowledged staging. Source also shows uninstall ignores stop exit failure before removing dist, and checks only the first scheduled action.
 - **Evidence:** docs/UPGRADE-LIVE-OCT12.json: full live upgrade same Core/archive/settings/config preservation PASS.
 - **Tried / results:** Reuse verified owner HTTP; installed-root paths; guarded merge rejects malformed config without writes.
 - **Not yet tried:** Direct source comparison establishes the origin/task/hive disagreement; execution NOTRUN. Fresh offline installation, uninstall preservation and actual assistant-client setup remain NOTRUN.
