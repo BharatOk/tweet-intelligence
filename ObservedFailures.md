@@ -345,11 +345,11 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Blocking async handlers, storage lock waits and output-pipe logging were established; all historical timeouts cannot be attributed to one cause.
+- **Hypothesis / established cause:** Blocking async handlers, storage lock waits and output-pipe logging were established; all historical timeouts cannot be attributed to one cause. Seven controlled ASGI cases establish settings read/write, run start, channel Add/update, Retry and alias operations blocked unrelated requests until release. These now execute through the thread pool; HTTP parsing/response/background-task behavior is retained.
 - **Evidence:** docs/CORE-RELIABILITY-CHECKS-OCT09.md: real logging.flush stack/direct-file repair. tests/unit/test_youtube_sync_responsive.py: explicit sync barrier FAIL-before/PASS-after.
 - **Tried / results:** Threaded HTTP/MCP work and cached status installed. New real X observer HTTP read timed out after8s while reading a quoted article/thread; actual Pause succeeded and the same403571 run/checkpoint is held (docs/X-QUOTED-ARTICLE-THREAD-LIVE-OCT15.jsonl). This establishes a slow/failed receipt read, not a Core crash or DB-lock cause; no restart attempted. Immediate health/status reads recover promptly (docs/X-OBSERVER-RECEIPT-TIMEOUT-OCT15.json); native same-run Resume and successful delivery retain the cursor.
 - **Not yet tried:** NOTRUN: installed deliberately slow source/concurrent resource/busy-UI/long-soak scope.
-- **Dependencies:** health ready differs from storage busy.
+- **Dependencies:** health ready differs from storage busy. Offline thread-boundary evidence: docs/REQUEST-WORK-BOUNDARIES-OCT16.json;92 affected tests PASS. Initial missing shared threadpool import was corrected before the passing run.
 - **Related:** OF-001, OF-102
 - **Next action:** Measure exact installed slow operation/health/control responsiveness; sample stack if it actually stalls.
 

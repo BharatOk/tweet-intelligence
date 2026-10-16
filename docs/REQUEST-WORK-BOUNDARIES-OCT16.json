@@ -1,0 +1,30 @@
+{
+  "scope": "Offline ASGI event-loop responsiveness; no production runtime manipulation",
+  "before": "All seven corrected route cases fail: unrelated health cannot finish before deliberate blocking work is released",
+  "after": "All seven blocked operations allow unrelated response before release",
+  "routes": [
+    "GET /v1/settings",
+    "PUT /v1/settings",
+    "POST /v1/runs",
+    "POST /v1/channels",
+    "PATCH /v1/channels/{id}",
+    "POST /v1/errors/retry",
+    "PATCH /v1/authors/{id}/aliases"
+  ],
+  "preservation": [
+    "Existing JSON/error responses",
+    "channel policies and immediate background queue",
+    "run coalescing and schedules",
+    "settings validation and persistence",
+    "alias normalization",
+    "retry cooldown/queue",
+    "manual terminal outcome and cancellation"
+  ],
+  "verification": {
+    "command": ".venv/Scripts/python.exe -m unittest tests.unit.test_request_work_boundaries tests.unit.test_core_responsiveness tests.unit.test_api_core tests.unit.test_youtube_run_controls tests.unit.test_channel_error_status tests.unit.test_durable_error_contract -q",
+    "tests": 92,
+    "exit_code": 0
+  },
+  "installed": "NOTRUN",
+  "live": "PAUSED_BY_USER"
+}

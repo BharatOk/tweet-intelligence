@@ -26,6 +26,7 @@ import uuid
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, status, BackgroundTasks
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from backend.tweet_intelligence.paths import DATA_DIR, DB_PATH, project_path
@@ -1104,6 +1105,11 @@ def create_app(
                 message=f"Malformed JSON body: {exc}",
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
+        return await run_in_threadpool(_start_run_from_body, body, background_tasks, db)
+
+    def _start_run_from_body(body, background_tasks, db):
+        if not isinstance(body, dict):
+            return error_response("INVALID_BODY", "Request body must be a JSON object.", status_code=400)
         scope = body.get("scope", "all")
         trigger = body.get("trigger", "scheduled")
 
@@ -1302,7 +1308,6 @@ def create_app(
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
 
-        from starlette.concurrency import run_in_threadpool
         return await run_in_threadpool(persist_manual_x_finish, run_id, body, db)
 
     def persist_manual_x_finish(run_id: str, body: Any, db: Any):
@@ -2167,6 +2172,9 @@ def create_app(
                 message=f"Malformed JSON body: {exc}",
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
+        return await run_in_threadpool(_add_channel_from_body, body, background_tasks, db)
+
+    def _add_channel_from_body(body, background_tasks, db):
         if not isinstance(body, dict):
             return error_response(
                 code="INVALID_BODY",
@@ -2187,7 +2195,7 @@ def create_app(
 
         if not channel_id and input_str:
             try:
-                resolved = await asyncio.to_thread(channels.resolve_channel_input, input_str)
+                resolved = channels.resolve_channel_input(input_str)
                 channel_id = resolved["channel_id"]
                 name = name or resolved.get("name")
                 handle = handle or resolved.get("handle")
@@ -2276,6 +2284,9 @@ def create_app(
                 message=f"Malformed JSON body: {exc}",
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
+        return await run_in_threadpool(_update_channel_from_body, body, channel_id, db)
+
+    def _update_channel_from_body(body, channel_id, db):
         if not isinstance(body, dict):
             return error_response(
                 code="INVALID_BODY",
@@ -2569,6 +2580,11 @@ def create_app(
                 message=f"Malformed JSON body: {exc}",
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
+        return await run_in_threadpool(_retry_error_from_body, body, background_tasks, db)
+
+    def _retry_error_from_body(body, background_tasks, db):
+        if not isinstance(body, dict):
+            return error_response("INVALID_BODY", "Request body must be a JSON object.", status_code=400)
         source = body.get("source", "x")
         item_url = body.get("item_url")
 
@@ -2621,7 +2637,7 @@ def create_app(
     # ------------------------------------------------------------------
 
     @app.get("/v1/settings")
-    async def get_settings():
+    def get_settings():
         """Retrieve current configuration settings."""
         cfg = get_config()
         return success_response(cfg.load_settings())
@@ -2637,6 +2653,9 @@ def create_app(
                 message=f"Malformed settings JSON: {exc}",
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
+        return await run_in_threadpool(_update_settings_from_body, updates)
+
+    def _update_settings_from_body(updates):
         if not isinstance(updates, dict):
             return error_response(
                 code="INVALID_SETTINGS",
@@ -2757,6 +2776,9 @@ def create_app(
             body = await request.json()
         except Exception:
             return error_response("INVALID_JSON", "Send aliases as a JSON list.", status_code=400)
+        return await run_in_threadpool(_update_aliases_from_body, body, author_id, db)
+
+    def _update_aliases_from_body(body, author_id, db):
         if (not isinstance(body, dict) or set(body) != {"aliases"}
                 or not isinstance(body["aliases"], list) or len(body["aliases"]) > 50
                 or any(not isinstance(alias, str) or not alias.strip() or len(alias) > 255

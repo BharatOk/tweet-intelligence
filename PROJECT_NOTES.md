@@ -95,7 +95,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 
 ## Current next steps
 
-1. Complete goals-first source/design review before live testing; preserve204observed roots/archive. OF101 backup draft fails archive-sized checkpoint; temporary source survives, installed recovery unperformed. Never install failed draft. Review owns source coverage, preservation contract and implementation order.
+1. Goals-first source review complete; per-file decisions/preservation order: docs/GOALS-FIRST-REASSESSMENT-OCT16.md. Initial repository/ingestion/request-boundary repairs committed with offline evidence; not installed. Next: app-owned run/resource/shutdown and maintenance contracts, then retrieval/YouTube/X/UI/install changes. Live testing paused; preserve204observed roots/archive. OF101 failed archive-scale backup draft must not be installed.
 2. Preserve actual saved YouTube policies (current45/en/include_shorts=false/include_live=true), archive and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
 3. X exceptional cases: docs/X-CONTENT-ACCEPTANCE.md; injected DOM rate/challenge failures/visible errors/zero delivery/owned cleanup PASS (docs/X-SOURCE-BLOCKERS-LIVE-OCT15.json); natural restrictions remain NOTRUN. Preserve prior evidence, no replay.
 
