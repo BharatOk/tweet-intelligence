@@ -28,6 +28,8 @@ export const PopupApp: React.FC = () => {
   const [channelLoadError, setChannelLoadError] = useState<string | null>(null);
   const statusRequest = useRef(0);
   const channelRequest = useRef(0);
+  const statusReading = useRef(false);
+  const channelsReading = useRef(false);
   useEffect(() => () => { statusRequest.current++; channelRequest.current++; }, []);
   const deliveryRetryError = useRef(false);
   const acknowledgedControl = useRef<{runId: string; status: "running" | "paused"} | null>(null);
@@ -36,6 +38,7 @@ export const PopupApp: React.FC = () => {
   // Poll status from core
   const fetchStatus = useCallback(async () => {
     const request = ++statusRequest.current;
+    statusReading.current = true;
     try {
       const res = await defaultApiClient.getStatus();
       if (request !== statusRequest.current) return;
@@ -62,11 +65,14 @@ export const PopupApp: React.FC = () => {
       }
     } catch {
       if (request === statusRequest.current) setIsOffline(true);
+    } finally {
+      if (request === statusRequest.current) statusReading.current = false;
     }
   }, []);
 
   const fetchChannels = useCallback(async () => {
     const request = ++channelRequest.current;
+    channelsReading.current = true;
     setIsLoadingChannels(true);
     try {
       const res = await defaultApiClient.getChannels();
@@ -81,7 +87,10 @@ export const PopupApp: React.FC = () => {
     } catch (error: any) {
       if (request === channelRequest.current) setChannelLoadError(error?.message || 'Could not load tracked channels.');
     } finally {
-      if (request === channelRequest.current) setIsLoadingChannels(false);
+      if (request === channelRequest.current) {
+        channelsReading.current = false;
+        setIsLoadingChannels(false);
+      }
     }
   }, []);
 
@@ -95,7 +104,7 @@ export const PopupApp: React.FC = () => {
 
     // Poll status every 5 seconds
     const statusInterval = setInterval(() => {
-      fetchStatus();
+      if (!statusReading.current) void fetchStatus();
     }, 5000);
 
     // Heartbeat for staleness check every 1 second

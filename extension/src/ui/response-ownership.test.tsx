@@ -21,8 +21,15 @@ beforeEach(()=>{
   vi.spyOn(defaultOutbox,'count').mockResolvedValue(0);
   vi.stubGlobal('chrome',{runtime:{sendMessage:vi.fn(async()=>({ok:true,data:{run_id:'owned',status:'paused'}}))}});
 });
-afterEach(()=>{if(root)act(()=>root.unmount());container?.remove();vi.restoreAllMocks();vi.unstubAllGlobals();});
+afterEach(()=>{if(root)act(()=>root.unmount());container?.remove();vi.restoreAllMocks();vi.unstubAllGlobals();vi.useRealTimers();});
 for (const [name,Component] of [['app',FullApp],['popup',PopupApp]] as const) describe(name,()=>{
+  it('renders slow successful status reads despite the shorter polling interval',async()=>{
+    vi.useFakeTimers();
+    vi.mocked(defaultApiClient.getStatus).mockImplementation(()=>new Promise(resolve=>setTimeout(()=>resolve(snapshot() as any),6000)));
+    await mount(Component);
+    await act(async()=>vi.advanceTimersByTimeAsync(12000));
+    expect(button('Pause')).toBeDefined();
+  });
   it('does not let a pre-Pause response overwrite the acknowledged run state',async()=>{
     await mount(Component);const older=deferred();
     vi.mocked(defaultApiClient.getStatus).mockImplementationOnce(()=>older.promise).mockResolvedValue(snapshot('paused') as any);

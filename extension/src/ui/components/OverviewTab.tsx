@@ -51,16 +51,19 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   useEffect(() => {
     let active = true;
     let request = 0;
+    let reading = false;
     const refresh = async () => {
       const current = ++request;
+      reading = true;
       try { const count = await defaultOutbox.count(); if (active && current === request) setQueuedBatches(count); }
       catch { if (active && current === request) setQueuedBatches(null); }
+      finally { if (current === request) reading = false; }
     };
     void refresh();
     const refreshOnReturn = () => { if (!document.hidden) void refresh(); };
     document.addEventListener('visibilitychange', refreshOnReturn);
     window.addEventListener('focus', refreshOnReturn);
-    const timer = window.setInterval(() => void refresh(), 5000);
+    const timer = window.setInterval(() => { if (!reading) void refresh(); }, 5000);
     return () => { active = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', refreshOnReturn); window.removeEventListener('focus', refreshOnReturn); };
   }, []);
   const mainState = computeMainSystemState(status, isOffline);

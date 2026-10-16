@@ -38,5 +38,11 @@
     "extension/src/ui/components/OverviewTab.tsx",
     "extension/src/ui/components/ChannelsTab.tsx",
     "extension/src/ui/response-ownership.test.tsx"
-  ]
+  ],
+  "slow_poll_preservation": {
+    "before": "Two six-second status fixtures FAIL: five-second polls continually superseded pending reads.",
+    "change": "Timer polls skip the latest pending status/channel/queue read. Explicit focus, mutation and control refresh may supersede it; stale completion cannot clear a newer pending marker.",
+    "after": "63 affected UI tests PASS, including14 response-ownership and18 independent Diagnostics tests; TypeScript exit0.",
+    "installed": "NOTRUN"
+  }
 }

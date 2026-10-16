@@ -42,6 +42,8 @@ export const FullApp: React.FC = () => {
   const [channelLoadError, setChannelLoadError] = useState<string | null>(null);
   const statusRequest = useRef(0);
   const channelRequest = useRef(0);
+  const statusReading = useRef(false);
+  const channelsReading = useRef(false);
   useEffect(() => () => { statusRequest.current++; channelRequest.current++; }, []);
   const deliveryRetryError = useRef(false);
   const acknowledgedControl = useRef<{runId: string; status: "running" | "paused"} | null>(null);
@@ -84,6 +86,7 @@ export const FullApp: React.FC = () => {
 
   const fetchStatus = useCallback(async () => {
     const request = ++statusRequest.current;
+    statusReading.current = true;
     try {
       const res = await defaultApiClient.getStatus();
       if (request !== statusRequest.current) return;
@@ -110,11 +113,14 @@ export const FullApp: React.FC = () => {
       }
     } catch {
       if (request === statusRequest.current) setIsOffline(true);
+    } finally {
+      if (request === statusRequest.current) statusReading.current = false;
     }
   }, []);
 
   const fetchChannels = useCallback(async () => {
     const request = ++channelRequest.current;
+    channelsReading.current = true;
     setIsLoadingChannels(true);
     try {
       const res = await defaultApiClient.getChannels();
@@ -129,7 +135,10 @@ export const FullApp: React.FC = () => {
     } catch (error: any) {
       if (request === channelRequest.current) setChannelLoadError(error?.message || 'Could not load tracked channels.');
     } finally {
-      if (request === channelRequest.current) setIsLoadingChannels(false);
+      if (request === channelRequest.current) {
+        channelsReading.current = false;
+        setIsLoadingChannels(false);
+      }
     }
   }, []);
 
@@ -141,7 +150,7 @@ export const FullApp: React.FC = () => {
     document.addEventListener('visibilitychange', refreshOnReturn);
     window.addEventListener('focus', refreshOnReturn);
 
-    const interval = setInterval(fetchStatus, 5000);
+    const interval = setInterval(() => { if (!statusReading.current) void fetchStatus(); }, 5000);
     const clock = setInterval(() => setNow(Date.now()), 1000);
 
     return () => {
@@ -156,7 +165,7 @@ export const FullApp: React.FC = () => {
     if (currentRoute !== 'channels') return;
 
     fetchChannels();
-    const interval = setInterval(fetchChannels, 5000);
+    const interval = setInterval(() => { if (!channelsReading.current) void fetchChannels(); }, 5000);
     return () => clearInterval(interval);
   }, [currentRoute, fetchChannels]);
 
