@@ -576,12 +576,12 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Upgrade initialized already-owned DB and overwrote malformed assistant config (previous repairs preserved). Source reassessment confirms packaging still requires the retired jfif native origin while the bundled host allows abcc; uninstall still checks the retired Background task arguments and Brave registry hive instead of the installed Managed action/Chromium hive, and deletes unacknowledged staging. Source also shows uninstall ignores stop exit failure before removing dist, and checks only the first scheduled action.
-- **Evidence:** docs/UPGRADE-LIVE-OCT12.json: full live upgrade same Core/archive/settings/config preservation PASS.
-- **Tried / results:** Reuse verified owner HTTP; installed-root paths; guarded merge rejects malformed config without writes.
-- **Not yet tried:** Direct source comparison establishes the origin/task/hive disagreement; execution NOTRUN. Fresh offline installation, uninstall preservation and actual assistant-client setup remain NOTRUN.
-- **Dependencies:** Sole owner/fixed origin; preserve assistant config.
-- **Next action:** Align packaging/install/uninstall ownership and preserve unacknowledged source; verify with disposable installer contracts before live operations.
+- **Hypothesis / established cause:** Packaging/uninstall duplicated obsolete identity/task/hive rules, removed unacknowledged staging and ignored failed Stop. Shared fixed identity now validates one owned action, pinned manifest key/native origin and Chromium host path. Stop deactivates the verified supervisor before inspecting its listener. Uninstall preflights targets and preserves every data/staging file.
+- **Evidence:** docs/INSTALL-LIFECYCLE-CONTRACT-OCT16.json.
+- **Tried / results:** Disposable uninstall staging-loss and listener-free supervisor cases FAIL-before/PASS-after; committed packager rejected the real pinned manifest before repair.15 lifecycle fixtures, eight existing process-identity checks, four assistant-config tests and all script parse checks PASS. Fresh/idempotent registration, foreign/extra-action/foreign-origin/wrong-key refusal, stop failure and exact source hash preservation covered with mocked system/build operations. Earlier installed upgrade preservation remains scoped in docs/UPGRADE-LIVE-OCT12.json.
+- **Not yet tried:** Full production build, fresh actual install/uninstall, installed startup/assistant roundtrip NOTRUN. Verification runner and custom data-directory startup remain source-review gaps requiring contract checks.
+- **Dependencies:** Preserve fixed origin, sole owner, all staged sources, assistant settings and unrelated tasks/registrations. No deployment/live operations during transformation.
+- **Next action:** Finish verification/custom-path contracts, full offline/build gates, then installed lifecycle acceptance.
 
 ## OF-080 — Recovery ignores retained errors beyond the latest50runs
 

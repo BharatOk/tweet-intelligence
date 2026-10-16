@@ -52,13 +52,11 @@ if ($ExistingConn) {
 
 if ($Background) {
     # A short native/tool launcher must never own the long-lived server process.
-    $Task = Get-ScheduledTask -TaskName 'Tweet Intelligence Core' -ErrorAction SilentlyContinue
+    . (Join-Path $PSScriptRoot 'install-contract.ps1')
     $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-    $ExpectedArguments = "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$(Join-Path $ProjectRoot 'scripts\start.ps1')`" -Managed -Port 3010"
-    $ExpectedExecutable = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
-    if ($Port -ne 3010 -or -not $Task -or $Task.Description -ne 'Tweet Intelligence managed logon start task.' -or
-        $Task.Actions.Count -ne 1 -or $Task.Actions[0].Execute -ne $ExpectedExecutable -or
-        $Task.Actions[0].Arguments -ne $ExpectedArguments -or $Task.Actions[0].WorkingDirectory -ne $ProjectRoot) {
+    $Contract=Get-TweetIntelligenceInstallContract $ProjectRoot
+    $Task = Get-ScheduledTask -TaskName $Contract.TaskName -ErrorAction SilentlyContinue
+    if ($Port -ne 3010 -or -not (Test-TweetIntelligenceStartupTask $Task $Contract)) {
         Write-Host '[FAIL] Managed startup task is missing or mismatched. Run scripts/install-startup.ps1.'
         exit 1
     }

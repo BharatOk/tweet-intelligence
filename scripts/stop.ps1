@@ -13,6 +13,32 @@ param (
 
 $ErrorActionPreference = "Stop"
 
+. (Join-Path $PSScriptRoot 'install-contract.ps1')
+$ProjectRoot=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$Contract=Get-TweetIntelligenceInstallContract $ProjectRoot
+if($Port -eq 3010){
+    $StartupTask=Get-ScheduledTask -TaskName $Contract.TaskName -ErrorAction SilentlyContinue
+    if($StartupTask){
+        if(-not (Test-TweetIntelligenceStartupTask $StartupTask $Contract -AllowLegacy)){
+            Write-Host '[FAIL] Startup task ownership is ambiguous; no task or process was stopped.' -ForegroundColor Red
+            exit 1
+        }
+        if($StartupTask.State -eq 'Running'){
+            Stop-ScheduledTask -TaskName $Contract.TaskName -ErrorAction Stop
+            $Deadline=[DateTime]::UtcNow.AddSeconds(5)
+            do{
+                $StartupTask=Get-ScheduledTask -TaskName $Contract.TaskName -ErrorAction Stop
+                if(-not $StartupTask -or $StartupTask.State -ne 'Running'){break}
+                Start-Sleep -Milliseconds 100
+            }while([DateTime]::UtcNow -lt $Deadline)
+            if($StartupTask -and $StartupTask.State -eq 'Running'){
+                Write-Host '[FAIL] Managed startup task did not stop; no further process was stopped.' -ForegroundColor Red
+                exit 1
+            }
+        }
+    }
+}
+
 Write-Host "Stopping Tweet Intelligence server on port $Port..." -ForegroundColor Cyan
 
 function Test-TweetIntelligenceCoreProcess {

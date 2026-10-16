@@ -14,6 +14,8 @@ Write-Host "==========================================" -ForegroundColor Cyan
 
 # 1. Build Extension with Vite
 $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+. (Join-Path $PSScriptRoot 'install-contract.ps1')
+$Contract=Get-TweetIntelligenceInstallContract $ProjectRoot
 $ConfigDir = Join-Path $ProjectRoot "config"
 $DistDir = Join-Path $ProjectRoot "dist"
 Write-Host "Building extension with Vite into $DistDir..." -ForegroundColor Cyan
@@ -41,6 +43,10 @@ if (-not (Test-Path $ManifestPath)) {
 }
 
 $Manifest = Get-Content -LiteralPath $ManifestPath -Raw | ConvertFrom-Json
+if (-not (Test-TweetIntelligenceExtensionIdentity $Manifest $Contract)) {
+    Write-Host "[FAIL] Built extension key does not match the pinned installation identity." -ForegroundColor Red
+    exit 1
+}
 
 # Check Manifest Version
 if ($Manifest.manifest_version -ne 3) {
@@ -50,7 +56,7 @@ if ($Manifest.manifest_version -ne 3) {
 Write-Host "[PASS] Manifest V3 confirmed" -ForegroundColor Green
 
 # Check Permissions
-$RequiredPerms = @("storage", "alarms", "scripting", "notifications", "nativeMessaging")
+$RequiredPerms = @("storage", "alarms", "scripting", "notifications", "nativeMessaging", "tabs", "debugger")
 foreach ($perm in $RequiredPerms) {
     if ($Manifest.permissions -notcontains $perm) {
         Write-Host "[FAIL] Missing required permission: $perm" -ForegroundColor Red
@@ -78,12 +84,7 @@ if (-not (Test-Path $WorkerFile)) {
 Write-Host "[PASS] Service worker present: $($Manifest.background.service_worker)" -ForegroundColor Green
 
 $NativeManifest = Get-Content -LiteralPath $NativeHostManifest -Raw | ConvertFrom-Json
-if ($NativeManifest.name -ne "com.sharkoutbound.tweet_intelligence" -or
-    $NativeManifest.path -ne "TweetIntelligenceNativeHost.exe" -or
-    $NativeManifest.type -ne "stdio" -or
-    $NativeManifest.allowed_origins.Count -ne 1 -or
-    $NativeManifest.allowed_origins[0] -ne "chrome-extension://jfifbdkieikenoclifikagoibdekehpf/" -or
-    $NativeManifest.allowed_origins[0] -match "\*") {
+if (-not (Test-TweetIntelligenceNativeManifest $NativeManifest $Contract)) {
     Write-Host "[FAIL] Native host manifest is not restricted to the installed Tweet Intelligence extension origin." -ForegroundColor Red
     exit 1
 }
@@ -96,6 +97,6 @@ Write-Host "[PASS] Native host manifest restricts access to the installed extens
 Write-Host "`n==========================================" -ForegroundColor Green
 Write-Host "Extension successfully packaged into:" -ForegroundColor Green
 Write-Host "  $DistDir" -ForegroundColor White
-Write-Host "Ready to load unpacked into Brave Profile 5." -ForegroundColor White
+Write-Host "Ready to load unpacked into your signed-in Chromium browser." -ForegroundColor White
 Write-Host "==========================================" -ForegroundColor Green
 exit 0

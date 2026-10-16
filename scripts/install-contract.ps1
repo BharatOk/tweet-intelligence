@@ -1,0 +1,56 @@
+# Fixed identity shared by packaging, startup and teardown. No system mutation.
+function Get-TweetIntelligenceInstallContract {
+    param([Parameter(Mandatory=$true)][string]$ProjectRoot)
+    $Root=[IO.Path]::GetFullPath($ProjectRoot)
+    $StartScript=Join-Path $Root 'scripts\start.ps1'
+    $Arguments="-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$StartScript`" -Managed -Port 3010"
+    $HostName='com.sharkoutbound.tweet_intelligence'
+    [pscustomobject]@{
+        ProjectRoot=$Root
+        TaskName='Tweet Intelligence Core'
+        TaskDescription='Tweet Intelligence managed logon start task.'
+        PowerShellExe=(Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe')
+        TaskArguments=$Arguments
+        LegacyTaskArguments=@(($Arguments.Replace(' -Managed -Port',' -Background -Port')),($Arguments.Replace(' -Managed -Port',' -Port')))
+        ExtensionId='abcckjflghfoiodbijgppbkfbojalidk'
+        Origin='chrome-extension://abcckjflghfoiodbijgppbkfbojalidk/'
+        HostName=$HostName
+        NativeHostKey="HKCU:\Software\Google\Chrome\NativeMessagingHosts\$HostName"
+        HostManifestPath=(Join-Path $Root "dist\$HostName.json")
+        HostExecutableName='TweetIntelligenceNativeHost.exe'
+    }
+}
+
+function Test-TweetIntelligenceStartupTask {
+    param($Task,$Contract,[switch]$AllowLegacy)
+    if(-not $Task -or @($Task.Actions).Count -ne 1){return $false}
+    $Action=@($Task.Actions)[0]
+    $AllowedArguments=@($Contract.TaskArguments)
+    if($AllowLegacy){$AllowedArguments+= $Contract.LegacyTaskArguments}
+    return ($Task.Description -eq $Contract.TaskDescription -and
+        $Action.Execute -eq $Contract.PowerShellExe -and
+        $AllowedArguments -contains $Action.Arguments -and
+        $Action.WorkingDirectory -eq $Contract.ProjectRoot)
+}
+
+function Test-TweetIntelligenceNativeManifest {
+    param($Manifest,$Contract)
+    return ($Manifest.name -ceq $Contract.HostName -and
+        $Manifest.path -ceq $Contract.HostExecutableName -and
+        $Manifest.type -ceq 'stdio' -and
+        $Manifest.allowed_origins -is [Array] -and
+        $Manifest.allowed_origins.Count -eq 1 -and
+        $Manifest.allowed_origins[0] -ceq $Contract.Origin)
+}
+
+function Test-TweetIntelligenceExtensionIdentity {
+    param($Manifest,$Contract)
+    $Hasher=[Security.Cryptography.SHA256]::Create()
+    try{
+        $Digest=$Hasher.ComputeHash([Convert]::FromBase64String($Manifest.key))
+        $Alphabet='abcdefghijklmnop'
+        $DerivedId=-join ($Digest[0..15] | ForEach-Object {$Alphabet[$_ -shr 4];$Alphabet[$_ -band 15]})
+        return $DerivedId -ceq $Contract.ExtensionId
+    }catch{return $false}
+    finally{$Hasher.Dispose()}
+}

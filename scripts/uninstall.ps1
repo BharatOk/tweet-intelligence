@@ -1,104 +1,78 @@
 <#
 .SYNOPSIS
-    Cleans up Tweet Intelligence while preserving user data and backups.
+    Removes this installation's runtime registrations and build assets.
 .DESCRIPTION
-    Stops running processes, removes temporary staging batches, and cleans build artifacts.
-    Guarantees user database, backups, and configuration are strictly preserved.
+    Preserves all user data, backups, settings and unacknowledged staging.
+    Refuses foreign task/host ownership and stops before asset removal on failure.
 #>
-
 [CmdletBinding()]
-param (
-    [switch]$KeepData = $true
-)
+param([switch]$KeepData=$true)
+$ErrorActionPreference='Stop'
+$ProjectRoot=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+. (Join-Path $PSScriptRoot 'install-contract.ps1')
+$Contract=Get-TweetIntelligenceInstallContract $ProjectRoot
+$DistDir=Join-Path $ProjectRoot 'dist'
 
-$ErrorActionPreference = "Stop"
-
-Write-Host "==========================================" -ForegroundColor Cyan
-Write-Host "Tweet Intelligence - Clean Uninstall" -ForegroundColor Cyan
-Write-Host "==========================================" -ForegroundColor Cyan
-
-# 1. Remove only the startup task and native host registration owned by this installation.
-$ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$TaskName = "Tweet Intelligence Core"
-$TaskDescription = "Tweet Intelligence managed logon start task."
-$StartScript = Join-Path $ProjectRoot "scripts\start.ps1"
-$PowerShellExe = Join-Path $env:WINDIR "System32\WindowsPowerShell\v1.0\powershell.exe"
-$TaskArguments = "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$StartScript`" -Background -Port 3010"
-$StartupTask = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
-if ($StartupTask) {
-    $StartupAction = $StartupTask.Actions | Select-Object -First 1
-    if ($StartupTask.Description -eq $TaskDescription -and
-        $StartupAction.Execute -eq $PowerShellExe -and
-        $StartupAction.Arguments -eq $TaskArguments -and
-        $StartupAction.WorkingDirectory -eq $ProjectRoot) {
-        Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false
-        Write-Host "[PASS] Removed the Tweet Intelligence logon task." -ForegroundColor Green
-    } else {
-        Write-Host "[WARN] Scheduled task '$TaskName' does not match this installer's exact action; it was left unchanged." -ForegroundColor Yellow
+# Validate every destructive target before changing the installation.
+$StartupTask=Get-ScheduledTask -TaskName $Contract.TaskName -ErrorAction SilentlyContinue
+if($StartupTask -and -not (Test-TweetIntelligenceStartupTask $StartupTask $Contract -AllowLegacy)){
+    Write-Error 'Startup task has different ownership or additional actions. No cleanup was performed.'
+    exit 1
+}
+$HasHostKey=Test-Path -LiteralPath $Contract.NativeHostKey
+if($HasHostKey){
+    $RegisteredManifest=(Get-Item -LiteralPath $Contract.NativeHostKey).GetValue('')
+    if(-not $RegisteredManifest -or
+        -not [string]::Equals([IO.Path]::GetFullPath($RegisteredManifest),$Contract.HostManifestPath,[StringComparison]::OrdinalIgnoreCase) -or
+        @(Get-ChildItem -LiteralPath $Contract.NativeHostKey -ErrorAction Stop).Count -ne 0){
+        Write-Error 'Native host registration has different ownership or child keys. No cleanup was performed.'
+        exit 1
+    }
+}
+if(Test-Path -LiteralPath $DistDir){
+    $DistItem=Get-Item -LiteralPath $DistDir
+    if(([IO.Path]::GetFullPath($DistDir) -ne (Join-Path $ProjectRoot 'dist')) -or
+        ($DistItem.Attributes -band [IO.FileAttributes]::ReparsePoint)){
+        Write-Error 'Build directory is not the owned installation directory. No cleanup was performed.'
+        exit 1
     }
 }
 
-$NativeHostName = "com.sharkoutbound.tweet_intelligence"
-$NativeHostKey = "HKCU:\Software\BraveSoftware\Brave-Browser\NativeMessagingHosts\$NativeHostName"
-$NativeHostManifest = Join-Path $ProjectRoot "dist\$NativeHostName.json"
-if (Test-Path -LiteralPath $NativeHostKey) {
-    $RegisteredManifest = (Get-Item -LiteralPath $NativeHostKey).GetValue("")
-    if ($RegisteredManifest -and
-        [string]::Equals([IO.Path]::GetFullPath($RegisteredManifest), [IO.Path]::GetFullPath($NativeHostManifest), [StringComparison]::OrdinalIgnoreCase) -and
-        @(Get-ChildItem -LiteralPath $NativeHostKey -ErrorAction SilentlyContinue).Count -eq 0) {
-        Remove-Item -LiteralPath $NativeHostKey -Force
-        Write-Host "[PASS] Removed the Tweet Intelligence native host registration." -ForegroundColor Green
-    } else {
-        Write-Host "[WARN] Native host registration does not match this installer's exact manifest or contains child keys; it was left unchanged." -ForegroundColor Yellow
-    }
+& (Join-Path $PSScriptRoot 'stop.ps1') -Port 3010
+if($LASTEXITCODE -ne 0){
+    Write-Error 'Runtime stop was not verified. Registrations, assets and all user data were retained.'
+    exit 1
 }
 
-# 2. Stop active server
-$StopScript = Join-Path $PSScriptRoot "stop.ps1"
-if (Test-Path $StopScript) {
-    & powershell -File $StopScript
+# Remove only our assistant entry; verify the persisted result and other keys.
+$ClaudeConfig=Join-Path $env:APPDATA 'Claude\claude_desktop_config.json'
+$VenvPython=Join-Path $ProjectRoot '.venv\Scripts\python.exe'
+if(Test-Path -LiteralPath $ClaudeConfig){
+    if(-not (Test-Path -LiteralPath $VenvPython)){throw 'Python is unavailable to safely update assistant configuration; assets were retained.'}
+    $RemoveConfig=@'
+import json,sys
+from pathlib import Path
+from tweet_intelligence.mcp_server import remove_claude_desktop_config
+p=Path(sys.argv[1])
+before=json.loads(p.read_text(encoding='utf-8'))
+if not isinstance(before,dict) or not isinstance(before.get('mcpServers',{}),dict):
+    raise ValueError('Invalid assistant configuration; no change was made.')
+expected=json.loads(json.dumps(before))
+expected.get('mcpServers',{}).pop('tweet-intelligence',None)
+remove_claude_desktop_config(p)
+if json.loads(p.read_text(encoding='utf-8')) != expected:
+    raise RuntimeError('Assistant configuration removal did not verify.')
+'@
+    $PreviousPythonPath=$env:PYTHONPATH
+    try{
+        $env:PYTHONPATH=(Join-Path $ProjectRoot 'backend')
+        & $VenvPython -c $RemoveConfig $ClaudeConfig
+        if($LASTEXITCODE -ne 0){throw 'Assistant configuration removal failed; assets and data were retained.'}
+    }finally{$env:PYTHONPATH=$PreviousPythonPath}
 }
 
-# 3. Clean temporary staging and build files
-$StagingDir = Join-Path $PSScriptRoot "..\data\staging"
-if (Test-Path $StagingDir) {
-    Write-Host "Cleaning temporary staging files in '$StagingDir'..." -ForegroundColor White
-    Get-ChildItem -Path $StagingDir -Filter "*.json" -ErrorAction SilentlyContinue | Remove-Item -Force
-}
-
-$DistDir = Join-Path $PSScriptRoot "..\dist"
-if (Test-Path $DistDir) {
-    Write-Host "Removing extension build artifacts in '$DistDir'..." -ForegroundColor White
-    Remove-Item -Recurse -Force $DistDir -ErrorAction SilentlyContinue
-}
-
-# 4. Clean Claude Desktop MCP configuration
-$ClaudeConfig = "$env:APPDATA\Claude\claude_desktop_config.json"
-$VenvPython = Join-Path $PSScriptRoot "..\.venv\Scripts\python.exe"
-if ((Test-Path $ClaudeConfig) -and (Test-Path $VenvPython)) {
-    Write-Host "Unmerging Tweet Intelligence from Claude Desktop config..." -ForegroundColor White
-    $UnmergeScript = @"
-import sys
-from backend.tweet_intelligence.mcp_server import remove_claude_desktop_config
-try:
-    remove_claude_desktop_config(r'$ClaudeConfig')
-    print('[PASS] Removed Tweet Intelligence from Claude Desktop config.')
-except Exception as e:
-    print(f'[WARN] Failed to unmerge Claude Desktop config: {e}', file=sys.stderr)
-"@
-    $BackendDir = (Resolve-Path (Join-Path $PSScriptRoot "..\backend")).Path
-    $env:PYTHONPATH = "$BackendDir;$env:PYTHONPATH"
-    & (Resolve-Path $VenvPython).Path -c $UnmergeScript
-}
-
-# 5. User Data Safety Confirmation
-$DataDir = Join-Path $PSScriptRoot "..\data"
-Write-Host "`n[DATA SAFETY CONFIRMATION]" -ForegroundColor Green
-Write-Host "User database, backups, and settings are preserved at:" -ForegroundColor Green
-Write-Host "  - Database: $(Join-Path $DataDir 'tweet_intelligence.duckdb')" -ForegroundColor White
-Write-Host "  - Backups:  $(Join-Path $DataDir 'backups')" -ForegroundColor White
-Write-Host "  - Settings: $(Join-Path $DataDir 'settings.json')" -ForegroundColor White
-
-Write-Host "`n[PASS] Uninstall cleanup complete without data loss." -ForegroundColor Green
-Write-Host "==========================================" -ForegroundColor Cyan
+if($StartupTask){Unregister-ScheduledTask -TaskName $Contract.TaskName -Confirm:$false}
+if($HasHostKey){Remove-Item -LiteralPath $Contract.NativeHostKey -Force}
+if(Test-Path -LiteralPath $DistDir){Remove-Item -LiteralPath $DistDir -Recurse -Force}
+Write-Host '[PASS] Owned runtime registrations and build assets removed. All data, backups, settings and staging preserved.' -ForegroundColor Green
 exit 0

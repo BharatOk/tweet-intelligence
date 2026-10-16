@@ -1,0 +1,56 @@
+{
+  "status": "PARTIAL",
+  "failure_id": "OF-071",
+  "contract": {
+    "callers": [
+      "package.ps1",
+      "install-startup.ps1",
+      "start.ps1 -Background",
+      "stop.ps1",
+      "uninstall.ps1"
+    ],
+    "preserve": [
+      "fixed abcc origin and current extension key",
+      "one managed per-user startup task and bounded restart settings",
+      "legacy exact task migration/teardown",
+      "verified process image/arguments/start time/listener checks",
+      "all database/settings/backups/unacknowledged staging bytes",
+      "unrelated assistant settings",
+      "foreign tasks/registrations/assets"
+    ],
+    "change": "One read-only installation contract replaces divergent fixed identities. Uninstall validates ownership before mutations, respects failed Stop and never deletes staging. Stop first deactivates the exact supervisor. Assistant entry removal verifies persisted config. Fresh registration can create the fixed per-user host path without an existing parent."
+  },
+  "verification": {
+    "before": [
+      "Copied uninstall deleted retained transcript staging while claiming no data loss.",
+      "Listener-free Stop left the owned managed supervisor running.",
+      "Committed package script rejected the valid current native manifest."
+    ],
+    "after": {
+      "lifecycle_cases": 15,
+      "identity_cases": 8,
+      "assistant_config_methods": 4,
+      "script_parse": "PASS",
+      "source_hashes": "All fixture database, settings, backups and two staging sources unchanged."
+    },
+    "fixture_notes": [
+      "Initial mock had a duplicate PowerShell common parameter and child-scope state; corrected before product reproduction.",
+      "Fresh-startup fixture initially treated unset LASTEXITCODE as failure; initialize it to0 as the external script-host contract.",
+      "Initial command/patch syntax failed before file writes; edits then applied through validated patch operations."
+    ],
+    "build": "Mocked npm only; no actual release build or production dist write.",
+    "installed": "NOTRUN",
+    "deployment": "NOTRUN"
+  },
+  "paths": [
+    "scripts/install-contract.ps1",
+    "scripts/package.ps1",
+    "scripts/install-startup.ps1",
+    "scripts/start.ps1",
+    "scripts/stop.ps1",
+    "scripts/uninstall.ps1",
+    "tests/test_install_lifecycle.ps1",
+    "tests/test_stop_identity.ps1",
+    "tests/unit/test_uninstall_config_contract.py"
+  ]
+}
