@@ -104,8 +104,11 @@ def compact_offline_archive(source: Path | str, backup_dir: Path | str) -> Dict[
     candidate = source.with_name(f'.tmp_compact_{stamp}.duckdb')
     try:
         proof = create_compacted_copy(snapshot,candidate)
-        if hashlib.sha256(source.read_bytes()).digest() != hashlib.sha256(snapshot.read_bytes()).digest():
-            raise MaintenanceError('Archive changed after checkpoint; original retained.')
+        # A logical snapshot preserves rows, not the source's physical layout.
+        # Re-check the complete original against the verified snapshot before
+        # replacement so a real post-snapshot write still prevents installation.
+        if _archive_fingerprint(source) != proof['tables']:
+            raise MaintenanceError('Archive changed after snapshot; original retained.')
         os.replace(candidate,source)
         return {**proof,'destination':str(source),'recovery_backup':str(snapshot),'installed':True}
     finally:

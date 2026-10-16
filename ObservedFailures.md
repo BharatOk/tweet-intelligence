@@ -140,7 +140,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-139 — Transcript parent/video completion commits separately | PARTIAL | Verify installed source commit/recovery after offline transformation. |
 | OF-140 — YouTube jobs read global app/config resources | PARTIAL | Verify installed policies/staging through shared app pipeline after transformation. |
 | OF-141 — Shutdown discards live producer handles before owner close | PARTIAL | Verify installed shutdown/restart with retained source after transformation. |
-| OF-142 — Offline compaction compares logical snapshot physical bytes | OPEN | Reproduce source-change guard on disposable data before repair. |
+| OF-142 — Offline compaction compares logical snapshot physical bytes | PARTIAL | Preserve repair; leave production compaction until the final RAM gate. |
 
 ## Mandatory update protocol
 
@@ -994,12 +994,12 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 ## OF-142 — Offline compaction compares logical snapshot physical bytes
 
-- **Status:** OPEN
+- **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Source review: compact_offline_archive compares source-file SHA256 to the logical backup-file SHA256. Equal logical rows do not imply equal physical database bytes, so the guard can reject unchanged archives. This is not an observed production corruption.
-- **Evidence:** backend/tweet_intelligence/maintenance.py: compact_offline_archive.
-- **Tried / results:** Traced backup snapshot creation and pre-replacement guard; no repair yet.
-- **Not yet tried:** Disposable full compaction guard regression.
-- **Dependencies:** Keep original/recovery copies; establish working backup first (OF-101). No production compaction or RAM-gate work now.
+- **Hypothesis / established cause:** Two existing offline compaction tests fail after logical snapshots because equal rows do not imply equal file bytes. The pre-replacement guard now compares the full current source fingerprint with the verified candidate's source fingerprint.
+- **Evidence:** tests/unit/test_archive_compaction.py.
+- **Tried / results:** Two regressions FAIL before/PASS after.32 compaction/owner/maintenance tests PASS. Actual late source write is retained and prevents replacement; failed copy/atomic replace preserve original and recovery backup, composite keys and full nested sources remain equivalent.
+- **Not yet tried:** Production compaction NOTRUN and deferred; this is correctness evidence on disposable databases, not a RAM pass.
+- **Dependencies:** Keep original/recovery copies. Backup repair is OF-101; RAM remains last per user.
 - **Related:** OF-101, OF-070
-- **Next action:** Reproduce source-change guard on disposable data before repair.
+- **Next action:** Preserve repair; leave production compaction until the final RAM gate.

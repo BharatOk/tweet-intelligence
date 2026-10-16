@@ -94,6 +94,23 @@ class ArchiveCompactionTests(unittest.TestCase):
         self.assertEqual(len(list((self.root/'backups').glob('*.duckdb'))),1)
         self.assertFalse(list(self.root.glob('.tmp_compact_*')))
 
+    def test_source_write_after_snapshot_prevents_replacement(self):
+        compact = maintenance.create_compacted_copy
+        def mutate_original(*args, **kwargs):
+            proof = compact(*args, **kwargs)
+            with DatabaseOwner(self.source) as owner:
+                owner.execute("INSERT INTO authors(author_id,platform,name) VALUES ('late','x','Retain late write')")
+            return proof
+        with patch.object(maintenance,'create_compacted_copy',side_effect=mutate_original):
+            with self.assertRaisesRegex(maintenance.MaintenanceError,'changed after snapshot'):
+                maintenance.compact_offline_archive(self.source,self.root/'backups')
+        with DatabaseOwner(self.source) as owner:
+            self.assertEqual(owner.execute("SELECT name FROM authors WHERE author_id='late'").fetchone()[0],
+                             'Retain late write')
+        backups = list((self.root/'backups').glob('*.duckdb'))
+        self.assertEqual(len(backups),1)
+        self.assertFalse(list(self.root.glob('.tmp_compact_*')))
+
     def test_active_owner_is_refused_before_copy(self):
         with DatabaseOwner(self.source):
             with self.assertRaises(DatabaseLockError):
