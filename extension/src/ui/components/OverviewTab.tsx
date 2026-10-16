@@ -50,9 +50,11 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   const [queuedBatches, setQueuedBatches] = useState<number | null>(null);
   useEffect(() => {
     let active = true;
+    let request = 0;
     const refresh = async () => {
-      try { const count = await defaultOutbox.count(); if (active) setQueuedBatches(count); }
-      catch { if (active) setQueuedBatches(null); }
+      const current = ++request;
+      try { const count = await defaultOutbox.count(); if (active && current === request) setQueuedBatches(count); }
+      catch { if (active && current === request) setQueuedBatches(null); }
     };
     void refresh();
     const refreshOnReturn = () => { if (!document.hidden) void refresh(); };

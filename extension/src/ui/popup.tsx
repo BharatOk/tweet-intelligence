@@ -24,15 +24,21 @@ export const PopupApp: React.FC = () => {
   const [lastSnapshotTime, setLastSnapshotTime] = useState<number | null>(null);
   const [now, setNow] = useState<number>(Date.now());
   const [channels, setChannels] = useState<ChannelItem[]>([]);
-  const [isLoadingChannels, setIsLoadingChannels] = useState(false);
+  const [isLoadingChannels, setIsLoadingChannels] = useState(true);
+  const [channelLoadError, setChannelLoadError] = useState<string | null>(null);
+  const statusRequest = useRef(0);
+  const channelRequest = useRef(0);
+  useEffect(() => () => { statusRequest.current++; channelRequest.current++; }, []);
   const deliveryRetryError = useRef(false);
   const acknowledgedControl = useRef<{runId: string; status: "running" | "paused"} | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
 
   // Poll status from core
   const fetchStatus = useCallback(async () => {
+    const request = ++statusRequest.current;
     try {
       const res = await defaultApiClient.getStatus();
+      if (request !== statusRequest.current) return;
       if (res.ok && res.data) {
         const acknowledged = acknowledgedControl.current;
         // Busy snapshots retain old counts; they must not undo a newer control ACK.
@@ -43,32 +49,39 @@ export const PopupApp: React.FC = () => {
           setStatus(res.data);
         }
         const xErrors = res.data.sources?.x?.errors;
-        if (deliveryRetryError.current && Array.isArray(xErrors) && !xErrors.some(e => ['DB_COMMIT_FAILED', 'X_BATCH_QUEUED'].includes(e.code)) && await defaultOutbox.count().catch(() => null) === 0) {
+        if (deliveryRetryError.current && Array.isArray(xErrors) && !xErrors.some(e => ['DB_COMMIT_FAILED', 'X_BATCH_QUEUED'].includes(e.code)) && await defaultOutbox.count().catch(() => null) === 0 && request === statusRequest.current) {
           deliveryRetryError.current = false;
           setRunError(null);
         }
-        setIsOffline(false);
-        setLastSnapshotTime(Date.now());
+        if (request === statusRequest.current) {
+          setIsOffline(false);
+          setLastSnapshotTime(Date.now());
+        }
       } else {
         setIsOffline(true);
       }
     } catch {
-      setIsOffline(true);
+      if (request === statusRequest.current) setIsOffline(true);
     }
   }, []);
 
   const fetchChannels = useCallback(async () => {
+    const request = ++channelRequest.current;
     setIsLoadingChannels(true);
     try {
       const res = await defaultApiClient.getChannels();
+      if (request !== channelRequest.current) return;
       if (res.ok && res.data) {
         const list = Array.isArray(res.data) ? res.data : (res.data.channels || []);
         setChannels(list);
+        setChannelLoadError(null);
+      } else {
+        setChannelLoadError(res.error?.message || 'Could not load tracked channels.');
       }
-    } catch {
-      // Offline fallback
+    } catch (error: any) {
+      if (request === channelRequest.current) setChannelLoadError(error?.message || 'Could not load tracked channels.');
     } finally {
-      setIsLoadingChannels(false);
+      if (request === channelRequest.current) setIsLoadingChannels(false);
     }
   }, []);
 
@@ -266,6 +279,8 @@ export const PopupApp: React.FC = () => {
           <ChannelsTab
             channels={channels}
             isLoading={isLoadingChannels}
+            loadError={channelLoadError}
+            onRetryLoad={fetchChannels}
             onResolveChannel={handleResolveChannel}
             onAddChannel={handleAddChannel}
             onToggleChannel={handleToggleChannel}

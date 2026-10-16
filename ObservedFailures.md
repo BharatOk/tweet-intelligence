@@ -150,6 +150,8 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-149 — Discovery/classification coupling loses valid feed or bypasses policy | PARTIAL | Installed discovery/policy/date recovery after deployment. |
 | OF-150 — X runtime capture requests lack sender/run ownership | PARTIAL | Verify installed owned/rejected ingress and suspended delivery. |
 
+| OF-151 — Channel-list read failures look like an empty archive | PARTIAL | Verify installed initial/retained-list failures and Retry. |
+
 ## Mandatory update protocol
 
 Purpose, kept in the file header: this ledger exists so failure observations survive context compaction. No app-related failure, however small, should ever need to be re-diagnosed from scratch.
@@ -549,13 +551,13 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Hidden-page polling left status stale; busy snapshots discarded newer lifecycle ACKs. Overview navigation also reused cached state until polling; it now explicitly requests fresh status.
+- **Hypothesis / established cause:** Hidden-page polling left status stale; busy snapshots discarded newer lifecycle ACKs. Controlled response-order regressions establish older app/popup status replies undo Pause ACKs or report false offline; older Overview outbox counts also hide new queued work. Each app/popup request and Overview queue read now accepts only its latest response. Overview navigation also reused cached state until polling; it now explicitly requests fresh status.
 - **Evidence:** docs/STORAGE-FAILURE-LIVE-OCT11.json: visibility_refresh_live restores actual queue/errors without reload and UI Retry succeeds.
-- **Tried / results:** Busy-ACK repair:17tests/build/native app+popup PASS (docs/X-BUSY-LIFECYCLE-CONTROLS-LIVE-OCT15.json). Overview navigation FAIL-before/PASS-after,17UI tests/build; app-only reload/native Resume completes the same held low-disk delivery (docs/X-LOW-DISK-WORKER-LIVE-OCT15.json).
-- **Not yet tried:** Installed busy-snapshot branch PASS; NOTRUN: popup hidden-to-visible branch separately.
+- **Tried / results:** Six new ordering cases FAIL-before/PASS-after;43 affected UI tests and TypeScript PASS (docs/UI-RESPONSE-OWNERSHIP-OCT16.json). Busy-ACK repair:17tests/build/native app+popup PASS (docs/X-BUSY-LIFECYCLE-CONTROLS-LIVE-OCT15.json). Overview navigation FAIL-before/PASS-after,17UI tests/build; app-only reload/native Resume completes the same held low-disk delivery (docs/X-LOW-DISK-WORKER-LIVE-OCT15.json).
+- **Not yet tried:** Installed busy-snapshot branch PASS; NOTRUN: installed reversed responses/queue reads and popup hidden-to-visible branch separately.
 - **Dependencies:** Preserve selected user tab.
 - **Related:** OF-040
-- **Next action:** Verify popup hidden-to-visible branch; do not repeat passed busy-ACK/navigation checks. Low-disk delivery completed and intentional Stop cleaned its collector; no held run remains.
+- **Next action:** Verify installed response ordering and popup hidden-to-visible branch; do not repeat passed busy-ACK/navigation checks. Low-disk delivery completed and intentional Stop cleaned its collector; no held run remains.
 
 ## OF-070 — Runtime package/RAM targets and missing DuckDB bounds
 
@@ -1102,3 +1104,14 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Not yet tried:** Installed runtime ingress/late delivery after transformation deployment: NOTRUN.
 - **Dependencies:** Preserve current-window cleanup, manual holds, source state, no postStop writes and durable recovery; no live reload during transformation.
 - **Next action:** Verify installed owned/foreign ingress and suspended delivery after deployment.
+
+## OF-151 — Channel-list read failures look like an empty archive
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** App/popup swallowed failed channel reads and accepted older responses after successful Add refresh. Latest-request ownership now preserves current rows; explicit load errors distinguish unknown from empty and expose Retry.
+- **Evidence:** docs/UI-RESPONSE-OWNERSHIP-OCT16.json.
+- **Tried / results:** Four initial-failure/stale-list regressions FAIL-before/PASS-after; two further retained-list failure/recovery cases PASS.43 affected UI tests and TypeScript PASS. Existing action rejection/modal/draft/focus/control behavior remains covered.
+- **Not yet tried:** Installed initial/retained-list failures, overlapping Add refresh and Retry: NOTRUN.
+- **Dependencies:** Preserve channels on failed reads; Add/toggle/delete/language persistence remain acknowledged actions. No deployment during transformation.
+- **Next action:** Verify installed load failures, retained rows and Retry after deployment.

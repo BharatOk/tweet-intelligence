@@ -1,0 +1,42 @@
+{
+  "status": "PARTIAL",
+  "failure_ids": [
+    "OF-067",
+    "OF-151"
+  ],
+  "preservation": {
+    "callers": [
+      "FullApp",
+      "PopupApp",
+      "OverviewTab",
+      "ChannelsTab"
+    ],
+    "retain": [
+      "worker Pause/Resume ACK and busy-snapshot guard",
+      "latest connection/errors/counters",
+      "outbox retry and delivery-error clearance only on verified empty queue",
+      "Add/toggle/delete/language action outcomes",
+      "channel rows on read failure",
+      "modal, draft and focus behavior"
+    ],
+    "change": "Latest-request sequences reject old status/channel/outbox responses; explicit channel load failure and Retry distinguish unavailable from verified empty."
+  },
+  "verification": {
+    "before": "8 initial app/popup regressions FAIL; 2 further outbox ordering cases FAIL",
+    "after": "43 tests PASS across response-ownership, run-control, ChannelsTab, Overview time and storage-busy suites",
+    "typescript": "tsc --project config/tsconfig.json --noEmit exit0",
+    "fixture_notes": [
+      "Corrected new test imports to actual lowercase app/popup paths after TS1149.",
+      "Popup channel helper now matches the actual count-bearing navigation label."
+    ],
+    "installed": "NOTRUN",
+    "deployment": "NOTRUN"
+  },
+  "paths": [
+    "extension/src/ui/app.tsx",
+    "extension/src/ui/popup.tsx",
+    "extension/src/ui/components/OverviewTab.tsx",
+    "extension/src/ui/components/ChannelsTab.tsx",
+    "extension/src/ui/response-ownership.test.tsx"
+  ]
+}

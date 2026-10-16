@@ -14,6 +14,8 @@ import { useDialogFocus } from './useDialogFocus';
 interface ChannelsTabProps {
   channels: ChannelItem[];
   isLoading: boolean;
+  loadError?: string | null;
+  onRetryLoad?: () => void;
   onResolveChannel: (input: string) => Promise<ChannelResolveResponse | null>;
   onAddChannel: (channelId: string, metadata?: { name?: string; handle?: string; rss_url?: string }) => Promise<boolean>;
   onToggleChannel: (channelId: string, enabled: boolean) => Promise<void>;
@@ -24,6 +26,8 @@ interface ChannelsTabProps {
 export const ChannelsTab: React.FC<ChannelsTabProps> = ({
   channels,
   isLoading,
+  loadError = null,
+  onRetryLoad,
   onResolveChannel,
   onAddChannel,
   onToggleChannel,
@@ -194,11 +198,16 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
 
       {actionError && <div role="alert">{actionError}</div>}
 
+      {loadError && <div role="alert">
+        {loadError} {channels.length > 0 ? 'Showing last loaded channels.' : 'The tracked channel list is unavailable.'}
+        {onRetryLoad && <button type="button" className="btn btn-secondary" disabled={isLoading} onClick={onRetryLoad}>Retry channel list</button>}
+      </div>}
+
       {/* Channels List */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px' }}>
           <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>
-            TRACKED CHANNELS ({channels.length})
+            TRACKED CHANNELS ({loadError && channels.length === 0 ? 'Unavailable' : channels.length})
           </span>
         </div>
 
@@ -212,7 +221,7 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
               fontSize: '13px',
             }}
           >
-            {isLoading ? 'Loading channels...' : 'Add the channels you learn from.'}
+            {isLoading ? 'Loading channels...' : loadError ? 'Retry to load your tracked channels.' : 'Add the channels you learn from.'}
           </div>
         ) : (
           channels.map((c) => (
