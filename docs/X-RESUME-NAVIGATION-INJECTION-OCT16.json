@@ -1,0 +1,256 @@
+{
+  "scope": "Owned Notifications navigation/injection differential only; no START, run, capture or archive write.",
+  "probe": {
+    "tab_id": 1705415878,
+    "window_before": {
+      "alwaysOnTop": false,
+      "focused": false,
+      "height": 810,
+      "id": 1705415639,
+      "incognito": false,
+      "left": 52,
+      "state": "minimized",
+      "top": 29,
+      "type": "normal",
+      "width": 1000
+    },
+    "tabs_before": [
+      {
+        "id": 1705415871,
+        "active": false
+      },
+      {
+        "id": 1705415845,
+        "active": false
+      },
+      {
+        "id": 1705415846,
+        "active": false
+      },
+      {
+        "id": 1705415847,
+        "active": false
+      },
+      {
+        "id": 1705415848,
+        "active": false
+      },
+      {
+        "id": 1705415849,
+        "active": false
+      },
+      {
+        "id": 1705415850,
+        "active": false
+      },
+      {
+        "id": 1705415851,
+        "active": false
+      },
+      {
+        "id": 1705415852,
+        "active": false
+      },
+      {
+        "id": 1705415853,
+        "active": false
+      },
+      {
+        "id": 1705415854,
+        "active": false
+      },
+      {
+        "id": 1705415855,
+        "active": false
+      },
+      {
+        "id": 1705415856,
+        "active": false
+      },
+      {
+        "id": 1705415857,
+        "active": false
+      },
+      {
+        "id": 1705415858,
+        "active": false
+      },
+      {
+        "id": 1705415859,
+        "active": false
+      },
+      {
+        "id": 1705415860,
+        "active": false
+      },
+      {
+        "id": 1705415861,
+        "active": false
+      },
+      {
+        "id": 1705415862,
+        "active": false
+      },
+      {
+        "id": 1705415863,
+        "active": false
+      },
+      {
+        "id": 1705415864,
+        "active": false
+      },
+      {
+        "id": 1705415865,
+        "active": false
+      },
+      {
+        "id": 1705415866,
+        "active": false
+      },
+      {
+        "id": 1705415867,
+        "active": true
+      }
+    ],
+    "samples": [
+      {
+        "label": "fresh_resume_update",
+        "readiness": "document_interactive",
+        "status": "loading",
+        "url": "https://x.com/notifications",
+        "result": [
+          {
+            "documentId": "677C3E659B45D55DC7195ED7A487B272",
+            "frameId": 0,
+            "result": null
+          }
+        ]
+      },
+      {
+        "label": "retained_resume_reload_then_update",
+        "readiness": "document_interactive",
+        "status": "loading",
+        "url": "https://x.com/notifications",
+        "result": [
+          {
+            "documentId": "46DDF19D9A09D3B6B642EEEB3A38D5BD",
+            "frameId": 0,
+            "result": null
+          }
+        ]
+      }
+    ]
+  },
+  "after": {
+    "window": {
+      "alwaysOnTop": false,
+      "focused": false,
+      "height": 810,
+      "id": 1705415639,
+      "incognito": false,
+      "left": 52,
+      "state": "minimized",
+      "top": 29,
+      "type": "normal",
+      "width": 1000
+    },
+    "tabs": [
+      {
+        "id": 1705415871,
+        "active": false
+      },
+      {
+        "id": 1705415845,
+        "active": false
+      },
+      {
+        "id": 1705415846,
+        "active": false
+      },
+      {
+        "id": 1705415847,
+        "active": false
+      },
+      {
+        "id": 1705415848,
+        "active": false
+      },
+      {
+        "id": 1705415849,
+        "active": false
+      },
+      {
+        "id": 1705415850,
+        "active": false
+      },
+      {
+        "id": 1705415851,
+        "active": false
+      },
+      {
+        "id": 1705415852,
+        "active": false
+      },
+      {
+        "id": 1705415853,
+        "active": false
+      },
+      {
+        "id": 1705415854,
+        "active": false
+      },
+      {
+        "id": 1705415855,
+        "active": false
+      },
+      {
+        "id": 1705415856,
+        "active": false
+      },
+      {
+        "id": 1705415857,
+        "active": false
+      },
+      {
+        "id": 1705415858,
+        "active": false
+      },
+      {
+        "id": 1705415859,
+        "active": false
+      },
+      {
+        "id": 1705415860,
+        "active": false
+      },
+      {
+        "id": 1705415861,
+        "active": false
+      },
+      {
+        "id": 1705415862,
+        "active": false
+      },
+      {
+        "id": 1705415863,
+        "active": false
+      },
+      {
+        "id": 1705415864,
+        "active": false
+      },
+      {
+        "id": 1705415865,
+        "active": false
+      },
+      {
+        "id": 1705415866,
+        "active": false
+      },
+      {
+        "id": 1705415867,
+        "active": true
+      }
+    ]
+  }
+}
