@@ -15,11 +15,22 @@ Verifies Acceptance Gate 21:
 - Passive-first rule verification.
 """
 
+import asyncio
 from datetime import datetime, timedelta, timezone
 import json
+import os
 from pathlib import Path
+import socket
+import sys
 import tempfile
+import threading
+import time
 import unittest
+from unittest.mock import patch
+
+import uvicorn
+from mcp.client.session import ClientSession
+from mcp.client.stdio import StdioServerParameters, stdio_client
 
 from backend.tweet_intelligence.db_owner import DatabaseOwner
 from backend.tweet_intelligence import mcp_stdio
@@ -260,6 +271,104 @@ class TestMCPStdioAndAssistantContracts(unittest.TestCase):
         self.assertIn("Universal Search Results", res9)
         self.assertIn("art_deepdive", res9)
 
+    def test_no_local_owner_is_created_when_core_unavailable(self):
+        set_active_db(None)
+        with patch('backend.tweet_intelligence.db_owner.DatabaseOwner', side_effect=AssertionError('second owner')):
+            with self.assertRaisesRegex(RuntimeError, 'Core database is unavailable'):
+                mcp_stdio.get_db()
+
+    def test_stdio_compatibility_exports_preserve_exact_tracks_and_all_dates(self):
+        result = get_video_transcript('vid_tokenizer', language='en', is_generated=False)
+        self.assertIn('byte-pair encoding algorithm', result)
+        self.assertIn('All saved dates', get_channel_videos('AndrejKarpathy', days=None))
+
+    def test_unreadable_existing_config_is_never_overwritten(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            target = Path(tmpdir) / 'claude_desktop_config.json'
+            for original in ['{broken', '[]', '{"mcpServers":[]}']:
+                with self.subTest(original=original):
+                    target.write_text(original, encoding='utf-8')
+                    with self.assertRaises(ValueError):
+                        verify_or_update_claude_desktop_config(target)
+                    self.assertEqual(target.read_text(encoding='utf-8'), original)
+
+    def test_real_stdio_bridge_uses_core_and_recovers_without_local_archive(self):
+        with socket.socket() as probe:
+            probe.bind(('127.0.0.1', 0))
+            port = probe.getsockname()[1]
+        servers = []
+
+        def start_core():
+            server = uvicorn.Server(uvicorn.Config(
+                mcp_stdio.shared.get_sse_app(), host='127.0.0.1', port=port, log_level='error'))
+            worker = threading.Thread(target=server.run, daemon=True)
+            servers.append((server, worker))
+            worker.start()
+            deadline = time.monotonic() + 5
+            while not server.started and worker.is_alive() and time.monotonic() < deadline:
+                time.sleep(0.02)
+            self.assertTrue(server.started)
+
+        def stop_core():
+            server, worker = servers[-1]
+            server.should_exit = True
+            worker.join(5)
+            self.assertFalse(worker.is_alive())
+
+        async def exercise(tmpdir):
+            forbidden_archive = Path(tmpdir) / 'must-not-create.duckdb'
+            params = StdioServerParameters(
+                command=sys.executable, args=[str(Path(mcp_stdio.__file__).resolve())],
+                cwd=tmpdir, env={**os.environ, 'TWEET_INTEL_PORT': str(port),
+                                 'TWEET_INTEL_DB_PATH': str(forbidden_archive), 'PYTHONUTF8': '1'})
+            with open(Path(tmpdir) / 'bridge-stderr.log', 'w', encoding='utf-8') as errlog:
+                async with stdio_client(params, errlog=errlog) as (read, write):
+                    async with ClientSession(read, write) as session:
+                        await session.initialize()
+                        listed = await session.list_tools()
+                        expected = await mcp_stdio.shared.mcp.list_tools()
+                        self.assertEqual([t.model_dump() for t in listed.tools], [t.model_dump() for t in expected])
+                        cases = [
+                            ('search_tweets', {'query': 'autonomy'}),
+                            ('get_thread', {'thread_id': 't_1'}),
+                            ('get_article', {'article_id_or_url': 'art_deepdive'}),
+                            ('get_recent_tweets', {'limit': 1, 'offset': 1}),
+                            ('get_tweets_by_author', {'author': 'sama'}),
+                            ('search_youtube_transcripts', {'query': 'byte-pair'}),
+                            ('get_video_transcript', {'video_id': 'vid_tokenizer', 'language': 'en', 'is_generated': False}),
+                            ('get_channel_videos', {'channel': 'AndrejKarpathy', 'days': None}),
+                            ('search_all', {'query': 'transformer'}),
+                        ]
+                        for name, arguments in cases:
+                            with self.subTest(tool=name):
+                                result = await session.call_tool(name, arguments)
+                                self.assertFalse(result.is_error)
+                                actual = ''.join(c.text for c in result.content if hasattr(c, 'text'))
+                                self.assertEqual(actual, getattr(mcp_stdio.shared, name)(**arguments))
+                        rejected = await session.call_tool('get_thread', {})
+                        self.assertTrue(rejected.is_error)
+                        self.assertNotIn('Core MCP is unavailable', rejected.content[0].text)
+                        await asyncio.to_thread(stop_core)
+                        offline = await session.call_tool('get_thread', {'thread_id': 't_1'})
+                        self.assertTrue(offline.is_error)
+                        self.assertIn('no alternate archive was opened', offline.content[0].text)
+                        self.assertEqual(len((await session.list_tools()).tools), 9)
+                        await asyncio.to_thread(start_core)
+                        recovered = await session.call_tool('get_thread', {'thread_id': 't_1'})
+                        self.assertFalse(recovered.is_error)
+                        self.assertIn('ID: t_2', recovered.content[0].text)
+            self.assertFalse(forbidden_archive.exists())
+            self.assertFalse((Path(tmpdir) / 'data').exists())
+
+        try:
+            start_core()
+            with tempfile.TemporaryDirectory() as tmpdir:
+                asyncio.run(exercise(tmpdir))
+        finally:
+            for server, worker in servers:
+                server.should_exit = True
+                worker.join(5)
+
     def test_limit_and_offset_pagination(self):
         """Verify LIMIT and OFFSET pagination divides and pages items cleanly."""
         # Insert 10 additional tweets
@@ -386,7 +495,7 @@ class TestMCPStdioAndAssistantContracts(unittest.TestCase):
             )
             self.assertEqual(
                 updated["mcpServers"]["tweet-intelligence"]["args"],
-                ["-m", "backend.tweet_intelligence.mcp_stdio"],
+                [str(Path(mcp_stdio.__file__).resolve())],
             )
 
     # -----------------------------------------------------------------

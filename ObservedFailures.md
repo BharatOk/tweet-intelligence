@@ -142,6 +142,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-141 — Shutdown discards live producer handles before owner close | PARTIAL | Verify installed shutdown/restart with retained source after transformation. |
 | OF-142 — Offline compaction compares logical snapshot physical bytes | PARTIAL | Preserve repair; leave production compaction until the final RAM gate. |
 | OF-143 — MCP thread retrieval ignores stored membership/order | PARTIAL | Installed thread/source/coverage verification after deployment. |
+| OF-144 — Legacy stdio bypasses Core retrieval/ownership contracts | PARTIAL | Installed assistant transport/config verification after deployment. |
 
 ## Mandatory update protocol
 
@@ -1016,3 +1017,14 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** Preserve root-ID lookup, full text/date/author/source/status/media notices and legacy thread association with honest unknown coverage.
 - **Related:** OF-029, OF-037
 - **Next action:** Verify installed thread retrieval against full stored source/order and partial/missing coverage after deployment.
+
+## OF-144 — Legacy stdio bypasses Core retrieval/ownership contracts
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** Established by regression: duplicated stdio path attempted second ownership, omitted current tool arguments and overwrote invalid config. Replaced with transport-only Core SSE bridge and shared tool schemas/results; no archive/model creation.
+- **Evidence:** docs/MCP-STDIO-BRIDGE-REPAIR-OCT16.json.
+- **Tried / results:** Three regressions FAIL before/PASS after. Thirty-one combined MCP/config tests PASS; real stdio subprocess from temp cwd matched all nine Core tool results, preserved provider errors, survived Core outage/restart and created no alternate archive.
+- **Not yet tried:** Installed assistant stdio/SSE invocation after transformation deployment.
+- **Dependencies:** Preserve nine tool schemas/full results, root-independent startup, no archive opens, explicit unavailable errors, unrelated assistant settings.
+- **Next action:** Verify installed assistant transport/config startup and full-source retrieval after deployment.
