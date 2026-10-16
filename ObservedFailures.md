@@ -4,152 +4,152 @@ This ledger exists so failure observations survive context compaction. No app-re
 
 | Failure | Status | Next action |
 |---|---|---|
-| OF-001 — Core availability and durable startup | PARTIAL | Verify installed logon/recovery when functional work is complete. |
-| OF-002 — X stalls without terminal failure | PARTIAL | Verify a real held/stalled collector reports its cause and allows acknowledged control. |
-| OF-003 — Run lifecycle, first-failure visibility and Stop | PARTIAL | Finish remaining lifecycle boundaries after the recovery rendering repair. |
-| OF-004 — Unexpected manual runs and scheduled overlap | PARTIAL | Observe one real due attempt and verify provenance/coalescing/date consumption. |
-| OF-005 — X capture completeness and navigation reliability | PARTIAL | Continue exceptional cases only; no repeated200-root traversal for narrow patches. |
-| OF-006 — Merged → OF-040 | Merged | — |
-| OF-007 — Run now inert report / dispatch acceptance | PARTIAL | Complete unpassed Run now control branches after X recovery. |
-| OF-008 — YouTube channel, transcript and persistence pipeline | PARTIAL | Resume remaining API-source/recovery gates after X; do not flood blocked sources or invent archive completion. |
-| OF-009 — Extension Start backend fails | PARTIAL | Verify migrated absent-Core Start when the blocked live action is available. |
-| OF-011 — Diagnostics stale connection and errors display | PARTIAL | Verify remaining emergency/standalone error paths, retaining existing metrics proofs. |
-| OF-012 — Merged → OF-005 | Merged | — |
-| OF-016 — Merged → OF-035 | Merged | — |
-| OF-017 — Merged → OF-008 | Merged | — |
-| OF-018 — Merged → OF-005 | Merged | — |
-| OF-019 — Merged → OF-005 | Merged | — |
-| OF-020 — Same-tab BFCache port loss — mounted timeline/reusable owned detail navigation now verified. | FIXED | — |
-| OF-021 — X content receiver absent after reload | PARTIAL | Verify remaining owned-document receiver boundaries after rendering repair. |
-| OF-022 — Merged → OF-003 | Merged | — |
-| OF-023 — Stale channel Checked Never — postboot native channel rows now match owner timestamps/status. | FIXED | — |
-| OF-025 — Authored thread boundary/reload/outage traversal — canonical authored-end and bounded recovery live-verified; exceptional scopes remain in linked entries. | FIXED | — |
-| OF-026 — Settings policy shows wrong persisted selection | PARTIAL | Test actual alternate-policy consumer and restore baseline. |
-| OF-027 — Merged → OF-030 | Merged | — |
-| OF-028 — Library search falsely empty / overlapping responses | PARTIAL | Verify exact response race/error without changing saved data. |
-| OF-029 — Thread filter/empty detail — stored-thread-only candidates and retained-member detail now live-verified. | FIXED | — |
-| OF-030 — Settings account/channel aliases disagree | PARTIAL | Verify unpassed downstream preference combinations, not another unchanged-save test. |
-| OF-031 — Settings schedule diverges from scheduler / invalid input | PARTIAL | Verify independent due-source/date behavior with restored production settings. |
-| OF-032 — Stop guard rejects Windows venv redirector owner | PARTIAL | Exercise remaining stop shape only during required maintenance. |
-| OF-033 — Core responsiveness during storage and logging | PARTIAL | Measure exact installed slow operation/health/control responsiveness; sample stack if it actually stalls. |
-| OF-034 — Capture cap skipped last root — pre-acceptance guard preserves exact configured root limit, last atomic delivery and cleanup; native saved-stop has separate proof. | FIXED | — |
-| OF-035 — Incorrect status date/counters/busy labels — latest attempt, canonical saved total and neutral storage-busy reporting match installed owner. | FIXED | — |
-| OF-036 — Parent identity/date and quoted text ownership | PARTIAL | Verify remaining concrete metadata/quote cases only. |
-| OF-037 — Empty legacy threads falsely labelled complete | FIXED | Structural coverage stays partial; installed Library cards/details preserve recapture warnings. |
-| OF-038 — Thread semantic noise — model-compatible member scores and measured floor retain paraphrases/reject tested negatives. | FIXED | — |
-| OF-039 — Library remains OFFLINE after Core recovery | PARTIAL | Verify Settings failure/recovery while preserving preferences. |
-| OF-040 — Queued delivery falsely counted saved / replay counter inflation | PARTIAL | Verify mid-write/capacity boundaries; installed app/popup replay passed. |
-| OF-041 — Blank/preview article marked complete — canonical full body/blocks/authored end verified for direct and quoted sources. | FIXED | — |
-| OF-042 — Background/minimized X rendering / debugger cancellation | PARTIAL | Verify minimized recovery transition; retain intermittent scheduled-case evidence. |
-| OF-043 — Show more delayed settlement / stale identity | PARTIAL | Observe a new relevant expansion variant and verify full source/store. |
-| OF-044 — Media spinner mistaken for source loading — source-scoped settlement excludes player buffering; exact post verified. | FIXED | — |
-| OF-045 — Seen-only viewports falsely exhausted timeline — unchanged-height bottom settlement supports verified200+ traversal. | FIXED | — |
-| OF-046 — Thread bottom budget expired — bounded final settlement verifies actual canonical members/authored end. | FIXED | — |
-| OF-047 — Fresh notifications entry / delayed source mount | PARTIAL | Verify remaining real entry/reload/outage case; no speculative Wi-Fi diagnosis. |
-| OF-048 — Embedding failure logging raises NameError | PARTIAL | Verify during required installed ingestion fault gate. |
-| OF-049 — Empty source indexed as placeholder/metadata | PARTIAL | Verify missing-vector recovery with unchanged parent, not broad repeat audit. |
-| OF-050 — Library detail and large-search delivery | PARTIAL | Finish only unpassed Library error/performance controls. |
-| OF-051 — Invalid date for unknown legacy source — honest Unknown date without invented metadata. | FIXED | — |
-| OF-052 — Channel actions and retry hide rejected responses | PARTIAL | Verify remaining source Retry branches when eligible without a retry flood. |
-| OF-053 — Backup pruning and error reporting | PARTIAL | Verify outstanding failure/daily scopes without disturbing last usable backup. |
-| OF-054 — Invalid timezone accepted — shared IANA validation rejects before persistence; installed original settings restored. | FIXED | — |
-| OF-055 — Duplicate MCP @ prefix — normalize formatter prefix only; all nine actual tools retested. | FIXED | — |
-| OF-056 — Unnamed Settings fields — ten label/control associations verified in installed AX. | FIXED | — |
-| OF-057 — Malformed pagination500 — validated inputs return installed400 without storage mutation. | FIXED | — |
-| OF-058 — Invented X account/match — actual preflight identity and handle comparison drive verified mismatch UI. | FIXED | — |
-| OF-059 — Initial batch read escaped failure envelope — structured failure retains IDB; installed retry commits once. | FIXED | — |
-| OF-060 — Runtime model encoding aborts keyword retrieval | PARTIAL | Verify native browser outage/recovery during required model gate. |
-| OF-061 — Re-enable hid unresolved channel error — retained error determines Partial/Idle; all four installed controls retested. | FIXED | — |
-| OF-062 — Missing author alias editor/API — installed save/rejection/cancel/removal and MCP ambiguity/exact resolution verified. | FIXED | — |
-| OF-063 — Document modal focus escaped — focus/wrap/restore survives polling and alias controls in native tests. | FIXED | — |
-| OF-064 — Channel dialog keyboard focus escapes to underlying controls | PARTIAL | Check pending-operation guard during the next necessary Add/remove test. |
-| OF-065 — Embedding tuple becomes inconsistent during model outage recapture | PARTIAL | Verify source/tuple identity through actual controlled recapture and recovery. |
-| OF-066 — Successful X receipt hides missing semantic indexing | PARTIAL | Test installed indexing shortcut/isolation and unchanged source. |
-| OF-067 — Hidden Overview retains old status and queue count | PARTIAL | Verify remaining popup hidden-to-visible branch; do not repeat passed busy-snapshot control cycles. |
-| OF-068 — Error writers omitted occurrence fields/duplicates — common write normalization merges identity and preserves resolved history. | FIXED | — |
-| OF-069 — Setup queried unloaded X document — read only mounted documents; explicit Open X and account recovery verified. | FIXED | — |
-| OF-070 — Runtime package/RAM targets and missing DuckDB bounds | DEFERRED | After integration, measure complete process family using retained workloads. |
-| OF-071 — Installer upgrade violates ownership and configuration preservation | PARTIAL | Verify fresh-install path on disposable state after functional gates. |
-| OF-072 — Unnamed responsive navigation — labelled five route buttons verified in installed AX/native navigation. | FIXED | — |
-| OF-073 — Acceptance CLI invented passes — execute actual suites/propagate exit; default NOTRUN, bounded audit passes. | FIXED | — |
-| OF-074 — MCP rejected days=null — optional cutoff preserves complete installed all-history paging. | FIXED | — |
-| OF-075 — Channel summaries OOM at bounded DB memory — separated scalar/nested projections preserve complete installed pages. | FIXED | — |
-| OF-076 — Universal tweet/thread duplicates — canonical family dedup before ranking/paging, installed owner/SSE/Library verified. | FIXED | — |
-| OF-077 — Thread search hid unread media — retained root/member flags now match installed owner/SSE/Library. | FIXED | — |
-| OF-078 — Oversized delivery exceeded HTTP limit — chunk/hash whole atomic envelope; actual collector four-chunk lost-ACK, retained IndexedDB and native failed/successful Retry verified. | FIXED | — |
-| OF-079 — Canonical RSS root omitted UC prefix — normalize only proven canonical link/author identity; real feeds/coordinator verified. | FIXED | — |
-| OF-080 — Recovery ignores retained errors beyond the latest50runs | PARTIAL | Use next eligible retained old error to verify exact resolution, without manufacturing production rows. |
-| OF-081 — Complete transcript hides failed semantic indexing | PARTIAL | Verify real transcript encoder outage/recovery when approved action is available. |
-| OF-082 — Transcript badge followed another fetch — retained-track content state separated from acquisition warning. | FIXED | — |
-| OF-083 — Search projection exhausted DuckDB bound —8-track-key projection preserves installed responses/concurrency at256MB. | FIXED | — |
-| OF-084 — Transcript search mixes parent and vector tracks | PARTIAL | Verify natural multi-track search→full-parent association when available. |
-| OF-085 — Transcript rendered all cues —200-cue paging verifies all16668source cues/links without truncating parent. | FIXED | — |
-| OF-086 — Library omits planned author/date/status filters | PARTIAL | Verify natural ambiguous-author display when available; complete filter accessibility in release review. |
-| OF-087 — Exact-video success cleared full-channel warning — scoped completion preserves unrelated channel status/full-success time. | FIXED | — |
-| OF-088 — Retrieval ties depended on physical order — stable source/kind tie keys preserve installed pre/post-compaction responses. | FIXED | — |
-| OF-089 — Stop or disable during YouTube embedding still commits | PARTIAL | Observe real model phase and verify native control fence/retained candidate. |
-| OF-090 — Transcript chunk timing repeatedly rescans every cue | PARTIAL | Measure during required real acquisition/embedding gate, not extra restart. |
-| OF-091 — Complete staged transcripts expire before acknowledgement | PARTIAL | Verify natural aged-source reuse/ACK deletion when available. |
-| OF-092 — Selected normal text contrast failed — installed shared palette ratios meet requirement for repaired scope. | FIXED | — |
-| OF-093 — Full-app state changes have no polite live region | PARTIAL | Verify assistive-technology output during release accessibility gate. |
-| OF-094 — Compact controls violate minimum hit targets | OPEN | Read retained artifact then verify only unpassed native target branches. |
-| OF-095 — Form input boundaries fail control contrast | OPEN | Measure actual installed input borders/focus states at release review. |
-| OF-096 — Merged → OF-033 | Merged | — |
-| OF-097 — Missing local HTTP/MCP trust boundary | PARTIAL | Verify remaining installed trust cases under release security matrix. |
-| OF-098 — Configuration loss on transient read failure | PARTIAL | Verify failure preservation through installed consumer without damaging live config. |
-| OF-099 — Automatic preflight cannot start absent Core | PARTIAL | Verify migrated native cold Start then scheduled absent-Core preflight. |
-| OF-100 — Article block style mismatch | PARTIAL | Verify real retained article heading/quote semantics during Library gate. |
-| OF-101 — Daily backup and cursor invalidation | PARTIAL | Verify real daily boundary and concurrent/failure scopes without closing owner. |
-| OF-102 — MCP blocks async transport | PARTIAL | Verify installed slow MCP operation yields while another tool/control responds. |
-| OF-103 — Working-directory-dependent archive | PARTIAL | Verify installed launcher/CLI paths from different cwd without new DB owner. |
-| OF-104 — Permanent rejected outbox replay | PARTIAL | Full-browser restart remains; installed rejection/worker/alarm/Retry/mixed queue passed. |
-| OF-105 — Dead service worker continuation missing | PARTIAL | Verify remaining interruption boundaries after the scoped handoff repair. |
-| OF-106 — Root checkpoint could precede descendant commit | PARTIAL | Verify atomic collector interruption at descendant/ACK boundary. |
-| OF-107 — Standalone maintenance errors absent from Diagnostics UI | PARTIAL | Observe installed controlled backup failure/recovery UI. |
-| OF-108 — Folder migration changes extension identity | PARTIAL | Verify migrated-origin cold Start when permitted; remaining recovery/outbox/backups tracked separately. |
-| OF-109 — Driverless X Retry/early error clear — worker dispatch with Core guard reaches actual atomic source storage. | FIXED | — |
-| OF-110 — Stale/wrong-profile execution — pin context and verify actual script bytes; current loaded profile natively reloaded from migrated dist. | FIXED | — |
-| OF-111 — Allocation failures during installed collection | DEFERRED | RAM last; installed malformed-reply validation is verified. |
-| OF-112 — Late X network reply emits stale emergency error — closed/cancelled reporters suppress late alerts while real active-report failures remain visible. | FIXED | — |
-| OF-113 — Closed detail channel ended extraction — one owned-source retry; repeated/foreign-window/document/cancel guards fail explicitly without delivery. | FIXED | — |
-| OF-114 — Restored extension view unreadable — typed navigation of same owned target restores verified management/app access. | FIXED | — |
-| OF-115 — Whole-page resources blocked mounted X — main-frame interactive/complete readiness allows verified downstream collection. | FIXED | — |
-| OF-116 — Explicit Resume retains earlier debugger cancellation | PARTIAL | Verify real notice-dismissal separation; failed/successful explicit ACK and automatic Stop-intent recovery pass. |
-| OF-117 — Tall article exhausted thread scroll passes — advance past retained root body, verify actual authored continuation/end. | FIXED | — |
-| OF-118 — Article widgets replaced authored text — semantic code/Draft/image/video descriptions exactly match full stored article. | FIXED | — |
-| OF-119 — Cancelled orphan left an owned X tab — acknowledged cancellation now cleans persisted same-session/window X tabs; rejection/ownership guards verified. | FIXED | — |
-| OF-120 — Resumed timeline dispatch loses its result / Retry ignores retained prefix | PARTIAL | Verify exact resumed-dispatch failure cases after rendering repair. |
-| OF-121 — Retained partial capture is incorrectly a completed checkpoint | PARTIAL | Verify unfinished source cannot stop a real retry/run. |
-| OF-122 — Pause raced loading documents — preflight latch and missing-listener reinjection hold real replacement DOM; same-run Resume dispatch and Stop cleanup verified. | FIXED | — |
-| OF-123 — Observer loss and Core collector deadline in linked existing-window run | PARTIAL | Use one stream; on another observer loss verify actual Pause and same-run resume. |
-| OF-124 — Quoted article waited for reply-page bottom — authored-body settlement yields exact installed parent/article storage. | FIXED | — |
-| OF-125 — X Retry aborted on busy receipt — bounded retry only explicit retryable storage busy, native linked continuation verified. | FIXED | — |
-| OF-126 — Refresh required missing exact anchor — durable seen-ID dedup preserves roots/counts and captures unseen/reordered cards. | FIXED | — |
-| OF-127 — Induced preflight worker Stop / injection failure | PARTIAL | After rendering repair, finish remaining scoped interruption gates. |
-| OF-128 — Lost owned detail locator — persist before attach/navigation; verified same-run restart/continuation closes owned tabs only. | FIXED | — |
-| OF-129 — Native focus gap during worker recovery | PARTIAL | Verify minimized handoff and remaining interruption boundaries. |
-| OF-130 — Failed Core Stop lost intent — persist owned cancellation before dispatch, reconcile it before paused recovery; native preflight/article Stop, worker replacement and no later delivery verified. | FIXED | — |
-| OF-131 — Diagnostics failures hid Stop — retain last-known controls, report unavailable receipts, recover and remove terminal controls; native failure/Stop/recovery verified. | FIXED | — |
-| OF-132 — Article masked quoted thread intent — honor visible thread intent alongside article intent; native eight-record nested capture, full article and production restoration verified. | FIXED | — |
-| OF-133 — Numeric drafts became defaults — preserve drafts and native bounds/required/step validity; invalid Save sends no settings request, valid cap persists/controls collector and original preferences restore. | FIXED | — |
-| OF-134 — New X delivery commits after acknowledged Stop | FIXED | Commit fences reject new cancelled-run delivery; receipt replay and explicit manual Retry preserve full source/staging identity. |
-| OF-135 — Planned low-disk ingestion thresholds absent | PARTIAL | Verify installed retained X delivery/native Retry and visible thresholds. |
-| OF-136 — Account changes during detail extraction can cross delivery boundary | PARTIAL | Actual session transition remains unverified; post-detail and retained-delivery Resume fences pass installed tests. |
+| OF-001 â€” Core availability and durable startup | PARTIAL | Verify installed logon/recovery when functional work is complete. |
+| OF-002 â€” X stalls without terminal failure | PARTIAL | Verify a real held/stalled collector reports its cause and allows acknowledged control. |
+| OF-003 â€” Run lifecycle, first-failure visibility and Stop | PARTIAL | Finish remaining lifecycle boundaries after the recovery rendering repair. |
+| OF-004 â€” Unexpected manual runs and scheduled overlap | PARTIAL | Observe one real due attempt and verify provenance/coalescing/date consumption. |
+| OF-005 â€” X capture completeness and navigation reliability | PARTIAL | Continue exceptional cases only; no repeated200-root traversal for narrow patches. |
+| OF-006 â€” Merged â†’ OF-040 | Merged | â€” |
+| OF-007 â€” Run now inert report / dispatch acceptance | PARTIAL | Complete unpassed Run now control branches after X recovery. |
+| OF-008 â€” YouTube channel, transcript and persistence pipeline | PARTIAL | Resume remaining API-source/recovery gates after X; do not flood blocked sources or invent archive completion. |
+| OF-009 â€” Extension Start backend fails | PARTIAL | Verify migrated absent-Core Start when the blocked live action is available. |
+| OF-011 â€” Diagnostics stale connection and errors display | PARTIAL | Verify remaining emergency/standalone error paths, retaining existing metrics proofs. |
+| OF-012 â€” Merged â†’ OF-005 | Merged | â€” |
+| OF-016 â€” Merged â†’ OF-035 | Merged | â€” |
+| OF-017 â€” Merged â†’ OF-008 | Merged | â€” |
+| OF-018 â€” Merged â†’ OF-005 | Merged | â€” |
+| OF-019 â€” Merged â†’ OF-005 | Merged | â€” |
+| OF-020 â€” Same-tab BFCache port loss â€” mounted timeline/reusable owned detail navigation now verified. | FIXED | â€” |
+| OF-021 â€” X content receiver absent after reload | PARTIAL | Verify remaining owned-document receiver boundaries after rendering repair. |
+| OF-022 â€” Merged â†’ OF-003 | Merged | â€” |
+| OF-023 â€” Stale channel Checked Never â€” postboot native channel rows now match owner timestamps/status. | FIXED | â€” |
+| OF-025 â€” Authored thread boundary/reload/outage traversal â€” canonical authored-end and bounded recovery live-verified; exceptional scopes remain in linked entries. | FIXED | â€” |
+| OF-026 â€” Settings policy shows wrong persisted selection | PARTIAL | Test actual alternate-policy consumer and restore baseline. |
+| OF-027 â€” Merged â†’ OF-030 | Merged | â€” |
+| OF-028 â€” Library search falsely empty / overlapping responses | PARTIAL | Verify exact response race/error without changing saved data. |
+| OF-029 â€” Thread filter/empty detail â€” stored-thread-only candidates and retained-member detail now live-verified. | FIXED | â€” |
+| OF-030 â€” Settings account/channel aliases disagree | PARTIAL | Verify unpassed downstream preference combinations, not another unchanged-save test. |
+| OF-031 â€” Settings schedule diverges from scheduler / invalid input | PARTIAL | Verify independent due-source/date behavior with restored production settings. |
+| OF-032 â€” Stop guard rejects Windows venv redirector owner | PARTIAL | Exercise remaining stop shape only during required maintenance. |
+| OF-033 â€” Core responsiveness during storage and logging | PARTIAL | Measure exact installed slow operation/health/control responsiveness; sample stack if it actually stalls. |
+| OF-034 â€” Capture cap skipped last root â€” pre-acceptance guard preserves exact configured root limit, last atomic delivery and cleanup; native saved-stop has separate proof. | FIXED | â€” |
+| OF-035 â€” Incorrect status date/counters/busy labels â€” latest attempt, canonical saved total and neutral storage-busy reporting match installed owner. | FIXED | â€” |
+| OF-036 â€” Parent identity/date and quoted text ownership | PARTIAL | Verify remaining concrete metadata/quote cases only. |
+| OF-037 â€” Empty legacy threads falsely labelled complete | FIXED | Structural coverage stays partial; installed Library cards/details preserve recapture warnings. |
+| OF-038 â€” Thread semantic noise â€” model-compatible member scores and measured floor retain paraphrases/reject tested negatives. | FIXED | â€” |
+| OF-039 â€” Library remains OFFLINE after Core recovery | PARTIAL | Verify Settings failure/recovery while preserving preferences. |
+| OF-040 â€” Queued delivery falsely counted saved / replay counter inflation | PARTIAL | Verify mid-write/capacity boundaries; installed app/popup replay passed. |
+| OF-041 â€” Blank/preview article marked complete â€” canonical full body/blocks/authored end verified for direct and quoted sources. | FIXED | â€” |
+| OF-042 â€” Background/minimized X rendering / debugger cancellation | PARTIAL | Verify minimized recovery transition; retain intermittent scheduled-case evidence. |
+| OF-043 â€” Show more delayed settlement / stale identity | PARTIAL | Observe a new relevant expansion variant and verify full source/store. |
+| OF-044 â€” Media spinner mistaken for source loading â€” source-scoped settlement excludes player buffering; exact post verified. | FIXED | â€” |
+| OF-045 â€” Seen-only viewports falsely exhausted timeline â€” unchanged-height bottom settlement supports verified200+ traversal. | FIXED | â€” |
+| OF-046 â€” Thread bottom budget expired â€” bounded final settlement verifies actual canonical members/authored end. | FIXED | â€” |
+| OF-047 â€” Fresh notifications entry / delayed source mount | PARTIAL | Verify remaining real entry/reload/outage case; no speculative Wi-Fi diagnosis. |
+| OF-048 â€” Embedding failure logging raises NameError | PARTIAL | Verify during required installed ingestion fault gate. |
+| OF-049 â€” Empty source indexed as placeholder/metadata | PARTIAL | Verify missing-vector recovery with unchanged parent, not broad repeat audit. |
+| OF-050 â€” Library detail and large-search delivery | PARTIAL | Finish only unpassed Library error/performance controls. |
+| OF-051 â€” Invalid date for unknown legacy source â€” honest Unknown date without invented metadata. | FIXED | â€” |
+| OF-052 â€” Channel actions and retry hide rejected responses | PARTIAL | Verify remaining source Retry branches when eligible without a retry flood. |
+| OF-053 â€” Backup pruning and error reporting | PARTIAL | Verify outstanding failure/daily scopes without disturbing last usable backup. |
+| OF-054 â€” Invalid timezone accepted â€” shared IANA validation rejects before persistence; installed original settings restored. | FIXED | â€” |
+| OF-055 â€” Duplicate MCP @ prefix â€” normalize formatter prefix only; all nine actual tools retested. | FIXED | â€” |
+| OF-056 â€” Unnamed Settings fields â€” ten label/control associations verified in installed AX. | FIXED | â€” |
+| OF-057 â€” Malformed pagination500 â€” validated inputs return installed400 without storage mutation. | FIXED | â€” |
+| OF-058 â€” Invented X account/match â€” actual preflight identity and handle comparison drive verified mismatch UI. | FIXED | â€” |
+| OF-059 â€” Initial batch read escaped failure envelope â€” structured failure retains IDB; installed retry commits once. | FIXED | â€” |
+| OF-060 â€” Runtime model encoding aborts keyword retrieval | PARTIAL | Verify native browser outage/recovery during required model gate. |
+| OF-061 â€” Re-enable hid unresolved channel error â€” retained error determines Partial/Idle; all four installed controls retested. | FIXED | â€” |
+| OF-062 â€” Missing author alias editor/API â€” installed save/rejection/cancel/removal and MCP ambiguity/exact resolution verified. | FIXED | â€” |
+| OF-063 â€” Document modal focus escaped â€” focus/wrap/restore survives polling and alias controls in native tests. | FIXED | â€” |
+| OF-064 â€” Channel dialog keyboard focus escapes to underlying controls | PARTIAL | Check pending-operation guard during the next necessary Add/remove test. |
+| OF-065 â€” Embedding tuple becomes inconsistent during model outage recapture | PARTIAL | Verify source/tuple identity through actual controlled recapture and recovery. |
+| OF-066 â€” Successful X receipt hides missing semantic indexing | PARTIAL | Test installed indexing shortcut/isolation and unchanged source. |
+| OF-067 â€” Hidden Overview retains old status and queue count | PARTIAL | Verify remaining popup hidden-to-visible branch; do not repeat passed busy-snapshot control cycles. |
+| OF-068 â€” Error writers omitted occurrence fields/duplicates â€” common write normalization merges identity and preserves resolved history. | FIXED | â€” |
+| OF-069 â€” Setup queried unloaded X document â€” read only mounted documents; explicit Open X and account recovery verified. | FIXED | â€” |
+| OF-070 â€” Runtime package/RAM targets and missing DuckDB bounds | DEFERRED | After integration, measure complete process family using retained workloads. |
+| OF-071 â€” Installer upgrade violates ownership and configuration preservation | PARTIAL | Verify fresh-install path on disposable state after functional gates. |
+| OF-072 â€” Unnamed responsive navigation â€” labelled five route buttons verified in installed AX/native navigation. | FIXED | â€” |
+| OF-073 â€” Acceptance CLI invented passes â€” execute actual suites/propagate exit; default NOTRUN, bounded audit passes. | FIXED | â€” |
+| OF-074 â€” MCP rejected days=null â€” optional cutoff preserves complete installed all-history paging. | FIXED | â€” |
+| OF-075 â€” Channel summaries OOM at bounded DB memory â€” separated scalar/nested projections preserve complete installed pages. | FIXED | â€” |
+| OF-076 â€” Universal tweet/thread duplicates â€” canonical family dedup before ranking/paging, installed owner/SSE/Library verified. | FIXED | â€” |
+| OF-077 â€” Thread search hid unread media â€” retained root/member flags now match installed owner/SSE/Library. | FIXED | â€” |
+| OF-078 â€” Oversized delivery exceeded HTTP limit â€” chunk/hash whole atomic envelope; actual collector four-chunk lost-ACK, retained IndexedDB and native failed/successful Retry verified. | FIXED | â€” |
+| OF-079 â€” Canonical RSS root omitted UC prefix â€” normalize only proven canonical link/author identity; real feeds/coordinator verified. | FIXED | â€” |
+| OF-080 â€” Recovery ignores retained errors beyond the latest50runs | PARTIAL | Use next eligible retained old error to verify exact resolution, without manufacturing production rows. |
+| OF-081 â€” Complete transcript hides failed semantic indexing | PARTIAL | Verify real transcript encoder outage/recovery when approved action is available. |
+| OF-082 â€” Transcript badge followed another fetch â€” retained-track content state separated from acquisition warning. | FIXED | â€” |
+| OF-083 â€” Search projection exhausted DuckDB bound â€”8-track-key projection preserves installed responses/concurrency at256MB. | FIXED | â€” |
+| OF-084 â€” Transcript search mixes parent and vector tracks | PARTIAL | Verify natural multi-track searchâ†’full-parent association when available. |
+| OF-085 â€” Transcript rendered all cues â€”200-cue paging verifies all16668source cues/links without truncating parent. | FIXED | â€” |
+| OF-086 â€” Library omits planned author/date/status filters | PARTIAL | Verify natural ambiguous-author display when available; complete filter accessibility in release review. |
+| OF-087 â€” Exact-video success cleared full-channel warning â€” scoped completion preserves unrelated channel status/full-success time. | FIXED | â€” |
+| OF-088 â€” Retrieval ties depended on physical order â€” stable source/kind tie keys preserve installed pre/post-compaction responses. | FIXED | â€” |
+| OF-089 â€” Stop or disable during YouTube embedding still commits | PARTIAL | Observe real model phase and verify native control fence/retained candidate. |
+| OF-090 â€” Transcript chunk timing repeatedly rescans every cue | PARTIAL | Measure during required real acquisition/embedding gate, not extra restart. |
+| OF-091 â€” Complete staged transcripts expire before acknowledgement | PARTIAL | Verify natural aged-source reuse/ACK deletion when available. |
+| OF-092 â€” Selected normal text contrast failed â€” installed shared palette ratios meet requirement for repaired scope. | FIXED | â€” |
+| OF-093 â€” Full-app state changes have no polite live region | PARTIAL | Verify assistive-technology output during release accessibility gate. |
+| OF-094 â€” Compact controls violate minimum hit targets | OPEN | Read retained artifact then verify only unpassed native target branches. |
+| OF-095 â€” Form input boundaries fail control contrast | OPEN | Measure actual installed input borders/focus states at release review. |
+| OF-096 â€” Merged â†’ OF-033 | Merged | â€” |
+| OF-097 â€” Missing local HTTP/MCP trust boundary | PARTIAL | Verify remaining installed trust cases under release security matrix. |
+| OF-098 â€” Configuration loss on transient read failure | PARTIAL | Verify failure preservation through installed consumer without damaging live config. |
+| OF-099 â€” Automatic preflight cannot start absent Core | PARTIAL | Verify migrated native cold Start then scheduled absent-Core preflight. |
+| OF-100 â€” Article block style mismatch | PARTIAL | Verify real retained article heading/quote semantics during Library gate. |
+| OF-101 â€” Daily backup and cursor invalidation | PARTIAL | Verify real daily boundary and concurrent/failure scopes without closing owner. |
+| OF-102 â€” MCP blocks async transport | PARTIAL | Verify installed slow MCP operation yields while another tool/control responds. |
+| OF-103 â€” Working-directory-dependent archive | PARTIAL | Verify installed launcher/CLI paths from different cwd without new DB owner. |
+| OF-104 â€” Permanent rejected outbox replay | PARTIAL | Full-browser restart remains; installed rejection/worker/alarm/Retry/mixed queue passed. |
+| OF-105 â€” Dead service worker continuation missing | PARTIAL | Verify remaining interruption boundaries after the scoped handoff repair. |
+| OF-106 â€” Root checkpoint could precede descendant commit | PARTIAL | Verify atomic collector interruption at descendant/ACK boundary. |
+| OF-107 â€” Standalone maintenance errors absent from Diagnostics UI | PARTIAL | Observe installed controlled backup failure/recovery UI. |
+| OF-108 â€” Folder migration changes extension identity | PARTIAL | Verify migrated-origin cold Start when permitted; remaining recovery/outbox/backups tracked separately. |
+| OF-109 â€” Driverless X Retry/early error clear â€” worker dispatch with Core guard reaches actual atomic source storage. | FIXED | â€” |
+| OF-110 â€” Stale/wrong-profile execution â€” pin context and verify actual script bytes; current loaded profile natively reloaded from migrated dist. | FIXED | â€” |
+| OF-111 â€” Allocation failures during installed collection | DEFERRED | RAM last; installed malformed-reply validation is verified. |
+| OF-112 â€” Late X network reply emits stale emergency error â€” closed/cancelled reporters suppress late alerts while real active-report failures remain visible. | FIXED | â€” |
+| OF-113 â€” Closed detail channel ended extraction â€” one owned-source retry; repeated/foreign-window/document/cancel guards fail explicitly without delivery. | FIXED | â€” |
+| OF-114 â€” Restored extension view unreadable â€” typed navigation of same owned target restores verified management/app access. | FIXED | â€” |
+| OF-115 â€” Whole-page resources blocked mounted X â€” main-frame interactive/complete readiness allows verified downstream collection. | FIXED | â€” |
+| OF-116 â€” Explicit Resume retains earlier debugger cancellation | PARTIAL | Verify real notice-dismissal separation; failed/successful explicit ACK and automatic Stop-intent recovery pass. |
+| OF-117 â€” Tall article exhausted thread scroll passes â€” advance past retained root body, verify actual authored continuation/end. | FIXED | â€” |
+| OF-118 â€” Article widgets replaced authored text â€” semantic code/Draft/image/video descriptions exactly match full stored article. | FIXED | â€” |
+| OF-119 â€” Cancelled orphan left an owned X tab â€” acknowledged cancellation now cleans persisted same-session/window X tabs; rejection/ownership guards verified. | FIXED | â€” |
+| OF-120 â€” Resumed timeline dispatch loses its result / Retry ignores retained prefix | PARTIAL | Verify exact resumed-dispatch failure cases after rendering repair. |
+| OF-121 â€” Retained partial capture is incorrectly a completed checkpoint | PARTIAL | Verify unfinished source cannot stop a real retry/run. |
+| OF-122 â€” Pause raced loading documents â€” preflight latch and missing-listener reinjection hold real replacement DOM; same-run Resume dispatch and Stop cleanup verified. | FIXED | â€” |
+| OF-123 â€” Observer loss and Core collector deadline in linked existing-window run | PARTIAL | Use one stream; on another observer loss verify actual Pause and same-run resume. |
+| OF-124 â€” Quoted article waited for reply-page bottom â€” authored-body settlement yields exact installed parent/article storage. | FIXED | â€” |
+| OF-125 â€” X Retry aborted on busy receipt â€” bounded retry only explicit retryable storage busy, native linked continuation verified. | FIXED | â€” |
+| OF-126 â€” Refresh required missing exact anchor â€” durable seen-ID dedup preserves roots/counts and captures unseen/reordered cards. | FIXED | â€” |
+| OF-127 â€” Induced preflight worker Stop / injection failure | PARTIAL | After rendering repair, finish remaining scoped interruption gates. |
+| OF-128 â€” Lost owned detail locator â€” persist before attach/navigation; verified same-run restart/continuation closes owned tabs only. | FIXED | â€” |
+| OF-129 â€” Native focus gap during worker recovery | PARTIAL | Verify minimized handoff and remaining interruption boundaries. |
+| OF-130 â€” Failed Core Stop lost intent â€” persist owned cancellation before dispatch, reconcile it before paused recovery; native preflight/article Stop, worker replacement and no later delivery verified. | FIXED | â€” |
+| OF-131 â€” Diagnostics failures hid Stop â€” retain last-known controls, report unavailable receipts, recover and remove terminal controls; native failure/Stop/recovery verified. | FIXED | â€” |
+| OF-132 â€” Article masked quoted thread intent â€” honor visible thread intent alongside article intent; native eight-record nested capture, full article and production restoration verified. | FIXED | â€” |
+| OF-133 â€” Numeric drafts became defaults â€” preserve drafts and native bounds/required/step validity; invalid Save sends no settings request, valid cap persists/controls collector and original preferences restore. | FIXED | â€” |
+| OF-134 â€” New X delivery commits after acknowledged Stop | FIXED | Commit fences reject new cancelled-run delivery; receipt replay and explicit manual Retry preserve full source/staging identity. |
+| OF-135 â€” Planned low-disk ingestion thresholds absent | PARTIAL | Verify installed retained X delivery/native Retry and visible thresholds. |
+| OF-136 â€” Account changes during detail extraction can cross delivery boundary | PARTIAL | Actual session transition remains unverified; post-detail and retained-delivery Resume fences pass installed tests. |
 
 
 ## Mandatory update protocol
 
 Purpose, kept in the file header: this ledger exists so failure observations survive context compaction. No app-related failure, however small, should ever need to be re-diagnosed from scratch.
 
-- Structure: the file has two tiers — the index table at top, and at most one detail section (`## OF-0NN`) per entry. Only entries that are OPEN, PARTIAL, or DEFERRED may have a detail section. Every FIXED entry lives only as an index row.
+- Structure: the file has two tiers â€” the index table at top, and at most one detail section (`## OF-0NN`) per entry. Only entries that are OPEN, PARTIAL, or DEFERRED may have a detail section. Every FIXED entry lives only as an index row.
 - Capture trigger: the moment you observe any app-related failure, however small, record it in this file before moving to anything else. This is mandatory.
-- Before assigning a new ID: search the index for an existing failure with the same root cause. If one exists, update that entry — new ID only for a genuinely new root cause.
+- Before assigning a new ID: search the index for an existing failure with the same root cause. If one exists, update that entry â€” new ID only for a genuinely new root cause.
 - The file is EDIT-IN-PLACE. A new observation about an existing failure updates that failure's fields directly. Never append dated update subsections. Never create a second entry for a known failure.
 - New failure = new entry with the next stable sequential ID (OF-0NN), an Index row, and a detail section. Nothing else ever appends to the bottom of the file.
-- Retirement: when an entry becomes FIXED with no remaining unverified live gate, replace its detail section with nothing and shrink its index row to: what it was, and the rule or mechanism its fix produced. The full fix history stays in git, not here. If any live gate remains NOTRUN or BLOCKED, the entry is not retired — its Next action is that gate.
+- Retirement: when an entry becomes FIXED with no remaining unverified live gate, replace its detail section with nothing and shrink its index row to: what it was, and the rule or mechanism its fix produced. The full fix history stays in git, not here. If any live gate remains NOTRUN or BLOCKED, the entry is not retired â€” its Next action is that gate.
 - Re-evaluation: when repairs in an area are installed and verified, re-check every OPEN entry in that area and update or retire each one accordingly. Do not leave an OPEN entry pointing at evidence from before the area was repaired.
-- Merged entries: a merged ID exists only as an index row stating "Merged → OF-0XX". It never gets a detail section.
-- Index rows are summaries only: one-line failure, Status, and Next action. Evidence detail never goes in index cells — it lives in the entry's detail section.
+- Merged entries: a merged ID exists only as an index row stating "Merged â†’ OF-0XX". It never gets a detail section.
+- Index rows are summaries only: one-line failure, Status, and Next action. Evidence detail never goes in index cells â€” it lives in the entry's detail section.
 - Evidence discipline: one identifier (path, ID, or run reference) per claim. No raw timestamp dumps; git and evidence JSON files hold the full record.
 - Entry contract (applies to every detail section). Each always shows, each in its named field: (1) Status; (2) Hypothesis / established cause; (3) Evidence; (4) what has been tried, with results; (5) what has not yet been tried, if anything; (6) Dependencies; (7) Next action. When a new observation changes none of these, it does not belong in this file.
 - Hypothesis discipline: always state the current best hypothesis the evidence supports, never stronger. Revise it in place the moment new evidence arrives. Never promote a hypothesis to a confirmed cause without evidence. When a hypothesis is superseded, replace it with the new one and mention the superseded one in a single line (the full prior text is in git history).
@@ -160,7 +160,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - Record results, not intentions. No "pre-retry" or "about to try" entries; update the entry after the result exists.
 - Git history is the audit trail; no history narratives in this file.
 
-## OF-001 — Core availability and durable startup
+## OF-001 â€” Core availability and durable startup
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -172,7 +172,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-108
 - **Next action:** Verify installed logon/recovery when functional work is complete; if delay recurs, sample the alive loading child without restarting it.
 
-## OF-002 — X stalls without terminal failure
+## OF-002 â€” X stalls without terminal failure
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -184,7 +184,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-003, OF-129
 - **Next action:** Verify a real held/stalled collector reports its cause and allows acknowledged control.
 
-## OF-003 — Run lifecycle, first-failure visibility and Stop
+## OF-003 â€” Run lifecycle, first-failure visibility and Stop
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -196,7 +196,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-002, OF-116, OF-129
 - **Next action:** Finish remaining lifecycle boundaries after the recovery rendering repair.
 
-## OF-004 — Unexpected manual runs and scheduled overlap
+## OF-004 â€” Unexpected manual runs and scheduled overlap
 
 - **Status:** PARTIAL
 - **Classification:** user-reported
@@ -207,7 +207,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** Source scheduler/extension alarms; no duplicate collector.
 - **Next action:** Observe one real due attempt and verify provenance/coalescing/date consumption.
 
-## OF-005 — X capture completeness and navigation reliability
+## OF-005 â€” X capture completeness and navigation reliability
 
 - **Status:** PARTIAL
 - **Classification:** user-reported
@@ -219,7 +219,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-025, OF-036, OF-043, OF-129
 - **Next action:** Continue exceptional cases only; no repeated200-root traversal for narrow patches.
 
-## OF-007 — Run now inert report / dispatch acceptance
+## OF-007 â€” Run now inert report / dispatch acceptance
 
 - **Status:** PARTIAL
 - **Classification:** user-reported
@@ -231,7 +231,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-109
 - **Next action:** Complete unpassed Run now control branches after X recovery.
 
-## OF-008 — YouTube channel, transcript and persistence pipeline
+## OF-008 â€” YouTube channel, transcript and persistence pipeline
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -243,7 +243,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-023, OF-081, OF-089, OF-091
 - **Next action:** Resume remaining API-source/recovery gates after X; do not flood blocked sources or invent archive completion.
 
-## OF-009 — Extension Start backend fails
+## OF-009 â€” Extension Start backend fails
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -255,7 +255,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-108
 - **Next action:** Verify migrated absent-Core Start when the blocked live action is available.
 
-## OF-011 — Diagnostics stale connection and errors display
+## OF-011 â€” Diagnostics stale connection and errors display
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -267,7 +267,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-107
 - **Next action:** Verify offline-Core cached-error visibility and installed standalone backup failure; retain passed online emergency and metric evidence.
 
-## OF-021 — X content receiver absent after reload
+## OF-021 â€” X content receiver absent after reload
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -279,7 +279,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-113, OF-120, OF-129
 - **Next action:** Verify remaining owned-document receiver boundaries after rendering repair.
 
-## OF-026 — Settings policy shows wrong persisted selection
+## OF-026 â€” Settings policy shows wrong persisted selection
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -291,7 +291,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-058
 - **Next action:** Test actual alternate-policy consumer and restore baseline.
 
-## OF-028 — Library search falsely empty / overlapping responses
+## OF-028 â€” Library search falsely empty / overlapping responses
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -303,7 +303,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-039, OF-050
 - **Next action:** Verify exact response race/error without changing saved data.
 
-## OF-030 — Settings account/channel aliases disagree
+## OF-030 â€” Settings account/channel aliases disagree
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -315,7 +315,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-031, OF-008, OF-026
 - **Next action:** Verify unpassed downstream preference combinations, not another unchanged-save test.
 
-## OF-031 — Settings schedule diverges from scheduler / invalid input
+## OF-031 â€” Settings schedule diverges from scheduler / invalid input
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -327,7 +327,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-004, OF-054
 - **Next action:** Verify independent due-source/date behavior with restored production settings.
 
-## OF-032 — Stop guard rejects Windows venv redirector owner
+## OF-032 â€” Stop guard rejects Windows venv redirector owner
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -339,7 +339,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-001
 - **Next action:** Exercise remaining stop shape only during required maintenance.
 
-## OF-033 — Core responsiveness during storage and logging
+## OF-033 â€” Core responsiveness during storage and logging
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -351,7 +351,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-001, OF-102
 - **Next action:** Measure exact installed slow operation/health/control responsiveness; sample stack if it actually stalls.
 
-## OF-036 — Parent identity/date and quoted text ownership
+## OF-036 â€” Parent identity/date and quoted text ownership
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -364,7 +364,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Next action:** Verify remaining concrete metadata/quote cases only.
 
 
-## OF-039 — Library remains OFFLINE after Core recovery
+## OF-039 â€” Library remains OFFLINE after Core recovery
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -376,7 +376,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-098
 - **Next action:** Verify Settings failure/recovery while preserving preferences.
 
-## OF-040 — Queued delivery falsely counted saved / replay counter inflation
+## OF-040 â€” Queued delivery falsely counted saved / replay counter inflation
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -388,19 +388,19 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-104, OF-106, OF-129
 - **Next action:** Verify capacity/restart retention and production descendant-write interruption; preserve completed quota-hold proof/no prefix replay.
 
-## OF-042 — Background/minimized X rendering / debugger cancellation
+## OF-042 â€” Background/minimized X rendering / debugger cancellation
 
 - **Status:** PARTIAL
 - **Classification:** product failure
 - **Hypothesis / established cause:** Minimized new tabs had zero viewport; native metrics/focus corrected it. Intermittent hidden scheduled/recovery states remain incompletely attributed.
-- **Evidence:** docs/X-MINIMIZED-NEW-TAB-PROBE-OCT09.json:0x0→native1000x800 renders. docs/X-SCHEDULED-RETEST-READBACK-OCT11.json: same failed source exact retest PASS.
+- **Evidence:** docs/X-MINIMIZED-NEW-TAB-PROBE-OCT09.json:0x0â†’native1000x800 renders. docs/X-SCHEDULED-RETEST-READBACK-OCT11.json: same failed source exact retest PASS.
 - **Tried / results:** Owned metrics/focus only, clear on release; never restore user window or auto-bypass notice cancellation. Hidden guard now logs dimensions/state.
 - **Not yet tried:** NOTRUN: scheduled hidden-state recurrence attribution and worker rendering transition.
 - **Dependencies:** preserve minimized user window.
 - **Related:** OF-129, OF-047
 - **Next action:** Verify minimized recovery transition; retain intermittent scheduled-case evidence.
 
-## OF-043 — Show more delayed settlement / stale identity
+## OF-043 â€” Show more delayed settlement / stale identity
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -412,7 +412,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-005
 - **Next action:** Observe a new relevant expansion variant and verify full source/store.
 
-## OF-047 — Fresh notifications entry / delayed source mount
+## OF-047 â€” Fresh notifications entry / delayed source mount
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -424,7 +424,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-025, OF-042
 - **Next action:** Verify remaining real entry/reload/outage case; no speculative Wi-Fi diagnosis.
 
-## OF-048 — Embedding failure logging raises NameError
+## OF-048 â€” Embedding failure logging raises NameError
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -436,7 +436,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-065
 - **Next action:** Verify during required installed ingestion fault gate.
 
-## OF-049 — Empty source indexed as placeholder/metadata
+## OF-049 â€” Empty source indexed as placeholder/metadata
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -448,7 +448,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-060, OF-065
 - **Next action:** Verify missing-vector recovery with unchanged parent, not broad repeat audit.
 
-## OF-050 — Library detail and large-search delivery
+## OF-050 â€” Library detail and large-search delivery
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -460,7 +460,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-060, OF-085
 - **Next action:** Finish only unpassed Library error/performance controls.
 
-## OF-052 — Channel actions and retry hide rejected responses
+## OF-052 â€” Channel actions and retry hide rejected responses
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -472,7 +472,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-008
 - **Next action:** Verify remaining source Retry branches when eligible without a retry flood.
 
-## OF-053 — Backup pruning and error reporting
+## OF-053 â€” Backup pruning and error reporting
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -484,7 +484,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-101, OF-107
 - **Next action:** Verify outstanding failure/daily scopes without disturbing last usable backup.
 
-## OF-060 — Runtime model encoding aborts keyword retrieval
+## OF-060 â€” Runtime model encoding aborts keyword retrieval
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -496,7 +496,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-065, OF-081
 - **Next action:** Verify native browser outage/recovery during required model gate.
 
-## OF-064 — Channel dialog keyboard focus escapes to underlying controls
+## OF-064 â€” Channel dialog keyboard focus escapes to underlying controls
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -508,7 +508,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-008
 - **Next action:** Check pending-operation guard during the next necessary Add/remove test.
 
-## OF-065 — Embedding tuple becomes inconsistent during model outage recapture
+## OF-065 â€” Embedding tuple becomes inconsistent during model outage recapture
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -520,7 +520,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-060
 - **Next action:** Verify source/tuple identity through actual controlled recapture and recovery.
 
-## OF-066 — Successful X receipt hides missing semantic indexing
+## OF-066 â€” Successful X receipt hides missing semantic indexing
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -532,7 +532,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-065, OF-060
 - **Next action:** Test installed indexing shortcut/isolation and unchanged source.
 
-## OF-067 — Hidden Overview retains old status and queue count
+## OF-067 â€” Hidden Overview retains old status and queue count
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -544,7 +544,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-040
 - **Next action:** Verify popup hidden-to-visible branch; do not repeat passed busy-ACK/navigation checks. Low-disk delivery completed and intentional Stop cleaned its collector; no held run remains.
 
-## OF-070 — Runtime package/RAM targets and missing DuckDB bounds
+## OF-070 â€” Runtime package/RAM targets and missing DuckDB bounds
 
 - **Status:** DEFERRED
 - **Classification:** product failure
@@ -555,7 +555,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** Functional/integration completion first. docs/CORE-MEMORY-ATTRIBUTION-OCT12.json separates cache/model contributions. Rejected paths: disable_prepacking no benefit;128MB DB real OOM; checkpoint/cache shrink insufficient; model unload residual exceeds idle; chunk-first/full-source isolation and concurrent two-worker bounds exceed active. Detail/equivalence proofs remain in topic JSON, not retested from scratch.
 - **Next action:** After integration, measure complete process family using retained workloads; choose further change only from that evidence without altering fidelity.
 
-## OF-071 — Installer upgrade violates ownership and configuration preservation
+## OF-071 â€” Installer upgrade violates ownership and configuration preservation
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -566,7 +566,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** Sole owner/fixed origin; preserve assistant config.
 - **Next action:** Verify fresh-install path on disposable state after functional gates.
 
-## OF-080 — Recovery ignores retained errors beyond the latest50runs
+## OF-080 â€” Recovery ignores retained errors beyond the latest50runs
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -578,7 +578,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-081
 - **Next action:** Use next eligible retained old error to verify exact resolution, without manufacturing production rows.
 
-## OF-081 — Complete transcript hides failed semantic indexing
+## OF-081 â€” Complete transcript hides failed semantic indexing
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -590,7 +590,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-060, OF-065
 - **Next action:** Verify real transcript encoder outage/recovery when approved action is available.
 
-## OF-084 — Transcript search mixes parent and vector tracks
+## OF-084 â€” Transcript search mixes parent and vector tracks
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -599,9 +599,9 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Tried / results:** Full video/language/generated identity owns parent/score/span; unique-video ranking; MCP optional selectors implemented; tests pass.
 - **Not yet tried:** NOTRUN: naturally acquired live multi-track video (none in inspected archive).
 - **Dependencies:** Never fabricate production tracks; chosen parent must own score/span.
-- **Next action:** Verify natural multi-track search→full-parent association when available.
+- **Next action:** Verify natural multi-track searchâ†’full-parent association when available.
 
-## OF-086 — Library omits planned author/date/status filters
+## OF-086 â€” Library omits planned author/date/status filters
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -612,7 +612,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** Full retained sources read-only; existing candidate-detail fixture passes.
 - **Next action:** Verify natural ambiguous-author display when available; complete filter accessibility in release review.
 
-## OF-089 — Stop or disable during YouTube embedding still commits
+## OF-089 â€” Stop or disable during YouTube embedding still commits
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -623,7 +623,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** Full staged source retained until ACK; sole owner.
 - **Next action:** Observe real model phase and verify native control fence/retained candidate.
 
-## OF-090 — Transcript chunk timing repeatedly rescans every cue
+## OF-090 â€” Transcript chunk timing repeatedly rescans every cue
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -635,7 +635,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-089, OF-070
 - **Next action:** Measure during required real acquisition/embedding gate, not extra restart.
 
-## OF-091 — Complete staged transcripts expire before acknowledgement
+## OF-091 â€” Complete staged transcripts expire before acknowledgement
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -647,7 +647,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-008
 - **Next action:** Verify natural aged-source reuse/ACK deletion when available.
 
-## OF-093 — Full-app state changes have no polite live region
+## OF-093 â€” Full-app state changes have no polite live region
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -658,7 +658,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** Accessibility review after functional work; no inference from AX alone.
 - **Next action:** Verify assistive-technology output during release accessibility gate.
 
-## OF-094 — Compact controls violate minimum hit targets
+## OF-094 â€” Compact controls violate minimum hit targets
 
 - **Status:** OPEN
 - **Classification:** product failure
@@ -669,7 +669,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** Leave aesthetics last; functional hit-target requirement remains.
 - **Next action:** Read retained artifact then verify only unpassed native target branches.
 
-## OF-095 — Form input boundaries fail control contrast
+## OF-095 â€” Form input boundaries fail control contrast
 
 - **Status:** OPEN
 - **Classification:** product failure
@@ -680,7 +680,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** Functional/accessibility release review; no broad aesthetic work now.
 - **Next action:** Measure actual installed input borders/focus states at release review.
 
-## OF-097 — Missing local HTTP/MCP trust boundary
+## OF-097 â€” Missing local HTTP/MCP trust boundary
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -692,7 +692,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-108
 - **Next action:** Verify remaining installed trust cases under release security matrix.
 
-## OF-098 — Configuration loss on transient read failure
+## OF-098 â€” Configuration loss on transient read failure
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -704,7 +704,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-039
 - **Next action:** Verify failure preservation through installed consumer without damaging live config.
 
-## OF-099 — Automatic preflight cannot start absent Core
+## OF-099 â€” Automatic preflight cannot start absent Core
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -716,7 +716,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-108, OF-001
 - **Next action:** Verify migrated native cold Start then scheduled absent-Core preflight.
 
-## OF-100 — Article block style mismatch
+## OF-100 â€” Article block style mismatch
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -727,7 +727,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** Full parent/blocks read-only; no purely aesthetic work.
 - **Next action:** Verify real retained article heading/quote semantics during Library gate.
 
-## OF-101 — Daily backup and cursor invalidation
+## OF-101 â€” Daily backup and cursor invalidation
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -739,7 +739,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-053, OF-107
 - **Next action:** Verify real daily boundary and concurrent/failure scopes without closing owner.
 
-## OF-102 — MCP blocks async transport
+## OF-102 â€” MCP blocks async transport
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -751,7 +751,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-033
 - **Next action:** Verify installed slow MCP operation yields while another tool/control responds.
 
-## OF-103 — Working-directory-dependent archive
+## OF-103 â€” Working-directory-dependent archive
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -762,7 +762,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** Never open live archive from a second process; owner health/path inspection only.
 - **Next action:** Verify installed launcher/CLI paths from different cwd without new DB owner.
 
-## OF-104 — Permanent rejected outbox replay
+## OF-104 â€” Permanent rejected outbox replay
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -774,7 +774,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-040
 - **Next action:** Verify the retained rejection through a full-browser restart when that can preserve user work; do not repeat passed worker-replacement/native Retry checks.
 
-## OF-105 — Dead service worker continuation missing
+## OF-105 â€” Dead service worker continuation missing
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -786,7 +786,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-127, OF-129
 - **Next action:** Verify remaining interruption boundaries after the scoped handoff repair.
 
-## OF-106 — Root checkpoint could precede descendant commit
+## OF-106 â€” Root checkpoint could precede descendant commit
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -798,7 +798,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-040, OF-078, OF-121
 - **Next action:** Core repair installed; browser access restored. Archived thread inventory largest18members (docs/X-THREAD-SIZE-INVENTORY-OCT15.json); a genuine >25-record source remains unencountered. Verify that source and production mid-write rollback without inventing/padding records or repeating passed eight-record replay.
 
-## OF-107 — Standalone maintenance errors absent from Diagnostics UI
+## OF-107 â€” Standalone maintenance errors absent from Diagnostics UI
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -810,7 +810,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-101
 - **Next action:** Observe installed controlled backup failure/recovery UI.
 
-## OF-108 — Folder migration changes extension identity
+## OF-108 â€” Folder migration changes extension identity
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -822,7 +822,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-009, OF-099
 - **Next action:** Verify migrated-origin cold Start when permitted; remaining recovery/outbox/backups tracked separately.
 
-## OF-111 — Allocation failures during installed collection
+## OF-111 â€” Allocation failures during installed collection
 
 - **Status:** DEFERRED
 - **Classification:** tool/sandbox-only verification blocker
@@ -834,7 +834,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-070, OF-123
 - **Next action:** Resume resource work only at the final RAM gate; do not repeat response-contract checks or historical diagnosis.
 
-## OF-116 — Explicit Resume retains earlier debugger cancellation
+## OF-116 â€” Explicit Resume retains earlier debugger cancellation
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -847,18 +847,18 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-105
 - **Next action:** Verify real debugger-notice cancellation versus explicit Resume; do not repeat passed acknowledgement guards.
 
-## OF-120 — Resumed timeline dispatch loses its result / Retry ignores retained prefix
+## OF-120 â€” Resumed timeline dispatch loses its result / Retry ignores retained prefix
 
 - **Status:** PARTIAL
 - **Classification:** product failure
 - **Hypothesis / established cause:** Resumed dispatch lost response; Retry discarded durable prefix. Current same-run Resume reaches content injection failure before START; underlying injection cause not yet established, so closed-channel probe remains NOTRUN.
 - **Evidence:** docs/X-RESUMED-CLOSED-CHANNEL-LIVE-OCT16.json: real same-run Resume ends failed/X_DISPATCH_INJECTION_FAILED before injected START hook; zero records/posts, settings/window preserved. Prior retained-prefix proof: docs/X-OBSERVED-ROOT-RECONCILIATION-OCT14.json.
 - **Tried / results:** Proactive idempotent injection/safe stage metadata; legitimate successor retains root/seen/anchor and resets save counters. Fresh complete-source injection passed (docs/X-CONTENT-INJECTION-CAUSE-OCT16.json). Both actual Resume navigation sequences also injected at document_interactive while minimized, with owned cleanup and unchanged tabs/window (docs/X-RESUME-NAVIGATION-INJECTION-OCT16.json). Neither reproduces or establishes the historical injection cause.
-- **Not yet tried:** NOTRUN: induced resumed dispatch categories and remaining failure boundary; minimized before-first-ACK recovery PASS, later boundaries NOTRUN (OF-129).
+- **Not yet tried:** Closed-channel explicit same-run Resume after native worker Stop PASS: durable visible error, retained cursor, zero delivery and owned cleanup (docs/X-RESUMED-DISPATCH-CONTROLLED-OCT16.json). NOTRUN: induced injection/repeated-receiver categories and remaining boundary; later minimized boundaries remain OF-129.
 - **Dependencies:** No terminal revival; coalesced jobs not assigned foreign cursor.
 - **Next action:** Establish the actual browser injection error and repair that cause; terminal9e4d40 stays immutable. Closed-channel/repeated-receiver live cases remain NOTRUN.
 
-## OF-121 — Retained partial capture is incorrectly a completed checkpoint
+## OF-121 â€” Retained partial capture is incorrectly a completed checkpoint
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -870,7 +870,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-106
 - **Next action:** Verify unfinished source cannot stop a real retry/run.
 
-## OF-123 — Observer access loss and paused-run continuation
+## OF-123 â€” Observer access loss and paused-run continuation
 
 - **Status:** PARTIAL
 - **Classification:** tool/sandbox-only verification blocker
@@ -882,19 +882,19 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-003, OF-110, OF-111, OF-120
 - **Next action:** Retain scoped navigation recovery/current target pinning; exact resumed injection failure now belongs to OF120. Do not repeat frozen-page diagnosis or revive terminal9e4d40.
 
-## OF-127 — Induced preflight worker Stop / injection failure
+## OF-127 â€” Induced preflight worker Stop / injection failure
 
 - **Status:** PARTIAL
 - **Classification:** tool/sandbox-only verification blocker
 - **Hypothesis / established cause:** First native Stop click did not establish termination. Mounted-preflight/native after-ACK replacement succeeded; debugger-instrumented injection/channel failures have unknown cause.
 - **Evidence:** docs/X-WORKER-NO-DEBUGGER-POSTACK-OCT14.jsonl:205755_7df3e8 thread/target changes, same root/receipt/save and success. docs/X-WORKER-PREFLIGHT-RECOVERY-OCT14.jsonl: mounted-preflight remount/success.
-- **Tried / results:** Corrected shadow-host Stop locator and removed worker debugger instrumentation. Active Stop probe reached acknowledged Pause and a Stop marker, but released the network fault before observing the Stop reply; it does not prove failed cancellation. Owned inspector body was also not mounted when a scope-only evidence filter ran; helper stopped before native worker termination (docs/X-STOP-ACTIVE-CANCEL-LIVE-OCT15.jsonl). This is a helper readiness failure, not a collector restart failure. Minimized post-ACK test stopped at its initial window-state guard before any mutation. Fresh browser-use reset/reconnect restored access; current window is fullscreen, so minimized later boundaries remain NOTRUN without changing user state. Member Pause verifier failed its exact paused-state equality assertion after native Pause; collector remains paused, hooks removed (docs/X-MEMBER-PAUSE-RESUME-LIVE-OCT15.json). Paused counts/ACKs/URLs stayed fixed; detail scrolled once0→450, actor unestablished. Continuation resumed same run/member, then helper raced absent Pause UI before refresh; emergency Pause preserved state. Missing native Pause was independently reproduced and repaired as OF-067; same run resumed without prefix replay and completed its eight-record pending root/seven ACKs. First paused detail scroll shifted once with unchanged URL/counts/ACKs; actor remains unestablished. Native cleanup Stop leaves0collectors/outbox (docs/X-MEMBER-PAUSE-RESUME-LIVE-OCT15.json).
-- **Not yet tried:** Verifier omitted-empty-ACK indexing corrected; ordinary Stop readback passes without replay (docs/X-NATIVE-ORDINARY-STOP-OCT15.json). Thread Stop has interrupted outcome/unchanged ACKs, but its window guard saw minimized→maximized/focused; attribution unknown, window preservation unproven (docs/X-NATIVE-THREAD-STOP-OCT15.json). Injection-pending/member/save/unknownACK and minimized later boundaries remain NOTRUN (OF-129).
+- **Tried / results:** Corrected shadow-host Stop locator and removed worker debugger instrumentation. Active Stop probe reached acknowledged Pause and a Stop marker, but released the network fault before observing the Stop reply; it does not prove failed cancellation. Owned inspector body was also not mounted when a scope-only evidence filter ran; helper stopped before native worker termination (docs/X-STOP-ACTIVE-CANCEL-LIVE-OCT15.jsonl). This is a helper readiness failure, not a collector restart failure. Minimized post-ACK test stopped at its initial window-state guard before any mutation. Fresh browser-use reset/reconnect restored access; current window is fullscreen, so minimized later boundaries remain NOTRUN without changing user state. Member Pause verifier failed its exact paused-state equality assertion after native Pause; collector remains paused, hooks removed (docs/X-MEMBER-PAUSE-RESUME-LIVE-OCT15.json). Paused counts/ACKs/URLs stayed fixed; detail scrolled once0â†’450, actor unestablished. Continuation resumed same run/member, then helper raced absent Pause UI before refresh; emergency Pause preserved state. Missing native Pause was independently reproduced and repaired as OF-067; same run resumed without prefix replay and completed its eight-record pending root/seven ACKs. First paused detail scroll shifted once with unchanged URL/counts/ACKs; actor remains unestablished. Native cleanup Stop leaves0collectors/outbox (docs/X-MEMBER-PAUSE-RESUME-LIVE-OCT15.json).
+- **Not yet tried:** Verifier omitted-empty-ACK indexing corrected; ordinary Stop readback passes without replay (docs/X-NATIVE-ORDINARY-STOP-OCT15.json). Thread Stop has interrupted outcome/unchanged ACKs, but its window guard saw minimizedâ†’maximized/focused; attribution unknown, window preservation unproven (docs/X-NATIVE-THREAD-STOP-OCT15.json). Injection-pending/member/save/unknownACK and minimized later boundaries remain NOTRUN (OF-129).
 - **Dependencies:** prove actual worker state, no debugger attached to worker for ordinary fault test.
 - **Related:** OF-105, OF-128, OF-129
 - **Next action:** After rendering repair, finish remaining scoped interruption gates.
 
-## OF-129 — Native focus gap during worker recovery
+## OF-129 â€” Native focus gap during worker recovery
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -906,7 +906,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-042, OF-105, OF-127, OF-128
 - **Next action:** Verify remaining minimized after-ACK and member/save boundaries without replaying the retained prefix.
 
-## OF-135 — Planned low-disk ingestion thresholds absent
+## OF-135 â€” Planned low-disk ingestion thresholds absent
 
 - **Status:** PARTIAL
 - **Classification:** product failure
@@ -918,7 +918,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-040, OF-053
 - **Next action:** Resolve Core installation/test access, then measure installed512MiB/1GiB hysteresis and warning. Do not repeat passed worker-only hold/recovery.
 
-## OF-136 — Account changes during detail extraction can cross delivery boundary
+## OF-136 â€” Account changes during detail extraction can cross delivery boundary
 
 - **Status:** PARTIAL
 - **Classification:** product failure
