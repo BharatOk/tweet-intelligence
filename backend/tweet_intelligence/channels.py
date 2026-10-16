@@ -12,6 +12,7 @@ import re
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
+from html.parser import HTMLParser
 from typing import Any, Callable, Dict, List, Optional
 
 try:
@@ -26,56 +27,79 @@ ALLOWED_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com"}
 
 def _parse_html_metadata(html: str) -> Dict[str, Optional[str]]:
     """Extract channel_id, display_name, handle from YouTube channel HTML."""
-    channel_id: Optional[str] = None
-    name: Optional[str] = None
-    handle: Optional[str] = None
+    class PageHead(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.active = True
+            self.in_title = False
+            self.meta = {}
+            self.urls = []
+            self.ids = []
+            self.title = []
 
-    # 1. Channel ID extraction
-    # Patterns: itemprop="identifier" or itemprop="channelId" or canonical link or ytInitialData
-    id_match = re.search(r'<meta\s+itemprop=["\']identifier["\']\s+content=["\'](UC[\w-]{22})["\']', html)
-    if not id_match:
-        id_match = re.search(r'<meta\s+itemprop=["\']channelId["\']\s+content=["\'](UC[\w-]{22})["\']', html)
-    if not id_match:
-        id_match = re.search(r'<meta\s+property=["\']og:url["\']\s+content=["\']https://(?:www\.)?youtube\.com/channel/(UC[\w-]{22})["\']', html)
-    if not id_match:
-        id_match = re.search(r'<link\s+rel=["\']canonical["\']\s+href=["\']https://(?:www\.)?youtube\.com/channel/(UC[\w-]{22})["\']', html)
-    if not id_match:
-        id_match = re.search(r'["\']channelId["\']:\s*["\'](UC[\w-]{22})["\']', html)
-    if not id_match:
-        id_match = re.search(r'["\']externalId["\']:\s*["\'](UC[\w-]{22})["\']', html)
+        def handle_starttag(self, tag, attrs):
+            if tag == "body":
+                self.active = False
+            if not self.active:
+                return
+            attributes = dict(attrs)
+            if tag == "meta":
+                key = attributes.get("property") or attributes.get("name") or attributes.get("itemprop")
+                value = attributes.get("content") or ""
+                self.meta[key] = value
+                if key in ("identifier", "channelId"):
+                    self.ids.append(value)
+                if key == "og:url":
+                    self.urls.append(value)
+            elif tag == "link" and attributes.get("rel") == "canonical":
+                self.urls.append(attributes.get("href") or "")
+            elif tag == "title":
+                self.in_title = True
 
-    if id_match:
-        channel_id = id_match.group(1)
+        def handle_endtag(self, tag):
+            if tag == "head":
+                self.active = False
+            if tag == "title":
+                self.in_title = False
 
-    # 2. Display Name extraction
-    title_match = re.search(r'<meta\s+property=["\']og:title["\']\s+content=["\']([^"\']+)["\']', html)
-    if not title_match:
-        title_match = re.search(r'<meta\s+name=["\']title["\']\s+content=["\']([^"\']+)["\']', html)
-    if not title_match:
-        title_match = re.search(r'<title>([^<]+)</title>', html)
+        def handle_data(self, data):
+            if self.active and self.in_title:
+                self.title.append(data)
 
-    if title_match:
-        raw_title = title_match.group(1).strip()
-        # Clean up "- YouTube" suffix if present
-        if raw_title.endswith(" - YouTube"):
-            raw_title = raw_title[:-10].strip()
-        name = raw_title
-
-    # 3. Handle extraction
-    handle_match = re.search(r'<meta\s+property=["\']og:url["\']\s+content=["\']https://(?:www\.)?youtube\.com/@([\w.-]+)["\']', html)
-    if not handle_match:
-        handle_match = re.search(r'["\']vanityChannelUrl["\']:\s*["\'](?:http://|https://)?(?:www\.)?youtube\.com/@([\w.-]+)["\']', html)
-    if not handle_match:
-        handle_match = re.search(r'["\']canonicalBaseUrl["\']:\s*["\']/@([\w.-]+)["\']', html)
-
-    if handle_match:
-        handle = f"@{handle_match.group(1)}"
-
-    return {
-        "channel_id": channel_id,
-        "name": name,
-        "handle": handle,
-    }
+    head = PageHead()
+    head.feed(html)
+    renderer = {}
+    match = re.search(r"(?:var\s+)?ytInitialData\s*=\s*", html)
+    if match:
+        try:
+            data = json.JSONDecoder().raw_decode(html[match.end():])[0]
+            if isinstance(data, dict):
+                metadata = data.get('metadata')
+                if isinstance(metadata, dict):
+                    renderer = metadata.get("channelMetadataRenderer", {})
+        except (ValueError, TypeError):
+            pass
+    if not isinstance(renderer, dict):
+        renderer = {}
+    ids = head.ids + [renderer.get("externalId")]
+    for url in head.urls:
+        canonical = re.fullmatch(r"https://(?:www\.)?youtube\.com/channel/(UC[a-zA-Z0-9_-]{22})/?", url)
+        if canonical:
+            ids.append(canonical[1])
+    ids = {identity for identity in ids if isinstance(identity, str) and re.fullmatch(r"UC[a-zA-Z0-9_-]{22}", identity)}
+    if len(ids) > 1:
+        raise ValueError("Channel page identity conflict.")
+    channel_id = next(iter(ids), None)
+    bound_renderer = renderer if renderer.get("externalId") == channel_id else {}
+    name = bound_renderer.get("title") or head.meta.get("og:title") or head.meta.get("title") or "".join(head.title)
+    name = name.strip().removesuffix(" - YouTube").strip() if name else None
+    handle = None
+    for url in [bound_renderer.get("vanityChannelUrl") or "", *head.urls]:
+        found = re.fullmatch(r"https?://(?:www\.)?youtube\.com/@([\w.-]+)/?", url)
+        if found:
+            handle = "@" + found[1]
+            break
+    return {"channel_id": channel_id, "name": name, "handle": handle}
 
 
 def resolve_channel_input(
@@ -199,11 +223,11 @@ def resolve_channel_input(
     if html_content:
         meta = _parse_html_metadata(html_content)
         if meta.get("channel_id"):
+            if direct_channel_id and meta["channel_id"] != direct_channel_id:
+                raise ValueError("Channel page identity does not match the requested canonical ID.")
             extracted_id = meta["channel_id"]
-        if meta.get("name"):
-            extracted_name = meta["name"]
-        if meta.get("handle"):
-            extracted_handle = meta["handle"]
+            extracted_name = meta.get("name")
+            extracted_handle = meta.get("handle") or target_handle
 
     if not extracted_id:
         raise ValueError(f"Could not resolve canonical YouTube channel ID from '{cleaned}'.")

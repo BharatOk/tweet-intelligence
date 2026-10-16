@@ -146,6 +146,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-145 — Cross-kind search scores incompatible model vectors | PARTIAL | Installed cross-kind semantic/negative/fallback verification after deployment. |
 | OF-146 — Standalone backfill falls back to direct live-file access | PARTIAL | Installed HTTP/CLI ownership verification after deployment. |
 | OF-147 — Backfill lacks source/model commit fence | PARTIAL | Installed concurrent indexing/source/track recovery after deployment. |
+| OF-148 — Channel resolver borrows unrelated page identity | PARTIAL | Installed resolution/Add identity after deployment. |
 
 ## Mandatory update protocol
 
@@ -1066,3 +1067,14 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** Generation outside lock; source-fenced atomic tuple/error update; matching tuples and full tracks preserved.
 - **Related:** OF-065, OF-145
 - **Next action:** Verify installed concurrent indexing, track/error recovery and source fidelity after deployment.
+
+## OF-148 — Channel resolver borrows unrelated page identity
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** Four regressions establish recommendation/body identity can resolve the wrong channel and replace explicit canonical input. Resolver now uses head metadata or typed channelMetadataRenderer only; conflicts and explicit ID mismatch fail before saving.
+- **Evidence:** docs/CHANNEL-RESOLUTION-IDENTITY-OCT16.json.
+- **Tried / results:** Four regressions FAIL-before/PASS-after;37 channel/RSS/discovery tests PASS. Attribute order/entities and genuine renderer metadata preserved; unit canonical-ID fallback no longer makes live network requests.
+- **Not yet tried:** Installed channel resolution/Add source identity after transformation deployment.
+- **Dependencies:** Preserve handles/channel/legacy URLs, names/entities, credential/video/host/length rejection, CRUD/source policies and offline canonical-ID input.
+- **Next action:** Verify installed resolution/Add with exact source channel identity after deployment.

@@ -90,6 +90,10 @@ SAMPLE_ATOM_FEED = """<?xml version="1.0" encoding="UTF-8"?>
 
 class TestYouTubeRSSAndChannels(unittest.TestCase):
     def setUp(self):
+        # Canonical-ID fallback is deterministic; these unit tests do not probe YouTube.
+        self.network_patch = patch('backend.tweet_intelligence.channels.urllib.request.urlopen', side_effect=OSError('fixture offline'))
+        self.network_patch.start()
+        self.addCleanup(self.network_patch.stop)
         self.temp_dir = tempfile.mkdtemp()
         self.db_path = os.path.join(self.temp_dir, "test.duckdb")
         self.owner = DatabaseOwner(self.db_path)
