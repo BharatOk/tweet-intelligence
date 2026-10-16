@@ -1,0 +1,16 @@
+{
+  "scope": "Two isolated apps/disposable owners; production untouched",
+  "before": "Both apps incorrectly read global config; manual wrapper lacked explicit pipeline binding",
+  "after": [
+    "Opposite per-app policy values reach RSS",
+    "Exact per-app engine reaches encoding",
+    "Fetch and ACK share each app staging/youtube directory",
+    "Scheduled/manual/Add/Retry/direct sync use one app-bound callback",
+    "Standalone direct invocation retains config/engine fallback"
+  ],
+  "tests": 84,
+  "result": "PASS",
+  "command": ".venv\\Scripts\\python.exe -m unittest tests.unit.test_youtube_app_resources tests.unit.test_youtube_commit_atomicity tests.unit.test_youtube_run_controls tests.unit.test_request_work_boundaries tests.unit.test_api_core -q",
+  "live": "NOTRUN; paused by user",
+  "remaining": "Cooperative producer shutdown/drain before owner closure"
+}

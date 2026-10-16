@@ -138,6 +138,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-137 — Repository interprets literal source prose as JSON | PARTIAL | Verify installed full-source projections after offline reassessment. |
 | OF-138 — Concurrent run-error updates can overwrite each other | PARTIAL | Verify installed concurrent error visibility after reassessment repairs. |
 | OF-139 — Transcript parent/video completion commits separately | PARTIAL | Verify installed source commit/recovery after offline transformation. |
+| OF-140 — YouTube jobs read global app/config resources | PARTIAL | Verify installed policies/staging through shared app pipeline after transformation. |
 
 ## Mandatory update protocol
 
@@ -966,3 +967,14 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** Preserve full parent/raw cues/vectors, cancellation fence, staging until ACK and language-change pending state; complete app-resource/shutdown transformation before installation.
 - **Related:** OF-081, OF-089, OF-106
 - **Next action:** Verify installed source commit/recovery after offline transformation.
+
+## OF-140 — YouTube jobs read global app/config resources
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** Two-app regression proved pipeline ignored create_app config and read global config; source also selected the module app engine and global staging. Scheduled/manual/Add/Retry/direct-sync now share an app-bound callback with explicit resources, read at dispatch time.
+- **Evidence:** tests/unit/test_youtube_app_resources.py.
+- **Tried / results:** Both isolated apps FAIL before/PASS after; opposite live-policy flags, exact engine, fetch/ACK staging verified.84 affected tests PASS. One existing exact-call assertion failed because it omitted the newly explicit resources; updated to assert them. Standalone defaults and manual wrapper fallback retained.
+- **Not yet tried:** Installed policies/staging/restart NOTRUN; live testing paused.
+- **Dependencies:** Preserve standalone CLI defaults, late app-state injection, channel overrides, coalescing and scheduled/retry behavior; producer shutdown remains a separate transformation.
+- **Next action:** Verify installed policies/staging through shared app pipeline after transformation.

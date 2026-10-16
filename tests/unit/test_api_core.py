@@ -654,7 +654,11 @@ class TestApiCore(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         run_id = response.json()["data"]["run_id"]
-        pipeline.assert_called_once_with(self.db, run_id=run_id, max_videos_per_channel=50, channel_ids=None, video_ids=None)
+        pipeline.assert_called_once_with(
+            self.db, run_id=run_id, max_videos_per_channel=50, channel_ids=None, video_ids=None,
+            config_manager=self.cfg, embedding_engine=self.app.state.embedding_engine,
+            staging_dir=self.staging_dir / "youtube",
+        )
         run = repository.get_run(self.db, run_id)
         self.assertEqual(run["status"], "success")
         self.assertIsNotNone(run["finished_at"])

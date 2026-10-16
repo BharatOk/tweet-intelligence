@@ -285,7 +285,7 @@ async def lifespan(app: FastAPI):
                 log_error(app.state.db, None, {'code':'DAILY_BACKUP_FAILED', 'message':str(exc),
                     'retryable':True, 'action':'Check Diagnostics, disk space and backup permissions.'}, app.state.errors_log_path)
                 raise
-        app.state.scheduler.start_background_runner(run_youtube_pipeline, backup_func=daily_backup)
+        app.state.scheduler.start_background_runner(app.state.youtube_pipeline, backup_func=daily_backup)
 
     yield
 
@@ -316,6 +316,10 @@ def run_youtube_pipeline(
     max_videos_per_channel: Optional[int] = None,
     _progress_base: Optional[Dict[str, Any]] = None,
     video_ids: Optional[List[str]] = None,
+    *,
+    config_manager: Optional[ConfigManager] = None,
+    embedding_engine: Any = None,
+    staging_dir: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """Execute YouTube pipeline: RSS discovery + isolated subprocess transcript fetching.
 
@@ -325,7 +329,7 @@ def run_youtube_pipeline(
     - Commits staged transcripts to DuckDB via core DB owner without title overwrite.
     """
     from . import youtube_retries
-    config = get_config_manager()
+    config = config_manager if config_manager is not None else get_config_manager()
     owner_path = getattr(db, "db_path", None)
     data_dir = Path(owner_path).parent if owner_path and str(owner_path) != ":memory:" else project_path(config.load_settings().get("storage", {}).get("data_dir", "data"))
     disk_guard = IngestionDiskGuard(data_dir, config)
@@ -496,7 +500,7 @@ def run_youtube_pipeline(
             run_stopped = run_id and (repository.get_run(db, run_id) or {}).get('status') not in ('running', 'paused')
             return bool(run_stopped or not (repository.get_channel(db, c_id) or {}).get('enabled'))
 
-        transcript_staging=project_path(config.load_settings().get("storage",{}).get("data_dir","data"))/"staging"/"youtube"
+        transcript_staging = Path(staging_dir) if staging_dir is not None else data_dir / "staging" / "youtube"
         res_data = youtube_worker.fetch_video_transcript(
             vid_id, languages=langs, timeout=timeout_per_video, should_cancel=fetch_cancelled, staging_dir=transcript_staging,
         )
@@ -525,8 +529,7 @@ def run_youtube_pipeline(
                     from backend.tweet_intelligence import search
                 except ImportError:
                     from tweet_intelligence import search
-                engine = getattr(app.state, "embedding_engine", None)
-                embs, spans, m_name = search.generate_content_embeddings(full_text, cues=cues, engine=engine)
+                embs, spans, m_name = search.generate_content_embeddings(full_text, cues=cues, engine=embedding_engine)
             except Exception as exc:
                 logger.warning("Transcript embedding generation failed for %s: %s", vid_id, exc)
 
@@ -730,11 +733,12 @@ def _run_manual_youtube_pipeline(
     db: Any, run_id: str, max_videos_per_channel: int = 50,
     channel_ids: Optional[List[str]] = None,
     video_ids: Optional[List[str]] = None,
+    *, pipeline: Any = None,
 ) -> None:
     """Run one already-created manual YouTube run and persist its terminal result."""
     try:
         scheduler.complete_youtube_run(
-            db, run_id, run_youtube_pipeline,
+            db, run_id, pipeline if pipeline is not None else run_youtube_pipeline,
             max_videos_per_channel=max_videos_per_channel, channel_ids=channel_ids, video_ids=video_ids,
         )
     except Exception as exc:
@@ -869,6 +873,15 @@ def create_app(
             cfg = get_config_manager(DATA_DIR / "settings.json")
             app.state.config = cfg
         return cfg
+
+    def youtube_pipeline(db: Any, **kwargs: Any) -> Dict[str, Any]:
+        return run_youtube_pipeline(
+            db, config_manager=get_config(),
+            embedding_engine=app.state.embedding_engine,
+            staging_dir=Path(app.state.staging_dir) / "youtube", **kwargs,
+        )
+
+    app.state.youtube_pipeline = youtube_pipeline
 
     def get_scheduler() -> scheduler.SchedulerManager:
         sched = getattr(app.state, "scheduler", None)
@@ -1146,6 +1159,7 @@ def create_app(
                     db,
                     res["run_id"],
                     _configured_max_videos_per_channel(get_config()),
+                    pipeline=app.state.youtube_pipeline,
                 )
             return success_response(res["run"])
 
@@ -2245,6 +2259,7 @@ def create_app(
                     background_tasks.add_task(
                         _run_manual_youtube_pipeline, db, run_request["run_id"],
                         _configured_max_videos_per_channel(get_config()), [channel_id],
+                        pipeline=app.state.youtube_pipeline,
                     )
             return success_response(record, status_code=status.HTTP_201_CREATED)
         except Exception as exc:
@@ -2357,7 +2372,7 @@ def create_app(
         timeout = body.get("timeout_per_video", 120) if isinstance(body, dict) else 120
         run_id = body.get("run_id") if isinstance(body, dict) else None
 
-        summary = await asyncio.to_thread(run_youtube_pipeline,
+        summary = await asyncio.to_thread(app.state.youtube_pipeline,
             db,
             run_id=run_id,
             channel_ids=channel_ids,
@@ -2632,6 +2647,7 @@ def create_app(
                 background_tasks.add_task(
                     _run_manual_youtube_pipeline, db, run_request["run_id"],
                     _configured_max_videos_per_channel(get_config()), retry_channels,retry_videos,
+                    pipeline=app.state.youtube_pipeline,
                 )
             return success_response({"retrying": True, **run_request, "item_url": item_url})
 
