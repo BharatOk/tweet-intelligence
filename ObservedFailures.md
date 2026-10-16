@@ -148,6 +148,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-147 — Backfill lacks source/model commit fence | PARTIAL | Installed concurrent indexing/source/track recovery after deployment. |
 | OF-148 — Channel resolver borrows unrelated page identity | PARTIAL | Installed resolution/Add identity after deployment. |
 | OF-149 — Discovery/classification coupling loses valid feed or bypasses policy | PARTIAL | Installed discovery/policy/date recovery after deployment. |
+| OF-150 — X runtime capture requests lack sender/run ownership | PARTIAL | Verify installed owned/rejected ingress and suspended delivery. |
 
 ## Mandatory update protocol
 
@@ -1090,3 +1091,14 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Not yet tried:** Installed partial-discovery, policy/date/conditional recovery and Add/queue behavior after deployment.
 - **Dependencies:** Preserve canonical source identity, cap/round-robin, bootstrap dates, pending metadata, saved policies, conditional feed recovery and truthful partial status.
 - **Next action:** Verify installed partial-discovery/policy/date recovery after deployment; preserve uncertain candidates and existing sources.
+
+## OF-150 — X runtime capture requests lack sender/run ownership
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** Eighteen regressions establish active capture/error/detail branches accepted foreign or incomplete sender identity. Browser ingress now requires extension/main-frame/X origin/current owned window and tab; suspended batch delivery additionally requires the saved browser session. Worker-local recursion retains its existing contract.
+- **Evidence:** docs/X-RUNTIME-OWNERSHIP-OCT16.json.
+- **Tried / results:** Eighteen negative regressions FAIL-before/PASS-after.143 affected X tests and TypeScript PASS, including nested quote extraction/root attribution, durable ACK, owned late delivery, damaged-cursor retention and stale-session/reused-window rejection. Two legacy network fixtures required real frame/window metadata; assertions retained.
+- **Not yet tried:** Installed runtime ingress/late delivery after transformation deployment: NOTRUN.
+- **Dependencies:** Preserve current-window cleanup, manual holds, source state, no postStop writes and durable recovery; no live reload during transformation.
+- **Next action:** Verify installed owned/foreign ingress and suspended delivery after deployment.

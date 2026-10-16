@@ -1,0 +1,39 @@
+{
+  "status": "PARTIAL",
+  "classification": "product failure",
+  "failure_id": "OF-150",
+  "contract": {
+    "caller": "chrome.runtime.onMessage -> handleMessage",
+    "inputs": "X_BATCH, X_CAPTURE_ERROR, EXTRACT_X_DETAIL, X_NETWORK_STATE plus MessageSender",
+    "preserve": [
+      "trusted worker-local thread/quote recursion",
+      "timeline-only batch delivery",
+      "owned detail error/extraction",
+      "root attribution, durable ACK before outbox deletion",
+      "valid owned delivery after worker suspension",
+      "damaged-cursor source retention",
+      "same-run recovery and current-window cleanup"
+    ],
+    "rejection": [
+      "foreign extension/tab/frame/window/origin",
+      "missing sender",
+      "stale browser session",
+      "unowned run",
+      "reused window target",
+      "closed collector"
+    ]
+  },
+  "verification": {
+    "before": "18 negative runtime cases failed before guard",
+    "after": "143 tests passed across seven X worker/focus/detail test files",
+    "typescript": "tsc --project config/tsconfig.json --noEmit exit 0",
+    "new_tests": 24,
+    "fixture_correction": "Two older network cases lacked real frame/window metadata. Updated sender fixtures, preserved assertions; fresh process passed.",
+    "installed": "NOTRUN",
+    "deployment": "NOTRUN; live phase remains paused"
+  },
+  "paths": [
+    "extension/src/worker.ts",
+    "extension/src/worker.test.ts"
+  ]
+}

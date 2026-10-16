@@ -102,6 +102,74 @@ describe('X run background focus integration', () => {
   });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
+  const unownedSenders = [
+    ['foreign extension', {id:'foreign',frameId:0,url:'https://x.com/i/timeline',tab:{id:42,windowId:900,url:'https://x.com/i/timeline'}}],
+    ['unowned tab', {id:'extension',frameId:0,url:'https://x.com/i/timeline',tab:{id:999,windowId:900,url:'https://x.com/i/timeline'}}],
+    ['child frame', {id:'extension',frameId:1,url:'https://x.com/i/timeline',tab:{id:42,windowId:900,url:'https://x.com/i/timeline'}}],
+    ['wrong window', {id:'extension',frameId:0,url:'https://x.com/i/timeline',tab:{id:42,windowId:901,url:'https://x.com/i/timeline'}}],
+    ['foreign origin', {id:'extension',frameId:0,url:'https://example.org/',tab:{id:42,windowId:900,url:'https://example.org/'}}],
+    ['missing sender', {}],
+  ] as const;
+  it.each(unownedSenders.flatMap(([label,sender])=>['X_BATCH','X_CAPTURE_ERROR','EXTRACT_X_DETAIL'].map(type=>[label,type,sender] as const)))
+    ('binds runtime capture requests before side effects (%s %s)', async (_label,type,sender)=>{
+      let complete:(value:any)=>void=()=>{};
+      api.runtime={id:'extension'};
+      api.tabs.sendMessage.mockImplementation(async(_id:number,message:any)=>message.type==='START_X_COLLECTION'
+        ?new Promise(resolve=>{complete=resolve;}):{ok:true,data:{stopped:true}});
+      const add=vi.spyOn(defaultOutbox,'add').mockResolvedValue('must-not-queue');
+      vi.spyOn(defaultOutbox,'remove').mockResolvedValue();
+      const post=vi.spyOn(defaultApiClient,'postBatches').mockResolvedValue({ok:true,data:{accepted:1,saved:1}});
+      const run=handleMessage({type:'RUN_NOW',payload:{source:'x'}});
+      await vi.waitFor(()=>expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION'})));
+      try{
+        const result=await handleMessage({type:type as any,payload:{run_id:'focus-run',root_ids:['101'],
+          records:[{kind:'tweet',tweet_id:'101',raw_text:'Complete source'}],code:'X_CAPTURE_FAILED',message:'Foreign error',
+          tweet_id:'101',status_url:'https://x.com/a/status/101'}},sender);
+        expect(result).toMatchObject({ok:false,error:{code:'UNTRUSTED_X_SOURCE'}});
+        expect(add).not.toHaveBeenCalled();expect(post).not.toHaveBeenCalled();
+        expect(defaultApiClient.reportXCaptureError).not.toHaveBeenCalled();
+        expect(api.tabs.create).toHaveBeenCalledTimes(1);
+      }finally{complete({ok:true,totalSaved:0,totalTimelineItems:0});await run;}
+    });
+
+  it('accepts owned runtime extraction/recursive quotes/error and checkpoints the acknowledged root',async()=>{
+    let complete:(value:any)=>void=()=>{};
+    let detailUrl='https://x.com/a/status/101';
+    const values:Record<string,any>={};
+    api.runtime={id:'extension'};
+    api.storage.local.get.mockImplementation(async(keys:any)=>Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(key=>[key,values[key]])));
+    api.storage.local.set.mockImplementation(async(value:any)=>{Object.assign(values,value);});
+    api.tabs.create.mockImplementation(async(options:any)=>{
+      if(options.url==='https://x.com/notifications')return {id:42,windowId:900};
+      detailUrl=options.url;return {id:91,windowId:900};
+    });
+    api.tabs.get.mockImplementation(async(id:number)=>({id,windowId:900,status:'complete',url:id===42?'https://x.com/i/timeline':detailUrl}));
+    api.tabs.sendMessage.mockImplementation(async(_id:number,message:any)=>{
+      if(message.type==='START_X_COLLECTION')return new Promise(resolve=>{complete=resolve;});
+      if(message.type==='NAVIGATE_X_DETAIL'){detailUrl=message.payload.status_url;return {ok:true};}
+      if(message.type==='EXTRACT_X_DETAIL')return {ok:true,data:{record:{kind:'tweet',tweet_id:message.payload.tweet_id,
+        content_state:'complete',clean_text:'Full source '+message.payload.tweet_id,
+        ...(message.payload.tweet_id==='101'?{quote_tweet_id:'201',quoted_detail:{tweet_id:'201',status_url:'https://x.com/q/status/201',expect_thread:false}}:{})}}};
+      return {ok:true,data:{stopped:true}};
+    });
+    const add=vi.spyOn(defaultOutbox,'add').mockResolvedValue('runtime-root');
+    const remove=vi.spyOn(defaultOutbox,'remove').mockResolvedValue();
+    vi.spyOn(defaultApiClient,'postBatches').mockResolvedValue({ok:true,data:{accepted:2,saved:2}});
+    const sender={id:'extension',frameId:0,url:'https://x.com/i/timeline',tab:{id:42,windowId:900,url:'https://x.com/i/timeline'}};
+    const run=handleMessage({type:'RUN_NOW',payload:{source:'x'}});
+    await vi.waitFor(()=>expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION'})));
+    try{
+      const detail=await handleMessage({type:'EXTRACT_X_DETAIL',payload:{run_id:'focus-run',tweet_id:'101',status_url:'https://x.com/a/status/101'}},sender);
+      expect(detail).toMatchObject({ok:true,data:{record:{tweet_id:'101',related_records:[{tweet_id:'201',clean_text:'Full source 201'}]}}});
+      expect(await handleMessage({type:'X_CAPTURE_ERROR',payload:{run_id:'focus-run',code:'SOURCE_WARNING',message:'Retained warning'}},
+        {...sender,url:detailUrl,tab:{id:91,windowId:900,url:detailUrl}})).toMatchObject({ok:true});
+      expect(await handleMessage({type:'X_BATCH',payload:{run_id:'focus-run',records:[detail.data.record,...detail.data.record.related_records]}},sender)).toMatchObject({ok:true});
+      expect(add).toHaveBeenCalledWith(expect.objectContaining({root_ids:['101']}));
+      expect(values['x_resume_focus-run']).toMatchObject({captured_root_ids:['101'],seen_tweet_ids:['101','201'],saved_count:2,acknowledged_batch_ids:['runtime-root']});
+      expect(remove).toHaveBeenCalledWith('runtime-root');
+    }finally{complete({ok:true,totalSaved:2,totalTimelineItems:1});await run;}
+  });
+
   it.each(['wrong','signed-out','unavailable','same'])('checks current X identity before releasing Resume (%s)',async state=>{
     api.tabs.sendMessage.mockImplementation(async (_id:number,message:any)=>{
       if(message.type==='START_X_COLLECTION')return new Promise(()=>{});
@@ -208,7 +276,7 @@ describe('X run background focus integration', () => {
     const run=handleMessage({type:'RUN_NOW',payload:{source:'x'}});
     await vi.waitFor(()=>expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION'})));
     api.runtime={id:'owned-extension'};
-    await handleMessage({type:'X_NETWORK_STATE',payload:{run_id:'focus-run',offline:false}},{id:'owned-extension',tab:{id:42,url:'https://x.com/i/timeline'}});
+    await handleMessage({type:'X_NETWORK_STATE',payload:{run_id:'focus-run',offline:false}},{id:'owned-extension',frameId:0,url:'https://x.com/i/timeline',tab:{id:42,windowId:900,url:'https://x.com/i/timeline'}});
     await vi.waitFor(()=>expect(report).toHaveBeenCalled());
     if(terminal){complete({ok:true,totalSaved:1,totalTimelineItems:1});await run;}
     reportDone({ok:false,error:{code:'INVALID_RUN_STATE',message:'Network state requires a running X collector.'}});
@@ -425,15 +493,16 @@ describe('X run background focus integration', () => {
     const pending = handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
     await vi.waitFor(() => expect(api.tabs.sendMessage).toHaveBeenCalledWith(42, expect.objectContaining({ type: 'START_X_COLLECTION' })));
     const message: any = { type: 'X_NETWORK_STATE', payload: { run_id: 'focus-run', offline: true } };
-    expect((await handleMessage(message, { id: 'extension-id', tab: { id: 999 } })).ok).toBe(false);
-    expect((await handleMessage(message, { id: 'other-extension', tab: { id: 42 } })).ok).toBe(false);
-    expect((await handleMessage(message, { id: 'extension-id', tab: { id: 42 } })).ok).toBe(true);
-    expect((await handleMessage({ ...message, payload: { run_id: 'focus-run', offline: false } }, { id: 'extension-id', tab: { id: 42 } })).ok).toBe(true);
+    const sender = { id: 'extension-id', frameId: 0, url: 'https://x.com/i/timeline', tab: { id: 42, windowId: 900, url: 'https://x.com/i/timeline' } };
+    expect((await handleMessage(message, { ...sender, tab: { ...sender.tab, id: 999 } })).ok).toBe(false);
+    expect((await handleMessage(message, { ...sender, id: 'other-extension' })).ok).toBe(false);
+    expect((await handleMessage(message, sender)).ok).toBe(true);
+    expect((await handleMessage({ ...message, payload: { run_id: 'focus-run', offline: false } }, sender)).ok).toBe(true);
     await vi.waitFor(() => expect(report).toHaveBeenCalledTimes(2));
     expect(report.mock.calls.map(call => call[1])).toEqual([true, false]);
     complete({ ok: true, totalSaved: 1, totalTimelineItems: 1 });
     await pending;
-    expect((await handleMessage(message, { id: 'extension-id', tab: { id: 42 } })).ok).toBe(false);
+    expect((await handleMessage(message, sender)).ok).toBe(false);
   });
   it('preserves an actual offline Stop acknowledgment in the outstanding Run now callback', async () => {
     api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) => message.type === 'START_X_COLLECTION'
@@ -912,5 +981,37 @@ describe('X durable delivery acknowledgment', () => {
     const result = await handleMessage({ type: 'X_BATCH', payload: { run_id: 'run', records: [{ kind: 'tweet', tweet_id: '101' }] } });
     expect(result).toMatchObject({ ok: false, data: { queued: true, count: 1 }, error: { code: 'X_BATCH_QUEUED' } });
     expect(remove).not.toHaveBeenCalled();
+  });
+});
+
+describe('X runtime delivery after worker suspension',()=>{
+  afterEach(()=>{vi.restoreAllMocks();vi.unstubAllGlobals();});
+  it.each(['owned','foreign-session','unowned','reused-window','damaged-cursor'])('verifies retained target before storage and preserves a damaged owned cursor (%s)',async scenario=>{
+    const checkpoint={run_id:'retained',captured_root_ids:scenario==='damaged-cursor'?['999']:[],seen_tweet_ids:[],
+      after_tweet_id:'',saved_count:0,window_id:900,tab_id:42,browser_session_id:'current'};
+    const values:Record<string,any>={x_resume_retained:checkpoint,x_owned_run_retained:scenario!=='unowned'};
+    vi.stubGlobal('chrome',{runtime:{id:'extension'},
+      tabs:{get:vi.fn(async()=>({id:42,windowId:scenario==='reused-window'?901:900,url:'https://x.com/i/timeline'}))},
+      storage:{local:{get:vi.fn(async(keys:any)=>Object.fromEntries(keys.map((key:string)=>[key,values[key]]))),
+        set:vi.fn(async(value:any)=>{Object.assign(values,value);})},
+        session:{get:vi.fn(async()=>({x_browser_session_id:scenario==='foreign-session'?'other':'current'}))}}});
+    const add=vi.spyOn(defaultOutbox,'add').mockResolvedValue('retained-packet');
+    const remove=vi.spyOn(defaultOutbox,'remove').mockResolvedValue();
+    const reject=vi.spyOn(defaultOutbox,'markRejected').mockResolvedValue();
+    const post=vi.spyOn(defaultApiClient,'postBatches').mockResolvedValue({ok:true,data:{accepted:1,saved:1}});
+    const sender={id:'extension',frameId:0,url:'https://x.com/i/timeline',tab:{id:42,windowId:900,url:'https://x.com/i/timeline'}};
+    const result=await handleMessage({type:'X_BATCH',payload:{run_id:'retained',root_ids:['101'],
+      records:[{kind:'tweet',tweet_id:'101',content_state:'complete',raw_text:'Complete retained source'}]}},sender);
+    if(scenario==='owned'){
+      expect(result).toMatchObject({ok:true});expect(post).toHaveBeenCalledOnce();
+      expect(values.x_resume_retained.captured_root_ids).toEqual(['101']);expect(remove).toHaveBeenCalledWith('retained-packet');
+    }else if(scenario==='damaged-cursor'){
+      expect(result).toMatchObject({ok:false,data:{queued:true},error:{code:'COLLECTOR_CONTEXT_LOST'}});
+      expect(add).toHaveBeenCalledOnce();expect(reject).toHaveBeenCalledWith('retained-packet',expect.anything());
+      expect(post).not.toHaveBeenCalled();expect(remove).not.toHaveBeenCalled();
+    }else{
+      expect(result).toMatchObject({ok:false,error:{code:'UNTRUSTED_X_SOURCE'}});
+      expect(add).not.toHaveBeenCalled();expect(post).not.toHaveBeenCalled();expect(remove).not.toHaveBeenCalled();
+    }
   });
 });

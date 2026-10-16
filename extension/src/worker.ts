@@ -657,7 +657,7 @@ if (typeof chrome !== 'undefined' && chrome.alarms?.onAlarm) {
 if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
   chrome.runtime.onMessage.addListener(
     (message: ExtensionMessage<any>, _sender: any, sendResponse: (res: ExtensionResponse<any>) => void) => {
-      handleMessage(message, _sender)
+      handleMessage(message, _sender || {})
         .then((res) => sendResponse(res))
         .catch((err) => {
           sendResponse({
@@ -992,6 +992,36 @@ export async function observeSetupAccount(): Promise<string> {
 }
 
 export async function handleMessage(message: ExtensionMessage<any>, sender?: any): Promise<ExtensionResponse<any>> {
+  // Browser ingress always supplies a sender (or {} above). Calls without one
+  // are trusted worker-local operations, including recursive member/quote work.
+  if (sender !== undefined && ['X_BATCH','X_CAPTURE_ERROR','EXTRACT_X_DETAIL','X_NETWORK_STATE'].includes(message.type)) {
+    const rejected = {ok:false,error:{code:'UNTRUSTED_X_SOURCE',message:'X request rejected: its source frame/run ownership could not be verified.'}};
+    const isXUrl = (url: unknown): boolean => typeof url === 'string' && /^https:\/\/(?:www\.)?(?:x\.com|twitter\.com)\//.test(url);
+    const urls = [sender?.url, sender?.tab?.url].filter(value => value !== undefined);
+    if (!chrome.runtime?.id || sender?.id !== chrome.runtime.id || sender?.frameId !== 0 ||
+        !Number.isInteger(sender?.tab?.id) || !Number.isInteger(sender?.tab?.windowId) ||
+        !urls.length || !urls.every(isXUrl)) return rejected;
+    const runId = message.payload?.run_id;
+    const collector = activeXCollectors.get(runId);
+    let windowId = collector?.windowId;
+    let tabIds = message.type === 'X_BATCH' ? [collector?.tabId] : [collector?.tabId, collector?.detailTabId];
+    if (!collector && message.type === 'X_BATCH') {
+      // A pending source can outlive worker suspension. Authenticate its target
+      // before retaining it; the existing handler still verifies the full cursor.
+      const stored = await chrome.storage.local.get([`x_owned_run_${runId}`, `x_resume_${runId}`]);
+      const checkpoint = stored[`x_resume_${runId}`];
+      const session = await chrome.storage.session?.get('x_browser_session_id');
+      if (stored[`x_owned_run_${runId}`] !== true || !checkpoint?.browser_session_id ||
+          checkpoint.browser_session_id !== session?.x_browser_session_id) return rejected;
+      windowId = checkpoint.window_id;
+      tabIds = [checkpoint.tab_id];
+    }
+    if (windowId == null || sender.tab.windowId !== windowId || !tabIds.includes(sender.tab.id)) return rejected;
+    const current = await chrome.tabs.get(sender.tab.id).catch(() => null);
+    if (!current || current.windowId !== windowId || !isXUrl(current.url) ||
+        (current.pendingUrl && !isXUrl(current.pendingUrl))) return rejected;
+    if (collector?.networkClosed) return {ok:false,error:{code:'RUN_CANCELLED',message:'X request arrived after collection closed.'}};
+  }
   switch (message.type) {
     case 'GET_SETUP_ACCOUNT':
     case 'VERIFY_SETUP': {
