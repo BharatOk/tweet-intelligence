@@ -736,13 +736,13 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Installed backup write and rollback exhausted the shared256MB DuckDB instance, invalidating live storage. The uninstalled isolated-destination draft contains that failure but cannot complete the archive-sized copy at64MB. A small statement batch is not proof of bounded checkpoint memory.
-- **Evidence:** docs/BACKUP-FAILURE-CONTAINMENT-OCT16.json: destination CHECKPOINT fails at61MiB; the same temporary source remains queryable afterward (354runs). Installed fatal storage response: docs/X-PARTIAL-ARCHIVE-OVERLAP-AUDIT-OCT16.json.
-- **Tried / results:**34focused tests pass, including independent destination-failure containment, retained cursor/source writes and concurrent snapshot consistency; archive-scale snapshot FAIL. Reused Parquet filenames and Python value rebinding rejected; Windows open-file raw copy rejected. No draft installation or production recovery performed. Simpler whole-database native EXPORT on the closed verified archive also fails before import at243.9/244.1MiB using the existing256MB source budget (docs/NATIVE-BACKUP-CANDIDATE-OCT16.json); it is not a working replacement. Do not repeat the whole-export probe.
-- **Not yet tried:** NOTRUN: a complete verified archive-sized candidate, installed recovery/concurrency/daily/pruning boundaries.
-- **Dependencies:** Preserve last verified backup. Live testing paused for goals-first architecture review; do not install failed draft. Owned temporary cleanup was denied by automatic review and not retried.
-- **Related:** OF-053, OF-107
-- **Next action:** Decide a bounded, failure-isolated backup design in the project reassessment; validate complete temporary copy before any installation.
+- **Hypothesis / established cause:** Installed backup writes/rollback shared the source database instance and could invalidate storage. Destination now uses an independent instance/bounded native Parquet transfers. Draft64MB checkpoint budget failed; a single-variable change to the existing owner256MB budget succeeds on the saved archive. Table-only/runs-only verification accepted missing transcript rows; every table now requires its snapshot row count before finalize.
+- **Evidence:** docs/BOUNDED-BACKUP-OWNER-BUDGET-OCT16.json: all eight table full-row SHA256 fingerprints equal, same source connection/retained cursor. This is an archive-copy test, not installed behavior.
+- **Tried / results:**40 focused owner/maintenance/shutdown/reliability tests PASS, including destination failure isolation, continued source writes/cursor, concurrent snapshot consistency, pruning, receipt preservation and rejection of omitted transcript rows. The omission regression FAILS before/PASSES after repair; its initial fixture lacked a required hash and was corrected to a valid payload. Whole-database native EXPORT rejected after source-budget OOM; Python nested-value rebinding/Windows open-file copy also rejected. Prior failure evidence remains docs/BACKUP-FAILURE-CONTAINMENT-OCT16.json.
+- **Not yet tried:** Installed recovery/concurrency/daily/pruning/low-disk boundaries NOTRUN; live testing paused. Whole-family RAM gate remains deferred.
+- **Dependencies:** Preserve verified production backups/archive; candidate not installed. Finish other transformations/offline gates before deployment. Earlier owned-temp cleanup denial was not retried.
+- **Related:** OF-053, OF-107, OF-142
+- **Next action:** Verify installed unattended/failing backup and concurrent-source behavior after transformation deployment.
 
 
 ## OF-102 — MCP blocks async transport

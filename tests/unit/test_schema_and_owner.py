@@ -135,6 +135,104 @@ class TestSchemaAndOwner(unittest.TestCase):
             finally:
                 chk.close()
 
+    def test_backup_destination_oom_preserves_live_owner_and_cursor(self):
+        """A failed backup write must not share the live source transaction."""
+        with DatabaseOwner(self.db_path) as owner:
+            owner.init_schema()
+            create_run(owner, run_id="retained", source="x")
+            prior = owner.backup(self.backup_dir)
+            cursor = owner.execute("SELECT run_id FROM runs ORDER BY run_id")
+            original_connection = owner.conn
+            real_connect = duckdb.connect
+
+            class FailingDestination:
+                def __init__(self, connection):
+                    self.connection = connection
+
+                def execute(self, query, *args, **kwargs):
+                    if query.startswith("INSERT INTO"):
+                        raise duckdb.OutOfMemoryException("injected destination write OOM")
+                    return self.connection.execute(query, *args, **kwargs)
+
+                def close(self):
+                    self.connection.close()
+
+            with patch("backend.tweet_intelligence.db_owner.duckdb.connect",
+                       side_effect=lambda *a, **k: FailingDestination(real_connect(*a, **k))):
+                with self.assertRaisesRegex(DatabaseBackupError, "destination write OOM"):
+                    owner.backup(self.backup_dir)
+            self.assertIs(owner.conn, original_connection)
+            self.assertEqual(cursor.fetchall(), [("retained",)])
+            self.assertEqual(owner.fetchone("SELECT count(*) FROM runs")[0], 1)
+            create_run(owner, run_id="after-failure", source="x")
+            self.assertEqual(owner.fetchone("SELECT count(*) FROM runs")[0], 2)
+            self.assertTrue(prior.exists())
+            self.assertEqual(list(self.backup_dir.glob(".tmp_backup_*")), [])
+            recovered = owner.backup(self.backup_dir)
+            self.assertTrue(recovered.exists())
+
+    def test_backup_keeps_one_source_snapshot_while_owner_writes(self):
+        with DatabaseOwner(self.db_path) as owner:
+            owner.init_schema()
+            owner.execute("INSERT INTO authors(author_id,platform,name) VALUES ('before','x','Before')")
+            create_run(owner, run_id="before", source="x")
+            real_connect = duckdb.connect
+            wrote = []
+
+            class ConcurrentDestination:
+                def __init__(self, connection):
+                    self.connection = connection
+
+                def execute(self, query, *args, **kwargs):
+                    if query.startswith("INSERT INTO") and not wrote:
+                        create_run(owner, run_id="during-copy", source="x")
+                        wrote.append(True)
+                    return self.connection.execute(query, *args, **kwargs)
+
+                def close(self):
+                    self.connection.close()
+
+            with patch("backend.tweet_intelligence.db_owner.duckdb.connect",
+                       side_effect=lambda *a, **k: ConcurrentDestination(real_connect(*a, **k))):
+                backup = owner.backup(self.backup_dir)
+            self.assertTrue(wrote)
+            self.assertEqual(owner.fetchone("SELECT count(*) FROM runs")[0], 2)
+            with duckdb.connect(str(backup), read_only=True) as snapshot:
+                self.assertEqual(snapshot.execute("SELECT run_id FROM runs").fetchall(), [("before",)])
+
+    def test_backup_rejects_missing_source_rows_before_finalize(self):
+        with DatabaseOwner(self.db_path) as owner:
+            owner.init_schema()
+            from backend.tweet_intelligence import repository, transcripts
+            repository.upsert_transcript(owner, transcripts.build_transcript_payload(
+                'source','en',False,[{'text':'Complete source','start':0,'duration':1}]), embed_if_missing=False)
+            real_connect = duckdb.connect
+
+            class MissingTranscriptDestination:
+                def __init__(self, connection):
+                    self.connection = connection
+
+                def execute(self, query, *args, **kwargs):
+                    if query.startswith('INSERT INTO "transcripts"'):
+                        return self.connection
+                    return self.connection.execute(query, *args, **kwargs)
+
+                def close(self):
+                    self.connection.close()
+
+            def connect(*args, **kwargs):
+                connection = real_connect(*args, **kwargs)
+                if args and '.tmp_backup_' in str(args[0]) and not kwargs.get('read_only'):
+                    return MissingTranscriptDestination(connection)
+                return connection
+
+            with patch('backend.tweet_intelligence.db_owner.duckdb.connect',side_effect=connect):
+                with self.assertRaisesRegex(DatabaseBackupError, 'row count'):
+                    owner.backup(self.backup_dir)
+            self.assertEqual(owner.execute('SELECT COUNT(*) FROM transcripts').fetchone()[0],1)
+            self.assertEqual(list(self.backup_dir.glob('backup_*.duckdb')),[])
+            self.assertFalse((self.backup_dir/'last_verified_backup.json').exists())
+
     def test_backup_pruning_respects_max_backups(self):
         """Verify older backups beyond max_backups are pruned."""
         with DatabaseOwner(self.db_path) as owner:

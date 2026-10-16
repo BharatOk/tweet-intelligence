@@ -8,7 +8,7 @@ Maintain PROJECT_NOTES.md in the project root as a lean project instructions/bri
 
 - Belongs: standing user instructions, goals and acceptance criteria, key invariants and paths, settled decisions (one line: what, when, why), current state (max ~10 lines), current next steps.
 - Never goes in: session narration, dated logs, "about to do" entries. Git history is the record of what changed and why. Content owned by a more specific file (failures, evidence, reference docs) goes there, with a one-line pointer here.
-- Edit in place: correct stale lines, delete superseded ones, commit each change.
+- Edit in place: correct stale lines, delete superseded ones, commit each change. Actively revisit Goals-driven Tasks: alter, improve, supersede, delete or add tasks whenever user goals benefit. Keep topic-owned details out of this file.
 - Size budget: ~15,000 characters. Over budget means detail belongs in a topic-owning file - cut narration first, never instructions or decisions.
 - After compaction invoke conversation-to-project-claude incrementally; read only transcript since the previous compaction, surgically update session-intelligence.md without regeneration/new brief, then read these notes and the intelligence. Never extract AGENTS as a user prompt.
 
@@ -93,9 +93,9 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 - Core25-record cap conflicts with full-root delivery;54tests pass for repair/direct+staged31records/abrupt temp-owner rollback. Installed after scheduled YouTube059791 ended; settings/eight sources unchanged, live long-source proof NOTRUN (docs/X-COMPLETE-ENVELOPE-REPAIR-OCT15.json).
 - RAM progress in OF070; deferred until functional/integration complete. Aesthetics deferred.
 
-## Current next steps
+## Goals-driven Tasks
 
-1. Goals-first source review complete; per-file decisions/preservation order: docs/GOALS-FIRST-REASSESSMENT-OCT16.md. Repository/shared ingestion/request boundaries, atomic YouTube source commit, app-owned pipeline resources and cooperative producer shutdown repaired with offline evidence; not installed. Next: maintenance isolation, then retrieval/YouTube/X/UI/install changes. Live testing paused; preserve204observed roots/archive. OF101 failed archive-scale backup draft must not be installed.
+1. Goals-first source review complete; per-file decisions/preservation order: docs/GOALS-FIRST-REASSESSMENT-OCT16.md. Repository/shared ingestion/request boundaries, atomic YouTube source commit, app-owned pipeline resources and cooperative producer shutdown repaired with offline evidence; not installed. Next: remaining maintenance/retrieval/YouTube/X/UI/install contracts. Live testing paused; preserve204observed roots/archive. Backup candidate/evidence and remaining installed gates: OF101.
 2. Preserve actual saved YouTube policies (current45/en/include_shorts=false/include_live=true), archive and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
 3. X exceptional cases: docs/X-CONTENT-ACCEPTANCE.md; injected DOM rate/challenge failures/visible errors/zero delivery/owned cleanup PASS (docs/X-SOURCE-BLOCKERS-LIVE-OCT15.json); natural restrictions remain NOTRUN. Preserve prior evidence, no replay.
 

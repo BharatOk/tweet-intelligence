@@ -1,0 +1,55 @@
+{
+  "scope": "Disposable copy of closed verified backup; production untouched",
+  "source": "C:\\Users\\mohit\\OneDrive\\Documents\\Tweet Intelligence\\data\\backups\\backup_20261015_041210_792856.duckdb",
+  "temporary_root": "C:\\Users\\mohit\\AppData\\Local\\Temp\\ti-backup-owner-budget-mysrta4n",
+  "single_changed_variable": "Destination memory_limit 64MB -> existing owner256MB budget; transfer/checkpoint algorithm unchanged",
+  "result": "PASS",
+  "retained_cursor_rows": 354,
+  "source_runs_after": 354,
+  "same_source_connection": true,
+  "expected_run_count": 354,
+  "all_rows_equal": true,
+  "tables": {
+    "articles": {
+      "rows": 16,
+      "sha256": "6160747b08d33dda0bb278effc6a96b7c5590014f049adce5f8863a47a062bec"
+    },
+    "authors": {
+      "rows": 131,
+      "sha256": "5c8557f961294bc006ef21f231a659655df75131a401a28316c52b9702282a16"
+    },
+    "runs": {
+      "rows": 354,
+      "sha256": "ec73ec020d50fc444aef7b91c5e244187795b5b9f817f254088e74f02b492046"
+    },
+    "threads": {
+      "rows": 77,
+      "sha256": "5b5ddc18d0c18a5bd019790202ce3a86bd89631be1fa5eed64cfc9d684e33f05"
+    },
+    "transcripts": {
+      "rows": 391,
+      "sha256": "9502787c343cc1b1ac311642dbc381c481b06962f2184fda8a1274b2afbfe561"
+    },
+    "tweets": {
+      "rows": 735,
+      "sha256": "040cda43682169282f1852ed701964402776df61e56fee61915e6b83b5854164"
+    },
+    "videos": {
+      "rows": 795,
+      "sha256": "121a5dfa2312dec594b72d32ad85274ae8dbe26ce7b8c4283396cbbf878fa699"
+    },
+    "youtube_channels": {
+      "rows": 18,
+      "sha256": "49f169b4f01ad2531712bb550941cf31bbb969692c6707ef305087500f71f8e6"
+    }
+  },
+  "backup": "C:\\Users\\mohit\\AppData\\Local\\Temp\\ti-backup-owner-budget-mysrta4n\\backups\\backup_20261016_173913_582659.duckdb",
+  "elapsed_seconds": 170.99,
+  "final_candidate_verification": {
+    "result": "40 focused tests PASS",
+    "scope": "Owner/maintenance/reliability/shutdown; no live deployment",
+    "additional_repair": "Require each table count to match source snapshot before finalization; omission regression FAIL before/PASS after",
+    "production": "Unchanged",
+    "ram": "NOT a whole-family RAM pass; deferred per user"
+  }
+}
