@@ -645,7 +645,9 @@ def get_video_by_url(db: Any, url: str) -> Optional[Dict[str, Any]]:
 # ----------------------------------------------------------------------
 
 
-def upsert_transcript(db: Any, data: Dict[str, Any], *, return_stored: bool = True) -> Optional[Dict[str, Any]]:
+def upsert_transcript(
+    db: Any, data: Dict[str, Any], *, return_stored: bool = True, embed_if_missing: bool = True,
+) -> Optional[Dict[str, Any]]:
     """Upsert transcript with composite key (video_id, language, is_generated).
 
     Computes content_sha256 = hashlib.sha256(text.encode('utf-8')).hexdigest().
@@ -665,7 +667,8 @@ def upsert_transcript(db: Any, data: Dict[str, Any], *, return_stored: bool = Tr
             cues_val = json.loads(cues_val)
         except Exception:
             cues_val = None
-    _auto_embed(data, text, cues=cues_val, fallback_text=f"Transcript for video {video_id} ({language})")
+    if embed_if_missing:
+        _auto_embed(data, text, cues=cues_val, fallback_text=f"Transcript for video {video_id} ({language})")
 
     cues = _to_json_str(data.get("cues"), "[]")
     raw_cues = _to_json_str(data.get("raw_cues"), "[]")

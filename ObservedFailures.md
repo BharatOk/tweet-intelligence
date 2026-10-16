@@ -137,7 +137,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-136 — Account changes during detail extraction can cross delivery boundary | PARTIAL | Actual session transition remains unverified; post-detail and retained-delivery Resume fences pass installed tests. |
 | OF-137 — Repository interprets literal source prose as JSON | PARTIAL | Verify installed full-source projections after offline reassessment. |
 | OF-138 — Concurrent run-error updates can overwrite each other | PARTIAL | Verify installed concurrent error visibility after reassessment repairs. |
-
+| OF-139 — Transcript parent/video completion commits separately | PARTIAL | Verify installed source commit/recovery after offline transformation. |
 
 ## Mandatory update protocol
 
@@ -588,7 +588,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Evidence:** tests/unit/test_youtube_run_controls.py: missing-vector partial/error regression passes. docs/EMBEDDING-RECOVERY-OCT12.json: healthy native backfill/source preservation PASS, not outage.
 - **Tried / results:** After durable source ACK check stored vectors; EMBEDDING_FAILED retained with partial status; full cues/hash preserved.
 - **Not yet tried:** BLOCKED: session fault-driver launch was rejected without specific reason; actual installed transcript encoder outage/Retry NOTRUN.
-- **Dependencies:** recovery does not require refetch.
+- **Dependencies:** Recovery does not require refetch. Prepared transcript embedding now skips repository auto-encode under commit lock (OF-139); ordinary repository auto-recovery remains enabled.
 - **Related:** OF-060, OF-065
 - **Next action:** Verify real transcript encoder outage/recovery when approved action is available.
 
@@ -954,3 +954,15 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Not yet tried:** Installed concurrent error visibility NOTRUN; live testing remains paused.
 - **Dependencies:** Preserve normalized identity/deduplication, resolved history, item/kind/code filters and raw-connection fixtures.
 - **Next action:** Verify installed concurrent error reporting with retained source/control acceptance after offline repairs.
+
+## OF-139 — Transcript parent/video completion commits separately
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** Mid-video-write injection proved the parent survived a failed completion because the owner lock did not start a SQL transaction and upserts used independent cursors. Both writes now use one explicit SQL transaction on the locked owner connection.
+- **Evidence:** tests/unit/test_youtube_commit_atomicity.py.
+- **Tried / results:** Two regressions FAIL before/PASS after: video failure rolls back parent, retains staging and retry commits one parent; empty prepared vectors encode only once and report indexing error.61 affected tests PASS, including Pause/Stop/disable, language changes, matching vectors and repository recovery. Initial repaired test used the wrong summary key; corrected to existing errors contract. Rollback now resets fetching to pending for immediate retained-source Retry.
+- **Not yet tried:** Installed source commit/interruption/recovery NOTRUN; live testing paused.
+- **Dependencies:** Preserve full parent/raw cues/vectors, cancellation fence, staging until ACK and language-change pending state; complete app-resource/shutdown transformation before installation.
+- **Related:** OF-081, OF-089, OF-106
+- **Next action:** Verify installed source commit/recovery after offline transformation.

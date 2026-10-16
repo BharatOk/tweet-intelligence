@@ -549,28 +549,37 @@ def run_youtube_pipeline(
             # and writes with those controls, never waiting while holding DB.
             committed = False
             while can_continue():
-                with db.transaction():
+                with db.transaction() as conn:
                     if fetch_cancelled():
                         break
-                    if run_id and (repository.get_run(db, run_id) or {}).get('status') == 'paused':
+                    if run_id and (repository.get_run(conn, run_id) or {}).get('status') == 'paused':
                         continue
                     try:
                         disk_guard.require_space()
                     except IngestionDiskUnavailable:
-                        repository._execute(db, "UPDATE videos SET transcript_status = 'pending' WHERE video_id = ? AND transcript_status = 'fetching'", [vid_id])
+                        repository._execute(conn, "UPDATE videos SET transcript_status = 'pending' WHERE video_id = ? AND transcript_status = 'fetching'", [vid_id])
                         raise
-                    repository.upsert_transcript(db, t_payload, return_stored=False)
-                    repository.upsert_video(
-                        db,
-                        {
-                            "video_id": vid_id,
-                            "channel_id": c_id,
-                            "url": v_url,
-                            "title": v_title,
-                            "transcript_status": "complete" if (repository.get_channel(db,c_id) or {}).get("preferred_languages")==langs else "pending",
-                            "last_complete_at": datetime.now(timezone.utc),
-                        },
-                    )
+                    # The owner context serializes controls; SQL transaction on
+                    # its yielded connection makes parent and video one commit.
+                    conn.execute("BEGIN TRANSACTION")
+                    try:
+                        repository.upsert_transcript(conn, t_payload, return_stored=False, embed_if_missing=False)
+                        repository.upsert_video(
+                            conn,
+                            {
+                                "video_id": vid_id,
+                                "channel_id": c_id,
+                                "url": v_url,
+                                "title": v_title,
+                                "transcript_status": "complete" if (repository.get_channel(conn,c_id) or {}).get("preferred_languages")==langs else "pending",
+                                "last_complete_at": datetime.now(timezone.utc),
+                            },
+                        )
+                        conn.execute("COMMIT")
+                    except BaseException:
+                        conn.execute("ROLLBACK")
+                        repository._execute(conn, "UPDATE videos SET transcript_status = 'pending' WHERE video_id = ? AND transcript_status = 'fetching'", [vid_id])
+                        raise
                     committed = True
                     break
             if not committed:
