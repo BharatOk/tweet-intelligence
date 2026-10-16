@@ -870,18 +870,17 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-106
 - **Next action:** Verify unfinished source cannot stop a real retry/run.
 
-## OF-123 — Observer loss and Core collector deadline in linked existing-window run
+## OF-123 — Observer access loss and paused-run continuation
 
 - **Status:** PARTIAL
 - **Classification:** tool/sandbox-only verification blocker
-- **Hypothesis / established cause:** Concurrent browser inspection/timeouts caused prior observer loss; cause unproven. A marker helper also read a busy receipt before its emergency hold, allowing the same503 to skip finally. This helper-order defect is established; no Core outage claimed.
-- **Evidence:** docs/X-WORKER-RECOVERY-LIVE-OCT14.jsonl: original64-root cursor retained, later sequential acknowledged Pause/read/Resume succeeds.
-- **Tried / results:** Shared session receipt helper now retries only explicit retryable STORAGE_BUSY on run reads; marker finally holds actual collector before secondary receipt lookup. Actual eeeb0d hold ACK preserved, same-run native Resume succeeds;204-root proof retained. A restoration helper searched fields before Settings mounted; the unchanged page then exposed controls. Waiting for actual readiness permits native baseline Save/reload (docs/X-CONFIGURED-CAP-RESTORE-OCT15.json).
-- **Tried / results (terminal race):** Source-blocker helper waited for Stop after challenge had automatically failed; terminal receipt confirms failed1/processed0, owned targets absent and Diagnostics visible. Reconciled without replay (docs/X-SOURCE-BLOCKERS-LIVE-OCT15.json). Helpers must re-read terminal status before requiring active controls.
-- **Not yet tried:** NOTRUN: remaining loss-of-observation/control-failure boundaries. Tool corrections: chunk large CDP payloads at12k; isolate installer globals; compare API data to saved data baselines; actual article source field is content_text. Corrected evidence is saved without recollection.
-- **Dependencies:** preserve cursor/no prefix replay.
-- **Related:** OF-003, OF-111
-- **Next action:** Use one stream; on another observer loss verify actual Pause and same-run resume.
+- **Hypothesis / established cause:** Current management target changed and its replacement page reads time out even after fresh browser-use reconnect; cause unestablished. Earlier receipt-helper ordering allowed busy reads to skip emergency hold; that helper defect is repaired.
+- **Evidence:** docs/X-RESUMED-DISPATCH-FAILURES-LIVE-OCT16.json: actual preflight Pause/native worker Stop, same run remains paused; no dispatch fault result exists. Replacement management target is recorded there.
+- **Tried / results:** Fresh daemon reconnect found the same-context management page but Runtime read timed out. Nine dispatch regressions PASS, not live proof. Source-blocker Stop helper terminal race reconciled without replay (docs/X-SOURCE-BLOCKERS-LIVE-OCT15.json). Earlier sequential actual Pause/Resume retains the204-root cursor; receipt helpers hold before secondary reads and retry only explicit retryable STORAGE_BUSY.
+- **Not yet tried:** BLOCKED: current paused-run resumed dispatch cases; no further blind page-read retry. Remaining observation-loss/control-failure boundaries NOTRUN.
+- **Dependencies:** One browser stream; preserve current item/cursor/user window and actual Pause. Helpers: explicit pinned target/session;12k payload chunks; actual article field content_text; wait for mounted controls; never restore a missing hook or require Stop after a terminal receipt.
+- **Related:** OF-003, OF-110, OF-111, OF-120
+- **Next action:** Restore readable existing management context, update current-app-target.txt to its verified target, then continue the same paused run's dispatch probe; do not start another setup or replay the verified prefix.
 
 ## OF-127 — Induced preflight worker Stop / injection failure
 

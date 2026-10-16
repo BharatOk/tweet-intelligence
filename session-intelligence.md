@@ -218,7 +218,7 @@ Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-AC
 
 ### Immediate sequence
 
-1. current-app-target.txt owns identity. Legacy controls/ordinary-thread Stop PASS; OF037 retired; window shift unattributed. Preserve204roots/no replay.
+1. OF123: dispatch setup paused/app reads BLOCKED after fresh reconnect. Resume same setup (X-RESUMED-DISPATCH-FAILURES-LIVE-OCT16.json); keep204roots.
 2. OF134 retired: direct/staged Stop/Retry once/stage cleanup. Member Pause/Resume retains seven ACKs; scroll shift unattributed (X-MEMBER-PAUSE-RESUME-LIVE-OCT15.json).
 3. OF067 busy ACK/native app+popup PASS; popup return NOTRUN. Overview navigation refresh/17tests/build/native Resume PASS.
 4. OF135 worker PASS; Core launch review denied/no reason, never executed. Installed thresholds/transcripts BLOCKED.
