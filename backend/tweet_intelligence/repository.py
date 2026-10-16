@@ -40,6 +40,13 @@ def _fetchone(db: Any, query: str, parameters: Optional[Any] = None) -> Optional
     return res.fetchone()
 
 
+_JSON_COLUMNS = frozenset({
+    "aliases", "hashtags", "links", "media", "article_links", "observed_occurrences",
+    "chunk_spans", "tweet_ids", "members", "coverage", "blocks", "preferred_languages",
+    "cues", "raw_cues", "errors", "counts",
+})
+
+
 def _row_to_dict(cursor_or_cols: Any, row: Optional[tuple]) -> Optional[Dict[str, Any]]:
     if row is None:
         return None
@@ -50,10 +57,11 @@ def _row_to_dict(cursor_or_cols: Any, row: Optional[tuple]) -> Optional[Dict[str
 
     res: Dict[str, Any] = dict(zip(cols, row))
     for k, v in res.items():
-        if isinstance(v, str) and (v.startswith("{") or v.startswith("[")):
+        # Source text may itself be valid JSON; only schema JSON fields are decoded.
+        if k in _JSON_COLUMNS and isinstance(v, str):
             try:
                 res[k] = json.loads(v)
-            except Exception:
+            except json.JSONDecodeError:
                 pass
     return res
 

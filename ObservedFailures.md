@@ -135,6 +135,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-134 — New X delivery commits after acknowledged Stop | FIXED | Commit fences reject new cancelled-run delivery; receipt replay and explicit manual Retry preserve full source/staging identity. |
 | OF-135 — Planned low-disk ingestion thresholds absent | PARTIAL | Verify installed retained X delivery/native Retry and visible thresholds. |
 | OF-136 — Account changes during detail extraction can cross delivery boundary | PARTIAL | Actual session transition remains unverified; post-detail and retained-delivery Resume fences pass installed tests. |
+| OF-137 — Repository interprets literal source prose as JSON | PARTIAL | Verify installed full-source projections after offline reassessment. |
 
 
 ## Mandatory update protocol
@@ -562,7 +563,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Hypothesis / established cause:** Upgrade initialized already-owned DB and overwrote malformed assistant config (previous repairs preserved). Source reassessment confirms packaging still requires the retired jfif native origin while the bundled host allows abcc; uninstall still checks the retired Background task arguments and Brave registry hive instead of the installed Managed action/Chromium hive, and deletes unacknowledged staging.
 - **Evidence:** docs/UPGRADE-LIVE-OCT12.json: full live upgrade same Core/archive/settings/config preservation PASS.
 - **Tried / results:** Reuse verified owner HTTP; installed-root paths; guarded merge rejects malformed config without writes.
-- **Not yet tried:** Source contract checks reproduce the origin/task/hive disagreement; execution NOTRUN. Fresh offline installation, uninstall preservation and actual assistant-client setup remain NOTRUN.
+- **Not yet tried:** Direct source comparison establishes the origin/task/hive disagreement; execution NOTRUN. Fresh offline installation, uninstall preservation and actual assistant-client setup remain NOTRUN.
 - **Dependencies:** Sole owner/fixed origin; preserve assistant config.
 - **Next action:** Align packaging/install/uninstall ownership and preserve unacknowledged source; verify with disposable installer contracts before live operations.
 
@@ -930,3 +931,14 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** Preserve real login/preferences/archive; alter only owned test-page markers.
 - **Related:** OF-058, OF-040
 - **Next action:** Verify actual session-transition behavior without disturbing the user login; do not repeat passed post-detail/retained-delivery mismatch checks.
+
+## OF-137 — Repository interprets literal source prose as JSON
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** repository._row_to_dict guessed JSON from any string prefix, changing literal source prose/names to dicts/lists and missing whitespace-prefixed structured metadata. Corrected by explicit schema JSON fields; no stored bytes changed.
+- **Evidence:** tests/unit/test_repository_text_fidelity.py.
+- **Tried / results:** Two corrected regressions FAIL before/PASS after; all eight tables and four prose variants round-trip, structured fields stay structured. Twelve repository tests PASS, including vectors/non-downgrade/composite keys/aliases/run errors.
+- **Not yet tried:** Installed full-source projection NOTRUN; live testing remains paused.
+- **Dependencies:** Complete reassessment repairs/offline gates before installation; no migration.
+- **Next action:** Verify installed source projection with exact retained text when live acceptance resumes.

@@ -1,0 +1,21 @@
+{
+  "scope": "Offline source projection; production archive untouched",
+  "before": "Corrected regressions fail: JSON-looking source/name becomes dict/list; whitespace metadata remains string",
+  "after": {
+    "command": ".venv/Scripts/python.exe -m unittest tests.unit.test_repository_text_fidelity tests.unit.test_repository -v",
+    "exit_code": 0,
+    "tests": 12,
+    "preserved": [
+      "eight table values",
+      "Unicode and exact whitespace",
+      "structured schema JSON fields",
+      "composite transcript tracks",
+      "vectors and spans",
+      "complete-over-partial updates",
+      "natural key replay",
+      "aliases and run errors"
+    ]
+  },
+  "installed": "NOTRUN",
+  "live": "PAUSED_BY_USER"
+}
