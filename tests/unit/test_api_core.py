@@ -657,7 +657,7 @@ class TestApiCore(unittest.TestCase):
         pipeline.assert_called_once_with(
             self.db, run_id=run_id, max_videos_per_channel=50, channel_ids=None, video_ids=None,
             config_manager=self.cfg, embedding_engine=self.app.state.embedding_engine,
-            staging_dir=self.staging_dir / "youtube",
+            staging_dir=self.staging_dir / "youtube", should_stop=self.app.state.shutdown_event.is_set,
         )
         run = repository.get_run(self.db, run_id)
         self.assertEqual(run["status"], "success")

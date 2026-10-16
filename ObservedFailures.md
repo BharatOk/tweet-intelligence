@@ -139,6 +139,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-138 — Concurrent run-error updates can overwrite each other | PARTIAL | Verify installed concurrent error visibility after reassessment repairs. |
 | OF-139 — Transcript parent/video completion commits separately | PARTIAL | Verify installed source commit/recovery after offline transformation. |
 | OF-140 — YouTube jobs read global app/config resources | PARTIAL | Verify installed policies/staging through shared app pipeline after transformation. |
+| OF-141 — Shutdown discards live producer handles before owner close | PARTIAL | Verify installed shutdown/restart with retained source after transformation. |
 
 ## Mandatory update protocol
 
@@ -978,3 +979,14 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Not yet tried:** Installed policies/staging/restart NOTRUN; live testing paused.
 - **Dependencies:** Preserve standalone CLI defaults, late app-state injection, channel overrides, coalescing and scheduled/retry behavior; producer shutdown remains a separate transformation.
 - **Next action:** Verify installed policies/staging through shared app pipeline after transformation.
+
+## OF-141 — Shutdown discards live producer handles before owner close
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** Controlled regressions proved timed joins discarded live handles and lifespan closed the owner despite failed drain. Paused loops lacked a shutdown signal. Scheduler now retains alive handles/refuses duplicate restart; app signals cooperative shutdown and refuses owner close until scheduler and full manual/direct pipeline jobs drain.
+- **Evidence:** tests/unit/test_producer_shutdown.py.
+- **Tried / results:** Original two regressions FAIL before/PASS after. Six focused cases PASS: timeout retention/retry, owner-close refusal, paused-pipeline exit, post-pipeline paused coordinator exit, fetch cancellation with restart recovery, full manual finalization ownership/new-job rejection.102 affected tests PASS before the final added focused case; scopes overlap. Shutdown preserves durable status rather than inventing cancellation/success. Five-second scheduler join budget retains unfinished backup work and its owner instead of claiming it stopped.
+- **Not yet tried:** Installed shutdown/restart/source staging boundaries NOTRUN; live testing paused. Archive-scale backup success remains OF-101.
+- **Dependencies:** Preserve manual pause and pending identities; no staging ACK on shutdown. Complete remaining transformation/offline gates before installation.
+- **Next action:** Verify installed shutdown/restart with retained source after transformation.

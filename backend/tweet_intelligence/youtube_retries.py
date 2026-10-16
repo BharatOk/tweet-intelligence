@@ -14,11 +14,13 @@ def schedule_retry(db, item_id, status, *, channel=False, now=None):
     return after
 
 
-def dispatch_due(db, config, pipeline, *, now=None):
+def dispatch_due(db, config, pipeline, *, now=None, should_stop=None):
     """Claim only due work under the owner lock; never consume a daily date."""
     from . import scheduler
     now = now or datetime.now(timezone.utc)
     with db.transaction():
+        if should_stop is not None and should_stop():
+            return None
         if repository.get_active_run(db,'youtube'):
             return None
         if db.execute("SELECT COUNT(*) FROM runs WHERE source='youtube' AND retry_after>?",[now]).fetchone()[0]:
@@ -63,7 +65,9 @@ def dispatch_due(db, config, pipeline, *, now=None):
         for cid in channels:
             db.execute("UPDATE youtube_channels SET retry_attempts=COALESCE(retry_attempts,0)+1 WHERE channel_id=?",[cid])
     try:
-        scheduler.complete_youtube_run(db,run_id,pipeline,channel_ids=selected,video_ids=videos if not channels else None)
+        scheduler.complete_youtube_run(db,run_id,pipeline,channel_ids=selected,video_ids=videos if not channels else None, should_stop=should_stop)
+    except scheduler.RunShutdown:
+        return run_id
     except Exception as exc:
         with db.transaction():
             run=repository.get_run(db,run_id) or {}

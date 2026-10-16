@@ -15,6 +15,7 @@ import hashlib
 import json
 import logging
 import time
+import threading
 import os
 from pathlib import Path
 import re
@@ -287,19 +288,25 @@ async def lifespan(app: FastAPI):
                 raise
         app.state.scheduler.start_background_runner(app.state.youtube_pipeline, backup_func=daily_backup)
 
-    yield
+    app.state.shutdown_event.clear()
+    try:
+        yield
+    finally:
+        app.state.shutdown_event.set()
 
-    if hasattr(app.state, "scheduler") and app.state.scheduler is not None:
-        try:
-            app.state.scheduler.stop_background_runner()
-        except Exception:
-            pass
+        def drain_producers():
+            sched = getattr(app.state, "scheduler", None)
+            drained = sched is None or sched.stop_background_runner()
+            with app.state.youtube_condition:
+                jobs_drained = app.state.youtube_condition.wait_for(
+                    lambda: app.state.active_youtube_jobs == 0, timeout=5.0,
+                )
+            return drained and jobs_drained
 
-    if getattr(app.state, "owns_db", False) and app.state.db is not None:
-        try:
+        if not await run_in_threadpool(drain_producers):
+            raise RuntimeError("Background producers have not stopped; database owner remains open.")
+        if getattr(app.state, "owns_db", False) and app.state.db is not None:
             app.state.db.close()
-        except Exception:
-            pass
 
 
 def _youtube_cooldown(db: Any) -> Optional[datetime]:
@@ -320,6 +327,7 @@ def run_youtube_pipeline(
     config_manager: Optional[ConfigManager] = None,
     embedding_engine: Any = None,
     staging_dir: Optional[Path] = None,
+    should_stop: Any = None,
 ) -> Dict[str, Any]:
     """Execute YouTube pipeline: RSS discovery + isolated subprocess transcript fetching.
 
@@ -329,6 +337,8 @@ def run_youtube_pipeline(
     - Commits staged transcripts to DuckDB via core DB owner without title overwrite.
     """
     from . import youtube_retries
+    if should_stop is not None and should_stop():
+        raise scheduler.RunShutdown()
     config = config_manager if config_manager is not None else get_config_manager()
     owner_path = getattr(db, "db_path", None)
     data_dir = Path(owner_path).parent if owner_path and str(owner_path) != ":memory:" else project_path(config.load_settings().get("storage", {}).get("data_dir", "data"))
@@ -354,9 +364,13 @@ def run_youtube_pipeline(
     indexing_errors = []
 
     def can_continue() -> bool:
+        if should_stop is not None and should_stop():
+            raise scheduler.RunShutdown()
         if not run_id:
             return True
         while True:
+            if should_stop is not None and should_stop():
+                raise scheduler.RunShutdown()
             run = repository.get_run(db, run_id) or {}
             if run.get("status") == "paused":
                 time.sleep(0.25)
@@ -497,6 +511,8 @@ def run_youtube_pipeline(
 
         # Run isolated subprocess worker with strict timeout
         def fetch_cancelled() -> bool:
+            if should_stop is not None and should_stop():
+                return True
             run_stopped = run_id and (repository.get_run(db, run_id) or {}).get('status') not in ('running', 'paused')
             return bool(run_stopped or not (repository.get_channel(db, c_id) or {}).get('enabled'))
 
@@ -733,14 +749,17 @@ def _run_manual_youtube_pipeline(
     db: Any, run_id: str, max_videos_per_channel: int = 50,
     channel_ids: Optional[List[str]] = None,
     video_ids: Optional[List[str]] = None,
-    *, pipeline: Any = None,
+    *, pipeline: Any = None, should_stop: Any = None,
 ) -> None:
     """Run one already-created manual YouTube run and persist its terminal result."""
     try:
         scheduler.complete_youtube_run(
             db, run_id, pipeline if pipeline is not None else run_youtube_pipeline,
             max_videos_per_channel=max_videos_per_channel, channel_ids=channel_ids, video_ids=video_ids,
+            should_stop=should_stop,
         )
+    except scheduler.RunShutdown:
+        return
     except Exception as exc:
         logger.exception("Manual YouTube run %s failed", run_id)
         run = repository.get_run(db, run_id) or {}
@@ -802,6 +821,9 @@ def create_app(
     app.state.backup_dir = Path(backup_dir)
     app.state.data_dir = Path(staging_dir).parent
     app.state.owns_db = False
+    app.state.shutdown_event = threading.Event()
+    app.state.youtube_condition = threading.Condition()
+    app.state.active_youtube_jobs = 0
     try:
         try:
             from backend.tweet_intelligence import search
@@ -874,14 +896,31 @@ def create_app(
             app.state.config = cfg
         return cfg
 
+    def owned_youtube_work(work: Any, *args: Any, **kwargs: Any) -> Any:
+        with app.state.youtube_condition:
+            if app.state.shutdown_event.is_set():
+                raise scheduler.RunShutdown()
+            app.state.active_youtube_jobs += 1
+        try:
+            return work(*args, **kwargs)
+        finally:
+            with app.state.youtube_condition:
+                app.state.active_youtube_jobs -= 1
+                app.state.youtube_condition.notify_all()
+
     def youtube_pipeline(db: Any, **kwargs: Any) -> Dict[str, Any]:
-        return run_youtube_pipeline(
-            db, config_manager=get_config(),
+        return owned_youtube_work(
+            run_youtube_pipeline, db, config_manager=get_config(),
             embedding_engine=app.state.embedding_engine,
-            staging_dir=Path(app.state.staging_dir) / "youtube", **kwargs,
+            staging_dir=Path(app.state.staging_dir) / "youtube",
+            should_stop=app.state.shutdown_event.is_set, **kwargs,
         )
 
+    def manual_youtube_job(*args: Any, **kwargs: Any) -> None:
+        owned_youtube_work(_run_manual_youtube_pipeline, *args, **kwargs)
+
     app.state.youtube_pipeline = youtube_pipeline
+    app.state.manual_youtube_job = manual_youtube_job
 
     def get_scheduler() -> scheduler.SchedulerManager:
         sched = getattr(app.state, "scheduler", None)
@@ -1155,11 +1194,11 @@ def create_app(
             res = sched.execute_manual_run(source=scope, db=db)
             if scope == "youtube" and not res["coalesced"]:
                 background_tasks.add_task(
-                    _run_manual_youtube_pipeline,
+                    app.state.manual_youtube_job,
                     db,
                     res["run_id"],
                     _configured_max_videos_per_channel(get_config()),
-                    pipeline=app.state.youtube_pipeline,
+                    pipeline=app.state.youtube_pipeline, should_stop=app.state.shutdown_event.is_set,
                 )
             return success_response(res["run"])
 
@@ -2257,9 +2296,9 @@ def create_app(
                     scheduler.queue_youtube_channel(db, run_request["run_id"], channel_id)
                 if not run_request["coalesced"]:
                     background_tasks.add_task(
-                        _run_manual_youtube_pipeline, db, run_request["run_id"],
+                        app.state.manual_youtube_job, db, run_request["run_id"],
                         _configured_max_videos_per_channel(get_config()), [channel_id],
-                        pipeline=app.state.youtube_pipeline,
+                        pipeline=app.state.youtube_pipeline, should_stop=app.state.shutdown_event.is_set,
                     )
             return success_response(record, status_code=status.HTTP_201_CREATED)
         except Exception as exc:
@@ -2645,9 +2684,9 @@ def create_app(
                     repository.update_run_status(db,run['run_id'],run['status'],coverage=coverage)
             if not run_request["coalesced"]:
                 background_tasks.add_task(
-                    _run_manual_youtube_pipeline, db, run_request["run_id"],
+                    app.state.manual_youtube_job, db, run_request["run_id"],
                     _configured_max_videos_per_channel(get_config()), retry_channels,retry_videos,
-                    pipeline=app.state.youtube_pipeline,
+                    pipeline=app.state.youtube_pipeline, should_stop=app.state.shutdown_event.is_set,
                 )
             return success_response({"retrying": True, **run_request, "item_url": item_url})
 

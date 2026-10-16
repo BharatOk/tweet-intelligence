@@ -464,7 +464,11 @@ def queue_youtube_channel(db: Any, run_id: str, channel_id: str) -> None:
         repository.update_run_status(db, run_id, status=run['status'], coverage=coverage)
 
 
-def complete_youtube_run(db: Any, run_id: str, pipeline: Any, **kwargs) -> Dict[str, Any]:
+class RunShutdown(Exception):
+    """Producer shutdown preserves durable run state for restart recovery."""
+
+
+def complete_youtube_run(db: Any, run_id: str, pipeline: Any, *, should_stop: Any = None, **kwargs) -> Dict[str, Any]:
     """Drain persisted channel requests before atomically finalizing the job.
 
     The owner lock serializes Add against the final queue check. Requests arriving
@@ -476,7 +480,12 @@ def complete_youtube_run(db: Any, run_id: str, pipeline: Any, **kwargs) -> Dict[
     processed = list(selected) if selected is not None else [
         row['channel_id'] for row in repository.list_channels(db, enabled_only=True)
     ]
+    def check_shutdown():
+        if should_stop is not None and should_stop():
+            raise RunShutdown()
+
     while True:
+        check_shutdown()
         result = pipeline(db, run_id=run_id, **kwargs)
         for key in ('channels_synced', 'transcripts_completed', 'transcripts_failed'):
             summary[key] += int(result.get(key, result.get('transcripts_committed', 0) if key == 'transcripts_completed' else 0) or 0)
@@ -485,8 +494,10 @@ def complete_youtube_run(db: Any, run_id: str, pipeline: Any, **kwargs) -> Dict[
         summary['gaps_detected'] = list(dict.fromkeys(summary['gaps_detected'] + result.get('gaps_detected', [])))
         while True:
             while (repository.get_run(db, run_id) or {}).get('status') == 'paused':
+                check_shutdown()
                 time_module.sleep(0.25)
             with db.transaction():
+                check_shutdown()
                 run = repository.get_run(db, run_id) or {}
                 if run.get('status') == 'paused':
                     continue
@@ -743,7 +754,9 @@ class SchedulerManager:
 
         logger.info(f"Triggering scheduled YouTube attempt with run_id {run_id}")
         try:
-            complete_youtube_run(target_db, run_id, youtube_pipeline_func)
+            complete_youtube_run(target_db, run_id, youtube_pipeline_func, should_stop=self._stop_event.is_set)
+            return run_id
+        except RunShutdown:
             return run_id
         except Exception as exc:
             logger.error(f"YouTube scheduled pipeline execution error: {exc}")
@@ -764,7 +777,10 @@ class SchedulerManager:
     ) -> None:
         """Start background runner checking independent schedule and triggering YouTube pipeline."""
         with self._lock:
-            if self._runner_thread is not None and self._runner_thread.is_alive():
+            if any(thread is not None and thread.is_alive() for thread in
+                   (self._runner_thread, self._watchdog_thread, self._backup_thread)):
+                if self._stop_event.is_set():
+                    raise RuntimeError("Scheduler producers are still stopping.")
                 return
             self._stop_event.clear()
 
@@ -795,7 +811,9 @@ class SchedulerManager:
                 while not self._stop_event.is_set():
                     try:
                         from .youtube_retries import dispatch_due
-                        dispatch_due(self.db_owner,self.config,youtube_pipeline_func)
+                        dispatch_due(self.db_owner,self.config,youtube_pipeline_func, should_stop=self._stop_event.is_set)
+                        if self._stop_event.is_set():
+                            break
                         self.trigger_scheduled_youtube_if_due(youtube_pipeline_func)
                     except Exception as e:
                         logger.error(f"Scheduler background runner error: {e}")
@@ -807,17 +825,22 @@ class SchedulerManager:
             self._runner_thread.start()
             logger.info("Scheduler background runner started.")
 
-    def stop_background_runner(self) -> None:
-        """Stop background runner thread cleanly."""
+    def stop_background_runner(self) -> bool:
+        """Request shutdown; retain every live handle until its producer exits."""
         with self._lock:
             self._stop_event.set()
-            if self._runner_thread is not None:
-                self._runner_thread.join(timeout=5.0)
-                self._runner_thread = None
-                logger.info("Scheduler background runner stopped.")
-            if self._watchdog_thread is not None:
-                self._watchdog_thread.join(timeout=5.0)
-                self._watchdog_thread = None
-            if self._backup_thread is not None:
-                self._backup_thread.join(timeout=5.0)
-                self._backup_thread = None
+            deadline = time_module.monotonic() + 5.0
+            for attribute in ('_runner_thread', '_watchdog_thread', '_backup_thread'):
+                thread = getattr(self, attribute)
+                if thread is None:
+                    continue
+                thread.join(timeout=max(0.0, deadline - time_module.monotonic()))
+                if not thread.is_alive():
+                    setattr(self, attribute, None)
+            drained = all(getattr(self, attribute) is None for attribute in
+                          ('_runner_thread', '_watchdog_thread', '_backup_thread'))
+            if drained:
+                logger.info("Scheduler producers stopped.")
+            else:
+                logger.warning("Scheduler producers are still stopping; storage must remain open.")
+            return drained
