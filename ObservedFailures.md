@@ -213,7 +213,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Classification:** user-reported
 - **Hypothesis / established cause:** Expansion/article/quote and observation gaps had multiple repaired causes; remaining fidelity breadth must not be inferred from item counts.
 - **Evidence:** docs/X-OBSERVED-ROOT-RECONCILIATION-OCT14.json:204 distinct committed/directly observed roots,0 gaps. docs/X-CHECKPOINT-PARENT-INTEGRITY-OCT14.json:366 parents/33 threads pass structural audit.
-- **Tried / results:** Combined/nested quotes, long posts and direct/quoted articles now have installed source/storage proofs; obsolete <200 claims removed.
+- **Tried / results:** Combined/nested quotes, long posts and direct/quoted articles now have installed source/storage proofs; obsolete <200 claims removed. Controlled visible rate-limit/challenge banners yield durable Diagnostics errors/zero deliveries/ACK and owned cleanup; challenge auto-terminal failed, rate-limit deliberately stopped after error (docs/X-SOURCE-BLOCKERS-LIVE-OCT15.json). One prose-false-positive regression PASS.
 - **Not yet tried:** NOTRUN: remaining exceptional source/metadata/DOM/end cases in docs/X-CONTENT-ACCEPTANCE.md.
 - **Dependencies:** preserve verified prefix.
 - **Related:** OF-025, OF-036, OF-043, OF-129
@@ -877,6 +877,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Hypothesis / established cause:** Concurrent browser inspection/timeouts caused prior observer loss; cause unproven. A marker helper also read a busy receipt before its emergency hold, allowing the same503 to skip finally. This helper-order defect is established; no Core outage claimed.
 - **Evidence:** docs/X-WORKER-RECOVERY-LIVE-OCT14.jsonl: original64-root cursor retained, later sequential acknowledged Pause/read/Resume succeeds.
 - **Tried / results:** Shared session receipt helper now retries only explicit retryable STORAGE_BUSY on run reads; marker finally holds actual collector before secondary receipt lookup. Actual eeeb0d hold ACK preserved, same-run native Resume succeeds;204-root proof retained. A restoration helper searched fields before Settings mounted; the unchanged page then exposed controls. Waiting for actual readiness permits native baseline Save/reload (docs/X-CONFIGURED-CAP-RESTORE-OCT15.json).
+- **Tried / results (terminal race):** Source-blocker helper waited for Stop after challenge had automatically failed; terminal receipt confirms failed1/processed0, owned targets absent and Diagnostics visible. Reconciled without replay (docs/X-SOURCE-BLOCKERS-LIVE-OCT15.json). Helpers must re-read terminal status before requiring active controls.
 - **Not yet tried:** NOTRUN: remaining loss-of-observation/control-failure boundaries. Tool corrections: chunk large CDP payloads at12k; isolate installer globals; compare API data to saved data baselines; actual article source field is content_text. Corrected evidence is saved without recollection.
 - **Dependencies:** preserve cursor/no prefix replay.
 - **Related:** OF-003, OF-111
