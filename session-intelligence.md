@@ -10,7 +10,7 @@ Active Codex record; PROJECT_NOTES.md owns setup/plan.
 - D-004 [documents] Maintain this sole file in the project root with GitHub diff history; never mirror it. Keep≤25,000characters; supersede state, one home per fact, retain unresolved specifics/reasons.
 - D-005 [authority] Apply later user decisions, amend conflicting plans, distinguish attached instructions from requests, and verify pasted model feedback independently.
 - D-006 [approach] Serve user goals; avoid mechanism fixation/overcomplication; audit your approach/evidence adversarially; avoid speculative/repeated diagnosis.
-- D-007 [scope] Change only necessary lines, preserve unrelated work/data, and clean up only your own orphans.
+- D-007 [scope] Exempt the current transformation from surgical-only limits; restructure/rewrite as justified by user goals while preserving every useful behavior and unrelated work/data; clean your own orphans.
 - D-008 [evidence] Inventory/live-test every popup/app control and plausible cascade; require written PASS evidence beyond builds/fixtures/flags/counts.
 - D-009 [failures] Apply ObservedFailures.md exact Mandatory update protocol: search root cause first, edit named fields in place, retire only fully verified fixes to index, merge IDs without detail, preserve NOTRUN/BLOCKED and re-evaluate repaired areas.
 - D-010 [notes] Keep PROJECT_NOTES.md lean/current; move topic detail, replace stale lines, and read it plus this record after compaction.
@@ -174,7 +174,7 @@ Accepted reasoning: Section5; findings/untested scopes: Section7. Closed paths:
 
 ## 6. What Was Understood But Not Said
 
-The user should not catch missed articles. Quota demands simpler verified work. Challenge remembered reports with human attribution/executing-code checks; compaction creates version skew.
+Prevent user-supervised capture diagnosis. Challenge stale reports against direct evidence and human attribution.
 
 ## 7. Open Loops and Current Continuation
 
@@ -220,7 +220,7 @@ Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-AC
 
 ### Immediate sequence
 
-Live testing PAUSED. Source review complete; preservation: GOALS-FIRST-REASSESSMENT-OCT16.md; hashes: GOALS-FIRST-FILE-DISPOSITIONS-OCT16.json. Repairs pending. OF101 uninstalled backup draft fails archive-scale CHECKPOINT; temporary source survives, production recovery unperformed. Never install failed draft. Evidence: BACKUP-FAILURE-CONTAINMENT-OCT16.json. Controlled Resume dispatch branches PASS; historical cause unknown. Blocked launch never ran (OF123).
+Live testing PAUSED. Review/repair state: GOALS-FIRST-REASSESSMENT-OCT16.md; reviewed hashes: GOALS-FIRST-FILE-DISPOSITIONS-OCT16.json. OF101 uninstalled backup draft fails archive-scale CHECKPOINT; temporary source survives, production recovery unperformed. Never install failed draft. Evidence: BACKUP-FAILURE-CONTAINMENT-OCT16.json. Controlled Resume dispatch branches PASS; historical cause unknown. Blocked launch never ran (OF123).
 
 Retry only explicit retryable STORAGE_BUSY; hold before secondary reads. Native interruption proof excludes worker debugger. Remove test bypasses.
 

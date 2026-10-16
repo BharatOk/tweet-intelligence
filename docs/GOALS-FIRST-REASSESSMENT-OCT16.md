@@ -17,6 +17,10 @@ Product outcomes: unattended complete followed-account X posts/threads/direct an
 - Separate facts, hypotheses and improvements. Reproduce a source-established defect offline; do not spend live runs validating a speculative cause.
 - Use a small deterministic workflow suite for ordinary, long, thread, article, quote, interruption and outage outcomes; use archive-sized fixtures for storage. Return to live acceptance only after the structural work and regression checks are complete.
 
+## Transformation authority
+
+The user explicitly exempts this transformation from the global surgical-only rule. Edit size and current file boundaries are not constraints: restructure or rewrite a responsibility when that is the best complete solution. Preserve every useful behavior and unrelated work/data. Do not choose a sequence of tiny patches merely to minimize the diff; choose coherent contracts with preservation evidence.
+
 ## Preservation contract — applies before EVERY code edit
 
 For each changed behavior record: current callers/inputs/outputs, useful behavior to retain, negative cases, persisted data/compatibility, and focused regression evidence. No removal of controls, policies, source fields, warning states or recovery semantics to make tests pass. Preserve full-over-partial upserts, eight-table schema/natural keys, atomic root+descendant receipts, ACK-before-outbox-delete, permanent rejection retention/manual Retry, complete-only overlap, committed-prefix continuation, terminal history, account/window ownership, no social actions, offline/pause budget exclusions, configured caps, source-link behavior, all transcript tracks/raw cues/full parents/spans/vectors, aliases/filters/paging, honest degraded/partial states and verified-backup retention. Existing evidence remains scoped, not automatically invalidated or promoted.

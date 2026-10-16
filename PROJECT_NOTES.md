@@ -17,7 +17,7 @@ Failures → ObservedFailures.md; control/gate evidence → docs/LIVE-INTERACTIO
 ## Current user instructions and preferences
 
 - Bharat runs Shark Outreach/SharkOutbound/SharkGTM on Windows11.
-- Serve user goals rather than overfixating on mechanisms. Keep Core unattended/reliable; report it only when actionable, never repetitive healthy-status updates. Use the simplest complete solution; surgical changes only.
+- Serve user goals rather than overfixating on mechanisms. Keep Core unattended/reliable; report it only when actionable, never repetitive healthy-status updates. Use the simplest complete solution. The current transformation is explicitly exempt from surgical-only limits: restructure/rewrite wherever justified by user goals while preserving every useful behavior and unrelated work/data.
 - Define verifiable outcomes; build/fixture passes do not prove live behavior. PASS/FAIL/PARTIAL/NOTRUN must describe actual scope.
 - Read requested files in the main task with Get-Content -LiteralPath "path" -Raw; complete truncated coverage.
 - Session Intelligence is maintained incrementally after compaction: durable prompt substance → scoped stable imperative ID/merge; one-time outcomes → current state, referenced paths retained; no history/verbatim append. Verify every new prompt's substance; PROJECT_NOTES owns the forward brief.
