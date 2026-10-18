@@ -109,7 +109,7 @@ export function getStatusSentence(
       return `Different X account detected (${status.accounts.detected_x_handle || 'None'}). Expected ${status.accounts.expected_x_handle}.`;
     }
     if (status.db?.status === 'error') {
-      return 'Database error — unable to write to DuckDB storage.';
+      return 'Database error — unable to verify storage state.';
     }
     return 'Action required — system is blocked.';
   }

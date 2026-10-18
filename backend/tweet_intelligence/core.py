@@ -998,7 +998,8 @@ def create_app(
             return JSONResponse(content=payload)
         try:
             response = read_status()
-            app.state.status_snapshot = response
+            if json.loads(response.body)["data"]["storage_state"] == "ok":
+                app.state.status_snapshot = response
             return response
         finally:
             if lock is not None:
@@ -1017,9 +1018,9 @@ def create_app(
 
         storage_ok = False
         active_runs_list: List[Dict[str, Any]] = []
-        unresolved_errors = 0
+        unresolved_errors = None
         table_counts = {}
-        total_saved = 0
+        total_saved = None
         last_x_run = None
         last_yt_run = None
         latest_x_attempt = None
@@ -1030,17 +1031,19 @@ def create_app(
                 tables = db.get_table_names()
                 storage_ok = len(tables) == 8
                 active_runs_list = repository.get_active_runs(db)
-                all_errs = repository.list_errors(db)
-                unresolved_errors = sum(1 for e in all_errs if not e.get("resolved", False))
-                table_counts = repository.get_table_counts(db)
-                total_saved = repository.get_saved_source_count(db)
                 last_x_run = repository.get_last_completed_run(db, "x")
                 last_yt_run = repository.get_last_completed_run(db, "youtube")
                 latest_x_attempt = repository.get_latest_run(db, 'x')
                 latest_yt_attempt = repository.get_latest_run(db, 'youtube')
+                all_errs = repository.list_errors(db)
+                unresolved_errors = sum(1 for e in all_errs if not e.get("resolved", False))
+                table_counts = repository.get_table_counts(db)
+                total_saved = repository.get_saved_source_count(db)
             except Exception:
                 logger.exception("Failed to inspect database state for /v1/status")
                 storage_ok = False
+                table_counts = {}
+                total_saved = None
 
         source_states = {}
         source_errors = {}
@@ -1124,7 +1127,7 @@ def create_app(
                         "status": source_states["x"],
                         "last_attempted_at": x_attempted_at,
                         "last_completed_at": x_completed_at,
-                        "items_count": table_counts.get("tweets", 0),
+                        "items_count": table_counts.get("tweets"),
                         "coverage_until": None,
                         "errors": source_errors["x"],
                     },
@@ -1132,7 +1135,7 @@ def create_app(
                         "status": source_states["youtube"],
                         "last_attempted_at": yt_attempted_at,
                         "last_completed_at": yt_completed_at,
-                        "items_count": table_counts.get("transcripts", 0),
+                        "items_count": table_counts.get("transcripts"),
                         "coverage_until": None,
                         "errors": source_errors["youtube"],
                     },

@@ -152,6 +152,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-151 — Channel-list read failures look like an empty archive | PARTIAL | Verify installed initial/retained-list failures and Retry. |
 | OF-152 — Local Diagnostics read failure falsely reports server offline | PARTIAL | Verify installed local/error-read failure, recovery and export. |
 | OF-153 — Channel manager and onboarding silently stop at the first page | PARTIAL | Verify installed complete-list/count, later-page failure and retry. |
+| OF-154 — Failed status counts masquerade as a healthy empty archive | PARTIAL | Verify installed degraded counts/recovery and retained run controls after deployment. |
 
 ## Mandatory update protocol
 
@@ -1139,3 +1140,14 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Not yet tried:** Installed complete list/count, later-page failure/retry and channel mutation across pages: NOTRUN.
 - **Dependencies:** Preserve paged HTTP contract, disabled channels, metadata, latest-request ownership and last verified list. No deployment during transformation.
 - **Next action:** Verify installed channel-page/count/failure controls after release deployment.
+
+## OF-154 — Failed status counts masquerade as a healthy empty archive
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** Four backend regressions establish swallowed table-count failures, fabricated zero metrics and degraded responses replacing the verified busy snapshot. Counts now propagate errors, unknown metrics are null, verified run/history reads precede aggregates, and only healthy reads enter the busy cache. App/popup render unavailable values safely and preserve real zeros on recovery.
+- **Evidence:** docs/STATUS-COUNT-FAILURE-CONTRACT-OCT18.json.
+- **Tried / results:** Four backend and two app/popup regressions FAIL-before/PASS-after. Nine backend tests,115 UI tests and TypeScript PASS. Known run controls and independent local queue counts remain available; a failed first read cannot become a verified snapshot.
+- **Not yet tried:** Installed storage-read failure/recovery, active controls and truthful cached metrics: NOTRUN.
+- **Dependencies:** Preserve real empty counts, verified source histories, independent IndexedDB source contents and installed archive. No deployment during transformation.
+- **Next action:** Verify installed degraded counts/recovery and retained run controls after transformation deployment.

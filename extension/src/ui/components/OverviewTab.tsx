@@ -80,7 +80,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
     status: 'idle' as const,
     last_attempted_at: null,
     last_completed_at: null,
-    items_count: 0,
+    items_count: null,
     coverage_until: null,
     errors: [],
   };
@@ -201,7 +201,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
         <div className="counters-grid">
           <div className="counter-box">
             <span className="counter-value">
-              {status?.counters?.new_saved ?? 0}
+              {status?.counters?.new_saved ?? 'Unavailable'}
             </span>
             <span className="counter-label">Saved items</span>
           </div>
@@ -213,7 +213,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                 color: (status?.counters?.need_attention ?? 0) > 0 ? '#F87171' : 'var(--text-primary)',
               }}
             >
-              {status?.counters?.need_attention ?? 0}
+              {status?.counters?.need_attention ?? 'Unavailable'}
             </span>
             <span className="counter-label">Need attention</span>
           </div>

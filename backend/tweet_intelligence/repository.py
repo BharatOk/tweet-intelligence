@@ -1140,12 +1140,7 @@ def get_table_counts(db: Any) -> Dict[str, int]:
     """Get row counts for main content tables."""
     counts = {}
     for tbl in ("tweets", "threads", "articles", "transcripts", "videos", "youtube_channels"):
-        try:
-            res = _execute(db, f"SELECT COUNT(*) FROM {tbl}")
-            r = res.fetchone()
-            counts[tbl] = r[0] if r else 0
-        except Exception:
-            counts[tbl] = 0
+        counts[tbl] = _execute(db, f"SELECT COUNT(*) FROM {tbl}").fetchone()[0]
     return counts
 
 

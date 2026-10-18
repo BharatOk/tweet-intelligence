@@ -12,7 +12,7 @@ export interface SourceData {
   status: 'idle' | 'running' | 'paused' | 'error' | 'partial' | 'needs_user';
   last_attempted_at: string | null;
   last_completed_at: string | null;
-  items_count: number;
+  items_count: number | null;
   coverage_until: string | null;
   errors: Array<{
     code: string;
@@ -90,7 +90,7 @@ export const SourceCard: React.FC<SourceCardProps> = ({
         <div>
           <span style={{ color: 'var(--text-muted)' }}>Stored records: </span>
           <span style={{ fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>
-            {data.items_count.toLocaleString()}
+            {data.items_count == null ? 'Unavailable' : data.items_count.toLocaleString()}
           </span>
         </div>
 

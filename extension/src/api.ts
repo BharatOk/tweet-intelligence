@@ -45,7 +45,7 @@ export interface SystemStatusData {
       status: 'idle' | 'running' | 'paused' | 'error' | 'partial' | 'needs_user';
       last_attempted_at: string | null;
       last_completed_at: string | null;
-      items_count: number;
+      items_count: number | null;
       coverage_until: string | null;
       errors: Array<{ code: string; message: string; action?: string; retryable?: boolean }>;
     };
@@ -53,7 +53,7 @@ export interface SystemStatusData {
       status: 'idle' | 'running' | 'paused' | 'error' | 'partial' | 'needs_user';
       last_attempted_at: string | null;
       last_completed_at: string | null;
-      items_count: number;
+      items_count: number | null;
       coverage_until: string | null;
       errors: Array<{ code: string; message: string; action?: string; retryable?: boolean }>;
     };
@@ -64,8 +64,8 @@ export interface SystemStatusData {
     is_matched: boolean | null;
   };
   counters: {
-    new_saved: number;
-    need_attention: number;
+    new_saved: number | null;
+    need_attention: number | null;
     pending: number;
   };
   schedule: {
