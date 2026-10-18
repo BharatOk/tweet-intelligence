@@ -7,7 +7,7 @@ Active Codex record; PROJECT_NOTES.md owns setup/plan.
 - D-001 [session-log] Before resuming after compaction, use conversation-to-project-claude incrementally on only the segment since the prior compaction; merge scoped directives and changed current outcomes/paths, verify prompt coverage, exclude AGENTS, never regenerate/create brief, then read PROJECT_NOTES.
 - D-002 [cancellation] Leave wording unchanged for Codex's deliberate Stop; do not re-investigate that known action as unexplained user cancellation.
 - D-003 [project] Complete full scope: X, other subsystems, integration, then RAM/aesthetics; never redefine done around existing passes.
-- D-004 [documents] Maintain this sole file in the project root with GitHub diff history; never mirror it. Keep≤25,000characters; supersede state, one home per fact, retain unresolved specifics/reasons.
+- D-004 [documents] Maintain this sole file in the project root with GitHub diff history; never mirror it. Keep≤40,000characters; supersede state, one home per fact, retain unresolved specifics/reasons.
 - D-005 [authority] Apply later user decisions, amend conflicting plans, distinguish attached instructions from requests, and verify pasted model feedback independently.
 - D-006 [approach] Serve user goals; avoid mechanism fixation/overcomplication; audit your approach/evidence adversarially; avoid speculative/repeated diagnosis.
 - D-007 [scope] Exempt the current transformation from surgical-only limits; restructure/rewrite as justified by user goals while preserving every useful behavior and unrelated work/data; clean your own orphans.
@@ -220,7 +220,7 @@ Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-AC
 
 ### Immediate sequence
 
-Transformation complete. GOALS-FIRST-REASSESSMENT-OCT16.md owns offline repairs/evidence; GOALS-FIRST-FILE-DISPOSITIONS-OCT16.json holds review hashes. X ownership, UI ordering/independent reads, install lifecycle, archive selection and channel paging repaired offline; installed NOTRUN. Counts/full offline gates pass; next: installed verification. Resume branches pass; historical cause unknown. OF123 launch never ran.
+Transformation/full offline gates pass: RELEASE-OFFLINE-PRESERVATION-OCT18.json (476backend/two live skips,499UI/build). Extension installed: TRANSFORMATION-INSTALLED-VERIFICATION-OCT18.json; actual ingress guards/navigation pass, archive749X/476YouTube/1245canonical/settings/emptyoutbox/held YouTube run_20261017_150104_e38585 unchanged. Core restart remains pending. Approved watcher C:\Scripts\Watcher.ps1 running before fresh browser-use tweet18/Brave9222; reads restored. OF157scheduled X Retry repaired;27focused/502fullUI/build pass, native deployment/capture next. Preserve held YouTube and204observed roots; no prefix replay.
 
 Retry only explicit retryable STORAGE_BUSY; hold before secondary reads. Native interruption proof excludes worker debugger. Remove test bypasses.
 

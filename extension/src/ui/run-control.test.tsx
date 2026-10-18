@@ -162,3 +162,28 @@ it('app navigation to Overview refreshes externally paused run without a polling
   expect([...container.querySelectorAll('button')].some(b=>b.textContent?.trim()==='Resume')).toBe(true);
  }finally{act(()=>root.unmount());vi.useRealTimers();}
 });
+
+for(const [name,Component] of [['app',FullApp],['popup',PopupApp]] as const){
+ it(`${name} retries a scheduled X failure without resuming held YouTube`,async()=>{
+  mocks.outboxCount=0;
+  mocks.status={active_run:{run_id:'youtube-held',source:'youtube',status:'paused'},
+   sources:{x:{status:'error',items_count:7,errors:[{code:'SCHEDULED_X_RUN_FAILED',message:'Previous scheduled attempt failed',retryable:false}]},
+    youtube:{status:'paused',items_count:42,errors:[]}},counters:{}};
+  mocks.pause.mockReset();mocks.resume.mockReset();
+  const sendMessage=vi.fn(async()=>({ok:true,data:{run_id:'x-retry',status:'running'}}));
+  vi.stubGlobal('chrome',{runtime:{sendMessage}});
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+  const container=document.createElement('div');const root=createRoot(container);
+  try{
+   await act(async()=>root.render(<Component/>));
+   const retry=container.querySelector('button[aria-label="Retry X (Twitter) error"]');
+   expect(retry).not.toBeNull();
+   await act(async()=>retry!.dispatchEvent(new MouseEvent('click',{bubbles:true})));
+   expect(sendMessage).toHaveBeenCalledTimes(1);
+   expect(sendMessage).toHaveBeenCalledWith({type:'RUN_NOW',payload:{source:'x',retry:true}});
+   expect(mocks.resume).not.toHaveBeenCalled();expect(mocks.pause).not.toHaveBeenCalled();
+   expect(mocks.status.active_run).toEqual({run_id:'youtube-held',source:'youtube',status:'paused'});
+   expect([...container.querySelectorAll('button')].some(b=>b.textContent?.trim()==='Resume')).toBe(true);
+  }finally{act(()=>root.unmount());vi.unstubAllGlobals();}
+ });
+}

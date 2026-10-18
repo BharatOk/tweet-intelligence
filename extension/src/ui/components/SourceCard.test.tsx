@@ -25,12 +25,12 @@ it('passes indexing error identity to the recovery handler',async()=>{
  }finally{act(()=>root.unmount());}
 });
 
-it('offers explicit X retry after a failed attempt while keeping permanent unrelated errors non-retryable',async()=>{
+it.each(['MANUAL_RUN_FAILED','SCHEDULED_X_RUN_FAILED'])('offers explicit X retry after %s while keeping permanent unrelated errors non-retryable',async(code)=>{
  const container=document.createElement('div');const root=createRoot(container);const retry=vi.fn();(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
- const data={status:'error',items_count:1,errors:[{code:'MANUAL_RUN_FAILED',message:'Listener unavailable',retryable:false},{code:'PERMANENT_REJECTION',message:'Retained for review',retryable:false}]} as any;
+ const data={status:'error',items_count:1,errors:[{code,message:'Listener unavailable',retryable:false},{code:'PERMANENT_REJECTION',message:'Retained for review',retryable:false}]} as any;
  try{
   await act(async()=>root.render(<SourceCard sourceName="x" title="X" data={data} onRetryError={retry}/>));
   expect(container.querySelectorAll('button')).toHaveLength(1);
-  await act(async()=>container.querySelector('button')!.click());expect(retry).toHaveBeenCalledWith('x',undefined,'MANUAL_RUN_FAILED');
+  await act(async()=>container.querySelector('button')!.click());expect(retry).toHaveBeenCalledWith('x',undefined,code);
  }finally{act(()=>root.unmount());}
 });

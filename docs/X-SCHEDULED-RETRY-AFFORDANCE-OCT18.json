@@ -1,0 +1,22 @@
+{
+  "state": "OFFLINE_PASS_INSTALLED_PENDING",
+  "failure": "OF-157",
+  "change": "Expose existing X-only explicit Retry for SCHEDULED_X_RUN_FAILED as for MANUAL_RUN_FAILED; unrelated permanent errors remain hidden and cooldown enforced.",
+  "regression_before": "Scheduled permanent X failure renders zero Retry buttons: expected one. Other three SourceCard tests pass.",
+  "focused_after": {
+    "passed": 27,
+    "files": [
+      "SourceCard.test.tsx",
+      "run-control.test.tsx",
+      "retry-source.test.ts"
+    ]
+  },
+  "full_frontend": {
+    "passed": 502,
+    "files": 43,
+    "log": "scheduled-retry-frontend.log"
+  },
+  "production_build": "PASS: TypeScript, UI/worker, standalone content assertions, native host compilation",
+  "preservation": "App and popup regressions dispatch RUN_NOW source x retry true only; paused YouTube primary Resume/row unchanged. Installed pipeline NOTRUN.",
+  "candidate": "C:\\Users\\mohit\\AppData\\Local\\Temp\\tweet-release-o197nkcu"
+}
