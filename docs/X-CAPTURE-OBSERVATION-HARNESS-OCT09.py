@@ -114,7 +114,7 @@ try:
     checkpoint_path=os.environ.get('TI_X_RESUME_CHECKPOINT')
     checkpoint=json.loads(Path(checkpoint_path).read_text(encoding='utf-8')) if checkpoint_path else None
     active_runs=api('/v1/status')['active_runs']
-    assert not any(r['status']=='running' for r in active_runs)
+    assert not any(r['status']=='running' and r.get('source')=='x' for r in active_runs)
     initial=ev('chrome.windows.getAll().then(ws=>ws.map(w=>({id:w.id,state:w.state})))')
     windows={w['id'] for w in initial}
     resumed_prefix=set()
@@ -135,7 +135,15 @@ try:
         emit({'case':'initial','at':time.time(),'windows':initial,'source':'installed-X-worker','observation_route':'browser-use pinned app/native scripting DOM;10sdeadline;all reads>=2s logged','trigger':'actual RUN_NOW X worker message; UI button gate not tested','checkpoint_bypass':bypass})
         trigger={'type':'RUN_NOW','payload':{'source':'x'}}
     listener="window.__caseEvents=window.__caseEvents||[];if(window.__caseListener)chrome.runtime.onMessage.removeListener(window.__caseListener);window.__caseListener=(m)=>{if(['EXTRACT_X_DETAIL','X_BATCH','X_CAPTURE_ERROR'].includes(m.type))window.__caseEvents.push(m);};chrome.runtime.onMessage.addListener(window.__caseListener);window.__caseRun={pending:true};"
-    if os.environ.get('TI_X_UI_RESUME')=='1':
+    if os.environ.get('TI_X_UI_RETRY')=='1':
+        ev(listener+'true')
+        nodes=[n for n in cdp('Accessibility.getFullAXTree',session_id=sid)['nodes'] if n.get('role',{}).get('value')=='button' and n.get('name',{}).get('value')=='Retry X (Twitter) error']
+        assert len(nodes)==1,'Exactly one native X Retry control required'
+        q=cdp('DOM.getBoxModel',session_id=sid,backendNodeId=nodes[0]['backendDOMNodeId'])['model']['content'];x=sum(q[0::2])/4;y=sum(q[1::2])/4
+        emit({'case':'native_x_retry','before':ev('document.body.innerText')})
+        ev('window.__caseOriginalSend=chrome.runtime.sendMessage;{const original=window.__caseOriginalSend;chrome.runtime.sendMessage=function(message,...args){const result=original.call(chrome.runtime,message,...args);if(message.type==="RUN_NOW")return result.then(r=>{window.__caseRun={pending:false,result:r};return r;});return result;};}true')
+        for event_type in ('mousePressed','mouseReleased'):cdp('Input.dispatchMouseEvent',session_id=sid,type=event_type,x=x,y=y,button='left',clickCount=1)
+    elif os.environ.get('TI_X_UI_RESUME')=='1':
         assert checkpoint,'UI Resume must use the preserved checkpoint'
         ev(listener+'if(window.__caseOriginalSend)chrome.runtime.sendMessage=window.__caseOriginalSend;window.__caseOriginalSend=chrome.runtime.sendMessage;{const original=window.__caseOriginalSend;chrome.runtime.sendMessage=function(message,...args){const result=original.call(chrome.runtime,message,...args);if(message.type==="RESUME_RUN")return result.then(r=>{window.__caseRun={pending:false,result:r};return r;});return result;};}true')
         nodes=[n for n in cdp('Accessibility.getFullAXTree',session_id=sid)['nodes'] if n.get('role',{}).get('value')=='button' and n.get('name',{}).get('value')=='Resume']
@@ -146,7 +154,7 @@ try:
     else:
         ev(listener+"chrome.runtime.sendMessage("+json.dumps(trigger)+",r=>window.__caseRun={pending:false,result:r,error:chrome.runtime.lastError?.message});true")
     start_step=checkpoint['observer_state']['step']+1 if checkpoint else 0
-    for step in range(start_step,start_step+1800):
+    for step in range(start_step,start_step+300):
         started=time.time();p={'step':step,'at':started,'pages':[]};fault=None
         state=ev('({events:window.__caseEvents.splice(0),callback:window.__caseRun})')
         p['callback']=state['callback'];p['events']=[]
@@ -204,18 +212,17 @@ try:
                     stored[record['tweet_id']]={'chars':len(actual),'sha256':hashlib.sha256(actual.encode()).hexdigest()}
                     p.setdefault('readbacks',[]).append({'id':record['tweet_id'],**stored[record['tweet_id']],'exact_delivered_text_match':actual==record.get('clean_text',record.get('raw_text',''))})
                 p.setdefault('commit_receipts',[]).append(key)
-        ownership=held_read('Promise.all([chrome.tabs.query({}),chrome.debugger.getTargets()]).then(([tabs,targets])=>({tabs:tabs.filter(t=>!'+json.dumps(list(windows))+'.includes(t.windowId)),targets}))')
+        ownership=held_read('Promise.all([chrome.tabs.query({}),chrome.debugger.getTargets(),chrome.runtime.sendMessage({type:"GET_STATUS"})]).then(([tabs,targets,status])=>({tabs,targets,collectors:status.data?.x_collectors||[]}))')
         p['windows']=held_read('chrome.windows.getAll().then(ws=>ws.map(w=>({id:w.id,state:w.state,focused:w.focused})))')
-        if collection_window is None:
-            candidates={t['windowId'] for t in ownership['tabs'] if t.get('url','').split('?')[0] in ('https://x.com/notifications','https://x.com/i/timeline')}
-            if len(candidates)>1:raise RuntimeError('Ambiguous collection-window ownership; no window was changed.')
-            if candidates:collection_window=next(iter(candidates))
-        owned={t['id'] for t in ownership['tabs'] if t.get('windowId')==collection_window and t.get('url','').startswith('https://x.com/')}
-        if not minimized_once:
-            owned_windows=[w for w in p['windows'] if w['id']==collection_window]
-            if owned_windows:
-                ev('chrome.windows.update('+str(owned_windows[0]['id'])+',{state:"minimized"})')
-                minimized_once=True;p['minimized_for_test']=owned_windows[0]['id']
+        collector=next((c for c in ownership['collectors'] if c['run_id']==run_id),None)
+        owned=set()
+        if collector:
+            checkpoint=held_read('chrome.storage.local.get("x_resume_'+run_id+'").then(s=>s["x_resume_'+run_id+'"]||null)')
+            if checkpoint:
+                owned={checkpoint.get('tab_id'),checkpoint.get('detail_tab_id')}-{None}
+                collection_window=checkpoint.get('window_id')
+                if collection_window not in windows:raise RuntimeError('Collector created a window outside initial user windows')
+        # Observe only checkpoint-owned tabs; never change the user's window state.
         for target in ownership['targets']:
             if target.get('tabId') in owned and target.get('url','').startswith('https://x.com/'):
                 try:dom=native_dom(target['tabId'])

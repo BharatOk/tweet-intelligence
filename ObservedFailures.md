@@ -1160,8 +1160,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Status:** PARTIAL
 - **Classification:** product failure
 - **Hypothesis / established cause:** SourceCard makes a manual-only exception to retryable=false; SCHEDULED_X_RUN_FAILED has no explicit Retry even though the shared handler already dispatches an independent X retry. Current Overview has no X Retry while its latest scheduled failure is displayed and YouTube is paused.
-- **Evidence:** extension/src/ui/components/SourceCard.tsx.
+- **Evidence:** docs/X-SCHEDULED-RETRY-AFFORDANCE-OCT18.json.
 - **Tried / results:** Scheduled visibility regression FAIL-before/PASS-after;27 focused and502 full frontend tests PASS, full production build PASS. App/popup dispatch X-only Retry while preserving paused YouTube controls/state.
-- **Not yet tried:** Installed native explicit click through authenticated capture.
+- **Not yet tried:** Native popup Retry condition; app native click/capture PASS.
 - **Dependencies:** Preserve notice/manual holds until an explicit click, cooldown guards, permanent unrelated errors, linked immutable run history and paused YouTube work.
-- **Next action:** Deploy verified UI candidate, then test native X Retry and its pipeline; docs/X-SCHEDULED-RETRY-AFFORDANCE-OCT18.json owns gates.
+- **Next action:** Verify native popup Retry when its source error condition exists; app native four-root/nine-record exact capture, minimized same-window cleanup and held-YouTube/settings preservation PASS.
