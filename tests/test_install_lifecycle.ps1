@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([ValidateSet('owned','foreign-task','extra-action','foreign-registry','stop-failure','managed-stop','foreign-stop','package','foreign-package','startup-fresh','startup-existing','startup-extra-action','background-start','background-foreign','wrong-key')][string]$Case='owned', [switch]$CommittedPackage)
+param([ValidateSet('owned','foreign-task','extra-action','foreign-registry','stop-failure','managed-stop','foreign-stop','package','foreign-package','startup-fresh','startup-existing','startup-extra-action','background-start','background-foreign','wrong-key','background-custom','background-invalid','background-missing','active-selected','active-foreign')][string]$Case='owned', [switch]$CommittedPackage)
 $ErrorActionPreference='Stop'
 $SourceRoot=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $Sandbox=Join-Path ([IO.Path]::GetTempPath()) ('ti-install-contract-'+[guid]::NewGuid().ToString('N'))
@@ -22,7 +22,8 @@ $global:BuildCalled=$false
 function Get-ScheduledTask {param($TaskName,$ErrorAction) if(-not $global:TaskRemoved){$global:Task}}
 function Stop-ScheduledTask {param($TaskName) $global:Operations.Add('stop-task');$global:Task.State='Ready'}
 function Unregister-ScheduledTask {param($TaskName,[switch]$Confirm) $global:Operations.Add('remove-task');$global:TaskRemoved=$true}
-function Get-NetTCPConnection {param($ErrorAction,$LocalPort,$State) @()}
+function Get-NetTCPConnection {param($ErrorAction,$LocalPort,$State) if($Case -like 'active-*'){[pscustomobject]@{OwningProcess=123}}else{@()}}
+function Invoke-RestMethod {param($Uri,$Method,$TimeoutSec) if($Uri -like '*/health'){return @{ok=$true;data=@{ready=$true;product='Tweet Intelligence'}}};$Selected=if($Case -eq 'active-foreign'){Join-Path $Sandbox 'foreign archive'}else{Join-Path $Sandbox 'data'};@{ok=$true;data=@{disk_space=@{target_dir=$Selected}}}}
 function Stop-Process {throw 'Unexpected process stop in listener-free fixture'}
 function Start-Process {throw 'Unexpected process start in fixture'}
 function Start-ScheduledTask {param($TaskName) $global:Operations.Add('start-task');$global:Task.State='Running'}
@@ -59,15 +60,26 @@ try {
   if($Case -eq 'wrong-key'){$Manifest=Get-Content -LiteralPath (Join-Path $Sandbox 'dist\manifest.json') -Raw | ConvertFrom-Json;$Manifest.key='Zm9yZWlnbg==';$Manifest | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $Sandbox 'dist\manifest.json')}
   if($CommittedPackage){(& git -C $SourceRoot show HEAD:scripts/package.ps1) | Set-Content -LiteralPath (Join-Path $Sandbox 'scripts\package.ps1')}
  }
- if($Case -like 'background-*'){
+ if($Case -like 'background-*' -or $Case -like 'active-*'){
   Microsoft.PowerShell.Management\New-Item -ItemType Directory -Path (Join-Path $Sandbox '.venv\Scripts'),(Join-Path $Sandbox 'backend') -Force | Out-Null
   Set-Content -LiteralPath (Join-Path $Sandbox '.venv\Scripts\python.exe') -Value 'fixture only; never executed'
   $global:Task.State='Ready'
  }
+ if($Case -in @('background-custom','background-invalid','background-missing')){
+  $SelectedData=Join-Path $Sandbox 'selected archive'
+  Microsoft.PowerShell.Management\New-Item -ItemType Directory -Path $SelectedData -Force | Out-Null
+  $SelectedDb=Join-Path $SelectedData 'tweet_intelligence.duckdb'
+  Set-Content -LiteralPath $SelectedDb -Value 'preserve selected archive'
+  $Before[$SelectedDb]=(Get-FileHash -LiteralPath $SelectedDb).Hash
+  if($Case -eq 'background-invalid'){$Pointer='{}'}
+  elseif($Case -eq 'background-missing'){$Pointer=@{data_dir=(Join-Path $Sandbox 'unavailable archive')} | ConvertTo-Json}
+  else{$Pointer=@{data_dir=$SelectedData} | ConvertTo-Json}
+  Set-Content -LiteralPath (Join-Path $Sandbox 'config\installation.json') -Value $Pointer
+ }
  $Failure=$null
  $global:LASTEXITCODE=0
  try{
-  if($Case -like 'background-*'){
+  if($Case -like 'background-*' -or $Case -like 'active-*'){
    & (Join-Path $Sandbox 'scripts\start.ps1') -Background
   }elseif($Case -in @('package','foreign-package','wrong-key')){
    & (Join-Path $Sandbox 'scripts\package.ps1')
@@ -81,10 +93,13 @@ try {
   }
   $Exit=$LASTEXITCODE
  }catch{$Exit=1;$Failure=$_.Exception.Message}
- if($Failure -and $Case -notin @('owned','managed-stop','package','startup-fresh','startup-existing','background-start') -and $Failure -notmatch 'ownership|additional|registration|stop'){throw $Failure}
+ if($Failure -and $Case -notin @('owned','managed-stop','package','startup-fresh','startup-existing','background-start','background-custom') -and $Failure -notmatch 'ownership|additional|registration|stop|installation|archive'){throw $Failure}
  foreach($Entry in $Before.GetEnumerator()){if(-not (Microsoft.PowerShell.Management\Test-Path -LiteralPath $Entry.Key) -or (Get-FileHash -LiteralPath $Entry.Key).Hash -ne $Entry.Value){throw "Source/data changed: $($Entry.Key)"}}
- if($Case -eq 'background-start'){
+ if($Case -eq 'active-selected'){
+  if($Exit -ne 0 -or $global:Operations.Count -ne 0){throw 'Existing selected archive was not reused safely'}
+ }elseif($Case -in @('background-start','background-custom')){
   if($Exit -ne 0 -or -not $global:Operations.Contains('start-task')){throw 'Background task handoff failed'}
+  if($Case -eq 'background-custom'){. (Join-Path $Sandbox 'scripts\install-contract.ps1');if((Get-TweetIntelligenceInstallContract $Sandbox).DataDir -ne $SelectedData){throw 'Custom installation path was ignored'}}
  }elseif($Case -in @('package','foreign-package','wrong-key')){
   if(-not $global:BuildCalled -or ($Case -eq 'package' -and $Exit -ne 0) -or ($Case -in @('foreign-package','wrong-key') -and $Exit -eq 0)){throw 'Package identity outcome failed'}
  }elseif($Case -in @('startup-fresh','startup-existing')){

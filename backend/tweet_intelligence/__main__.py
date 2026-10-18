@@ -50,7 +50,7 @@ import duckdb
 import requests
 
 from backend.tweet_intelligence.config import ConfigManager
-from backend.tweet_intelligence.paths import DATA_DIR
+from backend.tweet_intelligence.paths import DATA_DIR, PROJECT_ROOT
 from backend.tweet_intelligence.db_owner import EXPECTED_TABLES, DatabaseOwner
 from backend.tweet_intelligence.maintenance import check_disk_space, run_daily_backup, verify_backup_file
 from backend.tweet_intelligence.rss import parse_channel_rss
@@ -219,6 +219,10 @@ def init_db(data_dir: Path | str) -> int:
         # Initialize default settings
         cfg = ConfigManager(settings_file)
         settings = cfg.load_settings()
+        actual_directory = 'data' if target_dir == (PROJECT_ROOT / 'data').resolve() else str(target_dir)
+        if settings.get('storage', {}).get('data_dir') != actual_directory:
+            settings.setdefault('storage', {})['data_dir'] = actual_directory
+            cfg.save_settings(settings)
         print(f"[PASS] Default settings saved to '{settings_file}'")
         return 0
     finally:

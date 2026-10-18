@@ -29,11 +29,19 @@ if (-not (Test-Path -LiteralPath $BackendDirPath)) {
 }
 $BackendDir = (Resolve-Path -LiteralPath $BackendDirPath).Path
 $env:PYTHONPATH = "$BackendDir;$env:PYTHONPATH"
+. (Join-Path $PSScriptRoot 'install-contract.ps1')
+$ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$Contract=Get-TweetIntelligenceInstallContract $ProjectRoot
+
 
 function Test-CoreHealth {
     try {
         $Health = Invoke-RestMethod -Uri "http://127.0.0.1:$Port/health" -Method Get -TimeoutSec 1
-        return ($Health.ok -eq $true -and $Health.data.ready -eq $true -and $Health.data.product -eq 'Tweet Intelligence')
+        if(-not ($Health.ok -eq $true -and $Health.data.ready -eq $true -and $Health.data.product -eq 'Tweet Intelligence')){return $false}
+        $Diagnostics=Invoke-RestMethod -Uri "http://127.0.0.1:$Port/v1/diagnostics" -Method Get -TimeoutSec 1
+        return ($Diagnostics.ok -eq $true -and [string]::Equals(
+            [IO.Path]::GetFullPath($Diagnostics.data.disk_space.target_dir),
+            $Contract.DataDir,[StringComparison]::OrdinalIgnoreCase))
     } catch {
         return $false
     }
@@ -46,15 +54,12 @@ if ($ExistingConn) {
         Write-Host "[PASS] Tweet Intelligence core is already healthy on http://127.0.0.1:$Port" -ForegroundColor Green
         exit 0
     }
-    Write-Host "[FAIL] Port $Port is in use, but the Tweet Intelligence /health check failed. Another process may own the port; no process was started." -ForegroundColor Red
+    Write-Host "[FAIL] Port $Port is in use, but a ready Tweet Intelligence owner of the selected archive was not verified. No process was started." -ForegroundColor Red
     exit 1
 }
 
 if ($Background) {
     # A short native/tool launcher must never own the long-lived server process.
-    . (Join-Path $PSScriptRoot 'install-contract.ps1')
-    $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-    $Contract=Get-TweetIntelligenceInstallContract $ProjectRoot
     $Task = Get-ScheduledTask -TaskName $Contract.TaskName -ErrorAction SilentlyContinue
     if ($Port -ne 3010 -or -not (Test-TweetIntelligenceStartupTask $Task $Contract)) {
         Write-Host '[FAIL] Managed startup task is missing or mismatched. Run scripts/install-startup.ps1.'

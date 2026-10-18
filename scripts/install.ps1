@@ -15,6 +15,11 @@ param (
 
 $ErrorActionPreference = "Stop"
 $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+. (Join-Path $PSScriptRoot 'install-contract.ps1')
+$Contract=Get-TweetIntelligenceInstallContract $ProjectRoot
+if(-not $PSBoundParameters.ContainsKey('DataDir')){$DataDir=$Contract.DataDir}
+if([string]::IsNullOrWhiteSpace($DataDir)){throw 'DataDir must name a data directory.'}
+
 if ([System.IO.Path]::IsPathRooted($DataDir)) {
     $ResolvedDataDir = [System.IO.Path]::GetFullPath($DataDir)
 } else {
@@ -48,6 +53,14 @@ try {
         $ReuseRunningCore = $true
     }
 } finally { $PortProbe.Dispose() }
+
+$ExistingStartup=Get-ScheduledTask -TaskName $Contract.TaskName -ErrorAction SilentlyContinue
+if($ExistingStartup -and -not (Test-TweetIntelligenceStartupTask $ExistingStartup $Contract -AllowLegacy)){
+    throw 'Startup task ownership is ambiguous. Installer made no changes.'
+}
+if($ExistingStartup -and $ExistingStartup.State -eq 'Running' -and -not $ReuseRunningCore){
+    throw 'Managed startup is active without a verified ready owner. Wait for startup or explicitly stop it before upgrading. Installer made no changes.'
+}
 
 Write-Host "==========================================" -ForegroundColor Cyan
 Write-Host "Tweet Intelligence - Installer" -ForegroundColor Cyan
@@ -122,6 +135,13 @@ Write-Host "`nRegistering Windows sign-in startup and the fixed native host..." 
 if ($LASTEXITCODE -ne 0) {
     Write-Host "[FAIL] Startup registration did not complete. Review the messages above; unrelated task and registry entries were not overwritten." -ForegroundColor Red
     exit 1
+}
+
+# Select the initialized archive only after packaging, config and registration succeed.
+$SelectArchive='from tweet_intelligence.paths import configure_data_directory; import sys; configure_data_directory(sys.argv[1])'
+& $VenvPython -c $SelectArchive $ResolvedDataDir
+if($LASTEXITCODE -ne 0){
+    throw 'Archive selection could not be persisted. Existing selection and all source data were retained.'
 }
 
 Write-Host "`n==========================================" -ForegroundColor Cyan

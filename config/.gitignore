@@ -1,0 +1,3 @@
+# Installation-local archive selection; never publish machine-specific paths.
+/installation.json
+/.installation-*.tmp

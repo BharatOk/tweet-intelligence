@@ -576,12 +576,12 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Packaging/uninstall duplicated obsolete identity/task/hive rules, removed unacknowledged staging and ignored failed Stop. Shared fixed identity now validates one owned action, pinned manifest key/native origin and Chromium host path. Stop deactivates the verified supervisor before inspecting its listener. Uninstall preflights targets and preserves every data/staging file.
+- **Hypothesis / established cause:** Packaging/uninstall duplicated obsolete identity/task/hive rules, removed unacknowledged staging and ignored failed Stop. Shared fixed identity now validates one owned action, pinned manifest key/native origin and Chromium host path. Stop deactivates the verified supervisor before inspecting its listener. Uninstall preflights targets and preserves every data/staging file. A local atomic archive selector now aligns custom installs with runtime paths; launcher readiness checks the selected archive identity.
 - **Evidence:** docs/INSTALL-LIFECYCLE-CONTRACT-OCT16.json.
 - **Tried / results:** Disposable uninstall staging-loss and listener-free supervisor cases FAIL-before/PASS-after; committed packager rejected the real pinned manifest before repair.15 lifecycle fixtures, eight existing process-identity checks, four assistant-config tests and all script parse checks PASS. Fresh/idempotent registration, foreign/extra-action/foreign-origin/wrong-key refusal, stop failure and exact source hash preservation covered with mocked system/build operations. Earlier installed upgrade preservation remains scoped in docs/UPGRADE-LIVE-OCT12.json.
-- **Not yet tried:** Full production build, fresh actual install/uninstall, installed startup/assistant roundtrip NOTRUN. Verifier contract passes five disposable tests (docs/VERIFICATION-RUNNER-CONTRACT-OCT16.json); custom data-directory startup remains a source-review gap requiring contract checks.
+- **Not yet tried:** Full release build and installed fresh/custom install/uninstall/startup/assistant roundtrip NOTRUN. Custom paths pass33 affected Python tests and20 lifecycle fixtures, including copied-app seeded channel/settings readback and atomic pointer failure (docs/INSTALLATION-PATH-CONTRACT-OCT18.json).
 - **Dependencies:** Preserve fixed origin, sole owner, all staged sources, assistant settings and unrelated tasks/registrations. No deployment/live operations during transformation.
-- **Next action:** Finish custom-path contracts, full offline/build gates, then installed lifecycle acceptance.
+- **Next action:** Finish remaining UI coverage, full offline/build gates, then installed lifecycle acceptance.
 
 ## OF-080 — Recovery ignores retained errors beyond the latest50runs
 

@@ -11,7 +11,10 @@ Verifies:
 """
 
 import hashlib
+import io
 import json
+from contextlib import redirect_stdout
+import numpy as np
 from pathlib import Path
 import shutil
 import tempfile
@@ -33,9 +36,18 @@ class TestCLI(unittest.TestCase):
         shutil.rmtree(self.temp_dir, ignore_errors=True)
 
     def test_doctor_runs(self):
-        """Doctor preflight checks run and return an exit code (0 or 1)."""
-        ret = cli.run_doctor()
-        self.assertIn(ret, (0, 1))
+        """Exercise preflight outcomes without probing the live owner/model."""
+        with patch.object(cli.socket, 'socket') as socket_factory, \
+             patch.object(cli.requests, 'get') as http, \
+             patch.object(cli, 'check_disk_space', return_value={'free':1024**3}), \
+             patch('backend.tweet_intelligence.minilm.MiniLM') as model, \
+             redirect_stdout(io.StringIO()):
+            socket_factory.return_value.connect_ex.return_value = 1
+            model.return_value.encode.return_value = np.ones((1,384)) / np.sqrt(384)
+            self.assertEqual(cli.run_doctor(), 0)
+            model.side_effect = RuntimeError('controlled model unavailable')
+            self.assertEqual(cli.run_doctor(), 1)
+            http.assert_not_called()
 
     def test_init_db_creates_tables_and_settings(self):
         """init-db creates 8 tables and settings.json."""

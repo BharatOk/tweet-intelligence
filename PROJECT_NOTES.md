@@ -1,6 +1,6 @@
 # Tweet Intelligence - Project Instructions and Notes
 
-Last updated: 2026-10-16.
+Last updated: 2026-10-18.
 
 ## How to maintain this file
 
@@ -45,7 +45,8 @@ Acceptance: every live control/pipeline, at least200observed X items, complete p
 |---|---|
 | Repository | `C:\Users\mohit\OneDrive\Documents\Tweet Intelligence` |
 | Python Core | `backend\tweet_intelligence`; loopback `127.0.0.1:3010` |
-| Production archive | `data\tweet_intelligence.duckdb` |
+| Default archive | `data\tweet_intelligence.duckdb` |
+| Local archive selection | `config\installation.json` (ignored); contract: docs/INSTALLATION-PATH-CONTRACT-OCT18.json |
 | Extension source / built extension | `extension`, `src` / `dist` |
 | Build configuration / scripts / tests | `config` / `scripts` / `tests` |
 | Original specs | `C:\Users\mohit\Documents\Codex\2026-09-15\prompt-build-the-tweet-intelligence-local\outputs` |
@@ -95,7 +96,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 
 ## Goals-driven Tasks
 
-1. Follow docs/GOALS-FIRST-REASSESSMENT-OCT16.md transformation order/preservation contract. Next: finish UI coverage and install/package/uninstall contracts because silent omissions and lifecycle preservation gaps still prevent release. Offline repair/evidence details belong in that assessment; live testing remains paused, preserving204observed roots/archive.
+1. Follow docs/GOALS-FIRST-REASSESSMENT-OCT16.md transformation order/preservation contract. Next: finish remaining UI coverage, then full offline/release checks before installed gates; each must prove user outcomes across the transformed paths. Offline repair/evidence details belong in that assessment; live testing remains paused, preserving204observed roots/archive.
 2. Preserve actual saved YouTube policies (current45/en/include_shorts=false/include_live=true), archive and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
 3. X exceptional cases: docs/X-CONTENT-ACCEPTANCE.md; injected DOM rate/challenge failures/visible errors/zero delivery/owned cleanup PASS (docs/X-SOURCE-BLOCKERS-LIVE-OCT15.json); natural restrictions remain NOTRUN. Preserve prior evidence, no replay.
 

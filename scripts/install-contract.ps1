@@ -2,11 +2,26 @@
 function Get-TweetIntelligenceInstallContract {
     param([Parameter(Mandatory=$true)][string]$ProjectRoot)
     $Root=[IO.Path]::GetFullPath($ProjectRoot)
+    $DataDir=Join-Path $Root 'data'
+    $InstallationFile=Join-Path $Root 'config\installation.json'
+    if(Test-Path -LiteralPath $InstallationFile -PathType Leaf){
+        $Installation=Get-Content -LiteralPath $InstallationFile -Raw | ConvertFrom-Json
+        if($Installation.data_dir -isnot [string] -or [string]::IsNullOrWhiteSpace($Installation.data_dir)){
+            throw 'Invalid installation data directory; no default archive was selected.'
+        }
+        $DataDir=$Installation.data_dir
+        if(-not [IO.Path]::IsPathRooted($DataDir)){$DataDir=Join-Path $Root $DataDir}
+        $DataDir=[IO.Path]::GetFullPath($DataDir)
+        if(-not (Test-Path -LiteralPath (Join-Path $DataDir 'tweet_intelligence.duckdb') -PathType Leaf)){
+            throw 'Configured archive is unavailable; no default archive was selected.'
+        }
+    }
     $StartScript=Join-Path $Root 'scripts\start.ps1'
     $Arguments="-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$StartScript`" -Managed -Port 3010"
     $HostName='com.sharkoutbound.tweet_intelligence'
     [pscustomobject]@{
         ProjectRoot=$Root
+        DataDir=$DataDir
         TaskName='Tweet Intelligence Core'
         TaskDescription='Tweet Intelligence managed logon start task.'
         PowerShellExe=(Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe')
