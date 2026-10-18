@@ -65,11 +65,16 @@
     "initial_result": "FAIL:498passed/1failed across43files; omitted external DOM fixture, not product assertion",
     "followup_command": "node node_modules/vitest/vitest.mjs run --config config/vite.config.ts extension/src/content/article-identity-live.test.ts",
     "followup_result": "PASS:2tests after copying exact referenced recorded DOM; no code/assertion changes",
-    "combined_scope": "All499 distinct tests covered with passing evidence; original full invocation remains FAIL, not rewritten to green",
+    "combined_scope": "Superseded by clean full run:499/499tests PASS",
     "fixture": "docs/X-QUOTE-ARTICLE-DOM-OCT14.json",
     "fixture_sha256": "66af31444cece4222c56a50504dd8ea6527c0d569a9d6a049ed349d71ff7a89a",
-    "clean_rerun_status": "RUNNING",
-    "clean_rerun_session_id": 79986
+    "clean_rerun_status": "PASS",
+    "clean_rerun_session_id": 79986,
+    "clean_rerun_result": {
+      "tests": 499,
+      "files": 43,
+      "exit_code": 0
+    }
   },
   "fixture_repairs": {
     "rss404": {
