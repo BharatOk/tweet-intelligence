@@ -51,12 +51,13 @@
     }
   },
   "backend_suite": {
-    "status": "RUNNING",
+    "status": "Clean rerun RUNNING",
     "collected": 478,
-    "session_id": 34090,
+    "session_id": 93604,
     "path": "C:\\Users\\mohit\\AppData\\Local\\Temp\\tweet-release-o197nkcu",
     "isolation": "Copied backend/config/tests/scripts; default runtime data stays in temporary copy; external sockets and production3010 blocked; live upstream test opt-in disabled; cached local model allowed",
-    "observed_blocker": "OF-155"
+    "observed_blocker": "OF-155 corrected; clean run pending",
+    "initial_result": "FAIL:478collected/475passed/1obsolete-mock error/2opt-in skips"
   },
   "installed": "NOTRUN; live testing paused by transformation request",
   "frontend_suite": {
@@ -66,7 +67,9 @@
     "followup_result": "PASS:2tests after copying exact referenced recorded DOM; no code/assertion changes",
     "combined_scope": "All499 distinct tests covered with passing evidence; original full invocation remains FAIL, not rewritten to green",
     "fixture": "docs/X-QUOTE-ARTICLE-DOM-OCT14.json",
-    "fixture_sha256": "66af31444cece4222c56a50504dd8ea6527c0d569a9d6a049ed349d71ff7a89a"
+    "fixture_sha256": "66af31444cece4222c56a50504dd8ea6527c0d569a9d6a049ed349d71ff7a89a",
+    "clean_rerun_status": "RUNNING",
+    "clean_rerun_session_id": 79986
   },
   "fixture_repairs": {
     "rss404": {
