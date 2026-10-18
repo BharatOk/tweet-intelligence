@@ -72,7 +72,7 @@ Archive layout follow-up: bounded fresh-owner compaction installed with verified
 | 20 MCP | All9actualSSEtools/aliases/date/full parents; MCP-LIVE-OCT11. Four-channel null-days and three search tools exact paginated order/full175543char parent/foreign request rejection PASS: MCP-HISTORY-PAGINATION-OCT12 | Remaining exceptional metadata and host-client scope |
 | 21 Host assistant | Actual3intent queries/full9post thread/full transcript/main-host synthesis and partial/date/media/no-memory boundaries: HOST-ASSISTANT-SCENARIOS-OCT12 | Available-memory/pronoun/ambiguity/direct-conflict/date-bound and other-client scenarios |
 | 22 Backup/upgrade/resources | Actual verified8table copy/download/managed startup and healthy-Core upgrade preservation; UPGRADE-LIVE-OCT12 | Copied-backup corruption/sole-usable pruning/preflight PASS: BACKUP-SAFETY-OCT12; installed lowdisk/recovery, fresh-install/reboot/soak/RAM targets open |
-| 23 No false completion | Partial/error retained through repair; live evidence separates scope | Actual311backend collected/2explicit skips and327frontend PASS; LOCAL-REGRESSION-AUDIT-OCT12. Release coverage still incomplete; do not mark production ready |
+| 23 No false completion | Partial/error retained through repair; live evidence separates scope | Clean transformed-source backend/frontend suites and full isolated production build PASS: RELEASE-OFFLINE-PRESERVATION-OCT18.json; two upstream probes explicitly skipped. Installed release coverage remains incomplete; do not mark production ready |
 
 ## Supplemental20 tests, mapped without losing scope
 

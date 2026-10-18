@@ -2,7 +2,7 @@
 
 Active Codex record; PROJECT_NOTES.md owns setup/plan.
 
-## 1. Standing Directives
+## 1. Standing Directives/Standards
 
 - D-001 [session-log] Before resuming after compaction, use conversation-to-project-claude incrementally on only the segment since the prior compaction; merge scoped directives and changed current outcomes/paths, verify prompt coverage, exclude AGENTS, never regenerate/create brief, then read PROJECT_NOTES.
 - D-002 [cancellation] Leave wording unchanged for Codex's deliberate Stop; do not re-investigate that known action as unexplained user cancellation.
@@ -220,7 +220,7 @@ Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-AC
 
 ### Immediate sequence
 
-Live testing PAUSED. GOALS-FIRST-REASSESSMENT-OCT16.md owns offline repairs/evidence; GOALS-FIRST-FILE-DISPOSITIONS-OCT16.json holds review hashes. X ownership, UI ordering/independent reads, install lifecycle, archive selection and channel paging repaired offline; installed NOTRUN. Counts repaired; next: broad backend/release gates. Resume branches pass; historical cause unknown. OF123 launch never ran.
+Transformation complete. GOALS-FIRST-REASSESSMENT-OCT16.md owns offline repairs/evidence; GOALS-FIRST-FILE-DISPOSITIONS-OCT16.json holds review hashes. X ownership, UI ordering/independent reads, install lifecycle, archive selection and channel paging repaired offline; installed NOTRUN. Counts/full offline gates pass; next: installed verification. Resume branches pass; historical cause unknown. OF123 launch never ran.
 
 Retry only explicit retryable STORAGE_BUSY; hold before secondary reads. Native interruption proof excludes worker debugger. Remove test bypasses.
 
