@@ -83,7 +83,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 
 ## Current state
 
-- Migrated/pinned abcc identity and one allowed Core/native origin installed; existing archive/IndexedDB preserved. Deployment: docs/MERGED-DEPLOYMENT-OCT13.json. Native cold Start remains NOTRUN (approval review).
+- Tested extension candidate installed/reloaded; scoped runtime guards/native Diagnostics navigation pass with unchanged archive/settings/held YouTube row. Core transformation awaits controlled restart: docs/TRANSFORMATION-INSTALLED-VERIFICATION-OCT18.json. Native cold Start and remaining installed gates stay open.
 - X204-root traversal intentionally stopped after native cleanup test; current checks below; older220roots/219observed proof and43-root cursor retained in docs/X-ACCEPTANCE-OCT10.jsonl. Worker-interruption/rendering gate open (OF129).
 - YouTube audited baseline370; current owner reports455stored records (later additions unverified). API/source/recovery and backup concurrency/failure gates remain open; preserve archive and verified snapshots.
 - Release/UI gates: docs/RELEASE-GATES.md and docs/LIVE-INTERACTION-CHECKS.md. Merged PR findings: docs/CLAUDE-RELIABILITY-REVIEW.md (OF096–108).

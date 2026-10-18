@@ -1,0 +1,117 @@
+{
+  "state": "EXTENSION_INSTALLED_SCOPED_LIVE_CHECKS_PASS_CORE_PENDING",
+  "source_commit": "d7bb6cd",
+  "preflight": {
+    "active_runs": [
+      {
+        "run_id": "run_20261017_150104_e38585",
+        "source": "youtube",
+        "status": "paused",
+        "counts": {
+          "channels_synced": 0,
+          "gaps_detected": [],
+          "transcripts_completed": 0,
+          "transcripts_failed": 0
+        }
+      }
+    ],
+    "source_record_counts": {
+      "x": 749,
+      "youtube": 476
+    },
+    "canonical_saved_total": 1245,
+    "settings_sha256": "265f27c003d67bf2e5b05313a23ed41a48a41591ec3c963e94cb557373b50efd",
+    "archive_path": "C:\\Users\\mohit\\OneDrive\\Documents\\Tweet Intelligence\\data\\tweet_intelligence.duckdb",
+    "local_full_baseline": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-22\\all-right-in-another-codex-conversation\\installed-baseline-oct18.json",
+    "last_x_errors": [
+      {
+        "source": "x",
+        "code": "SCHEDULED_X_RUN_FAILED",
+        "message": "X background rendering disconnected [tab=1705417451; detach_reason=canceled_by_user]. Collection stopped.",
+        "action": "Review the run error and retry if appropriate.",
+        "technical_context": "",
+        "retryable": false,
+        "resolved": false,
+        "first_seen_at": "2026-10-18T11:10:55.090849+00:00",
+        "last_seen_at": "2026-10-18T11:10:55.090849+00:00"
+      }
+    ]
+  },
+  "remaining": "Authenticated real X capture and remaining lifecycle/source cases. Core transformation not restarted/deployed while its YouTube retry remains held; verify interruption deliberately. Preserve original204-root evidence.",
+  "browser": {
+    "watcher_pid": 1920,
+    "connection": "Fresh browser-use connection PASS after watcher start",
+    "owned_app_target": "FD885DB80CF872A610A1160C27B467AB",
+    "app_context": "2416D829F2C8EAFAA0EFA299005CED23",
+    "observed_worker_context": "2416D829F2C8EAFAA0EFA299005CED23",
+    "extension_id": "abcckjflghfoiodbijgppbkfbojalidk",
+    "page_and_ax": "PASS",
+    "daemon": "tweet18",
+    "manager_target": "CFD1650A8B1543D737A597FCAD842D77",
+    "ping": "PONG",
+    "outbox_before": 0
+  },
+  "deployment": {
+    "component": "Extension only; Core/paused YouTube owner untouched",
+    "source_inputs_match_tested_copy": true,
+    "no_active_x_collector": true,
+    "outbox_before": 0,
+    "loaded_path_verified": "C:\\Users\\mohit\\OneDrive\\Documents\\Tweet Intelligence\\dist",
+    "rollback_copy": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-22\\all-right-in-another-codex-conversation\\installed-dist-before-oct18",
+    "installed_sha256": {
+      "app.html": "86f2eab2a8d1f5a259769890f9b024ea3732228281c7e2adab41dc5940e0c326",
+      "assets\\api-DH3HQHZP.js": "d133f0b1ea8a2b12306d514ae2cf265793d454fdff2bed027ee312a5e5ba2719",
+      "assets\\app-SCvvGCD7.js": "48513b79ef387953b1408996875bbbb8a33cf416135eaf9c33949ae86c916ba0",
+      "assets\\messages-Bcbh3YAj.js": "218044323d222112719cc05f0a42e576f099615fffced4bdf2f4b734ae779f30",
+      "assets\\popup-DPb9bz9C.js": "d5a8cca0f263174277bc5fad0482c76bff12de2ea4a2cae01036cc1d69033ec4",
+      "assets\\styles-BsGfYFJW.css": "08c5b3ccce8750854564b9fe6f16eed0a733a8867c38967d5a1fbe0cd2c7304a",
+      "assets\\styles-xbvEgaoi.js": "2414faa73a89548baee73a10b7add8db589027d8b424953ebe6702bbece7d7ea",
+      "content_x.js": "256bf4322ff4b4c8aacd63511fdadbe8c8e263803e4d79b068af89b7a4c78b57",
+      "extension\\app.html": "86f2eab2a8d1f5a259769890f9b024ea3732228281c7e2adab41dc5940e0c326",
+      "extension\\popup.html": "088f2c627061adbf08ad3b7cfa8d6d0e7a6f2cd429717afc686a1360aa5ae52f",
+      "manifest.json": "2fdc1e4fb62874d9a5845b1ea3f8df3b0106a025b86804d480b83497ea904caf",
+      "popup.html": "088f2c627061adbf08ad3b7cfa8d6d0e7a6f2cd429717afc686a1360aa5ae52f",
+      "worker.js": "bf6dba09167c793347475375a2749d059f75bbd0543647b3ec26e3bf6b55ef62",
+      "x_page_errors.js": "382b61afcdc9bef8475a33d32ccb2f243f7f38c5170a129df82369d2109303d2"
+    },
+    "native_host": "Existing binary/manifest retained; source unchanged",
+    "legacy_assets": "Retained while loaded views may reference prior hashed chunks"
+  },
+  "installed_checks": [
+    {
+      "interaction": "Native extension-manager Reload",
+      "action": "AX Reload button, DOM box center, browser-use click_at_xy",
+      "result": "PASS: replacement management page loads assets/app-SCvvGCD7.js with pinned identity; same-context worker responds"
+    },
+    {
+      "interaction": "Four untrusted ingress requests from installed extension page",
+      "types": [
+        "X_BATCH",
+        "X_CAPTURE_ERROR",
+        "EXTRACT_X_DETAIL",
+        "X_NETWORK_STATE"
+      ],
+      "result": "PASS: each actual worker response rejects UNTRUSTED_X_SOURCE; archive counts/preferences/held YouTube row unchanged. Authenticated collector ingress remains NOTRUN."
+    },
+    {
+      "interaction": "Native app Diagnostics navigation",
+      "action": "AX Diagnostics button, DOM box center, browser-use click_at_xy",
+      "result": "PASS: System Diagnostics and expected controls render. Check Status, Export, Start, Retry indexing and Stop action gates remain open."
+    }
+  ],
+  "preservation": {
+    "settings_equal_baseline": true,
+    "source_counts_equal_baseline": true,
+    "canonical_saved_total_equal_baseline": true,
+    "paused_youtube_row_equal_baseline": true,
+    "outbox_before": 0,
+    "outbox_after_reload": 0,
+    "indexeddb_version_after": 1,
+    "source_record_counts": {
+      "x": 749,
+      "youtube": 476
+    },
+    "canonical_saved_total": 1245,
+    "limitation": "Other-profile IndexedDB and nonempty retained-payload/restart gates are not established by this empty-outbox check."
+  }
+}
