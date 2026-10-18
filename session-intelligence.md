@@ -220,7 +220,7 @@ Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-AC
 
 ### Immediate sequence
 
-Live testing PAUSED. GOALS-FIRST-REASSESSMENT-OCT16.md owns repairs/evidence/next source/X/UI/install work; reviewed hashes: GOALS-FIRST-FILE-DISPOSITIONS-OCT16.json. Thread/stdio/model/shared indexing/channel discovery repaired offline; X sender ownership in progress (OF150); installed NOTRUN. Controlled Resume branches pass; historical cause unknown. OF123 launch never ran.
+Live testing PAUSED. GOALS-FIRST-REASSESSMENT-OCT16.md owns offline repairs/evidence; GOALS-FIRST-FILE-DISPOSITIONS-OCT16.json holds review hashes. X ownership, UI ordering/independent reads, install lifecycle, archive selection and channel paging repaired offline; installed NOTRUN. Next: truthful storage-failure counts, isolated broad suites/build. Resume branches pass; historical cause unknown. OF123 launch never ran.
 
 Retry only explicit retryable STORAGE_BUSY; hold before secondary reads. Native interruption proof excludes worker debugger. Remove test bypasses.
 
