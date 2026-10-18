@@ -339,9 +339,9 @@ def list_channels(
 ) -> List[Dict[str, Any]]:
     """List YouTube channels with limit and offset pagination."""
     if enabled_only:
-        query = "SELECT * FROM youtube_channels WHERE enabled = TRUE ORDER BY name ASC LIMIT ? OFFSET ?"
+        query = "SELECT * FROM youtube_channels WHERE enabled = TRUE ORDER BY name ASC, channel_id ASC LIMIT ? OFFSET ?"
     else:
-        query = "SELECT * FROM youtube_channels ORDER BY name ASC LIMIT ? OFFSET ?"
+        query = "SELECT * FROM youtube_channels ORDER BY name ASC, channel_id ASC LIMIT ? OFFSET ?"
 
     res = repository._execute(db, query, [limit, offset])
     cols = [col[0] for col in res.description]

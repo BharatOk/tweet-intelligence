@@ -46,3 +46,20 @@ it('blocks Finish after a storage failure and does not mark extraction verified'
     expect(persist).toHaveBeenCalledOnce();
   } finally { await act(async () => root.unmount()); container.remove(); }
 });
+
+it('counts tracked channels beyond the first server page',async()=>{
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+  vi.stubGlobal('chrome',{runtime:{sendMessage:vi.fn(async()=>({ok:true,data:{handle:'@ActualUser'}}))}});
+  const all=Array.from({length:251},(_,i)=>({channel_id:`UC_${i}`}));
+  const api={getHealth:async()=>({ok:true,data:{ready:true}}),getSettings:async()=>({ok:true,data:{}}),
+    getChannels:vi.fn(async(limit=50,offset=0)=>({ok:true,data:{channels:all.slice(offset,offset+limit),total:Math.min(limit,all.length-offset)}}))} as any;
+  const container=document.createElement('div');document.body.append(container);const root=createRoot(container);
+  const click=async(name:string)=>{await act(async()=>[...container.querySelectorAll('button')].find(b=>b.textContent===name)!.click());};
+  try{
+    await act(async()=>root.render(<OnboardingWizard api={api} onClose={vi.fn()}/>));
+    await click('Next');await click('Check Core');await click('Next');await click('Check signed-in X account');
+    await act(async()=>container.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+    await click('Next');await click('Check tracked channels');
+    expect(container.textContent).toContain('251 channels stored in Core.');
+  }finally{act(()=>root.unmount());container.remove();vi.unstubAllGlobals();}
+});

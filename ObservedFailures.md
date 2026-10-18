@@ -149,10 +149,9 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-148 — Channel resolver borrows unrelated page identity | PARTIAL | Installed resolution/Add identity after deployment. |
 | OF-149 — Discovery/classification coupling loses valid feed or bypasses policy | PARTIAL | Installed discovery/policy/date recovery after deployment. |
 | OF-150 — X runtime capture requests lack sender/run ownership | PARTIAL | Verify installed owned/rejected ingress and suspended delivery. |
-
 | OF-151 — Channel-list read failures look like an empty archive | PARTIAL | Verify installed initial/retained-list failures and Retry. |
-
 | OF-152 — Local Diagnostics read failure falsely reports server offline | PARTIAL | Verify installed local/error-read failure, recovery and export. |
+| OF-153 — Channel manager and onboarding silently stop at the first page | PARTIAL | Verify installed complete-list/count, later-page failure and retry. |
 
 ## Mandatory update protocol
 
@@ -1129,3 +1128,14 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** Preserve real status/metrics, run controls/receipts, emergency/backup errors and queued source contents. No deployment during transformation.
 - **Related:** OF-011
 - **Next action:** Verify installed independent failure/recovery, responsive recheck and truthful exports after deployment.
+
+## OF-153 — Channel manager and onboarding silently stop at the first page
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** App/popup/onboarding treated a50-row page as the complete list/count. One shared reader now loads all pages, rejects partial/repeated/malformed results and preserves caller response ownership. Backend equal-name ties now use channel ID so physical row order cannot change paging order.
+- **Evidence:** docs/CHANNEL-COMPLETE-LIST-CONTRACT-OCT18.json.
+- **Tried / results:** Three251-channel UI cases FAIL-before/PASS-after; both all/enabled database order cases FAIL-before/PASS-after across logically identical archives with reversed insertion.115 UI/API tests,25 affected backend tests and TypeScript PASS. Actual app/popup later-page failures retain complete prior rows; helper preserves disabled/legacy fields and rejects duplicate/no-progress pages. An initial backend command named nonexistent test_channels; corrected before the25-test gate.
+- **Not yet tried:** Installed complete list/count, later-page failure/retry and channel mutation across pages: NOTRUN.
+- **Dependencies:** Preserve paged HTTP contract, disabled channels, metadata, latest-request ownership and last verified list. No deployment during transformation.
+- **Next action:** Verify installed channel-page/count/failure controls after release deployment.

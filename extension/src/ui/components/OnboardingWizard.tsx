@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ApiClient } from '../../api';
 import { ExtensionResponse } from '../../messages';
+import { readAllChannels } from '../channel-list';
 
 const steps = ['Welcome', 'Core connection', 'X account', 'YouTube channels', 'Schedule and verification'];
 
@@ -91,9 +92,9 @@ export const OnboardingWizard: React.FC<{ api: ApiClient; onClose: () => void }>
         await chrome.tabs.create({ url: chrome.runtime.getURL('app.html#/channels') });
       })}>Open channel manager</button>
       <button type="button" disabled={busy} onClick={() => perform(async () => {
-        const result = await api.getChannels();
-        if (!result.ok || !result.data) throw new Error(result.error?.message || 'Could not read tracked channels.');
-        setChannelCount(result.data.total);
+        setChannelCount(null);
+        const channels = await readAllChannels(api);
+        setChannelCount(channels.length);
       })}>Check tracked channels</button>
       <p role="status">{channelCount === null ? 'You may skip channels and add them later.' : `${channelCount} channels stored in Core.`}</p>
     </>}

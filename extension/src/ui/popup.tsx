@@ -1,4 +1,5 @@
 import { retrySource } from './retry-source';
+import { readAllChannels } from './channel-list';
 import { defaultOutbox } from '../outbox';
 /**
  * Popup entry point for Tweet Intelligence (420px x 600px).
@@ -75,15 +76,10 @@ export const PopupApp: React.FC = () => {
     channelsReading.current = true;
     setIsLoadingChannels(true);
     try {
-      const res = await defaultApiClient.getChannels();
+      const list = await readAllChannels(defaultApiClient);
       if (request !== channelRequest.current) return;
-      if (res.ok && res.data) {
-        const list = Array.isArray(res.data) ? res.data : (res.data.channels || []);
-        setChannels(list);
-        setChannelLoadError(null);
-      } else {
-        setChannelLoadError(res.error?.message || 'Could not load tracked channels.');
-      }
+      setChannels(list);
+      setChannelLoadError(null);
     } catch (error: any) {
       if (request === channelRequest.current) setChannelLoadError(error?.message || 'Could not load tracked channels.');
     } finally {

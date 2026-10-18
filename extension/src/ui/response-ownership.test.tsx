@@ -23,6 +23,27 @@ beforeEach(()=>{
 });
 afterEach(()=>{if(root)act(()=>root.unmount());container?.remove();vi.restoreAllMocks();vi.unstubAllGlobals();vi.useRealTimers();});
 for (const [name,Component] of [['app',FullApp],['popup',PopupApp]] as const) describe(name,()=>{
+  it('shows channels beyond the first server page and their complete count',async()=>{
+    const all=Array.from({length:251},(_,i)=>({channel_id:`UC_${i}`,title:`Archive channel ${i+1}`,name:`Archive channel ${i+1}`,preferred_languages:['en'],enabled:true}));
+    vi.mocked(defaultApiClient.getChannels).mockImplementation(async(limit=50,offset=0)=>({ok:true,data:{channels:all.slice(offset,offset+limit),total:Math.min(limit,all.length-offset)}} as any));
+    await mount(Component);await channels();
+    expect(container.textContent).toContain('Archive channel 251');
+    expect(container.textContent).toContain('TRACKED CHANNELS (251)');
+  });
+  it('retains its complete list when a later refresh page fails',async()=>{
+    const all=Array.from({length:51},(_,i)=>({channel_id:`UC_${i}`,title:`Stored channel ${i+1}`,name:`Stored channel ${i+1}`,preferred_languages:['en'],enabled:true}));
+    vi.mocked(defaultApiClient.getChannels).mockImplementation(async(limit=50,offset=0)=>({ok:true,data:{channels:all.slice(offset,offset+limit),total:Math.min(limit,all.length-offset)}} as any));
+    await mount(Component);await channels();expect(container.textContent).toContain('Stored channel 51');
+    vi.spyOn(defaultApiClient,'updateChannel').mockResolvedValue({ok:true} as any);
+    vi.mocked(defaultApiClient.getChannels).mockImplementation(async(_limit=50,offset=0)=>offset===0
+      ? {ok:true,data:{channels:all.slice(0,50).map(c=>({...c,title:'Unverified partial refresh'})),total:51}}
+      : {ok:false,error:{code:'READ_FAILED',message:'Second page unavailable'}} as any);
+    await act(async()=>container.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+    expect(container.textContent).toContain('Second page unavailable');
+    expect(container.textContent).toContain('Showing last loaded channels.');
+    expect(container.textContent).toContain('Stored channel 51');
+    expect(container.textContent).not.toContain('Unverified partial refresh');
+  });
   it('renders slow successful status reads despite the shorter polling interval',async()=>{
     vi.useFakeTimers();
     vi.mocked(defaultApiClient.getStatus).mockImplementation(()=>new Promise(resolve=>setTimeout(()=>resolve(snapshot() as any),6000)));
