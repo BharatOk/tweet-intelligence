@@ -1,0 +1,82 @@
+{
+  "scope": "Full production build in disposable copied source; not installed runtime acceptance",
+  "build": {
+    "command": "npm.cmd --prefix <temporary-copy>/config run build",
+    "result": "PASS",
+    "components": [
+      "TypeScript",
+      "Vite worker/app/popup",
+      "Vite standalone content",
+      "manifest classic-script assertions",
+      "C# native host compile and manifest"
+    ],
+    "artifact_hashes": {
+      "app.html": "86f2eab2a8d1f5a259769890f9b024ea3732228281c7e2adab41dc5940e0c326",
+      "assets\\api-DH3HQHZP.js": "d133f0b1ea8a2b12306d514ae2cf265793d454fdff2bed027ee312a5e5ba2719",
+      "assets\\app-SCvvGCD7.js": "48513b79ef387953b1408996875bbbb8a33cf416135eaf9c33949ae86c916ba0",
+      "assets\\messages-Bcbh3YAj.js": "218044323d222112719cc05f0a42e576f099615fffced4bdf2f4b734ae779f30",
+      "assets\\popup-DPb9bz9C.js": "d5a8cca0f263174277bc5fad0482c76bff12de2ea4a2cae01036cc1d69033ec4",
+      "assets\\styles-BsGfYFJW.css": "08c5b3ccce8750854564b9fe6f16eed0a733a8867c38967d5a1fbe0cd2c7304a",
+      "assets\\styles-xbvEgaoi.js": "2414faa73a89548baee73a10b7add8db589027d8b424953ebe6702bbece7d7ea",
+      "com.sharkoutbound.tweet_intelligence.json": "47ba406d61d2666a8c541e4684fd4c873dbade36d228723fed86bdbe7a7b5c03",
+      "content_x.js": "256bf4322ff4b4c8aacd63511fdadbe8c8e263803e4d79b068af89b7a4c78b57",
+      "extension\\app.html": "86f2eab2a8d1f5a259769890f9b024ea3732228281c7e2adab41dc5940e0c326",
+      "extension\\popup.html": "088f2c627061adbf08ad3b7cfa8d6d0e7a6f2cd429717afc686a1360aa5ae52f",
+      "manifest.json": "2fdc1e4fb62874d9a5845b1ea3f8df3b0106a025b86804d480b83497ea904caf",
+      "popup.html": "088f2c627061adbf08ad3b7cfa8d6d0e7a6f2cd429717afc686a1360aa5ae52f",
+      "TweetIntelligenceNativeHost.exe": "b2782464fd4a5dace18dcb3ef6dbacae0d0905b63dbe6551f92a43a99f943c35",
+      "worker.js": "bf6dba09167c793347475375a2749d059f75bbd0543647b3ec26e3bf6b55ef62",
+      "x_page_errors.js": "382b61afcdc9bef8475a33d32ccb2f243f7f38c5170a129df82369d2109303d2"
+    }
+  },
+  "production_dist": {
+    "unchanged": true,
+    "before_and_after_sha256": {
+      "app.html": "31381584f67960c29b3d3d7e3240754cd3c6a5f979b0629597866cd4fc10efb3",
+      "assets\\api-DH3HQHZP.js": "d133f0b1ea8a2b12306d514ae2cf265793d454fdff2bed027ee312a5e5ba2719",
+      "assets\\app-Cyp6YUlM.js": "f2c599073e7e48e07f81f7001297ac736ad17d9fed8227a9dc405f8e3baf6fdf",
+      "assets\\messages-Bcbh3YAj.js": "218044323d222112719cc05f0a42e576f099615fffced4bdf2f4b734ae779f30",
+      "assets\\popup-v6xw8Ez7.js": "e01d6b11473a98a5f5b119d9c85af75768acbcf3c56758a5c1c7d0819e16d6b3",
+      "assets\\styles-BsGfYFJW.css": "08c5b3ccce8750854564b9fe6f16eed0a733a8867c38967d5a1fbe0cd2c7304a",
+      "assets\\styles-CkURLvIo.js": "043a3fcb0dd15db783b1f97c2b1636b97c2fa0afc06984783250001a50996806",
+      "com.sharkoutbound.tweet_intelligence.json": "47ba406d61d2666a8c541e4684fd4c873dbade36d228723fed86bdbe7a7b5c03",
+      "content_x.js": "fbead6e06d4978240e4843bc2e28b77773333ac5aa9dba693365ebc841578772",
+      "extension\\app.html": "31381584f67960c29b3d3d7e3240754cd3c6a5f979b0629597866cd4fc10efb3",
+      "extension\\popup.html": "23e3a48904f2272ae7647c2f87e7dacf45a5e6352d20063c925bf2c46f36098e",
+      "manifest.json": "2fdc1e4fb62874d9a5845b1ea3f8df3b0106a025b86804d480b83497ea904caf",
+      "popup.html": "23e3a48904f2272ae7647c2f87e7dacf45a5e6352d20063c925bf2c46f36098e",
+      "TweetIntelligenceNativeHost.exe": "0d07d4506b524beecd864dd8817b57b69f2fbb5e75f7eb596cfcd0e7311ca350",
+      "worker.js": "4e567a04ef395583efdd4cf5722b42cee63042b8913d12064a08a4cf3fd273a7",
+      "x_page_errors.js": "382b61afcdc9bef8475a33d32ccb2f243f7f38c5170a129df82369d2109303d2"
+    }
+  },
+  "backend_suite": {
+    "status": "RUNNING",
+    "collected": 478,
+    "session_id": 34090,
+    "path": "C:\\Users\\mohit\\AppData\\Local\\Temp\\tweet-release-o197nkcu",
+    "isolation": "Copied backend/config/tests/scripts; default runtime data stays in temporary copy; external sockets and production3010 blocked; live upstream test opt-in disabled; cached local model allowed",
+    "observed_blocker": "OF-155"
+  },
+  "installed": "NOTRUN; live testing paused by transformation request",
+  "frontend_suite": {
+    "initial_command": "node node_modules/vitest/vitest.mjs run --config config/vite.config.ts --maxWorkers=2",
+    "initial_result": "FAIL:498passed/1failed across43files; omitted external DOM fixture, not product assertion",
+    "followup_command": "node node_modules/vitest/vitest.mjs run --config config/vite.config.ts extension/src/content/article-identity-live.test.ts",
+    "followup_result": "PASS:2tests after copying exact referenced recorded DOM; no code/assertion changes",
+    "combined_scope": "All499 distinct tests covered with passing evidence; original full invocation remains FAIL, not rewritten to green",
+    "fixture": "docs/X-QUOTE-ARTICLE-DOM-OCT14.json",
+    "fixture_sha256": "66af31444cece4222c56a50504dd8ea6527c0d569a9d6a049ed349d71ff7a89a"
+  },
+  "fixture_repairs": {
+    "rss404": {
+      "before": "Targeted failure proves obsolete urllib mock allowed actual requests.get to escape; isolated guard blocked it",
+      "after": "Current requests.get404 fixture, canonical URL/timeout/redirect arguments and close assertion;1testPASS/1live opt-inSKIP"
+    },
+    "concurrency": {
+      "before": "Real automatic channel acquisition escaped storage-only fixture boundary; offline guard blocked outbound calls",
+      "after": "Mock only feed input, retaining real CRUD/queue/pipeline/SQL; require each Add201;2testsPASS"
+    },
+    "product_scope": "No production code changed for either fixture repair; no live traffic permitted"
+  }
+}

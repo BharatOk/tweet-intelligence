@@ -7,7 +7,6 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
-import urllib.error
 
 from backend.tweet_intelligence.db_owner import DatabaseOwner
 from backend.tweet_intelligence import repository
@@ -57,15 +56,9 @@ class TestRSS404HTMLFallback(unittest.TestCase):
             "gap_detected": False,
         }
 
-        # Mock urllib.request.urlopen to raise HTTPError 404
-        with patch("backend.tweet_intelligence.rss.urllib.request.urlopen") as mock_url, patch("backend.tweet_intelligence.rss.video_publication_date", return_value=datetime.now(timezone.utc)):
-            mock_url.side_effect = urllib.error.HTTPError(
-                url="https://youtube.com/feeds/videos.xml",
-                code=404,
-                msg="Not Found",
-                hdrs={},
-                fp=None,
-            )
+        # Exercise the current feed transport, without contacting YouTube.
+        response = MagicMock(status_code=404, headers={})
+        with patch("backend.tweet_intelligence.rss.requests.get", return_value=response) as mock_url, patch("backend.tweet_intelligence.rss.video_publication_date", return_value=datetime.now(timezone.utc)):
             with patch("backend.tweet_intelligence.rss.parse_channel_videos_html", return_value=mock_html_result) as mock_html_parse:
                 res = sync_channel_feed(self.db, chan_id)
 
@@ -73,6 +66,12 @@ class TestRSS404HTMLFallback(unittest.TestCase):
                 self.assertEqual(mock_html_parse.call_count, 3)
                 self.assertEqual({call.kwargs['surface'] for call in mock_html_parse.call_args_list}, {'videos','shorts','streams'})
                 self.assertEqual(res["videos_found"], 2)
+                mock_url.assert_called_once_with(
+                    f"https://www.youtube.com/feeds/videos.xml?channel_id={chan_id}",
+                    headers={"User-Agent": "TweetIntelligenceRSS/1.0"},
+                    timeout=(5, 20), allow_redirects=False,
+                )
+                response.close.assert_called_once()
 
         # Verify videos committed to DuckDB with transcript_status='pending'
         v1 = repository.get_video(self.db, "vid_fallback_01")

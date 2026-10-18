@@ -22,6 +22,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest.mock import patch
 
 from starlette.testclient import TestClient
 
@@ -196,10 +197,18 @@ class TestCoreDaemonConcurrencyStress(unittest.TestCase):
                 return ("exception", 500, {"unhandled_exception": str(exc)})
 
         total_requests = 60
-        with ThreadPoolExecutor(max_workers=16) as executor:
+        # Exercise real channel writes/automatic dispatch with a deterministic
+        # empty upstream feed; this storage gate must never contact YouTube.
+        def empty_feed(db, channel_id, **kwargs):
+            return {'channel_id': channel_id, 'gap_detected': False, 'videos': []}
+
+        with patch('backend.tweet_intelligence.rss.sync_channel_feed', side_effect=empty_feed) as feed, \
+                patch('backend.tweet_intelligence.rss.requests.get', side_effect=AssertionError('Live acquisition in offline storage test')), \
+                ThreadPoolExecutor(max_workers=16) as executor:
             futures = [executor.submit(execute_request, i) for i in range(total_requests)]
             for fut in as_completed(futures):
                 results.append(fut.result())
+        feed.assert_called()
 
         self.assertEqual(len(results), total_requests)
 
@@ -212,6 +221,8 @@ class TestCoreDaemonConcurrencyStress(unittest.TestCase):
                 f"Unexpected status code {code} for request {rtype}: {data}",
             )
             self.assertIn("ok", data, f"Response missing 'ok' envelope key: {data}")
+            if rtype == 'channel_add':
+                self.assertEqual(code, 201, f'Channel storage failed: {data}')
 
         # Verify database consistency and no corruption
         tables = self.db.get_table_names()
