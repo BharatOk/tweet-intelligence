@@ -532,11 +532,12 @@
       "sha256": "f6785fdf78083380492c385f78ba397aadc3cb01f00cea3afb2f40226709b0d6",
       "disposition": "transform",
       "reason": "Make run/tab authority, acknowledged controls and durable recovery explicit; retain full capture adapters and atomic outbox delivery.",
-      "implementation_sha256": "d8172206d6a29c14feb0097c017e975d949cc4ec2759514ffc40ccf8cb3dd785",
+      "implementation_sha256": "f4012d78456ad6536e021b063d98aaa5c9b0e6e7335bfa78bf6244dccd6fb22e",
       "implementation": {
         "state": "IMPLEMENTED_WITH_OFFLINE_PRESERVATION_EVIDENCE",
         "evidence": [
-          "docs/X-RUNTIME-OWNERSHIP-OCT16.json"
+          "docs/X-RUNTIME-OWNERSHIP-OCT16.json",
+          "docs/X-RETRY-TERMINAL-PREFIX-OCT19.json"
         ]
       }
     },
@@ -681,5 +682,6 @@
     }
   ],
   "interpretation": "Original sha256/disposition/reason are initial review anchors. implementation_sha256 identifies reconciled current source; implementation fields state fulfilled source obligations or explicit retention decisions. This does not certify all user outcomes, installed behavior or release acceptance. Both current full suites pass; installed acceptance remains separate and incomplete.",
-  "offline_gate": "docs/TRANSFORMATION-OFFLINE-GATE-OCT19.json"
+  "offline_gate": "docs/TRANSFORMATION-OFFLINE-GATE-OCT19.json",
+  "latest_survivor": "Explicit partial/interrupted Retry prefix repair offline PASS; installed continuation verification pending. Original full-suite snapshot remains scoped."
 }

@@ -1,0 +1,97 @@
+{
+  "status": "REGRESSION_CONFIRMED_REPAIR_OFFLINE_INSTALLED_PENDING",
+  "before": {
+    "checkpoints": {
+      "x_resume_run_20261019_195451_42a37d": {
+        "acknowledged_batch_ids": [
+          "batch_1792439803184_ydndktd"
+        ],
+        "after_tweet_id": "2112271287871766833",
+        "browser_session_id": "5612f7c9-392e-43b4-8272-a6b8525f2955",
+        "captured_root_ids": [
+          "2112271287871766833"
+        ],
+        "detail_tab_id": 1705419728,
+        "run_id": "run_20261019_195451_42a37d",
+        "saved_count": 1,
+        "seen_tweet_ids": [
+          "2112271287871766833"
+        ],
+        "tab_id": 1705419727,
+        "window_id": 1705419476
+      },
+      "x_resume_run_20261019_201213_a7c3d5": {
+        "acknowledged_batch_ids": [
+          "batch_1792440807405_fkzcxmc",
+          "batch_1792440811428_8oe4otb",
+          "batch_1792440824579_njixz75",
+          "batch_1792440854055_6ynu2xa",
+          "batch_1792440864934_5fcvnwy"
+        ],
+        "after_tweet_id": "2112267282068214126",
+        "browser_session_id": "5612f7c9-392e-43b4-8272-a6b8525f2955",
+        "captured_root_ids": [
+          "2112256238176104908",
+          "2112271287871766833",
+          "2112270798048088412",
+          "2112269190669172944",
+          "2112267282068214126"
+        ],
+        "detail_tab_id": 1705419757,
+        "run_id": "run_20261019_201213_a7c3d5",
+        "saved_count": 6,
+        "seen_tweet_ids": [
+          "2112256238176104908",
+          "2112271287871766833",
+          "2112270798048088412",
+          "2112270842134761918",
+          "2112269190669172944",
+          "2112267282068214126"
+        ],
+        "tab_id": 1705419740,
+        "window_id": 1705419476
+      }
+    },
+    "collectors": [
+      {
+        "run_id": "run_20261019_201213_a7c3d5",
+        "waiting_for_network": false,
+        "paused": true
+      }
+    ],
+    "outbox": 0
+  },
+  "test_hook_cleanup": {
+    "restored": true,
+    "committed": null,
+    "checkpointBypass": 1
+  },
+  "cause": "Retry condition accepts failed only, omitting partial and interrupted",
+  "offline_before": "failed PASS; partial/interrupted FAIL",
+  "offline_after": "145 affected worker/focus/control tests PASS",
+  "preservation": "Old checkpoint/terminal row immutable; new-run saved counters reset; coalesced/foreign ownership fences unchanged",
+  "installed": "NOTRUN; a7c3d5 held at its current checkpoint, no replacement requested",
+  "offline": {
+    "before": {
+      "passed_statuses": [
+        "failed"
+      ],
+      "failed_statuses": [
+        "partial",
+        "interrupted"
+      ],
+      "log": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-22\\all-right-in-another-codex-conversation\\retry-terminal-prefix-before-oct19.log"
+    },
+    "after": {
+      "tests": 145,
+      "files": 7,
+      "status": "PASS",
+      "log": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-22\\all-right-in-another-codex-conversation\\retry-terminal-prefix-after-oct19.log"
+    },
+    "typescript": "PASS",
+    "complete_production_build": "PASS in disposable copy",
+    "build_log": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-22\\all-right-in-another-codex-conversation\\retry-terminal-prefix-build-oct19.log"
+  },
+  "repair": "Explicit Retry may copy valid owned checkpoints from failed,partial,interrupted; old terminal/checkpoint immutable, coalesced jobs do not inherit foreign cursor and new counters reset.",
+  "worker_source_sha256": "f4012d78456ad6536e021b063d98aaa5c9b0e6e7335bfa78bf6244dccd6fb22e"
+}

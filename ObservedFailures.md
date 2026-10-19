@@ -858,12 +858,12 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Historical resumed dispatch lost response and Retry discarded durable prefix. One natural injection failure remains unexplained/unreproduced; all three controlled resumed-dispatch failure paths now pass. Their stage errors do not establish the historical browser exception.
-- **Evidence:** docs/X-RESUMED-CLOSED-CHANNEL-LIVE-OCT16.json: real same-run Resume ends failed/X_DISPATCH_INJECTION_FAILED before injected START hook; zero records/posts, settings/window preserved. Prior retained-prefix proof: docs/X-OBSERVED-ROOT-RECONCILIATION-OCT14.json.
+- **Hypothesis / established cause:** Established new defect: explicit Retry copies only failed-run checkpoints, omitting partial/interrupted. Installed partial42a37d→a7c3d5 reopened its acknowledged root and omitted prior-root linkage. Historical natural injection failure remains unattributed; controlled dispatch failures are separately verified.
+- **Evidence:** docs/X-RETRY-TERMINAL-PREFIX-OCT19.json: owned checkpoint/actual replay, two status regressions FAIL-before,145 affected tests/TypeScript/full build PASS. docs/X-STAGED-ACK-CONTRACT-LIVE-OCT19.jsonl: ordinary new root then prior acknowledged root reopened/updated, checkpoint roots reset. docs/X-RESUMED-CLOSED-CHANNEL-LIVE-OCT16.json: real same-run Resume ends failed/X_DISPATCH_INJECTION_FAILED before injected START hook; zero records/posts, settings/window preserved. Prior retained-prefix proof: docs/X-OBSERVED-ROOT-RECONCILIATION-OCT14.json.
 - **Tried / results:** Proactive idempotent injection/safe stage metadata; legitimate successor retains root/seen/anchor and resets save counters. Fresh complete-source injection passed (docs/X-CONTENT-INJECTION-CAUSE-OCT16.json). Both actual Resume navigation sequences also injected at document_interactive while minimized, with owned cleanup and unchanged tabs/window (docs/X-RESUME-NAVIGATION-INJECTION-OCT16.json). Neither reproduces or establishes the historical injection cause.
 - **Not yet tried:** Closed-channel Resume after native worker Stop PASS (docs/X-RESUMED-DISPATCH-CONTROLLED-OCT16.json); injected script failure and repeated missing receiver PASS (docs/X-RESUMED-DISPATCH-REMAINING-OCT16.json): durable visible errors, retained cursor, zero delivery and owned cleanup. NOTRUN: remaining interruption boundary; later minimized boundaries remain OF-129.
 - **Dependencies:** No terminal revival; coalesced jobs not assigned foreign cursor.
-- **Next action:** Preserve terminal9e4d40. If natural injection failure recurs, retain its actual browser exception; do not repeat passing probes or infer its cause. Finish remaining capture continuation boundary alongside OF-129.
+- **Next action:** Install repair while preserving paused a7c3d5 at five acknowledged roots; verify paused reload/Resume, then the next natural partial/interrupted linked Retry without prefix replay. Preserve historical injection uncertainty.
 
 ## OF-121 — Retained partial capture is incorrectly a completed checkpoint
 

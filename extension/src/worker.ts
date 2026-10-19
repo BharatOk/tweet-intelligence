@@ -1160,7 +1160,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
               previous = await defaultApiClient.getRun(latest);
             }
             if (!previous.ok) return previous;
-            if (previous.data?.source === 'x' && previous.data.status === 'failed') {
+            if (previous.data?.source === 'x' && ['failed', 'partial', 'interrupted'].includes(previous.data.status)) {
               const failedIds = (previous.data.errors||[]).filter((error:any)=>error.code==='X_CAPTURE_FAILED'&&error.item_id).map((error:any)=>String(error.item_id));
               const roots = checkpoint.captured_root_ids.filter(id=>!failedIds.includes(id));
               retryCheckpoint = {...checkpoint,captured_root_ids:roots,seen_tweet_ids:checkpoint.seen_tweet_ids.filter(id=>!failedIds.includes(id)),
