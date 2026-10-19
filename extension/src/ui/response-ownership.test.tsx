@@ -118,3 +118,16 @@ for (const [name,Component] of [['app',FullApp],['popup',PopupApp]] as const) de
     expect(container.textContent).not.toContain('Add the channels you learn from.');
   });
 });
+
+it('does not restart a successful Library search solely because a status snapshot becomes stale',async()=>{
+ vi.useFakeTimers();window.location.hash='#/library';
+ const waiting=deferred();
+ vi.mocked(defaultApiClient.getStatus).mockResolvedValueOnce(snapshot() as any).mockImplementation(()=>waiting.promise);
+ const search=vi.spyOn(defaultApiClient,'search').mockResolvedValue({ok:true,data:{items:[],total:0}} as any);
+ await mount(FullApp);const initial=search.mock.calls.length;
+ await act(async()=>vi.advanceTimersByTimeAsync(20000));
+ expect(container.textContent).toContain('Core Stale');
+ expect(search).toHaveBeenCalledTimes(initial);
+ await act(async()=>waiting.resolve(snapshot() as any));
+ expect(container.textContent).toContain('Core Connected');expect(search).toHaveBeenCalledTimes(initial);
+});

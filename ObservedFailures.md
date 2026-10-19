@@ -158,6 +158,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-157 — Failed scheduled X attempts hide explicit manual Retry | PARTIAL | Verify native popup condition; app Retry/capture pipeline passed. |
 | OF-158 — Paused YouTube restart lost manual hold — retain same paused row and rebuild its driver; installed restart/native Resume/re-Pause preserve counts and queue. | FIXED | — |
 | OF-159 — Manual backup false timeout — explicit backup waits for completion; lost replies report an unconfirmed outcome, with native long-wait/success/lost-response proof. | FIXED | — |
+| OF-160 — Merged → OF-123 | MERGED | — |
 
 ## Mandatory update protocol
 
@@ -306,13 +307,13 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Silent errors became empty results; overlapping requests lacked latest-request ownership.
-- **Evidence:** docs/SEMANTIC-LIVE-OCT11.json: normal search/filter/full parents pass installed scope.
-- **Tried / results:** Explicit load errors/latest-owner guard and paging installed.
+- **Hypothesis / established cause:** Current installed unchanged Library query issues two POST /v1/search requests245ms apart, first returns500 while status reads succeed; second pending. Controlled FullApp regression establishes stale/fresh receipt transitions reissue a successful search. Passing stale as known-reachable preserves the warning without refetching; real offline/recovery remains unchanged. No successful detail open yet. Silent errors became empty results; overlapping requests lacked latest-request ownership.
+- **Evidence:** docs/LIBRARY-REFRESH-TRANSITIONS-OCT19.json owns current actual request trace. docs/SEMANTIC-LIVE-OCT11.json: normal search/filter/full parents pass installed scope.
+- **Tried / results:** Stale transition regression FAIL-before/PASS-after;27related tests and full production build PASS. Installed semantic card, all267native paged cues, exact9877char parent and timestamp URLs PASS independently (docs/NEW-TRANSCRIPT-SEMANTIC-RETRIEVAL-OCT18.json).  Explicit load errors/latest-owner guard and paging installed.
 - **Not yet tried:** NOTRUN: installed racing stale responses and rejected-search branch.
 - **Dependencies:** read-only archive.
 - **Related:** OF-039, OF-050
-- **Next action:** Verify exact response race/error without changing saved data.
+- **Next action:** Observe actual installed fetch/control transitions before attributing repeated loading or changing code. Verify exact response race/error without changing saved data.
 
 ## OF-030 — Settings account/channel aliases disagree
 
@@ -877,7 +878,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Classification:** tool/sandbox-only verification blocker
 - **Hypothesis / established cause:** Management target changed and renderer reads timed out; same-owned-target Page.navigate restored renderer access. Lifecycle active request did not restore reads; freezing is not established. Later browser context/window changed; cause unattributed. Earlier receipt-helper ordering allowed busy reads to skip emergency hold; that helper defect is repaired.
 - **Evidence:** docs/X-MANAGEMENT-RENDERER-RECOVERY-OCT16.json: browser navigation history responded while renderer commands timed out; lifecycle active request failed to restore access, exact owned Page.navigate restored it. Core/manual pause was preserved during that restoration.
-- **Tried / results:** Watcher-backed task-named tweet18 connection now passes management/AX/manifest, IndexedDB and PONG reads; native Reload/Diagnostics work (docs/TRANSFORMATION-INSTALLED-VERIFICATION-OCT18.json). Default-session target disappearance/combined5s probe cause remains unestablished; do not infer renderer freezing. Earlier reconnect had a Runtime timeout. Nine dispatch regressions PASS, not live proof. Source-blocker Stop helper terminal race reconciled without replay (docs/X-SOURCE-BLOCKERS-LIVE-OCT15.json). Earlier sequential actual Pause/Resume retains the204-root cursor; receipt helpers hold before secondary reads and retry only explicit retryable STORAGE_BUSY. Current handshake timeout resolved by verified watcher17992 BEFORE named-daemon reload and fresh connection; existing app absent, one owned app tab opened successfully (138D4CE31F6ABD76BEE13ED8894602E9). No product failure or frozen-renderer cause established.
+- **Tried / results:** docs/MODAL-PAGER-OVERLAP-OCT19.json: modal pager coordinates were within viewport but clipped by the scrollable modal body; treating that as a CSS bug was incorrect. Native keyboard navigation scrolls body72.7px and exposes the actual Next hit target. Check clipping/hit targets before native clicks; no modal rewrite justified.  Watcher-backed task-named tweet18 connection now passes management/AX/manifest, IndexedDB and PONG reads; native Reload/Diagnostics work (docs/TRANSFORMATION-INSTALLED-VERIFICATION-OCT18.json). Default-session target disappearance/combined5s probe cause remains unestablished; do not infer renderer freezing. Earlier reconnect had a Runtime timeout. Nine dispatch regressions PASS, not live proof. Source-blocker Stop helper terminal race reconciled without replay (docs/X-SOURCE-BLOCKERS-LIVE-OCT15.json). Earlier sequential actual Pause/Resume retains the204-root cursor; receipt helpers hold before secondary reads and retry only explicit retryable STORAGE_BUSY. Current handshake timeout resolved by verified watcher17992 BEFORE named-daemon reload and fresh connection; existing app absent, one owned app tab opened successfully (138D4CE31F6ABD76BEE13ED8894602E9). No product failure or frozen-renderer cause established.
 - **Not yet tried:** BLOCKED: post-ACK minimized capture/Pause/native worker termination/Resume launch rejected by automatic approval review, no reason supplied; never executed (docs/X-MINIMIZED-POSTACK-LAUNCH-BLOCKER-OCT16.json). Other observation-loss boundaries NOTRUN. Management access restored; injection failure is OF120.
 - **Dependencies:** One browser stream; preserve current item/cursor/user window and actual Pause. Helpers: explicit pinned target/session;12k payload chunks; actual article field content_text; wait for mounted controls; never restore a missing hook or require Stop after a terminal receipt.
 - **Related:** OF-003, OF-110, OF-111, OF-120
@@ -1134,5 +1135,6 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Not yet tried:** Native popup Retry condition; app native click/capture PASS.
 - **Dependencies:** Preserve notice/manual holds until an explicit click, cooldown guards, permanent unrelated errors, linked immutable run history and paused YouTube work.
 - **Next action:** Verify native popup Retry when its source error condition exists; app native four-root/nine-record exact capture, minimized same-window cleanup and held-YouTube/settings preservation PASS.
+
 
 

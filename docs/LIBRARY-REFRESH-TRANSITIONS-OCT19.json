@@ -1,0 +1,70 @@
+{
+  "network": {
+    "started": 1792416058338,
+    "events": [
+      {
+        "path": "/v1/status",
+        "method": "GET",
+        "started": 1792416076742,
+        "status": 200,
+        "elapsed": 229
+      },
+      {
+        "path": "/v1/search",
+        "method": "POST",
+        "started": 1792416076751,
+        "status": 500,
+        "elapsed": 4763
+      },
+      {
+        "path": "/v1/search",
+        "method": "POST",
+        "started": 1792416076996,
+        "status": 200,
+        "elapsed": 18710
+      },
+      {
+        "path": "/v1/status",
+        "method": "GET",
+        "started": 1792416079084,
+        "status": 200,
+        "elapsed": 6
+      },
+      {
+        "path": "/v1/status",
+        "method": "GET",
+        "started": 1792416084077,
+        "status": 200,
+        "elapsed": 97
+      },
+      {
+        "path": "/v1/status",
+        "method": "GET",
+        "started": 1792416089092,
+        "status": 200,
+        "elapsed": 18
+      },
+      {
+        "path": "/v1/status",
+        "method": "GET",
+        "started": 1792416094087,
+        "status": 200,
+        "elapsed": 6
+      }
+    ],
+    "restored": true
+  },
+  "visibility": "visible",
+  "focused": true,
+  "pill": "Core Connected",
+  "loading": true,
+  "established_ui_cause": "FullApp treated a stale15s status snapshot as offline for Library. Its coreConnected effect restarted an unchanged successful query on stale and fresh transitions.",
+  "regression": {
+    "before": "FAIL:2initial search calls become3 on stale transition",
+    "after": "PASS:27related response-ownership/Library tests; stale label retained without extra search",
+    "preservation": "Actual offline remains false; offline recovery behavior retained"
+  },
+  "production_build": "PASS",
+  "server_500": "One observed overlapping request returned500; response body not captured, cause unestablished. Do not claim UI repair resolves every server search failure.",
+  "installed_fix": "NOTRUN"
+}

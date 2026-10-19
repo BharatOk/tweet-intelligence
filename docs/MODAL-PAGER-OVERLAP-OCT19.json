@@ -1,0 +1,29 @@
+{
+  "viewport": [
+    1430,
+    769
+  ],
+  "page_scroll_y": 963.3333,
+  "next_button_rect": {
+    "x": 944.5729,
+    "y": 690.1354,
+    "width": 90.7604,
+    "height": 36
+  },
+  "native_click_center": [
+    989.9532,
+    708.1354
+  ],
+  "element_from_point": "<button type=button class=btn btn-secondary>Close</button>",
+  "observed_result": "Modal closed rather than advancing cue page; card focus restored",
+  "source": "tjAf8DFH6_Y, en, generated,267 cues",
+  "state": "Reopened, first200cue page retained; no stored data changed",
+  "classification": "Tool-only verification issue; initial product layout hypothesis disproved",
+  "established_cause": "Pager was below the scrollable modal-body fold. Viewport-only bounds did not establish visible hit target.",
+  "native_visibility_recovery": {
+    "method": "Shift-Tab through normal modal focus trap",
+    "modal_body_scroll_top": 72.6667,
+    "pager_hit_target": "Next transcript page"
+  },
+  "product_css_changed": false
+}

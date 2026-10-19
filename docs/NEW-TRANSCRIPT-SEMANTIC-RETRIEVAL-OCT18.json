@@ -123,5 +123,27 @@
     }
   ],
   "verdict": "PASS scoped semantic-only contribution and negative-topic control",
-  "limits": "Hybrid endpoint remains unchanged; this target is isolated from keyword contribution by its null keyword rank and zero overlap, not an undocumented semantic-only endpoint. One new YouTube topic does not certify cross-kind/general ranking quality."
+  "limits": "Hybrid endpoint remains unchanged; this target is isolated from keyword contribution by its null keyword rank and zero overlap, not an undocumented semantic-only endpoint. One new YouTube topic does not certify cross-kind/general ranking quality.",
+  "library": {
+    "native_actions": "Library route, Video filter, query typed/submitted, matching card opened with keyboard",
+    "executing_script": [
+      "chrome-extension://abcckjflghfoiodbijgppbkfbojalidk/assets/app-0ekyNZV2.js"
+    ],
+    "track": {
+      "video_id": "tjAf8DFH6_Y",
+      "language": "en",
+      "is_generated": true
+    },
+    "first_200_cues_exact": true,
+    "total_source_cues": 267,
+    "source_parent_sha256": "b0a556c061739cff15fd94a17452d5457cc9bb76f4c5556564b08a5d4c5a6e58",
+    "source_parent_chars": 9877,
+    "native_next_page": "PASS:67final cues, all267ordered source cues exactly match owner",
+    "full_parent_reconstruction_equal": true,
+    "parent_sha256": "b0a556c061739cff15fd94a17452d5457cc9bb76f4c5556564b08a5d4c5a6e58",
+    "all_timestamp_links_exact": true,
+    "acquisition_youtube_tabs_opened": false,
+    "native_previous_page": "PASS: first200cues restored",
+    "native_close": "PASS; normal footer Close click"
+  }
 }
