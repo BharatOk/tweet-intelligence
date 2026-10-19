@@ -1,0 +1,21 @@
+{
+  "failure": "OF-158",
+  "reproduced_live": {
+    "prior_run": "run_20261017_150104_e38585",
+    "automatic_successor": "run_20261018_210023_81b020",
+    "result": "Prior paused row interrupted; successor automatically started. Successor immediately paused after observing failure; no transcripts committed."
+  },
+  "regression_before": "FAIL: held row interrupted instead of paused; explicit same-run Resume rejected.",
+  "repair": "Keep paused YouTube row and durable worker_lost marker; scheduler recreates its driver and waits for explicit Resume. Pending channel scope, committed counters, staging and X recovery retained; ordinary running-owner recovery still transfers once.",
+  "verification": {
+    "affected_backend_tests": 81,
+    "result": "PASS",
+    "log_sha256": "7ed1bb5879dd2471d9a8a8000e9ffc8e92e0c49e388745c7b5f661c6873921e9",
+    "installed": "NOTRUN"
+  },
+  "source": [
+    "backend/tweet_intelligence/scheduler.py",
+    "tests/unit/test_youtube_retries.py",
+    "tests/unit/test_youtube_run_controls.py"
+  ]
+}

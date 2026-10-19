@@ -118,3 +118,35 @@ class YouTubeRetries(unittest.TestCase):
         repository.create_run(self.db,'feed_stopped','youtube','manual',coverage={'youtube_retry':{'channel_ids':['UC_retry']}})
         scheduler.cancel_run(self.db,'feed_stopped')
         self.assertIsNone(repository.get_channel(self.db,'UC_retry')['retry_after'])
+
+    def test_restart_preserves_manual_hold_and_blocks_automatic_successor(self):
+        from backend.tweet_intelligence import scheduler
+        repository.create_run(self.db,'held','youtube','manual',coverage={'youtube_channels':{'requested':['UC_retry'],'processed':[]}})
+        scheduler.pause_run(self.db,'held')
+        scheduler.recover_interrupted_runs(self.db)
+        self.assertEqual(repository.get_run(self.db,'held')['status'],'paused')
+        worker=Mock()
+        self.assertIsNone(youtube_retries.dispatch_due(self.db,self.config,worker,now=self.now))
+        worker.assert_not_called()
+        self.assertEqual(repository.get_run(self.db,'held')['coverage']['collector_pause']['worker_lost'],True)
+
+    def test_recovered_held_job_waits_for_explicit_resume_and_retains_counts(self):
+        import threading,time
+        from backend.tweet_intelligence import scheduler
+        repository.create_run(self.db,'held','youtube','manual',coverage={'youtube_channels':{'requested':['UC_retry'],'processed':[]}},counts={'channels_synced':2,'transcripts_completed':3})
+        scheduler.pause_run(self.db,'held');scheduler.recover_interrupted_runs(self.db)
+        pipeline=Mock(return_value={'channels_synced':1,'transcripts_completed':1})
+        manager=scheduler.SchedulerManager(self.db,self.config)
+        with patch.object(manager,'trigger_scheduled_youtube_if_due'):
+            manager.start_background_runner(pipeline,poll_interval_seconds=.02)
+            try:
+                time.sleep(.12);pipeline.assert_not_called()
+                scheduler.resume_run(self.db,'held')
+                until=time.monotonic()+3
+                while repository.get_run(self.db,'held')['status']=='running' and time.monotonic()<until:time.sleep(.02)
+            finally:manager.stop_background_runner()
+        pipeline.assert_called_once()
+        row=repository.get_run(self.db,'held')
+        self.assertEqual(row['status'],'success')
+        self.assertEqual(row['counts']['transcripts_completed'],4)
+        self.assertEqual(pipeline.call_args.kwargs['channel_ids'],['UC_retry'])

@@ -156,6 +156,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-155 — Offline tests contacted acquisition — mock the actual requests feed transport and provide deterministic feed input for real concurrent channel writes. | FIXED | — |
 | OF-156 — Disposable gate omitted recorded DOM — include the referenced fixture; unchanged extraction/end assertions pass offline. | FIXED | — |
 | OF-157 — Failed scheduled X attempts hide explicit manual Retry | PARTIAL | Verify installed native X-only Retry and capture pipeline. |
+| OF-158 — Restart automatically retries a manually paused YouTube job | PARTIAL | Verify installed same-row manual hold and explicit Resume after restart. |
 
 ## Mandatory update protocol
 
@@ -752,7 +753,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Status:** PARTIAL
 - **Classification:** product failure
 - **Hypothesis / established cause:** Installed backup writes/rollback shared the source database instance and could invalidate storage. Destination now uses an independent instance/bounded native Parquet transfers. Draft64MB checkpoint budget failed; a single-variable change to the existing owner256MB budget succeeds on the saved archive. Table-only/runs-only verification accepted missing transcript rows; every table now requires its snapshot row count before finalize.
-- **Evidence:** Installed Diagnostics on October18 shows repeated DAILY_BACKUP_FAILED source-owner OOM at243.9MiB/244.1MiB; last verified backup October15; candidate Core has not been installed.  docs/BOUNDED-BACKUP-OWNER-BUDGET-OCT16.json: all eight table full-row SHA256 fingerprints equal, same source connection/retained cursor. This is an archive-copy test, not installed behavior.
+- **Evidence:** October18 installed transformed Core daily snapshot also fails allocating2MiB at243.2MiB/244.1MiB; source remains queryable and prior backups retained.  Installed Diagnostics on October18 shows repeated DAILY_BACKUP_FAILED source-owner OOM at243.9MiB/244.1MiB; last verified backup October15; candidate Core has not been installed.  docs/BOUNDED-BACKUP-OWNER-BUDGET-OCT16.json: all eight table full-row SHA256 fingerprints equal, same source connection/retained cursor. This is an archive-copy test, not installed behavior.
 - **Tried / results:**40 focused owner/maintenance/shutdown/reliability tests PASS, including destination failure isolation, continued source writes/cursor, concurrent snapshot consistency, pruning, receipt preservation and rejection of omitted transcript rows. The omission regression FAILS before/PASSES after repair; its initial fixture lacked a required hash and was corrected to a valid payload. Whole-database native EXPORT rejected after source-budget OOM; Python nested-value rebinding/Windows open-file copy also rejected. Prior failure evidence remains docs/BACKUP-FAILURE-CONTAINMENT-OCT16.json.
 - **Not yet tried:** Installed recovery/concurrency/daily/pruning/low-disk boundaries NOTRUN; live testing paused. Whole-family RAM gate remains deferred.
 - **Dependencies:** Preserve verified production backups/archive; candidate not installed. Finish other transformations/offline gates before deployment. Earlier owned-temp cleanup denial was not retried.
@@ -1165,3 +1166,15 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Not yet tried:** Native popup Retry condition; app native click/capture PASS.
 - **Dependencies:** Preserve notice/manual holds until an explicit click, cooldown guards, permanent unrelated errors, linked immutable run history and paused YouTube work.
 - **Next action:** Verify native popup Retry when its source error condition exists; app native four-root/nine-record exact capture, minimized same-window cleanup and held-YouTube/settings preservation PASS.
+
+## OF-158 — Restart automatically retries a manually paused YouTube job
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** Restart recovery marks paused YouTube interrupted; retry planning then forwards its pending channel/video coverage to an automatically running successor without preserving collector_pause. The exact omission point remains under investigation.
+- **Evidence:** docs/YOUTUBE-PAUSED-RESTART-OCT18.json.
+- **Tried / results:** Two regressions FAIL-before/PASS-after;81 affected backend tests PASS. Paused row retained with replacement driver waiting for explicit Resume; pending scope/counters tested.  Old held job became interrupted/system_restart with retry metadata retained; successor started automatically and synced two channels. Actual PAUSE_RUN acknowledged the successor; no transcripts committed during the observed interval.
+- **Not yet tried:** Installed restart/explicit Resume with same held row.
+- **Dependencies:** Preserve archive/settings/staging, immutable terminal history and manual hold; do not relaunch the interrupted old job.
+- **Next action:** Install tested scheduler repair and verify same held row/counts/manual hold survive restart before explicit Resume.
+- **Related:** OF-008, OF-141

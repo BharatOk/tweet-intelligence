@@ -292,7 +292,7 @@ def get_next_scheduled_time(
 def recover_interrupted_runs(db: Any) -> List[str]:
     """Startup interruption recovery.
 
-    Recover running jobs and backend-only paused YouTube jobs whose worker died.
+    Recover running jobs; retain manually paused YouTube jobs with a replacement driver.
     X paused checkpoints remain owned by the extension. Marks recovered jobs as:
     - status = 'interrupted'
     - finished_at = now (UTC)
@@ -308,6 +308,13 @@ def recover_interrupted_runs(db: Any) -> List[str]:
     # the same run and reserve automatic resume only for restart-created pauses.
     for run_id in recovered_ids:
         run = repository.get_run(db, run_id)
+        if run['source'] == 'youtube' and run['status'] == 'paused':
+            coverage = dict(run.get('coverage') or {})
+            pause = dict(coverage.get('collector_pause') or {})
+            pause['worker_lost'] = True
+            coverage['collector_pause'] = pause
+            repository.update_run_status(db, run_id, status='paused', coverage=coverage)
+            continue
         if run['source'] != 'x':
             continue
         coverage = dict(run.get('coverage') or {})
@@ -328,7 +335,7 @@ def recover_interrupted_runs(db: Any) -> List[str]:
             SET status = 'interrupted',
                 finished_at = ?,
                 stop_reason = 'system_restart'
-            WHERE (status = 'running' AND source != 'x') OR (source = 'youtube' AND status = 'paused')
+            WHERE status = 'running' AND source != 'x'
             """,
             [now_utc],
         )
@@ -468,7 +475,7 @@ class RunShutdown(Exception):
     """Producer shutdown preserves durable run state for restart recovery."""
 
 
-def complete_youtube_run(db: Any, run_id: str, pipeline: Any, *, should_stop: Any = None, **kwargs) -> Dict[str, Any]:
+def complete_youtube_run(db: Any, run_id: str, pipeline: Any, *, should_stop: Any = None, initial_counts: Optional[Dict[str, Any]] = None, **kwargs) -> Dict[str, Any]:
     """Drain persisted channel requests before atomically finalizing the job.
 
     The owner lock serializes Add against the final queue check. Requests arriving
@@ -476,6 +483,9 @@ def complete_youtube_run(db: Any, run_id: str, pipeline: Any, *, should_stop: An
     Source blocks retain unprocessed requests without repeatedly hitting YouTube.
     """
     summary = {'channels_synced':0, 'transcripts_completed':0, 'transcripts_failed':0, 'gaps_detected':[]}
+    if initial_counts:
+        summary.update({key:initial_counts.get(key, value) for key,value in summary.items()})
+        kwargs['_progress_base'] = dict(summary)
     selected = kwargs.get('channel_ids')
     processed = list(selected) if selected is not None else [
         row['channel_id'] for row in repository.list_channels(db, enabled_only=True)
@@ -811,6 +821,25 @@ class SchedulerManager:
                 while not self._stop_event.is_set():
                     try:
                         from .youtube_retries import dispatch_due
+                        # Recreate only the lost driver. The durable pause is kept;
+                        # no acquisition occurs until an explicit Resume succeeds.
+                        held = repository.get_active_run(self.db_owner, 'youtube')
+                        coverage = (held or {}).get('coverage') or {}
+                        if held and held['status'] == 'paused' and coverage.get('collector_pause', {}).get('worker_lost'):
+                            while (repository.get_run(self.db_owner, held['run_id']) or {}).get('status') == 'paused':
+                                if self._stop_event.wait(0.25):
+                                    return
+                            current = repository.get_run(self.db_owner, held['run_id']) or {}
+                            if current.get('status') == 'running':
+                                queue = coverage.get('youtube_channels') or {}
+                                retry = coverage.get('youtube_retry') or {}
+                                pending = [cid for cid in queue.get('requested', []) if cid not in queue.get('processed', [])]
+                                selected = pending if 'requested' in queue else retry.get('channel_ids') or None
+                                complete_youtube_run(self.db_owner, held['run_id'], youtube_pipeline_func,
+                                    channel_ids=selected, video_ids=None if retry.get('channel_ids') else retry.get('video_ids'),
+                                    initial_counts=current.get('counts'), should_stop=self._stop_event.is_set)
+                            if self._stop_event.is_set():
+                                break
                         dispatch_due(self.db_owner,self.config,youtube_pipeline_func, should_stop=self._stop_event.is_set)
                         if self._stop_event.is_set():
                             break

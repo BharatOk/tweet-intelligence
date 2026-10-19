@@ -7,7 +7,7 @@ Active Codex record; PROJECT_NOTES.md owns setup/plan.
 - D-001 [session-log] Before resuming after compaction, use conversation-to-project-claude incrementally on only the segment since the prior compaction; merge scoped directives and changed current outcomes/paths, verify prompt coverage, exclude AGENTS, never regenerate/create brief, then read PROJECT_NOTES.
 - D-002 [cancellation] Leave wording unchanged for Codex's deliberate Stop; do not re-investigate that known action as unexplained user cancellation.
 - D-003 [project] Complete full scope: X, other subsystems, integration, then RAM/aesthetics; never redefine done around existing passes.
-- D-004 [documents] Maintain this sole file in the project root with GitHub diff history; never mirror it. Keep≤40,000characters; supersede state, one home per fact, retain unresolved specifics/reasons.
+- D-004 [documents] Maintain this sole file in the project root with GitHub diff history; never mirror it. Keep≤25,000characters; supersede state, one home per fact, retain unresolved specifics/reasons.
 - D-005 [authority] Apply later user decisions, amend conflicting plans, distinguish attached instructions from requests, and verify pasted model feedback independently.
 - D-006 [approach] Serve user goals; avoid mechanism fixation/overcomplication; audit your approach/evidence adversarially; avoid speculative/repeated diagnosis.
 - D-007 [scope] Exempt the current transformation from surgical-only limits; restructure/rewrite as justified by user goals while preserving every useful behavior and unrelated work/data; clean your own orphans.
@@ -42,6 +42,8 @@ Active Codex record; PROJECT_NOTES.md owns setup/plan.
 - D-036 [considerations] Keep proposed concerns distinct from decisions in considerations.md, append useful new thoughts, and mark ✓ only on verified completion.
 - D-037 [reassessment] Pause live testing; reassess all subsystems from user goals, challenge assumptions, classify rewrite/transformation/minimal edits; complete justified changes before live acceptance.
 - D-038 [preservation] Before EVERY code change preserve every useful behavior, however small; thinking from scratch is not blanket rewriting. Improve experience where it serves user goals.
+
+- D-039 [transformation-acceptance] After completing transformation, reproduce every open ObservedFailures entry against installed behavior; repair survivors, retire only evidenced resolutions under its protocol, and require substantial ledger shrinkage to reflect eliminated failures rather than omitted/untested cases.
 
 ## 2. Session Overview
 
