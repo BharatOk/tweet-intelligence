@@ -155,7 +155,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-154 — Failed status counts masquerade as a healthy empty archive | PARTIAL | Verify installed degraded counts/recovery and retained run controls after deployment. |
 | OF-155 — Offline tests contacted acquisition — mock the actual requests feed transport and provide deterministic feed input for real concurrent channel writes. | FIXED | — |
 | OF-156 — Disposable gate omitted recorded DOM — include the referenced fixture; unchanged extraction/end assertions pass offline. | FIXED | — |
-| OF-157 — Failed scheduled X attempts hide explicit manual Retry | PARTIAL | Verify installed native X-only Retry and capture pipeline. |
+| OF-157 — Failed scheduled X attempts hide explicit manual Retry | PARTIAL | Verify native popup condition; app Retry/capture pipeline passed. |
 | OF-158 — Paused YouTube restart lost manual hold — retain same paused row and rebuild its driver; installed restart/native Resume/re-Pause preserve counts and queue. | FIXED | — |
 
 ## Mandatory update protocol
@@ -752,13 +752,13 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Current full-archive copy reproduces source OOM on the eight-key transcript COPY; all eight offending records copy individually under unchanged256MB. Whole-archive point-copy verification remains running.  Installed backup writes/rollback shared the source database instance and could invalidate storage. Destination now uses an independent instance/bounded native Parquet transfers. Draft64MB checkpoint budget failed; a single-variable change to the existing owner256MB budget succeeds on the saved archive. Table-only/runs-only verification accepted missing transcript rows; every table now requires its snapshot row count before finalize.
-- **Evidence:** docs/BACKUP-POINT-LOOKUP-REPAIR-OCT18.json.  October18 installed transformed Core daily snapshot also fails allocating2MiB at243.2MiB/244.1MiB; source remains queryable and prior backups retained.  Installed Diagnostics on October18 shows repeated DAILY_BACKUP_FAILED source-owner OOM at243.9MiB/244.1MiB; last verified backup October15; candidate Core has not been installed.  docs/BOUNDED-BACKUP-OWNER-BUDGET-OCT16.json: all eight table full-row SHA256 fingerprints equal, same source connection/retained cursor. This is an archive-copy test, not installed behavior.
-- **Tried / results:**40 focused owner/maintenance/shutdown/reliability tests PASS, including destination failure isolation, continued source writes/cursor, concurrent snapshot consistency, pruning, receipt preservation and rejection of omitted transcript rows. The omission regression FAILS before/PASSES after repair; its initial fixture lacked a required hash and was corrected to a valid payload. Whole-database native EXPORT rejected after source-budget OOM; Python nested-value rebinding/Windows open-file copy also rejected. Prior failure evidence remains docs/BACKUP-FAILURE-CONTAINMENT-OCT16.json.
-- **Not yet tried:** Installed recovery/concurrency/daily/pruning/low-disk boundaries NOTRUN; live testing paused. Whole-family RAM gate remains deferred.
-- **Dependencies:** Preserve verified production backups/archive; candidate not installed. Finish other transformations/offline gates before deployment. Earlier owned-temp cleanup denial was not retried.
+- **Hypothesis / established cause:** Original shared-destination rollback invalidated the owner; an independent destination fixes that boundary. Installed full archive still exhausts256MB on the first eight-key transcript COPY. Each offending record copies individually under the same limit; the point-transfer full-archive comparison remains running.
+- **Evidence:** docs/BACKUP-POINT-LOOKUP-REPAIR-OCT18.json.
+- **Tried / results:**34 owner/maintenance/reliability tests PASS for point transfers, including failed destination isolation, retained source/cursor, concurrent snapshot, exact table counts and protected backups. First-eight-record point probes PASS; ordinary eight-key transfer FAILS on the preserved archive copy. The prior installed failure retained usable backups and responsive source reads.
+- **Not yet tried:** Full point-transfer archive fingerprint comparison in progress. Installed point-transfer manual/daily backup, low-disk/pruning/recovery visibility remain NOTRUN.
+- **Dependencies:** Preserve current archive, live connection/cursors and prior verified backups; install only after complete archive comparison. Whole-family RAM remains deferred.
 - **Related:** OF-053, OF-107, OF-142
-- **Next action:** Finish full-row comparison on preserved archive copy, install point-transfer repair, then verify actual manual/daily backup and source/cursor availability.
+- **Next action:** Finish full-row comparison, install the verified repair during idle source ownership, then check actual backup/receipt and continued source availability.
 
 
 ## OF-102 — MCP blocks async transport

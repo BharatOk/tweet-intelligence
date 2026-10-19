@@ -83,7 +83,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 
 ## Current state
 
-- Extension/backend transformation installed; native X Retry four-root/nine-record quote-thread pipeline verified with original settings restored. Controlled backend restart exposed lost YouTube manual hold (OF158,81tests pass, repaired scheduler installation next); backup memory failure persists (OF101). Native Start click blocked by automatic review; verified scheduled startup used.
+- Extension/backend transformation installed; native X Retry four-root/nine-record quote-thread pipeline verified with original settings restored. YouTube manual hold repaired and retired after81tests plus installed restart/Resume/re-Pause; its run completed partial with24new transcripts and source errors (OF008). Backup memory failure persists; point-transfer repair/full archive check in progress (OF101). Native Start click blocked by automatic review; verified scheduled startup used.
 - X204-root traversal intentionally stopped after native cleanup test; current checks below; older220roots/219observed proof and43-root cursor retained in docs/X-ACCEPTANCE-OCT10.jsonl. Worker-interruption/rendering gate open (OF129).
 - YouTube audited baseline370; current owner reports476transcripts (later additions unverified). API/source/recovery and backup concurrency/failure gates remain open; preserve archive and verified snapshots.
 - Release/UI gates: docs/RELEASE-GATES.md and docs/LIVE-INTERACTION-CHECKS.md. Merged PR findings: docs/CLAUDE-RELIABILITY-REVIEW.md (OF096–108).
@@ -96,7 +96,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 
 ## Goals-driven Tasks
 
-1. After transformation, reproduce EVERY open ObservedFailures.md entry; repair survivors and retire verified resolutions under its protocol. The ledger should shrink substantially because defects are gone, never by dropping unverified cases. Follow docs/GOALS-FIRST-REASSESSMENT-OCT16.md preservation contract. Source transformation/full offline gates now pass: docs/RELEASE-OFFLINE-PRESERVATION-OCT18.json. Next: check actual run ownership, safely deploy the verified candidate, then verify installed source/control/recovery outcomes, preserving archive/settings/IndexedDB and204observed roots. Offline passes do not establish installed behavior.
+1. After transformation, reproduce EVERY open ObservedFailures.md entry; repair survivors and retire verified resolutions under its protocol. The ledger should shrink substantially because defects are gone, never by dropping unverified cases. Follow docs/GOALS-FIRST-REASSESSMENT-OCT16.md preservation contract. Source transformation/full offline gates now pass: docs/RELEASE-OFFLINE-PRESERVATION-OCT18.json. Installed candidate is under verification; next finish OF101 archive-copy comparison and actual backup, then reproduce the remaining failure entries using docs/TRANSFORMATION-FAILURE-RETEST.json, preserving archive/settings/IndexedDB and204observed roots. Offline passes do not establish installed behavior.
 2. Preserve actual saved YouTube policies (current45/en/include_shorts=false/include_live=true), archive and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
 3. X exceptional cases: docs/X-CONTENT-ACCEPTANCE.md; injected DOM rate/challenge failures/visible errors/zero delivery/owned cleanup PASS (docs/X-SOURCE-BLOCKERS-LIVE-OCT15.json); natural restrictions remain NOTRUN. Preserve prior evidence, no replay.
 
