@@ -1,6 +1,7 @@
 """Execute inside browser-use: real X source, malformed acknowledgement, no fake rows.
 
-Direct gate requires cap1. VERIFY_STAGED keeps the production cap and observes
+New direct runs require cap1; a resumed run keeps its existing cap/prefix and
+halts on its first deliberately rejected ACK. VERIFY_STAGED observes
 until a natural oversized delivery. RETRY_FROM_RUN_ID uses the existing linked
 Retry contract; RESUME_RUN_ID continues a paused observation without restarting.
 Follow-up reconciles source, removes the fault and verifies preferences/cleanup.
@@ -66,7 +67,7 @@ def pause():
         emit({'event': 'actual_collector_paused', 'run_id': run_id, 'ack': response})
 
 
-if not staged_only:
+if not staged_only and not run_id:
     assert api('/v1/settings')['max_posts_per_run'] == 1
 initial = evaluate('chrome.runtime.sendMessage({type:"GET_STATUS"})')['data']
 assert initial['outbox_count'] == 0
