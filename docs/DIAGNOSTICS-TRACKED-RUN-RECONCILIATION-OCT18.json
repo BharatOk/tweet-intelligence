@@ -1,0 +1,15 @@
+{
+  "failure": "OF-011",
+  "cause": "Rendering added locally cached running/paused rows even after successful diagnostics excluded them and detail refresh omitted them.",
+  "before": {
+    "installed": "run_20261014_222228_8c4734 incorrectly starting with Stop while active_runs empty and newer YouTube failure visible",
+    "regressions": "Both cached running and paused variants FAIL: obsolete row resurrected"
+  },
+  "repair": "Use cached active controls only while authoritative diagnostic report is unavailable; retain owner active rows and independent newer receipts.",
+  "after": {
+    "focused": "21 Diagnostics tests PASS including real held run, transient outage controls, unavailable receipts, Stop reconciliation and two regression variants",
+    "production_build": "PASS"
+  },
+  "installed": "NOTRUN; built candidate not loaded during running backup",
+  "preservation": "No cancellation, receipt mutation or archived data change."
+}

@@ -267,3 +267,27 @@ it('exports unknown local queue truthfully and clears only its recovered error',
   expect(report).toMatchObject({core_online:true,outbox_pending_count:3,outbox_read_error:null,recent_errors_read_error:'Error reader unavailable'});
  }finally{act(()=>root.unmount());click.mockRestore();vi.unstubAllGlobals();}
 });
+
+it.each(['running', 'paused'])('does not resurrect a superseded tracked %s run after an authoritative response', async (status) => {
+ const getRun=vi.fn(async(run_id:string)=>({ok:true,data:{run_id,status:'failed',counts:{transcripts_failed:1}}}));
+ const api={getStatus:async()=>({ok:true,data:{}}),getErrors:async()=>({ok:true,data:{items:[]}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[],latest_runs:[{run_id:'new_attempt',source:'youtube',status:'failed'}]}}),getRun} as any;
+ const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+ try{
+  await act(async()=>root.render(<DiagnosticsView api={api} runs={{youtube:{run_id:'old_tracked',status}}}/>));
+  expect(container.textContent).toContain('new_attempt');
+  expect(container.textContent).not.toContain('old_tracked');
+  expect(container.textContent).not.toContain('Stop this run');
+  expect(getRun).not.toHaveBeenCalledWith('old_tracked');
+ }finally{act(()=>root.unmount());}
+});
+
+it('preserves a genuinely active older hold alongside a newer source receipt', async()=>{
+ const held={run_id:'real_hold',source:'youtube',status:'paused'};
+ const api={getStatus:async()=>({ok:true,data:{}}),getErrors:async()=>({ok:true,data:{items:[]}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[held],latest_runs:[{run_id:'new_attempt',source:'youtube',status:'failed'}]}}),getRun:async(run_id:string)=>({ok:true,data:run_id==='real_hold'?held:{run_id,status:'failed'}})} as any;
+ const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+ try{
+  await act(async()=>root.render(<DiagnosticsView api={api} runs={{youtube:{run_id:'real_hold',status:'paused'}}}/>));
+  expect(container.textContent).toContain('real_hold');expect(container.textContent).toContain('new_attempt');
+  expect(container.textContent).toContain('Status: paused');expect(container.textContent).toContain('Stop this run');
+ }finally{act(()=>root.unmount());}
+});

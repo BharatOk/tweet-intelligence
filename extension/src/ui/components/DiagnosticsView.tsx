@@ -302,7 +302,9 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
     return `${(bytes / Math.pow(1024, idx)).toFixed(2)} ${units[idx]}`;
   };
 
-  const locallyKnownActive = Object.entries(runs).map(([source, tracked]) => {
+  // Cached controls are a fallback when the owner cannot answer, not an
+  // additional authority that can resurrect a superseded local run.
+  const locallyKnownActive = (diagnosticReport ? [] : Object.entries(runs)).map(([source, tracked]) => {
     const detail = runDetails[tracked.run_id];
     const state = detail?.status === 'unavailable' ? detail.last_verified_status || tracked.status : detail?.status || tracked.status;
     return {run_id:tracked.run_id,source,status:state,relevant_date:detail?.relevant_date || "",started_at:detail?.started_at || null,finished_at:detail?.finished_at || null};

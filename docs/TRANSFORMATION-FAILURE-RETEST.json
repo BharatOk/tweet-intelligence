@@ -59,8 +59,8 @@
     {
       "id": "OF-011",
       "baseline_status": "PARTIAL",
-      "reproduction": "NOTRUN",
-      "evidence": null
+      "reproduction": "FAIL: stale local run resurrected; repair21tests/build PASS, installation pending",
+      "evidence": "docs/DIAGNOSTICS-TRACKED-RUN-RECONCILIATION-OCT18.json"
     },
     {
       "id": "OF-021",
@@ -299,8 +299,8 @@
     {
       "id": "OF-101",
       "baseline_status": "PARTIAL",
-      "reproduction": "FAIL: survives transformation at current archive scale",
-      "evidence": "Installed transformed owner daily snapshot OOM; ObservedFailures.md#of-101"
+      "reproduction": "PARTIAL: installed automatic/manual verified snapshots PASS; exceptional retention/failure/concurrency gates remain",
+      "evidence": "docs/BACKUP-DEPLOYMENT-OCT18.json"
     },
     {
       "id": "OF-102",
@@ -335,7 +335,7 @@
     {
       "id": "OF-107",
       "baseline_status": "PARTIAL",
-      "reproduction": "PARTIAL: actual installed standalone failure now visible; backup recovery pending",
+      "reproduction": "PASS: installed standalone failure and recovered backup date; FIXED/retired",
       "evidence": "docs/BACKUP-FAILURE-DIAGNOSTICS-OCT18.json"
     },
     {

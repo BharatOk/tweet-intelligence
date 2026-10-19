@@ -105,7 +105,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-104 — Permanent rejected outbox replay | PARTIAL | Full-browser restart remains; installed rejection/worker/alarm/Retry/mixed queue passed. |
 | OF-105 — Dead service worker continuation missing | PARTIAL | Verify remaining interruption boundaries after the scoped handoff repair. |
 | OF-106 — Root checkpoint could precede descendant commit | PARTIAL | Verify atomic collector interruption at descendant/ACK boundary. |
-| OF-107 — Standalone maintenance errors absent from Diagnostics UI | PARTIAL | Observe installed controlled backup failure/recovery UI. |
+| OF-107 — Standalone maintenance errors hidden — Diagnostics now renders independent errors.log failures and the recovered verified-backup date. | FIXED | — |
 | OF-108 — Folder migration changes extension identity | PARTIAL | Verify migrated-origin cold Start when permitted; remaining recovery/outbox/backups tracked separately. |
 | OF-109 — Driverless X Retry/early error clear — worker dispatch with Core guard reaches actual atomic source storage. | FIXED | — |
 | OF-110 — Stale/wrong-profile execution — pin context and verify actual script bytes; current loaded profile natively reloaded from migrated dist. | FIXED | — |
@@ -281,13 +281,13 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Earlier envelope/connection/order and browser emergency display repairs have scoped proofs. Independent diagnostics-read failures remain under review (OF-152); cached error offline and standalone backup gates remain open.
-- **Evidence:** docs/DIAGNOSTICS-BACKUP-OCT11.json: actual metrics/export/offline recovery PASS. docs/ERROR-ORDER-LIVE-OCT12.json: newest stored occurrence/UI agreement PASS.
+- **Hypothesis / established cause:** Earlier connection/order and emergency-display repairs have scoped proofs. Newly observed: Diagnostics retains historical YouTube run_20261014_222228_8c4734 as starting with Stop while owner HTTP reports no active runs; two regressions establish locallyKnownActive reintroduces an old tracked run excluded from detail refresh. Use cached controls only when the owner report is unavailable; do not cancel historical rows to hide the display.
+- **Evidence:** docs/DIAGNOSTICS-TRACKED-RUN-RECONCILIATION-OCT18.json owns current reproduction/regression/build; prior metric/export and error-order evidence retained in their topic files.
 - **Tried / results:** Latest source receipts poll continuously; metrics recover without remount; unknown historical dates stay unknown. Stale failed-Stop action feedback reproduced live/regression FAIL-before; a run-bound pending Stop now changes only after Core confirms interrupted/user_cancelled. Native worker-recovery UI shows reconciled success, no old error (docs/X-STOP-RECONCILED-UI-LIVE-OCT15.jsonl);93 tests/build PASS. New cached-error regression FAIL-before/PASS-after; Diagnostics loads/watches browser emergency state and includes it in export.94worker/UI tests/full build PASS. Installed active response failure displays immediately; late terminal response is suppressed after native Stop, with prior cache/settings/window/focus/user tabs restored (docs/X-NETWORK-LATE-REPLY-LIVE-OCT15.json).
-- **Not yet tried:** NOTRUN: remaining exceptional fallback paths and installed standalone backup failure. Cached worker emergency display while Core is healthy is verified; this is not an offline-Core proof.
+- **Not yet tried:** NOTRUN: installed tracked-run correction and offline-Core cached-error visibility. Standalone backup failure/recovery now PASS under retired OF-107.
 - **Dependencies:** no fabricated timestamps; owner HTTP only.
 - **Related:** OF-107
-- **Next action:** Verify offline-Core cached-error visibility and installed standalone backup failure; retain passed online emergency and metric evidence.
+- **Next action:** Reproduce stale tracked-run reconciliation with a newer same-source receipt, preserve last-known controls on real read failure, then verify installed correction. Retain offline cached-error gate.
 
 ## OF-021 — X content receiver absent after reload
 
@@ -753,13 +753,13 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Original shared-destination rollback invalidated the owner; an independent destination fixes that boundary. Installed full archive still exhausts256MB on the first eight-key transcript COPY. Each offending record copies individually under the same limit; grouped natural-key queries with UNION ALL now pass the complete archive comparison.
+- **Hypothesis / established cause:** Original shared-destination rollback invalidated the owner; an independent destination fixes that boundary. Pre-repair installed full archive exhausted256MB on the first eight-key transcript COPY. Each offending record copies individually under the same limit; grouped natural-key queries with UNION ALL now pass the complete archive comparison.
 - **Evidence:** docs/BACKUP-POINT-LOOKUP-REPAIR-OCT18.json.
 - **Tried / results:**34 owner/maintenance/reliability tests PASS for point transfers, including failed destination isolation, retained source/cursor, concurrent snapshot, exact table counts and protected backups. Grouped natural-key transfers PASS in163s with all eight tables/full-row fingerprints equal and source connection/cursor retained; ordinary OR transfer FAILS on the same archive copy. The prior installed failure retained usable backups and responsive source reads.
-- **Not yet tried:** Complete archive fingerprints PASS; installed grouped-transfer manual/daily backup, low-disk/pruning/recovery visibility remain NOTRUN.
+- **Not yet tried:** Low-disk, failed-candidate pruning and source-write concurrency at installed archive scale remain NOTRUN. Full archive fingerprints and installed automatic/manual success with recovery visibility PASS (docs/BACKUP-DEPLOYMENT-OCT18.json).
 - **Dependencies:** Preserve current archive, live connection/cursors and prior verified backups; install only after complete archive comparison. Whole-family RAM remains deferred.
 - **Related:** OF-053, OF-107, OF-142
-- **Next action:** Install the verified repair during idle source ownership, then check actual backup/receipt and continued source availability.
+- **Next action:** Verify remaining installed failure/concurrency/retention conditions without compromising source data or prior verified backups.
 
 
 ## OF-102 — MCP blocks async transport
@@ -821,17 +821,6 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-040, OF-078, OF-121
 - **Next action:** Core repair installed; browser access restored. Archived thread inventory largest18members (docs/X-THREAD-SIZE-INVENTORY-OCT15.json); a genuine >25-record source remains unencountered. Verify that source and production mid-write rollback without inventing/padding records or repeating passed eight-record replay.
 
-## OF-107 — Standalone maintenance errors absent from Diagnostics UI
-
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** Standalone backup errors were only in errors.log and absent from run-only UI.
-- **Evidence:** docs/BACKUP-FAILURE-DIAGNOSTICS-OCT18.json.
-- **Tried / results:** Installed native Diagnostics and Check Status render actual DAILY_BACKUP_FAILED entries with run_id:none and retain the prior verified-backup date. Standalone failure visibility PASS.
-- **Not yet tried:** NOTRUN: receipt/visible-state recovery after a successful repaired backup.
-- **Dependencies:** preserve usable backups/live connection.
-- **Related:** OF-101
-- **Next action:** Verify successful repaired backup updates receipt/Diagnostics; preserve verified standalone-failure display.
 
 ## OF-108 — Folder migration changes extension identity
 
