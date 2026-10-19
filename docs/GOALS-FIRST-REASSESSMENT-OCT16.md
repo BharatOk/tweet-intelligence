@@ -1,6 +1,6 @@
 # Goals-first reassessment — Tweet Intelligence
 
-Status: TRANSFORMATION REPAIR IN PROGRESS; LIVE ACCEPTANCE HELD. The27 original dispositions were reconciled, but that inventory was insufficient: production traversal was bypassed in ordinary test environments and an unmounted empty viewport could be called a successful source end. Both are now repaired with FAIL-before/PASS-after evidence (X-PRODUCTION-TRAVERSAL-OCT19.json). Installed verification is NOTRUN. Existing source/offline milestone counts remain scoped to their exact snapshot; they do not establish the full transformation outcome.
+Status: KNOWN SOURCE TRANSFORMATION OBLIGATIONS RECONCILED; CURRENT OFFLINE GATE PASS; INSTALLED ACCEPTANCE INCOMPLETE. The78-file review now matches current bytes, including eight dependent changes formerly left as stale retain entries (TRANSFORMATION-CURRENT-SOURCE-RECONCILIATION-OCT19.json). Production traversal, empty-shell completion and legacy snapshot coverage repairs pass555 frontend tests and the isolated full build. This closes the identified source work, not all user outcomes, unknown defects or release acceptance.
 
 ## Authority and outcome
 
@@ -84,4 +84,4 @@ Repository projection now decodes only schema JSON fields. Error append/resoluti
 
 ## Next work
 
-Reconcile new source-established gaps with the preservation contract before further live acceptance. Current X traversal repair removes test-only execution paths and rejects unmounted-empty source completion (X-PRODUCTION-TRAVERSAL-OCT19.json); legacy snapshot coverage truth is repaired separately (X-THREAD-SNAPSHOT-CONTRACT-OCT19.json). The live collector is actually paused with its current checkpoint preserved and temporary hook removed (X-TRANSFORMATION-HOLD-OCT19.json). Do not replace/restart it. After source work and offline gates, resume that same row and reproduce each remaining ledger failure through TRANSFORMATION-FAILURE-RETEST.json. Prior204 observed roots remain valid scoped evidence; no repeated volume traversal for narrow repairs. RAM/aesthetics last.
+Resume the held X row for remaining actual-source failure reproduction; never replace it or repeat the verified204-root prefix. TRANSFORMATION-CURRENT-SOURCE-RECONCILIATION-OCT19.json closes the identified source dispositions/offline work; installed behavior remains separate. Current loaded content predates the traversal/legacy-snapshot repair: install the new candidate only at a safe idle boundary, preserving all checkpoint/outbox state. Any reproduced survivor reopens its exact implementation responsibility and focused preservation checks. Continue TRANSFORMATION-FAILURE-RETEST.json; other subsystems follow X, RAM/aesthetics last.

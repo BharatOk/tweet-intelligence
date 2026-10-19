@@ -1,0 +1,73 @@
+{
+  "status": "CURRENT_SOURCE_RECONCILIATION_PASS",
+  "initial_review": "6b0546c",
+  "source_commit": "6fa7768",
+  "reviewed_production_inputs": 78,
+  "original_change_dispositions": 27,
+  "stale_retained_dispositions_reconciled": [
+    {
+      "path": "backend/tweet_intelligence/__main__.py",
+      "sha256": "01a8bac16521f01330ab50562d62d83cea4254ad9464d3a791794ce4f0a8ab4c",
+      "evidence": [
+        "docs/INSTALLATION-PATH-CONTRACT-OCT18.json"
+      ]
+    },
+    {
+      "path": "backend/tweet_intelligence/paths.py",
+      "sha256": "1c9bef65bc1a6a147e6c94b9b81e855dd5299b8e27c38389886af3ecceffcf27",
+      "evidence": [
+        "docs/INSTALLATION-PATH-CONTRACT-OCT18.json"
+      ]
+    },
+    {
+      "path": "backend/tweet_intelligence/youtube_retries.py",
+      "sha256": "1d3f47e1488e835de9bf807e338db23ca6e5838850b889bdc8e63ee8a9bbf3d5",
+      "evidence": [
+        "docs/PRODUCER-SHUTDOWN-REPAIR-OCT16.json"
+      ]
+    },
+    {
+      "path": "extension/src/ui/components/OnboardingWizard.tsx",
+      "sha256": "21cfab35be68d65dd0042d47bdd33470c9b586f6d2c3a4862f1e8e8c0a61a5be",
+      "evidence": [
+        "docs/CHANNEL-COMPLETE-LIST-CONTRACT-OCT18.json"
+      ]
+    },
+    {
+      "path": "extension/src/ui/components/OverviewTab.tsx",
+      "sha256": "94ec56597fe5438b6064b36f695caf94f28211d490d51b4df236096a5f449f74",
+      "evidence": [
+        "docs/UI-RESPONSE-OWNERSHIP-OCT16.json",
+        "docs/STATUS-COUNT-FAILURE-CONTRACT-OCT18.json",
+        "docs/SOURCE-RETRY-OWNERSHIP-OCT19.json"
+      ]
+    },
+    {
+      "path": "extension/src/ui/components/SettingsView.tsx",
+      "sha256": "0bfc03e78a66f75a18d21d148c0ec677af33fc7e2410d217adfd48b916405ad6",
+      "evidence": [
+        "docs/BACKUP-MANUAL-TIMEOUT-OCT18.json"
+      ]
+    },
+    {
+      "path": "extension/src/ui/state.ts",
+      "sha256": "62f64819d567423f0e2129e264cc03ed6b51f6a2efa05bdb5ef636422cab29b2",
+      "evidence": [
+        "docs/STATUS-COUNT-FAILURE-CONTRACT-OCT18.json"
+      ]
+    },
+    {
+      "path": "scripts/start.ps1",
+      "sha256": "a82df7d179d43dc4e5dffd591a2920eda0e15b66e071d4960ced625874635df2",
+      "evidence": [
+        "docs/INSTALL-LIFECYCLE-CONTRACT-OCT16.json",
+        "docs/INSTALLATION-PATH-CONTRACT-OCT18.json"
+      ]
+    }
+  ],
+  "current_fingerprint_mismatches": [],
+  "offline_gate": "docs/TRANSFORMATION-OFFLINE-GATE-OCT19.json",
+  "scope": "Closes known source-review dispositions and ties current555 frontend tests/full isolated build to current input bytes. Does not certify installed acceptance, unknown defects, runtime preservation or release.",
+  "live_hold": "docs/X-TRANSFORMATION-HOLD-OCT19.json",
+  "next": "Resume the held X row for remaining actual-source failure reproduction; install changed content after safely reaching an idle boundary. Keep every unperformed gate unverified."
+}

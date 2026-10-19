@@ -12,7 +12,15 @@
       "path": "backend/tweet_intelligence/__main__.py",
       "sha256": "bcde3cce3cf9979e398d4c105eb2717619e2186e4b43c0635ba1f7787e81add8",
       "disposition": "retain",
-      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage.",
+      "implementation_sha256": "01a8bac16521f01330ab50562d62d83cea4254ad9464d3a791794ce4f0a8ab4c",
+      "implementation": {
+        "state": "RELATED_CONTRACT_CHANGE_RECONCILED_OFFLINE_PASS",
+        "reason": "Review current diff against initial review6b0546c: dependent changes implement the linked existing transformation contract; no additional rewrite justified.",
+        "evidence": [
+          "docs/INSTALLATION-PATH-CONTRACT-OCT18.json"
+        ]
+      }
     },
     {
       "path": "backend/tweet_intelligence/channels.py",
@@ -121,7 +129,15 @@
       "path": "backend/tweet_intelligence/paths.py",
       "sha256": "da5a4f6852e24bce67cbeccf775c0bbcd184b622f30535cf692756adc923f5bc",
       "disposition": "retain",
-      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage.",
+      "implementation_sha256": "1c9bef65bc1a6a147e6c94b9b81e855dd5299b8e27c38389886af3ecceffcf27",
+      "implementation": {
+        "state": "RELATED_CONTRACT_CHANGE_RECONCILED_OFFLINE_PASS",
+        "reason": "Review current diff against initial review6b0546c: dependent changes implement the linked existing transformation contract; no additional rewrite justified.",
+        "evidence": [
+          "docs/INSTALLATION-PATH-CONTRACT-OCT18.json"
+        ]
+      }
     },
     {
       "path": "backend/tweet_intelligence/repository.py",
@@ -198,7 +214,15 @@
       "path": "backend/tweet_intelligence/youtube_retries.py",
       "sha256": "57eee9d0c694884c3f6e04028f5232fce294a07bb41f1bf1146ac1b082bc0cf8",
       "disposition": "retain",
-      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage.",
+      "implementation_sha256": "1d3f47e1488e835de9bf807e338db23ca6e5838850b889bdc8e63ee8a9bbf3d5",
+      "implementation": {
+        "state": "RELATED_CONTRACT_CHANGE_RECONCILED_OFFLINE_PASS",
+        "reason": "Review current diff against initial review6b0546c: dependent changes implement the linked existing transformation contract; no additional rewrite justified.",
+        "evidence": [
+          "docs/PRODUCER-SHUTDOWN-REPAIR-OCT16.json"
+        ]
+      }
     },
     {
       "path": "backend/tweet_intelligence/youtube_worker.py",
@@ -464,19 +488,45 @@
       "path": "extension/src/ui/components/OnboardingWizard.tsx",
       "sha256": "76cb657811b8b0a019677acbd12699f6f7c3084406099cd356ad0150bf0ccdd7",
       "disposition": "retain",
-      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage.",
+      "implementation_sha256": "21cfab35be68d65dd0042d47bdd33470c9b586f6d2c3a4862f1e8e8c0a61a5be",
+      "implementation": {
+        "state": "RELATED_CONTRACT_CHANGE_RECONCILED_OFFLINE_PASS",
+        "reason": "Review current diff against initial review6b0546c: dependent changes implement the linked existing transformation contract; no additional rewrite justified.",
+        "evidence": [
+          "docs/CHANNEL-COMPLETE-LIST-CONTRACT-OCT18.json"
+        ]
+      }
     },
     {
       "path": "extension/src/ui/components/OverviewTab.tsx",
       "sha256": "76385a122fb935a48aa44f19671cec496208488752b154f7d943fae399341aa7",
       "disposition": "retain",
-      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage.",
+      "implementation_sha256": "94ec56597fe5438b6064b36f695caf94f28211d490d51b4df236096a5f449f74",
+      "implementation": {
+        "state": "RELATED_CONTRACT_CHANGE_RECONCILED_OFFLINE_PASS",
+        "reason": "Review current diff against initial review6b0546c: dependent changes implement the linked existing transformation contract; no additional rewrite justified.",
+        "evidence": [
+          "docs/UI-RESPONSE-OWNERSHIP-OCT16.json",
+          "docs/STATUS-COUNT-FAILURE-CONTRACT-OCT18.json",
+          "docs/SOURCE-RETRY-OWNERSHIP-OCT19.json"
+        ]
+      }
     },
     {
       "path": "extension/src/ui/components/SettingsView.tsx",
       "sha256": "fc1c34c6fd60e8614e62cbdbf806876409de3f68b4b211da6b09da8073e9c262",
       "disposition": "retain",
-      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage.",
+      "implementation_sha256": "0bfc03e78a66f75a18d21d148c0ec677af33fc7e2410d217adfd48b916405ad6",
+      "implementation": {
+        "state": "RELATED_CONTRACT_CHANGE_RECONCILED_OFFLINE_PASS",
+        "reason": "Review current diff against initial review6b0546c: dependent changes implement the linked existing transformation contract; no additional rewrite justified.",
+        "evidence": [
+          "docs/BACKUP-MANUAL-TIMEOUT-OCT18.json"
+        ]
+      }
     },
     {
       "path": "extension/src/ui/components/SourceCard.tsx",
@@ -528,7 +578,15 @@
       "path": "extension/src/ui/state.ts",
       "sha256": "842a050be2be643d1a71e6d388f775651f7c6fccc0831b2a5385ee7379e3a653",
       "disposition": "retain",
-      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage.",
+      "implementation_sha256": "62f64819d567423f0e2129e264cc03ed6b51f6a2efa05bdb5ef636422cab29b2",
+      "implementation": {
+        "state": "RELATED_CONTRACT_CHANGE_RECONCILED_OFFLINE_PASS",
+        "reason": "Review current diff against initial review6b0546c: dependent changes implement the linked existing transformation contract; no additional rewrite justified.",
+        "evidence": [
+          "docs/STATUS-COUNT-FAILURE-CONTRACT-OCT18.json"
+        ]
+      }
     },
     {
       "path": "extension/src/ui/styles.css",
@@ -636,7 +694,16 @@
       "path": "scripts/start.ps1",
       "sha256": "81976ff34edec1fedabcd034d41b7bc073b7959db0e547a26c971235d239f9b6",
       "disposition": "retain",
-      "reason": "Preserve existing launch/build/source behavior; adjust only if a verified shared contract requires it."
+      "reason": "Preserve existing launch/build/source behavior; adjust only if a verified shared contract requires it.",
+      "implementation_sha256": "a82df7d179d43dc4e5dffd591a2920eda0e15b66e071d4960ced625874635df2",
+      "implementation": {
+        "state": "RELATED_CONTRACT_CHANGE_RECONCILED_OFFLINE_PASS",
+        "reason": "Review current diff against initial review6b0546c: dependent changes implement the linked existing transformation contract; no additional rewrite justified.",
+        "evidence": [
+          "docs/INSTALL-LIFECYCLE-CONTRACT-OCT16.json",
+          "docs/INSTALLATION-PATH-CONTRACT-OCT18.json"
+        ]
+      }
     },
     {
       "path": "scripts/stop.ps1",
