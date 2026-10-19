@@ -1,0 +1,220 @@
+{
+  "scope": "All source rows in actual verified backup plus owner-HTTP inspection of new/changed transcript tracks; snapshot is not a direct live DB read or canonical-source recrawl.",
+  "snapshot": "C:\\Users\\mohit\\OneDrive\\Documents\\Tweet Intelligence\\data\\backups\\backup_20261019_021622_300638.duckdb",
+  "kinds": {
+    "tweets": {
+      "rows": 757,
+      "vectors": 994,
+      "empty_text_rows": 15,
+      "complete": 727
+    },
+    "articles": {
+      "rows": 16,
+      "vectors": 199,
+      "empty_text_rows": 1,
+      "complete": 14
+    },
+    "transcripts": {
+      "rows": 513,
+      "vectors": 24182,
+      "empty_text_rows": 0,
+      "complete": 513
+    }
+  },
+  "issues": [],
+  "live_new_or_changed_tracks": [
+    {
+      "key": [
+        "nScoGlmNA-U",
+        "en",
+        true
+      ],
+      "parent_sha256": "acf1b6d01c7b18fbc91e1f78e28bdc57699778ac5f196db7b9113cda3bb61d20",
+      "chars": 1115,
+      "cues": 30,
+      "chunks": 2
+    },
+    {
+      "key": [
+        "LBJeHh-tfJo",
+        "en",
+        true
+      ],
+      "parent_sha256": "a3f97811f633bfb42ccea45966fe247857b4d356040bc7bc29f4b01aac8fdb31",
+      "chars": 5505,
+      "cues": 147,
+      "chunks": 7
+    },
+    {
+      "key": [
+        "YdIJW8RTptU",
+        "en",
+        true
+      ],
+      "parent_sha256": "11164f57833c15130958f323db941f219655574d402ca5f6e3a3e3e6d94ee4e5",
+      "chars": 28786,
+      "cues": 769,
+      "chunks": 34
+    },
+    {
+      "key": [
+        "QyCqMpivjlA",
+        "en",
+        true
+      ],
+      "parent_sha256": "46c25929b2a0bc676c27f3701c3babfac4b84403f330bc7347c1dc33c7d4fcc8",
+      "chars": 9374,
+      "cues": 254,
+      "chunks": 11
+    },
+    {
+      "key": [
+        "CJoti-6oxrs",
+        "en",
+        true
+      ],
+      "parent_sha256": "0c4371353f6389c0174c019f7889ae3ec6a64e6dab8caa6f548343514d209f13",
+      "chars": 18825,
+      "cues": 523,
+      "chunks": 24
+    },
+    {
+      "key": [
+        "HefU6xBPXtk",
+        "en",
+        true
+      ],
+      "parent_sha256": "05daf6e24d4ff3bc15fff59db7f9450931c7b99eba02fda8c3b97295952f4ffa",
+      "chars": 17193,
+      "cues": 474,
+      "chunks": 23
+    },
+    {
+      "key": [
+        "IDBJ9BLQlHg",
+        "en",
+        true
+      ],
+      "parent_sha256": "3b31ed11fbffcee4e11a1a6de15d08a08d6fe8bc4df2259de003770ede5be021",
+      "chars": 11042,
+      "cues": 301,
+      "chunks": 14
+    },
+    {
+      "key": [
+        "Se34rz9MB9A",
+        "en",
+        true
+      ],
+      "parent_sha256": "1ccb6ef03568bed8151dae448abcd357a5c20277f3f534d019d75848075c1e8b",
+      "chars": 16967,
+      "cues": 442,
+      "chunks": 21
+    },
+    {
+      "key": [
+        "b8wWt_3LAtQ",
+        "en",
+        true
+      ],
+      "parent_sha256": "69b37d72cf2f76ded888f324da44b6c528a778a852b5d7c9198508b4a7ffaa68",
+      "chars": 9342,
+      "cues": 248,
+      "chunks": 12
+    },
+    {
+      "key": [
+        "gbdzLWhdmVM",
+        "en",
+        true
+      ],
+      "parent_sha256": "053814832e9c037fecdc2e51007ee6b32fa2ede06f03a4efed693de2fff87b70",
+      "chars": 9830,
+      "cues": 258,
+      "chunks": 13
+    },
+    {
+      "key": [
+        "h2j0gFz9RH4",
+        "en",
+        true
+      ],
+      "parent_sha256": "5c787ae7516818c90e4af8437ae8c56255049a5572075ce8f6bfd7ccfc1128bb",
+      "chars": 19072,
+      "cues": 499,
+      "chunks": 24
+    },
+    {
+      "key": [
+        "rF2oOP0qzPM",
+        "en",
+        true
+      ],
+      "parent_sha256": "268873cdf4f6d82e73c4ee48315581fdb67a30bda52eabe96352e07227687a23",
+      "chars": 8405,
+      "cues": 228,
+      "chunks": 11
+    },
+    {
+      "key": [
+        "tjAf8DFH6_Y",
+        "en",
+        true
+      ],
+      "parent_sha256": "b0a556c061739cff15fd94a17452d5457cc9bb76f4c5556564b08a5d4c5a6e58",
+      "chars": 9877,
+      "cues": 267,
+      "chunks": 13
+    }
+  ],
+  "live_summary_track_count": 513,
+  "new_tracks_audited": 13,
+  "verdict": "PASS scoped stored-source integrity",
+  "limits": "Does not prove unseen canonical X source end, fresh caption equivalence, physical outage/reboot recovery, semantic relevance or RAM.",
+  "audit_oracle_correction": {
+    "initial_check": "Literal space-join of all normalized cues flagged six manual tracks",
+    "independent_recheck": "Stored full parents exactly match documented whitespace normalization and omission of blank cue text; raw source cues remain stored",
+    "resolved_keys": [
+      [
+        "Hhs23vxf8Y4",
+        "en",
+        false
+      ],
+      [
+        "K5N_-OKBX0I",
+        "en",
+        false
+      ],
+      [
+        "KGVpKPNUdzA",
+        "en",
+        false
+      ],
+      [
+        "PVAP82YqEPo",
+        "en",
+        false
+      ],
+      [
+        "ULU0CCE-5Io",
+        "en",
+        false
+      ],
+      [
+        "ZPUtA3W-7_I",
+        "en",
+        false
+      ]
+    ],
+    "product_data_changed": false
+  },
+  "checks": [
+    "Nonempty complete parents indexed",
+    "Exact384-dimensional finite unit vectors with pinned model",
+    "One vector per ordered chunk",
+    "Exact parent slice for every chunk, no omitted non-whitespace head/gap/tail",
+    "Transcript full-text SHA256",
+    "Raw/normalized cue counts and final cue end",
+    "Normalized full parent reconstructed from all nonblank cue text"
+  ]
+}
