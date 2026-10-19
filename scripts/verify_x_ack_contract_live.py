@@ -126,6 +126,7 @@ save_state()
 emit({'event': 'fault_installed', 'app': app, 'context': context, 'worker': worker['targetId'],
       'scope': 'Real source/commit; malformed final ACK; temporary overlap bypass. Runtime only, no worker Debugger.',
       'staged_only': staged_only, 'retry_from': retry_from, 'configured_cap': api('/v1/settings')['max_posts_per_run']})
+evaluate('delete window.__ackContractRunResult;true')
 if run_id:
     evaluate('void chrome.runtime.sendMessage({type:"RESUME_RUN",payload:{run_id:' + json.dumps(run_id) + '}}).then(r=>window.__ackContractRunResult=r);true')
 else:
