@@ -1,6 +1,6 @@
 # Goals-first reassessment — Tweet Intelligence
 
-Status: TRANSFORMATION IN PROGRESS; BROAD LIVE ACCEPTANCE PAUSED. Initial implementation/offline gates passed, but surviving repairs and unfinished shared API validation mean transformation is not complete. The initial milestone did not satisfy the user prerequisite. Finish outstanding implementation and offline preservation checks before broad live acceptance; keep installed gates unverified.
+Status: IDENTIFIED IMPLEMENTATION OBLIGATIONS RECONCILED; CURRENT OFFLINE GATE PASS; INSTALLED ACCEPTANCE INCOMPLETE. All27 original change dispositions now link implementation evidence or an explicit retention decision. The unfinished API envelope and source Retry pending obligations are repaired. Current480 backend tests PASS/two opt-in upstream skips,549 frontend tests PASS, TypeScript and complete disposable production build PASS (TRANSFORMATION-OFFLINE-GATE-OCT19.json). This establishes the source/offline milestone, not the full transformation outcome or release. The initial premature transition is not repeated: new code is verified offline before installed acceptance. Reproduce each remaining failure; preserve NOTRUN/BLOCKED.
 
 ## Authority and outcome
 
@@ -31,7 +31,7 @@ Keep the extension for signed-in X DOM access and current-window owned tabs; kee
 
 Avoid new frameworks, generic job engines, database tables, profile setup, or blanket module splitting merely because files are large. Rebuild a bounded responsibility where its existing implementation demonstrably cannot meet the contract; retain tested adapters otherwise.
 
-## Source findings — verified by direct reading, impact needs caller/regression confirmation
+## Initial source findings — resolved dispositions and preservation evidence below
 
 | Finding | Source | Consequence / decision still required |
 |---|---|---|
@@ -42,7 +42,7 @@ Avoid new frameworks, generic job engines, database tables, profile setup, or bl
 | Long-lived worker/content request owns the entire X run, with recovery and recursive detail calls spread through one message dispatcher. | extension/src/worker.ts; content/x.ts | Make ownership/stage/cancellation explicit before restructuring; preserve working navigation/member/article checks and same-run recovery. |
 | Production coordinator and legacy collectTimelineTweets/extractThread implement different completeness/overlap rules; legacy extractThread declares complete without source-end proof. | content/x.ts; content/threads.ts | Caller scan shows extractThread has no production caller; do not misreport it as the live bug. Prevent misleading tests/contracts from treating legacy behavior as production acceptance. |
 | Timeline/thread/article settlement relies on bounded stability and English headings plus X-specific containers. | content/x.ts; selectors.ts | DOM durability needs a centralized adapter and explicit uncertainty, not promises of compatibility with arbitrary future DOM. Preserve actual semantic controls and ownership checks. |
-| Backup candidate64MB destination still cannot checkpoint real nested transcript/vector volume. | db_owner.py; BACKUP-FAILURE-CONTAINMENT-OCT16.json | Bounded isolated destination now passes archive-sized full-row comparison using the existing owner256MB budget (BOUNDED-BACKUP-OWNER-BUDGET-OCT16.json). Whole-database EXPORT fails the source budget; do not repeat it. Candidate is not installed; RAM and installed daily/failure/concurrency gates remain. |
+| Backup candidate64MB destination still cannot checkpoint real nested transcript/vector volume. | db_owner.py; BACKUP-FAILURE-CONTAINMENT-OCT16.json | Bounded isolated destination now passes archive-sized full-row comparison using the existing owner256MB budget (BOUNDED-BACKUP-OWNER-BUDGET-OCT16.json). Whole-database EXPORT fails the source budget; do not repeat it. Later installed backup successes: BACKUP-DEPLOYMENT-OCT18.json; exceptional failure/concurrency and RAM gates remain. |
 
 ## File disposition and review coverage
 
@@ -84,4 +84,4 @@ Repository projection now decodes only schema JSON fields. Error append/resoluti
 
 ## Next work
 
-Finish outstanding source-established implementation before broad live acceptance. The shared API client still casts arbitrary JSON to ApiResponse and ignores HTTP status; validate that boundary while preserving backend failures, valid payloads, deadlines and staged upload semantics. Reconcile each original file disposition with implementation/offline preservation evidence; do not rewrite retained files speculatively. Then run the full offline gate and resume failure-by-failure installed acceptance via TRANSFORMATION-FAILURE-RETEST.json. Preserve archive/settings/IndexedDB and204observed roots; RAM and aesthetics stay last.
+The27 original source-change obligations are reconciled in GOALS-FIRST-FILE-DISPOSITIONS-OCT16.json. Shared API response validation and per-source Retry pending ownership are now repaired; full current offline gate: TRANSFORMATION-OFFLINE-GATE-OCT19.json. No additional source-established implementation blocker remains in that inventory. Safely install the new candidate only after verifying idle owned work/outbox, then resume X-first installed failure reproduction through TRANSFORMATION-FAILURE-RETEST.json. Any survivor reopens its exact implementation responsibility and preservation checks; do not declare broad completion from this milestone. Preserve archive/settings/IndexedDB and204observed roots; RAM and aesthetics last.

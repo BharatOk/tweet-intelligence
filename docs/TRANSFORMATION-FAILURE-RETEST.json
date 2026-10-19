@@ -161,8 +161,8 @@
     {
       "id": "OF-052",
       "baseline_status": "PARTIAL",
-      "reproduction": "NOTRUN",
-      "evidence": null
+      "reproduction": "NOTRUN: source Retry pending/double-click/route-return repair offline PASS; installed remaining branches unverified",
+      "evidence": "docs/SOURCE-RETRY-OWNERSHIP-OCT19.json"
     },
     {
       "id": "OF-053",
@@ -529,6 +529,12 @@
       "baseline_status": "NEW_AFTER_BASELINE",
       "reproduction": "PASS: exact active-UPDATE checkpoint rejection, durable WAL crash/reopen; installed run remains success. Existing handling correct, no production change needed; retired",
       "evidence": "docs/CHECKPOINT-CONTENTION-DURABILITY-OCT19.json"
+    },
+    {
+      "id": "OF-162",
+      "baseline_status": "NEW_AFTER_BASELINE",
+      "reproduction": "NOTRUN: shared API envelope/HTTP repair passes focused/full offline suites; installed rejection/retention/recovery remains",
+      "evidence": "docs/API-RESPONSE-CONTRACT-OCT19.json"
     }
   ]
 }

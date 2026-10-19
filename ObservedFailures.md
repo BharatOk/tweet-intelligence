@@ -163,6 +163,8 @@ This ledger exists so failure observations survive context compaction. No app-re
 
 | OF-162 — Shared API client trusts malformed or HTTP-rejected success envelopes | PARTIAL | Verify installed rejection/retention/recovery after transformation. |
 
+| OF-163 — Offline harness duplicated repository modules — guard-only PYTHONPATH preserves one namespace; unchanged responsiveness and full backend suite pass. | FIXED | — |
+
 ## Mandatory update protocol
 
 Purpose, kept in the file header: this ledger exists so failure observations survive context compaction. No app-related failure, however small, should ever need to be re-diagnosed from scratch.
@@ -1154,3 +1156,4 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** Finish transformation and offline gates before broad live acceptance; preserve source/IndexedDB; no synthetic production writes.
 - **Related:** OF-040, OF-052
 - **Next action:** After transformation, verify installed shared-client rejection and retained-source recovery without claiming offline tests prove runtime behavior.
+
