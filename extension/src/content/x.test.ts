@@ -410,10 +410,11 @@ describe('X configured account and exact capture cap', () => {
   it('uses the saved account passed by the worker instead of the default handle', async () => {
     const doc = document;
     doc.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@ConfiguredAccount</button><h2 role="heading">Posts</h2>
-      <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Full post</div></article>`;
+      <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Full post</div></article>
+      <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Second full post</div></article>`;
     mockCapture();
     const result = await new XContentCoordinator().executeTimelineScrape(doc, { runId: 'configured', maxPostsPerRun: 2, expectedAccount: '@ConfiguredAccount' });
-    expect(result).toMatchObject({ ok: true, totalSaved: 1 });
+    expect(result).toMatchObject({ ok: true, totalSaved: 2, totalTimelineItems: 2 });
   });
 });
 
@@ -576,8 +577,6 @@ describe('Timeline traversal beyond repeated virtualized cards', () => {
   afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
   const setup = () => {
     vi.useFakeTimers();
-    vi.stubEnv('NODE_ENV', 'production');
-    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Chrome');
     document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2><article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">A very tall card</div></article>`;
     vi.stubGlobal('chrome', { runtime: { sendMessage: (m:any, cb:any) => m.type==='X_NETWORK_STATE' ? Promise.resolve({ok:true}) : cb(m.type === 'EXTRACT_X_DETAIL' ? {ok:true,data:{record:{kind:'tweet',tweet_id:m.payload.tweet_id,content_state:'complete'}}} : m.type === 'X_CAPTURE_ERROR' ? {ok:true} : {ok:true,data:{saved:m.payload.records.length}}) } });
   };
@@ -602,6 +601,39 @@ describe('Timeline traversal beyond repeated virtualized cards', () => {
     const result=new XContentCoordinator().executeTimelineScrape(document,{runId:'stalled-scroll',maxPostsPerRun:2});
     await vi.advanceTimersByTimeAsync(100000);
     await expect(result).resolves.toMatchObject({ok:false,error:expect.stringContaining('source end')});
+  });
+  it('finishes below the configured cap only after repeated stable bottom observations', async () => {
+    setup();
+    vi.spyOn(window,'scrollY','get').mockReturnValue(1000);
+    vi.spyOn(window,'innerHeight','get').mockReturnValue(800);
+    vi.spyOn(document.documentElement,'scrollHeight','get').mockReturnValue(1800);
+    const scroll=vi.spyOn(window,'scrollBy').mockImplementation(()=>{});
+    const pending=new XContentCoordinator().executeTimelineScrape(document,{runId:'verified-bottom',maxPostsPerRun:2});
+    await vi.advanceTimersByTimeAsync(8000);
+    await expect(pending).resolves.toMatchObject({ok:true,totalSaved:1,totalTimelineItems:1,hitOverlap:false});
+    expect(scroll.mock.calls.length).toBeGreaterThanOrEqual(4);
+  });
+  it('waits for the first timeline card to hydrate before extracting', async () => {
+    setup();
+    const card=document.querySelector('article')!;
+    card.remove();
+    const scroll=vi.spyOn(window,'scrollBy').mockImplementation(()=>{});
+    setTimeout(()=>document.body.append(card),500);
+    const pending=new XContentCoordinator().executeTimelineScrape(document,{runId:'mounted-card',maxPostsPerRun:1});
+    await vi.advanceTimersByTimeAsync(1000);
+    await expect(pending).resolves.toMatchObject({ok:true,totalSaved:1,totalTimelineItems:1});
+    expect(scroll).not.toHaveBeenCalled();
+  });
+  it('does not treat an unmounted empty viewport as a verified source end', async () => {
+    setup();
+    document.querySelector('article')!.remove();
+    vi.spyOn(window,'scrollY','get').mockReturnValue(1000);
+    vi.spyOn(window,'innerHeight','get').mockReturnValue(800);
+    vi.spyOn(document.documentElement,'scrollHeight','get').mockReturnValue(1800);
+    vi.spyOn(window,'scrollBy').mockImplementation(()=>{});
+    const pending=new XContentCoordinator().executeTimelineScrape(document,{runId:'empty-bottom',maxPostsPerRun:2});
+    await vi.advanceTimersByTimeAsync(100000);
+    await expect(pending).resolves.toMatchObject({ok:false,totalSaved:0,totalTimelineItems:0,error:expect.stringContaining('source end')});
   });
 });
 

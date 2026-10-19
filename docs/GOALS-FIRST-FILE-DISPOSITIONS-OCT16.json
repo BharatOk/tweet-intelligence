@@ -330,11 +330,12 @@
       "sha256": "e1f966775c553aad63fdc7f6f189b3f6bcc2e63a3cf15d205d768ff97ed91edd",
       "disposition": "transform",
       "reason": "Expose deterministic production coordinator tests and explicit source outcome/uncertainty; retain canonical long/thread/article/quote verification.",
-      "implementation_sha256": "be17d0e1d3d2c1d8a520c48f2a2f68c7271bf08ec2d223cf130823d7910b825c",
+      "implementation_sha256": "b4a43fb39dbccc9f48df09ff0e53779f170d502f38ea05fc6678a9e29f943c7f",
       "implementation": {
         "state": "IMPLEMENTED_WITH_OFFLINE_PRESERVATION_EVIDENCE",
         "evidence": [
-          "docs/X-RUNTIME-OWNERSHIP-OCT16.json"
+          "docs/X-RUNTIME-OWNERSHIP-OCT16.json",
+          "docs/X-PRODUCTION-TRAVERSAL-OCT19.json"
         ]
       }
     },
@@ -683,5 +684,5 @@
   ],
   "interpretation": "Original sha256/disposition/reason are initial review anchors. implementation_sha256 identifies reconciled current source; implementation fields state fulfilled source obligations or explicit retention decisions. This does not certify all user outcomes, installed behavior or release acceptance. Both current full suites pass; installed acceptance remains separate and incomplete.",
   "offline_gate": "docs/TRANSFORMATION-OFFLINE-GATE-OCT19.json",
-  "latest_survivor": "Explicit partial/interrupted Retry prefix repair offline PASS; installed continuation verification pending. Original full-suite snapshot remains scoped."
+  "latest_survivor": "Production-loop verification shortcuts removed and unmounted-empty-source false completion repaired;102 focused tests and isolated content build PASS, installed NOTRUN. Partial/interrupted Retry installed branch remains unverified. Live acceptance held."
 }

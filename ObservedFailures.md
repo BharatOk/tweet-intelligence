@@ -239,11 +239,11 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** user-reported
-- **Hypothesis / established cause:** Expansion/article/quote and observation gaps had multiple repaired causes; remaining fidelity breadth must not be inferred from item counts.
+- **Hypothesis / established cause:** Expansion/article/quote and observation gaps had multiple repaired causes; remaining fidelity breadth must not be inferred from item counts. Offline regressions establish test-only traversal shortcuts hid production behavior and a stable empty viewport falsely returned successful source completion before any tweet mounted (docs/X-PRODUCTION-TRAVERSAL-OCT19.json).
 - **Evidence:** docs/X-OBSERVED-ROOT-RECONCILIATION-OCT14.json:204 distinct committed/directly observed roots,0 gaps. docs/X-CHECKPOINT-PARENT-INTEGRITY-OCT14.json:366 parents/33 threads pass structural audit.
 - **Tried / results:** Combined/nested quotes, long posts and direct/quoted articles now have installed source/storage proofs; obsolete <200 claims removed. Controlled visible rate-limit/challenge banners yield durable Diagnostics errors/zero deliveries/ACK and owned cleanup; challenge auto-terminal failed, rate-limit deliberately stopped after error (docs/X-SOURCE-BLOCKERS-LIVE-OCT15.json). One prose-false-positive regression PASS.
 - **Not yet tried:** NOTRUN: remaining exceptional source/metadata/DOM/end cases in docs/X-CONTENT-ACCEPTANCE.md.
-- **Dependencies:** preserve verified prefix.
+- **Dependencies:** Preserve verified prefix and the paused collector. Offline source traversal now uses the production loop:102 focused tests PASS; both prior traversal cases and the empty-bottom regression FAIL-before/PASS-after. Installed empty-shell case remains NOTRUN; docs/X-PRODUCTION-TRAVERSAL-OCT19.json owns scope.
 - **Related:** OF-025, OF-036, OF-043, OF-129
 - **Next action:** Continue exceptional cases only; no repeated200-root traversal for narrow patches.
 

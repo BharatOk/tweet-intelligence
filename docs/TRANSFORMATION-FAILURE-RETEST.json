@@ -359,8 +359,8 @@
     {
       "id": "OF-120",
       "baseline_status": "PARTIAL",
-      "reproduction": "NOTRUN",
-      "evidence": null
+      "reproduction": "FAIL: partial Retry discarded owned prefix. Repaired/offline145 tests PASS; installed checkpoint preservation/same-row Resume PASS, fresh linked terminal Retry NOTRUN.",
+      "evidence": "docs/X-RETRY-TERMINAL-PREFIX-OCT19.json"
     },
     {
       "id": "OF-121",

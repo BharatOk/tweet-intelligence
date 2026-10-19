@@ -1,0 +1,47 @@
+{
+  "scope": "Offline production-path transformation, not installed acceptance",
+  "established_before": {
+    "test_environment_shortcuts": "Two existing traversal cases FAIL without production NODE_ENV/UA disguises",
+    "unmounted_stable_bottom": "FAIL: stable empty viewport falsely returns ok:true, saved0, examined0",
+    "evidence_log": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-22\\all-right-in-another-codex-conversation\\x-empty-bottom-before-oct19.log"
+  },
+  "installed": "NOTRUN; actual collector paused with checkpoint preserved (X-TRANSFORMATION-HOLD-OCT19.json)",
+  "repair": "Remove NODE_ENV/JSDOM mount/scroll/end shortcuts. A stable bottom establishes source end only while at least one timeline card is mounted; empty shell cannot be successful exhaustion.",
+  "preservation": "Same account, per-root canonical extraction/atomic handoff, exact cap, complete-only overlap, committed-prefix Resume, source-network budgets and Stop behavior retained. No runtime injection or new abstraction.",
+  "regressions": {
+    "traversal_before": "2 FAIL without environment disguise",
+    "empty_bottom_before": "FAIL, falsely ok:true with zero items",
+    "focused_final": {
+      "passed": 102,
+      "files": 5,
+      "log": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-22\\all-right-in-another-codex-conversation\\x-production-traversal-final-oct19.log"
+    },
+    "full_frontend_before_final_empty_guard": {
+      "passed": 553,
+      "files": 47,
+      "log": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-22\\all-right-in-another-codex-conversation\\x-production-loop-full-final-oct19.log",
+      "limitation": "Predates final one-condition empty-bottom guard; final focused source suite is separate."
+    },
+    "fixture_corrections": [
+      "Saved-account fixture now supplies both roots required by its unchanged cap2 and asserts both saved.",
+      "Legacy empty-timeline assertion now requires bounded failure, not manufactured success."
+    ]
+  },
+  "build": {
+    "full_disposable": "PASS before final guard",
+    "current_content": "PASS, standalone manifest check PASS",
+    "copy_matches_reviewed_inputs": 78,
+    "production_dist_unchanged": true
+  },
+  "source_sha256": "b4a43fb39dbccc9f48df09ff0e53779f170d502f38ea05fc6678a9e29f943c7f",
+  "candidate_content_sha256": "56ac10641bde3b4aaaed91e8b0e6761e3f6187fae8026bc2bd8a22c2ae9a2f86",
+  "production_content_sha256": "256bf4322ff4b4c8aacd63511fdadbe8c8e263803e4d79b068af89b7a4c78b57",
+  "logs": {
+    "x-production-loop-before-oct19.log": "bd1dbd91d6f82c20cf250696a10f93be98603a6227d2eb5eb108649f4856a134",
+    "x-empty-bottom-before-oct19.log": "8d0ef80fb7247e13b9bcad854f4a4e0ca5bd31c8d37ccb2c7b95a92bbcfd982b",
+    "x-production-traversal-final-oct19.log": "9be61abfa0e22abeb74691abfccfd951a20207bf670038f8fb7eebd2d7cf1c55",
+    "x-production-loop-full-final-oct19.log": "457e80dd5dfdc0e7d88187d3c4bae0581ee378615bde6485e980167f19460eb4",
+    "x-production-loop-build-oct19.log": "33e201ba96fed46d53c6700d7e875ec47fb867a12f0905557a7e5456d43d2a19",
+    "x-production-traversal-content-build-oct19.log": "9a6841b53006d66b66b35df0a951007e66942c3106a43a7632b1b506558f7120"
+  }
+}

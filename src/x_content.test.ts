@@ -166,17 +166,28 @@ describe('Packet 4 & 5: Twitter / X Content Scripts & Collection Engine', () => 
       expect(preflight2.error).toContain('Rate limit guard active');
     });
 
-    it('handles timeline stall (0 tweets) gracefully without throwing or crashing', async () => {
+    it('reports an unverified empty timeline as a bounded failure without throwing', async () => {
+      vi.useFakeTimers();
       const emptyTimelineDom = new JSDOM(
-        '<html><body><div data-testid="TopNavBar"><h2 role="heading">Posts</h2></div><div data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</div></body></html>'
+        '<html><body><div data-testid="TopNavBar"><h2 role="heading">Posts</h2></div><div data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</div></body></html>',
+        {url:'https://x.com/i/timeline',pretendToBeVisual:true}
       );
+      Object.defineProperty(emptyTimelineDom.window.document.documentElement,'scrollHeight',{value:50000});
+      const scroll=vi.spyOn(emptyTimelineDom.window,'scrollBy').mockImplementation(()=>{});
       const coordinator = new XContentCoordinator('@OverTimeBharat');
-      const res = await coordinator.executeTimelineScrape(emptyTimelineDom.window.document, {
-        runId: 'run_stall_test',
-      });
-      expect(res.ok).toBe(true);
-      expect(res.totalSaved).toBe(0);
-      expect(res.hitOverlap).toBe(false);
+      try {
+        const pending = coordinator.executeTimelineScrape(emptyTimelineDom.window.document, {
+          runId: 'run_stall_test',maxPostsPerRun:2,
+        });
+        await vi.advanceTimersByTimeAsync(100000);
+        const res=await pending;
+        expect(res).toMatchObject({ok:false,totalSaved:0,hitOverlap:false,error:expect.stringContaining('source end')});
+        expect(scroll).toHaveBeenCalled();
+      } finally {
+        scroll.mockRestore();
+        emptyTimelineDom.window.close();
+        vi.useRealTimers();
+      }
     });
   });
 

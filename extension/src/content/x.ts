@@ -1097,8 +1097,8 @@ export class XContentCoordinator {
       };
     }
 
-    // In live browser, ensure at least one tweet is mounted or wait up to 3 seconds
-    if (typeof process === 'undefined' || (process.env as any)?.NODE_ENV !== 'test') {
+    // Wait for the same mounted source in every runtime, including DOM tests.
+    {
       for (let i = 0; i < 12; i++) {
         if (isCancelled()) break;
         if (doc.querySelectorAll(SELECTORS.tweet).length > 0) {
@@ -1142,9 +1142,6 @@ export class XContentCoordinator {
     let settledBottomChecks = 0;
     let previousTimelineHeight = -1;
     let sourceEndObserved = false;
-    const isTestEnv =
-      (typeof process !== 'undefined' && (process.env as any)?.NODE_ENV === 'test') ||
-      (typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent || ''));
     const maxScrolls = Math.max(60, maxPostsPerRun) + (options.resume?.seenTweetIds.length || 0); // Do not cap a 220-item run at 60 viewports.
 
     for (let scrollIdx = 0; scrollIdx < maxScrolls; scrollIdx++) {
@@ -1303,15 +1300,11 @@ export class XContentCoordinator {
         settledBottomChecks = atBottom && !hasVisibleProgressbar(doc) && height === previousTimelineHeight
           ? settledBottomChecks + 1 : 0;
         previousTimelineHeight = height;
-        if (settledBottomChecks >= 4) {
+        // A settled empty shell is not proof that the source ever mounted.
+        if (tweetEls.length > 0 && settledBottomChecks >= 4) {
           sourceEndObserved = true;
           break;
         }
-      }
-
-      // In test environments (JSDOM / Vitest), exit scroll loop immediately after initial extraction
-      if (isTestEnv) {
-        break;
       }
 
       if (isCancelled()) break;
@@ -1323,7 +1316,7 @@ export class XContentCoordinator {
         await sleepXOnline(doc, 1200, isCancelled);
         if (isCancelled()) break;
       } else {
-        // Headless or test DOM without scroll support: exit after initial extraction
+        // Without scrolling, traversal cannot establish source completion.
         break;
       }
     }
@@ -1333,7 +1326,7 @@ export class XContentCoordinator {
       return cancelledResult();
     }
 
-    if (!isTestEnv && !hitOverlap && totalCollected < maxPostsPerRun && !sourceEndObserved && !firstBatchError) {
+    if (!hitOverlap && totalCollected < maxPostsPerRun && !sourceEndObserved && !firstBatchError) {
       totalFailed++;
       await reportFailure('X timeline traversal ended before its source end could be verified. Retry; collection may be stalled.');
     }

@@ -1,6 +1,6 @@
 # Tweet Intelligence - Project Instructions and Notes
 
-Last updated: 2026-10-18.
+Last updated: 2026-10-19.
 
 ## How to maintain this file
 
@@ -83,7 +83,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 
 ## Current state
 
-- Initial extension/backend changes installed; Oct19 read/direct malformed ACK and native app/popup queued-Retry guards/recovery PASS; staged malformed ACK open: docs/X-ACK-CONTRACT-VERIFIED-OCT19.json; native X Retry four-root/nine-record quote-thread pipeline verified with original settings restored. YouTube manual hold repaired and retired after81tests plus installed restart/Resume/re-Pause; its run completed partial with24new transcripts and source errors (OF008). Diagnostics local-read and stale-run failures verified/retired (OF011/152). Bounded grouped backup repair passes exact archive comparison and installed automatic/manual snapshots; lost-response completion and Diagnostics recovery verified (OF107/159 retired); residual failure/concurrency gates remain (OF101). Native Start click blocked by automatic review; verified scheduled startup used.
+- Live acceptance held pending transformation source review. Collector/checkpoint and removed-hook state: docs/X-TRANSFORMATION-HOLD-OCT19.json; resume the same row, never replace it. Production-loop shortcuts/empty-shell false success repaired offline, installed NOTRUN: docs/X-PRODUCTION-TRAVERSAL-OCT19.json. Partial/interrupted Retry repair loaded, fresh linked-Retry gate open: docs/X-RETRY-TERMINAL-PREFIX-OCT19.json. Prior direct ACK/native Retry, YouTube hold, Diagnostics and backup scopes remain in docs/TRANSFORMATION-FAILURE-RETEST.json.
 - X204-root traversal intentionally stopped after native cleanup test; current checks below; older220roots/219observed proof and43-root cursor retained in docs/X-ACCEPTANCE-OCT10.jsonl. Worker-interruption/rendering gate open (OF129).
 - YouTube audited baseline370; current owner reports525transcripts; source-integrity scope: docs/ARCHIVE-PARENT-VECTOR-AUDIT-OCT18.json (not fresh canonical-caption equivalence). API/source/recovery and backup concurrency/failure gates remain open; preserve archive and verified snapshots.
 - Release/UI gates: docs/RELEASE-GATES.md and docs/LIVE-INTERACTION-CHECKS.md. Merged PR findings: docs/CLAUDE-RELIABILITY-REVIEW.md (OF096–108).
@@ -96,7 +96,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 
 ## Goals-driven Tasks
 
-1. After transformation, reproduce EVERY open ObservedFailures.md entry; repair survivors and retire verified resolutions under its protocol. Judge transformation quality by whether the vast majority of these failures are gone and the ledger is radically decreased; never achieve the size target by dropping unverified cases. Follow docs/GOALS-FIRST-REASSESSMENT-OCT16.md preservation contract. Initial transformation/offline gates passed: docs/RELEASE-OFFLINE-PRESERVATION-OCT18.json; installed defects required further repairs, so full transformation is not certified. All27 identified implementation obligations reconciled; source/offline PASS: docs/TRANSFORMATION-OFFLINE-GATE-OCT19.json. Candidate/app verification: docs/TRANSFORMATION-CANDIDATE-INSTALL-OCT19.json. Next X-first failure reproduction through docs/TRANSFORMATION-FAILURE-RETEST.json. Preserve archive/settings/IndexedDB and204observed roots. Offline passes do not establish installed behavior.
+1. Complete remaining source-established transformation obligations and preservation checks before live acceptance. Reproduce EVERY open failure afterward, repair survivors and retire only evidenced resolutions; radical ledger reduction must never drop unverified cases. Source decisions: docs/GOALS-FIRST-REASSESSMENT-OCT16.md and docs/GOALS-FIRST-FILE-DISPOSITIONS-OCT16.json. Current traversal repair: docs/X-PRODUCTION-TRAVERSAL-OCT19.json; paused collector state above. Offline scope is not installed proof. Then resume X-first failure reproduction through docs/TRANSFORMATION-FAILURE-RETEST.json, preserving archive/settings/IndexedDB and204observed roots.
 2. Preserve actual saved YouTube policies (current45/en/include_shorts=false/include_live=true), archive and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
 3. X exceptional cases: docs/X-CONTENT-ACCEPTANCE.md; injected DOM rate/challenge failures/visible errors/zero delivery/owned cleanup PASS (docs/X-SOURCE-BLOCKERS-LIVE-OCT15.json); natural restrictions remain NOTRUN. Preserve prior evidence, no replay.
 
