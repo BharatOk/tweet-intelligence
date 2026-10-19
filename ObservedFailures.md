@@ -150,7 +150,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-149 — Discovery/classification coupling loses valid feed or bypasses policy | PARTIAL | Installed discovery/policy/date recovery after deployment. |
 | OF-150 — X runtime capture requests lack sender/run ownership | PARTIAL | Verify installed owned/rejected ingress and suspended delivery. |
 | OF-151 — Channel-list read failures look like an empty archive | PARTIAL | Verify installed initial/retained-list failures and Retry. |
-| OF-152 — Local Diagnostics read failure falsely reports server offline | PARTIAL | Verify installed local/error-read failure, recovery and export. |
+| OF-152 — Local Diagnostics reads hid independent results — each read owns its status; installed count failure/pending callback, server recheck, error recovery and truthful export verified. | FIXED | — |
 | OF-153 — Channel manager and onboarding silently stop at the first page | PARTIAL | Verify installed complete-list/count, later-page failure and retry. |
 | OF-154 — Failed status counts masquerade as a healthy empty archive | PARTIAL | Verify installed degraded counts/recovery and retained run controls after deployment. |
 | OF-155 — Offline tests contacted acquisition — mock the actual requests feed transport and provide deterministic feed input for real concurrent channel writes. | FIXED | — |
@@ -281,13 +281,13 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Earlier connection/order and emergency-display repairs have scoped proofs. Newly observed: Diagnostics retains historical YouTube run_20261014_222228_8c4734 as starting with Stop while owner HTTP reports no active runs; two regressions establish locallyKnownActive reintroduces an old tracked run excluded from detail refresh. Use cached controls only when the owner report is unavailable; do not cancel historical rows to hide the display.
+- **Hypothesis / established cause:** Earlier connection/order and emergency-display repairs have scoped proofs. Newly observed: Diagnostics retains historical YouTube run_20261014_222228_8c4734 as starting with Stop while owner HTTP reports no active runs; two regressions establish locallyKnownActive reintroduces an old tracked run excluded from detail refresh. Installed app-only loopback loss then resurrected the superseded run again: fallback must also respect retained newer receipts. Cached emergency error remains visible offline. Do not cancel historical rows to hide the display.
 - **Evidence:** docs/DIAGNOSTICS-TRACKED-RUN-RECONCILIATION-OCT18.json owns current reproduction/regression/build; prior metric/export and error-order evidence retained in their topic files.
 - **Tried / results:** Superseded running/paused row regressions FAIL-before/PASS-after;21 Diagnostics tests/build PASS; installed app-BRicqyff shows only actual latest source receipts, no historical starting row or spurious Stop. Latest source receipts poll continuously; metrics recover without remount; unknown historical dates stay unknown. Stale failed-Stop action feedback reproduced live/regression FAIL-before; a run-bound pending Stop now changes only after Core confirms interrupted/user_cancelled. Native worker-recovery UI shows reconciled success, no old error (docs/X-STOP-RECONCILED-UI-LIVE-OCT15.jsonl);93 tests/build PASS. New cached-error regression FAIL-before/PASS-after; Diagnostics loads/watches browser emergency state and includes it in export.94worker/UI tests/full build PASS. Installed active response failure displays immediately; late terminal response is suppressed after native Stop, with prior cache/settings/window/focus/user tabs restored (docs/X-NETWORK-LATE-REPLY-LIVE-OCT15.json).
 - **Not yet tried:** Installed tracked-run correction PASS; offline-Core cached-error visibility remains NOTRUN. Standalone backup failure/recovery now PASS under retired OF-107.
 - **Dependencies:** no fabricated timestamps; owner HTTP only.
 - **Related:** OF-107
-- **Next action:** Verify offline-Core cached-error visibility; retain the installed corrected tracked-run, standalone backup recovery and scoped failure-control proofs.
+- **Next action:** Exclude superseded tracked rows from offline fallback while retaining actual last-known active controls; add outage transition regression and repeat installed failure/recovery.
 
 ## OF-021 — X content receiver absent after reload
 
@@ -1112,17 +1112,6 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** Preserve channels on failed reads; Add/toggle/delete/language persistence remain acknowledged actions. No deployment during transformation.
 - **Next action:** Verify installed load failures, retained rows and Retry after deployment.
 
-## OF-152 — Local Diagnostics read failure falsely reports server offline
-
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** Coupled Promise.all discarded independent status/errors on local failure and blocked server recheck behind pending IndexedDB. Each read now owns its result; server-check completion is independent of local count, and older checks cannot overwrite newer results.
-- **Evidence:** docs/DIAGNOSTICS-INDEPENDENT-READS-OCT16.json.
-- **Tried / results:** Three failure/pending/error regressions FAIL-before/PASS-after; a further pending-read button assertion FAIL-before/PASS-after.61 affected UI tests and TypeScript PASS. Explicit null queue/error export, independent recovery and reversed check ordering verified; existing run/emergency/backup/start/indexing tests retained.
-- **Not yet tried:** Installed local IndexedDB failure/pending read, error-read recovery and exported states: NOTRUN.
-- **Dependencies:** Preserve real status/metrics, run controls/receipts, emergency/backup errors and queued source contents. No deployment during transformation.
-- **Related:** OF-011
-- **Next action:** Verify installed independent failure/recovery, responsive recheck and truthful exports after deployment.
 
 ## OF-153 — Channel manager and onboarding silently stop at the first page
 

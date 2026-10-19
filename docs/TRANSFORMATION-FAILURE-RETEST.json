@@ -491,8 +491,8 @@
     {
       "id": "OF-152",
       "baseline_status": "PARTIAL",
-      "reproduction": "NOTRUN",
-      "evidence": null
+      "reproduction": "PASS: installed independent local failure/pending completion, native recheck/export and error-read recovery; FIXED/retired",
+      "evidence": "docs/DIAGNOSTICS-INDEPENDENT-READS-OCT16.json"
     },
     {
       "id": "OF-153",

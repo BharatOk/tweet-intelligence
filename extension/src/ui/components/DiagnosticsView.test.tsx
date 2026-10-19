@@ -291,3 +291,16 @@ it('preserves a genuinely active older hold alongside a newer source receipt', a
   expect(container.textContent).toContain('Status: paused');expect(container.textContent).toContain('Stop this run');
  }finally{act(()=>root.unmount());}
 });
+
+it('does not restore a superseded cached run when the verified owner later becomes unreachable', async()=>{
+ let unreachable=false;
+ const api={getStatus:async()=>unreachable?{ok:false}:{ok:true,data:{}},getErrors:async()=>({ok:true,data:{items:[]}}),getDiagnostics:async()=>unreachable?{ok:false,error:{message:'connection lost'}}:{ok:true,data:{active_runs:[],latest_runs:[{run_id:'latest',source:'youtube',status:'failed'}]}},getRun:async(run_id:string)=>unreachable?{ok:false,error:{message:'connection lost'}}:{ok:true,data:{run_id,status:'failed'}}} as any;
+ const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+ try{
+  await act(async()=>root.render(<DiagnosticsView api={api} runs={{youtube:{run_id:'superseded',status:'running'}}}/>));
+  expect(container.textContent).not.toContain('superseded');
+  unreachable=true;await act(async()=>{await new Promise(resolve=>setTimeout(resolve,2150));});
+  expect(container.textContent).toContain('connection lost');expect(container.textContent).toContain('latest');
+  expect(container.textContent).not.toContain('superseded');expect(container.textContent).not.toContain('Stop this run');
+ }finally{act(()=>root.unmount());}
+});
