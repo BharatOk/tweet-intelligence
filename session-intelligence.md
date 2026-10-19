@@ -222,7 +222,7 @@ Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-AC
 
 ### Immediate sequence
 
-Initial transformation is not certified complete. OF011/107/152/159 scopes retired. Library freshness/memory repair installed;83tests, real-archive pressure equality and exact installed normal response PASS (LIBRARY-SEARCH-MEMORY-FAILURE-OCT19.json); loaded-Core pressure branch open. OF161 exact checkpoint contention/WAL reopen and installed receipt verified; existing finish handling correct/retired. Remaining entries: TRANSFORMATION-FAILURE-RETEST.json. Preserve204X roots; RAM/aesthetics last.
+Transformation IN PROGRESS; finish outstanding implementation/offline checks before broad live acceptance. Initial offline milestone did not satisfy this prerequisite. Library freshness/memory repair installed;83tests, real-archive pressure equality and exact installed normal response PASS (LIBRARY-SEARCH-MEMORY-FAILURE-OCT19.json); loaded-Core pressure branch open. OF161 exact checkpoint contention/WAL reopen and installed receipt verified; existing finish handling correct/retired. Remaining entries: TRANSFORMATION-FAILURE-RETEST.json. Preserve204X roots; RAM/aesthetics last.
 
 Retry only explicit retryable STORAGE_BUSY; hold before secondary reads. Native interruption proof excludes worker debugger. Remove test bypasses.
 

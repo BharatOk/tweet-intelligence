@@ -1,6 +1,6 @@
 # Goals-first reassessment — Tweet Intelligence
 
-Status: INITIAL SOURCE REVIEW, JUSTIFIED IMPLEMENTATION AND OFFLINE GATES COMPLETE; INSTALLED REPRODUCTION AND SURVIVING-DEFECT REPAIRS IN PROGRESS. This is not a release certificate or a claim that the full transformation outcome is achieved. The user required transformation before live testing; the initial source/offline milestone permitted installed verification, which exposed further defects requiring implementation. Finish each survivor and its preservation checks before broad acceptance. The failure-by-failure reproduction remains incomplete.
+Status: TRANSFORMATION IN PROGRESS; BROAD LIVE ACCEPTANCE PAUSED. Initial implementation/offline gates passed, but surviving repairs and unfinished shared API validation mean transformation is not complete. The initial milestone did not satisfy the user prerequisite. Finish outstanding implementation and offline preservation checks before broad live acceptance; keep installed gates unverified.
 
 ## Authority and outcome
 
@@ -84,4 +84,4 @@ Repository projection now decodes only schema JSON fields. Error append/resoluti
 
 ## Next work
 
-The initial source-established changes and offline gates passed (RELEASE-OFFLINE-PRESERVATION-OCT18.json). Subsequent installed defects required scheduled Retry, YouTube manual-hold recovery and bounded archive backup/UI repairs. BACKUP-DEPLOYMENT-OCT18.json records the installed backup successes; finish lost-response/Diagnostics recovery and reproduce each remaining failure through TRANSFORMATION-FAILURE-RETEST.json. Do not declare the overall transformation complete from the initial milestone. Preserve archive/settings/IndexedDB and204observed roots; RAM and aesthetics stay last.
+Finish outstanding source-established implementation before broad live acceptance. The shared API client still casts arbitrary JSON to ApiResponse and ignores HTTP status; validate that boundary while preserving backend failures, valid payloads, deadlines and staged upload semantics. Reconcile each original file disposition with implementation/offline preservation evidence; do not rewrite retained files speculatively. Then run the full offline gate and resume failure-by-failure installed acceptance via TRANSFORMATION-FAILURE-RETEST.json. Preserve archive/settings/IndexedDB and204observed roots; RAM and aesthetics stay last.
