@@ -11,7 +11,28 @@
     "affected_backend_tests": 81,
     "result": "PASS",
     "log_sha256": "7ed1bb5879dd2471d9a8a8000e9ffc8e92e0c49e388745c7b5f661c6873921e9",
-    "installed": "NOTRUN"
+    "installed": {
+      "result": "PASS: same held row remains paused after owner replacement",
+      "run_id": "run_20261018_210023_81b020",
+      "counts_equal": true,
+      "queue_equal": true,
+      "settings_equal": true,
+      "active_successors": 0,
+      "worker_lost_marker": true,
+      "explicit_resume": "PASS: native Resume advances same run;14transcripts committed, then native Pause preserves counts and queue.",
+      "journal": "docs/YOUTUBE-RESTART-RESUME-LIVE-OCT18.jsonl",
+      "repeated_native_pause": {
+        "result": "PASS",
+        "same_run": true,
+        "stable_counts": {
+          "channels_synced": 11,
+          "gaps_detected": [],
+          "transcripts_completed": 14,
+          "transcripts_failed": 0
+        },
+        "paused_samples": 10
+      }
+    }
   },
   "source": [
     "backend/tweet_intelligence/scheduler.py",

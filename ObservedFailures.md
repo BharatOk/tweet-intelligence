@@ -156,7 +156,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-155 — Offline tests contacted acquisition — mock the actual requests feed transport and provide deterministic feed input for real concurrent channel writes. | FIXED | — |
 | OF-156 — Disposable gate omitted recorded DOM — include the referenced fixture; unchanged extraction/end assertions pass offline. | FIXED | — |
 | OF-157 — Failed scheduled X attempts hide explicit manual Retry | PARTIAL | Verify installed native X-only Retry and capture pipeline. |
-| OF-158 — Restart automatically retries a manually paused YouTube job | PARTIAL | Verify installed same-row manual hold and explicit Resume after restart. |
+| OF-158 — Paused YouTube restart lost manual hold — retain same paused row and rebuild its driver; installed restart/native Resume/re-Pause preserve counts and queue. | FIXED | — |
 
 ## Mandatory update protocol
 
@@ -258,7 +258,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Classification:** product failure
 - **Hypothesis / established cause:** Discovery identity/date, queue/progress, public transcript API, persistence, transport classification and staging contracts had established defects. Current upstream IP/availability responses are not proven product causes.
 - **Evidence:** docs/CHANNELS-POSTBOOT-UI-OCT12.json:18 tracked channel objects/rows match owner after reboot. docs/YOUTUBE-PARENT-READBACK-OCT10.json: full-source audit. docs/YOUTUBE-NATURAL-RECOVERY-OCT12.json: natural cooldown recovery PASS.
-- **Tried / results:** Approved Mitchell Add and45 complete parents audited; API-only acquisition, policy/language/retry/queue/cancellation and long source repairs installed. Source/raw cues/end/spans/vectors retained;30-parent audit preserved an older generated snapshot differing from current captions rather than rewriting it.
+- **Tried / results:** October18 installed native same-row restart Resume commits5new transcripts; several real feeds return upstreamHTTP500 and unknown video classifications retain pending sources. No acquisition browser tabs; final job outcome still running in docs/YOUTUBE-RESTART-RESUME-LIVE-OCT18.jsonl.  Approved Mitchell Add and45 complete parents audited; API-only acquisition, policy/language/retry/queue/cancellation and long source repairs installed. Source/raw cues/end/spans/vectors retained;30-parent audit preserved an older generated snapshot differing from current captions rather than rewriting it.
 - **Not yet tried:** NOTRUN: aggregate queue-progress retest; natural304/redirect/track/no-caption/translation/live/post-premiere cases; installed network failure/recovery and exceptional cap/policy combinations.
 - **Dependencies:** Sole owner; cap45/English/both policies baseline; approved Mitchell ID UCCGG9j6abrpdKNgKlMBh6Ag.
 - **Related:** OF-023, OF-081, OF-089, OF-091, OF-148, OF-149
@@ -1167,14 +1167,3 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** Preserve notice/manual holds until an explicit click, cooldown guards, permanent unrelated errors, linked immutable run history and paused YouTube work.
 - **Next action:** Verify native popup Retry when its source error condition exists; app native four-root/nine-record exact capture, minimized same-window cleanup and held-YouTube/settings preservation PASS.
 
-## OF-158 — Restart automatically retries a manually paused YouTube job
-
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** Restart recovery marks paused YouTube interrupted; retry planning then forwards its pending channel/video coverage to an automatically running successor without preserving collector_pause. The exact omission point remains under investigation.
-- **Evidence:** docs/YOUTUBE-PAUSED-RESTART-OCT18.json.
-- **Tried / results:** Two regressions FAIL-before/PASS-after;81 affected backend tests PASS. Paused row retained with replacement driver waiting for explicit Resume; pending scope/counters tested.  Old held job became interrupted/system_restart with retry metadata retained; successor started automatically and synced two channels. Actual PAUSE_RUN acknowledged the successor; no transcripts committed during the observed interval.
-- **Not yet tried:** Installed restart/explicit Resume with same held row.
-- **Dependencies:** Preserve archive/settings/staging, immutable terminal history and manual hold; do not relaunch the interrupted old job.
-- **Next action:** Install tested scheduler repair and verify same held row/counts/manual hold survive restart before explicit Resume.
-- **Related:** OF-008, OF-141

@@ -1,0 +1,522 @@
+{
+  "purpose": "Reproduce every unfinished ledger failure after transformation; retire only exact evidenced resolutions. This is an acceptance coverage map, not a second failure ledger.",
+  "baseline": {
+    "commit": "c598f71",
+    "ledger_bytes": 127263,
+    "unfinished_entries": 85,
+    "ledger_sha256": "dba3362586e6148f14eb54c2fd63b661663b6abf68f09c220be16b31cb1f827e"
+  },
+  "rule": "NOTRUN stays unverified. Source/fixture results never establish installed behavior. Re-evaluate in subsystem groups, finish repairs before moving on. RAM and aesthetics last.",
+  "entries": [
+    {
+      "id": "OF-001",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-002",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-003",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-004",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-005",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-007",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-008",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-009",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-011",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-021",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-026",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-028",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-030",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-031",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-032",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-033",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-036",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-039",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-040",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-042",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-043",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-047",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-048",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-049",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-050",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-052",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-053",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-060",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-064",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-065",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-066",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-067",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-070",
+      "baseline_status": "DEFERRED",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-071",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-080",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-081",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-084",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-086",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-089",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-090",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-091",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-093",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-094",
+      "baseline_status": "OPEN",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-095",
+      "baseline_status": "OPEN",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-097",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-098",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-099",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-100",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-101",
+      "baseline_status": "PARTIAL",
+      "reproduction": "FAIL: survives transformation at current archive scale",
+      "evidence": "Installed transformed owner daily snapshot OOM; ObservedFailures.md#of-101"
+    },
+    {
+      "id": "OF-102",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-103",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-104",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-105",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-106",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-107",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-108",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-111",
+      "baseline_status": "DEFERRED",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-116",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-120",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-121",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-123",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-127",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-129",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-135",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-136",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-137",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-138",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-139",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-140",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-141",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-142",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-143",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-144",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-145",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-146",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-147",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-148",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-149",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-150",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-151",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-152",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-153",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-154",
+      "baseline_status": "PARTIAL",
+      "reproduction": "NOTRUN",
+      "evidence": null
+    },
+    {
+      "id": "OF-157",
+      "baseline_status": "PARTIAL",
+      "reproduction": "PARTIAL: native app repaired; popup condition NOTRUN",
+      "evidence": "docs/X-SCHEDULED-RETRY-AFFORDANCE-OCT18.json"
+    },
+    {
+      "id": "OF-158",
+      "baseline_status": "PARTIAL",
+      "reproduction": "PASS after repair: installed same-row hold, explicit Resume and repeated Pause; retired",
+      "evidence": "docs/YOUTUBE-PAUSED-RESTART-OCT18.json"
+    }
+  ]
+}
