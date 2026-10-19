@@ -71,8 +71,11 @@ if not staged_only:
 initial = evaluate('chrome.runtime.sendMessage({type:"GET_STATUS"})')['data']
 assert initial['outbox_count'] == 0
 if run_id:
-    assert any(r['run_id'] == run_id and r['paused'] for r in initial['x_collectors'])
     assert api('/v1/runs/' + run_id)['status'] == 'paused'
+    held = evaluate('chrome.storage.local.get(["x_owned_run_' + run_id + '","x_resume_' + run_id + '"])')
+    assert held.get('x_owned_run_' + run_id) is True
+    assert held['x_resume_' + run_id]['run_id'] == run_id
+    assert all(r['run_id'] == run_id and r['paused'] for r in initial['x_collectors'])
 else:
     assert initial['x_collectors'] == []
     assert initial['core']['data']['active_runs'] == []
@@ -128,7 +131,16 @@ emit({'event': 'fault_installed', 'app': app, 'context': context, 'worker': work
       'staged_only': staged_only, 'retry_from': retry_from, 'configured_cap': api('/v1/settings')['max_posts_per_run']})
 evaluate('delete window.__ackContractRunResult;true')
 if run_id:
-    evaluate('void chrome.runtime.sendMessage({type:"RESUME_RUN",payload:{run_id:' + json.dumps(run_id) + '}}).then(r=>window.__ackContractRunResult=r);true')
+    if globals().get('NATIVE_RESUME', False):
+        node = next(n for n in cdp('Accessibility.getFullAXTree')['nodes']
+                    if n.get('role', {}).get('value') == 'button' and n.get('name', {}).get('value') == 'Resume')
+        box = cdp('DOM.getBoxModel', backendNodeId=node['backendDOMNodeId'])['model']['content']
+        x, y = sum(box[0::2]) / 4, sum(box[1::2]) / 4
+        assert js(f"document.elementFromPoint({x},{y})?.closest('button')?.innerText") == 'Resume'
+        click_at_xy(x, y)
+        emit({'event': 'native_resume_clicked', 'run_id': run_id, 'position': [x, y]})
+    else:
+        evaluate('void chrome.runtime.sendMessage({type:"RESUME_RUN",payload:{run_id:' + json.dumps(run_id) + '}}).then(r=>window.__ackContractRunResult=r);true')
 else:
     payload = {'source': 'x', **({'retry': True} if retry_from else {})}
     evaluate('void chrome.runtime.sendMessage({type:"RUN_NOW",payload:' + json.dumps(payload) + '}).then(r=>window.__ackContractRunResult=r);true')
@@ -145,6 +157,8 @@ try:
         if not run_id and fault_state.get('committed'):
             run_id = fault_state['committed']['run_id']
         checkpoint = storage['checkpoints'].get('x_resume_' + str(run_id))
+        if retry_from and checkpoint:
+            assert checkpoint.get('continued_from_run_id') == retry_from, 'Retry did not link the expected prior checkpoint; hold before further capture'
         targets = evaluate('(async()=>{const cp=' + json.dumps(checkpoint) + ';return cp?(await chrome.debugger.getTargets()).filter(t=>Number.isInteger(t.tabId)&&[cp.tab_id,cp.detail_tab_id].includes(t.tabId)).map(t=>t.id):[]})()')
         pages = []
         current_targets = {t['targetId']: t for t in cdp('Target.getTargets')['targetInfos']}
