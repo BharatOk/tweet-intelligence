@@ -1,6 +1,6 @@
 # Goals-first reassessment — Tweet Intelligence
 
-Status: SOURCE REVIEW COMPLETE; IMPLEMENTATION IN PROGRESS. Live testing paused by the user on October16. This is an independent source/design review, not a release certificate. Do not resume live probes or deploy revisions until the justified changes and offline preservation gates are complete.
+Status: INITIAL SOURCE REVIEW, JUSTIFIED IMPLEMENTATION AND OFFLINE GATES COMPLETE; INSTALLED REPRODUCTION AND SURVIVING-DEFECT REPAIRS IN PROGRESS. This is not a release certificate or a claim that the full transformation outcome is achieved. The user required transformation before live testing; the initial source/offline milestone permitted installed verification, which exposed further defects requiring implementation. Finish each survivor and its preservation checks before broad acceptance. The failure-by-failure reproduction remains incomplete.
 
 ## Authority and outcome
 
@@ -84,4 +84,4 @@ Repository projection now decodes only schema JSON fields. Error append/resoluti
 
 ## Next work
 
-The source-established transformation repairs and full offline regression/build gates pass; RELEASE-OFFLINE-PRESERVATION-OCT18.json owns exact scope and candidate hashes. Next safely deploy the verified candidate after checking actual active-run ownership, preserving archive/settings/IndexedDB and existing204-root evidence, then verify installed source/control/recovery contracts. Installed behavior remains unproven; RAM and aesthetics stay last.
+The initial source-established changes and offline gates passed (RELEASE-OFFLINE-PRESERVATION-OCT18.json). Subsequent installed defects required scheduled Retry, YouTube manual-hold recovery and bounded archive backup/UI repairs. BACKUP-DEPLOYMENT-OCT18.json records the installed backup successes; finish lost-response/Diagnostics recovery and reproduce each remaining failure through TRANSFORMATION-FAILURE-RETEST.json. Do not declare the overall transformation complete from the initial milestone. Preserve archive/settings/IndexedDB and204observed roots; RAM and aesthetics stay last.

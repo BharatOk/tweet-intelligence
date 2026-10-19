@@ -1,0 +1,72 @@
+{
+  "source_commit": "d71d312",
+  "installed_extension_hashes": {
+    "app.html": "0c9613256fc5d63fb89ec9b9d1cba1f53e5d902419725c82f764aa435b878c7e",
+    "content_x.js": "256bf4322ff4b4c8aacd63511fdadbe8c8e263803e4d79b068af89b7a4c78b57",
+    "manifest.json": "2fdc1e4fb62874d9a5845b1ea3f8df3b0106a025b86804d480b83497ea904caf",
+    "popup.html": "ab78392ee04db2066c840215edd97ceee2307681910559a32c995801aa864e03",
+    "worker.js": "93d70f1212ea58ee449e2774519a9340af1c9db5475f9fa239fca992684996a0",
+    "x_page_errors.js": "382b61afcdc9bef8475a33d32ccb2f243f7f38c5170a129df82369d2109303d2",
+    "assets\\api-Bqkwp5EF.js": "da26cdea81f7f9bfce8b4c5368479c9807882a29e6ddad9060fa9bfc8c029ae3",
+    "assets\\app-Cxq2Hacn.js": "b29dddc3afe400a70a23db4b9c0c3aefee8f96b9101a8239735205460c8139a7",
+    "assets\\messages-Bcbh3YAj.js": "218044323d222112719cc05f0a42e576f099615fffced4bdf2f4b734ae779f30",
+    "assets\\popup-Chxwgv2J.js": "56ec47096dfc1cd73b1b261e9fe01f78ac928720ff57ffb2761ae927054aeed8",
+    "assets\\styles-53dGmS3d.js": "fbda379744b6742bb09358a84f02400f58e3b2c3f635f1ab1e44103c2612e575",
+    "assets\\styles-BsGfYFJW.css": "08c5b3ccce8750854564b9fe6f16eed0a733a8867c38967d5a1fbe0cd2c7304a",
+    "extension\\app.html": "0c9613256fc5d63fb89ec9b9d1cba1f53e5d902419725c82f764aa435b878c7e",
+    "extension\\popup.html": "ab78392ee04db2066c840215edd97ceee2307681910559a32c995801aa864e03"
+  },
+  "extension_rollback": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-22\\all-right-in-another-codex-conversation\\backup-wait-dist-before-oct18",
+  "preflight": "No active source runs, worker collectors or queued batches",
+  "backend": "Installed via verified managed stop/start, current500transcripts/757X/settings preserved",
+  "native_reload": "PASS: actual AX Reload; app-Cxq2Hacn executing in same context",
+  "baseline": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-22\\all-right-in-another-codex-conversation\\backup-deploy-baseline-oct18.json",
+  "native_manual_backup": {
+    "after_at_least_10_seconds": {
+      "button": "Backing up...",
+      "disabled": true,
+      "text": "Database Backups\nSafe snapshot verification before pruning old copies\nBacking up..."
+    },
+    "result": "PASS: actual backend completion path displayed",
+    "latest_ui_text": "Database Backups\nSafe snapshot verification before pruning old copies\nCreate Backup Now\nBackup created successfully at C:\\Users\\mohit\\OneDrive\\Documents\\Tweet Intelligence\\data\\backups\\backup_20261019_015748_079665.duckdb"
+  },
+  "snapshots": [
+    {
+      "kind": "automatic_daily",
+      "path": "C:\\Users\\mohit\\OneDrive\\Documents\\Tweet Intelligence\\data\\backups\\backup_20261019_015708_286718.duckdb",
+      "sha256": "155299dfd6252cee188ffd72cef62e67c8b67f594f7cb8379f1cc1be3fc6ce04",
+      "counts": {
+        "articles": 16,
+        "authors": 137,
+        "runs": 404,
+        "threads": 79,
+        "transcripts": 500,
+        "tweets": 757,
+        "videos": 802,
+        "youtube_channels": 19
+      }
+    },
+    {
+      "kind": "native_manual",
+      "path": "C:\\Users\\mohit\\OneDrive\\Documents\\Tweet Intelligence\\data\\backups\\backup_20261019_015748_079665.duckdb",
+      "sha256": "b6738b8f53468ef0861363298b5d924ac96711da3d1d25ad04b0435216846bb8",
+      "counts": {
+        "articles": 16,
+        "authors": 137,
+        "runs": 404,
+        "threads": 79,
+        "transcripts": 500,
+        "tweets": 757,
+        "videos": 802,
+        "youtube_channels": 19
+      }
+    }
+  ],
+  "post_backup_preservation": {
+    "settings_equal": true,
+    "source_counts_equal": true,
+    "no_active_sources": true,
+    "prior_three_backups_retained": true,
+    "receipt_matches_manual": true
+  }
+}
