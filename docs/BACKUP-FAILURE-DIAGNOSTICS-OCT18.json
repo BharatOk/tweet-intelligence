@@ -1,0 +1,10 @@
+{
+  "interaction": "Native Diagnostics then Check Status via AX/box/click_at_xy",
+  "actual_standalone_backup_errors_visible": [
+    "[2026-10-19T01:17:34.395895+00:00] [run_id: none] [source: core] [DAILY_BACKUP_FAILED] Snapshot failed; prior backups retained: Out of Memory Error: failed to allocate data of size 2.0 MiB (243.8 MiB/244.1 MiB used)",
+    "[2026-10-19T01:18:02.218208+00:00] [run_id: none] [source: core] [DAILY_BACKUP_FAILED] Snapshot failed; prior backups retained: Out of Memory Error: could not allocate block of size 1.7 MiB (242.6 MiB/244.1 MiB used)"
+  ],
+  "last_verified_backup_text": "Last Verified Backup\nOct 15, 2026, 12:12 AM\n",
+  "failure_visibility": "PASS",
+  "recovery_visibility": "NOTRUN; full candidate backup comparison pending"
+}

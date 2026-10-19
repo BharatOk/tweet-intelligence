@@ -335,8 +335,8 @@
     {
       "id": "OF-107",
       "baseline_status": "PARTIAL",
-      "reproduction": "NOTRUN",
-      "evidence": null
+      "reproduction": "PARTIAL: actual installed standalone failure now visible; backup recovery pending",
+      "evidence": "docs/BACKUP-FAILURE-DIAGNOSTICS-OCT18.json"
     },
     {
       "id": "OF-108",

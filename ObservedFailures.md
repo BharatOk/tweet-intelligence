@@ -825,12 +825,12 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Status:** PARTIAL
 - **Classification:** product failure
 - **Hypothesis / established cause:** Standalone backup errors were only in errors.log and absent from run-only UI.
-- **Evidence:** docs/CLAUDE-RELIABILITY-REVIEW.md: standalone DAILY_BACKUP_FAILED action/render regression PASS.
-- **Tried / results:** Merged online Diagnostics fallback-error rendering.
-- **Not yet tried:** NOTRUN: installed real backup failure and recovery visibility.
+- **Evidence:** docs/BACKUP-FAILURE-DIAGNOSTICS-OCT18.json.
+- **Tried / results:** Installed native Diagnostics and Check Status render actual DAILY_BACKUP_FAILED entries with run_id:none and retain the prior verified-backup date. Standalone failure visibility PASS.
+- **Not yet tried:** NOTRUN: receipt/visible-state recovery after a successful repaired backup.
 - **Dependencies:** preserve usable backups/live connection.
 - **Related:** OF-101
-- **Next action:** Observe installed controlled backup failure/recovery UI.
+- **Next action:** Verify successful repaired backup updates receipt/Diagnostics; preserve verified standalone-failure display.
 
 ## OF-108 — Folder migration changes extension identity
 
