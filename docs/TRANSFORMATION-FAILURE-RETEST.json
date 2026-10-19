@@ -161,8 +161,8 @@
     {
       "id": "OF-052",
       "baseline_status": "PARTIAL",
-      "reproduction": "NOTRUN: source Retry pending/double-click/route-return repair offline PASS; installed remaining branches unverified",
-      "evidence": "docs/SOURCE-RETRY-OWNERSHIP-OCT19.json"
+      "reproduction": "PARTIAL: native app/popup queued Retry pending/double-click/failure/retention/recovery PASS; fresh source/YouTube/route-return/toolbar branches remain",
+      "evidence": "docs/X-ACK-CONTRACT-VERIFIED-OCT19.json"
     },
     {
       "id": "OF-053",
@@ -533,8 +533,8 @@
     {
       "id": "OF-162",
       "baseline_status": "NEW_AFTER_BASELINE",
-      "reproduction": "PARTIAL: native read HTTP-rejection/nonboolean-ok and recovery PASS; collector/staged acknowledgement retention/recovery NOTRUN",
-      "evidence": "docs/API-RESPONSE-INSTALLED-OCT19.json"
+      "reproduction": "PARTIAL: installed read failures/recovery and direct collector malformed ACK, full retention/empty checkpoint, native app/popup failed/recovered Retry/no-recount PASS; oversized staged malformed ACK NOTRUN",
+      "evidence": "docs/X-ACK-CONTRACT-VERIFIED-OCT19.json"
     }
   ]
 }

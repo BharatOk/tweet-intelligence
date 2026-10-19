@@ -1,0 +1,481 @@
+{
+  "app_pending": {
+    "worker": {
+      "calls": 1,
+      "held": true
+    },
+    "buttons": [
+      {
+        "name": "Retry queued batches",
+        "disabled": true
+      },
+      {
+        "name": "Retry X (Twitter) error",
+        "disabled": true
+      },
+      {
+        "name": "Retry X (Twitter) error",
+        "disabled": true
+      }
+    ],
+    "action": "Native queued Retry double click; one manual delivery call, all same-source Retry controls disabled"
+  },
+  "app_failed_retry": {
+    "feedback": "1 queued batches remain unacknowledged",
+    "buttons": [
+      {
+        "name": "Retry queued batches",
+        "disabled": false
+      },
+      {
+        "name": "Retry X (Twitter) error",
+        "disabled": false
+      },
+      {
+        "name": "Retry X (Twitter) error",
+        "disabled": false
+      }
+    ]
+  },
+  "owned_popup": {
+    "target": "D899252217F22A52B6CCCB517B4AD272",
+    "tab": {
+      "id": 1705419734,
+      "windowId": 1705419476
+    },
+    "context": "D376728F15D3ACCC2DD5E79AB1FD4EBC",
+    "scope": "popup.html in owned background tab; toolbar geometry NOTRUN"
+  },
+  "popup_pending": {
+    "worker": {
+      "calls": 2,
+      "held": true
+    },
+    "buttons": [
+      {
+        "name": "Retry queued batches",
+        "disabled": true
+      },
+      {
+        "name": "Retry X (Twitter) error",
+        "disabled": true
+      },
+      {
+        "name": "Retry X (Twitter) error",
+        "disabled": true
+      }
+    ],
+    "action": "Two native queued Retry clicks; exactly one additional manual call"
+  },
+  "popup_failed_retry": {
+    "feedback": "1 queued batches remain unacknowledged",
+    "buttons": [
+      {
+        "name": "Retry queued batches",
+        "disabled": false
+      },
+      {
+        "name": "Retry X (Twitter) error",
+        "disabled": false
+      },
+      {
+        "name": "Retry X (Twitter) error",
+        "disabled": false
+      }
+    ]
+  },
+  "retention_after_two_failed_native_retries": {
+    "same_batch_id": "batch_1792439803184_ydndktd",
+    "same_source_fields": true,
+    "attempts": 4
+  },
+  "fault_cleanup": {
+    "restored": true,
+    "committed": {
+      "run_id": "run_20261019_195451_42a37d",
+      "transport": "/v1/x/batches",
+      "receipt": {
+        "ok": true,
+        "data": {
+          "accepted": 1,
+          "saved": 1,
+          "updated": 0,
+          "run_id": "run_20261019_195451_42a37d"
+        }
+      },
+      "bytes": 1063,
+      "records": [
+        {
+          "kind": "tweet",
+          "id": "2112271287871766833"
+        }
+      ]
+    },
+    "blocked": 4,
+    "manualCalls": 2,
+    "checkpointBypass": 1
+  },
+  "native_replay_success": {
+    "checkpoint": {
+      "acknowledged_batch_ids": [
+        "batch_1792439803184_ydndktd"
+      ],
+      "after_tweet_id": "2112271287871766833",
+      "browser_session_id": "5612f7c9-392e-43b4-8272-a6b8525f2955",
+      "captured_root_ids": [
+        "2112271287871766833"
+      ],
+      "detail_tab_id": 1705419728,
+      "run_id": "run_20261019_195451_42a37d",
+      "saved_count": 1,
+      "seen_tweet_ids": [
+        "2112271287871766833"
+      ],
+      "tab_id": 1705419727,
+      "window_id": 1705419476
+    },
+    "outbox_count": 0,
+    "collectors": [],
+    "text": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (19)\nERROR\nNext due: Oct 20, 2026, 07:00 AM\nAttention needed \u2014 479 issues need review.\nLast attempted: Oct 19, 2026, 03:54 PM\nLast complete: Oct 19, 2026, 11:33 AM\n1327\nSaved items\n479\nNeed attention\n0\nQueued batches\nRun now\nX (Twitter)\nPARTIAL\nStored records: 781\nCoverage: Unknown\nLast complete: Oct 19, 2026, 09:19 AM\nYouTube Channels\nREADY\nStored records: 525\nCoverage: Unknown\nLast complete: Oct 19, 2026, 11:33 AM\nCore active\u2022Refreshed: 04:00:52 PM\nOpen library \u2192",
+    "window": {
+      "id": 1705419476,
+      "state": "maximized",
+      "focused": true
+    },
+    "tabs": [
+      {
+        "id": 1705419714,
+        "active": false
+      },
+      {
+        "id": 1705419478,
+        "active": false
+      },
+      {
+        "id": 1705419479,
+        "active": false
+      },
+      {
+        "id": 1705419480,
+        "active": false
+      },
+      {
+        "id": 1705419481,
+        "active": false
+      },
+      {
+        "id": 1705419482,
+        "active": false
+      },
+      {
+        "id": 1705419483,
+        "active": false
+      },
+      {
+        "id": 1705419484,
+        "active": false
+      },
+      {
+        "id": 1705419716,
+        "active": false
+      },
+      {
+        "id": 1705419486,
+        "active": false
+      },
+      {
+        "id": 1705419487,
+        "active": false
+      },
+      {
+        "id": 1705419488,
+        "active": false
+      },
+      {
+        "id": 1705419489,
+        "active": false
+      },
+      {
+        "id": 1705419490,
+        "active": false
+      },
+      {
+        "id": 1705419491,
+        "active": false
+      },
+      {
+        "id": 1705419492,
+        "active": false
+      },
+      {
+        "id": 1705419493,
+        "active": false
+      },
+      {
+        "id": 1705419494,
+        "active": false
+      },
+      {
+        "id": 1705419690,
+        "active": false
+      },
+      {
+        "id": 1705419696,
+        "active": false
+      },
+      {
+        "id": 1705419732,
+        "active": false
+      },
+      {
+        "id": 1705419695,
+        "active": false
+      },
+      {
+        "id": 1705419700,
+        "active": false
+      },
+      {
+        "id": 1705419722,
+        "active": false
+      },
+      {
+        "id": 1705419701,
+        "active": false
+      },
+      {
+        "id": 1705419735,
+        "active": false
+      },
+      {
+        "id": 1705419723,
+        "active": true
+      },
+      {
+        "id": 1705419705,
+        "active": false
+      },
+      {
+        "id": 1705419713,
+        "active": false
+      },
+      {
+        "id": 1705419702,
+        "active": false
+      },
+      {
+        "id": 1705419703,
+        "active": false
+      },
+      {
+        "id": 1705419704,
+        "active": false
+      },
+      {
+        "id": 1705419706,
+        "active": false
+      },
+      {
+        "id": 1705419707,
+        "active": false
+      },
+      {
+        "id": 1705419711,
+        "active": false
+      },
+      {
+        "id": 1705419712,
+        "active": false
+      },
+      {
+        "id": 1705419725,
+        "active": false
+      },
+      {
+        "id": 1705419734,
+        "active": false
+      }
+    ]
+  },
+  "preferences_restored": {
+    "exact_document_equal": true,
+    "max_posts_per_run": 220,
+    "saved_stop_bypass_removed": true
+  },
+  "cleanup": {
+    "collectors": [],
+    "outbox": 0,
+    "window": {
+      "id": 1705419476,
+      "state": "fullscreen",
+      "focused": true
+    },
+    "tabs": [
+      {
+        "id": 1705419714,
+        "active": false
+      },
+      {
+        "id": 1705419478,
+        "active": false
+      },
+      {
+        "id": 1705419479,
+        "active": false
+      },
+      {
+        "id": 1705419480,
+        "active": false
+      },
+      {
+        "id": 1705419481,
+        "active": false
+      },
+      {
+        "id": 1705419482,
+        "active": false
+      },
+      {
+        "id": 1705419483,
+        "active": false
+      },
+      {
+        "id": 1705419484,
+        "active": false
+      },
+      {
+        "id": 1705419716,
+        "active": false
+      },
+      {
+        "id": 1705419486,
+        "active": false
+      },
+      {
+        "id": 1705419487,
+        "active": false
+      },
+      {
+        "id": 1705419488,
+        "active": false
+      },
+      {
+        "id": 1705419489,
+        "active": false
+      },
+      {
+        "id": 1705419490,
+        "active": false
+      },
+      {
+        "id": 1705419491,
+        "active": false
+      },
+      {
+        "id": 1705419492,
+        "active": false
+      },
+      {
+        "id": 1705419493,
+        "active": false
+      },
+      {
+        "id": 1705419494,
+        "active": false
+      },
+      {
+        "id": 1705419690,
+        "active": false
+      },
+      {
+        "id": 1705419696,
+        "active": false
+      },
+      {
+        "id": 1705419732,
+        "active": false
+      },
+      {
+        "id": 1705419695,
+        "active": false
+      },
+      {
+        "id": 1705419700,
+        "active": false
+      },
+      {
+        "id": 1705419722,
+        "active": false
+      },
+      {
+        "id": 1705419701,
+        "active": false
+      },
+      {
+        "id": 1705419735,
+        "active": false
+      },
+      {
+        "id": 1705419737,
+        "active": true
+      },
+      {
+        "id": 1705419723,
+        "active": false
+      },
+      {
+        "id": 1705419705,
+        "active": false
+      },
+      {
+        "id": 1705419713,
+        "active": false
+      },
+      {
+        "id": 1705419702,
+        "active": false
+      },
+      {
+        "id": 1705419703,
+        "active": false
+      },
+      {
+        "id": 1705419704,
+        "active": false
+      },
+      {
+        "id": 1705419706,
+        "active": false
+      },
+      {
+        "id": 1705419707,
+        "active": false
+      },
+      {
+        "id": 1705419711,
+        "active": false
+      },
+      {
+        "id": 1705419712,
+        "active": false
+      },
+      {
+        "id": 1705419725,
+        "active": false
+      }
+    ],
+    "owned_collection_tabs_absent": true,
+    "owned_popup_absent": true,
+    "missing_baseline_ids": [
+      1705419497,
+      1705419721
+    ],
+    "window_equal_to_baseline": false,
+    "attribution": "Two baseline user tabs absent and window later fullscreen; actor unestablished. Whole-run user-state preservation remains unverified; do not infer a product fault from the final guard.",
+    "worker_hook_absence": {
+      "hook_absent": true,
+      "original_marker_absent": true
+    },
+    "worker_test_session_detached": true
+  }
+}

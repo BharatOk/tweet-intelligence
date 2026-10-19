@@ -6,6 +6,7 @@ retained source, remove the fault, restore preferences and verify cleanup.
 import datetime
 import json
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -26,8 +27,19 @@ def emit(event):
 
 
 def api(path):
-    with urllib.request.urlopen('http://127.0.0.1:3010' + path, timeout=8) as response:
-        return json.load(response)['data']
+    deadline = time.monotonic() + 8
+    while True:
+        try:
+            with urllib.request.urlopen('http://127.0.0.1:3010' + path, timeout=8) as response:
+                return json.load(response)['data']
+        except urllib.error.HTTPError as error:
+            detail = json.loads(error.read()).get('error', {})
+            if (error.code != 503 or not path.startswith('/v1/runs/')
+                    or detail.get('code') != 'STORAGE_BUSY' or detail.get('retryable') is not True
+                    or time.monotonic() >= deadline):
+                raise
+            emit({'event': 'receipt_busy', 'path': path, 'code': detail['code']})
+            time.sleep(.5)
 
 
 def evaluate(expression, sid=app_sid):

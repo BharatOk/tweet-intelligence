@@ -1,0 +1,55 @@
+{
+  "scope": "Actual installed X direct-delivery malformed ACK and native app/popup Retry guards; not new200-root volume proof",
+  "run_id": "run_20261019_195451_42a37d",
+  "root_id": "2112271287871766833",
+  "result": "PASS scoped",
+  "source": {
+    "first_root": "Real followed Posts timeline, full canonical ordinary post, natural prose ellipses, image URL retained",
+    "new_saved": 1,
+    "observations": "docs/X-ACK-CONTRACT-LIVE-OCT19.jsonl"
+  },
+  "malformed_ack": {
+    "real_commit": {
+      "ok": true,
+      "data": {
+        "accepted": 1,
+        "saved": 1,
+        "updated": 0,
+        "run_id": "run_20261019_195451_42a37d"
+      }
+    },
+    "delivered_ok_type": "string",
+    "retained_batch": "batch_1792439803184_ydndktd",
+    "checkpoint_before": {
+      "roots": 0,
+      "acknowledged_batches": 0
+    },
+    "retained_evidence": "docs/X-ACK-CONTRACT-RETAINED-OCT19.json"
+  },
+  "native_retry": {
+    "app": "Double click yields1 pending manual request; all X Retry controls disabled; controlled failure retains source and releases controls",
+    "popup": "Same scope PASS in owned popup.html tab; toolbar geometry NOTRUN",
+    "recovery": "Fault removed; native Retry ACKs same root/batch once, deletes outbox, no new run or recount",
+    "evidence": "docs/X-ACK-CONTRACT-RETRY-OCT19.json"
+  },
+  "readback": "All full parent fields/vectors equal before/after replay; original payload source fields exact; pinned all-MiniLM-L6-v2/384 finite unit vector and full clean-parent chunk span exact",
+  "parent_evidence": "docs/X-ACK-CONTRACT-PARENT-BEFORE-REPLAY-OCT19.json",
+  "cleanup": {
+    "settings_exactly_restored": true,
+    "max_posts_per_run": 220,
+    "saved_stop_bypass_removed": true,
+    "fetch_hook_removed": true,
+    "worker_test_session_detached": true,
+    "owned_collection_tabs_absent": true,
+    "owned_popup_closed": true,
+    "collectors": 0,
+    "outbox": 0
+  },
+  "limits": [
+    "Staged/oversized malformed acknowledgement remains NOTRUN; prior staged lost-ACK is separate evidence",
+    "Whole-run user-tab/window preservation unverified: final guard sees two baseline tabs absent and maximized\u2192fullscreen, actor unestablished; no new product attribution",
+    "Observer first selected worker on undefined tab IDs: actual same-run Pause/Resume, no replacement run; integer-tab/page filter repaired",
+    "Observer terminal read hit HTTP503; subsequent owner read verified partial. Matching STORAGE_BUSY-only retry restored to helper; no Core restart or cause inferred"
+  ],
+  "code_commit": "254a818; pending helper-only busy-read guard update; product code unchanged since offline candidate"
+}

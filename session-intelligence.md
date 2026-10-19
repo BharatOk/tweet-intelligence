@@ -222,7 +222,7 @@ Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-AC
 
 ### Immediate sequence
 
-All27 identified implementation obligations reconciled; API envelope/Retry ownership repaired. Current full source/offline gate PASS: TRANSFORMATION-OFFLINE-GATE-OCT19.json. Candidate copied/reloaded in scoped profile; native app read rejection/recovery PASS (TRANSFORMATION-CANDIDATE-INSTALL-OCT19.json). Next X-first TRANSFORMATION-FAILURE-RETEST.json; other installed gates open. Library memory normal installed/real-archive pressure equality PASS; loaded-Core pressure branch open (LIBRARY-SEARCH-MEMORY-FAILURE-OCT19.json). Preserve204X roots; RAM/aesthetics last.
+Source/offline milestone PASS: TRANSFORMATION-OFFLINE-GATE-OCT19.json. Direct malformed ACK retains real source/empty checkpoint; native app/popup pending/double-click/failed Retry and exact one-ACK replay PASS; settings restored (X-ACK-CONTRACT-VERIFIED-OCT19.json). Staged malformed ACK, pending route-return/toolbar and whole-run window guard remain open. OF050 loaded-Core pressure branch open. Continue X-first TRANSFORMATION-FAILURE-RETEST.json; preserve204X roots; RAM/aesthetics last.
 
 Retry only explicit retryable STORAGE_BUSY; hold before secondary reads. Native interruption proof excludes worker debugger. Remove test bypasses.
 
