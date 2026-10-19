@@ -31,6 +31,20 @@
           "transcripts_failed": 0
         },
         "paused_samples": 10
+      },
+      "final_outcome": {
+        "status": "partial",
+        "counts": {
+          "channels_synced": 11,
+          "transcripts_completed": 24,
+          "transcripts_failed": 1,
+          "gaps_detected": []
+        },
+        "unresolved_error_codes": [
+          "BLOCKED",
+          "RSS_SYNC_FAILED",
+          "YOUTUBE_CLASSIFICATION_UNKNOWN"
+        ]
       }
     }
   },

@@ -1,0 +1,13 @@
+{
+  "failure": "OF-101",
+  "baseline_reproduction": "Preserved333197312-byte archive copy: backup fails at first eight-key transcript COPY with source OOM at243.9MiB/244.1MiB.",
+  "single_variable_probe": "All eight offending source records COPY individually PASS with unchanged256MB owner limit.",
+  "repair": "Use one complete natural-key record per native Parquet transfer; preserve one source transaction, independent destination, original live connection/cursors, all fields/tables/rows, count verification and backup safety.",
+  "tests": {
+    "affected": 34,
+    "result": "PASS",
+    "log_sha256": "7c277891d4260efffaa8924ff50f7819b493476e87ab744bffc868344a7423a8"
+  },
+  "archive_copy_full_comparison": "RUNNING; docs/BACKUP-POINT-LOOKUP-ARCHIVE-OCT18.json will own exact full-row fingerprints",
+  "installed": "NOTRUN; running Core retains pre-repair backup method"
+}

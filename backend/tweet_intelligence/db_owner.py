@@ -319,8 +319,10 @@ class DatabaseOwner:
                 names = ','.join(quote(column) for column in columns)
                 identities = snapshot_conn.execute(f'SELECT {names} FROM {quote(source)}.{quote(table)} ORDER BY {names}').fetchall()
                 expected_counts[table] = len(identities)
-                for start in range(0,len(identities),8):
-                    batch = identities[start:start+8]
+                for start in range(len(identities)):
+                    # A single natural-key lookup avoids the multi-key OR scan
+                    # materializing the archive-wide nested transcript vectors.
+                    batch = identities[start:start+1]
                     where = ' OR '.join('(' + ' AND '.join(quote(column)+'=?' for column in columns) + ')' for _ in batch)
                     # Keep nested vectors native instead of boxing every float
                     # into Python objects and rebinding them individually.
