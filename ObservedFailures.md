@@ -479,10 +479,10 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** App/popup ignored rejected action envelopes and hid Add error behind modal backdrop.
-- **Evidence:** docs/CHANNEL-CONTROLS-OCT11.json: installed toggle/remove rejection preserves state. docs/POPUP-NAVIGATION-OCT11.json: in-dialog Confirm Add rejection/Close PASS.
-- **Tried / results:** Response guards, retained dialog/inline alert and pending-operation protections installed.
-- **Not yet tried:** NOTRUN: all source Retry rejection/cooldown feedback branches and toolbar rejected-action scope.
+- **Hypothesis / established cause:** App/popup ignored rejected action envelopes and hid Add error behind modal backdrop. Source review also establishes pending Retry has no parent guard: SourceCard.isRetrying is never supplied, and both handlers dispatch every click.
+- **Evidence:** docs/SOURCE-RETRY-OWNERSHIP-OCT19.json: offline pending guard proof; installed pending/double-click gate NOTRUN. docs/CHANNEL-CONTROLS-OCT11.json: installed toggle/remove rejection preserves state. docs/POPUP-NAVIGATION-OCT11.json: in-dialog Confirm Add rejection/Close PASS.
+- **Tried / results:** Response guards and retained dialog/inline alert installed. Pending source Retry now uses a parent-owned per-source ref/state guard in app/popup;6 regressions FAIL-before and52 affected tests/TypeScript/full disposable build PASS.
+- **Not yet tried:** NOTRUN: installed source Retry pending/double-click/route-return behavior, remaining rejection/cooldown feedback and toolbar rejected-action scope.
 - **Dependencies:** Retain tracked channels/full archive.
 - **Related:** OF-008
 - **Next action:** Verify remaining source Retry branches when eligible without a retry flood.

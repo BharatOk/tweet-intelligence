@@ -26,6 +26,7 @@ interface OverviewTabProps {
   onResumeRun: () => void;
   onRetryConnection: () => void;
   onRetrySourceError: (source: string, itemUrl?: string, errorCode?: string) => void;
+  retryingSources?: string[];
   onOpenXAccount?: () => void;
   onViewProgress?: () => void;
 }
@@ -44,6 +45,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   onResumeRun,
   onRetryConnection,
   onRetrySourceError,
+  retryingSources = [],
   onOpenXAccount,
   onViewProgress,
 }) => {
@@ -301,6 +303,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
         </div>
         {queuedBatches != null && queuedBatches > 0 && (
           <button type="button" className="btn btn-secondary" style={{ width: '100%', marginTop: '8px' }}
+            disabled={retryingSources.includes('x')}
             onClick={() => onRetrySourceError('x', undefined, 'X_BATCH_QUEUED')}>
             <RefreshCw size={14} />
             <span>Retry queued batches</span>
@@ -313,6 +316,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
         sourceName="x"
         title="X (Twitter)"
         data={xSourceData}
+        isRetrying={retryingSources.includes('x')}
         onRetryError={onRetrySourceError}
       />
 
@@ -320,6 +324,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
         sourceName="youtube"
         title="YouTube Channels"
         data={ytSourceData}
+        isRetrying={retryingSources.includes('youtube')}
         onRetryError={onRetrySourceError}
       />
     </div>

@@ -33,6 +33,8 @@ export const PopupApp: React.FC = () => {
   const channelsReading = useRef(false);
   useEffect(() => () => { statusRequest.current++; channelRequest.current++; }, []);
   const deliveryRetryError = useRef(false);
+  const retryingSourcesRef = useRef(new Set<string>());
+  const [retryingSources, setRetryingSources] = useState<string[]>([]);
   const acknowledgedControl = useRef<{runId: string; status: "running" | "paused"} | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
 
@@ -179,6 +181,9 @@ export const PopupApp: React.FC = () => {
   const handleResumeRun = () => handleRunControl('RESUME_RUN');
 
   const handleRetrySourceError = async (source: string, itemUrl?: string, errorCode?: string) => {
+    if (retryingSourcesRef.current.has(source)) return;
+    retryingSourcesRef.current.add(source);
+    setRetryingSources([...retryingSourcesRef.current]);
     deliveryRetryError.current = false;
     setRunError(null);
     try {
@@ -189,6 +194,9 @@ export const PopupApp: React.FC = () => {
     } catch (error: any) {
       deliveryRetryError.current = ['DB_COMMIT_FAILED', 'X_BATCH_QUEUED'].includes(errorCode || '');
       setRunError(error?.message || 'Could not retry this source.');
+    } finally {
+      retryingSourcesRef.current.delete(source);
+      setRetryingSources([...retryingSourcesRef.current]);
     }
   };
 
@@ -278,6 +286,7 @@ export const PopupApp: React.FC = () => {
             onResumeRun={handleResumeRun}
             onRetryConnection={fetchStatus}
             onRetrySourceError={handleRetrySourceError}
+            retryingSources={retryingSources}
             onViewProgress={handleViewProgress}
           />
         ) : (
