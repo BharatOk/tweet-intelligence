@@ -157,7 +157,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-156 — Disposable gate omitted recorded DOM — include the referenced fixture; unchanged extraction/end assertions pass offline. | FIXED | — |
 | OF-157 — Failed scheduled X attempts hide explicit manual Retry | PARTIAL | Verify native popup condition; app Retry/capture pipeline passed. |
 | OF-158 — Paused YouTube restart lost manual hold — retain same paused row and rebuild its driver; installed restart/native Resume/re-Pause preserve counts and queue. | FIXED | — |
-| OF-159 — Manual backup falsely fails at ordinary request deadline | PARTIAL | Verify installed completion wait and honest connection-loss state. |
+| OF-159 — Manual backup false timeout — explicit backup waits for completion; lost replies report an unconfirmed outcome, with native long-wait/success/lost-response proof. | FIXED | — |
 
 ## Mandatory update protocol
 
@@ -283,11 +283,11 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Classification:** product failure
 - **Hypothesis / established cause:** Earlier connection/order and emergency-display repairs have scoped proofs. Newly observed: Diagnostics retains historical YouTube run_20261014_222228_8c4734 as starting with Stop while owner HTTP reports no active runs; two regressions establish locallyKnownActive reintroduces an old tracked run excluded from detail refresh. Use cached controls only when the owner report is unavailable; do not cancel historical rows to hide the display.
 - **Evidence:** docs/DIAGNOSTICS-TRACKED-RUN-RECONCILIATION-OCT18.json owns current reproduction/regression/build; prior metric/export and error-order evidence retained in their topic files.
-- **Tried / results:** Latest source receipts poll continuously; metrics recover without remount; unknown historical dates stay unknown. Stale failed-Stop action feedback reproduced live/regression FAIL-before; a run-bound pending Stop now changes only after Core confirms interrupted/user_cancelled. Native worker-recovery UI shows reconciled success, no old error (docs/X-STOP-RECONCILED-UI-LIVE-OCT15.jsonl);93 tests/build PASS. New cached-error regression FAIL-before/PASS-after; Diagnostics loads/watches browser emergency state and includes it in export.94worker/UI tests/full build PASS. Installed active response failure displays immediately; late terminal response is suppressed after native Stop, with prior cache/settings/window/focus/user tabs restored (docs/X-NETWORK-LATE-REPLY-LIVE-OCT15.json).
-- **Not yet tried:** NOTRUN: installed tracked-run correction and offline-Core cached-error visibility. Standalone backup failure/recovery now PASS under retired OF-107.
+- **Tried / results:** Superseded running/paused row regressions FAIL-before/PASS-after;21 Diagnostics tests/build PASS; installed app-BRicqyff shows only actual latest source receipts, no historical starting row or spurious Stop. Latest source receipts poll continuously; metrics recover without remount; unknown historical dates stay unknown. Stale failed-Stop action feedback reproduced live/regression FAIL-before; a run-bound pending Stop now changes only after Core confirms interrupted/user_cancelled. Native worker-recovery UI shows reconciled success, no old error (docs/X-STOP-RECONCILED-UI-LIVE-OCT15.jsonl);93 tests/build PASS. New cached-error regression FAIL-before/PASS-after; Diagnostics loads/watches browser emergency state and includes it in export.94worker/UI tests/full build PASS. Installed active response failure displays immediately; late terminal response is suppressed after native Stop, with prior cache/settings/window/focus/user tabs restored (docs/X-NETWORK-LATE-REPLY-LIVE-OCT15.json).
+- **Not yet tried:** Installed tracked-run correction PASS; offline-Core cached-error visibility remains NOTRUN. Standalone backup failure/recovery now PASS under retired OF-107.
 - **Dependencies:** no fabricated timestamps; owner HTTP only.
 - **Related:** OF-107
-- **Next action:** Reproduce stale tracked-run reconciliation with a newer same-source receipt, preserve last-known controls on real read failure, then verify installed correction. Retain offline cached-error gate.
+- **Next action:** Verify offline-Core cached-error visibility; retain the installed corrected tracked-run, standalone backup recovery and scoped failure-control proofs.
 
 ## OF-021 — X content receiver absent after reload
 
@@ -1158,14 +1158,3 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Next action:** Verify native popup Retry when its source error condition exists; app native four-root/nine-record exact capture, minimized same-window cleanup and held-YouTube/settings preservation PASS.
 
 
-## OF-159 — Manual backup falsely fails at ordinary request deadline
-
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** createBackup inherits ApiClient's8000ms timeout while POST /v1/backups responds only after the full snapshot. The UI says failed and re-enables the button before the actual backend result.
-- **Evidence:** docs/BACKUP-MANUAL-TIMEOUT-OCT18.json.
-- **Tried / results:** API and UI regressions FAIL-before/PASS-after;33 affected API/settings tests and4 focused completion/message/control checks PASS.  Native Settings/Create Backup Now displays the exact8000ms timeout. Preserved full archive copying takes longer than8s; no second native click performed.
-- **Not yet tried:** Full frontend/build still running; installed long-wait/error/recovery gate NOTRUN.
-- **Dependencies:** Keep default request deadlines, prior verified backups and truthful completion/receipt state; do not label a still-running operation saved or failed.
-- **Next action:** Give explicit backup requests a completion wait, test delayed result/rejection and install only with verified source backup repair.
-- **Related:** OF-053, OF-101, OF-107

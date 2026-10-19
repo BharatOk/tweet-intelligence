@@ -10,6 +10,26 @@
     "focused": "21 Diagnostics tests PASS including real held run, transient outage controls, unavailable receipts, Stop reconciliation and two regression variants",
     "production_build": "PASS"
   },
-  "installed": "NOTRUN; built candidate not loaded during running backup",
-  "preservation": "No cancellation, receipt mutation or archived data change."
+  "installed": {
+    "result": "PASS",
+    "route": "#/diagnostics",
+    "executing_script": [
+      "chrome-extension://abcckjflghfoiodbijgppbkfbojalidk/assets/app-BRicqyff.js"
+    ],
+    "obsolete_cached_run_absent": true,
+    "spurious_stop_absent": true,
+    "latest_real_source_failure_retained": true,
+    "interaction": "Reload existing app UI; native Diagnostics sidebar click; original browser remained background/minimized",
+    "scope": "Superseded local running/paused resurrection repaired; live unavailable-owner held control proof remains in OF131 evidence"
+  },
+  "preservation": "No cancellation, receipt mutation or archived data change.",
+  "deployment": {
+    "changed_ui_files": {
+      "app.html": "e4bcc2a88a68695c932e1de5e06c1948d0a9c1e08c68bd44e64b1ff778cd69d0",
+      "extension/app.html": "e4bcc2a88a68695c932e1de5e06c1948d0a9c1e08c68bd44e64b1ff778cd69d0",
+      "assets/app-BRicqyff.js": "2c623b7cf78029433ff0920511920c67feeb574adcbbe99fcb71bd751e370c18"
+    },
+    "rollback": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-22\\all-right-in-another-codex-conversation\\diagnostics-ui-before-oct18",
+    "worker_native_host_and_source_collectors": "Unchanged; idle owner/worker/outbox verified before deployment"
+  }
 }

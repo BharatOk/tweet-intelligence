@@ -59,7 +59,7 @@
     {
       "id": "OF-011",
       "baseline_status": "PARTIAL",
-      "reproduction": "FAIL: stale local run resurrected; repair21tests/build PASS, installation pending",
+      "reproduction": "PARTIAL: installed stale-run resurrection fixed; offline cached-error gate remains",
       "evidence": "docs/DIAGNOSTICS-TRACKED-RUN-RECONCILIATION-OCT18.json"
     },
     {
@@ -521,7 +521,7 @@
     {
       "id": "OF-159",
       "baseline_status": "NEW_AFTER_BASELINE",
-      "reproduction": "PARTIAL: native8s false failure reproduced; API/UI repair506tests/build PASS, installed pending",
+      "reproduction": "PASS: native normal completion and controlled lost successful response; full saved snapshot equal; FIXED/retired",
       "evidence": "docs/BACKUP-MANUAL-TIMEOUT-OCT18.json"
     }
   ]
