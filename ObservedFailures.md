@@ -307,13 +307,13 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Current installed unchanged Library query issues two POST /v1/search requests245ms apart, first returns500 while status reads succeed; second pending. Controlled FullApp regression establishes stale/fresh receipt transitions reissue a successful search. Passing stale as known-reachable preserves the warning without refetching; real offline/recovery remains unchanged. No successful detail open yet. Silent errors became empty results; overlapping requests lacked latest-request ownership.
+- **Hypothesis / established cause:** Stale/fresh status transitions reissued successful Library searches; controlled FullApp regression and installed suspension/resume prove the corrected known-reachable flag avoids refetch/loading. Silent errors and overlapping-response ownership have prior repairs; remaining exceptional response gates are unverified.
 - **Evidence:** docs/LIBRARY-REFRESH-TRANSITIONS-OCT19.json owns current actual request trace. docs/SEMANTIC-LIVE-OCT11.json: normal search/filter/full parents pass installed scope.
 - **Tried / results:** Stale transition regression FAIL-before/PASS-after;27related tests and full production build PASS. Installed semantic card, all267native paged cues, exact9877char parent and timestamp URLs PASS independently (docs/NEW-TRANSCRIPT-SEMANTIC-RETRIEVAL-OCT18.json).  Explicit load errors/latest-owner guard and paging installed.
 - **Not yet tried:** NOTRUN: installed racing stale responses and rejected-search branch.
 - **Dependencies:** read-only archive.
 - **Related:** OF-039, OF-050
-- **Next action:** Observe actual installed fetch/control transitions before attributing repeated loading or changing code. Verify exact response race/error without changing saved data.
+- **Next action:** Verify remaining exact response-race/error gates; server500 body/cause belongs to OF-050. Preserve successful installed stale/fresh behavior and full-source readback.
 
 ## OF-030 — Settings account/channel aliases disagree
 
@@ -464,13 +464,13 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Modal reused excerpts/no cues; blocking full-parent search and missing paging degraded delivery.
-- **Evidence:** docs/SEMANTIC-LIVE-OCT11.json: exact full parents/cues/thread members, timestamp link and paging PASS.
+- **Hypothesis / established cause:** Prior full-parent/paging issues are repaired. Current actual overlapping searches produced one500 and one200; response body/cause was not captured. Concurrent memory/query pressure is a hypothesis, not an established cause; status reads stayed responsive.
+- **Evidence:** docs/LIBRARY-REFRESH-TRANSITIONS-OCT19.json owns actual500/200 timing; docs/NEW-TRANSCRIPT-SEMANTIC-RETRIEVAL-OCT18.json owns newly acquired full-parent native view.  docs/SEMANTIC-LIVE-OCT11.json: exact full parents/cues/thread members, timestamp link and paging PASS.
 - **Tried / results:** Excerpt search/full exact-track fetch, namespaced keys, paging and threaded queries installed; measured cold search budget30s.
 - **Not yet tried:** NOTRUN: degraded browser path and broader installed performance/close/accessibility branches.
 - **Dependencies:** full retained source read-only.
 - **Related:** OF-060, OF-085
-- **Next action:** Finish only unpassed Library error/performance controls.
+- **Next action:** Capture exact response from one bounded two-request read-only reproduction; revise concurrency hypothesis from the result before editing backend code.
 
 ## OF-052 — Channel actions and retry hide rejected responses
 

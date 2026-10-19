@@ -66,5 +66,41 @@
   },
   "production_build": "PASS",
   "server_500": "One observed overlapping request returned500; response body not captured, cause unestablished. Do not claim UI repair resolves every server search failure.",
-  "installed_fix": "NOTRUN"
+  "installed_fix": {
+    "result": "PASS",
+    "executing_script": "app-BAtdaM6n.js",
+    "method": "Controlled20-second suspension of owned app page, then activate; source workers/server unchanged",
+    "actual_transition": [
+      "Core Connected",
+      "Core Stale",
+      "Core Connected"
+    ],
+    "additional_searches": 0,
+    "loading_reappeared": false,
+    "events": [
+      {
+        "path": "/v1/status",
+        "at": 1792416725417
+      },
+      {
+        "path": "/v1/status",
+        "at": 1792416727407
+      },
+      {
+        "path": "/v1/status",
+        "at": 1792416732002
+      }
+    ],
+    "scope": "Status freshness aging/recovery, not all network/server errors"
+  },
+  "deployment": {
+    "files": {
+      "app.html": "0519e1855c68c16dfdcd14d7809e951d8f8942d77e96f0e9f34e5f95014b4d0a",
+      "extension/app.html": "0519e1855c68c16dfdcd14d7809e951d8f8942d77e96f0e9f34e5f95014b4d0a",
+      "assets/app-BAtdaM6n.js": "b315380baa54ac8908f1806f74afa95971376582b6fb009fc317ec919a642efa"
+    },
+    "rollback": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-22\\all-right-in-another-codex-conversation\\library-stale-ui-before-oct19",
+    "worker_unchanged": "93d70f1212ea58ee449e2774519a9340af1c9db5475f9fa239fca992684996a0",
+    "scope": "Existing owned app UI reload only; no extension/collector/Core restart"
+  }
 }
