@@ -59,7 +59,7 @@
     {
       "id": "OF-011",
       "baseline_status": "PARTIAL",
-      "reproduction": "PARTIAL: installed stale-run resurrection fixed; offline cached-error gate remains",
+      "reproduction": "PASS: installed stale-run repair, cached emergency during transport loss, native recovery; FIXED/retired",
       "evidence": "docs/DIAGNOSTICS-TRACKED-RUN-RECONCILIATION-OCT18.json"
     },
     {

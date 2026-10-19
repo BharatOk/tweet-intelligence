@@ -13,7 +13,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-007 — Run now inert report / dispatch acceptance | PARTIAL | Complete unpassed Run now control branches after X recovery. |
 | OF-008 — YouTube channel, transcript and persistence pipeline | PARTIAL | Resume remaining API-source/recovery gates after X; do not flood blocked sources or invent archive completion. |
 | OF-009 — Extension Start backend fails | PARTIAL | Verify migrated absent-Core Start when the blocked live action is available. |
-| OF-011 — Diagnostics stale connection and errors display | PARTIAL | Verify remaining emergency/standalone error paths, retaining existing metrics proofs. |
+| OF-011 — Diagnostics stale status/errors/runs — independent live reads, cached emergency visibility through transport loss, authoritative supersession and native recovery now verified. | FIXED | — |
 | OF-012 — Merged → OF-005 | Merged | — |
 | OF-016 — Merged → OF-035 | Merged | — |
 | OF-017 — Merged → OF-008 | Merged | — |
@@ -277,17 +277,6 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-108
 - **Next action:** Verify migrated absent-Core Start when the blocked live action is available.
 
-## OF-011 — Diagnostics stale connection and errors display
-
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** Earlier connection/order and emergency-display repairs have scoped proofs. Newly observed: Diagnostics retains historical YouTube run_20261014_222228_8c4734 as starting with Stop while owner HTTP reports no active runs; two regressions establish locallyKnownActive reintroduces an old tracked run excluded from detail refresh. Installed app-only loopback loss then resurrected the superseded run again: fallback must also respect retained newer receipts. Cached emergency error remains visible offline. Do not cancel historical rows to hide the display.
-- **Evidence:** docs/DIAGNOSTICS-TRACKED-RUN-RECONCILIATION-OCT18.json owns current reproduction/regression/build; prior metric/export and error-order evidence retained in their topic files.
-- **Tried / results:** Superseded running/paused row regressions FAIL-before/PASS-after;21 Diagnostics tests/build PASS; installed app-BRicqyff shows only actual latest source receipts, no historical starting row or spurious Stop. Latest source receipts poll continuously; metrics recover without remount; unknown historical dates stay unknown. Stale failed-Stop action feedback reproduced live/regression FAIL-before; a run-bound pending Stop now changes only after Core confirms interrupted/user_cancelled. Native worker-recovery UI shows reconciled success, no old error (docs/X-STOP-RECONCILED-UI-LIVE-OCT15.jsonl);93 tests/build PASS. New cached-error regression FAIL-before/PASS-after; Diagnostics loads/watches browser emergency state and includes it in export.94worker/UI tests/full build PASS. Installed active response failure displays immediately; late terminal response is suppressed after native Stop, with prior cache/settings/window/focus/user tabs restored (docs/X-NETWORK-LATE-REPLY-LIVE-OCT15.json).
-- **Not yet tried:** Installed tracked-run correction PASS; offline-Core cached-error visibility remains NOTRUN. Standalone backup failure/recovery now PASS under retired OF-107.
-- **Dependencies:** no fabricated timestamps; owner HTTP only.
-- **Related:** OF-107
-- **Next action:** Exclude superseded tracked rows from offline fallback while retaining actual last-known active controls; add outage transition regression and repeat installed failure/recovery.
 
 ## OF-021 — X content receiver absent after reload
 

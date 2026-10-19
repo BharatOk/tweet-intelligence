@@ -222,7 +222,7 @@ Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-AC
 
 ### Immediate sequence
 
-Initial transformation/offline gates passed; installed checks exposed further implementation defects, so full transformation is not certified complete. BACKUP-DEPLOYMENT-OCT18.json owns installed automatic/manual snapshot success and preserved sources/settings; OF159 native lost-response and OF107 Diagnostics recovery PASS/retired; stale tracked-run resurrection repaired and installed. TRANSFORMATION-FAILURE-RETEST.json owns unfinished entries. Cold native Start blocked. Browser-use tweet18/Brave9222; revalidate targets. Preserve204X roots.
+Initial transformation/offline gates passed; installed checks exposed further implementation defects, so full transformation is not certified complete. BACKUP-DEPLOYMENT-OCT18.json owns installed automatic/manual snapshot success and preserved sources/settings; OF159 native lost-response and OF107 Diagnostics recovery PASS/retired; OF011/152 installed local-read/outage/recovery scopes PASS/retired. TRANSFORMATION-FAILURE-RETEST.json owns unfinished entries. Cold native Start blocked. Browser-use tweet18/Brave9222; revalidate targets. Preserve204X roots.
 
 Retry only explicit retryable STORAGE_BUSY; hold before secondary reads. Native interruption proof excludes worker debugger. Remove test bypasses.
 

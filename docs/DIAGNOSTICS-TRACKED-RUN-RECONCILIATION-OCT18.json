@@ -39,5 +39,36 @@
     "old_run_reappeared": true,
     "text": "TI\nTweet Intelligence\nCore Offline\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nRun list refresh unavailable: Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.. Last known controls are retained.\nYouTube \u00b7 run_20261014_222228_8c4734\nStatus: unavailable\nCounts: Unavailable\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nStop this run\nX \u00b7 run_20261018_205657_52a1f7\nStatus: unavailable\nLast activity: Committing capture \u00b7 Post: 2111239466039845131 \u00b7 Updated: Oct 18, 2026, 04:57 PM\nCounts: Unavailable\nCannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running.\nYouTube \u00b7 run_20261019_012554_17f9bf\nStatus: failed\nCounts: channels_synced: 17 \u00b7 transcripts_completed: 0 \u00b7 transcripts_failed: 0 \u00b7 gaps_detected: \u00b7 errors: [object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object]\nChannel UC2D2CMWXMOVWx7giW1n3LIg feed sync failed: 500 Server Error: Internal Server Error for url: https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg\nVideo type unknown: bOXXksb_5_Q\nChannel UC6ef5yDFz7gm8rARwX3HaDw feed sync failed: 500 Server Error: Internal Server Error for url: https://www.youtube.com/feeds/videos.xml?channel_id=UC6ef5yDFz7gm8rARwX3HaDw\nVideo type is unverified; pending sources retained until Shorts/live policy can be enforced.\nVideo type is unverified; pending sources retained until Shorts/live policy can be enforced.\nVideo type is unverified; pending sources retained until Shorts/live policy can be enforced.\nVideo type is unverified; pending sources retained until Shorts/live policy can be enforced.\nVideo type is unverified; pending sources retained until Shorts/live policy can be enforced.\nYouTube transcript fetching is paused until 2026-10-18T22:25:53.807779-04:00 after a source block.\nCore API (127.0.0.1:3010)\nOffline\nStart backend\nDuckDB Storage\nUnavailable\nC:\\Users\\mohit\\OneDrive\\Documents\\Tweet Intelligence\\data\\tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nNo "
   },
-  "installed_final_outage_transition": "NOTRUN; tested final candidate pending UI reload"
+  "installed_final_outage_transition": {
+    "result": "PASS",
+    "method": "App-target loopback request block, native Check Status; no server shutdown or source-worker network block",
+    "offline_and_unavailable_explicit": true,
+    "cached_emergency_visible": true,
+    "superseded_run_absent": true,
+    "spurious_stop_absent": true,
+    "latest_receipts_retained": true,
+    "executing_script": "app-0ekyNZV2.js"
+  },
+  "final_deployment": {
+    "files": {
+      "app.html": "21fd55016c322954644d15fabc9df281645d8d13fa992dd3574c00288a17c364",
+      "extension/app.html": "21fd55016c322954644d15fabc9df281645d8d13fa992dd3574c00288a17c364",
+      "assets/app-0ekyNZV2.js": "cdb553b6d01a82d91ebb6ffb9f4c1f697e20976b99610549d72c64e2b0b81b55"
+    },
+    "rollback": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-22\\all-right-in-another-codex-conversation\\diagnostics-outage-ui-before-oct18",
+    "idle_source_and_worker_confirmed": true
+  },
+  "installed_final_recovery": {
+    "result": "PASS",
+    "native_check_status_after_unblock": true,
+    "source_receipts_refresh": true,
+    "obsolete_run_absent": true,
+    "outbox_zero": true,
+    "verified_backup_date": "Oct18 10:19PM",
+    "test_hooks_cleared": {
+      "count": "function count() { [native code] }",
+      "pending": "undefined",
+      "backup": "undefined"
+    }
+  }
 }
