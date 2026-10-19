@@ -15,7 +15,7 @@ state_path = root / 'data/tmp/ack-contract-live-state-oct19.json'
 app = current_tab()['targetId']
 context = cdp('Target.getTargetInfo', targetId=app)['targetInfo']['browserContextId']
 app_sid = cdp('Target.attachToTarget', targetId=app, flatten=True)['sessionId']
-run_id = None
+run_id = globals().get('RESUME_RUN_ID')
 sessions = {}
 
 
@@ -52,15 +52,20 @@ def pause():
 
 assert api('/v1/settings')['max_posts_per_run'] == 1
 initial = evaluate('chrome.runtime.sendMessage({type:"GET_STATUS"})')['data']
-assert initial['x_collectors'] == [] and initial['outbox_count'] == 0
-assert initial['core']['data']['active_runs'] == []
+assert initial['outbox_count'] == 0
+if run_id:
+    assert any(r['run_id'] == run_id and r['paused'] for r in initial['x_collectors'])
+    assert api('/v1/runs/' + run_id)['status'] == 'paused'
+else:
+    assert initial['x_collectors'] == []
+    assert initial['core']['data']['active_runs'] == []
 evaluate('chrome.runtime.sendMessage({type:"PING"})')
 worker = next(t for t in cdp('Target.getTargets')['targetInfos'] if t['type'] == 'service_worker'
               and t.get('browserContextId') == context and t.get('url', '').endswith('/abcckjflghfoiodbijgppbkfbojalidk/worker.js'))
 worker_sid = cdp('Target.attachToTarget', targetId=worker['targetId'], flatten=True)['sessionId']
 fault = r'''(()=>{
  const original=globalThis.fetch;
- if(globalThis.__ackContract)throw Error('Previous ACK gate needs cleanup');
+ if(globalThis.__ackContract)return true;
  const state=globalThis.__ackContract={committed:null,blocked:0,checkpointBypass:0};
  globalThis.__ackContractOriginal=original;
  globalThis.fetch=async function(input,init){
@@ -97,7 +102,10 @@ def save_state(checkpoint=None, fault_state=None):
 save_state()
 emit({'event': 'fault_installed', 'app': app, 'context': context, 'worker': worker['targetId'],
       'scope': 'Real source/commit; malformed final ACK; cap1 and temporary overlap bypass. Runtime only, no worker Debugger.'})
-evaluate('void chrome.runtime.sendMessage({type:"RUN_NOW",payload:{source:"x"}}).then(r=>window.__ackContractRunResult=r);true')
+if run_id:
+    evaluate('void chrome.runtime.sendMessage({type:"RESUME_RUN",payload:{run_id:' + json.dumps(run_id) + '}}).then(r=>window.__ackContractRunResult=r);true')
+else:
+    evaluate('void chrome.runtime.sendMessage({type:"RUN_NOW",payload:{source:"x"}}).then(r=>window.__ackContractRunResult=r);true')
 end = time.monotonic() + 180
 try:
     while time.monotonic() < end:
@@ -111,11 +119,13 @@ try:
         if not run_id and fault_state.get('committed'):
             run_id = fault_state['committed']['run_id']
         checkpoint = storage['checkpoints'].get('x_resume_' + str(run_id))
-        targets = evaluate('(async()=>{const cp=' + json.dumps(checkpoint) + ';return cp?(await chrome.debugger.getTargets()).filter(t=>[cp.tab_id,cp.detail_tab_id].includes(t.tabId)).map(t=>t.id):[]})()')
+        targets = evaluate('(async()=>{const cp=' + json.dumps(checkpoint) + ';return cp?(await chrome.debugger.getTargets()).filter(t=>Number.isInteger(t.tabId)&&[cp.tab_id,cp.detail_tab_id].includes(t.tabId)).map(t=>t.id):[]})()')
         pages = []
         current_targets = {t['targetId']: t for t in cdp('Target.getTargets')['targetInfos']}
         for target in targets:
             if target not in current_targets:
+                continue
+            if current_targets[target]['type'] != 'page' or current_targets[target].get('browserContextId') != context:
                 continue
             if target not in sessions:
                 sessions[target] = cdp('Target.attachToTarget', targetId=target, flatten=True)['sessionId']
