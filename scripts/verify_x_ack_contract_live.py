@@ -1,7 +1,9 @@
-"""Execute inside browser-use: one real X root, malformed acknowledgement, no fake rows.
+"""Execute inside browser-use: real X source, malformed acknowledgement, no fake rows.
 
-Requires native cap1, idle owned app and empty outbox. Follow-up must reconcile the
-retained source, remove the fault, restore preferences and verify cleanup.
+Direct gate requires cap1. VERIFY_STAGED keeps the production cap and observes
+until a natural oversized delivery. RETRY_FROM_RUN_ID uses the existing linked
+Retry contract; RESUME_RUN_ID continues a paused observation without restarting.
+Follow-up reconciles source, removes the fault and verifies preferences/cleanup.
 """
 import datetime
 import json
@@ -11,8 +13,10 @@ import urllib.request
 from pathlib import Path
 
 root = Path(r'C:\Users\mohit\OneDrive\Documents\Tweet Intelligence')
-log = root / 'docs/X-ACK-CONTRACT-LIVE-OCT19.jsonl'
-state_path = root / 'data/tmp/ack-contract-live-state-oct19.json'
+staged_only = bool(globals().get('VERIFY_STAGED', False))
+retry_from = globals().get('RETRY_FROM_RUN_ID')
+log = root / ('docs/X-STAGED-ACK-CONTRACT-LIVE-OCT19.jsonl' if staged_only else 'docs/X-ACK-CONTRACT-LIVE-OCT19.jsonl')
+state_path = root / ('data/tmp/staged-ack-contract-live-state-oct19.json' if staged_only else 'data/tmp/ack-contract-live-state-oct19.json')
 app = current_tab()['targetId']
 context = cdp('Target.getTargetInfo', targetId=app)['targetInfo']['browserContextId']
 app_sid = cdp('Target.attachToTarget', targetId=app, flatten=True)['sessionId']
@@ -62,7 +66,8 @@ def pause():
         emit({'event': 'actual_collector_paused', 'run_id': run_id, 'ack': response})
 
 
-assert api('/v1/settings')['max_posts_per_run'] == 1
+if not staged_only:
+    assert api('/v1/settings')['max_posts_per_run'] == 1
 initial = evaluate('chrome.runtime.sendMessage({type:"GET_STATUS"})')['data']
 assert initial['outbox_count'] == 0
 if run_id:
@@ -71,19 +76,24 @@ if run_id:
 else:
     assert initial['x_collectors'] == []
     assert initial['core']['data']['active_runs'] == []
+if retry_from:
+    previous = evaluate('chrome.storage.local.get(["latest_manual_source_runs","x_resume_' + retry_from + '"])')
+    assert previous['latest_manual_source_runs']['x']['run_id'] == retry_from
+    assert api('/v1/runs/' + retry_from)['status'] in ('failed', 'partial', 'interrupted')
 evaluate('chrome.runtime.sendMessage({type:"PING"})')
 worker = next(t for t in cdp('Target.getTargets')['targetInfos'] if t['type'] == 'service_worker'
               and t.get('browserContextId') == context and t.get('url', '').endswith('/abcckjflghfoiodbijgppbkfbojalidk/worker.js'))
 worker_sid = cdp('Target.attachToTarget', targetId=worker['targetId'], flatten=True)['sessionId']
 fault = r'''(()=>{
+ const stagedOnly=STAGED_ONLY;
  const original=globalThis.fetch;
- if(globalThis.__ackContract)return true;
- const state=globalThis.__ackContract={committed:null,blocked:0,checkpointBypass:0};
+ if(globalThis.__ackContract){if(globalThis.__ackContract.stagedOnly!==stagedOnly)throw Error('Different ACK gate still installed');return true;}
+ const state=globalThis.__ackContract={stagedOnly,committed:null,blocked:0,checkpointBypass:0};
  globalThis.__ackContractOriginal=original;
  globalThis.fetch=async function(input,init){
   const u=new URL(typeof input==='string'?input:input.url);
   const local=u.origin==='http://127.0.0.1:3010';
-  const final=local&&(u.pathname==='/v1/x/batches'||(u.pathname==='/v1/x/content-chunks'&&JSON.parse(init.body).final));
+  const final=local&&((!stagedOnly&&u.pathname==='/v1/x/batches')||(u.pathname==='/v1/x/content-chunks'&&JSON.parse(init.body).final));
   if(final){
    if(state.committed){state.blocked++;return new Response(JSON.stringify({ok:'true',data:{}}),{status:200,headers:{'Content-Type':'application/json'}});}
    const response=await original.call(this,input,init);const receipt=await response.clone().json();
@@ -101,23 +111,26 @@ fault = r'''(()=>{
   return response;
  };return true;
 })()'''
-assert evaluate(fault, worker_sid) is True
+assert evaluate(fault.replace('STAGED_ONLY', json.dumps(staged_only)), worker_sid) is True
 state_path.parent.mkdir(parents=True, exist_ok=True)
 
 
 def save_state(checkpoint=None, fault_state=None):
     state_path.write_text(json.dumps({'app': app, 'app_sid': app_sid, 'context': context,
         'worker_sid': worker_sid, 'worker_target': worker['targetId'], 'run_id': run_id,
-        'checkpoint': checkpoint, 'fault': fault_state, 'log': str(log)}), encoding='utf-8')
+        'checkpoint': checkpoint, 'fault': fault_state, 'staged_only': staged_only,
+        'retry_from': retry_from, 'log': str(log)}), encoding='utf-8')
 
 
 save_state()
 emit({'event': 'fault_installed', 'app': app, 'context': context, 'worker': worker['targetId'],
-      'scope': 'Real source/commit; malformed final ACK; cap1 and temporary overlap bypass. Runtime only, no worker Debugger.'})
+      'scope': 'Real source/commit; malformed final ACK; temporary overlap bypass. Runtime only, no worker Debugger.',
+      'staged_only': staged_only, 'retry_from': retry_from, 'configured_cap': api('/v1/settings')['max_posts_per_run']})
 if run_id:
     evaluate('void chrome.runtime.sendMessage({type:"RESUME_RUN",payload:{run_id:' + json.dumps(run_id) + '}}).then(r=>window.__ackContractRunResult=r);true')
 else:
-    evaluate('void chrome.runtime.sendMessage({type:"RUN_NOW",payload:{source:"x"}}).then(r=>window.__ackContractRunResult=r);true')
+    payload = {'source': 'x', **({'retry': True} if retry_from else {})}
+    evaluate('void chrome.runtime.sendMessage({type:"RUN_NOW",payload:' + json.dumps(payload) + '}).then(r=>window.__ackContractRunResult=r);true')
 end = time.monotonic() + 180
 try:
     while time.monotonic() < end:
@@ -158,9 +171,11 @@ try:
             'committed': bool(fault_state.get('committed'))}), flush=True)
         save_state(checkpoint, fault_state)
         if run_id and not active:
-            emit({'event': 'terminal', 'run': api('/v1/runs/' + run_id), 'fault': fault_state, 'checkpoint': checkpoint})
-            print('TERMINAL', run_id, flush=True)
-            break
+            verified = api('/v1/runs/' + run_id)
+            if verified['status'] not in ('running', 'paused'):
+                emit({'event': 'terminal', 'run': verified, 'fault': fault_state, 'checkpoint': checkpoint})
+                print('TERMINAL', run_id, flush=True)
+                break
         result = evaluate('window.__ackContractRunResult')
         if not run_id and result is not None:
             raise RuntimeError('No owned run: ' + str(result))
