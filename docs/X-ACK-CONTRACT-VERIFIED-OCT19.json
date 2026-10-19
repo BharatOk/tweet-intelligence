@@ -51,5 +51,9 @@
     "Observer first selected worker on undefined tab IDs: actual same-run Pause/Resume, no replacement run; integer-tab/page filter repaired",
     "Observer terminal read hit HTTP503; subsequent owner read verified partial. Matching STORAGE_BUSY-only retry restored to helper; no Core restart or cause inferred"
   ],
-  "code_commit": "254a818; pending helper-only busy-read guard update; product code unchanged since offline candidate"
+  "source_snapshots": {
+    "product_commit": "994a0a0",
+    "verified_driver_commit": "a97d6d9",
+    "driver_sha256": "65b338e3615d84f99dafe4cc19e5cc4efc66eeba6030da1cab94c0724c92fb3e"
+  }
 }
