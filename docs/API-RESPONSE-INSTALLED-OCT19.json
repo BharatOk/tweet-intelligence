@@ -1,0 +1,42 @@
+{
+  "scope": "Installed candidate app read-response rejection; no archive mutation",
+  "app_target": "AEFEAE073CF9E997F4949F22A3878EA2",
+  "context": "D376728F15D3ACCC2DD5E79AB1FD4EBC",
+  "bundle": "assets/app-zIx7_FpL.js",
+  "http_rejection": {
+    "probe": {
+      "interceptions": 1,
+      "upstreamStatus": 200,
+      "deliveredStatus": 503
+    },
+    "fetch_restored": true,
+    "text": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nX \u00b7 run_20261019_131458_82b85d\nStatus: success\nLast activity: Committing capture \u00b7 Post: 2111938304983871639 \u00b7 Updated: Oct 19, 2026, 09:19 AM\nCounts: saved: 29 \u00b7 failed: 0 \u00b7 timeline_items_examined: 13 \u00b7 records_processed: 30 \u00b7 updated: 1\nYouTube \u00b7 run_20261019_153302_3fc171\nStatus: success\nCounts: channels_synced: 1 \u00b7 transcripts_completed: 1 \u00b7 transcripts_failed: 0 \u00b7 gaps_detected:\nCore API (127.0.0.1:3010)\nOffline\nStart backend\nDuckDB Storage\nUnavailable\nC:\\Users\\mohit\\OneDrive\\Documents\\Tweet Intelligence\\data\\tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nNo queued batches\nFree Disk Space\nUnavailable\nData dir: C:\\Users\\mohit\\OneDrive\\Documents\\Tweet Intelligence\\data\nLast Verified Backup\nUnavailable\nRecent Error Logs\nBrowser error (worker) \u00b7 Oct 18, 2026, 11:50 PM\nAutomatic X preflight failed: network_unavailable persisted after 5 checks.\nRetry missing embeddings\nYOUTUBE_CLASSIFICATION_UNKNOWN\nOct 19, 2026, 09:32 AM\nVideo type is unverified; pending sources retained until Shorts/live policy can be enforced.\nAction: Che"
+  },
+  "fault": "One genuine read HTTP200 response delivered to app as HTTP503 with unchanged successful JSON body; native Check Status clicked",
+  "remaining": "NOTRUN: installed collector/staged acknowledgement retention and recovery. These native read-response checks do not certify the mutation path.",
+  "http_rejection_recovery": {
+    "text": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nX \u00b7 run_20261019_131458_82b85d\nStatus: success\nLast activity: Committing capture \u00b7 Post: 2111938304983871639 \u00b7 Updated: Oct 19, 2026, 09:19 AM\nCounts: saved: 29 \u00b7 failed: 0 \u00b7 timeline_items_examined: 13 \u00b7 records_processed: 30 \u00b7 updated: 1\nYouTube \u00b7 run_20261019_153302_3fc171\nStatus: success\nCounts: channels_synced: 1 \u00b7 transcripts_completed: 1 \u00b7 transcripts_failed: 0 \u00b7 gaps_detected:\nCore API (127.0.0.1:3010)\nConnected\nDuckDB Storage\nConnected\nC:\\Users\\mohit\\OneDrive\\Documents\\Tweet Intelligence\\data\\tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nNo queued batches\nFree Disk Space\n5.54 GB\nData dir: C:\\Users\\mohit\\OneDrive\\Documents\\Tweet Intelligence\\data\nLast Verified Backup\nOct 19, 2026, 12:06 AM\nRecent Error Logs\nBrowser error (worker) \u00b7 Oct 18, 2026, 11:50 PM\nAutomatic X preflight failed: network_unavailable persisted after 5 checks.\nPossible solutions:\n* Reducing the number of threads (SET threads=X)\n* Disabling insertion-order preservation (SET preserve_insertion_order=false)\n* Increasing the memory limit (SET memory_limit='...GB')\nSee also https://duckdb.org/docs/sta",
+    "fetch_restored": true
+  },
+  "malformed_envelope": {
+    "probe": {
+      "interceptions": 1,
+      "upstreamStatus": 200,
+      "deliveredOkType": "string"
+    },
+    "fetch_restored": true,
+    "text": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nX \u00b7 run_20261019_131458_82b85d\nStatus: success\nLast activity: Committing capture \u00b7 Post: 2111938304983871639 \u00b7 Updated: Oct 19, 2026, 09:19 AM\nCounts: saved: 29 \u00b7 failed: 0 \u00b7 timeline_items_examined: 13 \u00b7 records_processed: 30 \u00b7 updated: 1\nYouTube \u00b7 run_20261019_153302_3fc171\nStatus: success\nCounts: channels_synced: 1 \u00b7 transcripts_completed: 1 \u00b7 transcripts_failed: 0 \u00b7 gaps_detected:\nCore API (127.0.0.1:3010)\nOffline\nStart backend\nDuckDB Storage\nUnavailable\nC:\\Users\\mohit\\OneDrive\\Documents\\Tweet Intelligence\\data\\tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nNo queued batches\nFree Disk Space\nUnavailable\nData dir: C:\\Users\\mohit\\OneDrive\\Documents\\Tweet Intelligence\\data\nLast Verified Backup\nUnavailable\nRecent Error Logs\nBrowser error (worker) \u00b7 Oct 18, 2026, 11:50 PM\nAutomatic X preflight failed: network_unavailable persisted after 5 checks.\nRetry missing embeddings\nYOUTUBE_CLASSIFICATION_UNKNOWN\nOct 19, 2026, 09:32 AM\nVideo type is unverified; pending sources retained until Shorts/live policy can be enforced.\nAction: Check logs and retry\nYOUTUBE_CLASSIFICATION_UNKNOWN\nO"
+  },
+  "malformed_recovery": {
+    "text": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nRun progress\nX \u00b7 run_20261019_131458_82b85d\nStatus: success\nLast activity: Committing capture \u00b7 Post: 2111938304983871639 \u00b7 Updated: Oct 19, 2026, 09:19 AM\nCounts: saved: 29 \u00b7 failed: 0 \u00b7 timeline_items_examined: 13 \u00b7 records_processed: 30 \u00b7 updated: 1\nYouTube \u00b7 run_20261019_153302_3fc171\nStatus: success\nCounts: channels_synced: 1 \u00b7 transcripts_completed: 1 \u00b7 transcripts_failed: 0 \u00b7 gaps_detected:\nCore API (127.0.0.1:3010)\nConnected\nDuckDB Storage\nConnected\nC:\\Users\\mohit\\OneDrive\\Documents\\Tweet Intelligence\\data\\tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nNo queued batches\nFree Disk Space\n5.57 GB\nData dir: C:\\Users\\mohit\\OneDrive\\Documents\\Tweet Intelligence\\data\nLast Verified Backup\nOct 19, 2026, 12:06 AM\nRecent Error Logs\nBrowser error (worker) \u00b7 Oct 18, 2026, 11:50 PM\nAutomatic X preflight failed: network_unavailable persisted after 5 checks.\nPossible solutions:\n* Reducing the number of threads (SET threads=X)\n* Disabling insertion-order preservation (SET preserve_insertion_order=false)\n* Increasing the memory limit (SET memory_limit='...GB')\nSee also https://duckdb.org/docs/sta",
+    "fetch_restored": true,
+    "scripts": [
+      "chrome-extension://abcckjflghfoiodbijgppbkfbojalidk/assets/app-zIx7_FpL.js"
+    ]
+  },
+  "result": "PASS: native read HTTP-rejection/malformed-envelope rejection and both real recoveries",
+  "cleanup": {
+    "fetch_restored": true,
+    "probe_removed": true
+  }
+}

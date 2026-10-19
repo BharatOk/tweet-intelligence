@@ -1,0 +1,77 @@
+{
+  "status": "RELOADED_FIRST_CONTEXT_APP_BYTE_VERIFIED_SECOND_CONTEXT_ACCEPTANCE_PARTIAL",
+  "source_commit": "98ffd52",
+  "preflight": {
+    "core_active_runs": [],
+    "worker_collection_state": {},
+    "indexeddb_outbox_count": 0,
+    "staging_pending_batches": 0,
+    "matching_browser_context": "3AFE23DE40DCCB19071733047AAEABA2",
+    "app": "138D4CE31F6ABD76BEE13ED8894602E9",
+    "manager": "45CF06EE773B8E8BD57D56457090034C"
+  },
+  "copied_files_sha256": {
+    "app.html": "67a52a4d7c95c3311cc883382139d5422e61d8057ed36b2871f00a38e5da2eb5",
+    "com.sharkoutbound.tweet_intelligence.json": "47ba406d61d2666a8c541e4684fd4c873dbade36d228723fed86bdbe7a7b5c03",
+    "content_x.js": "256bf4322ff4b4c8aacd63511fdadbe8c8e263803e4d79b068af89b7a4c78b57",
+    "manifest.json": "2fdc1e4fb62874d9a5845b1ea3f8df3b0106a025b86804d480b83497ea904caf",
+    "popup.html": "6ea5f648a5e855ab92a0964993c1e60a7f37a1a1d69540290fd8358161b5c74e",
+    "TweetIntelligenceNativeHost.exe": "5af85745cf4af224ad619ea897732565c6f6c071290f8b655483ccaa4c604f69",
+    "worker.js": "fb3eb7bc1de2b3ddf7bc66886c2d90515f6becb3973a5a4f66db27627309b06d",
+    "x_page_errors.js": "382b61afcdc9bef8475a33d32ccb2f243f7f38c5170a129df82369d2109303d2",
+    "assets\\api-w5ZbEBq2.js": "5ee52c62461ef14892fbf6150faa4e75c9693478b04c98a3187c3abed87b8b02",
+    "assets\\app-zIx7_FpL.js": "0b4597bbb809824653285883801c9195c48466cae587114aa92028d9fb2fa3a8",
+    "assets\\messages-Bcbh3YAj.js": "218044323d222112719cc05f0a42e576f099615fffced4bdf2f4b734ae779f30",
+    "assets\\popup-xNmRu8jw.js": "e3ea96ffe79b4b3c81db469c679c68cceaaf72248f536b3d2dc0ef42068f644e",
+    "assets\\styles-BcOL77BW.js": "2735c3e4ac0f88590294d9e44de50f1e015bf2aa171ce9e24b4b7312f969e3f0",
+    "assets\\styles-BsGfYFJW.css": "08c5b3ccce8750854564b9fe6f16eed0a733a8867c38967d5a1fbe0cd2c7304a",
+    "extension\\app.html": "67a52a4d7c95c3311cc883382139d5422e61d8057ed36b2871f00a38e5da2eb5",
+    "extension\\popup.html": "6ea5f648a5e855ab92a0964993c1e60a7f37a1a1d69540290fd8358161b5c74e"
+  },
+  "settings_before_sha256": "b41d3fa9c85aee5223bc591aa15dc2293526a31b1e35c36e6d35280d0b33a88e",
+  "parent_counts_before": {
+    "tweets": 780,
+    "articles": 17,
+    "threads": 84,
+    "transcripts": 524
+  },
+  "scope": "Only extension candidate; no Core restart, archive access, new browser window or settings change",
+  "browser_blocker": {
+    "resolved": "Fresh current inventory and documented new_tab work; original target IDs ceased to exist. Explicit default-context createTarget was rejected; no target created. Do not reuse stopped worker IDs.",
+    "comparison_correction": "app-4A_86tZ- was intermediate API-only build; final Retry build app-zIx7_FpL exactly matches copied/loaded candidate. No evidence of external source changes."
+  },
+  "reload": {
+    "method": "Extension public chrome.runtime.reload via browser-use in idle extension page",
+    "context": "07141A0073CB9552E547ED1438CE1940",
+    "new_worker_observed": "8FDC35E2B4F4ABAE6F239EE90BA00C34",
+    "app_closed_on_reload": true
+  },
+  "app_verification": {
+    "owned_app": "AEFEAE073CF9E997F4949F22A3878EA2",
+    "context": "D376728F15D3ACCC2DD5E79AB1FD4EBC",
+    "bundle": "assets/app-zIx7_FpL.js",
+    "api_bundle": "assets/api-w5ZbEBq2.js",
+    "loaded_folder": "C:\\Users\\mohit\\OneDrive\\Documents\\Tweet Intelligence\\dist",
+    "read_response_checks": "docs/API-RESPONSE-INSTALLED-OCT19.json",
+    "scope_limit": "Different profile: no claim for first profile IndexedDB persistence or executing worker in second profile"
+  },
+  "settings_after_sha256": "b41d3fa9c85aee5223bc591aa15dc2293526a31b1e35c36e6d35280d0b33a88e",
+  "settings_equal": true,
+  "after": {
+    "active_runs": [],
+    "staging": {
+      "staging_dir": "C:\\Users\\mohit\\OneDrive\\Documents\\Tweet Intelligence\\data\\staging",
+      "pending_batches_count": 0
+    },
+    "parent_counts": {
+      "articles": 17,
+      "authors": "[REDACTED]",
+      "runs": 414,
+      "threads": 84,
+      "transcripts": 525,
+      "tweets": 780,
+      "videos": 804,
+      "youtube_channels": 19
+    }
+  }
+}

@@ -533,8 +533,8 @@
     {
       "id": "OF-162",
       "baseline_status": "NEW_AFTER_BASELINE",
-      "reproduction": "NOTRUN: shared API envelope/HTTP repair passes focused/full offline suites; installed rejection/retention/recovery remains",
-      "evidence": "docs/API-RESPONSE-CONTRACT-OCT19.json"
+      "reproduction": "PARTIAL: native read HTTP-rejection/nonboolean-ok and recovery PASS; collector/staged acknowledgement retention/recovery NOTRUN",
+      "evidence": "docs/API-RESPONSE-INSTALLED-OCT19.json"
     }
   ]
 }

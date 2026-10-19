@@ -1150,10 +1150,10 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Status:** PARTIAL
 - **Classification:** product failure
 - **Hypothesis / established cause:** Shared request parsing cast arbitrary JSON to ApiResponse and ignored HTTP rejection. Native Response regressions reproduce malformed truthy ok and HTTP-rejected success reaching callers; runtime occurrence is unproven.
-- **Evidence:** docs/API-RESPONSE-CONTRACT-OCT19.json.
-- **Tried / results:** Twenty assertions FAIL-before;46 focused and543 full frontend tests PASS after strict envelope/HTTP checks. TypeScript/full disposable production build PASS; loaded dist unchanged. Valid data, structured backend errors, deadlines, Unicode staging, manual consent and backup waits preserved.
-- **Not yet tried:** NOTRUN: installed malformed-response rejection, retained delivery and recovery.
+- **Evidence:** docs/API-RESPONSE-CONTRACT-OCT19.json: offline preservation. docs/API-RESPONSE-INSTALLED-OCT19.json: native read-response rejection/recovery.
+- **Tried / results:** Twenty assertions FAIL-before;46 focused and543 full frontend tests PASS after strict envelope/HTTP checks. TypeScript/full disposable production build PASS; loaded dist unchanged. Valid data, structured backend errors, deadlines, Unicode staging, manual consent and backup waits preserved. Installed native Check Status rejects HTTP503/success-body and HTTP200/nonboolean-ok; real native recovery passes after each; temporary hooks restored/removed.
+- **Not yet tried:** NOTRUN: installed collector/staged acknowledgement retention and recovery; read-response scopes passed.
 - **Dependencies:** Finish transformation and offline gates before broad live acceptance; preserve source/IndexedDB; no synthetic production writes.
 - **Related:** OF-040, OF-052
-- **Next action:** After transformation, verify installed shared-client rejection and retained-source recovery without claiming offline tests prove runtime behavior.
+- **Next action:** Verify installed collector/staged malformed-ack retention and exact retry; preserve the already passed read-response scopes.
 

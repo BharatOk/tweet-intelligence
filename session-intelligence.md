@@ -222,7 +222,7 @@ Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-AC
 
 ### Immediate sequence
 
-All27 identified implementation obligations reconciled; API envelope/Retry ownership repaired. Current full source/offline gate PASS: TRANSFORMATION-OFFLINE-GATE-OCT19.json. Installed acceptance incomplete; next safely install candidate, then X-first TRANSFORMATION-FAILURE-RETEST.json. Library memory normal installed/real-archive pressure equality PASS; loaded-Core pressure branch open (LIBRARY-SEARCH-MEMORY-FAILURE-OCT19.json). OF161 checkpoint contention/WAL reopen preserves success; existing handling correct/retired. Preserve204X roots; RAM/aesthetics last.
+All27 identified implementation obligations reconciled; API envelope/Retry ownership repaired. Current full source/offline gate PASS: TRANSFORMATION-OFFLINE-GATE-OCT19.json. Candidate copied/reloaded in scoped profile; native app read rejection/recovery PASS (TRANSFORMATION-CANDIDATE-INSTALL-OCT19.json). Next X-first TRANSFORMATION-FAILURE-RETEST.json; other installed gates open. Library memory normal installed/real-archive pressure equality PASS; loaded-Core pressure branch open (LIBRARY-SEARCH-MEMORY-FAILURE-OCT19.json). Preserve204X roots; RAM/aesthetics last.
 
 Retry only explicit retryable STORAGE_BUSY; hold before secondary reads. Native interruption proof excludes worker debugger. Remove test bypasses.
 

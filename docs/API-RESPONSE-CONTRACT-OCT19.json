@@ -56,5 +56,5 @@
       "sha256": "0783186b2977a3bd780301e2cc396bb13229f80165e6d158c2a6266219c55e3f"
     }
   },
-  "installed": "NOTRUN; finish transformation/offline gates before broad live acceptance"
+  "installed": "PARTIAL: native app read HTTP rejection/nonboolean-ok and real recovery PASS in API-RESPONSE-INSTALLED-OCT19.json; collector/staged acknowledgement scopes NOTRUN"
 }
