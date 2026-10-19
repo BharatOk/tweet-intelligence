@@ -1,0 +1,127 @@
+{
+  "target": "tjAf8DFH6_Y",
+  "parent_sha256": "b0a556c061739cff15fd94a17452d5457cc9bb76f4c5556564b08a5d4c5a6e58",
+  "source_basis": "Actual newly acquired full source describes re-engaging closed-lost deals and no-shows; stored parent hash/cue/span integrity verified separately.",
+  "checks": [
+    {
+      "query": "Resurrecting abandoned purchasing conversations",
+      "kind": "positive_zero_overlap",
+      "elapsed_seconds": 10.88,
+      "degraded": false,
+      "target_word_overlap": [],
+      "top_three": [
+        {
+          "id": "vOGYfBqfKOM",
+          "title": "Cold Email CHANGED... How to Succeed in 2024 (38 minute guide)",
+          "rank_components": {
+            "semantic_similarity": 0.399197,
+            "semantic_rank": 12,
+            "keyword_rank": 9,
+            "fused_score": 0.01407,
+            "normalized_fusion": 0.858273,
+            "recency_decay": null,
+            "final_score": 0.858273
+          }
+        },
+        {
+          "id": "MuLVnMXLaEo",
+          "title": "69 Minutes of The Best Cold Email Deliverability Training in 2025",
+          "rank_components": {
+            "semantic_similarity": 0.390015,
+            "semantic_rank": 16,
+            "keyword_rank": 7,
+            "fused_score": 0.013688,
+            "normalized_fusion": 0.834976,
+            "recency_decay": null,
+            "final_score": 0.834976
+          }
+        },
+        {
+          "id": "HsLgZzgpz9Y",
+          "title": "Dave Plummer: Programming, Autism, and Old-School Microsoft Stories | Lex Fridman Podcast #479",
+          "rank_components": {
+            "semantic_similarity": 0.469531,
+            "semantic_rank": 1,
+            "keyword_rank": 77,
+            "fused_score": 0.013665,
+            "normalized_fusion": 0.833577,
+            "recency_decay": null,
+            "final_score": 0.833577
+          }
+        }
+      ],
+      "target": [
+        {
+          "position": 10,
+          "rank_components": {
+            "semantic_similarity": 0.432989,
+            "semantic_rank": 3,
+            "keyword_rank": null,
+            "fused_score": 0.011111,
+            "normalized_fusion": 0.677778,
+            "recency_decay": null,
+            "final_score": 0.677778
+          },
+          "matched_spans": [
+            "here's legitimately one of the ones that we ran in September of 2025 to our closed lost and no show deals, which got a 7% reply rate. So, this is not because we're doing something crazy unique or putting some crazy personalization. It's literally something that you guys can do, a"
+          ],
+          "language": "en",
+          "is_generated": true
+        }
+      ]
+    },
+    {
+      "query": "Subatomic particle collision cross sections in cryogenic detectors",
+      "kind": "negative_topic",
+      "elapsed_seconds": 12.73,
+      "degraded": false,
+      "target_word_overlap": [
+        "in"
+      ],
+      "top_three": [
+        {
+          "id": "1M3Vdl6DRkU",
+          "title": "Biggest Mysteries in Physics: Antimatter, Dark Energy & ToE - Don Lincoln | Lex Fridman Podcast #497",
+          "rank_components": {
+            "semantic_similarity": 0.554483,
+            "semantic_rank": 1,
+            "keyword_rank": 1,
+            "fused_score": 0.016393,
+            "normalized_fusion": 1.0,
+            "recency_decay": null,
+            "final_score": 1.0
+          }
+        },
+        {
+          "id": "A6m4iJIw_84",
+          "title": "Janna Levin: Black Holes, Wormholes, Aliens, Paradoxes & Extra Dimensions | Lex Fridman Podcast #468",
+          "rank_components": {
+            "semantic_similarity": 0.215891,
+            "semantic_rank": 4,
+            "keyword_rank": 2,
+            "fused_score": 0.015776,
+            "normalized_fusion": 0.962349,
+            "recency_decay": null,
+            "final_score": 0.962349
+          }
+        },
+        {
+          "id": "gtmJi8LbAts",
+          "title": "Iran War Debate: Nuclear Weapons, Trump, Peace, Power & the Middle East | Lex Fridman Podcast #473",
+          "rank_components": {
+            "semantic_similarity": 0.2233,
+            "semantic_rank": 3,
+            "keyword_rank": 18,
+            "fused_score": 0.014957,
+            "normalized_fusion": 0.912393,
+            "recency_decay": null,
+            "final_score": 0.912393
+          }
+        }
+      ],
+      "target": []
+    }
+  ],
+  "verdict": "PASS scoped semantic-only contribution and negative-topic control",
+  "limits": "Hybrid endpoint remains unchanged; this target is isolated from keyword contribution by its null keyword rank and zero overlap, not an undocumented semantic-only endpoint. One new YouTube topic does not certify cross-kind/general ranking quality."
+}
