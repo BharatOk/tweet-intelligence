@@ -217,18 +217,26 @@ class TestSearchStreaming(unittest.TestCase):
         expected = search_content(self.db, 'bounded', kind='youtube', historical=True, limit=100, engine=self.engine)
         execute = self.db.execute
         batches = []
+        oversized_attempts = []
         def bounded_execute(sql, parameters=None):
             if 't.embeddings' in sql:
-                self.assertIn('WHERE (t.video_id, t.language, t.is_generated) IN', sql)
-                self.assertLessEqual(len(parameters), 24)
-                batches.append(len(parameters) // 3)
+                # Reproduce the installed nested-projection allocation failure:
+                # bounding fetchmany does not bound DuckDB's multi-track query.
+                if len(parameters) > 3:
+                    oversized_attempts.append(True)
+                    import duckdb
+                    raise duckdb.OutOfMemoryException('Nested multi-track projection exceeds available query memory')
+                self.assertEqual(len(parameters), 3)
+                batches.append(tuple(parameters))
             return execute(sql, parameters)
         self.db.execute = bounded_execute
         actual = search_content(self.db, 'bounded', kind='youtube', historical=True, limit=100, engine=self.engine)
         self.assertEqual(actual, expected)
         self.assertEqual(actual['total'], 17)
-        self.assertEqual(sum(batches), 34)
-        self.assertGreater(len(batches), 1)
+        self.assertEqual(len(oversized_attempts), 1)
+        self.assertEqual(len(batches), 34)
+        self.assertEqual(set(batches), {(f'video-{index:02}', language, False)
+                                        for index in range(17) for language in ('en', 'hi')})
 
     def test_transcript_track_keeps_its_own_semantic_score_and_span(self):
         from backend.tweet_intelligence import channels, repository, transcripts
@@ -269,3 +277,18 @@ class TestSearchStreaming(unittest.TestCase):
             self.assertFalse(item['unread_media'])
             self.assertEqual(item['capture_status'], 'complete')
             self.assertEqual(item['rank_components']['semantic_similarity'], 1.0)
+
+    def test_storage_read_errors_are_not_retried_as_memory_pressure(self):
+        import duckdb
+        failure = duckdb.IOException('source read failed')
+        queries = []
+        class UnreadableSource:
+            def execute(self, sql, parameters=None):
+                if parameters is None:
+                    return Mock(fetchall=lambda: [('video', 'en', False)])
+                queries.append(parameters)
+                raise failure
+        with self.assertRaises(duckdb.IOException) as raised:
+            search_content(UnreadableSource(), 'question', kind='video', engine=self.engine)
+        self.assertIs(raised.exception, failure)
+        self.assertEqual(len(queries), 1)

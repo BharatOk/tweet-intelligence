@@ -21,6 +21,7 @@ import threading
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
+import duckdb
 
 logger = logging.getLogger("tweet_intelligence.search")
 
@@ -803,17 +804,35 @@ def search_content(
         JOIN videos v ON t.video_id = v.video_id
         JOIN youtube_channels y ON v.channel_id = y.channel_id
         """
-        # fetchmany bounds Python rows, but DuckDB executes the joined nested
-        # projection first. Restrict that projection by the full track key.
+        # Keep normal batched reads fast, but fully collect each bounded batch
+        # before yielding: a failed fetch must not be scored twice on recovery.
         keys = db.execute("SELECT video_id, language, is_generated FROM transcripts").fetchall()
         def transcript_rows():
+            read_tracks_individually = False
             for start in range(0, len(keys), 8):
                 batch = keys[start:start + 8]
-                placeholders = ','.join('(?,?,?)' for _ in batch)
-                yield from iter_rows(
-                    sql + f" WHERE (t.video_id, t.language, t.is_generated) IN ({placeholders})",
-                    [value for key in batch for value in key],
-                )
+                if not read_tracks_individually:
+                    placeholders = ','.join('(?,?,?)' for _ in batch)
+                    try:
+                        batch_rows = list(iter_rows(
+                            sql + f" WHERE (t.video_id, t.language, t.is_generated) IN ({placeholders})",
+                            [value for key in batch for value in key],
+                        ))
+                    except duckdb.OutOfMemoryException:
+                        # Do not repeat an unsupported allocation on every batch.
+                        read_tracks_individually = True
+                    else:
+                        yield from batch_rows
+                        del batch_rows
+                        continue
+                # Same complete tracks and fields, with a smaller SQL projection.
+                # Other storage failures still propagate; no vectors are omitted.
+                for key in batch:
+                    yield from iter_rows(
+                        sql + " WHERE t.video_id=? AND t.language=? AND t.is_generated=?",
+                        key,
+                    )
+
         rows = transcript_rows()
         for r in rows:
             v_id, url, a_id, handle, name, title, txt, pub, state, embs, spans, t_status, language, is_generated, model_name = r

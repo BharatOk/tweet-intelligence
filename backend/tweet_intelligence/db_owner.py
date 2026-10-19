@@ -66,10 +66,14 @@ class _LockedResult:
         self._lock = lock
         with self._lock:
             self._cursor = self._conn.cursor()
-            if parameters is not None:
-                self._cursor.execute(query, parameters)
-            else:
-                self._cursor.execute(query)
+            try:
+                if parameters is not None:
+                    self._cursor.execute(query, parameters)
+                else:
+                    self._cursor.execute(query)
+            except BaseException:
+                self._cursor.close()
+                raise
 
     def fetchall(self) -> List[Tuple]:
         with self._lock:
