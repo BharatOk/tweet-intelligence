@@ -85,7 +85,8 @@ export function mergeObservedOrder(order: string[], snapshot: string[]): boolean
 /**
  * Traverses conversation container, extracts root tweet and strictly ordered
  * same-author continuation nodes (ordinals 0, 1, 2...), separates 3rd-party context replies,
- * and verifies exhaustion.
+ * as a legacy DOM snapshot. Canonical member verification and source-end
+ * observation belong to the production coordinator, not this helper.
  */
 export function extractThread(
   container: Element | Document,
@@ -168,20 +169,14 @@ export function extractThread(
     }
   }
 
-  // 3. Exhaustion & coverage state
-  // Check if interrupted or truncated
-  const isInterrupted = options?.isInterrupted ?? false;
-  const coverage_state: 'complete' | 'partial' = isInterrupted ? 'partial' : 'complete';
-  const exhausted = !isInterrupted;
-
   return {
     thread_id: rootTweetId,
     author_handle: authorHandle,
     author_name: authorName,
     nodes,
     context_replies: contextReplies,
-    coverage_state,
-    exhausted,
+    coverage_state: 'partial',
+    exhausted: false,
     total_nodes: nodes.length,
   };
 }

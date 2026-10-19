@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /**
- * Tweet Intelligence: Comprehensive Acceptance Tests for Content Scripts (Packets 4 & 5).
+ * Tweet Intelligence: DOM contract tests for Content Scripts (Packets 4 & 5).
+ * These fixture checks do not establish installed traversal or source completeness.
  *
  * Verifies:
  * - Gate 8: Notifications navigation, account check, wrong account rejection, heading check
@@ -249,9 +250,9 @@ describe('Packet 4 & 5: Twitter / X Content Scripts & Collection Engine', () => 
       expect(thread?.nodes[2].tweet_id).toBe('3003');
       expect(thread?.nodes[2].parent_tweet_id).toBe('3002');
 
-      // Verify exhaustion
-      expect(thread?.exhausted).toBe(true);
-      expect(thread?.coverage_state).toBe('complete');
+      // A snapshot cannot establish canonical member verification or source end.
+      expect(thread?.exhausted).toBe(false);
+      expect(thread?.coverage_state).toBe('partial');
     });
 
     it('separates 3rd-party context replies from author thread chain', () => {

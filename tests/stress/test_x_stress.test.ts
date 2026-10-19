@@ -160,6 +160,8 @@ describe('Vector 3: X/Twitter Ingestion Engine Stress & Edge Cases', () => {
       expect(thread?.total_nodes).toBe(18);
       expect(thread?.author_handle).toBe('@OverTimeBharat');
       expect(thread?.context_replies.length).toBe(5);
+      expect(thread?.coverage_state).toBe('partial');
+      expect(thread?.exhausted).toBe(false);
 
       // Verify strictly monotonic ordinals (0, 1, 2, ... 17)
       for (let k = 0; k < thread!.nodes.length; k++) {

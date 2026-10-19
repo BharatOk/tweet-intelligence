@@ -1,0 +1,32 @@
+{
+  "scope": "Legacy snapshot helper contract, not production canonical extraction or installed acceptance",
+  "source": "extension/src/content/threads.ts",
+  "callers": "Repository caller scan: tests only; production uses buildObservedThread/mergeObservedOrder and canonical detail verification in x.ts.",
+  "established_defect": "extractThread declared complete/exhausted solely from isInterrupted=false, with no canonical member/source-end proof.",
+  "before": "One regression FAIL; two observed-order tests PASS.",
+  "repair": "Keep nodes/text/order/context fields and option compatibility; always label this unverified snapshot partial/nonexhausted. Clarify fixture suite scope.",
+  "after": {
+    "focused_tests": 95,
+    "files": 4,
+    "result": "PASS",
+    "build": "Full TypeScript/worker/UI/content/native-host production build PASS in isolated copy"
+  },
+  "installed": "No production caller for legacy helper; canonical collector regression passes offline, installed traversal remains NOTRUN.",
+  "source_sha256": "9d5e6cf70243c8765d3c6ed200147e77ee3a831db44e8bd7581fb62a7115c3f8",
+  "logs": {
+    "x-legacy-thread-contract-before-oct19.log": "b6c2bfef9f08744a04386c187d5fd6fd850ea053e5bb47b670666daf5c8f39af",
+    "x-legacy-thread-contract-after-oct19.log": "a3d1809104adc4300ac23ea75aa44e037192c5c90d1d56c79160a8b1913e295b",
+    "transformation-current-build-oct19.log": "846eed6667d105ec6245214cfe345ef9cfb5e58f77f12bf103423d01ff01fca9"
+  },
+  "current_offline_gate": {
+    "tests": 555,
+    "files": 47,
+    "status": "PASS",
+    "log": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-22\\all-right-in-another-codex-conversation\\transformation-current-frontend-oct19.log",
+    "log_sha256": "3199186c7a4afcc4afeff11eb01bb839f3bc0d66abba43b6ddb15e6c12db0a81",
+    "build": "Full isolated production build including TypeScript/native host/content/worker/UI PASS",
+    "build_log_sha256": "846eed6667d105ec6245214cfe345ef9cfb5e58f77f12bf103423d01ff01fca9",
+    "production_dist_replaced": false,
+    "fidelity": "All78 reviewed production inputs match build copy"
+  }
+}

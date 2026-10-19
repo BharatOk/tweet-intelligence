@@ -323,7 +323,15 @@
       "path": "extension/src/content/threads.ts",
       "sha256": "22cc1f9f01e3e0ebd16b7c0f7d2f5904a4f50921ebf2450a96a5d8250027c06f",
       "disposition": "retain",
-      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage.",
+      "implementation_sha256": "9d5e6cf70243c8765d3c6ed200147e77ee3a831db44e8bd7581fb62a7115c3f8",
+      "implementation": {
+        "state": "ADDITIONAL_SNAPSHOT_CONTRACT_REPAIR_OFFLINE_PASS",
+        "reason": "Original retain decision allowed a legacy snapshot helper to assert complete without member/end proof; fix coverage truth without changing extracted data. Not a reported live caller failure.",
+        "evidence": [
+          "docs/X-THREAD-SNAPSHOT-CONTRACT-OCT19.json"
+        ]
+      }
     },
     {
       "path": "extension/src/content/x.ts",
@@ -684,5 +692,5 @@
   ],
   "interpretation": "Original sha256/disposition/reason are initial review anchors. implementation_sha256 identifies reconciled current source; implementation fields state fulfilled source obligations or explicit retention decisions. This does not certify all user outcomes, installed behavior or release acceptance. Both current full suites pass; installed acceptance remains separate and incomplete.",
   "offline_gate": "docs/TRANSFORMATION-OFFLINE-GATE-OCT19.json",
-  "latest_survivor": "Production-loop verification shortcuts removed and unmounted-empty-source false completion repaired;102 focused tests and isolated content build PASS, installed NOTRUN. Partial/interrupted Retry installed branch remains unverified. Live acceptance held."
+  "latest_survivor": "Production traversal shortcuts, empty-shell completion and legacy snapshot completeness repaired offline; current focused preservation/build PASS. Live acceptance held and unverified scopes retained."
 }

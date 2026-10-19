@@ -1,9 +1,16 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
-import { buildObservedThread, mergeObservedOrder } from './threads';
+import { buildObservedThread, extractThread, mergeObservedOrder } from './threads';
 import { extractTweet } from './extract';
 
 describe('observed thread ordering and boundary', () => {
+  it('never certifies a legacy DOM snapshot as exhausted or canonically complete', () => {
+    document.body.innerHTML = '<article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Observed root only</div></article>';
+    expect(extractThread(document,{rootTweetId:'101'})).toMatchObject({
+      total_nodes:1,coverage_state:'partial',exhausted:false,
+      nodes:[expect.objectContaining({tweet_id:'101',text:'Observed root only'})],
+    });
+  });
   it('inserts lazy continuations/context before later replies and detects conflicting order', () => {
     const order: string[] = [];
     expect(mergeObservedOrder(order,['root','self','anytime'])).toBe(true);
