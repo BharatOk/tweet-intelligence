@@ -233,9 +233,10 @@ export class ApiClient {
         signal: controller.signal,
       });
 
-      const json = await res.json().catch(() => null);
-
-      if (!json) {
+      let json: unknown;
+      try {
+        json = await res.json();
+      } catch {
         return {
           ok: false,
           error: {
@@ -244,6 +245,29 @@ export class ApiClient {
             retryable: true,
           },
         };
+      }
+
+      const envelope = json as ApiResponse<T> | null;
+      const validObject = envelope !== null && typeof envelope === 'object' && !Array.isArray(envelope);
+      const validFailure = validObject && envelope.ok === false && envelope.error
+        && typeof envelope.error.code === 'string' && envelope.error.code.trim().length > 0
+        && typeof envelope.error.message === 'string' && envelope.error.message.trim().length > 0;
+      // Preserve Core's explicit rejection, including retryability and recovery details.
+      if (validFailure) return envelope;
+
+      // HTTP rejection can never acknowledge stored source or a completed action.
+      if (res.ok === false) {
+        return { ok: false, error: {
+          code: 'HTTP_ERROR', message: `Server rejected the request with HTTP ${res.status}`,
+          retryable: true, details: { http_status: res.status },
+        } };
+      }
+      if (!validObject || envelope.ok !== true
+        || !Object.prototype.hasOwnProperty.call(envelope, 'data')
+        || Object.prototype.hasOwnProperty.call(envelope, 'error')) {
+        return { ok: false, error: {
+          code: 'INVALID_RESPONSE', message: 'Server returned an invalid API response envelope.', retryable: true,
+        } };
       }
 
       return json as ApiResponse<T>;
