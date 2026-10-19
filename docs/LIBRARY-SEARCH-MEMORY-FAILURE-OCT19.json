@@ -19,6 +19,20 @@
     "behavior": "Retain fast8-track queries; collect whole batch before scoring; on first DuckDB allocation failure close failed cursor and switch this request to full composite-key reads. No retry for unrelated storage errors. No vectors or parent fields omitted.",
     "verification": "83affected search/MCP/storage/maintenance/reliability tests PASS; resource cleanup and allocation regression FAIL-before/PASS-after",
     "archive_evidence": "LIBRARY-SEARCH-SCALAR-PRESERVATION-OCT19.json: all response fields equal at normal256MB and disposable128MB pressure;8.657s/21.410s; only one failed batch attempt",
-    "installed": "NOTRUN; idle deployment pending"
-  }
+    "installed": {
+      "normal_response": "PASS: all response fields exactly equal to pre-update live response",
+      "response_sha256": "d3353735f4f49e0cdd11330265fb7cea997e609ec41a3ff2c75f9e90c2e6b65f",
+      "elapsed_seconds": 12.407,
+      "source_counts": {
+        "x": 780,
+        "youtube": 524
+      },
+      "settings_equal": true,
+      "active_runs": [],
+      "restart": "Verified managed stop/start; stopped archive/settings/staging retained",
+      "actual_live_allocation_fallback": "NOTRUN: no evidence identifying activation in the loaded Core. Actual-code pressure recovery verified with real immutable archive and pinned model, not claimed as production fault injection."
+    }
+  },
+  "preserved_log": "docs\\LIBRARY-SEARCH-INSTALLED-FAILURE-OCT19.txt",
+  "preserved_log_sha256": "afa15ae74ffd18dcd5e063ca038b746c67006c750cfe4a52bede70eee6f9bc92"
 }

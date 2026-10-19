@@ -1,0 +1,28 @@
+{
+  "temporary_owner": "Actual DuckDB/DatabaseOwner256MB; independent UPDATE transaction held",
+  "checkpoint": {
+    "checkpoint": "rejected_active_transaction",
+    "exception": "TransactionException",
+    "message": "TransactionContext Error: Cannot CHECKPOINT: there are other write transactions active. Try using FORCE CHECKPOINT to wait until all active transactions are finished"
+  },
+  "wal_bytes_after_abrupt_exit": 10539,
+  "crash": "os._exit without cleanup",
+  "reopened": {
+    "complete_parent_exact": true,
+    "success_receipt_and_count_exact": true,
+    "uncommitted_update_rolled_back": true
+  },
+  "installed_run_after_managed_restart": {
+    "id": "run_20261019_131458_82b85d",
+    "status": "success",
+    "counts": {
+      "saved": 29,
+      "failed": 0,
+      "timeline_items_examined": 13,
+      "records_processed": 30,
+      "updated": 1
+    },
+    "finished_at": "2026-10-19T09:19:08.455933-04:00"
+  },
+  "scope": "WAL-specific checkpoint contention proof only if checkpoint rejected and WAL persisted; not power-loss/physical-disk verification."
+}

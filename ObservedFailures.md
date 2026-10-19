@@ -159,7 +159,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-158 — Paused YouTube restart lost manual hold — retain same paused row and rebuild its driver; installed restart/native Resume/re-Pause preserve counts and queue. | FIXED | — |
 | OF-159 — Manual backup false timeout — explicit backup waits for completion; lost replies report an unconfirmed outcome, with native long-wait/success/lost-response proof. | FIXED | — |
 | OF-160 — Merged → OF-123 | MERGED | — |
-| OF-161 — Finished X run checkpoint conflicts with active transactions | OPEN | Verify WAL durability and defer optional checkpoint safely. |
+| OF-161 — Optional checkpoint rejected by concurrent UPDATE — existing finish preserves durable COMMIT/WAL; exact contention, abrupt reopen and installed successful run verified. | FIXED | — |
 
 ## Mandatory update protocol
 
@@ -468,10 +468,10 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Hypothesis / established cause:** Prior full-parent/paging issues are repaired. Installed supervisor stderr establishes DuckDB OutOfMemoryException in search.py transcript_rows IN-batch query (4MiB allocation at242.2/244.1MiB). Two concurrent requests later passed, so concurrency alone is not a sufficient explanation. Contrast query shape on the preserved archive before repair.
 - **Evidence:** docs/LIBRARY-REFRESH-TRANSITIONS-OCT19.json owns actual500/200 timing; docs/NEW-TRANSCRIPT-SEMANTIC-RETRIEVAL-OCT18.json owns newly acquired full-parent native view.  docs/SEMANTIC-LIVE-OCT11.json: exact full parents/cues/thread members, timestamp link and paging PASS.
 - **Tried / results:** Original projection fails on real500-track copy under disposable pressure; full-key reads retain every field. Final adaptive candidate preserves original full semantic response at normal/pressure budgets,8.7s/21.4s and one failed allocation only.83affected tests PASS, including close-only-failed-cursor and non-memory-error propagation.  Excerpt search/full exact-track fetch, namespaced keys, paging and threaded queries installed; measured cold search budget30s.
-- **Not yet tried:** NOTRUN: degraded browser path and broader installed performance/close/accessibility branches.
+- **Not yet tried:** Loaded-Core memory-fallback activation remains NOTRUN;83tests and real-archive actual-code pressure recovery PASS. Native normal search/full-source view and error/recovery PASS; broader degraded/accessibility branches remain.
 - **Dependencies:** full retained source read-only.
 - **Related:** OF-060, OF-085
-- **Next action:** Safely install candidate during idle ownership; compare complete pre/post live response/settings/source counts. Installed actual memory-recovery branch remains NOTRUN until exercised.
+- **Next action:** Verify remaining loaded-Core pressure/concurrency and degraded UI cases during required acceptance. Installed normal result is exactly unchanged at12.4s; settings/780X/524transcripts preserved.
 
 ## OF-052 — Channel actions and retry hide rejected responses
 
@@ -1140,14 +1140,3 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 
 
-## OF-161 — Finished X run checkpoint conflicts with active transactions
-
-- **Status:** OPEN
-- **Classification:** product failure
-- **Hypothesis / established cause:** Installed persist_manual_x_finish calls CHECKPOINT after committing a run; DuckDB refuses while another write transaction is active. Finish catches/logs it. No source loss established; confirm whether backup or another cursor owns that transaction before attribution.
-- **Evidence:** docs/LIBRARY-SEARCH-MEMORY-FAILURE-OCT19.json includes distinct checkpoint traceback reference for run_20261019_131458_82b85d.
-- **Tried / results:** Current deployed log establishes the rejected optional checkpoint; no forced checkpoint or restart attempted.
-- **Not yet tried:** Reproduce with active independent cursor; crash/reopen proof of committed WAL; safe deferred checkpoint behavior.
-- **Dependencies:** Preserve atomic delivery, durable ACK, source WAL and independent backup/read cursors; never force-stop producers or block ingestion indefinitely for checkpoint.
-- **Related:** OF-101
-- **Next action:** Reproduce on temp owner and decide whether finish needs a quiescent optional checkpoint at all.

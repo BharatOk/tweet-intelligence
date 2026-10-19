@@ -77,8 +77,8 @@
     {
       "id": "OF-028",
       "baseline_status": "PARTIAL",
-      "reproduction": "NOTRUN",
-      "evidence": null
+      "reproduction": "PARTIAL: installed stale/fresh stability, explicit rejected-search/native recovery and full-source view PASS; remaining race gate retained",
+      "evidence": "docs/LIBRARY-REFRESH-TRANSITIONS-OCT19.json"
     },
     {
       "id": "OF-030",
@@ -155,8 +155,8 @@
     {
       "id": "OF-050",
       "baseline_status": "PARTIAL",
-      "reproduction": "NOTRUN",
-      "evidence": null
+      "reproduction": "PARTIAL: installed normal response/source/settings preservation PASS; actual-code memory fallback and full fields PASS on real archive; loaded-Core pressure branch NOTRUN",
+      "evidence": "docs/LIBRARY-SEARCH-MEMORY-FAILURE-OCT19.json"
     },
     {
       "id": "OF-052",
@@ -523,6 +523,12 @@
       "baseline_status": "NEW_AFTER_BASELINE",
       "reproduction": "PASS: native normal completion and controlled lost successful response; full saved snapshot equal; FIXED/retired",
       "evidence": "docs/BACKUP-MANUAL-TIMEOUT-OCT18.json"
+    },
+    {
+      "id": "OF-161",
+      "baseline_status": "NEW_AFTER_BASELINE",
+      "reproduction": "PASS: exact active-UPDATE checkpoint rejection, durable WAL crash/reopen; installed run remains success. Existing handling correct, no production change needed; retired",
+      "evidence": "docs/CHECKPOINT-CONTENTION-DURABILITY-OCT19.json"
     }
   ]
 }
