@@ -176,7 +176,7 @@ Accepted reasoning: Section5; findings/untested scopes: Section7. Closed paths:
 
 ## 6. What Was Understood But Not Said
 
-Prevent user-supervised capture diagnosis. Challenge stale reports against direct evidence and human attribution.
+Prevent user supervision; apply D006/D019/D033.
 
 ## 7. Open Loops and Current Continuation
 
@@ -188,16 +188,16 @@ Evidence paths below are in repository `docs`.
 |---|---|
 | X volume | X-OBSERVED-ROOT-RECONCILIATION-OCT14.json:204 committed/directly observed roots,0 gaps; deliberate cleanup Stop. No fresh volume replay for each patch. |
 | Archive structure | X-CHECKPOINT-PARENT-INTEGRITY-OCT14.json:366 parents/33 root threads,0 model/span/vector/completeness failures; not unseen source-end proof. |
-| Long ordinary | X-LONG-SOURCE-READBACK-OCT14.json: exact installed3319/3469-character raw/clean parents; its earlier article failure stays historical. |
-| GIF article | X-ARTICLE-GIF-DESCRIPTIONS-LIVE-OCT14.json:2110123888147599832 exact parent/27124chars/216blocks/five video descriptions; archive untouched; tests pass. |
-| Quote/article | X-QUOTE-ARTICLE-COMMITTED-OCT14.json:parent2109797263732273621/quote2101014272021008735 exact; source end proven by packet, not an API boolean. |
+| Long ordinary | X-LONG-SOURCE-READBACK-OCT14.json: installed full raw/clean parents exact; earlier article failure remains historical. |
+| GIF article | X-ARTICLE-GIF-DESCRIPTIONS-LIVE-OCT14.json: full structured parent/video descriptions exact; archive unchanged. |
+| Quote/article | X-QUOTE-ARTICLE-COMMITTED-OCT14.json: exact parent/quoted article, packet-proven source end. |
 | Saved stop | X-PRODUCTION-BOUNDARY-EXACT-OCT14.json:actual overlap2110464519776727491 from prior checkpoints,1examined/0writes/failures; probe removed. |
 | Recovery | X-WORKER-NO-DEBUGGER-POSTACK-OCT14.jsonl:205755_7df3e8 thread/target changed, same run/root/receipt/save preserved and completed; not all boundaries. |
-| Latest lifecycle | X-EXPLICIT-CANCEL-MARKER-LIVE-OCT14.json: native Pause/manual hold survives worker Stop; controlled marker clears after Resume ACK, same X run success. YouTube e1d8db terminal failed; never resume it. |
-| Deployment/activity | X-MINIMIZED-RECOVERY-OCT15.json: native minimized before-first-ACK handoff/delivery/cleanup PASS. X-QUOTED-ARTICLE-THREAD-REPAIR-OCT15.json: nested threads/full article/eight-record commit;166tests and normal guards installed. Cold account wait30online seconds; current-app-target.txt owns identity. |
-| Configured cap | X-CONFIGURED-CAP-VERIFIED-OCT15.json:4root ACKs/25records, parent audit/cleanup PASS. NUMERIC-SETTINGS-LIVE-OCT15.json:12invalid Saves blocked;29tests. Original220/all preferences and production worker restored; OF-034/133 retired. |
-| Collector delivery | X-COLLECTOR-UNKNOWN-ACK-VERIFIED-OCT15.json:259309bytes/four chunks, eight-record lost-ACK/retained IDB/native failed+successful Retry/exact source+digest/no recount PASS; six parent vectors/spans valid, settings restored. OF-078 retired; mid-write/>25record scopes open. |
-| YouTube baseline |370parents/18channels/cap45/English/Shortsfalse/Livetrue; @MitchellKeller_ Add scoped; full619582char/16668cue/751vector parent and staged restart proofs; source/cooldown errors explicit. |
+| Latest lifecycle | X-EXPLICIT-CANCEL-MARKER-LIVE-OCT14.json: Pause/worker Stop retains hold; explicit ACKed Resume clears marker and succeeds. Terminal YouTube e1d8db must never resume. |
+| Deployment/activity | X-MINIMIZED-RECOVERY-OCT15.json: before-first-ACK handoff/cleanup PASS. X-QUOTED-ARTICLE-THREAD-REPAIR-OCT15.json: nested source commit PASS. Identity waits30online seconds; revalidate current target. |
+| Configured cap | X-CONFIGURED-CAP-VERIFIED-OCT15.json: cap/atomic commit/cleanup PASS; NUMERIC-SETTINGS-LIVE-OCT15.json: invalid Saves blocked. Original preferences/guards restored; OF034/133 retired. |
+| Collector delivery | X-COLLECTOR-UNKNOWN-ACK-VERIFIED-OCT15.json: retained source/lostACK/native Retry/readback/spans/vectors/no recount PASS; OF078 retired, other commit boundaries open. |
+| YouTube baseline | @MitchellKeller_ Add scoped; full parent/cues/chunks/vectors and staged restart audited. Policies: PROJECT_NOTES; current outcome: YOUTUBE-PAUSED-RESTART-OCT18.json; source/track gates open. |
 | Model/resources |fp32 all-MiniLM-L6-v2 ONNX/equivalent spans/unit384vectors/package<500MiB; DuckDB256MB/2threads/256MBtemp, BLAS2/small batches. RAM150MiB idle/350MiB active whole family unmet; OF-070 owns measurements/rejected probes. |
 
 ### Features incomplete or not fully verified
@@ -222,7 +222,7 @@ Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-AC
 
 ### Immediate sequence
 
-Transformation/full offline gates pass: RELEASE-OFFLINE-PRESERVATION-OCT18.json. Extension/backend installed. X-SCHEDULED-RETRY-AFFORDANCE-OCT18.json: native minimized four-root/nine-record quote-thread pipeline exact, settings restored; popup Retry gate remains. Core native Start click rejected by automatic review; verified scheduled startup succeeded. YOUTUBE-PAUSED-RESTART-OCT18.json: initial restart lost manual hold, repaired same-row driver;81tests and installed restart/native Resume/re-Pause/count/queue preservation PASS, OF158 retired. Held YouTube now run_20261018_210023_81b020 with14new transcripts; original e38585 interrupted/forwarded, never resume it. Backup memory failure survives (OF101). TRANSFORMATION-FAILURE-RETEST.json owns85-entry baseline and individual reproduction coverage; perform every remaining entry, RAM/aesthetics last. Browser-use tweet18/Brave9222 restored after watcher C:\Scripts\Watcher.ps1 restarted before reconnect; revalidate targets. Preserve204observed X roots.
+Transformation installed: RELEASE-OFFLINE-PRESERVATION-OCT18.json. Native X Retry: X-SCHEDULED-RETRY-AFFORDANCE-OCT18.json (popup open). YOUTUBE-PAUSED-RESTART-OCT18.json owns retiredOF158/current source outcome; e38585 interrupted/forwarded, never resume it. OF101 archive comparison running; OF159 completion-wait/UI repair506UI/build PASS, installed NOTRUN. TRANSFORMATION-FAILURE-RETEST.json owns all unfinished entries. Cold native Start blocked; scheduled startup works. Browser-use tweet18/Brave9222 with C:\Scripts\Watcher.ps1; revalidate targets. Preserve204X roots.
 
 Retry only explicit retryable STORAGE_BUSY; hold before secondary reads. Native interruption proof excludes worker debugger. Remove test bypasses.
 
@@ -232,8 +232,8 @@ Root=timeline candidate, not descendants/updates; ACK=durable receipt/checkpoint
 
 ## 9. Quality Fingerprint — Observed
 
-User fluent in MV3/DuckDB/CDP/HTTP/MCP/cues/vectors. Short updates/exact evidence worked; speculation/stale proof/false success/user supervision/prefix replay did not. Pushback must be evidenced; app audit≠conduct critique. Separate facts/hypotheses/features/gates.
+Observed failures made scoped evidence, retained nuance and autonomous supervision essential; operative standards remain in Section1 and PROJECT_NOTES.
 
 ## 10. Tone and Relationship
 
-User-led/direct; evidence and lean records govern.
+User-led; evidence governs.

@@ -517,6 +517,12 @@
       "baseline_status": "PARTIAL",
       "reproduction": "PASS after repair: installed same-row hold, explicit Resume and repeated Pause; retired",
       "evidence": "docs/YOUTUBE-PAUSED-RESTART-OCT18.json"
+    },
+    {
+      "id": "OF-159",
+      "baseline_status": "NEW_AFTER_BASELINE",
+      "reproduction": "PARTIAL: native8s false failure reproduced; API/UI repair506tests/build PASS, installed pending",
+      "evidence": "docs/BACKUP-MANUAL-TIMEOUT-OCT18.json"
     }
   ]
 }

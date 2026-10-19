@@ -319,17 +319,18 @@ class DatabaseOwner:
                 names = ','.join(quote(column) for column in columns)
                 identities = snapshot_conn.execute(f'SELECT {names} FROM {quote(source)}.{quote(table)} ORDER BY {names}').fetchall()
                 expected_counts[table] = len(identities)
-                for start in range(len(identities)):
-                    # A single natural-key lookup avoids the multi-key OR scan
-                    # materializing the archive-wide nested transcript vectors.
-                    batch = identities[start:start+1]
-                    where = ' OR '.join('(' + ' AND '.join(quote(column)+'=?' for column in columns) + ')' for _ in batch)
+                for start in range(0,len(identities),8):
+                    batch = identities[start:start+8]
+                    # UNION ALL keeps the key queries separate; combining them
+                    # with OR exceeds the budget on vector-heavy archives.
+                    where = ' AND '.join(quote(column)+'=?' for column in columns)
+                    selects = ' UNION ALL '.join(f'SELECT * FROM {quote(source)}.{quote(table)} WHERE {where}' for _ in batch)
                     # Keep nested vectors native instead of boxing every float
                     # into Python objects and rebinding them individually.
                     # Each path is immutable for DuckDB's external-file cache.
                     batch_file = backup_path / f'.tmp_batch_{timestamp}_{table}_{start}.parquet'
                     parquet = "'" + str(batch_file).replace("'", "''") + "'"
-                    snapshot_conn.execute(f'COPY (SELECT * FROM {quote(source)}.{quote(table)} WHERE {where}) TO {parquet} (FORMAT PARQUET)', [value for row in batch for value in row])
+                    snapshot_conn.execute(f'COPY ({selects}) TO {parquet} (FORMAT PARQUET)', [value for row in batch for value in row])
                     destination.execute(f'INSERT INTO {quote(table)} SELECT * FROM read_parquet({parquet})')
                     # Checkpoint after the insert releases its vector buffers,
                     # rather than inside its automatic checkpoint at commit.

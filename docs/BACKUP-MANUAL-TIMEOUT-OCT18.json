@@ -7,7 +7,7 @@
   "regressions": {
     "before": "API delayed completion aborted at8s; UI labels lost response failed. Both regressions FAIL.",
     "after": "33affected API/settings tests PASS; four focused delayed-completion/health-deadline/connection-loss/pending-control/honest-message/success checks PASS.",
-    "full_suite_build": "RUNNING",
+    "full_suite_build": "PASS:506frontend tests/45files; complete production build",
     "installed": "NOTRUN"
   }
 }

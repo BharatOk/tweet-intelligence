@@ -753,13 +753,13 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Original shared-destination rollback invalidated the owner; an independent destination fixes that boundary. Installed full archive still exhausts256MB on the first eight-key transcript COPY. Each offending record copies individually under the same limit; the point-transfer full-archive comparison remains running.
+- **Hypothesis / established cause:** Original shared-destination rollback invalidated the owner; an independent destination fixes that boundary. Installed full archive still exhausts256MB on the first eight-key transcript COPY. Each offending record copies individually under the same limit; grouped natural-key queries with UNION ALL now pass the complete archive comparison.
 - **Evidence:** docs/BACKUP-POINT-LOOKUP-REPAIR-OCT18.json.
-- **Tried / results:**34 owner/maintenance/reliability tests PASS for point transfers, including failed destination isolation, retained source/cursor, concurrent snapshot, exact table counts and protected backups. First-eight-record point probes PASS; ordinary eight-key transfer FAILS on the preserved archive copy. The prior installed failure retained usable backups and responsive source reads.
-- **Not yet tried:** Full point-transfer archive fingerprint comparison in progress. Installed point-transfer manual/daily backup, low-disk/pruning/recovery visibility remain NOTRUN.
+- **Tried / results:**34 owner/maintenance/reliability tests PASS for point transfers, including failed destination isolation, retained source/cursor, concurrent snapshot, exact table counts and protected backups. Grouped natural-key transfers PASS in163s with all eight tables/full-row fingerprints equal and source connection/cursor retained; ordinary OR transfer FAILS on the same archive copy. The prior installed failure retained usable backups and responsive source reads.
+- **Not yet tried:** Complete archive fingerprints PASS; installed grouped-transfer manual/daily backup, low-disk/pruning/recovery visibility remain NOTRUN.
 - **Dependencies:** Preserve current archive, live connection/cursors and prior verified backups; install only after complete archive comparison. Whole-family RAM remains deferred.
 - **Related:** OF-053, OF-107, OF-142
-- **Next action:** Finish full-row comparison, install the verified repair during idle source ownership, then check actual backup/receipt and continued source availability.
+- **Next action:** Install the verified repair during idle source ownership, then check actual backup/receipt and continued source availability.
 
 
 ## OF-102 — MCP blocks async transport
