@@ -157,6 +157,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-156 — Disposable gate omitted recorded DOM — include the referenced fixture; unchanged extraction/end assertions pass offline. | FIXED | — |
 | OF-157 — Failed scheduled X attempts hide explicit manual Retry | PARTIAL | Verify native popup condition; app Retry/capture pipeline passed. |
 | OF-158 — Paused YouTube restart lost manual hold — retain same paused row and rebuild its driver; installed restart/native Resume/re-Pause preserve counts and queue. | FIXED | — |
+| OF-159 — Manual backup falsely fails at ordinary request deadline | PARTIAL | Verify installed completion wait and honest connection-loss state. |
 
 ## Mandatory update protocol
 
@@ -1167,3 +1168,15 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** Preserve notice/manual holds until an explicit click, cooldown guards, permanent unrelated errors, linked immutable run history and paused YouTube work.
 - **Next action:** Verify native popup Retry when its source error condition exists; app native four-root/nine-record exact capture, minimized same-window cleanup and held-YouTube/settings preservation PASS.
 
+
+## OF-159 — Manual backup falsely fails at ordinary request deadline
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** createBackup inherits ApiClient's8000ms timeout while POST /v1/backups responds only after the full snapshot. The UI says failed and re-enables the button before the actual backend result.
+- **Evidence:** docs/BACKUP-MANUAL-TIMEOUT-OCT18.json.
+- **Tried / results:** API and UI regressions FAIL-before/PASS-after;33 affected API/settings tests and4 focused completion/message/control checks PASS.  Native Settings/Create Backup Now displays the exact8000ms timeout. Preserved full archive copying takes longer than8s; no second native click performed.
+- **Not yet tried:** Full frontend/build still running; installed long-wait/error/recovery gate NOTRUN.
+- **Dependencies:** Keep default request deadlines, prior verified backups and truthful completion/receipt state; do not label a still-running operation saved or failed.
+- **Next action:** Give explicit backup requests a completion wait, test delayed result/rejection and install only with verified source backup repair.
+- **Related:** OF-053, OF-101, OF-107

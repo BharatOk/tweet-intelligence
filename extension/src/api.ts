@@ -215,11 +215,11 @@ export class ApiClient {
   private async request<T>(
     path: string,
     options: RequestInit = {},
-    timeoutMs: number = this.timeoutMs
+    timeoutMs: number | null = this.timeoutMs
   ): Promise<ApiResponse<T>> {
     const url = `${this.baseUrl}${path}`;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const timer = timeoutMs === null ? undefined : setTimeout(() => controller.abort(), timeoutMs);
 
     try {
       const headers = {
@@ -261,7 +261,7 @@ export class ApiClient {
         },
       };
     } finally {
-      clearTimeout(timer);
+      if (timer !== undefined) clearTimeout(timer);
     }
   }
 
@@ -522,9 +522,11 @@ export class ApiClient {
   }
 
   async createBackup(): Promise<ApiResponse<{ backup_file: string; created_at: string }>> {
+    // A full verified snapshot can outlast ordinary API reads. Await its real
+    // response or connection failure; an expired read timer cannot cancel it.
     return this.request<{ backup_file: string; created_at: string }>('/v1/backups', {
       method: 'POST',
-    });
+    }, null);
   }
 }
 

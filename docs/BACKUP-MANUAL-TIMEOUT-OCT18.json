@@ -1,0 +1,13 @@
+{
+  "action": "Native Settings Create Backup Now; Tab navigation scrolls button into view without changing user window state",
+  "observed_ui": "Database Backups\nSafe snapshot verification before pruning old copies\nCreate Backup Now\nBackup failed: Connection to http://127.0.0.1:3010 timed out after 8000ms",
+  "api_client_default_timeout_ms": 8000,
+  "backend_contract": "POST /v1/backups waits synchronously for full snapshot; disconnect does not cancel backup",
+  "result": "FAIL",
+  "regressions": {
+    "before": "API delayed completion aborted at8s; UI labels lost response failed. Both regressions FAIL.",
+    "after": "33affected API/settings tests PASS; four focused delayed-completion/health-deadline/connection-loss/pending-control/honest-message/success checks PASS.",
+    "full_suite_build": "RUNNING",
+    "installed": "NOTRUN"
+  }
+}

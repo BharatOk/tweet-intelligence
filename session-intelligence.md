@@ -43,7 +43,7 @@ Active Codex record; PROJECT_NOTES.md owns setup/plan.
 - D-037 [reassessment] Pause live testing; reassess all subsystems from user goals, challenge assumptions, classify rewrite/transformation/minimal edits; complete justified changes before live acceptance.
 - D-038 [preservation] Before EVERY code change preserve every useful behavior, however small; thinking from scratch is not blanket rewriting. Improve experience where it serves user goals.
 
-- D-039 [transformation-acceptance] After completing transformation, reproduce every open ObservedFailures entry against installed behavior; repair survivors, retire only evidenced resolutions under its protocol, and require substantial ledger shrinkage to reflect eliminated failures rather than omitted/untested cases.
+- D-039 [transformation-acceptance] After completing transformation, reproduce EACH open ObservedFailures entry against installed behavior; judge transformation quality by whether the vast majority of those failures are gone and the ledger is radically decreased; repair survivors and retire only evidenced resolutions under its protocol, never omit/erase untested failures to meet that standard.
 
 ## 2. Session Overview
 

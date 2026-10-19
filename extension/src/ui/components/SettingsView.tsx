@@ -169,10 +169,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
       if (res.ok) {
         setBackupMsg(`Backup created successfully at ${res.data?.backup_file || 'data/backups'}`);
       } else {
-        setBackupMsg(`Backup failed: ${res.error?.message}`);
+        setBackupMsg(['OFFLINE', 'TIMEOUT'].includes(res.error?.code || '')
+          ? `Could not confirm backup completion: ${res.error?.message}. Check Diagnostics for the latest verified backup before retrying.`
+          : `Backup failed: ${res.error?.message}`);
       }
     } catch (err: any) {
-      setBackupMsg(`Backup failed: ${err?.message}`);
+      setBackupMsg(`Could not confirm backup completion: ${err?.message}. Check Diagnostics for the latest verified backup before retrying.`);
     } finally {
       setIsBackingUp(false);
     }
