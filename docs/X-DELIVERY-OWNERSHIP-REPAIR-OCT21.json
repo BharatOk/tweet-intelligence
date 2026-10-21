@@ -1,5 +1,5 @@
 {
-  "status": "FOCUSED_OFFLINE_PASS_INSTALLED_NOTRUN",
+  "status": "OFFLINE_AND_SCOPED_INSTALLED_PASS",
   "source_base": "970fee2",
   "scope": "One in-flight owner per durable outbox ID across initial persistence/send and automatic/manual replay; bounded ingestion headroom, not a claim of live timeout root cause.",
   "preservation": [
@@ -25,10 +25,11 @@
     ],
     "build": "full isolated TypeScript/Vite/content/native-host build PASS",
     "full_frontend": {
-      "passed": 561,
-      "failed": 2,
-      "failure": "two existing article tests exceed5s under combined run; isolated reproduction pending",
-      "log": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-22\\all-right-in-another-codex-conversation\\x-delivery-ownership-full-frontend-oct21.log"
+      "passed": 564,
+      "failed": 0,
+      "files": 47,
+      "maxWorkers": 2,
+      "log": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-22\\all-right-in-another-codex-conversation\\x-delivery-ownership-full-frontend-final-oct21.log"
     },
     "deferred_manual_ui": "Reports already-delivering rather than recovered; outbox focused regression PASS",
     "additional_preservation": "88 tests across outbox, source coordinator and app/popup controls PASS (overlapping scopes, not summed)",
@@ -40,5 +41,10 @@
   },
   "live_reference": "docs/X-RELOAD-RECEIVER-LIVE-OCT21.json",
   "causal_limit": "Automatic replay of6e7569 is established; overlap or contribution to live latency is not. Cold embedding25.159s plus writes3.270s left inadequate30s response headroom.",
-  "next": "Verify installed initial-send/replay exclusion and >30s receipt, retain immutable partial row/checkpoint."
+  "next": "Preserve scoped proof; remaining original source stall, partial-prefix continuation and release gates remain open.",
+  "installed": {
+    "status": "PASS",
+    "evidence": "docs/X-DELIVERY-INSTALLED-OCT21.json",
+    "scope": "Native retained-batch Retry; actual final staged fetch delayed35s; competing replay deferred; one real receipt; identical checkpoint/counts; outbox0; hooks removed."
+  }
 }

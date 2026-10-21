@@ -1,6 +1,6 @@
 # Goals-first reassessment — Tweet Intelligence
 
-Status: KNOWN SOURCE TRANSFORMATION OBLIGATIONS RECONCILED; CURRENT OFFLINE GATE PASS; INSTALLED ACCEPTANCE INCOMPLETE. The78-file review now matches current bytes, including eight dependent changes formerly left as stale retain entries (TRANSFORMATION-CURRENT-SOURCE-RECONCILIATION-OCT19.json). Production traversal, empty-shell completion and legacy snapshot coverage repairs pass555 frontend tests and the isolated full build. This closes the identified source work, not all user outcomes, unknown defects or release acceptance.
+Status: INITIAL78-FILE SOURCE DISPOSITIONS RECONCILED; IMPLEMENTATION REOPENED BY INSTALLED SURVIVORS; FULL TRANSFORMATION/RELEASE INCOMPLETE. Reload document/receiver gap repaired and installed. Delivery now has per-batch ownership and measured cold-commit headroom; focused145tests/full build PASS, installed delayed staged-receipt verification pending (X-DELIVERY-OWNERSHIP-REPAIR-OCT21.json). Original review/offline milestone does not prove all user outcomes.
 
 ## Authority and outcome
 
@@ -84,4 +84,4 @@ Repository projection now decodes only schema JSON fields. Error append/resoluti
 
 ## Next work
 
-Resume the held X row for remaining actual-source failure reproduction; never replace it or repeat the verified204-root prefix. TRANSFORMATION-CURRENT-SOURCE-RECONCILIATION-OCT19.json closes the identified source dispositions/offline work; installed behavior remains separate. Current loaded content predates the traversal/legacy-snapshot repair: install the new candidate only at a safe idle boundary, preserving all checkpoint/outbox state. Any reproduced survivor reopens its exact implementation responsibility and focused preservation checks. Continue TRANSFORMATION-FAILURE-RETEST.json; other subsystems follow X, RAM/aesthetics last.
+Finish the exact installed delivery repair validation and remaining source stall; terminal failed/partial rows remain immutable, with explicit linked Retry and available local committed cursor. Do not claim cross-profile continuation or replay the204-root volume prefix. Reproduce remaining ObservedFailures entries through TRANSFORMATION-FAILURE-RETEST.json only after known implementation gaps are closed; other subsystems follow X, RAM/aesthetics last.

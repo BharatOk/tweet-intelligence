@@ -1,0 +1,35 @@
+{
+  "status": "PROBE_INCOMPLETE",
+  "run_id": "run_20261021_230711_6e7569",
+  "batch_id": "batch_1792624096487_1jknw5y",
+  "checkpoint_before": {
+    "acknowledged_batch_ids": [
+      "batch_1792624096487_1jknw5y"
+    ],
+    "after_tweet_id": "2112661150664192355",
+    "browser_session_id": "12551d0d-d80e-4af5-8694-05986b2e0d3d",
+    "captured_root_ids": [
+      "2112661150664192355"
+    ],
+    "detail_tab_id": 1705421287,
+    "run_id": "run_20261021_230711_6e7569",
+    "saved_count": 3,
+    "seen_tweet_ids": [
+      "2112661150664192355",
+      "2110123888147599832",
+      "2110154122192212172",
+      "2112667726397497372"
+    ],
+    "tab_id": 1705421286,
+    "window_id": 1705421168
+  },
+  "fault": "Delay the actual fetch by35s, unchanged source envelope/real Core receipt; no fabricated ACK or recapture.",
+  "error": "{'calls': [], 'started': 1792625805975, 'done': False}",
+  "hooks_removed": true,
+  "cause": "Verifier hooked only direct /v1/x/batches; the real original envelope exceeds131072 bytes and uses staged /v1/x/content-chunks. Native click drained queue, but latency/exclusion hook was not reached.",
+  "final_observed": {
+    "outbox": 0,
+    "collectors": [],
+    "active": []
+  }
+}
