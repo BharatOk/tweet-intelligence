@@ -301,13 +301,8 @@
       "sha256": "e0e4b53d667d3a6048258daa72b2c3fe77fb8b2a2c5c41bb2c4e605d6cd615a2",
       "disposition": "minimal",
       "reason": "Validate response envelopes/status; separate run acceptance from durable completion without losing MV3 lifetime.",
-      "implementation_sha256": "e0a2073155ed0aa64c89544b9a2d5b355bfc07a444ffa0c991bc2e5706c2a258",
-      "implementation": {
-        "state": "IMPLEMENTED_WITH_OFFLINE_PRESERVATION_EVIDENCE",
-        "evidence": [
-          "docs/API-RESPONSE-CONTRACT-OCT19.json"
-        ]
-      }
+      "implementation_sha256": "94a199722782f03630e13baa16a18b28c9bae17bb5a7c1b1b0d75e1e45913fea",
+      "implementation": "Measured cold commit needs bounded120s ingestion headroom; ordinary8s reads/transport identity/manual consent preserved.564 frontend/build and installed35s staged receipt pass."
     },
     {
       "path": "extension/src/content/articles.ts",
@@ -386,8 +381,10 @@
     {
       "path": "extension/src/outbox.ts",
       "sha256": "83d66d2bc080d7d17dcae9d3e868c26895d28fdcf96c9339a810048b1deb4785",
-      "disposition": "retain",
-      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+      "disposition": "minimal_edit",
+      "reason": "Source-established installed survivor requires the bounded responsibility repair recorded in implementation; preserve existing behavior.",
+      "implementation_sha256": "b8e74987a1240fed3b633e3448648c85a680ab8a5c3aa7f599026789eaf13605",
+      "implementation": "One in-flight owner per durable ID across replay/initial send; release on every exit, ACK-before-delete, explicit blocked Retry, independent batches and restart durability preserved. Installed concurrent replay exclusion passes."
     },
     {
       "path": "extension/src/types.d.ts",
@@ -533,14 +530,8 @@
       "sha256": "9e3364568c2fe008193545da812116670405285af48736c44fa27fd93aff9d0a",
       "disposition": "minimal",
       "reason": "Bind retry pending state and prevent duplicate user dispatch while preserving backend coalescing.",
-      "implementation_sha256": "e104333d6488ec169cb5762f17a4968e887556755fe2a95ce1dac5215ddf0a17",
-      "implementation": {
-        "state": "IMPLEMENTED_WITH_OFFLINE_PRESERVATION_EVIDENCE",
-        "evidence": [
-          "docs/SOURCE-RETRY-OWNERSHIP-OCT19.json"
-        ],
-        "reason": "The component already exposes isRetrying. Fix the owning app/popup handlers and Overview wiring, rather than duplicate request ownership inside each card."
-      }
+      "implementation_sha256": "146a8c4181e14b0506a86c0c484d9f9a62823f597d55686d9041b6f1da788c3d",
+      "implementation": "Offer explicit X-only linked collection Retry after queue recovery leaves partial/error with no errors; preserve active/manual-pause states and pending-click ownership. Native app partial successor passes, popup remains unverified."
     },
     {
       "path": "extension/src/ui/components/StatusStrip.tsx",
@@ -571,8 +562,10 @@
     {
       "path": "extension/src/ui/retry-source.ts",
       "sha256": "6e60f4b9ea3881bb826d62ccac3b2f5634055ee764e2d388ce9fcc01bd490fc9",
-      "disposition": "retain",
-      "reason": "No source-established need to replace this responsibility; retain current behavior and include affected contracts in regression coverage."
+      "disposition": "minimal_edit",
+      "reason": "Source-established installed survivor requires the bounded responsibility repair recorded in implementation; preserve existing behavior.",
+      "implementation_sha256": "c6c9bef80d75560a2fe26d707fe6cc108988ff81d956cc5753ac3664ec6243db",
+      "implementation": "Report deferred already-delivering batches honestly without claiming recovery or consuming an explicit blocked Retry. Existing source routes unchanged."
     },
     {
       "path": "extension/src/ui/state.ts",
@@ -599,15 +592,8 @@
       "sha256": "f6785fdf78083380492c385f78ba397aadc3cb01f00cea3afb2f40226709b0d6",
       "disposition": "transform",
       "reason": "Make run/tab authority, acknowledged controls and durable recovery explicit; retain full capture adapters and atomic outbox delivery.",
-      "implementation_sha256": "634a09134e62247fa7078b1251aa553783de56c995ccc06d4ead96465a1dd522",
-      "implementation": {
-        "state": "IMPLEMENTED_WITH_OFFLINE_PRESERVATION_EVIDENCE",
-        "evidence": [
-          "docs/X-RUNTIME-OWNERSHIP-OCT16.json",
-          "docs/X-RETRY-TERMINAL-PREFIX-OCT19.json",
-          "docs/X-RELOAD-GENERATION-REPAIR-OCT19.json"
-        ]
-      }
+      "implementation_sha256": "c39a09e95e0bdc6e7dc3880d07d19f7c26008ba1d317899ada3d2f8283b60fe1",
+      "implementation": "Wait for replacement main-frame document and idempotent receiver before redispatch; reserve delivery before IDB visibility, preserve controls/quota/low-disk/checkpoint ownership. Installed reload/rich delivery and35s ACK proof pass."
     },
     {
       "path": "extension/src/xBackgroundFocus.ts",
@@ -760,5 +746,5 @@
   ],
   "interpretation": "Original sha256/disposition/reason are initial review anchors. implementation_sha256 identifies reconciled current source; implementation fields state fulfilled source obligations or explicit retention decisions. This does not certify all user outcomes, installed behavior or release acceptance. Both current full suites pass; installed acceptance remains separate and incomplete.",
   "offline_gate": "docs/TRANSFORMATION-OFFLINE-GATE-OCT19.json",
-  "latest_survivor": "Old-document reload readiness race reproduced on actual browser and offline; repair focused/build PASS, installed NOTRUN; initial source-loading stall unresolved."
+  "latest_survivor": "Reload/channel and delivery-ownership repairs pass scoped installed checks; original Offers101 receiver reaches authored end. Native app partial successor passes; popup continuation and other acceptance gates remain open."
 }
