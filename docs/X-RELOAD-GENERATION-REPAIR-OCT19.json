@@ -74,5 +74,10 @@
     "records_written": 0,
     "native_retry_pending_recovery": "PASS: disabled while pending, re-enabled after failure",
     "settings_and_hooks": "Exact baseline restored; hooks/collectors/outbox empty"
+  },
+  "original_source_reproduction": {
+    "status": "PASS_WITH_SCOPE",
+    "evidence": "docs/X-OFFERS101-CONTENT-REPRODUCTION-OCT21.json",
+    "result": "Installed receiver reaches authored end with two ordered own members; old loader/channel stall not reproduced; canonical-member/storage verification not claimed by this receiver-only probe."
   }
 }
