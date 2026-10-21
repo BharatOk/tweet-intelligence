@@ -1016,6 +1016,22 @@ describe('X durable delivery acknowledgment', () => {
     expect(post).toHaveBeenCalledOnce();
     expect(remove).toHaveBeenCalledWith('durable');
   });
+  it('owns the durable batch before it becomes visible and defers replay until its initial ACK', async () => {
+    let release!: (value:any)=>void;
+    const pending=new Promise<any>(resolve=>{release=resolve;});
+    const post=vi.spyOn(defaultApiClient,'postBatches').mockReturnValue(pending);
+    const delivery=handleMessage({type:'X_BATCH',payload:{run_id:'owned',records:[{kind:'tweet',tweet_id:'101'}]}});
+    try {
+      await vi.waitFor(()=>expect(post).toHaveBeenCalledOnce());
+      const batch=(await defaultOutbox.getAll()).find(b=>b.run_id==='owned')!;
+      expect(batch).toBeDefined();
+      expect(await defaultOutbox.replayBatch(batch.id,defaultApiClient,true)).toEqual({success:false,deferred:true});
+      expect(post).toHaveBeenCalledOnce();
+      release({ok:true,data:{saved:1}});
+      expect(await delivery).toMatchObject({ok:true});
+      expect((await defaultOutbox.getAll()).some(b=>b.id===batch.id)).toBe(false);
+    } finally {release({ok:true,data:{saved:1}});await delivery;}
+  });
   it('retains an unacknowledged batch and never calls it saved', async () => {
     vi.spyOn(defaultOutbox, 'add').mockResolvedValue('pending');
     const remove = vi.spyOn(defaultOutbox, 'remove').mockResolvedValue();

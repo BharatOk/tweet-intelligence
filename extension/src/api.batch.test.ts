@@ -15,11 +15,20 @@ it('waits for a measured long-article commit rather than queuing it at eight sec
   await vi.advanceTimersByTimeAsync(13000);
   expect(await pending).toEqual({ok:true,data:{accepted:2}});
 });
-it('still bounds a stuck ingestion request at thirty seconds', async () => {
-  vi.useFakeTimers(); delayedFetch(60000);
+it.each(['direct','final chunk'])('allows a cold rich-source commit beyond thirty seconds (%s)', async transport => {
+  vi.useFakeTimers(); delayedFetch(35000);
+  const api=new ApiClient();
+  const pending=transport==='direct'
+    ? api.postBatches({run_id:'article',records:[{}]})
+    : api.postChunk({run_id:'article',item_key:'whole',kind:'batch',ordinal:0,final:true,bytes_b64:'e30='});
+  await vi.advanceTimersByTimeAsync(36000);
+  expect(await pending).toEqual({ok:true,data:{accepted:2}});
+});
+it('still bounds a stuck ingestion request at two minutes', async () => {
+  vi.useFakeTimers(); delayedFetch(180000);
   const pending = new ApiClient().postBatches({run_id:'article',records:[{}]});
-  await vi.advanceTimersByTimeAsync(30000);
-  expect(await pending).toMatchObject({ok:false,error:{code:'TIMEOUT',message:expect.stringContaining('30000ms')}});
+  await vi.advanceTimersByTimeAsync(120000);
+  expect(await pending).toMatchObject({ok:false,error:{code:'TIMEOUT',message:expect.stringContaining('120000ms')}});
 });
 it('keeps ordinary health checks bounded at eight seconds', async () => {
   vi.useFakeTimers(); delayedFetch(12800);

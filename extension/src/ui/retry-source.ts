@@ -6,6 +6,7 @@ export async function retrySource(api: ApiClient, source: string, itemUrl?: stri
     if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) throw new Error('Extension worker is unavailable; queued source is preserved.');
     const result = await chrome.runtime.sendMessage({ type: 'REPLAY_OUTBOX' });
     if (result?.data?.failed) throw new Error(`${result.data.failed} queued batches remain unacknowledged. Saved source is retained for retry.`);
+    if (result?.data?.deferred) throw new Error(`${result.data.deferred} queued batches are already being delivered. Wait for their acknowledgement before retrying.`);
     return result;
   }
   if (source === 'x') {

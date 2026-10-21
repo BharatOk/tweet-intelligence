@@ -364,11 +364,12 @@ export class ApiClient {
   }
 
   async postBatches(batch: { run_id: string; source?: string; items?: any[]; records?: any[]; manual_retry?: boolean }): Promise<ApiResponse<any>> {
-    // Live article+parent commit measured 12.8s; keep ingestion bounded separately from health/status.
+    // Cold rich-source encoding/writes measured28.4s before response overhead.
+    // Allow bounded ingestion headroom; ordinary health/status reads stay at8s.
     const body = JSON.stringify({run_id: batch.run_id, records: batch.records || batch.items || [], ...(batch.manual_retry ? {manual_retry: true} : {})});
     let bytes = new TextEncoder().encode(body);
     if (bytes.length <= 131072) {
-      return this.request('/v1/x/batches', {method: 'POST', body}, Math.max(this.timeoutMs, 30000));
+      return this.request('/v1/x/batches', {method: 'POST', body}, Math.max(this.timeoutMs, 120000));
     }
     // Consent travels on the final chunk; source bytes/key stay identical on manual retry.
     if (batch.manual_retry) bytes = new TextEncoder().encode(JSON.stringify({run_id: batch.run_id, records: batch.records || batch.items || []}));
@@ -401,7 +402,7 @@ export class ApiClient {
     return this.request('/v1/x/content-chunks', {
       method: 'POST',
       body: JSON.stringify(chunk),
-    }, Math.max(this.timeoutMs, 30000));
+    }, Math.max(this.timeoutMs, 120000));
   }
 
   async getXCheckpoints(limit: number = 100): Promise<ApiResponse<{ checkpoints: string[]; total: number }>> {

@@ -1,0 +1,39 @@
+{
+  "status": "FOCUSED_OFFLINE_PASS_INSTALLED_NOTRUN",
+  "source_base": "970fee2",
+  "scope": "One in-flight owner per durable outbox ID across initial persistence/send and automatic/manual replay; bounded ingestion headroom, not a claim of live timeout root cause.",
+  "preservation": [
+    "Reserve before IndexedDB batch becomes visible; release after every return/throw",
+    "ACK checkpoint before deletion",
+    "Low-disk/manual hold remains with initial owner; no alarm bypass",
+    "Different batches can proceed independently",
+    "Permanent rejection remains blocked until explicit manual retry",
+    "Runtime ownership disappears on worker restart; durable payload survives",
+    "Ordinary health/status timeout unchanged at8s"
+  ],
+  "fail_before": {
+    "concurrent_replay": "two posts for one held batch; outbox.rejection.test.ts",
+    "deadline": "direct and final-chunk35s responses rejected at30s; api.batch.test.ts"
+  },
+  "pass_after": {
+    "focused_tests": 145,
+    "files": [
+      "extension/src/outbox.rejection.test.ts",
+      "extension/src/api.batch.test.ts",
+      "extension/src/worker.test.ts",
+      "extension/src/worker.reliability.test.ts"
+    ],
+    "build": "full isolated TypeScript/Vite/content/native-host build PASS",
+    "full_frontend": {
+      "passed": 561,
+      "failed": 2,
+      "failure": "two existing article tests exceed5s under combined run; isolated reproduction pending",
+      "log": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-22\\all-right-in-another-codex-conversation\\x-delivery-ownership-full-frontend-oct21.log"
+    },
+    "deferred_manual_ui": "Reports already-delivering rather than recovered; outbox focused regression PASS",
+    "additional_preservation": "88 tests across outbox, source coordinator and app/popup controls PASS (overlapping scopes, not summed)"
+  },
+  "live_reference": "docs/X-RELOAD-RECEIVER-LIVE-OCT21.json",
+  "causal_limit": "Automatic replay of6e7569 is established; overlap or contribution to live latency is not. Cold embedding25.159s plus writes3.270s left inadequate30s response headroom.",
+  "next": "Verify installed initial-send/replay exclusion and >30s receipt, retain immutable partial row/checkpoint."
+}

@@ -1470,64 +1470,69 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
       const suppliedRoots=message.payload?.root_ids;
       const rootIds=Array.isArray(suppliedRoots) ? suppliedRoots.filter((id:any)=>typeof id==='string'&&ids.includes(id)) :
         Array.from(batchCollector?.requestedRootIds||[]).filter(id=>ids.includes(id));
-      let batchId: string;
-      for (;;) {
-        try {
-          batchId = await defaultOutbox.add({ run_id, source: 'x', items: records, root_ids:rootIds });
-          break;
-        } catch (error: any) {
-          const message = `Browser outbox could not retain this capture: ${error?.message || 'storage write failed'}. Free browser storage, then Resume. Keep the collection tabs open.`;
-          if (!batchCollector || batchCollector.cancelRequested) {
-            return { ok:false, error:{code:batchCollector?.cancelRequested ? 'RUN_CANCELLED' : 'OUTBOX_WRITE_FAILED',message,retryable:true} };
-          }
-          // The pending content message still owns the complete source. Do not
-          // return a queued/saved response or let it scroll past this delivery.
-          const paused = await handleMessage({type:'PAUSE_RUN',payload:{run_id}});
-          await recordXActivity(run_id, message, rootIds[0] || ids[0]);
-          if (!paused.ok) return {ok:false,error:{code:'OUTBOX_WRITE_FAILED',message:`${message} Pause failed: ${paused.error?.message || 'no acknowledgment'}`,retryable:true}};
-          try { await waitForCollectorResume(batchCollector); }
-          catch { return {ok:false,error:{code:'RUN_CANCELLED',message:'Collection stopped before this capture could be written to the browser outbox.'}}; }
-        }
-      }
-      if (!batchCollector && typeof chrome !== 'undefined' && chrome.runtime?.id) {
-        const key=`x_resume_${run_id}`;
-        const previous=(await chrome.storage.local.get([key]))[key];
-        if (!validXCheckpoint(previous,run_id) || !rootIds.length || sender?.id!==chrome.runtime.id || sender?.tab?.id!==previous.tab_id) {
-          const error={code:'COLLECTOR_CONTEXT_LOST',message:'X delivery retained: its owning collector/root checkpoint could not be verified.',retryable:false};
-          await defaultOutbox.markRejected(batchId,error);
-          await cacheEmergencyError({source:'worker',message:error.message,timestamp:new Date().toISOString()});
-          return {ok:false,data:{queued:true,count:records.length},error};
-        }
-      }
+      // Reserve before the IndexedDB write becomes visible to alarm replay.
+      const deliveryId = `batch_${crypto.randomUUID()}`;
+      const releaseDelivery = defaultOutbox.reserveDelivery(deliveryId)!;
       try {
-        await recordXActivity(run_id, 'Committing capture', rootIds[0] || ids[0]);
-        let res = await defaultApiClient.postBatches({ run_id, records });
-        while (res.error?.code === 'LOW_DISK_SPACE' && batchCollector && !batchCollector.cancelRequested) {
-          // Keep this source/message and outbox ID; a manual hold must not be
-          // bypassed by automatic outbox replay after space becomes available.
-          await defaultOutbox.markRejected(batchId, { ...res.error, retryable: false });
-          const paused = await handleMessage({ type: 'PAUSE_RUN', payload: { run_id } });
-          if (!paused.ok) throw new Error(paused.error?.message || 'Could not persist low-disk pause.');
-          await recordXActivity(run_id, 'Paused: free at least 1 GiB, then Resume', rootIds[0] || ids[0]);
-          await waitForCollectorResume(batchCollector);
-          res = await defaultApiClient.postBatches({ run_id, records });
+        let batchId: string;
+        for (;;) {
+          try {
+            batchId = await defaultOutbox.add({ id:deliveryId, run_id, source: 'x', items: records, root_ids:rootIds });
+            break;
+          } catch (error: any) {
+            const message = `Browser outbox could not retain this capture: ${error?.message || 'storage write failed'}. Free browser storage, then Resume. Keep the collection tabs open.`;
+            if (!batchCollector || batchCollector.cancelRequested) {
+              return { ok:false, error:{code:batchCollector?.cancelRequested ? 'RUN_CANCELLED' : 'OUTBOX_WRITE_FAILED',message,retryable:true} };
+            }
+            // The pending content message still owns the complete source. Do not
+            // return a queued/saved response or let it scroll past this delivery.
+            const paused = await handleMessage({type:'PAUSE_RUN',payload:{run_id}});
+            await recordXActivity(run_id, message, rootIds[0] || ids[0]);
+            if (!paused.ok) return {ok:false,error:{code:'OUTBOX_WRITE_FAILED',message:`${message} Pause failed: ${paused.error?.message || 'no acknowledgment'}`,retryable:true}};
+            try { await waitForCollectorResume(batchCollector); }
+            catch { return {ok:false,error:{code:'RUN_CANCELLED',message:'Collection stopped before this capture could be written to the browser outbox.'}}; }
+          }
         }
-        if (res.ok) {
-          await recordAcknowledgedXBatch({id:batchId,run_id,items:records,root_ids:rootIds},res.data);
-          await defaultOutbox.remove(batchId);
-          return { ok: true, data: res.data };
+        if (!batchCollector && typeof chrome !== 'undefined' && chrome.runtime?.id) {
+          const key=`x_resume_${run_id}`;
+          const previous=(await chrome.storage.local.get([key]))[key];
+          if (!validXCheckpoint(previous,run_id) || !rootIds.length || sender?.id!==chrome.runtime.id || sender?.tab?.id!==previous.tab_id) {
+            const error={code:'COLLECTOR_CONTEXT_LOST',message:'X delivery retained: its owning collector/root checkpoint could not be verified.',retryable:false};
+            await defaultOutbox.markRejected(batchId,error);
+            await cacheEmergencyError({source:'worker',message:error.message,timestamp:new Date().toISOString()});
+            return {ok:false,data:{queued:true,count:records.length},error};
+          }
         }
-        await defaultOutbox.markRejected(batchId, res.error);
-        return { ok: false, data: { queued: true, count: records.length }, error: {
-          code: isPermanentRejection(res.error) ? 'X_BATCH_REJECTED' : 'X_BATCH_QUEUED',
-          message: `X records retained; Core did not acknowledge storage: ${res.error?.message || 'batch rejected'}`,
-          retryable: !isPermanentRejection(res.error),
-        } };
-      } catch {
-        return { ok: false, data: { queued: true, count: records.length }, error: {
-          code: 'X_BATCH_QUEUED', message: 'X records retained for retry; Core storage is not acknowledged.', retryable: true,
-        } };
-      }
+        try {
+          await recordXActivity(run_id, 'Committing capture', rootIds[0] || ids[0]);
+          let res = await defaultApiClient.postBatches({ run_id, records });
+          while (res.error?.code === 'LOW_DISK_SPACE' && batchCollector && !batchCollector.cancelRequested) {
+            // Keep this source/message and outbox ID; a manual hold must not be
+            // bypassed by automatic outbox replay after space becomes available.
+            await defaultOutbox.markRejected(batchId, { ...res.error, retryable: false });
+            const paused = await handleMessage({ type: 'PAUSE_RUN', payload: { run_id } });
+            if (!paused.ok) throw new Error(paused.error?.message || 'Could not persist low-disk pause.');
+            await recordXActivity(run_id, 'Paused: free at least 1 GiB, then Resume', rootIds[0] || ids[0]);
+            await waitForCollectorResume(batchCollector);
+            res = await defaultApiClient.postBatches({ run_id, records });
+          }
+          if (res.ok) {
+            await recordAcknowledgedXBatch({id:batchId,run_id,items:records,root_ids:rootIds},res.data);
+            await defaultOutbox.remove(batchId);
+            return { ok: true, data: res.data };
+          }
+          await defaultOutbox.markRejected(batchId, res.error);
+          return { ok: false, data: { queued: true, count: records.length }, error: {
+            code: isPermanentRejection(res.error) ? 'X_BATCH_REJECTED' : 'X_BATCH_QUEUED',
+            message: `X records retained; Core did not acknowledge storage: ${res.error?.message || 'batch rejected'}`,
+            retryable: !isPermanentRejection(res.error),
+          } };
+        } catch {
+          return { ok: false, data: { queued: true, count: records.length }, error: {
+            code: 'X_BATCH_QUEUED', message: 'X records retained for retry; Core storage is not acknowledged.', retryable: true,
+          } };
+        }
+      } finally { releaseDelivery(); }
     }
 
     case 'EXTRACT_X_DETAIL': {
