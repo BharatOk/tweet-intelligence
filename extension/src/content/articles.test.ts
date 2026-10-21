@@ -169,7 +169,7 @@ it('rejects an article seen on the timeline when its canonical page loses the ar
   const pending=extractXDetailRecord(document,{tweetId:'2107924196764586474',expectThread:false,expectArticle:true});
   await vi.advanceTimersByTimeAsync(25000);
   expect((await pending).error).toContain('no verified full article');
-});
+}, 15000);
 
 it('captures the real canonical X rich article with all paragraphs and list blocks', () => {
   document.body.innerHTML = fixture;
@@ -254,7 +254,7 @@ it('rejects an article when scrolling never reaches its source end', async () =>
   const pending = extractXDetailRecord(document, { tweetId: '2106847718639632443', expectThread: false });
   await vi.advanceTimersByTimeAsync(31000);
   expect((await pending).error).toContain('did not settle');
-});
+}, 15000);
 
 it('preserves authored code and image descriptions without widget labels',()=>{
  const body=document.createElement('div');

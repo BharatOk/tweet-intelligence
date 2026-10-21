@@ -1,0 +1,62 @@
+{
+  "status": "RELOADED_IDLE",
+  "source_commit": "22db391",
+  "backup": "C:\\Users\\mohit\\AppData\\Local\\Temp\\tweet-delivery-before-uk_31xaf",
+  "files": [
+    {
+      "path": "app.html",
+      "before": "67a52a4d7c95c3311cc883382139d5422e61d8057ed36b2871f00a38e5da2eb5",
+      "after": "fd79a79902c5f950a7c1b98c823be72be443bbf7d25cea3a56d3a09180e25475"
+    },
+    {
+      "path": "popup.html",
+      "before": "6ea5f648a5e855ab92a0964993c1e60a7f37a1a1d69540290fd8358161b5c74e",
+      "after": "c1324da39ec16bbaa63e79ded5200326a30a9f642c17f14b2f2e210014241013"
+    },
+    {
+      "path": "worker.js",
+      "before": "62b9e4160b08d240fe7091de019d77b64a9a44940d892859be50ea55601dc36e",
+      "after": "7ab50a0c56b6a7135305b5344ad5dcb463b95f5b5bd7c3e418f9d08cffe47f8a"
+    },
+    {
+      "path": "assets\\api-cfomsCYI.js",
+      "before": null,
+      "after": "3febb581908369151914ec28c29a0d3ce185e958893f77074ba6589bb057f324"
+    },
+    {
+      "path": "assets\\app-BQ5-FY2X.js",
+      "before": null,
+      "after": "afd62f1a86edf64a1b8df75be15fe36f55bb8881e938c1ba9525ead5df08f336"
+    },
+    {
+      "path": "assets\\popup-CJt3Sa8e.js",
+      "before": null,
+      "after": "a02dfc5d90eb94091f8a211c3cca5e21271a7eb2e171bebd3ff3917c12d9e520"
+    },
+    {
+      "path": "assets\\styles-D60hLUQr.js",
+      "before": null,
+      "after": "21d3b1565acef09a22f55c6fd079652647d39b30281003f5b30a0e634d6fedf1"
+    },
+    {
+      "path": "extension\\app.html",
+      "before": "67a52a4d7c95c3311cc883382139d5422e61d8057ed36b2871f00a38e5da2eb5",
+      "after": "fd79a79902c5f950a7c1b98c823be72be443bbf7d25cea3a56d3a09180e25475"
+    },
+    {
+      "path": "extension\\popup.html",
+      "before": "6ea5f648a5e855ab92a0964993c1e60a7f37a1a1d69540290fd8358161b5c74e",
+      "after": "c1324da39ec16bbaa63e79ded5200326a30a9f642c17f14b2f2e210014241013"
+    }
+  ],
+  "idle_evidence": "data/tmp/delivery-before-install-oct21.json",
+  "preserved": "Archive/settings/Core/IndexedDB/source-content bundle unchanged; obsolete asset files retained for existing pages.",
+  "worker": "410465E14F3379143F03202D773F951C",
+  "app": "3CAE8241FE5D262E93458AD27733C1F2",
+  "state": {
+    "ok": true,
+    "collectors": [],
+    "outbox": 0,
+    "active": []
+  }
+}
