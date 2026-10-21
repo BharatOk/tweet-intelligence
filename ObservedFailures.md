@@ -165,6 +165,8 @@ This ledger exists so failure observations survive context compaction. No app-re
 
 | OF-163 — Offline harness duplicated repository modules — guard-only PYTHONPATH preserves one namespace; unchanged responsiveness and full backend suite pass. | FIXED | — |
 
+| OF-164 — Recovered queue leaves partial X collection without continuation control | PARTIAL | Expose explicit checkpoint-preserving X Retry after error recovery; verify installed prefix. |
+
 ## Mandatory update protocol
 
 Purpose, kept in the file header: this ledger exists so failure observations survive context compaction. No app-related failure, however small, should ever need to be re-diagnosed from scratch.
@@ -1169,3 +1171,15 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-040, OF-052
 - **Next action:** Verify only actual oversized staged malformed-ACK retention/recovery; preserve passed direct/read scopes.
 
+
+## OF-164 — Recovered queue leaves partial X collection without continuation control
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** SourceCard renders Retry only inside nonempty errors. Once retained delivery succeeds, source remains partial but errors clear; no X-only linked Retry is available. Main Run now dispatches all sources without retry intent.
+- **Evidence:** docs/X-DELIVERY-INSTALLED-OCT21.json; current installed source card has no X Retry after queue recovery.
+- **Tried / results:** App/popup regressions FAIL-before/PASS-after;153 affected control/worker tests PASS. X-only collection Retry now appears for error/partial with no errors, retains pending-click exclusion and existing linked worker route.
+- **Not yet tried:** Installed native Retry and committed-prefix continuation.
+- **Dependencies:** Valid locally owned partial-run checkpoint; preserve terminal history and unrelated YouTube state.
+- **Related:** OF-120, OF-157
+- **Next action:** Add explicit X collection Retry for error/partial states with no remaining errors; verify through existing worker path.

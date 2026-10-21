@@ -10,6 +10,7 @@ vi.mock('../api',()=>({defaultApiClient:{
 vi.mock('../outbox',()=>({defaultOutbox:{count:async()=>mocks.outboxCount}}));
 import { FullApp } from './app';
 import { PopupApp } from './popup';
+import { SourceCard } from './components/SourceCard';
 afterEach(()=>vi.unstubAllGlobals());
 for(const [name,Component] of [['app',FullApp],['popup',PopupApp]] as const){
  it(`${name} retries retained deliveries even when source errors have cleared`,async()=>{
@@ -187,3 +188,37 @@ for(const [name,Component] of [['app',FullApp],['popup',PopupApp]] as const){
   }finally{act(()=>root.unmount());vi.unstubAllGlobals();}
  });
 }
+
+for(const [name,Component] of [['app',FullApp],['popup',PopupApp]] as const){
+ it(`${name} continues partial X after queued errors resolve without starting YouTube or resuming another run`,async()=>{
+  mocks.outboxCount=0;
+  mocks.status={active_run:{run_id:'youtube-held',source:'youtube',status:'paused'},
+   sources:{x:{status:'partial',items_count:7,errors:[]},youtube:{status:'paused',items_count:42,errors:[]}},counters:{}};
+  mocks.pause.mockReset();mocks.resume.mockReset();
+  let resolve!:(value:any)=>void;
+  const send=vi.fn(()=>new Promise(r=>{resolve=r;}));
+  vi.stubGlobal('chrome',{runtime:{sendMessage:send}});
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+  const container=document.createElement('div');const root=createRoot(container);
+  try{
+   await act(async()=>root.render(<Component/>));
+   const retry=container.querySelector<HTMLButtonElement>('button[aria-label="Retry X (Twitter) collection"]');
+   expect(retry).not.toBeNull();
+   await act(async()=>{retry!.click();retry!.click();});
+   expect(send).toHaveBeenCalledExactlyOnceWith({type:'RUN_NOW',payload:{source:'x',retry:true}});
+   expect(retry!.disabled).toBe(true);
+   expect(mocks.resume).not.toHaveBeenCalled();expect(mocks.pause).not.toHaveBeenCalled();
+   expect(mocks.status.active_run.run_id).toBe('youtube-held');
+   await act(async()=>resolve({ok:true,data:{run_id:'linked-x'}}));
+  }finally{act(()=>root.unmount());vi.unstubAllGlobals();}
+ });
+}
+
+it.each(['idle','running','paused','needs_user'] as const)('does not offer collection Retry for X %s',async status=>{
+ const container=document.createElement('div');const root=createRoot(container);const retry=vi.fn();
+ try{
+  await act(async()=>root.render(<SourceCard sourceName="x" title="X" data={{status,items_count:7,errors:[],last_attempted_at:null,last_completed_at:null,coverage_until:null}} onRetryError={retry}/>));
+  expect(container.querySelector('button[aria-label="Retry X collection"]')).toBeNull();
+  expect(retry).not.toHaveBeenCalled();
+ }finally{act(()=>root.unmount());}
+});

@@ -109,6 +109,15 @@ export const SourceCard: React.FC<SourceCardProps> = ({
         </div>
       </div>
 
+      {sourceName === 'x' && ['partial', 'error'].includes(data.status) && !data.errors?.length && onRetryError && (
+        <button type="button" className="btn btn-secondary"
+          aria-label={`Retry ${title} collection`} disabled={isRetrying}
+          onClick={() => onRetryError('x')}>
+          <RefreshCw size={12} className={isRetrying ? 'spin' : ''} />
+          <span>Retry collection</span>
+        </button>
+      )}
+
       {data.errors && data.errors.length > 0 && (
         <div
           style={{

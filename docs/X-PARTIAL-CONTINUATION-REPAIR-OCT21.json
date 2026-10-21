@@ -1,0 +1,25 @@
+{
+  "status": "FOCUSED_OFFLINE_PASS_UI_COPIED",
+  "cause": "Recovered outbox clears X errors while terminal partial run still needs checkpoint-preserving continuation; error-only Retry disappears.",
+  "repair": "X-only Retry collection for error/partial without errors uses existing retrySource/owned linked Retry. Active/paused/needs-user/idle states unchanged.",
+  "fail_before": "Both app/popup cannot find collection Retry",
+  "pass_after": {
+    "tests": 153,
+    "build": "full isolated PASS"
+  },
+  "deployment": {
+    "files": [
+      "app.html",
+      "popup.html",
+      "assets\\app-auDFCAhn.js",
+      "assets\\popup-5xI6gqgD.js",
+      "assets\\styles-C1_KhYmb.js",
+      "extension\\app.html",
+      "extension\\popup.html"
+    ],
+    "backup": "C:\\Users\\mohit\\AppData\\Local\\Temp\\tweet-partial-retry-ui-before-1yfusv6d",
+    "worker_content_unchanged": true,
+    "extension_reload_required": false
+  },
+  "installed": "NOTRUN"
+}

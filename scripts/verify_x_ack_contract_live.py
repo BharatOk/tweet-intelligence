@@ -67,7 +67,7 @@ def pause():
         emit({'event': 'actual_collector_paused', 'run_id': run_id, 'ack': response})
 
 
-if not staged_only and not run_id:
+if not staged_only and not run_id and not retry_from:
     assert api('/v1/settings')['max_posts_per_run'] == 1
 initial = evaluate('chrome.runtime.sendMessage({type:"GET_STATUS"})')['data']
 assert initial['outbox_count'] == 0
@@ -145,10 +145,10 @@ if run_id:
         evaluate('void chrome.runtime.sendMessage({type:"RESUME_RUN",payload:{run_id:' + json.dumps(run_id) + '}}).then(r=>window.__ackContractRunResult=r);true')
 elif globals().get('NATIVE_RETRY', False):
     node = next(n for n in cdp('Accessibility.getFullAXTree')['nodes']
-                if n.get('role', {}).get('value') == 'button' and n.get('name', {}).get('value') == 'Retry X (Twitter) error')
+                if n.get('role', {}).get('value') == 'button' and n.get('name', {}).get('value') in ('Retry X (Twitter) error', 'Retry X (Twitter) collection'))
     box = cdp('DOM.getBoxModel', backendNodeId=node['backendDOMNodeId'])['model']['content']
     x, y = sum(box[0::2]) / 4, sum(box[1::2]) / 4
-    assert js(f"document.elementFromPoint({x},{y})?.closest('button')?.getAttribute('aria-label')") == 'Retry X (Twitter) error'
+    assert evaluate(f"document.elementFromPoint({x},{y})?.closest('button')?.getAttribute('aria-label')") in ('Retry X (Twitter) error','Retry X (Twitter) collection')
     click_at_xy(x, y)
     emit({'event': 'native_source_retry_clicked', 'position': [x, y]})
 else:
