@@ -222,7 +222,7 @@ Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-AC
 
 ### Immediate sequence
 
-X a7c3d5 is terminal FAILED after42 ACKed roots; never Resume it. Exact failure/post and preserved prefix: X-DETAIL-CHANNEL-SURVIVOR-OCT19.json. Old-document reload race confirmed/repaired offline (X-RELOAD-GENERATION-REPAIR-OCT19.json), installed NOTRUN; original thread stall unresolved. Later browser offline is not proof of earlier network cause. ACK hook removed without triggering; staged gate still open. Install after gate, then linked Retry preserving42 roots and verify failed item. Preserve204-root evidence; RAM/aesthetics last.
+X a7c3d5 terminal FAILED/42ACKs remains immutable; available profile lacks its cursor. Original stall unresolved (X-DETAIL-CHANNEL-SURVIVOR-OCT19.json). Reload receiver/generation repair passes143tests/build and installed collector (X-RELOAD-RECEIVER-LIVE-OCT21.json). Rich capture committed7records but hit30s ACK deadline; automatic replay recovered one root/batch ACK/outbox0 without recount. Investigate delivery ownership/latency. Readback passes; article description98 unverified. Staged malformed-ACK/partial Retry remain open; preserve204roots, RAM/aesthetics last.
 
 Retry only explicit retryable STORAGE_BUSY; hold before secondary reads. Native interruption proof excludes worker debugger. Remove test bypasses.
 

@@ -1,6 +1,6 @@
 # Tweet Intelligence - Project Instructions and Notes
 
-Last updated: 2026-10-19.
+Last updated: 2026-10-21.
 
 ## How to maintain this file
 
@@ -83,7 +83,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 
 ## Current state
 
-- X continuation ended failed on post2111910301004374143 after42 ACKed roots; never Resume that terminal row. Source/reload evidence: docs/X-DETAIL-CHANNEL-SURVIVOR-OCT19.json. Document-generation guard installed; live probe exposed receiver registration gap, follow-up143tests/build PASS, installed NOTRUN: docs/X-RELOAD-GENERATION-REPAIR-OCT19.json. Connected profile lacks the42-root cursor; preserve its evidence and do not claim cross-profile continuation. ACK fault never triggered and is removed; staged malformed-ACK gate remains open.
+- X42-root terminal failure/prefix preserved; available profile lacks its cursor. Reload receiver/generation repair passes143tests/build and installed collector. Rich capture committed7records but hit30s ACK deadline; automatic replay recovered one root/batch ACK/outbox0 without recount. Investigate delivery ownership/latency; original stall and staged malformed-ACK/partial Retry remain open. Evidence: docs/X-RELOAD-RECEIVER-LIVE-OCT21.json and docs/X-RELOAD-CAPTURE-READBACK-OCT21.json.
 - X204-root traversal intentionally stopped after native cleanup test; current checks below; older220roots/219observed proof and43-root cursor retained in docs/X-ACCEPTANCE-OCT10.jsonl. Worker-interruption/rendering gate open (OF129).
 - YouTube audited baseline370; current owner reports525transcripts; source-integrity scope: docs/ARCHIVE-PARENT-VECTOR-AUDIT-OCT18.json (not fresh canonical-caption equivalence). API/source/recovery and backup concurrency/failure gates remain open; preserve archive and verified snapshots.
 - Release/UI gates: docs/RELEASE-GATES.md and docs/LIVE-INTERACTION-CHECKS.md. Merged PR findings: docs/CLAUDE-RELIABILITY-REVIEW.md (OF096–108).
