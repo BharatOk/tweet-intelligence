@@ -1,6 +1,6 @@
 # Goals-first reassessment — Tweet Intelligence
 
-Status: INITIAL78-FILE SOURCE DISPOSITIONS RECONCILED; IMPLEMENTATION REOPENED BY INSTALLED SURVIVORS; FULL TRANSFORMATION/RELEASE INCOMPLETE. Reload document/receiver gap repaired and installed. Delivery now has per-batch ownership and measured cold-commit headroom; focused145tests/full build PASS, installed delayed staged-receipt verification pending (X-DELIVERY-OWNERSHIP-REPAIR-OCT21.json). Original review/offline milestone does not prove all user outcomes.
+Status: INITIAL78-FILE SOURCE DISPOSITIONS RECONCILED; IMPLEMENTATION REOPENED BY INSTALLED SURVIVORS; FULL TRANSFORMATION/RELEASE INCOMPLETE. Reload document/receiver gap repaired and installed. Delivery now has per-batch ownership and measured cold-commit headroom; 564frontend tests/full build PASS; installed delayed staged receipt/competing replay/checkpoint preservation PASS (X-DELIVERY-OWNERSHIP-REPAIR-OCT21.json). Original review/offline milestone does not prove all user outcomes.
 
 ## Authority and outcome
 
@@ -84,4 +84,4 @@ Repository projection now decodes only schema JSON fields. Error append/resoluti
 
 ## Next work
 
-Finish the exact installed delivery repair validation and remaining source stall; terminal failed/partial rows remain immutable, with explicit linked Retry and available local committed cursor. Do not claim cross-profile continuation or replay the204-root volume prefix. Reproduce remaining ObservedFailures entries through TRANSFORMATION-FAILURE-RETEST.json only after known implementation gaps are closed; other subsystems follow X, RAM/aesthetics last.
+Delivery repair scoped installed validation passes; finish the remaining source stall and continuation gates; terminal failed/partial rows remain immutable, with explicit linked Retry and available local committed cursor. Do not claim cross-profile continuation or replay the204-root volume prefix. Reproduce remaining ObservedFailures entries through TRANSFORMATION-FAILURE-RETEST.json only after known implementation gaps are closed; other subsystems follow X, RAM/aesthetics last.

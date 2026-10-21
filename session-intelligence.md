@@ -222,7 +222,7 @@ Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-AC
 
 ### Immediate sequence
 
-X a7c3d5 terminal FAILED/42ACKs remains immutable; available profile lacks its cursor. Original stall unresolved (X-DETAIL-CHANNEL-SURVIVOR-OCT19.json). Reload receiver/generation repair passes143tests/build and installed collector (X-RELOAD-RECEIVER-LIVE-OCT21.json). Rich capture committed7records but hit30s ACK deadline; automatic replay recovered one root/batch ACK/outbox0 without recount. Investigate delivery ownership/latency. Readback and216-block independent article comparison pass. Staged malformed-ACK/partial Retry remain open; preserve204roots, RAM/aesthetics last.
+X a7c3d5 terminal FAILED/42ACKs remains immutable; available profile lacks its cursor. Original stall unresolved (X-DETAIL-CHANNEL-SURVIVOR-OCT19.json). Reload receiver/generation repair passes143tests/build and installed collector (X-RELOAD-RECEIVER-LIVE-OCT21.json). Rich capture committed7records but hit30s ACK deadline; automatic replay recovered one root/batch ACK/outbox0 without recount. Delivery:564tests/build, installed35s ACK/exclusion PASS (X-DELIVERY-INSTALLED-OCT21.json). Readback and216-block independent article comparison pass. Staged malformed-ACK/partial Retry remain open.
 
 Retry only explicit retryable STORAGE_BUSY; hold before secondary reads. Native interruption proof excludes worker debugger. Remove test bypasses.
 
