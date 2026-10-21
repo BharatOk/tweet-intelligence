@@ -193,31 +193,43 @@ async function setCollectorPaused(runId: string, collector: ActiveXCollector, pa
     throw new Error('The live X collector did not acknowledge its pause state.');
 }
 
-async function waitForTabComplete(tabId: number, timeoutMs: number, collector?: ActiveXCollector): Promise<void> {
+async function waitForTabComplete(tabId: number, timeoutMs: number, collector?: ActiveXCollector, previousDocumentId?: string): Promise<void> {
   const current = await chrome.tabs.get(tabId);
-  if (current.status === 'complete') return;
+  if (current.status === 'complete' && !previousDocumentId) return;
   let cleanup = () => {};
   try {
     await withTimeout(new Promise<void>((resolve, reject) => {
       const onUpdated = (updatedId: number, info: any) => {
-        if (updatedId === tabId && info.status === 'complete') resolve();
+        if (updatedId === tabId && info.status === 'complete' && !previousDocumentId) resolve();
       };
       const onRemoved = (removedId: number) => {
         if (removedId === tabId) reject(new Error('The temporary X tab closed before loading.'));
       };
+      let poll: ReturnType<typeof setInterval> | undefined;
       cleanup = () => {
+        if (poll !== undefined) clearInterval(poll);
         chrome.tabs.onUpdated.removeListener(onUpdated);
         chrome.tabs.onRemoved.removeListener(onRemoved);
       };
       chrome.tabs.onUpdated.addListener(onUpdated);
       chrome.tabs.onRemoved.addListener(onRemoved);
-      chrome.tabs.get(tabId).then((tab: any) => { if (tab.status === 'complete') resolve(); }).catch(reject);
+      chrome.tabs.get(tabId).then((tab: any) => { if (tab.status === 'complete' && !previousDocumentId) resolve(); }).catch(reject);
       if (collector && [collector.tabId, collector.detailTabId].includes(tabId) &&
           /^https:\/\/(?:x\.com|twitter\.com)\//.test(current.pendingUrl || current.url || '') && chrome.scripting?.executeScript) {
         // Document-idle injection can precede unrelated subresources finishing.
-        chrome.scripting.executeScript({ target: { tabId }, func: () => document.readyState }).then((frames: {frameId: number; result?: unknown}[]) => {
-          if (frames.some(frame => frame.frameId === 0 && ['interactive', 'complete'].includes(frame.result as string))) resolve();
-        }).catch(() => {}); // A navigation race still has the existing bounded load path.
+        let reading = false;
+        const check = () => {
+          if (reading) return;
+          reading = true;
+          chrome.scripting.executeScript({ target: { tabId }, injectImmediately: true, func: () => document.readyState }).then((frames: {frameId: number; documentId?: string; result?: unknown}[]) => {
+            if (frames.some(frame => frame.frameId === 0 && ['interactive', 'complete'].includes(frame.result as string) &&
+                (!previousDocumentId || (typeof frame.documentId === 'string' && frame.documentId !== previousDocumentId)))) resolve();
+          }).catch(() => {}).finally(() => { reading = false; });
+        };
+        // A reload can leave the old ready document injectable until commit.
+        // Keep the main-document readiness shortcut, but require replacement.
+        if (previousDocumentId) poll = setInterval(check, 250);
+        check();
       }
     }), timeoutMs, 'The temporary X tab did not finish loading within its online-time budget.',
     () => collector ? xCollectorPaused(collector) : typeof navigator !== 'undefined' && navigator.onLine === false,
@@ -1616,8 +1628,11 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
         // Rate limits, unresolved controls and other completeness failures never retry.
         if (result?.ok === false && ['X_PAGE_NOT_MOUNTED', 'X_THREAD_LOADING_STALLED'].includes(result?.error?.code)) {
           dispatchStage = 'reload_source_loading';
+          const previousFrames = await chrome.scripting.executeScript({ target: { tabId: detailTabId }, injectImmediately: true, func: () => document.readyState });
+          const previousDocumentId = previousFrames.find((frame: {frameId: number; documentId?: string}) => frame.frameId === 0)?.documentId;
+          if (!previousDocumentId) throw new Error('Could not verify the X document identity before source-loading recovery.');
           await chrome.tabs.reload(detailTabId);
-          await Promise.race([waitForTabComplete(detailTabId, 30_000, collector), collector.focus.failure]);
+          await Promise.race([waitForTabComplete(detailTabId, 30_000, collector, previousDocumentId), collector.focus.failure]);
           if (collector.cancelRequested) throw new Error('X collection stopped during source-loading recovery.');
           const reloaded = await chrome.tabs.get(detailTabId);
           if (reloaded.url !== status_url) throw new Error('X source-loading recovery left its requested post.');

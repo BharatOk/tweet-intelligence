@@ -111,7 +111,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-110 — Stale/wrong-profile execution — pin context and verify actual script bytes; current loaded profile natively reloaded from migrated dist. | FIXED | — |
 | OF-111 — Allocation failures during installed collection | DEFERRED | RAM last; installed malformed-reply validation is verified. |
 | OF-112 — Late X network reply emits stale emergency error — closed/cancelled reporters suppress late alerts while real active-report failures remain visible. | FIXED | — |
-| OF-113 — Closed detail channel ended extraction — one owned-source retry; repeated/foreign-window/document/cancel guards fail explicitly without delivery. | FIXED | — |
+| OF-113 — Closed detail channel ended extraction | PARTIAL | Diagnose exact post2111910301004374143; preserve42 acknowledged roots and retry this failed item. |
 | OF-114 — Restored extension view unreadable — typed navigation of same owned target restores verified management/app access. | FIXED | — |
 | OF-115 — Whole-page resources blocked mounted X — main-frame interactive/complete readiness allows verified downstream collection. | FIXED | — |
 | OF-116 — Explicit Resume retains earlier debugger cancellation | PARTIAL | Verify real notice-dismissal separation; failed/successful explicit ACK and automatic Stop-intent recovery pass. |
@@ -840,6 +840,18 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** RAM LAST; one browser stream; use Windows PowerShell for existing verified tooling path.
 - **Related:** OF-070, OF-123
 - **Next action:** Resume resource work only at the final RAM gate; do not repeat response-contract checks or historical diagnosis.
+
+## OF-113 — Closed detail channel ended extraction
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** Atomic browser probe confirms the readiness guard can accept the old complete document after reload, before replacement. That explains a real redispatch race; the original Offers101 thread-loading stall remains UNESTABLISHED. Later navigator.onLine=false is not proof of earlier network state.
+- **Evidence:** docs/X-RELOAD-GENERATION-REPAIR-OCT19.json.
+- **Tried / results:** Actual same-run continuation failed at send_after_source_reload;42 root ACKs survive, failing item2111910301004374143 unacknowledged, outbox0, ACK-fault hook never triggered and is removed. Generation regression FAIL-before/PASS-after;143 affected tests,557 full frontend tests and full isolated build PASS. Guard now requires a different ready document, preserving bounded retry/ownership/cancel and online-time budgets.
+- **Not yet tried:** Installed generation guard and exact post/thread readback.
+- **Dependencies:** The old a7c3d5 row is terminal failed: never Resume it. Use an explicit linked Retry carrying42 roots; current browser offline observation blocks source proof until recovery. Do not infer Wi-Fi/resource/user causes from the channel error.
+- **Related:** OF-120, OF-129
+- **Next action:** After full gate, install idle candidate and verify exact failed item plus retained-prefix continuation; diagnose any surviving source failure before broader collection.
 
 ## OF-116 — Explicit Resume retains earlier debugger cancellation
 

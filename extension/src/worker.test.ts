@@ -85,6 +85,7 @@ describe('X run background focus integration', () => {
           ? { ok: true, totalSaved: 1, totalTimelineItems: 1 }
           : { ok: true, data: { stopped: true } }),
         onUpdated: { addListener: vi.fn(), removeListener: vi.fn() },
+        onRemoved: { addListener: vi.fn(), removeListener: vi.fn() },
       },
       debugger: {
         attach: vi.fn().mockResolvedValue(undefined), sendCommand: vi.fn().mockResolvedValue(undefined),
@@ -556,9 +557,42 @@ describe('X run background focus integration', () => {
       if(scenario==='foreign')expect(result.error?.technical_context).toContain('requested post');
     } finally {await handleMessage({type:'CANCEL_RUN',payload:{run_id:'focus-run'}});await run;}
   });
+  it.each(['loading','complete'])('waits for the replacement document rather than dispatching into the old ready page after reload (stale status=%s)', async staleStatus => {
+    vi.useFakeTimers();
+    let reloading=false, replacement=false, detailCalls=0;
+    api.tabs.create=vi.fn(async(options:any)=>options.url==='https://x.com/notifications'?{id:42,windowId:900}:{id:91,windowId:900});
+    api.tabs.get.mockImplementation(async(id:number)=>({id,windowId:900,status:id===91&&reloading?staleStatus:'complete',url:id===91?'https://x.com/a/status/101':'https://x.com/i/timeline'}));
+    api.tabs.onRemoved={addListener:vi.fn(),removeListener:vi.fn()};
+    api.tabs.reload=vi.fn(async()=>{reloading=true;});
+    api.scripting={executeScript:vi.fn(async()=>[{frameId:0,documentId:replacement?'new-document':'old-document',result:'interactive'}])};
+    api.tabs.sendMessage.mockImplementation(async(_id:number,message:any)=>{
+      if(message.type==='START_X_COLLECTION')return new Promise(()=>{});
+      if(message.type!=='EXTRACT_X_DETAIL')return {ok:true,data:{stopped:true}};
+      if(++detailCalls===1)return {ok:false,error:{code:'X_THREAD_LOADING_STALLED',message:'Source stalled'}};
+      if(!replacement)throw Error('A listener indicated an asynchronous response by returning true, but the message channel closed before a response was received');
+      return {ok:true,data:{record:{kind:'tweet',tweet_id:'101',content_state:'complete',clean_text:'Full body'}}};
+    });
+    vi.spyOn(defaultApiClient,'cancelRun').mockResolvedValue({ok:true,data:{source:'x',status:'interrupted'}} as any);
+    const run=handleMessage({type:'RUN_NOW',payload:{source:'x'}});
+    await vi.advanceTimersByTimeAsync(0);
+    const pending=handleMessage({type:'EXTRACT_X_DETAIL',payload:{run_id:'focus-run',tweet_id:'101',status_url:'https://x.com/a/status/101'}});
+    try {
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(detailCalls).toBe(1);
+      replacement=true;
+      await vi.advanceTimersByTimeAsync(500);
+      await expect(pending).resolves.toMatchObject({ok:true,data:{record:{tweet_id:'101',clean_text:'Full body'}}});
+      expect(detailCalls).toBe(2);
+    } finally {
+      await handleMessage({type:'CANCEL_RUN',payload:{run_id:'focus-run'}});await run;
+      vi.useRealTimers();
+    }
+  });
   it.each([['X_PAGE_NOT_MOUNTED', true], ['X_PAGE_NOT_MOUNTED', false], ['X_THREAD_LOADING_STALLED', true], ['X_THREAD_LOADING_STALLED', false]])('reloads a stalled owned detail page once without masking repeated failure (code=%s recovered=%s)', async (code, recovered) => {
     api.tabs.create=vi.fn(async(options:any)=>options.url==='https://x.com/notifications'?{id:42,windowId:900}:{ id: 91, windowId: 900 });
-    api.tabs.reload = vi.fn().mockResolvedValue(undefined);
+    let reloaded = false;
+    api.tabs.reload = vi.fn(async()=>{reloaded=true;});
+    api.scripting={executeScript:vi.fn(async()=>[{frameId:0,documentId:reloaded?'replacement-document':'original-document',result:'interactive'}])};
     api.tabs.get.mockImplementation(async (id: number) => ({ id, status: 'complete', url: id === 91 ? 'https://x.com/a/status/101' : 'https://x.com/i/timeline' }));
     let detailCalls = 0;
     api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) => {
@@ -726,7 +760,9 @@ describe('X run background focus integration', () => {
   });
   it.each([true,false])('uses one recovery for a blank page detected during reusable navigation (recovered=%s)', async recovered => {
     api.tabs.create=vi.fn(async(options:any)=>options.url==='https://x.com/notifications'?{id:42,windowId:900}:{id:91,windowId:900});
-    api.tabs.reload=vi.fn().mockResolvedValue(undefined);
+    let reloaded=false;
+    api.tabs.reload=vi.fn(async()=>{reloaded=true;});
+    api.scripting={executeScript:vi.fn(async()=>[{frameId:0,documentId:reloaded?'replacement-document':'original-document',result:'interactive'}])};
     let current='101';
     api.tabs.get.mockImplementation(async (id:number)=>({id,windowId:900,status:'complete',url:id===91?'https://x.com/a/status/'+current:'https://x.com/i/timeline'}));
     api.tabs.sendMessage.mockImplementation(async (_id:number,message:any)=>{

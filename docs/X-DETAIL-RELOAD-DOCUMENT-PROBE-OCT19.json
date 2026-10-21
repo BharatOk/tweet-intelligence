@@ -1,0 +1,222 @@
+{
+  "before": [
+    {
+      "documentId": "DB7F3D094A6DA48ACEC530D4BFDFA421",
+      "frameId": 0,
+      "result": {
+        "online": true,
+        "readyState": "complete",
+        "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nHome\nExplore\nNotifications\nChat\nCalls\nGrok\nHistory\nPremium\nProfile\nMore\nPost\nBharat\n@OverTimeBharat\nSee new posts\nSomething went wrong. Try reloading.\nRetry",
+        "url": "https://x.com/MitchellKeller_/status/2111910301004374143"
+      }
+    }
+  ],
+  "after": [
+    {
+      "ms": 15,
+      "status": "loading",
+      "frames": [
+        {
+          "documentId": "DB7F3D094A6DA48ACEC530D4BFDFA421",
+          "frameId": 0,
+          "result": {
+            "online": true,
+            "readyState": "complete",
+            "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nHome\nExplore\nNotifications\nChat\nCalls\nGrok\nHistory\nPremium\nProfile\nMore\nPost\nBharat\n@OverTimeBharat\nSee new posts\nSomething went wrong. Try reloading.\nRetry",
+            "url": "https://x.com/MitchellKeller_/status/2111910301004374143"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 882,
+      "status": "loading",
+      "frames": [
+        {
+          "documentId": "E156D7E55E07EE5E972494EFD630636C",
+          "frameId": 0,
+          "result": {
+            "online": true,
+            "readyState": "interactive",
+            "text": "",
+            "url": "https://x.com/MitchellKeller_/status/2111910301004374143"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 1879,
+      "status": "loading",
+      "frames": [
+        {
+          "documentId": "E156D7E55E07EE5E972494EFD630636C",
+          "frameId": 0,
+          "result": {
+            "online": true,
+            "readyState": "interactive",
+            "text": "",
+            "url": "https://x.com/MitchellKeller_/status/2111910301004374143"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 2911,
+      "status": "loading",
+      "frames": [
+        {
+          "documentId": "E156D7E55E07EE5E972494EFD630636C",
+          "frameId": 0,
+          "result": {
+            "online": true,
+            "readyState": "interactive",
+            "text": "",
+            "url": "https://x.com/MitchellKeller_/status/2111910301004374143"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 3875,
+      "status": "loading",
+      "frames": [
+        {
+          "documentId": "E156D7E55E07EE5E972494EFD630636C",
+          "frameId": 0,
+          "result": {
+            "online": true,
+            "readyState": "interactive",
+            "text": "",
+            "url": "https://x.com/MitchellKeller_/status/2111910301004374143"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 4873,
+      "status": "loading",
+      "frames": [
+        {
+          "documentId": "E156D7E55E07EE5E972494EFD630636C",
+          "frameId": 0,
+          "result": {
+            "online": true,
+            "readyState": "interactive",
+            "text": "",
+            "url": "https://x.com/MitchellKeller_/status/2111910301004374143"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 5873,
+      "status": "loading",
+      "frames": [
+        {
+          "documentId": "E156D7E55E07EE5E972494EFD630636C",
+          "frameId": 0,
+          "result": {
+            "online": true,
+            "readyState": "interactive",
+            "text": "",
+            "url": "https://x.com/MitchellKeller_/status/2111910301004374143"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 6883,
+      "status": "loading",
+      "frames": [
+        {
+          "documentId": "E156D7E55E07EE5E972494EFD630636C",
+          "frameId": 0,
+          "result": {
+            "online": true,
+            "readyState": "interactive",
+            "text": "",
+            "url": "https://x.com/MitchellKeller_/status/2111910301004374143"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 9113,
+      "status": "loading",
+      "frames": [
+        {
+          "documentId": "E156D7E55E07EE5E972494EFD630636C",
+          "frameId": 0,
+          "result": {
+            "online": false,
+            "readyState": "interactive",
+            "text": "",
+            "url": "https://x.com/MitchellKeller_/status/2111910301004374143"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 10013,
+      "status": "loading",
+      "frames": [
+        {
+          "documentId": "E156D7E55E07EE5E972494EFD630636C",
+          "frameId": 0,
+          "result": {
+            "online": false,
+            "readyState": "interactive",
+            "text": "",
+            "url": "https://x.com/MitchellKeller_/status/2111910301004374143"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 11053,
+      "status": "loading",
+      "frames": [
+        {
+          "documentId": "E156D7E55E07EE5E972494EFD630636C",
+          "frameId": 0,
+          "result": {
+            "online": false,
+            "readyState": "interactive",
+            "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nHome\nExplore\nNotifications\nChat\nCalls\nGrok\nHistory\nPremium\nProfile\nMore\nPost\nBharat\n@OverTimeBharat\nLooks like you lost your connection. Please check it and try again.\nRetry",
+            "url": "https://x.com/MitchellKeller_/status/2111910301004374143"
+          }
+        }
+      ]
+    },
+    {
+      "ms": 11874,
+      "status": "complete",
+      "frames": [
+        {
+          "documentId": "E156D7E55E07EE5E972494EFD630636C",
+          "frameId": 0,
+          "result": {
+            "online": false,
+            "readyState": "complete",
+            "text": "To view keyboard shortcuts, press question mark\nView keyboard shortcuts\nHome\nExplore\nNotifications\nChat\nCalls\nGrok\nHistory\nPremium\nProfile\nMore\nPost\nBharat\n@OverTimeBharat\nSee new posts\nLooks like you lost your connection. Please check it and try again.\nRetry",
+            "url": "https://x.com/MitchellKeller_/status/2111910301004374143"
+          }
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "ms": 672,
+      "status": "loading"
+    },
+    {
+      "ms": 672,
+      "favIconUrl": "https://abs.twimg.com/favicons/twitter.3.ico"
+    },
+    {
+      "ms": 11257,
+      "status": "complete"
+    }
+  ]
+}

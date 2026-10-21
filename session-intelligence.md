@@ -222,7 +222,7 @@ Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-AC
 
 ### Immediate sequence
 
-Known source dispositions/offline work reconciled (TRANSFORMATION-CURRENT-SOURCE-RECONCILIATION-OCT19.json); installed acceptance incomplete. X a7c3d5 is actually paused with28 root/ACK checkpoints, empty outbox and test hook removed (X-TRANSFORMATION-HOLD-OCT19.json); Resume this row, never restart. Production test-loop shortcuts and false empty-shell completion repaired offline (X-PRODUCTION-TRAVERSAL-OCT19.json); installed NOTRUN. Partial/interrupted Retry repair loaded, new linked-Retry branch still NOTRUN. Prior direct ACK proof remains scoped. Preserve204 roots; RAM/aesthetics last.
+X a7c3d5 is terminal FAILED after42 ACKed roots; never Resume it. Exact failure/post and preserved prefix: X-DETAIL-CHANNEL-SURVIVOR-OCT19.json. Old-document reload race confirmed/repaired offline (X-RELOAD-GENERATION-REPAIR-OCT19.json), installed NOTRUN; original thread stall unresolved. Later browser offline is not proof of earlier network cause. ACK hook removed without triggering; staged gate still open. Install after gate, then linked Retry preserving42 roots and verify failed item. Preserve204-root evidence; RAM/aesthetics last.
 
 Retry only explicit retryable STORAGE_BUSY; hold before secondary reads. Native interruption proof excludes worker debugger. Remove test bypasses.
 
