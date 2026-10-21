@@ -90,14 +90,15 @@ worker = next(t for t in cdp('Target.getTargets')['targetInfos'] if t['type'] ==
 worker_sid = cdp('Target.attachToTarget', targetId=worker['targetId'], flatten=True)['sessionId']
 fault = r'''(()=>{
  const stagedOnly=STAGED_ONLY;
+ const observeOnly=OBSERVE_ONLY;
  const original=globalThis.fetch;
  if(globalThis.__ackContract){if(globalThis.__ackContract.stagedOnly!==stagedOnly)throw Error('Different ACK gate still installed');return true;}
- const state=globalThis.__ackContract={stagedOnly,committed:null,blocked:0,checkpointBypass:0};
+ const state=globalThis.__ackContract={stagedOnly,observeOnly,committed:null,blocked:0,checkpointBypass:0};
  globalThis.__ackContractOriginal=original;
  globalThis.fetch=async function(input,init){
   const u=new URL(typeof input==='string'?input:input.url);
   const local=u.origin==='http://127.0.0.1:3010';
-  const final=local&&((!stagedOnly&&u.pathname==='/v1/x/batches')||(u.pathname==='/v1/x/content-chunks'&&JSON.parse(init.body).final));
+  const final=local&&!observeOnly&&((!stagedOnly&&u.pathname==='/v1/x/batches')||(u.pathname==='/v1/x/content-chunks'&&JSON.parse(init.body).final));
   if(final){
    if(state.committed){state.blocked++;return new Response(JSON.stringify({ok:'true',data:{}}),{status:200,headers:{'Content-Type':'application/json'}});}
    const response=await original.call(this,input,init);const receipt=await response.clone().json();
@@ -115,7 +116,7 @@ fault = r'''(()=>{
   return response;
  };return true;
 })()'''
-assert evaluate(fault.replace('STAGED_ONLY', json.dumps(staged_only)), worker_sid) is True
+assert evaluate(fault.replace('STAGED_ONLY', json.dumps(staged_only)).replace('OBSERVE_ONLY', json.dumps(bool(globals().get('OBSERVE_ONLY', False)))), worker_sid) is True
 state_path.parent.mkdir(parents=True, exist_ok=True)
 
 
@@ -142,6 +143,14 @@ if run_id:
         emit({'event': 'native_resume_clicked', 'run_id': run_id, 'position': [x, y]})
     else:
         evaluate('void chrome.runtime.sendMessage({type:"RESUME_RUN",payload:{run_id:' + json.dumps(run_id) + '}}).then(r=>window.__ackContractRunResult=r);true')
+elif globals().get('NATIVE_RETRY', False):
+    node = next(n for n in cdp('Accessibility.getFullAXTree')['nodes']
+                if n.get('role', {}).get('value') == 'button' and n.get('name', {}).get('value') == 'Retry X (Twitter) error')
+    box = cdp('DOM.getBoxModel', backendNodeId=node['backendDOMNodeId'])['model']['content']
+    x, y = sum(box[0::2]) / 4, sum(box[1::2]) / 4
+    assert js(f"document.elementFromPoint({x},{y})?.closest('button')?.getAttribute('aria-label')") == 'Retry X (Twitter) error'
+    click_at_xy(x, y)
+    emit({'event': 'native_source_retry_clicked', 'position': [x, y]})
 else:
     payload = {'source': 'x', **({'retry': True} if retry_from else {})}
     evaluate('void chrome.runtime.sendMessage({type:"RUN_NOW",payload:' + json.dumps(payload) + '}).then(r=>window.__ackContractRunResult=r);true')
