@@ -1,5 +1,5 @@
 {
-  "status": "REPAIR_OFFLINE_PASS_INSTALLED_NOTRUN",
+  "status": "RECEIVER_FOLLOWUP_OFFLINE_PASS_INSTALLED_NOTRUN",
   "exact_failure": "Temporary X detail dispatch failed during send_after_source_reload: A listener indicated an asynchronous response by returning true, but the message channel closed before a response was received",
   "actions": "Native Resume of the same42-root collector; existing bounded source-loading recovery reloaded post2111910301004374143; the post-reload extraction response was lost. The malformed-ACK hook did not trigger.",
   "expected": "Return verified full detail/thread, or retain an explicit source failure without dispatching into a dying document.",
@@ -13,7 +13,8 @@
   "self_audit": {
     "browser_method": "browser-use only; pinned context and owned background tabs, no user window changes.",
     "assumptions_challenged": "reload Promise/tab status/interactive readiness does not establish document replacement.",
-    "manual_user_cause": "Not established; do not attribute cancellation/network/window behavior to the user."
+    "manual_user_cause": "Not established; do not attribute cancellation/network/window behavior to the user.",
+    "fixture_gap": "Original regression modeled document replacement but assumed the receiver already existed. Revised lifecycle mock requires explicit receiver registration; both stale-status cases FAIL before/PASS after follow-up."
   },
   "differential": {
     "method_and_context": "Same actual collector and signed-in X account for successful and failing requests.",
@@ -30,7 +31,7 @@
     "result": "CONFIRMED:15ms after reload, old DB7F3D094A6DA48ACEC530D4BFDFA421 still complete while tab loading;882ms later new E156D7E55E07EE5E972494EFD630636C interactive.",
     "limitation": "Confirms a real recovery defect, not the exact cause of the earlier thread-loading stall."
   },
-  "repair": "Capture main-frame documentId before source reload; require a different ready main-frame document before redispatch. Keep existing online-time/cancel budget, ownership checks, one-reload bound and interactive-subresource readiness. Poll only replacement readiness and remove poll/listeners on settlement.",
+  "repair": "Capture pre-reload main-frame ID; wait for a different interactive/complete document; inject the idempotent content receiver immediately under the existing online-time/cancel deadline before redispatch. Preserve ownership checks, manual holds and one-reload bound.",
   "verification": {
     "before": "Regression FAIL: second extraction dispatched before document replacement.",
     "after": "143 tests across7 worker/focus/control files PASS, including stale loading/complete and existing blank/repeated/foreign/cancelled paths.",
@@ -41,12 +42,18 @@
       "files": 47,
       "result": "PASS",
       "log": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-22\\all-right-in-another-codex-conversation\\x-reload-generation-full-frontend-oct19.log"
+    },
+    "receiver_followup": {
+      "before": "2 regression cases FAIL with a new document but no receiver",
+      "after": "143 tests across7 affected files PASS",
+      "build": "Full isolated production build/TypeScript PASS",
+      "full_frontend_limitation": "557 full frontend PASS predates this6-line receiver follow-up; current affected143/build results are separate."
     }
   },
-  "source_sha256": "8e19ef3b551a43fc696054aa7ff780ee00312e9f63ac5d37d607d250bc503d7e",
+  "source_sha256": "634a09134e62247fa7078b1251aa553783de56c995ccc06d4ead96465a1dd522",
   "installed": "NOTRUN",
   "first_source_stall": "UNRESOLVED",
-  "next": "Verify current idle/outbox/context, install candidate, then exact failed source and linked42-root prefix. Initial source stall remains unresolved.",
+  "next": "Install receiver follow-up at verified idle boundary, repeat the same controlled native Retry/reload and verify full stored source plus cleanup.",
   "docs": [
     "https://developer.chrome.com/docs/extensions/reference/api/scripting#type-InjectionResult",
     "https://developer.chrome.com/docs/extensions/reference/api/scripting#type-ScriptInjection"
@@ -55,6 +62,17 @@
     "x-reload-generation-before-oct19.log": "d7108ff0d0805f2ee914bd11b60181f02b54a5680aa4353dd0dfe4aa086fe092",
     "x-reload-generation-preservation-final-oct19.log": "14120265c4481ffba65c0625b598ec3170a5ad47ff74a0dd141189b441de7823",
     "x-reload-generation-build-oct19.log": "b1ce92fb07c61f3f6cda7d8c0fde6e46b8e2b25e12bfb67d3a5f3806ea983d87",
-    "x-reload-generation-full-frontend-oct19.log": "9ec2099474f082e66ee2338df0b558451f102da1154a1b8534bc4756df42bcdc"
+    "x-reload-generation-full-frontend-oct19.log": "9ec2099474f082e66ee2338df0b558451f102da1154a1b8534bc4756df42bcdc",
+    "x-reload-receiver-before-oct21.log": "71deefe93141c675e3a71eab992fc541e24594f69d6f3b718300ab9353db427f",
+    "x-reload-receiver-after-oct21.log": "def1dc322083d9aaa7d1d7e09d192629e96f9c84c99bee772a591c4c0a673ea8",
+    "x-reload-receiver-build-oct21.log": "face75311b7afb8c1232cfc81c60c3e61ef18a74d6a22d0b69aa4c1d5302a798"
+  },
+  "installed_first_probe": {
+    "evidence": "docs/X-RELOAD-GENERATION-LIVE-OCT21.json",
+    "document_generation": "PASS: old/new IDs differ",
+    "receiver_presence": "FAIL before follow-up; Receiving end does not exist",
+    "records_written": 0,
+    "native_retry_pending_recovery": "PASS: disabled while pending, re-enabled after failure",
+    "settings_and_hooks": "Exact baseline restored; hooks/collectors/outbox empty"
   }
 }

@@ -559,17 +559,21 @@ describe('X run background focus integration', () => {
   });
   it.each(['loading','complete'])('waits for the replacement document rather than dispatching into the old ready page after reload (stale status=%s)', async staleStatus => {
     vi.useFakeTimers();
-    let reloading=false, replacement=false, detailCalls=0;
+    let reloading=false, replacement=false, receiverReady=false, detailCalls=0;
     api.tabs.create=vi.fn(async(options:any)=>options.url==='https://x.com/notifications'?{id:42,windowId:900}:{id:91,windowId:900});
     api.tabs.get.mockImplementation(async(id:number)=>({id,windowId:900,status:id===91&&reloading?staleStatus:'complete',url:id===91?'https://x.com/a/status/101':'https://x.com/i/timeline'}));
     api.tabs.onRemoved={addListener:vi.fn(),removeListener:vi.fn()};
     api.tabs.reload=vi.fn(async()=>{reloading=true;});
-    api.scripting={executeScript:vi.fn(async()=>[{frameId:0,documentId:replacement?'new-document':'old-document',result:'interactive'}])};
+    api.scripting={executeScript:vi.fn(async(options:any)=>{
+      if(options.files){receiverReady=replacement;return [];}
+      return [{frameId:0,documentId:replacement?'new-document':'old-document',result:'interactive'}];
+    })};
     api.tabs.sendMessage.mockImplementation(async(_id:number,message:any)=>{
       if(message.type==='START_X_COLLECTION')return new Promise(()=>{});
       if(message.type!=='EXTRACT_X_DETAIL')return {ok:true,data:{stopped:true}};
       if(++detailCalls===1)return {ok:false,error:{code:'X_THREAD_LOADING_STALLED',message:'Source stalled'}};
       if(!replacement)throw Error('A listener indicated an asynchronous response by returning true, but the message channel closed before a response was received');
+      if(!receiverReady)throw Error('Could not establish connection. Receiving end does not exist.');
       return {ok:true,data:{record:{kind:'tweet',tweet_id:'101',content_state:'complete',clean_text:'Full body'}}};
     });
     vi.spyOn(defaultApiClient,'cancelRun').mockResolvedValue({ok:true,data:{source:'x',status:'interrupted'}} as any);

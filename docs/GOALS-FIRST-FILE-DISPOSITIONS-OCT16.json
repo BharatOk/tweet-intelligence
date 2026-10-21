@@ -599,7 +599,7 @@
       "sha256": "f6785fdf78083380492c385f78ba397aadc3cb01f00cea3afb2f40226709b0d6",
       "disposition": "transform",
       "reason": "Make run/tab authority, acknowledged controls and durable recovery explicit; retain full capture adapters and atomic outbox delivery.",
-      "implementation_sha256": "8e19ef3b551a43fc696054aa7ff780ee00312e9f63ac5d37d607d250bc503d7e",
+      "implementation_sha256": "634a09134e62247fa7078b1251aa553783de56c995ccc06d4ead96465a1dd522",
       "implementation": {
         "state": "IMPLEMENTED_WITH_OFFLINE_PRESERVATION_EVIDENCE",
         "evidence": [

@@ -83,7 +83,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 
 ## Current state
 
-- X continuation ended failed on post2111910301004374143 after42 ACKed roots; never Resume that terminal row. Source/reload evidence: docs/X-DETAIL-CHANNEL-SURVIVOR-OCT19.json. Old-document reload race confirmed and repaired offline; installed NOTRUN: docs/X-RELOAD-GENERATION-REPAIR-OCT19.json. Use linked Retry with retained prefix after installation/network recovery. ACK fault never triggered and is removed; staged malformed-ACK gate remains open.
+- X continuation ended failed on post2111910301004374143 after42 ACKed roots; never Resume that terminal row. Source/reload evidence: docs/X-DETAIL-CHANNEL-SURVIVOR-OCT19.json. Document-generation guard installed; live probe exposed receiver registration gap, follow-up143tests/build PASS, installed NOTRUN: docs/X-RELOAD-GENERATION-REPAIR-OCT19.json. Connected profile lacks the42-root cursor; preserve its evidence and do not claim cross-profile continuation. ACK fault never triggered and is removed; staged malformed-ACK gate remains open.
 - X204-root traversal intentionally stopped after native cleanup test; current checks below; older220roots/219observed proof and43-root cursor retained in docs/X-ACCEPTANCE-OCT10.jsonl. Worker-interruption/rendering gate open (OF129).
 - YouTube audited baseline370; current owner reports525transcripts; source-integrity scope: docs/ARCHIVE-PARENT-VECTOR-AUDIT-OCT18.json (not fresh canonical-caption equivalence). API/source/recovery and backup concurrency/failure gates remain open; preserve archive and verified snapshots.
 - Release/UI gates: docs/RELEASE-GATES.md and docs/LIVE-INTERACTION-CHECKS.md. Merged PR findings: docs/CLAUDE-RELIABILITY-REVIEW.md (OF096–108).

@@ -845,13 +845,13 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 - **Status:** PARTIAL
 - **Classification:** product failure
-- **Hypothesis / established cause:** Atomic browser probe confirms the readiness guard can accept the old complete document after reload, before replacement. That explains a real redispatch race; the original Offers101 thread-loading stall remains UNESTABLISHED. Later navigator.onLine=false is not proof of earlier network state.
+- **Hypothesis / established cause:** Atomic browser probe confirms the readiness guard can accept the old complete document after reload, before replacement. Installed probe confirms replacement identity is now correct, but immediate redispatch fails before the content receiver is registered. The original Offers101 thread-loading stall remains UNESTABLISHED. Later navigator.onLine=false is not proof of earlier network state.
 - **Evidence:** docs/X-RELOAD-GENERATION-REPAIR-OCT19.json.
-- **Tried / results:** Actual same-run continuation failed at send_after_source_reload;42 root ACKs survive, failing item2111910301004374143 unacknowledged, outbox0, ACK-fault hook never triggered and is removed. Generation regression FAIL-before/PASS-after;143 affected tests,557 full frontend tests and full isolated build PASS. Guard now requires a different ready document, preserving bounded retry/ownership/cancel and online-time budgets.
-- **Not yet tried:** Installed generation guard and exact post/thread readback.
-- **Dependencies:** The old a7c3d5 row is terminal failed: never Resume it. Use an explicit linked Retry carrying42 roots; current browser offline observation blocks source proof until recovery. Do not infer Wi-Fi/resource/user causes from the channel error.
+- **Tried / results:** Actual same-run continuation failed at send_after_source_reload;42 root ACKs survive, failing item2111910301004374143 unacknowledged, outbox0, ACK-fault hook never triggered and is removed. Generation regression FAIL-before/PASS-after;143 affected tests,557 full frontend tests and full isolated build PASS. Guard now requires a different ready document. Native Retry ae747b proved old/new IDs differ but returned Receiving end does not exist;0records committed and hooks removed. Settings restored exactly. Evidence: docs/X-RELOAD-GENERATION-LIVE-OCT21.json.
+- **Not yet tried:** Installed receiver-readiness follow-up and full source readback after controlled reload.
+- **Dependencies:** The old a7c3d5 row is terminal failed: never Resume it. Use an explicit linked Retry carrying42 roots; connected profile lacks that local cursor; browser is now online. Do not infer Wi-Fi/resource/user causes from the channel error.
 - **Related:** OF-120, OF-129
-- **Next action:** After full gate, install idle candidate and verify exact failed item plus retained-prefix continuation; diagnose any surviving source failure before broader collection.
+- **Next action:** Reproduce new-document/no-listener lifecycle offline, inject the receiver before redispatch under the existing bounded controls, then rerun this exact installed branch. Follow-up143tests/full build PASS; both lifecycle cases FAIL-before/PASS-after.
 
 ## OF-116 — Explicit Resume retains earlier debugger cancellation
 

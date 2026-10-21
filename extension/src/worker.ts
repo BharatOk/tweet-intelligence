@@ -1636,6 +1636,12 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
           if (collector.cancelRequested) throw new Error('X collection stopped during source-loading recovery.');
           const reloaded = await chrome.tabs.get(detailTabId);
           if (reloaded.url !== status_url) throw new Error('X source-loading recovery left its requested post.');
+          dispatchStage = 'inject_after_source_reload';
+          await withTimeout(chrome.scripting.executeScript({ target: { tabId: detailTabId }, files: ['content_x.js'], injectImmediately: true }),
+            X_DETAIL_RESPONSE_TIMEOUT_MS, 'The replacement X document did not register its receiver within the online-time budget.',
+            () => xCollectorPaused(collector), () => collector.cancelRequested);
+          await waitForCollectorResume(collector);
+          if (collector.cancelRequested) throw new Error('X collection stopped before replacement document extraction.');
           dispatchStage = 'send_after_source_reload';
           result = await withTimeout(chrome.tabs.sendMessage(detailTabId, { type: 'EXTRACT_X_DETAIL', payload }), X_DETAIL_RESPONSE_TIMEOUT_MS,
             'The temporary X detail tab did not finish extraction within 40 online seconds.', () => xCollectorPaused(collector), () => collector.cancelRequested);
