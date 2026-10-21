@@ -12,7 +12,12 @@
   };
   const snapshot = async tabId => (await chrome.scripting.executeScript({
     target: { tabId }, injectImmediately: true,
-    func: () => ({ url: location.href, ready: document.readyState }),
+    func: () => ({ url: location.href, ready: document.readyState,
+      posts: [...document.querySelectorAll('article[data-testid="tweet"]')].map(article => ({
+        links: [...article.querySelectorAll('a[href*="/status/"]')].map(a => a.getAttribute('href')),
+        ownText: [...article.querySelectorAll('[data-testid="tweetText"]')].filter(text => !text.closest('[role="link"]')).map(text => text.innerText).join('\n'),
+      })),
+    }),
   })).find(frame => frame.frameId === 0);
   chrome.tabs.sendMessage = async function(tabId, message, ...args) {
     if (message?.type === 'EXTRACT_X_DETAIL' && !state.forced) {
@@ -26,7 +31,10 @@
       if (!state.after?.documentId || state.after.documentId === state.before?.documentId)
         throw Error('Reload probe detected redispatch to the old document');
     }
-    return send.call(this, tabId, message, ...args);
+    const result = await send.call(this, tabId, message, ...args);
+    if (message?.type === 'EXTRACT_X_DETAIL' && result?.ok)
+      (state.sources ||= {})[message.payload.tweet_id] = await snapshot(tabId);
+    return result;
   };
   const parts = new Map();
   globalThis.fetch = async function(input, init) {

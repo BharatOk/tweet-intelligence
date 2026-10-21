@@ -190,7 +190,8 @@ try:
             except Exception:
                 if any(t['targetId'] == target for t in cdp('Target.getTargets')['targetInfos']):
                     raise
-        emit({'event': 'observation', 'run_id': run_id, 'active': active, 'checkpoint': checkpoint, 'pages': pages, 'fault': fault_state})
+        retry_controls = evaluate('[...document.querySelectorAll("button")].filter(b=>b.getAttribute("aria-label")==="Retry X (Twitter) error").map(b=>({label:b.getAttribute("aria-label"),disabled:b.disabled}))')
+        emit({'event': 'observation', 'run_id': run_id, 'active': active, 'checkpoint': checkpoint, 'pages': pages, 'fault': fault_state, 'retry_controls': retry_controls})
         print(json.dumps({'run_id': run_id, 'states': [r['status'] for r in active],
             'pages': [{'url': p['url'], 'chars': len(p['text']), 'alerts': p['alerts']} for p in pages],
             'committed': bool(fault_state.get('committed'))}), flush=True)
