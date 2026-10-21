@@ -70,7 +70,7 @@
   "offline_before": "failed PASS; partial/interrupted FAIL",
   "offline_after": "145 affected worker/focus/control tests PASS",
   "preservation": "Old checkpoint/terminal row immutable; new-run saved counters reset; coalesced/foreign ownership fences unchanged",
-  "installed": "Repair loaded; paused reload preserved5 roots/5ACKs. Same-row native Resume preserved those prefixes and reached28 roots. Fresh partial/interrupted linked-Retry branch NOTRUN.",
+  "installed": "Partial linked Retry native app PASS: carries1prior root/seenIDs, adds1new root/quote, new counters exclude prior saves, old terminal row/counts unchanged, exact storage readback/cleanup/settings restored. Interrupted successor branch remains NOTRUN.",
   "offline": {
     "before": {
       "passed_statuses": [
@@ -199,5 +199,6 @@
     "local_collectors": [],
     "auto_resumed": false
   },
-  "held_continuation": "docs/X-TRANSFORMATION-HOLD-OCT19.json"
+  "held_continuation": "docs/X-TRANSFORMATION-HOLD-OCT19.json",
+  "partial_native_evidence": "docs/X-PARTIAL-CONTINUATION-LIVE-OCT21.json"
 }
