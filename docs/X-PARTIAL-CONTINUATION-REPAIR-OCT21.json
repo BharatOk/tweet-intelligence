@@ -1,5 +1,5 @@
 {
-  "status": "OFFLINE_AND_NATIVE_APP_PASS_POPUP_NOTRUN",
+  "status": "OFFLINE_AND_NATIVE_APP_POPUP_PASS",
   "cause": "Recovered outbox clears X errors while terminal partial run still needs checkpoint-preserving continuation; error-only Retry disappears.",
   "repair": "X-only Retry collection for error/partial without errors uses existing retrySource/owned linked Retry. Active/paused/needs-user/idle states unchanged.",
   "fail_before": "Both app/popup cannot find collection Retry",
@@ -22,9 +22,8 @@
     "extension_reload_required": false
   },
   "installed": {
-    "status": "PARTIAL",
-    "native_app": "PASS",
-    "native_popup": "NOTRUN",
-    "evidence": "docs/X-PARTIAL-CONTINUATION-LIVE-OCT21.json"
+    "status": "PASS",
+    "native_app": "docs/X-PARTIAL-CONTINUATION-LIVE-OCT21.json",
+    "native_popup": "docs/X-POPUP-PARTIAL-CONTINUATION-OCT21.json"
   }
 }

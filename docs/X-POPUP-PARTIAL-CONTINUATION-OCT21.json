@@ -1,0 +1,54 @@
+{
+  "status": "PASS",
+  "run_id": "run_20261022_000754_90f384",
+  "prior_run": "run_20261021_235839_c26086",
+  "checkpoint": {
+    "acknowledged_batch_ids": [
+      "batch_beb85813-111a-41ed-8248-1dfda1858d8d"
+    ],
+    "after_tweet_id": "2113059256991670358",
+    "browser_session_id": "f94017e8-baf9-491a-9800-10379f8e7890",
+    "captured_root_ids": [
+      "2113045202923401527",
+      "2112661150664192355",
+      "2113059256991670358"
+    ],
+    "continued_from_run_id": "run_20261021_235839_c26086",
+    "detail_tab_id": 1705421305,
+    "prior_root_count": 2,
+    "retry_item_ids": [],
+    "run_id": "run_20261022_000754_90f384",
+    "saved_count": 1,
+    "seen_tweet_ids": [
+      "2112992169380438383",
+      "2113045202923401527",
+      "2112661150664192355",
+      "2110123888147599832",
+      "2110154122192212172",
+      "2112667726397497372",
+      "2113059256991670358"
+    ],
+    "tab_id": 1705421304,
+    "window_id": 1705421168
+  },
+  "counts": {
+    "saved": 1,
+    "failed": 0,
+    "timeline_items_examined": 1,
+    "records_processed": 1,
+    "updated": 0
+  },
+  "parent": {
+    "id": "2113059256991670358",
+    "raw": "I can promise you, your disorganized records are not a problem.\n\nWhen data companies can't get real records, they pay people to manufacture the mess, naming conventions, mismatched files, reports that don't necessarily tie. They do this because real-world disorder is what trains models for real-world use.\n\nThe chaos you're hesitating on for selling your data is part of what gets priced in.",
+    "literal_DOM_witness": true
+  },
+  "old_terminal_status_counts_unchanged": true,
+  "cap_restored": true,
+  "scope": "Native popup collection Retry retains two acknowledged roots/seenIDs and captures one new root without prefix replay or historical save inflation.",
+  "cleanup": {
+    "collectors": [],
+    "outbox": 0
+  },
+  "owned_tabs_closed": true
+}

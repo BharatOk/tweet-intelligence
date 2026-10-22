@@ -160,12 +160,9 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-159 — Manual backup false timeout — explicit backup waits for completion; lost replies report an unconfirmed outcome, with native long-wait/success/lost-response proof. | FIXED | — |
 | OF-160 — Merged → OF-123 | MERGED | — |
 | OF-161 — Optional checkpoint rejected by concurrent UPDATE — existing finish preserves durable COMMIT/WAL; exact contention, abrupt reopen and installed successful run verified. | FIXED | — |
-
-| OF-162 — Shared API client trusts malformed or HTTP-rejected success envelopes | PARTIAL | Verify installed rejection/retention/recovery after transformation. |
-
+| OF-162 — Malformed/HTTP-rejected success trusted — strict response envelopes preserve retained source; native read/direct/staged rejection and exact IDB/popup recovery verified. | FIXED | — |
 | OF-163 — Offline harness duplicated repository modules — guard-only PYTHONPATH preserves one namespace; unchanged responsiveness and full backend suite pass. | FIXED | — |
-
-| OF-164 — Recovered queue leaves partial X collection without continuation control | PARTIAL | Verify native popup conditional Retry; installed app/prefix proof passes. |
+| OF-164 — Recovered queue hid partial X continuation — explicit X-only collection Retry preserves prefix/counters; native app and popup successors/source readback verified. | FIXED | — |
 
 ## Mandatory update protocol
 
@@ -866,7 +863,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Tried / results:** Proactive idempotent injection/safe stage metadata; legitimate successor retains root/seen/anchor and resets save counters. Fresh complete-source injection passed (docs/X-CONTENT-INJECTION-CAUSE-OCT16.json). Both actual Resume navigation sequences also injected at document_interactive while minimized, with owned cleanup and unchanged tabs/window (docs/X-RESUME-NAVIGATION-INJECTION-OCT16.json). Neither reproduces or establishes the historical injection cause.
 - **Not yet tried:** Closed-channel Resume after native worker Stop PASS (docs/X-RESUMED-DISPATCH-CONTROLLED-OCT16.json); injected script failure and repeated missing receiver PASS (docs/X-RESUMED-DISPATCH-REMAINING-OCT16.json): durable visible errors, retained cursor, zero delivery and owned cleanup. NOTRUN: remaining interruption boundary; later minimized boundaries remain OF-129.
 - **Dependencies:** No terminal revival; coalesced jobs not assigned foreign cursor.
-- **Next action:** Install repair while preserving paused a7c3d5 at five acknowledged roots; verify paused reload/Resume, then the next natural partial/interrupted linked Retry without prefix replay. Preserve historical injection uncertainty.
+- **Next action:** Native partial linked Retry now passes app and popup with1→2 and2→3 root prefixes, exact source/counters/old-terminal preservation and cleanup (docs/X-POPUP-PARTIAL-CONTINUATION-OCT21.json). Verify remaining interrupted successor/interruption boundary; preserve prior injection uncertainty, never revive old a7c3d5.
 
 ## OF-121 — Retained partial capture is incorrectly a completed checkpoint
 
@@ -1148,27 +1145,4 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 
 
-## OF-162 — Shared API client trusts malformed or HTTP-rejected success envelopes
 
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** Shared request parsing cast arbitrary JSON to ApiResponse and ignored HTTP rejection. Native Response regressions reproduce malformed truthy ok and HTTP-rejected success reaching callers; runtime occurrence is unproven.
-- **Evidence:** docs/API-RESPONSE-CONTRACT-OCT19.json: offline preservation. docs/API-RESPONSE-INSTALLED-OCT19.json: native read-response rejection/recovery.
-- **Tried / results:** Twenty assertions FAIL-before;46 focused and543 full frontend tests PASS after strict envelope/HTTP checks. TypeScript/full disposable production build PASS; loaded dist unchanged. Valid data, structured backend errors, deadlines, Unicode staging, manual consent and backup waits preserved. Installed native Check Status rejects HTTP503/success-body and HTTP200/nonboolean-ok; real native recovery passes after each; temporary hooks restored/removed.
-- **Not yet tried:** Installed direct collector malformed ACK/full retained source/empty checkpoint, native app/popup failed/successful Retry and exact parent/vector/no-recount recovery PASS (docs/X-ACK-CONTRACT-VERIFIED-OCT19.json). NOTRUN: oversized staged malformed ACK; earlier staged lost-ACK remains separate.
-- **Dependencies:** Finish transformation and offline gates before broad live acceptance; preserve source/IndexedDB; no synthetic production writes.
-- **Related:** OF-040, OF-052
-- **Next action:** Verify only actual oversized staged malformed-ACK retention/recovery; preserve passed direct/read scopes.
-
-
-## OF-164 — Recovered queue leaves partial X collection without continuation control
-
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** SourceCard renders Retry only inside nonempty errors. Once retained delivery succeeds, source remains partial but errors clear; no X-only linked Retry is available. Main Run now dispatches all sources without retry intent.
-- **Evidence:** docs/X-DELIVERY-INSTALLED-OCT21.json; current installed source card has no X Retry after queue recovery.
-- **Tried / results:** App/popup regressions FAIL-before/PASS-after;153 affected control/worker tests/full build PASS. Native app Retry carries1prior root, adds1new root/quote, persists1newACK/2new saves without recount, restores220cap/hooks and cleans tabs; exact968/260char DOM/storage readback and unchanged YouTube PASS (docs/X-PARTIAL-CONTINUATION-LIVE-OCT21.json). X-only collection Retry now appears for error/partial with no errors, retains pending-click exclusion and existing linked worker route.
-- **Not yet tried:** Popup native conditional Retry remains NOTRUN.
-- **Dependencies:** Valid locally owned partial-run checkpoint; preserve terminal history and unrelated YouTube state.
-- **Related:** OF-120, OF-157
-- **Next action:** Verify native popup conditional Retry; preserve installed app/prefix proof without replay.

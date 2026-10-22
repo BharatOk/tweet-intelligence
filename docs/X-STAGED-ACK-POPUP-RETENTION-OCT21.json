@@ -1,0 +1,38 @@
+{
+  "status": "PASS",
+  "scope": "Native popup replay of unchanged real already-ACKed oversized source; controlled malformed final ACK then valid recovery. No new capture or invented archive rows.",
+  "reject_click": [
+    202.3333396911621,
+    434.1666717529297
+  ],
+  "retention": {
+    "records": 7,
+    "payload_exact": true,
+    "root_metadata_exact": true,
+    "last_error_code": "INVALID_RESPONSE",
+    "sha256": "78db525b3d53047ff47390022e297e2a1eb8afaafd570c94548b2217c8be2432",
+    "checkpoint_unchanged": true
+  },
+  "actual_receipt": {
+    "ok": true,
+    "data": {
+      "accepted": 7,
+      "saved": 3,
+      "updated": 4,
+      "run_id": "run_20261021_230711_6e7569",
+      "timing_ms": {
+        "embedding": 25159.356600022875,
+        "database_lock_wait": 0.033400021493434906,
+        "record_writes": 3269.740300020203
+      },
+      "replayed": true
+    }
+  },
+  "recovery_click": [
+    202.3333396911621,
+    509.5000305175781
+  ],
+  "outbox_empty": true,
+  "checkpoint_unchanged": true,
+  "hooks_removed": true
+}

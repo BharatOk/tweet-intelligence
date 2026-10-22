@@ -1,0 +1,56 @@
+{
+  "status": "NATIVE_POPUP_QUEUED_RETRY_PASS",
+  "source_run": "run_20261021_230711_6e7569",
+  "batch_id": "batch_1792624096487_1jknw5y",
+  "records": 7,
+  "fixture": "Unchanged real already-ACKed original envelope requeued with manual-only blocked metadata; no fabricated source/receipt or new capture.",
+  "checkpoint_before": {
+    "acknowledged_batch_ids": [
+      "batch_1792624096487_1jknw5y"
+    ],
+    "after_tweet_id": "2112661150664192355",
+    "browser_session_id": "12551d0d-d80e-4af5-8694-05986b2e0d3d",
+    "captured_root_ids": [
+      "2112661150664192355"
+    ],
+    "detail_tab_id": 1705421287,
+    "run_id": "run_20261021_230711_6e7569",
+    "saved_count": 3,
+    "seen_tweet_ids": [
+      "2112661150664192355",
+      "2110123888147599832",
+      "2110154122192212172",
+      "2112667726397497372"
+    ],
+    "tab_id": 1705421286,
+    "window_id": 1705421168
+  },
+  "checkpoint_after": {
+    "acknowledged_batch_ids": [
+      "batch_1792624096487_1jknw5y"
+    ],
+    "after_tweet_id": "2112661150664192355",
+    "browser_session_id": "12551d0d-d80e-4af5-8694-05986b2e0d3d",
+    "captured_root_ids": [
+      "2112661150664192355"
+    ],
+    "detail_tab_id": 1705421287,
+    "run_id": "run_20261021_230711_6e7569",
+    "saved_count": 3,
+    "seen_tweet_ids": [
+      "2112661150664192355",
+      "2110123888147599832",
+      "2110154122192212172",
+      "2112667726397497372"
+    ],
+    "tab_id": 1705421286,
+    "window_id": 1705421168
+  },
+  "outbox": 0,
+  "collectors": [],
+  "click": [
+    202.3333396911621,
+    434.1666717529297
+  ],
+  "scope": "Native popup Retry honours explicit manual intent, staged idempotent replay does not recount/change checkpoint. Actual unknown-ACK root advancement was automatic and is separately recorded."
+}
