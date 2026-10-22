@@ -222,7 +222,7 @@ Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-AC
 
 ### Immediate sequence
 
-Latest X f7bcfc succeeded: native app Retry retained6e7569 prefix, added one root/quote without recount; source/storage/config/cleanup PASS (X-PARTIAL-CONTINUATION-LIVE-OCT21.json). Popup/interrupted Retry gates open. Old a7c3d5 terminal/42ACKs immutable; cursor absent here. Original Offers101 receiver reaches authored end, not storage proof (X-OFFERS101-CONTENT-REPRODUCTION-OCT21.json). Delivery35s staged ACK/exclusion PASS. Preserve204roots; staged malformed-ACK/lifecycle gates open.
+Latest X90f384 succeeded: native popup Retry retained2 roots, added1 exact392char parent without recount (X-POPUP-PARTIAL-CONTINUATION-OCT21.json); app variant also passes. Staged malformed ACK preserves prefix; real ACK advances it. Native popup rejection retains all7 real records byte-exact, valid replay recovers without recount (X-STAGED-ACK-CONTRACT-VERIFIED-OCT21.json); OF162/164 retired. Old a7c3d5 terminal/42ACKs immutable, cursor absent here. Offers101 receiver reaches authored end, not storage proof. Interruption/minimized/network gates remain; preserve204roots.
 
 Retry only explicit retryable STORAGE_BUSY; hold before secondary reads. Native interruption proof excludes worker debugger. Remove test bypasses.
 
