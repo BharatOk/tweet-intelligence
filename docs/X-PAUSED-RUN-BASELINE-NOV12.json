@@ -1,0 +1,72 @@
+{
+  "purpose": "Read-only baseline snapshot before X-first failure reproduction resumes under OpenCode orchestration (2026-11-12). No Core mutation, no browser connection, no DB access. Sources: GET /v1/status, GET /v1/runs/{id}, GET /v1/x/checkpoints.",
+  "captured_at_utc": "2026-11-12T23:41:00Z",
+  "core": {
+    "core_available": true,
+    "storage_state": "ok",
+    "ingestion_paused": false,
+    "account": { "expected": "@OverTimeBharat", "detected": "@OverTimeBharat", "matched": true },
+    "counters": { "new_saved": 1807, "need_attention": 759, "pending": 0, "unresolved_errors": 759 },
+    "x_last_attempt_at": "2026-10-29T21:11:01.738215-04:00",
+    "x_last_complete_at": "2026-10-22T15:28:11.222138-04:00",
+    "youtube_state": "partial"
+  },
+  "paused_run": {
+    "run_id": "run_20261030_011101_66447c",
+    "source": "x",
+    "trigger": "scheduled",
+    "relevant_date": "2026-10-29",
+    "status": "paused",
+    "started_at": "2026-10-29T21:11:01.738215-04:00",
+    "finished_at": null,
+    "stop_reason": null,
+    "retry_after": null,
+    "errors": [],
+    "counts": { "records_processed": 1, "saved": 1, "updated": 0 },
+    "x_batch_receipts": {
+      "e9164740f3a84aa239653232c5954cdade84bc8dae6c31c09cd011e4d59097d3": {
+        "accepted": 1, "saved": 1, "updated": 0,
+        "timing_ms": { "embedding": 184.27620001602918, "database_lock_wait": 0.301199994282797, "record_writes": 144.07219999702647 }
+      }
+    },
+    "coverage": {
+      "network_wait": { "waiting": false, "since": "2026-10-30T14:32:39.301107-04:00", "paused_ms": 0 },
+      "collector_pause": { "paused_ms": 62431062.873, "since": "2026-10-30T14:32:39.301107-04:00" }
+    },
+    "pending_outbox_count": 0,
+    "note": "Sole active X row and sole holder of the paused collector. NOT terminal. Checkpoint/receipt/outbox fields above are the equality baseline for any future same-run Resume."
+  },
+  "x_checkpoints": {
+    "endpoint": "/v1/x/checkpoints",
+    "rows_returned": 100,
+    "total_reported": 100,
+    "newest_checkpoint_id": "2116236715970970020",
+    "note": "Durable committed cursor list (bounded read). Baseline for dedup/continuation checks; do not modify."
+  },
+  "disk_of135_watch": {
+    "free_bytes_observed": 5582368768,
+    "free_gib": 5.2,
+    "thresholds": { "stop_mb": 512, "resume_gb": 1, "warning_gb": 5 },
+    "distance_above_warning_bytes": 213659648,
+    "ingestion_paused": false,
+    "rule": "Never fill the disk; never simulate by writing data. Monitor /v1/status disk block each session; if the natural warning/pause fires at the 5 GiB boundary, capture pause + visible warning + same-run Resume recovery (docs/X-DISK-THRESHOLD-NOV12.json owns that evidence)."
+  },
+  "scheduler_observation_initial": {
+    "x_next_due_times_x": null,
+    "schedule_next_due_time": "2026-11-12T18:39:58.652801-05:00",
+    "observed_behavior": "schedule.next_due_time equals the read timestamp on consecutive GETs (23:34:24Z then 18:39:58-05), i.e. X is continuously immediately-due while the paused run holds the guard. OF-004 read-only due-attempt observation continues in docs/X-SCHEDULED-DUE-ATTEMPT-NOV12.json: verify no second run row is created, provenance of any attempt, and the date-consumption rule."
+  },
+  "ledger_vs_retest_deltas": {
+    "note": "Flagged only; no status changed without live evidence.",
+    "OF-162": "Ledger index FIXED (retired Oct21, docs/X-STAGED-ACK-CONTRACT-VERIFIED-OCT21.json); retest map row PARTIAL with 'oversized staged malformed ACK NOTRUN'. Ledger (later, edit-in-place authority) governs retirement; the oversized-staged-malformed-ACK sub-gate has no live evidence and is tracked as a Batch-5 remnant without re-opening OF-162.",
+    "OF-120": "Retest map reproduction row stale ('FAIL: partial Retry discarded owned prefix'); Oct21 evidence docs/X-POPUP-PARTIAL-CONTINUATION-OCT21.json proves partial linked Retry passes app and popup. Remaining NOTRUN boundary both sources agree on: interrupted successor/interruption boundary.",
+    "OF-157": "Both sources agree: native app repaired; popup condition NOTRUN.",
+    "OF-150": "Retest map NOTRUN; ledger adds four installed negative-ingress rejections PASS (docs/TRANSFORMATION-INSTALLED-VERIFICATION-OCT18.json). Remaining scope: authenticated ingress + suspended delivery."
+  },
+  "scope": "GET-only HTTP reads at 127.0.0.1:3010. No POST, no browser, no direct DuckDB access, no file mutation besides this evidence file.",
+  "next_actions": [
+    "Batch 1 idle installed checks (OF-137 readback, OF-067 reversed responses + popup hidden-to-visible, OF-052 route-return/toolbar geometry, OF-007 pending Run-now coalescing) - browser work, one stream.",
+    "Batch 2 OF-004 due-attempt read-only observation, then single explicit ACKed native Resume of run_20261030_011101_66447c if continuing.",
+    "Batch 3 rendering gates OF-042/OF-129 before any interruption gate."
+  ]
+}
