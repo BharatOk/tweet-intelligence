@@ -291,7 +291,24 @@ def generate_content_embeddings(
         engine = get_default_engine()
         model_name = engine.model_name
 
-    chunks = engine.chunk_text(embed_text, cues=cues)
+    try:
+        from .semantic_chunking import semantic_chunk_transcript
+    except (ImportError, ModuleNotFoundError):
+        try:
+            from semantic_chunking import semantic_chunk_transcript
+        except (ImportError, ModuleNotFoundError):
+            semantic_chunk_transcript = None
+    if semantic_chunk_transcript is not None:
+        try:
+            _sc = semantic_chunk_transcript(embed_text, cues, engine)
+        except Exception:
+            _sc = None
+        if _sc:
+            chunks = _sc
+        else:
+            chunks = engine.chunk_text(embed_text, cues=cues)
+    else:
+        chunks = engine.chunk_text(embed_text, cues=cues)
     if not chunks:
         chunks = [{
             "chunk_index": 0,

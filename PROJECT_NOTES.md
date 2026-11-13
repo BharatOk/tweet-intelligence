@@ -80,6 +80,7 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 - Tests: node node_modules/vitest/vitest.mjs run --config config/vite.config.ts <file> (npm test can fail collection). Python: repo cwd/no PYTHONPATH override. UTF-8 writes.
 
 - 2026-10-11: fp32 MiniLM ONNX preserves vectors/spans. DuckDB256MB/2threads/256MBtemp;8-row batches/BLAS2. Package PASS/RAM open: docs/BLAS-RESOURCE-LIVE-OCT12.json.
+- 2026-11-12: Claude edition integrated (Oct 13-19 conversation): settings-driven LLM layer (llm/llm_queue/llm_routes), in-memory vector_index, manifest-first retrieval wiring, semantic transcript chunking hook, rejected-posts store/restore, topic boxes. Phase-4 files staged under backend/tweet_intelligence; missing research.py, mcp_research_tools.py, semantic_chunking.py, tests and docs still to be supplied. Wiring: config.py DEFAULT_SETTINGS["llm"], core.py llm_routes.register(app), search.py semantic-chunk hook. See docs/FEATURES-1-2.md.
 
 ## Current state
 

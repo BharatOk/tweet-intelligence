@@ -6,6 +6,10 @@ ensuring thread-safety and durability for pre-attempt automatic date persistence
 
 from copy import deepcopy
 from .paths import DATA_DIR
+try:
+    from .llm import DEFAULT_LLM_SETTINGS
+except ImportError:  # pragma: no cover
+    DEFAULT_LLM_SETTINGS = {}
 import json
 import os
 import shutil
@@ -56,6 +60,7 @@ DEFAULT_SETTINGS: Dict[str, Any] = {
     },
     "max_posts_per_run": 200,
     "max_videos_per_channel": 50,
+    "llm": DEFAULT_LLM_SETTINGS,
 }
 
 

@@ -1,0 +1,246 @@
+"""Provider-agnostic LLM call driven entirely by settings (key, endpoint, headers, exact JSON body, prompts).
+
+Everything the user may edit in the Settings UI lives under settings['llm'].
+Request bodies/headers are stored as JSON *strings* so editing replaces them wholesale
+(ConfigManager deep-merges dicts, which could never delete a key).
+Placeholders: endpoint/headers use {api_key} and {model}; the request body uses {prompt};
+prompts use their own named variables (see DEFAULT prompts).
+"""
+from __future__ import annotations
+
+import json
+import re
+from typing import Any, Dict, Optional
+
+_GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+_TEXT_BODY = json.dumps({"contents": [{"parts": [{"text": "{prompt}"}]}], "generationConfig": {"temperature": 0.2}}, indent=2)
+_JSON_BODY = json.dumps({"contents": [{"parts": [{"text": "{prompt}"}]}],
+                         "generationConfig": {"temperature": 0.1, "responseMimeType": "application/json"}}, indent=2)
+
+TOPIC_BOX_PROMPT = """You are indexing one long video transcript for a research archive used by sales/GTM agents.
+Video: {video_title} (channel: {channel})
+
+The transcript is split into numbered chunks (with timestamps). Read ALL of them, then decide how many DISTINCT
+topics the video really contains (no preset number). For each topic write ONE specific one-line description of what is
+actually said (concrete claims, tactics, numbers; never a generic label like "Introduction" or "Tips").
+
+Rules:
+- Assign every chunk to one or more topics. A chunk that touches two topics belongs in BOTH. Never force-fit.
+- Chunks of the same topic that are far apart in the video belong in the same topic.
+- Every chunk id must appear in at least one topic. Anything truly unclassifiable goes in a topic whose description
+  starts with "Unclassified".
+Return ONLY JSON: {"topics":[{"description":"...","chunk_ids":[0,1,2]}]}
+
+CHUNKS:
+{chunks}"""
+
+SHORT_TWEET_PROMPT = """You index X posts for a sales/GTM research archive used by autonomous agents.
+For EACH post below decide a verdict:
+- "ad": pure advertisement/promotion with NO actionable information at all.
+- "story": a personal story, a general business story, or a joke, with NO specific, business-related, actionable information.
+- "keep": anything else (a specific tactic, tool, number, benchmark, framework, reasoned opinion, or problem/solution).
+For "keep": write "description": a SPECIFIC description of exactly what is said: the particular tactics, numbers, named tools/vendors,
+the problem it solves and for whom. Do not quote the post. Write it so a search for the underlying GTM problem or solution would match it.
+Also give short-phrase arrays "topics", "problems", "solutions", "tools" (empty array if none).
+For "ad"/"story": "description" is ONE sentence saying why it was rejected; arrays empty.
+Return ONLY JSON: {"results":[{"id":"...","verdict":"keep|ad|story","description":"...","topics":[],"problems":[],"solutions":[],"tools":[]}]}
+Include every id exactly once.
+
+POSTS (one JSON object per line):
+{posts}"""
+
+DETAILED_PROMPT = """Describe this {kind} for a sales/GTM research archive so a researcher can decide whether to read it and so searches
+for the underlying GTM problem will find it. Be specific, never generic. Cover: the topics, the specific problems addressed, the
+solutions/tactics proposed, named tools/vendors, and concrete numbers, benchmarks or examples. Do not quote. No preamble.
+"description": plain text, up to ~150 words. Arrays are short phrases (empty if none).
+Return ONLY JSON: {"description":"...","topics":[],"problems":[],"solutions":[],"tools":[],"numbers":[]}
+
+TITLE: {title}
+
+CONTENT:
+{content}"""
+
+DEFAULT_LLM_SETTINGS: Dict[str, Any] = {
+    "enabled": False,
+    "api_key": "",
+    "model": "gemini-2.5-flash",
+    "endpoint": _GEMINI_URL,
+    "headers_json": json.dumps({"Content-Type": "application/json", "x-goog-api-key": "{api_key}"}, indent=2),
+    "response_text_path": "candidates.0.content.parts.0.text",
+    "retry_minutes": 15,
+    "seconds_between_calls": 2,
+    "box_min_minutes": 15,
+    "max_input_chars": 700000,
+    "short_tweet_batch": 10,
+    "layers": {
+        "topic_boxes": {"prompt": TOPIC_BOX_PROMPT, "request_json": _JSON_BODY},
+        "short_tweet": {"prompt": SHORT_TWEET_PROMPT, "request_json": _JSON_BODY},
+        "detailed_description": {"prompt": DETAILED_PROMPT, "request_json": _JSON_BODY},
+    },
+}
+
+
+class LLMError(Exception):
+    def __init__(self, message: str, status: Optional[int] = None, retry_after: Optional[float] = None):
+        super().__init__(message)
+        self.status, self.retry_after = status, retry_after
+
+
+def configured(cfg: Dict[str, Any]) -> bool:
+    return bool(cfg.get("enabled") and str(cfg.get("api_key", "")).strip())
+
+
+def fill(template: str, values: Dict[str, str]) -> str:
+    """Replace {name} placeholders only for known names (prompts may contain literal JSON braces)."""
+    for k, v in values.items():
+        template = template.replace("{" + k + "}", str(v))
+    return template
+
+
+def _subst(node: Any, prompt: str) -> Any:
+    if isinstance(node, str):
+        return node.replace("{prompt}", prompt)
+    if isinstance(node, list):
+        return [_subst(x, prompt) for x in node]
+    if isinstance(node, dict):
+        return {k: _subst(v, prompt) for k, v in node.items()}
+    return node
+
+
+def extract(payload: Any, path: str) -> Any:
+    cur = payload
+    for part in [p for p in path.split(".") if p != ""]:
+        try:
+            cur = cur[int(part)] if isinstance(cur, list) else cur[part]
+        except (KeyError, IndexError, ValueError, TypeError):
+            raise LLMError(f"Response did not contain '{path}' (failed at '{part}'). Check response_text_path.")
+    return cur
+
+
+def call_llm(cfg: Dict[str, Any], layer: str, variables: Dict[str, str], *, post=None, prompt_override: Optional[str] = None) -> str:
+    """One call. Raises LLMError (message never contains the API key)."""
+    key = str(cfg.get("api_key", "")).strip()
+    lay = {**DEFAULT_LLM_SETTINGS["layers"].get(layer, {}), **(cfg.get("layers", {}).get(layer, {}) or {})}
+    try:
+        body_t = json.loads(lay.get("request_json") or "{}")
+        headers_t = json.loads(lay.get("headers_json") or cfg.get("headers_json") or "{}")
+    except ValueError as exc:
+        raise LLMError(f"Invalid JSON in LLM settings for layer '{layer}': {exc}")
+    prompt = prompt_override if prompt_override is not None else fill(lay.get("prompt", ""), variables)
+    common = {"api_key": key, "model": str(cfg.get("model", ""))}
+    url = fill(lay.get("endpoint") or cfg.get("endpoint", ""), common)
+    headers = {k: fill(str(v), common) for k, v in headers_t.items()}
+    if post is None:
+        import requests
+        post = requests.post
+    try:
+        resp = post(url, headers=headers, json=_subst(body_t, prompt), timeout=180)
+    except Exception as exc:  # network, DNS, timeout
+        raise LLMError(_scrub(f"{type(exc).__name__}: {exc}", key))
+    if resp.status_code >= 400:
+        ra = resp.headers.get("Retry-After") if getattr(resp, "headers", None) else None
+        snippet = _scrub((resp.text or "")[:300].replace("\n", " "), key)
+        raise LLMError(f"HTTP {resp.status_code}: {snippet}", status=resp.status_code,
+                       retry_after=float(ra) if ra and ra.isdigit() else None)
+    try:
+        data = resp.json()
+    except ValueError:
+        raise LLMError("LLM response was not JSON.", status=resp.status_code)
+    out = extract(data, cfg.get("response_text_path") or DEFAULT_LLM_SETTINGS["response_text_path"])
+    if not isinstance(out, str) or not out.strip():
+        raise LLMError("LLM returned empty text.", status=resp.status_code)
+    return out.strip()
+
+
+def _scrub(text: str, key: str) -> str:
+    return text.replace(key, "***") if key else text
+
+
+def parse_topics(text: str, n_chunks: int) -> list:
+    """Validate the model's JSON; guarantee every chunk lands in >=1 box (extra 'Unclassified' if needed)."""
+    t = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip())
+    try:
+        data = json.loads(t)
+    except ValueError:
+        raise LLMError("Topic response was not valid JSON.")
+    topics = data.get("topics") if isinstance(data, dict) else data
+    if not isinstance(topics, list):
+        raise LLMError("Topic response has no 'topics' list.")
+    boxes, covered = [], set()
+    for tp in topics:
+        if not isinstance(tp, dict):
+            continue
+        desc = str(tp.get("description", "")).strip()[:300]
+        ids = sorted({int(i) for i in (tp.get("chunk_ids") or []) if isinstance(i, int) and 0 <= i < n_chunks})
+        if desc and ids:
+            boxes.append({"description": desc, "chunks": ids, "unclassified": desc.lower().startswith("unclassified")})
+            covered.update(ids)
+    if not boxes:
+        raise LLMError("Topic response contained no usable topics.")
+    missing = [i for i in range(n_chunks) if i not in covered]
+    if missing:
+        un = next((b for b in boxes if b["unclassified"]), None)
+        if un:
+            un["chunks"] = sorted(set(un["chunks"]) | set(missing))
+        else:
+            boxes.append({"description": "Unclassified: chunks the topic pass did not assign", "chunks": missing, "unclassified": True})
+    for k, b in enumerate(boxes, 1):
+        b["id"] = f"b{k}"
+    return boxes
+
+
+# ---------------- structured parsing for descriptions ----------------
+_FACETS = ("topics", "problems", "solutions", "tools", "numbers")
+VERDICTS = ("keep", "ad", "story")
+
+
+def _strip_json(text: str) -> Any:
+    try:
+        return json.loads(re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip()))
+    except ValueError:
+        raise LLMError("Response was not valid JSON.")
+
+
+def _facets(obj: Dict[str, Any]) -> Dict[str, list]:
+    out = {}
+    for k in _FACETS:
+        vals = obj.get(k) or []
+        out[k] = [str(v).strip()[:120] for v in vals if str(v).strip()][:12] if isinstance(vals, list) else []
+    return out
+
+
+def parse_short_batch(text: str, ids: list) -> Dict[str, Dict[str, Any]]:
+    """-> {id: {verdict, description, facets}} for the requested ids only. Invalid/missing ids are simply absent."""
+    data = _strip_json(text)
+    rows = data.get("results") if isinstance(data, dict) else data
+    if not isinstance(rows, list):
+        raise LLMError("Response has no 'results' list.")
+    out = {}
+    for r in rows:
+        if not isinstance(r, dict):
+            continue
+        pid, verdict, desc = str(r.get("id", "")), str(r.get("verdict", "")).strip().lower(), str(r.get("description", "")).strip()
+        if pid in ids and pid not in out and verdict in VERDICTS and desc:
+            out[pid] = {"verdict": verdict, "description": desc[:700 if verdict == "keep" else 300], "facets": _facets(r) if verdict == "keep" else {}}
+    if not out:
+        raise LLMError("Response contained no valid verdicts for the requested posts.")
+    return out
+
+
+def parse_detailed(text: str) -> Dict[str, Any]:
+    data = _strip_json(text)
+    if not isinstance(data, dict) or not str(data.get("description", "")).strip():
+        raise LLMError("Response has no 'description'.")
+    return {"description": str(data["description"]).strip()[:1500], "facets": _facets(data)}
+
+
+def facet_lines(description: str, facets: Dict[str, list]) -> list:
+    """Short, MiniLM-friendly texts to embed: the description (split if long) + one line per facet item."""
+    lines, desc = [], " ".join(description.split())
+    while desc:
+        cut = desc[:900] if len(desc) <= 900 else desc[:900].rsplit(" ", 1)[0]
+        lines.append(("description", cut))
+        desc = desc[len(cut):].strip()
+    for key, label in (("problems", "Problem"), ("solutions", "Solution"), ("tools", "Tool"), ("topics", "Topic"), ("numbers", "Number")):
+        lines += [(key, f"{label}: {v}") for v in facets.get(key, [])]
+    return lines[:30]

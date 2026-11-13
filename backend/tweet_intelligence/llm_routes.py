@@ -1,0 +1,158 @@
+"""HTTP endpoints for the AI understanding passes and the lifecycle of the queue worker.
+
+Wire-up is ONE line in core.create_app (after the other routes):   llm_routes.register(app)
+It wraps the app's existing lifespan so the worker starts after Core's startup and stops before shutdown.
+All handlers are plain `def` (FastAPI runs them in its threadpool), so they never block the event loop.
+"""
+from __future__ import annotations
+
+import json
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+from typing import Any
+
+from fastapi import Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
+
+try:
+    from backend.tweet_intelligence import llm, llm_queue as Q
+    from backend.tweet_intelligence.config import get_config_manager
+except ImportError:  # pragma: no cover
+    from tweet_intelligence import llm, llm_queue as Q
+    from tweet_intelligence.config import get_config_manager
+
+
+def _ok(data: Any) -> JSONResponse:
+    return JSONResponse(jsonable_encoder({"ok": True, "data": data}))
+
+
+def _err(code: str, message: str, status: int = 400, retryable: bool = False) -> JSONResponse:
+    return JSONResponse(jsonable_encoder({"ok": False, "error": {"code": code, "message": message, "retryable": retryable, "action": ""}}),
+                        status_code=status)
+
+
+def register(app) -> None:
+    def cfg_mgr():
+        if getattr(app.state, "config", None) is None:
+            app.state.config = get_config_manager()
+        return app.state.config
+
+    def llm_cfg() -> dict:
+        return {**llm.DEFAULT_LLM_SETTINGS, **(cfg_mgr().load_settings().get("llm") or {})}
+
+    def data_dir():
+        return getattr(app.state, "data_dir", ".")
+
+    def db():
+        d = getattr(app.state, "db", None)
+        if d is None:
+            raise RuntimeError("Database is unavailable.")
+        return d
+
+    original = app.router.lifespan_context
+
+    @asynccontextmanager
+    async def lifespan(a):
+        async with original(a) as state:
+            worker = None
+            if getattr(a.state, "db", None) is not None:
+                worker = Q.QueueWorker(a.state.db, cfg_mgr, data_dir(), lambda: getattr(a.state, "embedding_engine", None))
+                a.state.llm_worker = worker
+                worker.start()
+            try:
+                yield state
+            finally:
+                if worker is not None:
+                    worker.stop()
+
+    app.router.lifespan_context = lifespan
+
+    @app.get("/v1/llm/status")
+    def llm_status():
+        try:
+            cfg = llm_cfg()
+            worker = getattr(app.state, "llm_worker", None)
+            errors = Q.tail_errors(data_dir(), 1)
+            return _ok({"enabled": bool(cfg.get("enabled")), "api_key_set": bool(str(cfg.get("api_key", "")).strip()),
+                        "configured": llm.configured(cfg), "worker_alive": bool(worker and worker.is_alive()),
+                        "queue": Q.queue_status(db(), cfg), "last_error": errors[0] if errors else None})
+        except Exception as exc:
+            return _err("LLM_STATUS_FAILED", str(exc), 500, True)
+
+    @app.get("/v1/llm/errors")
+    def llm_errors(limit: int = 50):
+        return _ok({"items": Q.tail_errors(data_dir(), limit)})
+
+    @app.post("/v1/llm/test")
+    def llm_test():
+        """One real call with the saved settings, so the UI can show 'connected' or the exact failure."""
+        cfg = llm_cfg()
+        if not str(cfg.get("api_key", "")).strip():
+            return _err("LLM_NOT_CONFIGURED", "Add an API key in Settings first.")
+        try:
+            text = llm.call_llm(cfg, "thread_summary", {}, prompt_override="Reply with the single word OK.")
+            return _ok({"success": True, "reply": text[:200]})
+        except llm.LLMError as exc:
+            Q.log_error(data_dir(), "test", "settings", str(exc), exc.status)
+            return _ok({"success": False, "status": exc.status, "message": str(exc)})
+
+    @app.get("/v1/rejected-posts")
+    def rejected_posts(verdict: str = "all", limit: int = 50, offset: int = 0):
+        """Posts the AI judged 'ad' or 'story' (hidden from agent manifests). For the extension's dedicated tab."""
+        Q.ensure_columns(db())
+        if verdict not in ("all", "ad", "story"):
+            return _err("INVALID_VERDICT", "verdict must be all, ad, or story.")
+        limit, offset = max(1, min(limit, 200)), max(0, offset)
+        cond, params = ("ai_class IN ('ad','story')", []) if verdict == "all" else ("ai_class=?", [verdict])
+        total = db().execute(f"SELECT count(*) FROM tweets WHERE {cond}", params).fetchone()[0]
+        rows = db().execute(f"SELECT tweet_id, url, author_handle, author_name, posted_at, ai_class, ai_summary, clean_text FROM tweets WHERE {cond} "
+                            "ORDER BY ai_done_at DESC NULLS LAST LIMIT ? OFFSET ?", params + [limit, offset]).fetchall()
+        return _ok({"total": total, "items": [{"tweet_id": r[0], "url": r[1], "author_handle": r[2], "author_name": r[3], "posted_at": r[4],
+                                               "verdict": r[5], "reason": r[6], "text": r[7]} for r in rows]})
+
+    @app.post("/v1/rejected-posts/{tweet_id}/restore")
+    def restore_post(tweet_id: str):
+        """User override: make a rejected post visible to agents again (it then shows with a fallback description)."""
+        Q.ensure_columns(db())
+        got = db().execute("UPDATE tweets SET ai_class='keep', ai_summary=NULL, ai_facets=NULL, ai_embeddings=NULL, ai_spans=NULL, ai_status='done', "
+                           "ai_done_at=? WHERE tweet_id=? AND ai_class IN ('ad','story') RETURNING tweet_id", [datetime.now(timezone.utc), tweet_id]).fetchall()
+        return _ok({"restored": bool(got)}) if got else _err("NOT_REJECTED", f"Post '{tweet_id}' is not a rejected post.", 404)
+
+    @app.post("/v1/topic-boxes/rebuild")
+    def rebuild_boxes():
+        """Delete all Topic Boxes; the queue rebuilds them from stored chunks (no transcript data is touched)."""
+        try:
+            return _ok({"boxes_wiped_for_transcripts": Q.wipe_boxes(db())})
+        except Exception as exc:
+            return _err("REBUILD_FAILED", str(exc), 500, True)
+
+    @app.get("/v1/videos/{video_id}/topic-boxes")
+    def video_boxes(video_id: str):
+        Q.ensure_columns(db())
+        rows = db().execute("SELECT language, is_generated, chunk_spans, topic_boxes, box_status, "
+                            "box_sig IS NOT DISTINCT FROM md5(CAST(chunk_spans AS VARCHAR)) FROM transcripts WHERE video_id=?", [video_id]).fetchall()
+        if not rows:
+            return _err("TRANSCRIPT_NOT_FOUND", f"No transcript for '{video_id}'.", 404)
+        tracks = []
+        for lang, gen, spans, boxes, status, valid in rows:
+            spans = json.loads(spans) if isinstance(spans, str) else (spans or [])
+            doc = json.loads(boxes) if isinstance(boxes, str) else boxes
+            out = []
+            for b in ((doc or {}).get("boxes") or []) if valid else []:
+                ids = [i for i in b["chunks"] if i < len(spans)]
+                out.append({"id": b["id"], "description": b["description"], "unclassified": b.get("unclassified", False),
+                            "chunk_ids": ids, "est_tokens": sum(len(spans[i].get("text", "")) for i in ids) // 4,
+                            "ranges_ms": [[spans[a].get("start_ms"), spans[b2].get("end_ms")] for a, b2 in _runs(ids)]})
+            tracks.append({"language": lang, "is_generated": gen, "status": status or "pending", "chunk_count": len(spans), "boxes": out})
+        return _ok({"video_id": video_id, "tracks": tracks})
+
+
+def _runs(idx):
+    out = []
+    for i in sorted(set(idx)):
+        if out and i == out[-1][1] + 1:
+            out[-1] = (out[-1][0], i)
+        else:
+            out.append((i, i))
+    return out

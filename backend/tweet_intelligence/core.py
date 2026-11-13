@@ -3057,6 +3057,18 @@ def create_app(
             )
 
     # ------------------------------------------------------------------
+    # LLM routes (Claude edition): Topic Boxes, rejected posts, LLM status
+    # ------------------------------------------------------------------
+    try:
+        from backend.tweet_intelligence import llm_routes
+    except (ImportError, ModuleNotFoundError):
+        from tweet_intelligence import llm_routes
+    try:
+        llm_routes.register(app)
+    except Exception:
+        pass
+
+    # ------------------------------------------------------------------
     # MCP Server SSE Mount
     # ------------------------------------------------------------------
     try:
