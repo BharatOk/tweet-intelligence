@@ -45,6 +45,7 @@ Active Codex record; PROJECT_NOTES.md owns setup/plan.
 
 - D-039 [transformation-acceptance] After completing transformation, reproduce EACH open ObservedFailures entry against installed behavior; judge transformation quality by whether the vast majority of those failures are gone and the ledger is radically decreased; repair survivors and retire only evidenced resolutions under its protocol, never omit/erase untested failures to meet that standard.
 - D-040 [compaction-ack] At every compaction event identifier (<conversation-checkpoint> block) visible in context, answer the user "yes" and continue the project; if the identifier is absent, stop and tell the user how to fix it. The new OpenCode global instructions file (C:\Users\mohit\.config\opencode\AGENTS.md) is visible and followed.
+- D-041 [user-mandate-20261112] User delegated full end-to-end responsibility: work and complete the whole project without stopping for routine decisions; creative liberty granted in pursuit of all user goals. Little Bird app (Littlebird.exe, continuous screen-context capture ~every 2s; drive via Windows MCP/windows-harness): ask it whenever there is ANY question about past context or any low confidence about what was done/before; use it freely for past-context reconstruction. Stop and ask the USER only when something requires them (explicit stop-and-ask gate) or before major irreversible actions.
 
 ## 2. Session Overview
 
