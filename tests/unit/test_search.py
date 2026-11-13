@@ -145,6 +145,22 @@ class TestSearchRetrieval(unittest.TestCase):
         self.assertIn("karpathy", res["candidates"])
         self.assertIn("karparthy_ai", res["candidates"])
 
+    def test_resolve_author_filter_exact_duplicate_handle_collapses(self):
+        """Multiple rows sharing one handle are the same person - exact input must resolve."""
+        now = datetime.now(timezone.utc)
+        self.db.execute(
+            "INSERT INTO authors VALUES (?, ?, ?, ?, ?, ?, ?)",
+            ["auth_dup_a", "x", "coldemailchris", "Chris", "[]", now, now],
+        )
+        self.db.execute(
+            "INSERT INTO authors VALUES (?, ?, ?, ?, ?, ?, ?)",
+            ["auth_dup_b", "x", "coldemailchris", "Chris", "[]", now, now],
+        )
+
+        res = resolve_author_filter(self.db, "@coldemailchris")
+        self.assertFalse(res["ambiguous"])
+        self.assertIn(res["author_id"], {"auth_dup_a", "auth_dup_b"})
+
     # -----------------------------------------------------------------
     # 3. Paraphrase Ranking vs Unrelated Content
     # -----------------------------------------------------------------

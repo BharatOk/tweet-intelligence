@@ -384,6 +384,16 @@ def resolve_author_filter(db: Any, author_input: str) -> Dict[str, Any]:
     if len(exact_matches) == 1:
         return {"ambiguous": False, "author_id": exact_matches[0]["author_id"]}
     elif len(exact_matches) > 1:
+        # Multiple rows can share one handle (duplicate author_ids). If every exact match is
+        # the same handle, the input is not actually ambiguous - collapse to those ids
+        # instead of dead-ending the UI's "enter the suggested handle" guidance.
+        handles = {a["clean_handle"] for a in exact_matches}
+        if len(handles) == 1:
+            return {
+                "ambiguous": False,
+                "author_id": exact_matches[0]["author_id"],
+                "author_ids": [a["author_id"] for a in exact_matches],
+            }
         candidates = sorted(list({a["handle"] or a["name"] for a in exact_matches}))
         return {"ambiguous": True, "candidates": candidates, "error": "AMBIGUOUS_AUTHOR"}
 
@@ -472,6 +482,7 @@ def search_content(
 
     # 1. Author resolution
     author_id: Optional[str] = None
+    author_ids: Optional[list] = None
     if author:
         resolved = resolve_author_filter(db, author)
         if resolved.get("ambiguous"):
@@ -487,6 +498,7 @@ def search_content(
                 "query": query,
             }
         author_id = resolved.get("author_id")
+        author_ids = resolved.get("author_ids") or ([author_id] if author_id else None)
         if author_id is None:
             # Author filter specified but author not found -> empty result
             return {
@@ -606,7 +618,7 @@ def search_content(
         rows = iter_rows(sql)
         for r in rows:
             t_id, url, a_id, handle, name, clean_txt, raw_txt, posted, media_raw, state, embs, spans, model_name = r
-            if author_id and a_id != author_id:
+            if author_ids and a_id not in author_ids:
                 continue
             if cutoff_dt and (posted is None or posted < cutoff_dt):
                 continue
@@ -668,7 +680,7 @@ def search_content(
         for row in rows:
             (thread_id, root_tweet_id, members_raw, coverage_state, coverage_raw,
              updated_at, url, a_id, handle, name, root_text, posted, root_media) = row
-            if author_id and a_id != author_id:
+            if author_ids and a_id not in author_ids:
                 continue
             thread_date = posted  # Archive update time is not a source publication date.
             if cutoff_dt and (thread_date is None or thread_date < cutoff_dt):
@@ -760,7 +772,7 @@ def search_content(
         rows = iter_rows(sql)
         for r in rows:
             a_id_val, url, a_id, handle, name, title, txt, raw_txt, pub, blocks_raw, state, embs, spans, model_name = r
-            if author_id and a_id != author_id:
+            if author_ids and a_id not in author_ids:
                 continue
             if cutoff_dt and (pub is None or pub < cutoff_dt):
                 continue
@@ -848,7 +860,7 @@ def search_content(
         rows = transcript_rows()
         for r in rows:
             v_id, url, a_id, handle, name, title, txt, pub, state, embs, spans, t_status, language, is_generated, model_name = r
-            if author_id and a_id != author_id:
+            if author_ids and a_id not in author_ids:
                 continue
             if cutoff_dt and (pub is None or pub < cutoff_dt):
                 continue
