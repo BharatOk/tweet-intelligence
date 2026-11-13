@@ -164,6 +164,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-163 — Offline harness duplicated repository modules — guard-only PYTHONPATH preserves one namespace; unchanged responsiveness and full backend suite pass. | FIXED | — |
 | OF-164 - Recovered queue hid partial X continuation - explicit X-only collection Retry preserves prefix/counters; native app and popup successors/source readback verified. | FIXED | - |
 | OF-165 - Library search author filter stays ambiguous for the exact suggested candidate | PARTIAL | Diagnose search author resolution and re-verify with a reachable filter path. |
+| OF-166 - X temporary detail tab dispatch timeout during initial_send | PARTIAL | Diagnose 40-second detail dispatch timeout and retry the failed member. |
 
 ## Mandatory update protocol
 
@@ -1159,3 +1160,15 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** Read-only; no run active; no stored bytes changed by these searches (author-filtered no-query searches are non-embedding, ~166ms).
 - **Related:** OF-086 (its NOTRUN branch was natural ambiguous-author candidate display; this is the distinct unresolvable-resolver defect beneath it).
 - **Next action:** Diagnose /v1/search author resolution; establish why the exact candidate does not disambiguate.
+
+## OF-166 - X temporary detail tab dispatch timeout during initial_send
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** UNRESOLVED. During a resumed X run, a temporary X detail tab did not finish extraction within 40 online seconds while capturing a quoted thread member (2120268768215511283). The run's DETAIL_MESSAGE_FAILED (QUOTED_THREAD_INCOMPLETE, stage initial_send) terminated the run after 106 saved / 1 failed / 4 updated records. Whether the cause is page load slowness, the 40s online budget being too short for that post, or a dispatch/handoff defect is unestablished.
+- **Evidence:** Live run run_20261030_011101_66447c (resumed 2026-11-12 ~21:11 -05:00, paused->running) terminated 2026-11-12T21:35:50 -05:00. GET /v1/runs/run_20261030_011101_66447c: status=failed, counts saved=106 failed=1 updated=4 queued_at_finish=0 timeline_items_examined=63 records_processed=110. errors[0]: X_CAPTURE_FAILED code, stage=capture, retryable=true, item_id=2120668945674100985; errors[1]: SCHEDULED_X_RUN_FAILED, retryable=false. stop_reason quotes the 40-online-second dispatch timeout. Disk at termination 10.06 GiB (healthy).
+- **Tried / results:** Run resumed and collected 106 saved (+105 over the pre-resume 1) with 0 failed for most of the run; the single failure occurred on a quoted-thread member's detail tab exceeding the 40s online budget. Run left terminal (failed).
+- **Not yet tried:** Whether the 40s budget is adequate for heavy quoted posts; whether a retry succeeds; whether the member's tab was backgrounded/minimized; whether the native focus handoff (OF-129) is involved.
+- **Dependencies:** No new run started; paused-run cursor advanced and persisted (saved=106). Retry of the failed member is explicit retryable (X_CAPTURE_FAILED retryable=true).
+- **Related:** OF-042, OF-129 (rendering/minimized), OF-007 (run-now dispatch).
+- **Next action:** Retry the failed member (X_CAPTURE_FAILED retryable=true) once its detail tab can finish within budget; consider whether the 40s online timeout needs raising for quoted-thread posts. Rendering gates (OF-042/OF-129) remain blocked on user window state.
