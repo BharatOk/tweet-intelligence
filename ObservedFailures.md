@@ -253,8 +253,8 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Classification:** user-reported
 - **Hypothesis / established cause:** Original inert-button report was unverified; subsequent live clicks dispatch jobs. All-source/control breadth remains open.
 - **Evidence:** docs/X-RETRY-LIVE-OCT13.jsonl: native X Retry dispatches and stores; source Run now tested in later fault probes.
-- **Tried / results:** Run-specific dispatch/coalescing exists; driverless X Retry repaired separately.
-- **Not yet tried:** NOTRUN: every popup/app/all-source Run now cascade, pending/offline/mismatch branches.
+- **Tried / results:** Run-specific dispatch/coalescing exists; driverless X Retry repaired separately. Installed 2026-11-12: idle reload of an isolated owned non-collector X tab (x.com/home) completed with readyState complete, no error markers and no collector side-effects; user's own x.com/home tab preserved untouched (docs/X-RECEIVER-RELOAD-NOV12.json). Run now while a paused run exists deferred: it is a state-changing action (chrome.runtime RUN_NOW source=all) that could coalesce/resume the preserved paused run run_20261030_011101_66447c before the planned deliberate Batch-2 resume; no coalescing/guard observation made this pass.
+- **Not yet tried:** NOTRUN: every popup/app/all-source Run now cascade, pending/offline/mismatch branches. NOTRUN: Run now while paused run exists (deferred, state-changing; see Tried/results).
 - **Dependencies:** current context/executing bytes and UI matrix.
 - **Related:** OF-109
 - **Next action:** Complete unpassed Run now control branches after X recovery.
