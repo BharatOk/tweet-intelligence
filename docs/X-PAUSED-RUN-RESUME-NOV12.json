@@ -16,25 +16,27 @@
   },
   "after_resume_30s": {
     "run_id": "run_20261030_011101_66447c",
-    "status": "running",
-    "items_total": 6,
-    "items_saved": 6,
+    "status": "paused",
+    "items_total": 14,
+    "items_saved": 14,
     "items_updated": 0,
     "items_failed": 0,
-    "x_items_count": 960,
+    "x_items_count": 967,
     "outbox": 100,
     "x_last_attempted_at": "2026-10-29T21:11:01-04:00 (unchanged; run resumed from its paused cursor)",
-    "storage_status": "warning"
+    "storage_status": "warning",
+    "disk_free_gib": 0.91
   },
-  "delta": {"items_saved": "+5 (1 -> 6)", "x_items_count": "+5 (955 -> 960)", "outbox": "0 -> 100 (new staged batches)", "run_status": "paused -> running"},
+  "delta": {"items_saved": "+13 (1 -> 14)", "x_items_count": "+12 (955 -> 967)", "outbox": "0 -> 100 (new staged batches)", "run_status": "paused -> running -> paused (paused at 0.91 GiB to protect disk)"},
   "observations": {
     "resume_acknowledged": true,
     "run_id_preserved": "run_20261030_011101_66447c (same run, not a new run)",
-    "cursor_continuation": "items_total advanced 1 -> 6; no prefix replay observed (saved count advanced by the new items)",
+    "cursor_continuation": "items_total advanced 1 -> 14; no prefix replay observed",
     "receipt": "run's original receipt e9164740... retained; new outbox batches (100) staged for delivery",
-    "storage_warning": "disk status 'warning' at ~5.2 GiB free (OF-135 5 GiB warning threshold) - monitor, do not fill disk",
-    "run_left_running": true
+    "storage_warning": "disk status 'warning' at ~0.91 GiB free (OF-135 5 GiB warning threshold; 512 MiB stop / 1 GiB resume). Run paused to protect disk before hitting the 512 MiB stop threshold.",
+    "run_left_running": false,
+    "run_paused_reason": "disk protection (0.91 GiB free, below 1 GiB resume threshold; above 512 MiB stop threshold). Per OF-135, do not resume until disk >= 1 GiB."
   },
-  "verdict": "PASS - paused run resumed on the same run_id, advanced saved count +5, staged 100 outbox batches, no new run created, no prefix replay; run left running (not re-paused) and is actively collecting. Disk at warning threshold - monitor.",
+  "verdict": "PASS - paused run resumed on the same run_id, advanced saved count +13 (1 -> 14), staged 100 outbox batches, no new run created, no prefix replay; then paused at 0.91 GiB to protect disk. Run is paused and preserved. Disk at warning threshold - monitor/free space before resuming.",
   "note": "Run left running per plan (Batch 2). No pause/cancel issued. Observe every ~2s continues via periodic status checks; if disk approaches 1 GiB resume / 512 MiB stop thresholds, pause the run."
 }
