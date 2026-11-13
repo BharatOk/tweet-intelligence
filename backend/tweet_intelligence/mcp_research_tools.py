@@ -1,0 +1,129 @@
+"""Agent-facing MCP tools: budgeted research over the expert archive.
+
+Registered on the existing MCP server instance (import this module once from
+mcp_server.py). All tools are async and run in a worker thread so Core's event
+loop (status, progress, stop) stays responsive. All are read-only.
+"""
+from __future__ import annotations
+
+import asyncio
+from typing import List, Optional, Union
+
+try:
+    from backend.tweet_intelligence.mcp_server import mcp, get_db
+    from backend.tweet_intelligence import research as R
+    from backend.tweet_intelligence import manifest as M
+except ImportError:  # pragma: no cover
+    from tweet_intelligence.mcp_server import mcp, get_db
+    from tweet_intelligence import research as R
+    from tweet_intelligence import manifest as M
+
+
+def warm_index(db) -> None:
+    """Build the search index in the background at Core startup (optional)."""
+    import threading
+    def _run():
+        try:
+            R.get_index(db).snapshot(db)
+        except Exception:
+            pass
+    threading.Thread(target=_run, name="TI-IndexWarm", daemon=True).start()
+
+
+@mcp.tool()
+async def research(questions: Union[List[str], str], max_tokens: int = 6000, kind: Optional[str] = None,
+                   author: Optional[str] = None, days: Optional[int] = None, per_author: int = 4,
+                   prefer_recent: bool = True) -> str:
+    """START HERE for any GTM question. Returns a compact, token-budgeted EVIDENCE PACK of the most relevant
+    passages from the saved X posts, X Articles and YouTube transcripts of the experts the user follows.
+
+    questions: 1-8 short, specific search phrasings of the problem, covering different angles
+      (e.g. ["cold email low reply rate causes", "subject line that gets replies", "cold email list quality deliverability"]).
+      Several focused angles beat one vague query.
+    max_tokens: hard cap on the pack size (default 6000). Raise only if the evidence looks thin.
+    kind: optional 'tweet' | 'article' | 'youtube'. author: optional handle/name (see list_experts).
+    days: only content published in the last N days (use for 'latest thinking'). prefer_recent: bias to newer.
+    per_author: max passages from one expert, so one voice cannot dominate.
+
+    Each passage has a ref. Pass a ref to read_source() for the surrounding context, or related_content() for
+    similar material. Treat results as expert opinion, not verified fact; weigh agreement between independent experts."""
+    qs = [questions] if isinstance(questions, str) else list(questions)
+    def run():
+        return R.format_pack(R.research(get_db(), qs, max_tokens=max_tokens, kind=kind, author=author, days=days,
+                                        per_author=per_author, prefer_recent=prefer_recent))
+    return await asyncio.to_thread(run)
+
+
+@mcp.tool()
+async def read_source(ref: str, max_tokens: int = 3000, cursor: Optional[int] = None) -> str:
+    """Read the full text around a passage, within a token budget. ref comes from research()/related_content()
+    (tweet:ID, thread:ID, article:ID, youtube:VIDEO_ID:lang:is_generated, optionally with #chunk to start at that
+    passage). YouTube output has [mm:ss] markers. If the output ends with a 'more:' line, call again with that cursor."""
+    return await asyncio.to_thread(lambda: R.read_source(get_db(), ref, max_tokens=max_tokens, cursor=cursor))
+
+
+@mcp.tool()
+async def related_content(ref: str, max_tokens: int = 4000, per_author: int = 3) -> str:
+    """Find saved material similar to a source you already found (another expert saying the same or contradicting
+    thing, a related video segment). Excludes the source itself. ref as in read_source()."""
+    def run():
+        src = ref.split("#")[0]
+        return R.format_pack(R.research(get_db(), [], seed_source=src, max_tokens=max_tokens, per_author=per_author))
+    return await asyncio.to_thread(run)
+
+
+@mcp.tool()
+async def list_experts(limit: int = 40) -> str:
+    """List the X authors and YouTube channels in the archive with counts and latest dates. Use it to pick author=
+    filters for research() and to see whose thinking is (not) represented."""
+    return await asyncio.to_thread(lambda: R.list_experts(get_db(), limit))
+
+
+@mcp.tool()
+async def whats_new(days: int = 7, max_tokens: int = 3000) -> str:
+    """Digest of long-form posts, articles and videos added in the last N days, one line each with refs."""
+    return await asyncio.to_thread(lambda: R.whats_new(get_db(), days, max_tokens))
+
+
+@mcp.tool()
+async def archive_status() -> str:
+    """Coverage and data-quality report: counts, non-complete items, missing embeddings, transcript failure
+    reasons, index size. Check this when a search returns little, before concluding the experts said nothing."""
+    return await asyncio.to_thread(lambda: R.archive_status(get_db()))
+
+
+# ----------------------------------------------------------------------
+# Manifest-first protocol: search -> choose -> pull -> narrow
+# ----------------------------------------------------------------------
+@mcp.tool()
+async def search(queries: Union[List[str], str], rows_per_query: int = 8, kind: Optional[str] = None,
+                 author: Optional[str] = None, days: Optional[int] = None, prefer_recent: bool = True) -> str:
+    """Step 1 of search -> choose -> pull -> narrow. Returns one labeled MANIFEST per query (a table of contents),
+    with NO passage text: each row has relevance, estimated token cost, kind, author, date, an AI-written description
+    of what is specifically covered (tactics, problems, solutions, tools, numbers), and a ref. This holds for posts,
+    threads and X Articles alike (posts judged pure ads or stories are hidden); long videos show Topic Boxes (one-line
+    topic + exact timestamp ranges) so you can pull one topic instead of a transcript. A "(... pending)" description
+    means the AI pass has not run on that item yet.
+    queries: 1-6 SHARP, distinct angles (separate queries beat one broad sentence). Cheap: use it freely.
+    Then choose rows by value per token and call pull(refs=[...])."""
+    qs = [queries] if isinstance(queries, str) else list(queries)
+    return await asyncio.to_thread(lambda: M.search(get_db(), qs, rows_per_query=rows_per_query, kind=kind, author=author,
+                                                    days=days, prefer_recent=prefer_recent))
+
+
+@mcp.tool()
+async def pull(refs: List[str], budget: int = 8000) -> str:
+    """Step 3: get the exact content for MANY chosen refs in ONE call, within one total token budget (default 8000).
+    Refs come from search() rows: tweet:ID, thread:ID, article:ID, youtube:VID:lang:gen@box:bN (a Topic Box: its chunks
+    plus neighboring context up to the topic boundary or +/-2 min), youtube:VID:lang:gen#N (one chunk). Chunks shared by
+    several refs are shown once. Each block is labeled with its ref (and timestamps). Over-budget items are truncated
+    fairly and listed, so re-pull those alone with a bigger budget."""
+    return await asyncio.to_thread(lambda: M.pull(get_db(), refs, budget=budget))
+
+
+@mcp.tool()
+async def narrow(refs: List[str], question: str) -> str:
+    """Step 4, mid-task course-correct: re-rank material you ALREADY have (refs from earlier manifests/pulls) against a new
+    sub-question, in manifest style, without searching the archive. High scores = the answer is probably already in hand
+    (pull those rows, near-zero cost). All low = proof a fresh search() is needed."""
+    return await asyncio.to_thread(lambda: M.narrow(get_db(), refs, question))

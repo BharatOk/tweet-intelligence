@@ -58,7 +58,7 @@ C:\Users\mohit\OneDrive\Documents\Gemini CLI\.venv\Scripts\python.exe -m tweet_i
 C:\Users\mohit\OneDrive\Documents\Gemini CLI\.venv\Scripts\python.exe -m tweet_intelligence test-db --temporary
 ```
 
-### 7. Test MCP SSE Connection & 9 Retrieval Tools
+### 7. Test MCP SSE Connection & 18 Retrieval Tools
 ```powershell
 C:\Users\mohit\OneDrive\Documents\Gemini CLI\.venv\Scripts\python.exe -m tweet_intelligence test-mcp --sse
 ```
@@ -97,7 +97,7 @@ The `scripts/` directory provides complete automation for Windows 11:
 
 ## MCP Tools Reference (Claude Desktop)
 
-When connected to Claude Desktop via `npx -y mcp-remote http://localhost:3010/sse`, the following 9 tools are exposed:
+When connected to Claude Desktop via `npx -y mcp-remote http://localhost:3010/sse`, the following 18 tools are exposed:
 
 1. `search_tweets(query, author?, days?, historical=false, limit=50, offset=0)`: Hybrid search across tweets and replies.
 2. `get_thread(thread_id)`: Retrieves full chronological thread by thread root ID.
@@ -108,6 +108,15 @@ When connected to Claude Desktop via `npx -y mcp-remote http://localhost:3010/ss
 7. `get_video_transcript(video_id)`: Fetches full transcript text and cues for a video.
 8. `get_channel_videos(channel, days=30, limit=50, offset=0)`: Lists discovered videos for a channel.
 9. `search_all(query, author?, days?, historical=false, limit=50, offset=0)`: Unified cross-source retrieval across tweets, articles, and video transcripts.
+10. `research(questions, max_tokens=6000, kind?, author?, days?, per_author=4, prefer_recent=true)`: Token-budgeted evidence pack over the archive; START HERE for any GTM question.
+11. `read_source(ref, max_tokens=3000, cursor?)`: Read context around a passage (YouTube output has [mm:ss] markers; cursor pagination).
+12. `related_content(ref, max_tokens=4000, per_author=3)`: Similar material to a source already found; excludes the source itself.
+13. `list_experts(limit=40)`: Lists archived X authors and YouTube channels with counts and latest dates.
+14. `whats_new(days=7, max_tokens=3000)`: Digest of long-form posts, articles and videos added in the last N days.
+15. `archive_status()`: Coverage/quality report: counts, non-complete items, missing embeddings, transcript failures, index size.
+16. `search(queries, rows_per_query=8, kind?, author?, days?, prefer_recent=true)`: Step 1 of search->choose->pull->narrow; manifest table of contents with NO passage text.
+17. `pull(refs, budget=8000)`: Step 3: exact content for many refs in one call under one total token budget.
+18. `narrow(refs, question)`: Step 4: re-rank material already in hand against a new sub-question without searching the archive.
 
 ---
 

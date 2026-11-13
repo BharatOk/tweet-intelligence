@@ -291,23 +291,18 @@ def generate_content_embeddings(
         engine = get_default_engine()
         model_name = engine.model_name
 
-    try:
-        from .semantic_chunking import semantic_chunk_transcript
-    except (ImportError, ModuleNotFoundError):
+    chunks = None
+    if cues:
+        # Transcripts: topic-honest semantic chunks; None (no embedder/cues) => legacy fixed-size chunking below.
         try:
-            from semantic_chunking import semantic_chunk_transcript
-        except (ImportError, ModuleNotFoundError):
-            semantic_chunk_transcript = None
-    if semantic_chunk_transcript is not None:
-        try:
-            _sc = semantic_chunk_transcript(embed_text, cues, engine)
-        except Exception:
-            _sc = None
-        if _sc:
-            chunks = _sc
-        else:
-            chunks = engine.chunk_text(embed_text, cues=cues)
-    else:
+            try:
+                from backend.tweet_intelligence.semantic_chunking import semantic_chunk_transcript
+            except (ImportError, ModuleNotFoundError):
+                from tweet_intelligence.semantic_chunking import semantic_chunk_transcript
+            chunks = semantic_chunk_transcript(embed_text, cues, engine)
+        except Exception as exc:
+            logger.warning("Semantic chunking failed (%s); using fixed-size chunks.", exc)
+    if not chunks:
         chunks = engine.chunk_text(embed_text, cues=cues)
     if not chunks:
         chunks = [{

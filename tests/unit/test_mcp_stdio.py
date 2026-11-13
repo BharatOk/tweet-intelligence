@@ -352,7 +352,7 @@ class TestMCPStdioAndAssistantContracts(unittest.TestCase):
                         offline = await session.call_tool('get_thread', {'thread_id': 't_1'})
                         self.assertTrue(offline.is_error)
                         self.assertIn('no alternate archive was opened', offline.content[0].text)
-                        self.assertEqual(len((await session.list_tools()).tools), 9)
+                        self.assertEqual(len((await session.list_tools()).tools), 18)
                         await asyncio.to_thread(start_core)
                         recovered = await session.call_tool('get_thread', {'thread_id': 't_1'})
                         self.assertFalse(recovered.is_error)

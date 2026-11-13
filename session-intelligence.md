@@ -44,6 +44,7 @@ Active Codex record; PROJECT_NOTES.md owns setup/plan.
 - D-038 [preservation] Before EVERY code change preserve every useful behavior, however small; thinking from scratch is not blanket rewriting. Improve experience where it serves user goals.
 
 - D-039 [transformation-acceptance] After completing transformation, reproduce EACH open ObservedFailures entry against installed behavior; judge transformation quality by whether the vast majority of those failures are gone and the ledger is radically decreased; repair survivors and retire only evidenced resolutions under its protocol, never omit/erase untested failures to meet that standard.
+- D-040 [compaction-ack] At every compaction event identifier (<conversation-checkpoint> block) visible in context, answer the user "yes" and continue the project; if the identifier is absent, stop and tell the user how to fix it. The new OpenCode global instructions file (C:\Users\mohit\.config\opencode\AGENTS.md) is visible and followed.
 
 ## 2. Session Overview
 
@@ -221,6 +222,8 @@ Original23+L01–L20: RELEASE-GATES.md, LIVE-INTERACTION-CHECKS.md, X-CONTENT-AC
 - **RAM last:** measured ledger, all Core/inference/launcher processes and concurrency, both limits without altered fidelity.
 
 ### Immediate sequence
+
+Claude edition (2026-11-12): all 10 missing files from %USERPROFILE%\Downloads\files.zip copied in (research/mcp_research_tools/semantic_chunking/manifest modules, 4 test files, gtm-agent-playbook); mcp_server registers 18 tools via bottom-of-module import, core.py lifespan warm_index added, tool counts updated in __main__.py/config README/tests; MCP trio 31 tests OK. vector_index _signature extended (done/cleared/rejected counts, max last) with incremental ai_ cleared-row OR-clause + CAST(? AS TIMESTAMPTZ); both manifest tests pass. Remaining error: test_topics.IndexTests.test_index_follows_semantic_rechunk BinderException — non-ai incremental branch `WHERE fetched_at >= ?` binds the param as INTEGER; needs a cutoff fix on that branch. Then rerun 39-test batch, MCP trio, commit+push named files, update PROJECT_NOTES, resume X reproduction Batch 1 (OF-137 retry, OF-067, OF-052, OF-007 pending branch), then Batch 2 due-attempt and paused-run Resume decision.
 
 Latest X90f384 succeeded: native popup Retry retained2 roots, added1 exact392char parent without recount (X-POPUP-PARTIAL-CONTINUATION-OCT21.json); app variant also passes. Staged malformed ACK preserves prefix; real ACK advances it. Native popup rejection retains all7 real records byte-exact, valid replay recovers without recount (X-STAGED-ACK-CONTRACT-VERIFIED-OCT21.json); OF162/164 retired. Old a7c3d5 terminal/42ACKs immutable, cursor absent here. Offers101 receiver reaches authored end, not storage proof. Interruption/minimized/network gates remain; preserve204roots.
 

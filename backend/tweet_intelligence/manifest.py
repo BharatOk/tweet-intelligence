@@ -1,0 +1,501 @@
+"""Manifest-first retrieval: search (tables of contents) -> choose -> pull (exact content) -> narrow (re-rank in hand).
+
+Read-only. search() never returns passage text: every row's description is LLM-written (or an explicit pending fallback).
+pull() takes many refs in one call under one total budget and never pays twice for the same chunk.
+narrow() re-scores material already seen, using only the in-memory index (no archive-wide search).
+
+Refs:  tweet:ID | thread:ID | article:ID | youtube:VID:lang:gen (whole transcript)
+       youtube:VID:lang:gen#IDX (one chunk) | youtube:VID:lang:gen@box:bN (a Topic Box)
+"""
+from __future__ import annotations
+
+import json
+import math
+import time
+from collections import OrderedDict
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+import numpy as np
+
+try:
+    from backend.tweet_intelligence import research as R
+    from backend.tweet_intelligence.llm_queue import ensure_columns
+    from backend.tweet_intelligence.vector_index import get_index, tokenize
+    from backend.tweet_intelligence import search as _search
+except ImportError:  # pragma: no cover
+    from tweet_intelligence import research as R
+    from tweet_intelligence.llm_queue import ensure_columns
+    from tweet_intelligence.vector_index import get_index, tokenize
+    from tweet_intelligence import search as _search
+
+NEIGHBOR_MS = 120_000
+_CACHE: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()  # ref -> item (descriptions/tokens/chunk keys) for narrow()
+LABEL = {"tweet": "X post", "thread": "X thread", "article": "X article", "box": "YouTube topic", "segment": "YouTube segment"}
+
+
+def _remember(item: Dict[str, Any]) -> None:
+    _CACHE[item["ref"]] = item
+    _CACHE.move_to_end(item["ref"])
+    while len(_CACHE) > 4000:
+        _CACHE.popitem(last=False)
+
+
+def _end_ms(snap, source: str, pos: int) -> int:
+    ids = snap.by_source[source]
+    c = snap.chunks[ids[pos]]
+    if c.end_ms >= 0:
+        return c.end_ms
+    return snap.chunks[ids[pos + 1]].start_ms if pos + 1 < len(ids) else c.start_ms + 60000
+
+
+def _runs(idx: Sequence[int]) -> List[Tuple[int, int]]:
+    out: List[Tuple[int, int]] = []
+    for i in sorted(set(idx)):
+        if out and i == out[-1][1] + 1:
+            out[-1] = (out[-1][0], i)
+        else:
+            out.append((i, i))
+    return out
+
+
+def _source_of(ref: str) -> str:
+    return ref.split("#")[0].split("@")[0]
+
+
+# ----------------------------------------------------------------------
+# scoring (same hybrid logic as research(), per query)
+# ----------------------------------------------------------------------
+def _mask(db, snap, kind, author, days):
+    mask = snap.usable.copy()
+    if kind:
+        wanted = R.KINDS.get(kind.strip().lower())
+        if wanted is None:
+            raise ValueError("kind must be tweet, article, or youtube.")
+        mask &= snap.kind == wanted
+    if author:
+        res = _search.resolve_author_filter(db, author)
+        if res.get("ambiguous"):
+            return None, f"AMBIGUOUS_AUTHOR: candidates {', '.join(res.get('candidates', []))}."
+        if not res.get("author_id"):
+            return None, f"Author '{author}' is not in the archive. Call list_experts."
+        mask &= snap.author_id == res["author_id"]
+    if days is not None:
+        if not 1 <= int(days) <= 36500:
+            raise ValueError("days must be between 1 and 36500.")
+        with np.errstate(invalid="ignore"):
+            mask &= snap.date >= time.time() - int(days) * 86400
+    return mask, None
+
+
+def _score_query(snap, mask, q, eng, prefer_recent):
+    n = len(snap.chunks)
+    ranked, degraded = [], False
+    qv = eng.embed_query(q) if eng is not None else None
+    if qv is None:
+        degraded = True
+    else:
+        sims = snap.vecs @ np.asarray(qv, dtype=np.float32)
+        ranked.append(R._top(np.where(mask & snap.has_vec & (sims >= R.SEMANTIC_FLOOR), sims, -np.inf), 200))
+    terms = [t for t in dict.fromkeys(tokenize(q)) if t not in R.STOP]
+    if terms:
+        cand = [i for i in np.flatnonzero(mask) if any(t in snap.chunks[i].tokens for t in terms)]
+        if cand:
+            df = {t: sum(t in snap.chunks[i].tokens for i in cand) for t in terms}
+            idf = {t: math.log(1 + n / (1 + df[t])) for t in terms}
+            tot = sum(idf.values()) or 1.0
+            lex = np.full(n, -np.inf)
+            for i in cand:
+                lex[i] = sum(idf[t] for t in terms if t in snap.chunks[i].tokens) / tot
+            ranked.append(R._top(lex, 200))
+    fused: Dict[int, float] = {}
+    for order in ranked:
+        for rank, i in enumerate(order, 1):
+            fused[int(i)] = fused.get(int(i), 0.0) + 1.0 / (60 + rank)
+    now = time.time()
+    for i in fused:
+        d = snap.date[i]
+        decay = 0.3 if d != d else math.exp(-math.log(2) * max(0.0, now - d) / 86400 / 180)
+        fused[i] *= 1 + (0.35 if prefer_recent else 0.05) * decay
+    return fused, degraded
+
+
+# ----------------------------------------------------------------------
+# side info (threads / articles / video boxes) and item construction
+# ----------------------------------------------------------------------
+def _fetch_info(db, thread_ids=(), article_ids=(), sources=(), tweet_ids=()) -> Dict[str, Dict[str, Any]]:
+    info: Dict[str, Dict[str, Any]] = {"threads": {}, "articles": {}, "videos": {}, "tweets": {}}
+    tw = sorted(set(tweet_ids))
+    for s in range(0, len(tw), 50):
+        part = tw[s:s + 50]
+        for tid, summ, cls in db.execute(f"SELECT tweet_id, ai_summary, COALESCE(ai_class,'') FROM tweets WHERE tweet_id IN ({','.join('?' for _ in part)})", part).fetchall():
+            info["tweets"][tid] = {"summary": summ, "cls": cls}
+    th = sorted(set(thread_ids))
+    for s in range(0, len(th), 50):
+        part = th[s:s + 50]
+        for tid, members, cov, summ in db.execute(
+                f"SELECT thread_id, members, coverage_state, ai_summary FROM threads WHERE thread_id IN ({','.join('?' for _ in part)})", part).fetchall():
+            m = json.loads(members) if isinstance(members, str) else (members or [])
+            info["threads"][tid] = {"members": m, "coverage": cov, "summary": summ}
+    ar = sorted(set(article_ids))
+    for s in range(0, len(ar), 50):
+        part = ar[s:s + 50]
+        for aid, summ, ln, title in db.execute(
+                "SELECT article_id, ai_summary, length(COALESCE(NULLIF(text,''), raw_text, '')), COALESCE(title,'') FROM articles "
+                f"WHERE article_id IN ({','.join('?' for _ in part)})", part).fetchall():
+            info["articles"][aid] = {"summary": summ, "length": ln or 0, "title": title}
+    vs = sorted(set(sources))
+    for s in range(0, len(vs), 8):
+        part = [x.split(":") for x in vs[s:s + 8]]
+        cond = " OR ".join("(t.video_id=? AND t.language=? AND t.is_generated=?)" for _ in part)
+        params = [v for _, vid, lang, gen in part for v in (vid, lang, gen == "True")]
+        for vid, lang, gen, boxes, valid, title in db.execute(
+                "SELECT t.video_id, t.language, t.is_generated, t.topic_boxes, "
+                "t.box_sig IS NOT DISTINCT FROM md5(CAST(t.chunk_spans AS VARCHAR)), COALESCE(v.title,'') FROM transcripts t "
+                f"LEFT JOIN videos v ON v.video_id=t.video_id WHERE {cond}", params).fetchall():
+            doc = json.loads(boxes) if isinstance(boxes, str) else boxes
+            info["videos"][f"youtube:{vid}:{lang}:{bool(gen)}"] = {
+                "title": title, "boxes": (doc or {}).get("boxes") if (valid and doc) else None}
+    return info
+
+
+def _ai_keys(snap, parent: str) -> list:
+    src = f"ai|{parent}"
+    return [(src, snap.chunks[i].idx) for i in snap.by_source.get(src, [])]
+
+
+def _make_item(ref: str, best: int, snap, info) -> Dict[str, Any]:
+    c = snap.chunks[best]
+    src = _source_of(ref)
+    item: Dict[str, Any] = {"ref": ref, "author": c.author, "date": R._day(c.date), "title": c.title, "ranges": [], "best": f"{c.source}#{c.idx}"}
+    if ref.startswith("thread:"):
+        t = info["threads"][ref[7:]]
+        texts = [str(m.get("text") or m.get("clean_text") or "") for m in t["members"]]
+        keys = [(f"tweet:{m.get('tweet_id')}", i) for m in t["members"] for i in range(len(snap.by_source.get(f"tweet:{m.get('tweet_id')}", [])))]
+        flag = "" if t["coverage"] == "complete" else f" [thread coverage: {t['coverage']}]"
+        desc = t["summary"] or f"(AI description pending) thread starting: {texts[0][:160]}"
+        item.update(kind="thread", tokens=sum(R.est_tokens(x) for x in texts) + 20, chunk_keys=keys + _ai_keys(snap, ref), desc=desc[:900] + flag)
+    elif ref.startswith("tweet:"):
+        ids = snap.by_source[src]
+        txt = " ".join(snap.chunks[i].text for i in ids)
+        summ = (info["tweets"].get(src[6:]) or {}).get("summary")
+        item.update(kind="tweet", tokens=R.est_tokens(txt) + 15, chunk_keys=[(src, snap.chunks[i].idx) for i in ids] + _ai_keys(snap, ref),
+                    desc=(summ[:900] if summ else f"(unclassified; AI description pending) {txt[:200]}"))
+    elif ref.startswith("article:"):
+        a = info["articles"].get(ref[8:], {})
+        summ = a.get("summary") or f"(AI summary pending) {a.get('title', '')}".strip()
+        item.update(kind="article", tokens=int(a.get("length", 0) / R.CHARS_PER_TOKEN) + 20, desc=summ[:900],
+                    chunk_keys=[(src, snap.chunks[i].idx) for i in snap.by_source[src]] + _ai_keys(snap, ref))
+    else:
+        v = info["videos"].get(src, {"title": c.title, "boxes": None})
+        ids = snap.by_source[src]
+        if "@box:" in ref:
+            box = next(b for b in v["boxes"] if b["id"] == ref.split("@box:")[1])
+            pos = [p for p in box["chunks"] if p < len(ids)]
+            item.update(kind="box", desc=box["description"], title=v["title"], chunk_keys=[(src, p) for p in pos] + [k for k in _ai_keys(snap, src) if snap.chunks[snap.by_source[k[0]][k[1]]].box == box["id"]],
+                        tokens=sum(R.est_tokens(snap.chunks[ids[p]].text) for p in pos) + 20,
+                        ranges=[(snap.chunks[ids[a]].start_ms, _end_ms(snap, src, b)) for a, b in _runs(pos)])
+        else:
+            p = c.idx
+            item.update(kind="segment", title=v["title"], chunk_keys=[(src, p)], tokens=R.est_tokens(c.text) + 20,
+                        ranges=[(c.start_ms, _end_ms(snap, src, p))], desc=f"{v['title']} (segment; Topic Boxes not built for this video)")
+    return item
+
+
+def search(db: Any, queries: Sequence[str], *, rows_per_query: int = 8, kind: Optional[str] = None, author: Optional[str] = None,
+           days: Optional[int] = None, prefer_recent: bool = True, engine: Any = None) -> str:
+    ensure_columns(db)
+    qs = [q.strip() for q in queries if isinstance(q, str) and q.strip()][:6]
+    if not qs:
+        raise ValueError("Provide 1-6 non-empty queries.")
+    rows_per_query = max(1, min(int(rows_per_query), 25))
+    snap = get_index(db).snapshot(db)
+    mask, err = _mask(db, snap, kind, author, days)
+    if err:
+        return err
+    eng = engine or _search.get_default_engine()
+    scored = []
+    for q in qs:
+        fused, deg = _score_query(snap, mask, q, eng, prefer_recent)
+        scored.append((q, fused, sorted(fused, key=lambda i: -fused[i])[:80], deg))
+    tids, aids, srcs, tws = set(), set(), set(), set()
+    for _, _, order, _ in scored:
+        for i in order:
+            c = snap.chunks[i]
+            par = c.parent if c.ai else c.source
+            if par.startswith("thread:"):
+                tids.add(par[7:])
+            elif par.startswith("tweet:"):
+                tws.add(par[6:])
+                if c.thread:
+                    tids.add(c.thread)
+            elif par.startswith("article:"):
+                aids.add(par[8:])
+            elif par.startswith("youtube:"):
+                srcs.add(par)
+    info = _fetch_info(db, tids, aids, srcs, tws)
+    seen: Dict[str, str] = {}
+    out = [f"MANIFESTS for {len(qs)} queries | no passage text included | choose rows, then pull(refs=[...], budget=...)"]
+    for qn, (q, fused, order, deg) in enumerate(scored, 1):
+        cand: Dict[str, Dict[str, Any]] = {}
+        for i in order:
+            c = snap.chunks[i]
+            refs = []
+            if c.ai:
+                if c.kind == "youtube":
+                    refs = [f"{c.parent}@box:{c.box}"] if c.box and any(b["id"] == c.box for b in ((info["videos"].get(c.parent) or {}).get("boxes") or [])) else []
+                else:
+                    refs = [c.parent]
+            elif c.kind == "tweet":
+                t = info["threads"].get(c.thread) if c.thread else None
+                refs = [f"thread:{c.thread}" if t and len(t["members"]) >= 2 else c.source]
+            elif c.kind == "article":
+                refs = [c.source]
+            else:
+                boxes = (info["videos"].get(c.source) or {}).get("boxes")
+                hit = [b for b in (boxes or []) if c.idx in b["chunks"]]
+                real = [b for b in hit if not b.get("unclassified")] or hit
+                refs = [f"{c.source}@box:{b['id']}" for b in real] or [f"{c.source}#{c.idx}"]
+            refs = [r for r in refs if not (r.startswith("tweet:") and (info["tweets"].get(r[6:]) or {}).get("cls") in ("ad", "story"))]
+            for ref in refs:
+                if ref not in cand:
+                    cand[ref] = {"ref": ref, "raw": fused[i], "best": i}
+        items, kept_vecs, dropped, per_video = [], [], 0, {}
+        top = max((x["raw"] for x in cand.values()), default=1.0)
+        for x in sorted(cand.values(), key=lambda x: -x["raw"]):
+            if x["ref"].startswith("youtube:") and "#" in x["ref"]:
+                if per_video.get(_source_of(x["ref"]), 0) >= 2:
+                    continue
+                per_video[_source_of(x["ref"])] = per_video.get(_source_of(x["ref"]), 0) + 1
+            it = _make_item(x["ref"], x["best"], snap, info)
+            if it["kind"] in ("tweet", "thread") and snap.has_vec[x["best"]]:
+                v = snap.vecs[x["best"]]
+                if any(float(v @ k) > 0.93 for k in kept_vecs):
+                    dropped += 1
+                    continue
+                kept_vecs.append(v)
+            it["rel"] = round(x["raw"] / top, 2)
+            items.append(it)
+            _remember(it)
+            if len(items) >= rows_per_query:
+                break
+        out.append(f"\nQUERY {qn}/{len(qs)}: \"{q}\" | {len(items)} rows" + (" | [semantic model unavailable: keyword only]" if deg else "") +
+                   (f" | {dropped} near-duplicates hidden" if dropped else ""))
+        if not items:
+            out.append("  (no relevant rows; try other wording, drop filters, or archive_status)")
+        for n, it in enumerate(items, 1):
+            label = f"Q{qn}.{n}"
+            same = seen.get(it["ref"])
+            seen.setdefault(it["ref"], label)
+            out.append(f"  {label} | rel {it['rel']} | ~{it['tokens']} tok | {LABEL[it['kind']]} | {it['author']} | {it['date']}")
+            out.append(f"      ref: {it['ref']}")
+            if same:
+                out.append(f"      (same item as {same}; pull it once)")
+                continue
+            if it["kind"] in ("box", "segment"):
+                out.append(f"      video: {it['title']} | at {', '.join(f'{R._mmss(a)}-{R._mmss(b)}' for a, b in it['ranges'][:8])}")
+            out.append(f"      desc: {it['desc']}")
+    out.append("\nNext: pull(refs=[...]) for chosen rows; narrow(refs=[...], question=...) to re-rank what you already have.")
+    return "\n".join(out)
+
+
+# ----------------------------------------------------------------------
+# pull
+# ----------------------------------------------------------------------
+def _parse(ref: str) -> Dict[str, Any]:
+    ref = (ref or "").strip()
+    chunk = box = None
+    main = ref
+    if "@box:" in main:
+        main, box = main.split("@box:", 1)
+    if "#" in main:
+        main, c = main.split("#", 1)
+        chunk = int(c) if c.isdigit() else None
+    parts = main.split(":")
+    if len(parts) < 2 or parts[0] not in ("tweet", "thread", "article", "youtube") or not parts[1]:
+        raise ValueError(f"Bad ref '{ref}'.")
+    return {"kind": parts[0], "parts": parts[1:], "chunk": chunk, "box": box}
+
+
+def _video_row(db, vid, lang=None, gen=None):
+    where, params = "t.video_id=?", [vid]
+    if lang is not None:
+        where += " AND t.language=? AND t.is_generated=?"
+        params += [lang, gen == "True"]
+    return db.execute(
+        "SELECT t.language, t.is_generated, t.chunk_spans, t.topic_boxes, t.box_sig IS NOT DISTINCT FROM md5(CAST(t.chunk_spans AS VARCHAR)), "
+        "COALESCE(v.title,''), COALESCE(v.url,''), COALESCE(y.name,''), v.published_at FROM transcripts t LEFT JOIN videos v ON v.video_id=t.video_id "
+        f"LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE {where} ORDER BY t.is_generated, t.fetched_at DESC LIMIT 1", params).fetchone()
+
+
+def _expand(ids: List[int], spans: List[dict], boxes: List[dict], bid: str) -> List[int]:
+    member: Dict[int, set] = {}
+    for b in boxes:
+        for i in b["chunks"]:
+            member.setdefault(i, set()).add(b["id"])
+    chosen = set(ids)
+    end = lambda k: spans[k].get("end_ms", spans[k + 1].get("start_ms", 0) if k + 1 < len(spans) else spans[k].get("start_ms", 0))
+    for a, b in _runs(ids):
+        for origin, step in ((a, -1), (b, 1)):
+            prev, k = origin, origin + step
+            while 0 <= k < len(spans):
+                gap = (spans[origin].get("start_ms", 0) - end(k)) if step < 0 else (spans[k].get("start_ms", 0) - end(origin))
+                if gap > NEIGHBOR_MS or not ((member.get(k, set()) & member.get(prev, set())) - {bid}):
+                    break
+                chosen.add(k)
+                prev, k = k, k + step
+    return sorted(chosen)
+
+
+def _render(db, ref: str, emitted: set) -> Tuple[str, str, bool, int]:
+    """-> (header, body, is_whole_transcript, est_tokens). Body is ready except for budget truncation."""
+    p = _parse(ref)
+    k, a = p["kind"], p["parts"]
+    if k == "tweet":
+        r = db.execute("SELECT url, author_handle, posted_at, content_state, COALESCE(NULLIF(clean_text,''), raw_text, '') FROM tweets WHERE tweet_id=?", [a[0]]).fetchone()
+        if not r:
+            return ref, "(not found)", False, 5
+        return f"[{ref}] X post | {r[1]} | {R._dt(r[2])} | {r[3]} | {r[0]}", r[4], False, R.est_tokens(r[4])
+    if k == "thread":
+        r = db.execute("SELECT members, coverage_state FROM threads WHERE thread_id=? OR root_tweet_id=?", [a[0], a[0]]).fetchone()
+        if not r:
+            return ref, "(not found)", False, 5
+        m = json.loads(r[0]) if isinstance(r[0], str) else (r[0] or [])
+        body = "\n\n".join(f"({i + 1}/{len(m)}) {x.get('text') or x.get('clean_text') or ''}" for i, x in enumerate(m))
+        return f"[{ref}] X thread | {len(m)} posts | coverage {r[1]}", body, False, R.est_tokens(body)
+    if k == "article":
+        r = db.execute("SELECT COALESCE(title,''), url, author_handle, published_at, content_state, COALESCE(NULLIF(text,''), raw_text, '') FROM articles WHERE article_id=?", [a[0]]).fetchone()
+        if not r:
+            return ref, "(not found)", False, 5
+        return f"[{ref}] X article | {r[0]} | {r[2]} | {R._dt(r[3])} | {r[4]} | {r[1]}", r[5], False, R.est_tokens(r[5])
+    row = _video_row(db, a[0], a[1] if len(a) > 2 else None, a[2] if len(a) > 2 else None)
+    if not row:
+        return ref, "(no saved transcript)", False, 5
+    lang, gen, spans, boxes, valid, title, url, chan, pub = row
+    spans = json.loads(spans) if isinstance(spans, str) else (spans or [])
+    head = f"[{ref}] YouTube | {title} | {chan} | {R._dt(pub)} | transcript {lang}{' (auto)' if gen else ''}"
+    if p["chunk"] is None and p["box"] is None:
+        n = db.execute("SELECT length(text) FROM transcripts WHERE video_id=? AND language=? AND is_generated=?", [a[0], lang, gen]).fetchone()[0] or 0
+        return head, "", True, int(n / R.CHARS_PER_TOKEN)
+    src = f"youtube:{a[0]}:{lang}:{bool(gen)}"
+    if p["box"] is not None:
+        doc = json.loads(boxes) if isinstance(boxes, str) else boxes
+        bl = (doc or {}).get("boxes") if valid else None
+        box = next((b for b in (bl or []) if b["id"] == p["box"]), None)
+        if not box:
+            return head, "(Topic Box not found or stale; pull a chunk ref or the manifest row again)", False, 20
+        ids = _expand([i for i in box["chunks"] if i < len(spans)], spans, bl, box["id"])
+        core = set(box["chunks"])
+    else:
+        ids, core = ([p["chunk"]] if p["chunk"] is not None and p["chunk"] < len(spans) else []), None
+    new = [i for i in ids if (src, i) not in emitted]
+    lines = []
+    for x, y in _runs(new):
+        ctx = core is not None and not all(i in core for i in range(x, y + 1))
+        text = " ".join(spans[i].get("text", "") for i in range(x, y + 1))
+        lines.append(f"[{R._mmss(spans[x].get('start_ms', 0))}-{R._mmss(spans[y].get('end_ms', spans[y].get('start_ms', 0)))}{' +context' if ctx else ''}] {text}")
+        emitted.update((src, i) for i in range(x, y + 1))
+    skipped = len(ids) - len(new)
+    if skipped:
+        lines.append(f"({skipped} chunk(s) already shown under an earlier ref in this call were omitted)")
+    body = "\n".join(lines)
+    return head, body, False, R.est_tokens(body)
+
+
+def pull(db: Any, refs: Sequence[str], budget: int = 8000) -> str:
+    ensure_columns(db)
+    refs = list(dict.fromkeys(r.strip() for r in refs if isinstance(r, str) and r.strip()))[:40]
+    if not refs:
+        raise ValueError("Provide at least one ref.")
+    budget = max(500, min(int(budget), 30000))
+    emitted: set = set()
+    rendered = []
+    for ref in refs:
+        try:
+            rendered.append((ref, *_render(db, ref, emitted)))
+        except ValueError as exc:
+            rendered.append((ref, f"[{ref}]", f"ERROR: {exc}", False, 5))
+    remaining, left = budget, len(rendered)
+    alloc: Dict[str, int] = {}
+    for ref, _, _, _, cost in sorted(rendered, key=lambda r: r[4]):  # water-filling: small items are never starved
+        alloc[ref] = int(min(cost, max(150, remaining / left)))
+        remaining -= alloc[ref]
+        left -= 1
+    out, truncated = [], []
+    for ref, head, body, whole, cost in rendered:
+        cap = alloc[ref]
+        if whole:
+            body = R.read_source(db, ref, max_tokens=cap)
+            body = body.split("\n", 2)[-1] if body.startswith("[YouTube]") else body
+            if cost > cap:
+                truncated.append(ref)
+        elif cost > cap:
+            body = body[:int(cap * R.CHARS_PER_TOKEN)].rsplit(" ", 1)[0] + " […truncated]"
+            truncated.append(ref)
+        out.append(f"{head}\n{body}")
+    total = sum(min(c, alloc[r]) for r, _, _, _, c in rendered)
+    head = f"PULL | {len(refs)} refs | ~{total}/{budget} tokens"
+    if truncated:
+        head += f" | truncated (over their share): {', '.join(truncated)}; re-pull them alone with a larger budget"
+    return head + "\n\n" + "\n\n---\n\n".join(out)
+
+
+# ----------------------------------------------------------------------
+# narrow
+# ----------------------------------------------------------------------
+def narrow(db: Any, refs: Sequence[str], question: str, engine: Any = None) -> str:
+    refs = list(dict.fromkeys(r.strip() for r in refs if isinstance(r, str) and r.strip()))[:60]
+    if not refs or not (question or "").strip():
+        raise ValueError("Provide refs and a new sub-question.")
+    ensure_columns(db)
+    snap = get_index(db).snapshot(db, max_age=1e9)  # in-memory only; no archive-wide search
+    eng = engine or _search.get_default_engine()
+    qv = eng.embed_query(question) if eng is not None else None
+    terms = [t for t in dict.fromkeys(tokenize(question)) if t not in R.STOP]
+    missing = [r for r in refs if r not in _CACHE]
+    if missing:  # refs not seen in a manifest: build their rows with point lookups
+        tids = [r[7:] for r in missing if r.startswith("thread:")]
+        aids = [r[8:] for r in missing if r.startswith("article:")]
+        vids = [_source_of(r) for r in missing if r.startswith("youtube:")]
+        info = _fetch_info(db, tids, aids, vids, [r[6:] for r in missing if r.startswith("tweet:")])
+        for r in missing:
+            src = _source_of(r)
+            idx = snap.by_source.get(src) or (snap.by_source.get(f"tweet:{info['threads'][r[7:]]['members'][0].get('tweet_id')}") if r.startswith("thread:") and r[7:] in info["threads"] else None)
+            if idx:
+                try:
+                    _remember(_make_item(r, idx[0], snap, info))
+                except (KeyError, StopIteration, TypeError):
+                    pass
+    rows = []
+    for r in refs:
+        it = _CACHE.get(r)
+        if not it:
+            rows.append({"ref": r, "sem": None, "kw": 0.0, "desc": "(not in the index; pull it directly)", "tokens": 0, "kind": "tweet", "best": r, "author": "", "date": ""})
+            continue
+        ids = [snap.by_source[s][p] for s, p in it["chunk_keys"] if s in snap.by_source and p < len(snap.by_source[s])]
+        sem, best = None, ids[0] if ids else None
+        if qv is not None and ids:
+            sims = snap.vecs[ids] @ np.asarray(qv, dtype=np.float32)
+            sims = np.where(snap.has_vec[ids], sims, -1.0)
+            j = int(np.argmax(sims))
+            sem, best = (float(sims[j]) if sims[j] > -1 else None), ids[j]
+        kw = max((sum(t in snap.chunks[i].tokens for t in terms) / len(terms) for i in ids), default=0.0) if terms else 0.0
+        bref = f"{snap.chunks[best].source}#{snap.chunks[best].idx}" if best is not None and it["kind"] in ("box", "segment") else r
+        rows.append({**{k: it[k] for k in ("ref", "desc", "tokens", "kind", "author", "date")}, "sem": sem, "kw": round(kw, 2), "best": bref,
+                     "at": R._mmss(snap.chunks[best].start_ms) if best is not None and it["kind"] in ("box", "segment") and snap.chunks[best].start_ms >= 0 else ""})
+    rows.sort(key=lambda x: -(0.75 * (x["sem"] or 0) + 0.25 * x["kw"]))
+    top_sem = max((x["sem"] for x in rows if x["sem"] is not None), default=None)
+    top_kw = max((x["kw"] for x in rows), default=0.0)
+    if top_sem is not None:
+        verdict = ("STRONG: the answer is probably already in hand; pull the top rows." if top_sem >= 0.45 else
+                   "PARTIAL: related material in hand; pull the top rows, then consider a fresh search." if top_sem >= 0.30 else
+                   "WEAK: nothing in hand covers this; a fresh search() is warranted.")
+    else:
+        verdict = "STRONG (keyword)" if top_kw >= 0.6 else "WEAK (keyword only; semantic model unavailable): a fresh search() is likely warranted."
+    out = [f"NARROW \"{question}\" | {len(rows)} refs re-scored locally | best sem {top_sem if top_sem is None else round(top_sem, 2)} kw {top_kw} | {verdict}"]
+    for n, x in enumerate(rows, 1):
+        sem = "n/a" if x["sem"] is None else f"{x['sem']:.2f}"
+        out.append(f"  {n}. sem {sem} | kw {x['kw']} | ~{x['tokens']} tok | {LABEL.get(x['kind'], x['kind'])} | {x['author']} | {x['date']}"
+                   + (f" | best at {x['at']}" if x.get("at") else ""))
+        out.append(f"      ref: {x['best']}")
+        out.append(f"      desc: {x['desc'][:240]}")
+    return "\n".join(out)

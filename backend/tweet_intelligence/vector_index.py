@@ -120,11 +120,18 @@ class VectorIndex:
 
     def _signature(self, db: Any, table: str) -> tuple:
         if table.startswith("ai_"):  # description/box-description vectors: change when any AI result is written or cleared
-            row = db.execute(f"SELECT count(*) FILTER (WHERE ai_done_at IS NOT NULL), 0, max(ai_done_at) FROM {table[3:]}").fetchone()
+            base = table[3:]
+            # max(ai_done_at) must stay the LAST element: the full check compares sig[-1]==old[-1] and the incremental refresh uses it as the cutoff
+            extra = ("count(*) FILTER (WHERE ai_class IN ('ad','story')), " if table == "ai_tweets" else "")
+            row = db.execute(
+                f"SELECT count(*) FILTER (WHERE ai_done_at IS NOT NULL), "
+                f"count(*) FILTER (WHERE ai_done_at IS NOT NULL AND ai_embeddings IS NULL), {extra}"
+                f"max(ai_done_at) FROM {base}"
+            ).fetchone()
             return tuple(row)
-        extra = (", count(*) FILTER (WHERE json_exists(chunk_spans, '$[0].method'))" if table == "transcripts" else "")
-        row = db.execute(  # extra: a semantic re-chunk changes neither row count nor timestamps
-            f"SELECT count(*), count(*) FILTER (WHERE array_length(embeddings) > 0), max({self._TS[table]}){extra} FROM {table}"
+        extra = ("count(*) FILTER (WHERE json_exists(chunk_spans, '$[0].method')), " if table == "transcripts" else "")
+        row = db.execute(  # extra before the timestamp: a semantic re-chunk changes neither row count nor timestamps; max(ts) must stay LAST
+            f"SELECT count(*), count(*) FILTER (WHERE array_length(embeddings) > 0), {extra}max({self._TS[table]}) FROM {table}"
         ).fetchone()
         return tuple(row)
 
@@ -134,7 +141,7 @@ class VectorIndex:
         if sig == old:
             return False
         now = time.monotonic()
-        full = (old is None or sig[2] == old[2] or now - self._last_full.get(table, 0) > FULL_REBUILD_SECONDS
+        full = (old is None or sig[-1] == old[-1] or now - self._last_full.get(table, 0) > FULL_REBUILD_SECONDS
                 or sig[0] < old[0])
         ts_col, key_cols = self._TS[table], self._KEY[table]
         base = table[3:] if table.startswith("ai_") else table
@@ -142,7 +149,10 @@ class VectorIndex:
             keys = db.execute(f"SELECT {key_cols} FROM {base}" + (" WHERE ai_done_at IS NOT NULL" if table.startswith("ai_") else "")).fetchall()
             sources: Dict[str, Dict[str, Any]] = {}
         else:
-            keys = db.execute(f"SELECT {key_cols} FROM {base} WHERE {ts_col} >= ?", [old[2]]).fetchall()
+            if table.startswith("ai_"):  # cleared results (restore / box wipe) may carry an older ai_done_at: never miss them
+                keys = db.execute(f"SELECT {key_cols} FROM {base} WHERE {ts_col} >= CAST(? AS TIMESTAMPTZ) OR (ai_done_at IS NOT NULL AND ai_embeddings IS NULL)", [old[-1]]).fetchall()
+            else:
+                keys = db.execute(f"SELECT {key_cols} FROM {base} WHERE {ts_col} >= ?", [old[2]]).fetchall()  # non-ai signature: index 2 is max(ts); transcripts appends its method-count after it
             sources = self._sources[table]
         if table == "ai_tweets" and old is not None and keys:
             # classification may have changed (rejected <-> kept): re-read those tweets so their chunks carry the verdict

@@ -7,7 +7,7 @@ Supports commands:
 - test-rss --channel-id <id>: runs test RSS fetch for channel.
 - test-transcript --video-id <id>: fetches transcript via subprocess, prints 500-char preview, verifies cue count and SHA-256 hash.
 - test-db --temporary: creates temporary DuckDB, inserts, verifies, deletes.
-- test-mcp --sse [--port 3010]: connects to SSE on http://127.0.0.1:3010/sse, lists 9 tools, runs test query.
+- test-mcp --sse [--port 3010]: connects to SSE on http://127.0.0.1:3010/sse, lists 18 tools, runs test query.
 - run-server [--port 3010]: launches core FastAPI server with SSE mounted.
 """
 
@@ -416,8 +416,8 @@ async def _async_test_mcp_sse(url: str) -> int:
                 for name in tool_names:
                     print(f"       - {name}")
 
-                if len(tools) != 9:
-                    print(f"WARNING: Expected 9 tools, got {len(tools)}")
+                if len(tools) != 18:
+                    print(f"WARNING: Expected 18 tools, got {len(tools)}")
 
                 # Call test query on search_tweets
                 print("Invoking search_tweets tool with query 'test'...")
@@ -431,7 +431,7 @@ async def _async_test_mcp_sse(url: str) -> int:
 
 
 def test_mcp(sse: bool = True, port: int = 3010) -> int:
-    """Connect to SSE on http://127.0.0.1:<port>/sse, list 9 tools, run test query."""
+    """Connect to SSE on http://127.0.0.1:<port>/sse, list 18 tools, run test query."""
     url = f"http://127.0.0.1:{port}/sse"
     return asyncio.run(_async_test_mcp_sse(url))
 

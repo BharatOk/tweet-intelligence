@@ -931,5 +931,11 @@ def main() -> None:
     uvicorn.run(create_app(), host='127.0.0.1', port=port)
 
 
+try:
+    from backend.tweet_intelligence import mcp_research_tools  # noqa: F401  registers new tools
+except (ImportError, ModuleNotFoundError):
+    from tweet_intelligence import mcp_research_tools  # noqa: F401  registers new tools
+
+
 if __name__ == "__main__":
     main()

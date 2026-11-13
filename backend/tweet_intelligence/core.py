@@ -247,6 +247,16 @@ async def lifespan(app: FastAPI):
                 mcp_server.set_active_db(app.state.db)
             except Exception:
                 pass
+        # Warm the in-memory research index at startup (optional, avoids a slow first query).
+        try:
+            from backend.tweet_intelligence import mcp_research_tools
+            mcp_research_tools.warm_index(app.state.db)
+        except Exception:
+            try:
+                from tweet_intelligence import mcp_research_tools
+                mcp_research_tools.warm_index(app.state.db)
+            except Exception:
+                pass
 
     if not hasattr(app.state, "config") or app.state.config is None:
         app.state.config = get_config_manager(DATA_DIR / "settings.json")
