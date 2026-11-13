@@ -1,0 +1,25 @@
+{
+  "check": "OF-004 observe one real scheduled X due attempt (without resuming)",
+  "date": "2026-11-12",
+  "time_window": "22:30 -05:00",
+  "core": {
+    "health": "GET /health ok",
+    "active_run": "run_20261030_011101_66447c paused (unchanged)",
+    "last_attempted_at": "2026-10-29T21:11:01-04:00 (unchanged since before today's 07:00 scheduled X time)",
+    "storage_busy": false,
+    "outbox": 0,
+    "paused_run_saved": 1,
+    "paused_run_receipt": "e9164740... (unchanged)"
+  },
+  "schedule": {"x_time": "07:00", "timezone": "America/New_York", "automatic_enabled": true, "enabled": true},
+  "observations": {
+    "today_errors_log_lines": 0,
+    "core_stdout_today_activity": "no scheduled X attempt recorded by Core (Core does not own the scheduler; the extension alarm owns it)",
+    "last_attempted_at_advanced": false,
+    "new_run_created": false,
+    "paused_run_unchanged": true,
+    "outbox_unchanged": 0
+  },
+  "interpretation": "The scheduled X due attempt at 07:00 America/New_York on 2026-11-12 did not result in an X collection attempt reaching Core: last_attempted_at stayed at 2026-10-29, no new run was created, the paused run and outbox were untouched, and errors.log has no today entries. Consistent with the scheduler suppressing/coalescing because a paused run already exists (or the alarm not firing); provenance and date-consumption remain unverified beyond this single observation.",
+  "verdict": "PARTIAL - one due-attempt window observed (suppressed/no-op outcome); provenance, coalescing and daily-date consumption rules remain NOTRUN."
+}

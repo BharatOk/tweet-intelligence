@@ -230,7 +230,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Classification:** user-reported
 - **Hypothesis / established cause:** Alarm trigger defaulted to manual; historical unexplained launch origin remains unknown.
 - **Evidence:** run_20260923_171031_bb2854: user denied clicking; original origin was not retained.
-- **Tried / results:** Scheduled dispatch/active-run guard and explicit automatic_retry provenance implemented; source tests/build pass.
+- **Tried / results:** Scheduled dispatch/active-run guard and explicit automatic_retry provenance implemented; source tests/build pass. Installed 2026-11-12: observed the 07:00 America/New_York due window - Core last_attempted_at stayed at 2026-10-29, no new run was created, paused run and outbox (0) untouched, errors.log has no today entries (docs/X-SCHEDULED-DUE-ATTEMPT-NOV12.json). Outcome consistent with scheduler suppression/coalescing because a paused run already exists; provenance and daily-date consumption not verified by this single observation.
 - **Not yet tried:** NOTRUN: installed due alarm/manual race,15-minute/five-check preflight and same-attempt daily-date rules.
 - **Dependencies:** Source scheduler/extension alarms; no duplicate collector.
 - **Next action:** Observe one real due attempt and verify provenance/coalescing/date consumption.
