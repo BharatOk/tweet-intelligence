@@ -6,8 +6,8 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { X, ExternalLink, AlertCircle, FileText, Video, MessageSquare } from 'lucide-react';
-import { StoredItem, ApiClient } from '../../api';
+import { X, ExternalLink, AlertCircle, FileText, Video, MessageSquare, Boxes } from 'lucide-react';
+import { StoredItem, ApiClient, VideoTopicBoxesData } from '../../api';
 import { AuthorAliasesEditor } from './AuthorAliasesEditor';
 import {
   buildTranscriptTimestampUrl,
@@ -30,6 +30,20 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
   const cueListRef = useRef<HTMLDivElement>(null);
   const [cuePage, setCuePage] = useState(0);
   const cueStart = cuePage * 200;
+  // Topic Boxes viewer (AI layer): fetched for videos when the api client is available.
+  const [boxes, setBoxes] = useState<VideoTopicBoxesData | null>(null);
+  const [boxesState, setBoxesState] = useState<'idle' | 'loading' | 'ready'>('idle');
+  useEffect(() => {
+    if (!api || item.kind !== 'video' || typeof api.getVideoTopicBoxes !== 'function') { setBoxesState('idle'); setBoxes(null); return; }
+    let mounted = true;
+    setBoxesState('loading');
+    api.getVideoTopicBoxes(item.id).then(res => {
+      if (!mounted) return;
+      if (res.ok && res.data) { setBoxes(res.data); setBoxesState('ready'); }
+      else { setBoxes(null); setBoxesState('ready'); } // offline/old Core: show nothing rather than an error
+    }).catch(() => { if (mounted) { setBoxes(null); setBoxesState('ready'); } });
+    return () => { mounted = false; };
+  }, [api, item.id]);
   useEffect(() => { setCuePage(0); }, [item.id, item.transcript_language, item.transcript_is_generated, item.cues]);
   useEffect(() => { if (cueListRef.current) cueListRef.current.scrollTop = 0; }, [cuePage]);
   useEffect(() => {
@@ -338,6 +352,52 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
               }}
             >
               {item.content_text}
+            </div>
+          )}
+
+          {/* Topic Boxes (AI layer) for videos */}
+          {item.kind === 'video' && boxesState === 'loading' && (
+            <div style={{ marginTop: '10px', fontSize: '12px', color: 'var(--text-muted)' }}>Loading Topic Boxes…</div>
+          )}
+          {item.kind === 'video' && boxesState === 'ready' && (
+            <div style={{ marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Boxes size={14} style={{ color: 'var(--accent-light)' }} />
+                <h3 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)' }}>TOPIC BOXES</h3>
+              </div>
+              {(boxes?.tracks || []).length === 0 || (boxes?.tracks || []).every(track => track.boxes.length === 0) ? (
+                <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                  No Topic Boxes yet — they appear after the AI pass completes.
+                </div>
+              ) : (
+                (boxes?.tracks || []).map(track => (
+                  <div key={`${track.language}-${track.is_generated}`} style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                      {track.language || 'default'} · {track.is_generated ? 'auto-generated' : 'manual'} · {track.status}
+                    </div>
+                    {track.boxes.map(box => (
+                      <div
+                        key={box.id}
+                        style={{
+                          backgroundColor: 'var(--bg-app)',
+                          border: '1px solid var(--border-subtle)',
+                          borderRadius: '6px',
+                          padding: '8px 10px',
+                          display: 'flex', flexDirection: 'column', gap: '4px',
+                        }}
+                      >
+                        <div style={{ fontSize: '13px', color: 'var(--text-primary)' }}>{box.description}</div>
+                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                          {box.ranges_ms.map(([start, end]) =>
+                            `[${formatSeconds(Math.floor((start || 0) / 1000))}–${formatSeconds(Math.floor((end || 0) / 1000))}]`
+                          ).join(' ')}
+                          {' · '}~{box.est_tokens} tokens{box.unclassified ? ' · unclassified' : ''}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ))
+              )}
             </div>
           )}
         </div>

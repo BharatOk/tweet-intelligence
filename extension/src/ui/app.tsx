@@ -17,6 +17,7 @@ import {
   Settings as SettingsIcon,
   Activity,
   ExternalLink,
+  EyeOff,
 } from 'lucide-react';
 import { defaultApiClient, SystemStatusData, ChannelItem, ChannelResolveResponse } from '../api';
 import { computeConnectionState, ConnectionState } from './state';
@@ -24,13 +25,14 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { OverviewTab } from './components/OverviewTab';
 import { ChannelsTab } from './components/ChannelsTab';
 import { LibraryView } from './components/LibraryView';
+import { RejectedView } from './components/RejectedView';
 import { SettingsView } from './components/SettingsView';
 import { DiagnosticsView } from './components/DiagnosticsView';
 import './styles.css';
 
 const LATEST_MANUAL_RUNS_STORAGE_KEY = 'latest_manual_source_runs';
 
-type AppRoute = 'overview' | 'channels' | 'library' | 'settings' | 'diagnostics';
+type AppRoute = 'overview' | 'channels' | 'library' | 'rejected' | 'settings' | 'diagnostics';
 
 export const FullApp: React.FC = () => {
   const [currentRoute, setCurrentRoute] = useState<AppRoute>('overview');
@@ -69,7 +71,7 @@ export const FullApp: React.FC = () => {
   useEffect(() => {
     const handleHashChange = () => {
       const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-      if (['overview', 'channels', 'library', 'settings', 'diagnostics'].includes(hash)) {
+      if (['overview', 'channels', 'library', 'rejected', 'settings', 'diagnostics'].includes(hash)) {
         setCurrentRoute(hash as AppRoute);
       } else {
         setCurrentRoute('overview');
@@ -344,6 +346,17 @@ export const FullApp: React.FC = () => {
 
         <button
           type="button"
+          className={`app-nav-item ${currentRoute === 'rejected' ? 'active' : ''}`}
+          aria-label="Rejected" title="Rejected"
+          onClick={() => navigateTo('rejected')}
+          style={{ background: 'transparent', border: 'none', width: '100%', cursor: 'pointer', textAlign: 'left' }}
+        >
+          <EyeOff size={18} />
+          <span>Rejected</span>
+        </button>
+
+        <button
+          type="button"
           className={`app-nav-item ${currentRoute === 'settings' ? 'active' : ''}`}
           aria-label="Settings" title="Settings"
           onClick={() => navigateTo('settings')}
@@ -399,6 +412,10 @@ export const FullApp: React.FC = () => {
 
         {currentRoute === 'library' && (
           <LibraryView api={defaultApiClient} coreConnected={connectionState !== 'offline'} onCoreReady={fetchStatus} />
+        )}
+
+        {currentRoute === 'rejected' && (
+          <RejectedView api={defaultApiClient} coreConnected={connectionState === 'connected'} />
         )}
 
         {currentRoute === 'settings' && (

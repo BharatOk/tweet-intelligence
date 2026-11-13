@@ -6,8 +6,9 @@
 
 import React, { useState, useEffect } from 'react';
 import { Save, Database, Shield, Clock, Check, AlertCircle, Tv } from 'lucide-react';
-import { ApiClient, SettingsDoc } from '../../api';
+import { ApiClient, LlmSettings, SettingsDoc } from '../../api';
 import { OnboardingWizard } from './OnboardingWizard';
+import { LlmSettingsCard } from './LlmSettingsCard';
 
 interface SettingsViewProps {
   api: ApiClient;
@@ -61,6 +62,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
   const [copyStatus, setCopyStatus] = useState('');
   const [settings, setSettings] = useState<SettingsDoc | null>(null);
   const [originalSettings, setOriginalSettings] = useState<SettingsDoc | null>(null);
+  // Raw `llm` subtree straight from GET /v1/settings (not normalized), passed to LlmSettingsCard.
+  const [rawLlm, setRawLlm] = useState<LlmSettings | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadRetry, setLoadRetry] = useState(0);
@@ -88,6 +91,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
         const norm = normalizeSettings(res.data);
         setSettings(norm);
         setOriginalSettings(JSON.parse(JSON.stringify(norm)));
+        setRawLlm((res.data as any).llm || null);
       } else {
         setLoadError(res.error?.message || 'Could not load settings. Retry when Core is available.');
       }
@@ -136,6 +140,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
         const norm = normalizeSettings(res.data);
         setSettings(norm);
         setOriginalSettings(JSON.parse(JSON.stringify(norm)));
+        setRawLlm((res.data as any)?.llm ?? rawLlm);
         setSaveStatus({ type: 'success', message: 'Settings saved successfully.' });
         await onSaved?.();
       } else {
@@ -506,6 +511,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
           </div>
         </div>
       </div>
+
+      {/* AI Understanding (LLM) — own save/status/test/rebuild per the section-B brief */}
+      <LlmSettingsCard api={api} coreConnected={coreConnected} llmDoc={rawLlm} />
 
       <div className="ti-card">
         <h3>Assistant connection</h3>

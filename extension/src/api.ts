@@ -176,6 +176,78 @@ export interface SearchParams {
   offset?: number;
 }
 
+export interface LlmLayerSettings {
+  prompt: string;
+  request_json: string;
+}
+
+export interface LlmSettings {
+  enabled: boolean;
+  api_key: string;
+  model: string;
+  endpoint: string;
+  headers_json: string;
+  response_text_path: string;
+  retry_minutes: number;
+  seconds_between_calls: number;
+  box_min_minutes: number;
+  max_input_chars: number;
+  short_tweet_batch: number;
+  layers: {
+    topic_boxes: LlmLayerSettings;
+    short_tweet: LlmLayerSettings;
+    detailed_description: LlmLayerSettings;
+  };
+}
+
+export interface LlmErrorEntry {
+  at?: string;
+  layer?: string;
+  ref?: string;
+  status?: number | string | null;
+  message?: string;
+}
+
+export interface LlmStatusData {
+  enabled: boolean;
+  api_key_set: boolean;
+  configured: boolean;
+  worker_alive: boolean;
+  queue: Record<string, { pending?: number; done?: number; failed?: number; ad?: number; story?: number }>;
+  last_error: LlmErrorEntry | null;
+}
+
+export interface RejectedPostItem {
+  tweet_id: string;
+  url: string;
+  author_handle: string | null;
+  author_name: string | null;
+  posted_at: string | null;
+  verdict: string;
+  reason: string | null;
+  text: string | null;
+}
+
+export interface TopicBoxSummary {
+  id: string;
+  description: string;
+  unclassified: boolean;
+  chunk_ids: number[];
+  est_tokens: number;
+  ranges_ms: Array<[number | null, number | null]>;
+}
+
+export interface VideoTopicBoxesData {
+  video_id: string;
+  tracks: Array<{
+    language: string | null;
+    is_generated: boolean | null;
+    status: string;
+    chunk_count: number;
+    boxes: TopicBoxSummary[];
+  }>;
+}
+
 export interface SettingsDoc {
   schedule: {
     enabled: boolean;
@@ -544,6 +616,39 @@ export class ApiClient {
       method: 'PUT',
       body: JSON.stringify(settings),
     });
+  }
+
+  async getLlmStatus(): Promise<ApiResponse<LlmStatusData>> {
+    return this.request<LlmStatusData>('/v1/llm/status');
+  }
+
+  async getLlmErrors(limit: number = 10): Promise<ApiResponse<{ items: LlmErrorEntry[] }>> {
+    return this.request<{ items: LlmErrorEntry[] }>(`/v1/llm/errors?limit=${limit}`);
+  }
+
+  async testLlm(): Promise<ApiResponse<{ success: boolean; reply?: string; status?: number | null; message?: string }>> {
+    // One real model call can outlast ordinary API reads; await its real outcome.
+    return this.request('/v1/llm/test', { method: 'POST' }, null);
+  }
+
+  async rebuildTopicBoxes(): Promise<ApiResponse<{ boxes_wiped_for_transcripts: number }>> {
+    return this.request('/v1/topic-boxes/rebuild', { method: 'POST' }, 60000);
+  }
+
+  async getRejectedPosts(
+    verdict: 'all' | 'ad' | 'story' = 'all',
+    limit: number = 50,
+    offset: number = 0
+  ): Promise<ApiResponse<{ total: number; items: RejectedPostItem[] }>> {
+    return this.request(`/v1/rejected-posts?verdict=${verdict}&limit=${limit}&offset=${offset}`);
+  }
+
+  async restoreRejectedPost(tweetId: string): Promise<ApiResponse<{ restored: boolean }>> {
+    return this.request(`/v1/rejected-posts/${encodeURIComponent(tweetId)}/restore`, { method: 'POST' });
+  }
+
+  async getVideoTopicBoxes(videoId: string): Promise<ApiResponse<VideoTopicBoxesData>> {
+    return this.request<VideoTopicBoxesData>(`/v1/videos/${encodeURIComponent(videoId)}/topic-boxes`);
   }
 
   async createBackup(): Promise<ApiResponse<{ backup_file: string; created_at: string }>> {
