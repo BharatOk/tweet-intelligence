@@ -65,7 +65,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-064 — Channel dialog keyboard focus escapes to underlying controls | PARTIAL | Check pending-operation guard during the next necessary Add/remove test. |
 | OF-065 — Embedding tuple becomes inconsistent during model outage recapture | PARTIAL | Verify source/tuple identity through actual controlled recapture and recovery. |
 | OF-066 — Successful X receipt hides missing semantic indexing | PARTIAL | Test installed indexing shortcut/isolation and unchanged source. |
-| OF-067 — Hidden Overview retains old status and queue count | PARTIAL | Verify remaining popup hidden-to-visible branch; do not repeat passed busy-snapshot control cycles. |
+| OF-067 - Hidden Overview retains old status and queue count | FIXED | Installed reversed response order and popup hidden-to-visible freshness verified; busy-ACK/navigation branches already PASS. |
 | OF-068 — Error writers omitted occurrence fields/duplicates — common write normalization merges identity and preserves resolved history. | FIXED | — |
 | OF-069 — Setup queried unloaded X document — read only mounted documents; explicit Open X and account recovery verified. | FIXED | — |
 | OF-070 — Runtime package/RAM targets and missing DuckDB bounds | DEFERRED | After integration, measure complete process family using retained workloads. |
@@ -551,15 +551,15 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 ## OF-067 — Hidden Overview retains old status and queue count
 
-- **Status:** PARTIAL
+- **Status:** FIXED
 - **Classification:** product failure
 - **Hypothesis / established cause:** Hidden-page polling left status stale; busy snapshots discarded newer lifecycle ACKs. Controlled response-order regressions establish older app/popup status replies undo Pause ACKs or report false offline; older Overview outbox counts also hide new queued work. Each app/popup request and Overview queue read now accepts only its latest response. Two controlled six-second status cases established shorter overlapping polls starved that guard; timer polls now skip a current pending read while explicit refresh/control remains available. Overview navigation also reused cached state until polling; it now explicitly requests fresh status.
-- **Evidence:** docs/STORAGE-FAILURE-LIVE-OCT11.json: visibility_refresh_live restores actual queue/errors without reload and UI Retry succeeds.
-- **Tried / results:** Six ordering cases and two slow-status cases FAIL-before/PASS-after;63 affected UI tests and TypeScript PASS (docs/UI-RESPONSE-OWNERSHIP-OCT16.json). Busy-ACK repair:17tests/build/native app+popup PASS (docs/X-BUSY-LIFECYCLE-CONTROLS-LIVE-OCT15.json). Overview navigation FAIL-before/PASS-after,17UI tests/build; app-only reload/native Resume completes the same held low-disk delivery (docs/X-LOW-DISK-WORKER-LIVE-OCT15.json).
-- **Not yet tried:** Installed busy-snapshot branch PASS; NOTRUN: installed reversed responses/queue reads and popup hidden-to-visible branch separately.
+- **Evidence:** docs/STORAGE-FAILURE-LIVE-OCT11.json: visibility_refresh_live restores actual queue/errors without reload and UI Retry succeeds. docs/X-OVERVIEW-RESPONSE-ORDER-NOV12.json: installed reversed-order and popup hidden-to-visible PASS.
+- **Tried / results:** Six ordering cases and two slow-status cases FAIL-before/PASS-after;63 affected UI tests and TypeScript PASS (docs/UI-RESPONSE-OWNERSHIP-OCT16.json). Busy-ACK repair:17tests/build/native app+popup PASS (docs/X-BUSY-LIFECYCLE-CONTROLS-LIVE-OCT15.json). Overview navigation FAIL-before/PASS-after,17UI tests/build; app-only reload/native Resume completes the same held low-disk delivery (docs/X-LOW-DISK-WORKER-LIVE-OCT15.json). Installed 2026-11-12: (a) app tab, older status response delayed 7s vs newer immediate - newest owned state at +1.2s (TEST-NEWER-RESPONSE) and the older response resolving last did not overwrite it at +9.2s; (b) owned popup tab hidden 7.5s then re-shown - fresh fetch on reveal (marker POLL-6 -> POLL-11, displayed = latest issued) and Queued batches showed the true 0, not a stale number. State restored, wrappers removed, popup tab closed, paused run untouched.
+- **Not yet tried:** Nothing within this entry's scope.
 - **Dependencies:** Preserve selected user tab.
 - **Related:** OF-040
-- **Next action:** Verify installed response ordering and popup hidden-to-visible branch; do not repeat passed busy-ACK/navigation checks. Low-disk delivery completed and intentional Stop cleaned its collector; no held run remains.
+- **Next action:** None for this entry. intentional Stop cleaned its collector; no held run remains.
 
 ## OF-070 — Runtime package/RAM targets and missing DuckDB bounds
 

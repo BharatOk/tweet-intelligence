@@ -1,0 +1,36 @@
+{
+  "check": "OF-067 installed reversed status responses + popup hidden-to-visible freshness",
+  "date": "2026-11-12",
+  "time_window": "21:40-22:05 -05:00",
+  "core": {"health": "GET /health ok", "url": "127.0.0.1:3010", "active_run": "run_20261030_011101_66447c paused (untouched)", "storage_busy": false},
+  "scope": "Only the two NOTRUN branches remained: installed reversed responses and popup hidden-to-visible. Passed busy-ACK/navigation branches were NOT repeated.",
+  "method_common": "Owned app tab (app.html) and an owned popup.html tab driven via CDP 127.0.0.1:9222. Status responses intercepted with a page-context fetch wrapper on the owned targets only; each response carried a distinguishable disk_space.message marker; wrapper was removed and the tab state restored after each branch. No Core code changed; no run started.",
+  "part1_app_reversed_response_order": {
+    "setup": "App tab patch: two overlapping GET /v1/status requests. Request #1 (older) marked TEST-OLDER-RESPONSE and delayed 7s; request #2 (newer) marked TEST-NEWER-RESPONSE and resolved immediately; any interval poll #3+ held 12s so only the two marked responses could resolve inside the window.",
+    "trigger": "Overview nav click (route effect -> fetchStatus #1) immediately followed by a dispatched document visibilitychange (refreshOnReturn -> fetchStatus #2).",
+    "observations": {
+      "t_plus_1.2s_display": "TEST-NEWER-RESPONSE",
+      "t_plus_9.2s_display_after_older_resolved_last": "TEST-NEWER-RESPONSE",
+      "held_interval_poll_count": 3,
+      "real_message_after_unpatch_and_settle": "Less than 5 GiB free on the archive drive.",
+      "markers_stuck_after_unpatch": false
+    },
+    "verdict": "PASS - the newest request owns state immediately and the older response arriving LAST does not overwrite it; truthful state restored after cleanup."
+  },
+  "part2_popup_hidden_to_visible": {
+    "setup": "Owned popup.html tab (same profile), fetch wrapper tags each /v1/status response with an incrementing marker POLL-n; popup polls every 5s with a pending-read guard and refreshes on visibilitychange/focus (popup.tsx).",
+    "procedure": "Initial state POLL-6 displayed (= latest issued). Switched away to the app tab (popup document hidden) for 7.5s (> one 5s poll interval). Switched back to the popup tab.",
+    "observations": {
+      "marker_before_hide": "POLL-6",
+      "latest_issued_before_hide": 6,
+      "marker_after_reveal": "POLL-11",
+      "latest_issued_after_reveal": 11,
+      "queued_batches_display_after_reveal": "0",
+      "real_outbox_count": 0
+    },
+    "verdict": "PASS - re-showing triggers a fresh status fetch (marker advanced 6 -> 11, displayed marker equals the latest issued), and the Overview queue counter shows the true state (0 outbox), not a stale cached number."
+  },
+  "cleanup": {"app_fetch_wrapper": "removed; real disk message visible, no stuck markers", "popup_fetch_wrapper": "removed", "popup_tab": "closed", "paused_run": "untouched", "settings": "unchanged"},
+  "of067_scope_completion": "Both remaining NOTRUN branches verified installed and PASS. Busy-ACK and navigation branches were already PASS and were not repeated.",
+  "artifacts": ["session CDP observations (inline above); no new files outside this evidence record"]
+}
