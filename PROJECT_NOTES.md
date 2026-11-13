@@ -1,6 +1,6 @@
 # Tweet Intelligence - Project Instructions and Notes
 
-Last updated: 2026-10-21.
+Last updated: 2026-11-13.
 
 ## How to maintain this file
 
@@ -86,21 +86,18 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 
 ## Current state
 
-- Latest X90f384 native popup successor retained2 roots, added1 exact392char post without recount; app variant passes (docs/X-POPUP-PARTIAL-CONTINUATION-OCT21.json). Actual staged malformed ACK retains prefix; real automatic recovery advances it. Native popup failed/successful Retry preserves all7 real records/root metadata byte-exact and avoids recount (docs/X-STAGED-ACK-CONTRACT-VERIFIED-OCT21.json). OF113/162/164 retired. Old42-root terminal/cursor evidence remains preserved; current profile lacks that cursor. Interrupted/minimized/network and other X gates remain.
-- X204-root traversal intentionally stopped after native cleanup test; current checks below; older220roots/219observed proof and43-root cursor retained in docs/X-ACCEPTANCE-OCT10.jsonl. Worker-interruption/rendering gate open (OF129).
-- YouTube audited baseline370; current owner reports525transcripts; source-integrity scope: docs/ARCHIVE-PARENT-VECTOR-AUDIT-OCT18.json (not fresh canonical-caption equivalence). API/source/recovery and backup concurrency/failure gates remain open; preserve archive and verified snapshots.
-- Release/UI gates: docs/RELEASE-GATES.md and docs/LIVE-INTERACTION-CHECKS.md. Merged PR findings: docs/CLAUDE-RELIABILITY-REVIEW.md (OF096–108).
-- Live activity precedes Core durable counts. Native preflight/article/ordinary/thread Stop and cleanup pass in scoped evidence. OF134 late delivery after Stop repaired/installed: actual direct rejection/full retained source/native Retry once PASS; oversized native Stop/Retry same digest/staging cleanup/exact descendants also PASS (docs/X-STAGED-SAVE-STOP-LIVE-OCT15.json), OF134 retired. Native member Pause/Resume preserved seven root ACKs; busy-snapshot control repair passes installed app/popup (docs/X-BUSY-LIFECYCLE-CONTROLS-LIVE-OCT15.json). Other lifecycle/rendering gates remain open.
-- X403571 finished with eight atomic updated records after native same-run Resume; quote thread/article proof: docs/X-QUOTED-ARTICLE-THREAD-REPAIR-OCT15.json. Normal guard/configured cap rebuilt and executing-byte verified; cold identity guard is30online seconds. Historical held YouTube e1d8db is now terminal failed (16channels synced); never resume that terminal row.
-- Native configured4-root cap/final atomic delivery and12numeric invalid Save cases verified; original220/all preferences and production saved-stop restored (docs/X-CONFIGURED-CAP-VERIFIED-OCT15.json).
-- OF135: shared512MiB stop/1GiB resume/5GiB warning guard built/tested/pushed; Core installation/live threshold gate BLOCKED by automatic approval review. Installed worker actual-source hold/native same-run Resume/four-record readback/one ACK/cleanup PASS; no installed Core threshold claim (docs/X-LOW-DISK-WORKER-LIVE-OCT15.json).
-- Core25-record cap conflicts with full-root delivery;54tests pass for repair/direct+staged31records/abrupt temp-owner rollback. Installed after scheduled YouTube059791 ended; settings/eight sources unchanged, live long-source proof NOTRUN (docs/X-COMPLETE-ENVELOPE-REPAIR-OCT15.json).
-- RAM progress in OF070; deferred until functional/integration complete. Aesthetics deferred.
+- X-first failure reproduction (docs/TRANSFORMATION-FAILURE-RETEST.json): Batches 1–2 complete. OF-137 FIXED (HTTP projections byte-exact, docs/X-SOURCE-PROJECTION-NOV12.json); OF-067 FIXED (reversed response order PASS, docs/X-OVERVIEW-RESPONSE-ORDER-NOV12.json); OF-021 PASS (idle non-collector reload, docs/X-RECEIVER-RELOAD-NOV12.json); OF-004 due-attempt suppressed/no-op observed (docs/X-SCHEDULED-DUE-ATTEMPT-NOV12.json); OF-052 NOTRUN branches refused (no natural Retry-eligible interaction). Commits 36777e2..a8eaf2e.
+- Disk: freed ~9.6 GB of verified reclaimable caches (D-042: codex-runtimes/huggingface/pip/npm/opencode/openwhispr/Brave caches/temp); 0.91→10.1 GiB free. OF-135 thresholds unchanged (512 MiB stop / 1 GiB resume / 5 GiB warning).
+- run_20261030_011101_66447c resumed same run via app Resume (docs/X-PAUSED-RUN-RESUME-NOV12.json), advanced 14→106 saved (x_count 1047), then TERMINAL failed: OF-166 — temporary detail tab exceeded the 40s online dispatch budget capturing quoted-thread member 2120268768215511283 (X_CAPTURE_FAILED, retryable=true; commit 8c425cb). Terminal row immutable; retry the failed member explicitly.
+- OF-137 deferred display preference implemented: LibraryView.tsx prefers raw_text over clean_text in openItem and thread member text (commit 07483a4; 484 vitest OK, tsc clean).
+- OF-165 root cause fixed code-level in backend/tweet_intelligence/search.py (duplicate-handle exact matches collapse with author_ids; membership filter in all four branches; commit 9d1dc2d; 19 search/alias tests OK; full-suite failures confirmed pre-existing with fix stashed). Live activation pending sanctioned Core restart (never restart a healthy Core — defer to maintenance window).
+- Durable invariants: preserve 204 observed X roots (docs/X-ACCEPTANCE-OCT10.jsonl holds older proof); historical terminal YouTube e1d8db never resumed; old Core binary predates the Claude-edition LLM layer until sanctioned restart (/v1/llm/* 404).
+- Batches 3–6 remain: Batch 3 rendering gates (OF-042/OF-129) need user permission to minimize the app window during collection; Batches 4–6 delivery gates need a terminal run (now satisfied); OF-104/OF-040-physical-quota/OF-136 user-permission gated. OF-166 retry is the natural next live action.
 
 ## Goals-driven Tasks
 
 1. Known source dispositions/offline work are reconciled; reproduce the remaining installed X failures, reopen source work only for evidenced survivors. Reproduce EVERY open failure afterward, repair survivors and retire only evidenced resolutions; radical ledger reduction must never drop unverified cases. Source decisions: docs/GOALS-FIRST-REASSESSMENT-OCT16.md and docs/GOALS-FIRST-FILE-DISPOSITIONS-OCT16.json. Current traversal repair: docs/X-PRODUCTION-TRAVERSAL-OCT19.json; terminal history/prefix state above. Offline scope is not installed proof. Then resume X-first failure reproduction through docs/TRANSFORMATION-FAILURE-RETEST.json, preserving archive/settings/IndexedDB and204observed roots.
-2. Preserve actual saved YouTube policies (current45/en/include_shorts=false/include_live=true), archive and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081.
+2. Preserve actual saved YouTube policies (current45/en/include_shorts=false/include_live=true), archive and valid unacknowledged staging (OF091). Finish recovery/caption/model-outage gates: OF008/011/081. Source-integrity scope: docs/ARCHIVE-PARENT-VECTOR-AUDIT-OCT18.json (owner reports 525 transcripts; not fresh canonical-caption equivalence).
 3. X exceptional cases: docs/X-CONTENT-ACCEPTANCE.md; injected DOM rate/challenge failures/visible errors/zero delivery/owned cleanup PASS (docs/X-SOURCE-BLOCKERS-LIVE-OCT15.json); natural restrictions remain NOTRUN. Preserve prior evidence, no replay.
 
 4. RAM LAST: resume OF070 measured/rejected/installed evidence after functional/integration completion. Never restart diagnosis or count the experimental partial process boundary as whole-service PASS.
