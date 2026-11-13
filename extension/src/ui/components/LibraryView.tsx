@@ -55,7 +55,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
           return Array.isArray(parsed) ? parsed : [];
         };
         setSelectedItem({...item,
-          content_text: detail.clean_text || detail.text || detail.raw_text || '',
+          content_text: detail.raw_text || detail.clean_text || detail.text || '',
           source_url: detail.url || item.source_url,
           collected_at: detail.collected_at || detail.fetched_at || item.collected_at,
           content_state: detail.content_state || item.content_state,
@@ -87,7 +87,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
       ordinal: Number.isInteger(member.ordinal) ? member.ordinal : index,
       parent_id: member.parent_tweet_id || member.parent_id,
       author_handle: String(member.author_handle || item.author_handle || 'unknown').replace(/^@/, ''),
-      text: member.text || member.clean_text || '',
+      text: member.raw_text || member.text || member.clean_text || '',
     })).filter((node: any) => node.text) : [];
     const nodes = detailNodes.length > 0 ? detailNodes : item.thread_nodes || [];
     const coverageState = detail.coverage_state || item.thread_coverage_state || 'unknown';
