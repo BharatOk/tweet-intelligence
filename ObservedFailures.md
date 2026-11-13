@@ -135,7 +135,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-134 — New X delivery commits after acknowledged Stop | FIXED | Commit fences reject new cancelled-run delivery; receipt replay and explicit manual Retry preserve full source/staging identity. |
 | OF-135 — Planned low-disk ingestion thresholds absent | PARTIAL | Verify installed retained X delivery/native Retry and visible thresholds. |
 | OF-136 — Account changes during detail extraction can cross delivery boundary | PARTIAL | Actual session transition remains unverified; post-detail and retained-delivery Resume fences pass installed tests. |
-| OF-137 — Repository interprets literal source prose as JSON | PARTIAL | Verify installed full-source projections after offline reassessment. |
+| OF-137 - Repository interprets literal source prose as JSON - installed HTTP+UI projection verified: prose round-trips as strings, structured stays structured, no stored bytes changed; UI clean_text display derivative noted. | FIXED | - |
 | OF-138 — Concurrent run-error updates can overwrite each other | PARTIAL | Verify installed concurrent error visibility after reassessment repairs. |
 | OF-139 — Transcript parent/video completion commits separately | PARTIAL | Verify installed source commit/recovery after offline transformation. |
 | OF-140 — YouTube jobs read global app/config resources | PARTIAL | Verify installed policies/staging through shared app pipeline after transformation. |
@@ -162,7 +162,8 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-161 — Optional checkpoint rejected by concurrent UPDATE — existing finish preserves durable COMMIT/WAL; exact contention, abrupt reopen and installed successful run verified. | FIXED | — |
 | OF-162 — Malformed/HTTP-rejected success trusted — strict response envelopes preserve retained source; native read/direct/staged rejection and exact IDB/popup recovery verified. | FIXED | — |
 | OF-163 — Offline harness duplicated repository modules — guard-only PYTHONPATH preserves one namespace; unchanged responsiveness and full backend suite pass. | FIXED | — |
-| OF-164 — Recovered queue hid partial X continuation — explicit X-only collection Retry preserves prefix/counters; native app and popup successors/source readback verified. | FIXED | — |
+| OF-164 - Recovered queue hid partial X continuation - explicit X-only collection Retry preserves prefix/counters; native app and popup successors/source readback verified. | FIXED | - |
+| OF-165 - Library search author filter stays ambiguous for the exact suggested candidate | PARTIAL | Diagnose search author resolution and re-verify with a reachable filter path. |
 
 ## Mandatory update protocol
 
@@ -361,7 +362,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Classification:** product failure
 - **Hypothesis / established cause:** Blocking async handlers, storage lock waits and output-pipe logging were established; all historical timeouts cannot be attributed to one cause. Seven controlled ASGI cases establish settings read/write, run start, channel Add/update, Retry and alias operations blocked unrelated requests until release. These now execute through the thread pool; HTTP parsing/response/background-task behavior is retained.
 - **Evidence:** docs/CORE-RELIABILITY-CHECKS-OCT09.md: real logging.flush stack/direct-file repair. tests/unit/test_youtube_sync_responsive.py: explicit sync barrier FAIL-before/PASS-after.
-- **Tried / results:** Direct/final-chunk35s response regressions FAIL-before/PASS-after with bounded120s ingestion; ordinary8s reads unchanged. Installed native staged Retry waits35s for actual final fetch, receives real receipt, preserves counts/ACK and empties queue (docs/X-DELIVERY-INSTALLED-OCT21.json). Threaded HTTP/MCP and cached status installed. Rich X delivery6e7569 timed out at30s while Core committed7records (embedding25.159s/write3.270s); no crash/lock cause established. Automatic replay recovered one root/one batch ACK, outbox0 and unchanged3saved/4updated counts without manual Retry. Whether replay overlapped the initial request or contributed to latency remains UNESTABLISHED. Evidence: docs/X-RELOAD-RECEIVER-LIVE-OCT21.json. Earlier403571 receipt-read interruption recovered and finished; it is not held. Measured installed slow operation (NOV12): GET /v1/search with fresh query token '{' completed in38.8s (earlier plain query fast; fresh-query embedding suspected, cause not sampled). Same query submitted twice from installed Library UI timed out with explicit "Could not load library items (TIMEOUT)" plus retry affordance; app request timeout is shorter than Core completion time, so first-time semantic queries reliably fail in the UI. Evidence session: app tab app.html#/library, 2026-11-12 ~19:0x-05.
+- **Tried / results:** Direct/final-chunk35s response regressions FAIL-before/PASS-after with bounded120s ingestion; ordinary8s reads unchanged. Installed native staged Retry waits35s for actual final fetch, receives real receipt, preserves counts/ACK and empties queue (docs/X-DELIVERY-INSTALLED-OCT21.json). Threaded HTTP/MCP and cached status installed. Rich X delivery6e7569 timed out at30s while Core committed7records (embedding25.159s/write3.270s); no crash/lock cause established. Automatic replay recovered one root/one batch ACK, outbox0 and unchanged3saved/4updated counts without manual Retry. Whether replay overlapped the initial request or contributed to latency remains UNESTABLISHED. Evidence: docs/X-RELOAD-RECEIVER-LIVE-OCT21.json. Earlier403571 receipt-read interruption recovered and finished; it is not held. Measured 2026-11-12 (read-only, Core healthy): fresh-query semantic search costs 36.4s/52.5s and a REPEATED identical query still 42.5s - no per-query cache; UI search timeout is30s (api.ts search) so UI semantic search cannot complete at current latencies; non-embedding filtered searches ~166ms (docs/X-SOURCE-PROJECTION-NOV12.json). Earlier installed slow operation (NOV12): GET /v1/search with fresh query token '{' completed in38.8s (earlier plain query fast; fresh-query embedding suspected, cause not sampled). Same query submitted twice from installed Library UI timed out with explicit "Could not load library items (TIMEOUT)" plus retry affordance; app request timeout is shorter than Core completion time, so first-time semantic queries reliably fail in the UI. Evidence session: app tab app.html#/library, 2026-11-12 ~19:0x-05.
 - **Not yet tried:** NOTRUN: installed deliberately slow source/concurrent resource/busy-UI/long-soak scope.
 - **Dependencies:** health ready differs from storage busy. Offline thread-boundary evidence: docs/REQUEST-WORK-BOUNDARIES-OCT16.json;92 affected tests PASS. Initial missing shared threadpool import was corrected before the passing run.
 - **Related:** OF-001, OF-102
@@ -939,14 +940,14 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 ## OF-137 — Repository interprets literal source prose as JSON
 
-- **Status:** PARTIAL
+- **Status:** FIXED
 - **Classification:** product failure
 - **Hypothesis / established cause:** repository._row_to_dict guessed JSON from any string prefix, changing literal source prose/names to dicts/lists and missing whitespace-prefixed structured metadata. Corrected by explicit schema JSON fields; no stored bytes changed.
-- **Evidence:** tests/unit/test_repository_text_fidelity.py.
-- **Tried / results:** Two corrected regressions FAIL before/PASS after; all eight tables and four prose variants round-trip, structured fields stay structured. Twelve repository tests PASS, including vectors/non-downgrade/composite keys/aliases/run errors.
-- **Not yet tried:** Installed full-source projection NOTRUN; live testing remains paused.
-- **Dependencies:** Complete reassessment repairs/offline gates before installation; no migration.
-- **Next action:** Verify installed source projection with exact retained text when live acceptance resumes.
+- **Evidence:** tests/unit/test_repository_text_fidelity.py; docs/X-SOURCE-PROJECTION-NOV12.json.
+- **Tried / results:** Two corrected regressions FAIL before/PASS after; all eight tables and four prose variants round-trip, structured fields stay structured. Twelve repository tests PASS, including vectors/non-downgrade/composite keys/aliases/run errors. Installed verification 2026-11-12: HTTP projections byte-exact (tweets 373/18042-braces/157 chars; article raw_text 17992; thread members exact); braces prose stays a string, hashtags/links/media stay arrays, no stored bytes changed. UI detail display shows the collector's clean_text derivative ('\n\n' -> single space; content otherwise byte-identical on all three parents and thread members) - display-derivative observation, exact text remains HTTP/MCP-retrievable; fix deferred (aesthetics deferred). Readback blocked en route by OF-165 (author-filter ambiguity) and OF-033 search latency; both recorded.
+- **Not yet tried:** Nothing within this failure's scope; UI raw_text display preference deferred as a product decision, not a mis-decode.
+- **Dependencies:** No migration; read-only verification only.
+- **Next action:** None for this entry.
 
 ## OF-138 — Concurrent run-error updates can overwrite each other
 
@@ -1146,3 +1147,15 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 
 
+
+## OF-165 - Library search author filter stays ambiguous for the exact suggested candidate
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** UNRESOLVED. The author resolver matches more than one author row/alias for handle `coldemailchris` and does not prefer an exact handle match when returning candidates; resubmitting the exact single candidate reproduces the same AMBIGUOUS_AUTHOR error, so the UI hint ("Enter a specific handle: @coldemailchris") dead-ends and the author-filter path can never resolve.
+- **Evidence:** Live read-only, 2026-11-12 ~21:15 -05:00, Core 127.0.0.1:3010 healthy (GET /health ok). HTTP POST /v1/search {kind:"tweet", author:"@coldemailchris"} -> ok:false AMBIGUOUS_AUTHOR "Multiple authors matched filter '@coldemailchris'." candidates=["@coldemailchris"] (single candidate). Same result in the installed app UI (author input + Search). The article parent tweet 2115151875163001199 has author_id author_coldemailchris (docs snapshot %TEMP%\opencode\of137-2115151875163001199.json).
+- **Tried / results:** Author "@coldemailchris" (the exact returned candidate) in both HTTP and UI: same AMBIGUOUS_AUTHOR. Unquoted/"coldemailchris": not tried yet in HTTP.
+- **Not yet tried:** Resolver code diagnosis (which rows/aliases match and why exact match is not preferred); reaching the same items via days/status-only filters; whether duplicate author_ids share the handle.
+- **Dependencies:** Read-only; no run active; no stored bytes changed by these searches (author-filtered no-query searches are non-embedding, ~166ms).
+- **Related:** OF-086 (its NOTRUN branch was natural ambiguous-author candidate display; this is the distinct unresolvable-resolver defect beneath it).
+- **Next action:** Diagnose /v1/search author resolution; establish why the exact candidate does not disambiguate.
