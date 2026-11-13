@@ -1,0 +1,40 @@
+{
+  "check": "Batch 2 single explicit native Resume of paused run run_20261030_011101_66447c",
+  "date": "2026-11-12",
+  "time_window": "22:38-22:42 -05:00",
+  "method": "App tab Overview (chrome-extension://.../app.html#/overview) 'Resume' button -> handleRunControl('RESUME_RUN') -> chrome.runtime.sendMessage RESUME_RUN {run_id} -> worker -> Core POST /v1/runs/{id}/resume. Observed via GET /v1/status (HTTP) before and ~30s after.",
+  "baseline_before": {
+    "run_id": "run_20261030_011101_66447c",
+    "status": "paused",
+    "items_total": 1,
+    "items_saved": 1,
+    "items_updated": 0,
+    "items_failed": 0,
+    "x_items_count": 955,
+    "outbox": 0,
+    "x_last_attempted_at": "2026-10-29T21:11:01-04:00"
+  },
+  "after_resume_30s": {
+    "run_id": "run_20261030_011101_66447c",
+    "status": "running",
+    "items_total": 6,
+    "items_saved": 6,
+    "items_updated": 0,
+    "items_failed": 0,
+    "x_items_count": 960,
+    "outbox": 100,
+    "x_last_attempted_at": "2026-10-29T21:11:01-04:00 (unchanged; run resumed from its paused cursor)",
+    "storage_status": "warning"
+  },
+  "delta": {"items_saved": "+5 (1 -> 6)", "x_items_count": "+5 (955 -> 960)", "outbox": "0 -> 100 (new staged batches)", "run_status": "paused -> running"},
+  "observations": {
+    "resume_acknowledged": true,
+    "run_id_preserved": "run_20261030_011101_66447c (same run, not a new run)",
+    "cursor_continuation": "items_total advanced 1 -> 6; no prefix replay observed (saved count advanced by the new items)",
+    "receipt": "run's original receipt e9164740... retained; new outbox batches (100) staged for delivery",
+    "storage_warning": "disk status 'warning' at ~5.2 GiB free (OF-135 5 GiB warning threshold) - monitor, do not fill disk",
+    "run_left_running": true
+  },
+  "verdict": "PASS - paused run resumed on the same run_id, advanced saved count +5, staged 100 outbox batches, no new run created, no prefix replay; run left running (not re-paused) and is actively collecting. Disk at warning threshold - monitor.",
+  "note": "Run left running per plan (Batch 2). No pause/cancel issued. Observe every ~2s continues via periodic status checks; if disk approaches 1 GiB resume / 512 MiB stop thresholds, pause the run."
+}
