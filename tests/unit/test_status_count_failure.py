@@ -56,6 +56,31 @@ class StatusCountFailure(unittest.TestCase):
         self.assertIsNone(data['counters']['need_attention'])
         self.assertIsNone(data['unresolved_error_count'])
 
+    def test_need_attention_counts_current_run_errors_not_history(self):
+        """OF-167: unresolved rows in the error ledger (months-old history) must not
+        alarm; only unresolved errors attached to the active/latest run per source
+        count - the same surface the source cards display."""
+        from backend.tweet_intelligence import core as core_module
+        current_error = {'source': 'x', 'code': 'X_CAPTURE_FAILED', 'message': 'current capture failure',
+                         'retryable': True, 'resolved': False, 'first_seen_at': '2026-11-13T20:43:10+00:00',
+                         'last_seen_at': '2026-11-13T20:43:10+00:00', 'run_id': 'run_20261114_014148_a98972'}
+        stale_history = [
+            {'source': 'youtube', 'code': 'BLOCKED', 'message': f'stale row {i}', 'resolved': False,
+             'first_seen_at': '2026-09-19T01:54:25+00:00', 'last_seen_at': '2026-09-19T01:54:25+00:00',
+             'run_id': 'run_20260919_013400_a11dc6'}
+            for i in range(772)
+        ]
+        with patch.object(core_module.repository, 'get_active_runs', return_value=[]), \
+             patch.object(core_module.repository, 'get_latest_run', side_effect=lambda db, source: {
+                 'run_id': f'run_new_{source}', 'source': source, 'status': 'failed',
+                 'errors': [current_error] if source == 'x' else [], 'retry_after': None,
+             }), \
+             patch.object(core_module.repository, 'list_errors', return_value=stale_history):
+            data = self.client.get('/v1/status').json()['data']
+        self.assertEqual(data['counters']['need_attention'], 1,
+                         'months-old unresolved ledger rows must not alarm the overview')
+        self.assertEqual(data['unresolved_error_count'], 1)
+
     def test_degraded_status_cannot_replace_last_verified_busy_snapshot(self):
         verified = self.client.get('/v1/status').json()['data']
         with patch.object(repository, 'get_saved_source_count', side_effect=OSError('controlled total failure')):

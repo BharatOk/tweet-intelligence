@@ -1029,6 +1029,7 @@ def create_app(
         storage_ok = False
         active_runs_list: List[Dict[str, Any]] = []
         unresolved_errors = None
+        errors_read_ok = False
         table_counts = {}
         total_saved = None
         last_x_run = None
@@ -1045,8 +1046,8 @@ def create_app(
                 last_yt_run = repository.get_last_completed_run(db, "youtube")
                 latest_x_attempt = repository.get_latest_run(db, 'x')
                 latest_yt_attempt = repository.get_latest_run(db, 'youtube')
-                all_errs = repository.list_errors(db)
-                unresolved_errors = sum(1 for e in all_errs if not e.get("resolved", False))
+                repository.list_errors(db)
+                errors_read_ok = True
                 table_counts = repository.get_table_counts(db)
                 total_saved = repository.get_saved_source_count(db)
             except Exception:
@@ -1076,6 +1077,23 @@ def create_app(
                 source_states[source] = "error"
             else:
                 source_states[source] = "idle"
+
+        # "Need attention" mirrors the actionable error surface: unresolved errors on the
+        # active/latest run per source - the same errors the source cards display -
+        # deduplicated across sources. The full historical unresolved ledger stays
+        # browsable via /v1/errors and Diagnostics; counting it here alarmed on
+        # months-old transient rows (OF-167). Unknown (None) when the error table
+        # could not be read - a failed read must not fabricate "no attention".
+        if errors_read_ok:
+            seen_attention_ids: set = set()
+            unresolved_errors = 0
+            for errs in source_errors.values():
+                for e in errs:
+                    key = (e.get("code"), e.get("message"), e.get("item_id"), e.get("item_url"), e.get("first_seen_at"))
+                    if key in seen_attention_ids:
+                        continue
+                    seen_attention_ids.add(key)
+                    unresolved_errors += 1
 
         now_dt = datetime.now(timezone.utc)
         schedule_settings = settings.get('schedule') or {}
