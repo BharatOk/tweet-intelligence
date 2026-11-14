@@ -23,6 +23,7 @@ import { XBackgroundFocus } from './xBackgroundFocus';
 
 export const EMERGENCY_ERROR_STORAGE_KEY = 'emergency_error';
 export const LATEST_MANUAL_RUNS_STORAGE_KEY = 'latest_manual_source_runs';
+export const LAST_FAILED_X_RUN_STORAGE_KEY = 'last_failed_x_run';
 export const BACKEND_NATIVE_HOST_NAME = 'com.sharkoutbound.tweet_intelligence';
 // Detail extraction can spend 8s in account preflight plus 18s mounting a thread; keep 14s for live DOM scheduling.
 const X_DETAIL_RESPONSE_TIMEOUT_MS = 40_000;
@@ -889,6 +890,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     if (finish.data?.status !== 'success') {
       const message = finish.data?.stop_reason || 'Source saved with unresolved processing errors. Review Diagnostics.';
       await updateManualRunStatus('x', runId, 'partial', message);
+      if (finish.data?.status === 'failed') await recordFailedXRun(runId);
       return { ok: false, data: finish.data, error: { code: 'X_PROCESSING_INCOMPLETE', message } };
     }
     await updateManualRunStatus('x', runId, 'completed');
@@ -910,6 +912,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
       status: 'failed', counts: { saved, failed, queued_at_finish: queued, ...timelineCounts }, error: message,
     });
     await updateManualRunStatus('x', runId, 'failed', message);
+    if (finish.ok) await recordFailedXRun(runId);
     return {
       ok: false,
       error: {
@@ -941,6 +944,15 @@ async function withManualRunStorageLock(operation: () => Promise<void>): Promise
   const next = manualRunStorageQueue.then(operation, operation);
   manualRunStorageQueue = next.catch(() => {});
   await next;
+}
+
+async function recordFailedXRun(runId: string): Promise<void> {
+  // Retry must be able to find failed runs even when they were scheduled, not
+  // manual (OF-168): the latest-manual pointer never records scheduled runs.
+  if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
+  try {
+    await chrome.storage.local.set({ [LAST_FAILED_X_RUN_STORAGE_KEY]: { run_id: runId, failed_at: Date.now() } });
+  } catch { /* Retry then falls back to the latest manual run pointer. */ }
 }
 
 async function recordManualRun(source: string, runId: string, status = 'running'): Promise<void> {
@@ -1160,24 +1172,32 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
 
       let retryCheckpoint: XResumeCheckpoint | undefined;
       if (source === 'x' && message.payload?.retry === true) {
+        // Retry must continue the failed run's committed cursor even when that run
+        // was scheduled, not manual (OF-168): the latest-manual pointer never records
+        // scheduled runs, so retries silently ran fresh no-op runs. Prefer the
+        // recorded failed run; fall back to the latest manual run.
+        const candidates: string[] = [];
+        const failedRecord = (await chrome.storage.local.get(LAST_FAILED_X_RUN_STORAGE_KEY))[LAST_FAILED_X_RUN_STORAGE_KEY];
+        if (failedRecord?.run_id) candidates.push(failedRecord.run_id);
         const latest = (await chrome.storage.local.get(LATEST_MANUAL_RUNS_STORAGE_KEY))[LATEST_MANUAL_RUNS_STORAGE_KEY]?.x?.run_id;
-        if (latest) {
-          const stored = await chrome.storage.local.get([`x_resume_${latest}`,`x_owned_run_${latest}`]);
-          const checkpoint = stored[`x_resume_${latest}`];
-          if (stored[`x_owned_run_${latest}`] === true && validXCheckpoint(checkpoint,latest) && checkpoint.captured_root_ids.length) {
-            let previous = await defaultApiClient.getRun(latest);
-            const lookupDeadline = Date.now() + 8000;
-            while (!previous.ok && previous.error?.code === 'STORAGE_BUSY' && previous.error.retryable && Date.now() < lookupDeadline) {
-              await new Promise(resolve => setTimeout(resolve, 500));
-              previous = await defaultApiClient.getRun(latest);
-            }
-            if (!previous.ok) return previous;
-            if (previous.data?.source === 'x' && ['failed', 'partial', 'interrupted'].includes(previous.data.status)) {
-              const failedIds = (previous.data.errors||[]).filter((error:any)=>error.code==='X_CAPTURE_FAILED'&&error.item_id).map((error:any)=>String(error.item_id));
-              const roots = checkpoint.captured_root_ids.filter(id=>!failedIds.includes(id));
-              retryCheckpoint = {...checkpoint,captured_root_ids:roots,seen_tweet_ids:checkpoint.seen_tweet_ids.filter(id=>!failedIds.includes(id)),
-                after_tweet_id:roots.at(-1)||'',retry_item_ids:failedIds};
-            }
+        if (latest && !candidates.includes(latest)) candidates.push(latest);
+        for (const candidateRunId of candidates) {
+          const stored = await chrome.storage.local.get([`x_resume_${candidateRunId}`,`x_owned_run_${candidateRunId}`]);
+          const checkpoint = stored[`x_resume_${candidateRunId}`];
+          if (stored[`x_owned_run_${candidateRunId}`] !== true || !validXCheckpoint(checkpoint,candidateRunId) || !checkpoint.captured_root_ids.length) continue;
+          let previous = await defaultApiClient.getRun(candidateRunId);
+          const lookupDeadline = Date.now() + 8000;
+          while (!previous.ok && previous.error?.code === 'STORAGE_BUSY' && previous.error.retryable && Date.now() < lookupDeadline) {
+            await new Promise(resolve => setTimeout(resolve, 500));
+            previous = await defaultApiClient.getRun(candidateRunId);
+          }
+          if (!previous.ok) return previous;
+          if (previous.data?.source === 'x' && ['failed', 'partial', 'interrupted'].includes(previous.data.status)) {
+            const failedIds = (previous.data.errors||[]).filter((error:any)=>error.code==='X_CAPTURE_FAILED'&&error.item_id).map((error:any)=>String(error.item_id));
+            const roots = checkpoint.captured_root_ids.filter(id=>!failedIds.includes(id));
+            retryCheckpoint = {...checkpoint,captured_root_ids:roots,seen_tweet_ids:checkpoint.seen_tweet_ids.filter(id=>!failedIds.includes(id)),
+              after_tweet_id:roots.at(-1)||'',retry_item_ids:failedIds};
+            break;
           }
         }
       }

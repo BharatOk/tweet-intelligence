@@ -474,6 +474,35 @@ describe('X run background focus integration', () => {
     expect(cp).toEqual({run_id:'old',captured_root_ids:['101','102'],seen_tweet_ids:['101','102'],after_tweet_id:'102',saved_count:2});
     expect(api.storage.local.set.mock.calls.some(([value]:any)=>Object.hasOwn(value,'x_resume_old'))).toBe(false);
   });
+  it('retries the recorded failed run even when it was scheduled, not the latest manual run',async()=>{
+    const cp={run_id:'failed-sched',captured_root_ids:['101','102','103'],seen_tweet_ids:['101','102','103'],after_tweet_id:'103',saved_count:3};
+    api.storage.local.get.mockImplementation(async(keys:any)=>{
+      if(keys==='last_failed_x_run')return{last_failed_x_run:{run_id:'failed-sched',failed_at:1}};
+      if(keys==='latest_manual_source_runs')return{latest_manual_source_runs:{x:{run_id:'old-manual'}}};
+      if(Array.isArray(keys)&&keys.includes('x_resume_failed-sched'))return{'x_resume_failed-sched':cp,'x_owned_run_failed-sched':true};
+      if(Array.isArray(keys)&&keys.includes('x_resume_old-manual'))return{'x_resume_old-manual':{run_id:'old-manual',captured_root_ids:['201'],seen_tweet_ids:['201'],after_tweet_id:'201',saved_count:1},'x_owned_run_old-manual':true};
+      return {};
+    });
+    vi.spyOn(defaultApiClient,'getRun').mockResolvedValue({ok:true,data:{source:'x',status:'failed',counts:{saved:3},errors:[{code:'X_CAPTURE_FAILED',item_id:'103'}]}} as any);
+    api.tabs.sendMessage.mockImplementation(async(_id:number,m:any)=>m.type==='START_X_COLLECTION'?{ok:true,totalSaved:1,totalTimelineItems:3}:{ok:true});
+    expect(await handleMessage({type:'RUN_NOW',payload:{source:'x',retry:true}})).toMatchObject({ok:true});
+    expect(defaultApiClient.startRun).toHaveBeenCalledWith('x','manual');
+    expect(defaultApiClient.getRun).toHaveBeenCalledWith('failed-sched');
+    expect(defaultApiClient.getRun).not.toHaveBeenCalledWith('old-manual');
+    expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION',payload:expect.objectContaining({run_id:'focus-run',resume:{seenTweetIds:['101','102'],afterTweetId:'102',capturedCount:2,savedCount:0}})}));
+    expect(api.storage.local.set).toHaveBeenCalledWith({'x_resume_focus-run':expect.objectContaining({continued_from_run_id:'failed-sched',prior_root_count:2,acknowledged_batch_ids:[]})});
+  });
+  it('falls back to the latest manual run when the recorded failed run has no retryable checkpoint',async()=>{
+    api.storage.local.get.mockImplementation(async(keys:any)=>keys==='last_failed_x_run'?{last_failed_x_run:{run_id:'lost-sched',failed_at:1}}
+      :keys==='latest_manual_source_runs'?{latest_manual_source_runs:{x:{run_id:'old'}}}
+      :Array.isArray(keys)&&keys.includes('x_resume_old')?{x_resume_old:{run_id:'old',captured_root_ids:['101'],seen_tweet_ids:['101'],after_tweet_id:'101',saved_count:1},x_owned_run_old:true}:{});
+    vi.spyOn(defaultApiClient,'getRun').mockResolvedValue({ok:true,data:{source:'x',status:'failed',counts:{saved:1}}} as any);
+    api.tabs.sendMessage.mockImplementation(async(_id:number,m:any)=>m.type==='START_X_COLLECTION'?{ok:true,totalSaved:1,totalTimelineItems:2}:{ok:true});
+    expect(await handleMessage({type:'RUN_NOW',payload:{source:'x',retry:true}})).toMatchObject({ok:true});
+    expect(defaultApiClient.getRun).toHaveBeenCalledWith('old');
+    expect(defaultApiClient.getRun).not.toHaveBeenCalledWith('lost-sched');
+    expect(api.storage.local.set).toHaveBeenCalledWith({'x_resume_focus-run':expect.objectContaining({continued_from_run_id:'old'})});
+  });
   it('replaces a vanished checkpoint tab without replaying the committed prefix',async()=>{
     vi.spyOn(defaultApiClient,'getRun').mockResolvedValue({ok:true,data:{source:'x',status:'paused',counts:{saved:2}}} as any);
     vi.spyOn(defaultApiClient,'resumeRun').mockResolvedValue({ok:true,data:{run_id:'restarted-run',status:'running'}} as any);
@@ -936,6 +965,7 @@ describe('X run background focus integration', () => {
     const result = await handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
     expect(result).toMatchObject({ ok: false, error: { code: 'X_COLLECTION_FAILED', message: expect.stringContaining('disconnected') } });
     expect(finish).toHaveBeenCalledWith('focus-run', expect.objectContaining({ status: 'failed' }));
+    expect(api.storage.local.set).toHaveBeenCalledWith({'last_failed_x_run':expect.objectContaining({run_id:'focus-run'})});
     expect(api.tabs.sendMessage).toHaveBeenCalledWith(42, { type: 'STOP_X_COLLECTION', payload: { run_id: 'focus-run' } });
     expect(api.windows.remove).not.toHaveBeenCalled();
     expect(api.tabs.remove).toHaveBeenCalledWith(42);
