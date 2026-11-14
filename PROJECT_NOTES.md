@@ -1,6 +1,6 @@
 # Tweet Intelligence - Project Instructions and Notes
 
-Last updated: 2026-11-13.
+Last updated: 2026-11-14.
 
 ## How to maintain this file
 
@@ -92,7 +92,10 @@ X iteration: source tests → `npm --prefix config run build:content` → idle r
 - OF-137 deferred display preference implemented: LibraryView.tsx prefers raw_text over clean_text in openItem and thread member text (commit 07483a4; 484 vitest OK, tsc clean).
 - OF-165 root cause fixed code-level in backend/tweet_intelligence/search.py (duplicate-handle exact matches collapse with author_ids; membership filter in all four branches; commit 9d1dc2d; 19 search/alias tests OK; full-suite failures confirmed pre-existing with fix stashed). Live activation pending sanctioned Core restart (never restart a healthy Core — defer to maintenance window).
 - Durable invariants: preserve 204 observed X roots (docs/X-ACCEPTANCE-OCT10.jsonl holds older proof); historical terminal YouTube e1d8db never resumed; old Core binary predates the Claude-edition LLM layer until sanctioned restart (/v1/llm/* 404).
-- Batches 3–6 remain: Batch 3 rendering gates (OF-042/OF-129) need user permission to minimize the app window during collection; Batches 4–6 delivery gates need a terminal run (now satisfied); OF-104/OF-040-physical-quota/OF-136 user-permission gated. OF-166 retry is the natural next live action.
+- OF-166 recurred: scheduled run run_20261114_014148_a98972 failed 2026-11-13 20:43 on @coldemailchris quoted post 2121349111941337196 (QUOTED_POST_INCOMPLETE, stage content_response; article_chars=34494 in both occurrences). Ledger commit 16c5ff2.
+- OF-167 fixed code-level: /v1/status need_attention/unresolved_error_count now count only unresolved errors attached to the active/latest run per source (source-card surface), deduped; failed error read stays None, never 0 (commit e4beb40; regression test added; 5/5 OK). Live activation pending sanctioned Core restart, same as OF-165.
+- OF-168 established: error-card Retry is a silent no-op for failed scheduled runs - RUN_NOW retry:true reads only the latest MANUAL run checkpoint (LATEST_MANUAL_RUNS_STORAGE_KEY), so the failed scheduled run's checkpoint (5 roots, after=2121331037569425656) was never used; three retry runs all success/saved 0; failed members 2121376828665606618/2121349111941337196 stay 404 in archive. Fix next: record the failed X run id in chrome.storage on run failure; retry uses it regardless of trigger.
+- Batches 3-6 remain: Batch 3 rendering gates (OF-042/OF-129) need user permission to minimize the app window during collection; Batches 4-6 delivery gates need a terminal run (satisfied); OF-104/OF-040-physical-quota/OF-136 user-permission gated. OF-166 retry is meaningful only after the OF-168 fix.
 
 ## Goals-driven Tasks
 
