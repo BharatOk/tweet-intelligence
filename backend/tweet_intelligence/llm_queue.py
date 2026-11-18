@@ -348,6 +348,29 @@ def queue_status(db: Any, cfg: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+class _HeavyDb:
+    """The queue's view of the archive: every statement runs inside HEAVY_WORK.
+
+    The worker used to take HEAVY_WORK around the whole step, so a single LLM call
+    (timeout 180s) held the backup window shut for up to three minutes - the same
+    starvation that made a cold index snapshot return 0 sources. The lock exists to
+    keep the queue's archive work out of a backup's allocation window, not to cover
+    a network wait, so it is taken per statement: statement execution is where
+    DuckDB allocates, and the network/CPU work between statements runs with the
+    window open. A fetch after execute only walks the already-materialised result.
+    """
+
+    def __init__(self, db: Any):
+        self._db = db
+
+    def execute(self, query: str, parameters: Optional[Any] = None) -> Any:
+        with HEAVY_WORK:
+            return self._db.execute(query, parameters)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._db, name)
+
+
 class QueueWorker(threading.Thread):
     """Single worker: new-content boxes > thread/article summaries > semantic backfill. Never touches ingest."""
 
@@ -368,44 +391,44 @@ class QueueWorker(threading.Thread):
             logger.exception("Could not add derived columns; queue worker not started")
             return
         while not self.stop_event.is_set():
-            with HEAVY_WORK:
-                if self.stop_event.is_set():
-                    break
-                try:
-                    busy = self.step()
-                except Exception:
-                    logger.exception("LLM queue step failed")
-                    busy = False
+            if self.stop_event.is_set():
+                break
+            try:
+                busy = self.step()
+            except Exception:
+                logger.exception("LLM queue step failed")
+                busy = False
             cfg = self.get_config().load_settings().get("llm", {})
             self.stop_event.wait(float(cfg.get("seconds_between_calls") or 2) if busy else 15)
 
     def step(self) -> bool:
+        db = _HeavyDb(self.db)
         cfg = {**llm.DEFAULT_LLM_SETTINGS, **(self.get_config().load_settings().get("llm") or {})}
         engine = self.get_engine()
         if time.monotonic() - self._last_sweep > 600:  # chunks changed since a box was built => box is stale
             self._last_sweep = time.monotonic()
-            self.db.execute("UPDATE transcripts SET box_status=NULL, topic_boxes=NULL, box_sig=NULL, ai_embeddings=NULL, ai_spans=NULL, ai_done_at=NULL "
-                            "WHERE box_status='done' AND box_sig IS DISTINCT FROM md5(CAST(chunk_spans AS VARCHAR))")
+            db.execute("UPDATE transcripts SET box_status=NULL, topic_boxes=NULL, box_sig=NULL, ai_embeddings=NULL, ai_spans=NULL, ai_done_at=NULL "
+                       "WHERE box_status='done' AND box_sig IS DISTINCT FROM md5(CAST(chunk_spans AS VARCHAR))")
         if llm.configured(cfg):
-            job = next_llm_job(self.db, cfg)
+            job = next_llm_job(db, cfg)
             if job:
                 kind, key = job
                 if kind == "box":
-                    process_box(self.db, cfg, key, self.data_dir, self.post, engine)
+                    process_box(db, cfg, key, self.data_dir, self.post, engine)
                 elif kind == "short":
-                    process_short_batch(self.db, cfg, key, self.data_dir, engine, self.post)
+                    process_short_batch(db, cfg, key, self.data_dir, engine, self.post)
                 else:
-                    process_long(self.db, cfg, key[0], key[1], self.data_dir, engine, self.post)
+                    process_long(db, cfg, key[0], key[1], self.data_dir, engine, self.post)
                 return True
         if engine is not None and not getattr(engine, "degraded", False):
-            job = next_catchup(self.db, self._skip)
+            job = next_catchup(db, self._skip)
             if job:
-                if not embed_catchup(self.db, engine, *job):
+                if not embed_catchup(db, engine, *job):
                     self._skip.add(job)
                 return True
-            key = next_backfill(self.db, self._skip)
+            key = next_backfill(db, self._skip)
             if key:
-                if not rechunk_transcript(self.db, engine, key):
+                if not rechunk_transcript(db, engine, key):
                     self._skip.add(key)  # not possible now (or changed mid-pass); retried after restart
                 return True
         return False

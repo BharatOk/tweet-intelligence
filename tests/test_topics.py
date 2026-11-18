@@ -204,22 +204,50 @@ class BoxTests(Base):
         self.assertFalse(w.step())                                  # nothing else to do, no LLM calls
         self.assertEqual(Q.queue_status(self.db, self.cfg)["boxes"]["pending"], 1)
 
-    def test_worker_waits_while_a_snapshot_holds_the_heavy_work_lock(self):
+    def test_worker_db_work_still_waits_while_a_snapshot_holds_the_heavy_work_lock(self):
         class Cfg:
             def load_settings(s): return {"llm": {"enabled": False}}
-        stepped = threading.Event()
+        reached = threading.Event()
         w = Q.QueueWorker(self.db, lambda: Cfg(), self.dir, lambda: None)
-        w.step = lambda: (stepped.set(), False)[1]
+        def stubbed_step():
+            Q._HeavyDb(self.db).execute("SELECT 1").fetchone()
+            reached.set()
+            return False
+        w.step = stubbed_step
         Q.HEAVY_WORK.acquire()
         try:
             w.start()
-            self.assertFalse(stepped.wait(0.3), "worker stepped while a snapshot held the lock")
+            self.assertFalse(reached.wait(0.3), "worker touched the archive while a snapshot held the lock")
         finally:
             Q.HEAVY_WORK.release()
         try:
-            self.assertTrue(stepped.wait(5), "worker never resumed after the snapshot released the lock")
+            self.assertTrue(reached.wait(5), "worker never resumed after the snapshot released the lock")
         finally:
             w.stop(); w.join(5)
+
+    def test_a_step_never_holds_the_heavy_work_lock_across_an_llm_call(self):
+        """The defect this pins: one LLM call (timeout 180s) held the backup window shut."""
+        class Cfg:
+            def load_settings(s): return {"llm": {"enabled": True, "api_key": "K", "short_tweet_batch": 1}}
+        self.db.execute("INSERT INTO tweets (tweet_id,clean_text,content_state,posted_at,thread_id) VALUES ('t1','buy my course','complete',?,NULL)", [NOW])
+        inside, release = threading.Event(), threading.Event()
+        real_call = llm.call_llm
+        def blocking_call(*a, **k):
+            inside.set()
+            release.wait(5)
+            return '{"results":[{"id":"t1","verdict":"ad","description":"Promo."}]}'
+        llm.call_llm = blocking_call
+        w = Q.QueueWorker(self.db, lambda: Cfg(), self.dir, lambda: self.eng)
+        worker = threading.Thread(target=w.step)
+        try:
+            worker.start()
+            self.assertTrue(inside.wait(5), "the worker never reached the LLM call")
+            self.assertTrue(Q.HEAVY_WORK.acquire(timeout=1),
+                            "the worker held the backup window shut while waiting on the network")
+            Q.HEAVY_WORK.release()
+        finally:
+            release.set(); worker.join(10); llm.call_llm = real_call
+        self.assertFalse(worker.is_alive())
 
 def _short_post(verdicts):
     import json as j
