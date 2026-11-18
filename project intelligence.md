@@ -13,7 +13,7 @@ Every durable user instruction, restated once as an imperative with the scope it
 - D-001 [session-log] (G) Before resuming after compaction, use conversation-to-project-claude incrementally on only the segment since the prior compaction; merge scoped directives and changed outcomes/paths, verify prompt coverage, exclude AGENTS, never regenerate/create a brief, then read both project documents.
 - D-002 [cancellation] (B) Leave wording unchanged for Codex's deliberate Stop; do not re-investigate that known action as unexplained user cancellation.
 - D-003 [project] (global) Complete full scope: X, other subsystems, integration, then RAM/aesthetics; never redefine done around existing passes.
-- D-004 [documents] (G) Maintain the two project documents in the project root with GitHub diff history; never mirror them. Supersede state, one home per fact, retain unresolved specifics/reasons. Every work area in both files carries a detailed 'What "Done" looks like to him' and 'All user standards' subsection. Hard limits: intelligence 65,000 chars, notes 35,000 chars. Over budget -> topic-owning file.
+- D-004 [documents] (G) Maintain the two project documents in the project root with GitHub diff history; never mirror them. Supersede state, one home per fact, retain unresolved specifics/reasons. Every work area in both files carries a detailed 'What "Done" looks like to him & how things are supposed to work' and 'All user standards' subsection. Hard limits: intelligence 65,000 chars, notes 35,000 chars. Over budget -> topic-owning file.
 - D-005 [authority] (global) Apply later user decisions, amend conflicting plans, distinguish attached instructions from requests, and verify pasted model feedback independently.
 - D-006 [approach] (global) Serve user goals; avoid mechanism fixation/overcomplication; audit your approach/evidence adversarially; avoid speculative/repeated diagnosis.
 - D-007 [scope] (global) Exempt transformation work from surgical-only limits; restructure/rewrite as justified by user goals while preserving every useful behavior and unrelated work/data; clean your own orphans.
@@ -60,6 +60,9 @@ Every durable user instruction, restated once as an imperative with the scope it
 - D-048 [transformation-v2] (global) 2026-11-18, direct user directive. The codebase is partly the work of a weaker model; it needs a full transformation, not failure-by-failure patching. While transforming: stop chasing individual ledger entries; read each file whole, once; step back and judge against the user's goals; ask Littlebird goal-level (never technical) questions about what "done" looks like for every part of the project, and require heavily detailed, evidence-based answers. Transformation mode stays ON until, in the agent's own judgment, the codebase is good enough that the vast majority - at least half - of the 100+ observed failures are verifiably solved or gone because of the transformation. A ledger with 100+ entries is itself evidence the code is not good enough. Littlebird owns project intent/goals; technical decisions stay with the agent.
 - D-049 [no-whackamole-documents] (global) 2026-11-18, direct user directive. Both primary project documents must be reoriented to the bird's-eye view: for each work area they carry the goal, what "done" looks like, and the next actions - never the weeds of the OF ledger. "This is supremely important for this project: no whackamole. Always keep a bird's-eye view of my actual goals and intents." If an area's text starts enumerating individual failure IDs and their mechanisms, that text belongs in `ObservedFailures.md`, and the document keeps only the goal-level consequence.
 - D-050 [littlebird-mode] (global) 2026-11-18, direct user directive. Always use Littlebird in its default mode - never switch it to max.
+- D-051 [claude-scope] (global) 2026-11-18, direct user directive. Every file originally created or fixed by Claude is permanently outside the transformation directive: never rewrite, simplify, restyle or "improve" it, even in transformation mode. The Claude zips are the authority; verify each Claude file against them; restore Claude's version if it was degraded or transformed; add Claude's files if missing. Claude is the stronger model and its work is the most sophisticated part of this project. Inventory and re-verification procedure: `docs/CLAUDE-AUTHORED-SCOPE.md`.
+- D-052 [littlebird-clarity] (global) 2026-11-18, direct user directive. Whenever anything is even slightly unclear about user intent, user goals or user context, Littlebird is mandatory before proceeding - never resolve that kind of ambiguity by assumption.
+- D-053 [claude-brainstorm] (global) 2026-11-18, direct user directive. New technology ideas, and any change to a Claude-authored file, are brainstormed with Claude in the Claude app on this machine, in the session that produced those files - not decided or implemented locally.
 
 ### Product Definition & Done Standard (Littlebird-verified, 2026-11-18)
 
@@ -122,7 +125,7 @@ Root = timeline candidate, not descendants/updates. ACK = durable receipt/checkp
 
 **Goal (his terms).** Everything he follows arrives whole. A post, a long post, a thread, an X article, a quoted post inside an article - if it exists in his timeline, the archive has the authored content, not a preview and not a truncated fragment. When something genuinely could not be captured, the app says so plainly instead of pretending.
 
-**What "Done" looks like to him.** Capture is the foundation under his own one-sentence test, "does this replace me opening X?", and if the archive does not hold what he read, nothing built on top of it is worth anything.
+**What "Done" looks like to him & how things are supposed to work.** Capture is the foundation under his own one-sentence test, "does this replace me opening X?", and if the archive does not hold what he read, nothing built on top of it is worth anything.
 
 - He picks any post he personally read on X in the last week - a 12,000-character long post, a quote-post wrapping a 34,000-character article, a 40-post thread - and the archive holds the full authored text, ending where the author ended, with the quoted post, the parent and the author intact and identity verified.
 - Nothing he could see on X is silently missing from the archive. Silence is the failure; a recorded gap is not.
@@ -154,7 +157,7 @@ Root = timeline candidate, not descendants/updates. ACK = durable receipt/checkp
 
 **Goal (his terms).** It runs in the morning without him. He comes back to a truthful account of what happened - what was collected, what was skipped, what failed and why - and a failed run can be retried without corrupting or re-scraping what already succeeded.
 
-**What "Done" looks like to him.** The 07:00 run starts with nobody involved, and when he bothers to look he gets one truthful line: what ran, what arrived, what failed and why.
+**What "Done" looks like to him & how things are supposed to work.** The 07:00 run starts with nobody involved, and when he bothers to look he gets one truthful line: what ran, what arrived, what failed and why.
 
 - A failed row stays failed and immutable; a linked successor resumes exactly where it stopped, with the committed cursor and the roots already collected preserved.
 - Pause and resume continue the same run; an expired deadline is not a termination.
@@ -187,7 +190,7 @@ Root = timeline candidate, not descendants/updates. ACK = durable receipt/checkp
 
 **Goal (his terms).** Invisible. He turns the machine on, or reboots, or comes back after a sleep, and the Core is simply there, with his settings applied. He never thinks about ports, locks, backups or whether today's run will start.
 
-**What "Done" looks like to him.** This area's done is defined negatively: he never thinks about it, and the moment he has to think about it, it failed.
+**What "Done" looks like to him & how things are supposed to work.** This area's done is defined negatively: he never thinks about it, and the moment he has to think about it, it failed.
 
 - He turns the machine on and the Core is there, answering within seconds; the first request succeeds rather than answering "busy".
 - His settings are applied at startup without him touching anything, his archive is intact, and no window, console or error asks for attention.
@@ -218,7 +221,7 @@ Root = timeline candidate, not descendants/updates. ACK = durable receipt/checkp
 
 **Goal (his terms).** The channels he tracks are fully transcribed and searchable, and he can find the moment inside a long video rather than scrubbing it. YouTube is second to X, but it is the place where "ask my archive" should feel most magical, because the answer is buried in two hours of speech.
 
-**What "Done" looks like to him.** Tracked channels are fully transcribed without him opening a single tab, and the moment inside a long video is findable.
+**What "Done" looks like to him & how things are supposed to work.** Tracked channels are fully transcribed without him opening a single tab, and the moment inside a long video is findable.
 
 - New videos arrive through the isolated API worker, transcribed with parents, raw cues, chunks and vectors audited complete, in the configured languages, honouring the Shorts and live policy.
 - Staging is retained until ACK, and a targeted success never erases a full-channel warning.
@@ -249,7 +252,7 @@ Root = timeline candidate, not descendants/updates. ACK = durable receipt/checkp
 
 **Goal (his terms).** Two things, and they are the reason the project exists: (1) he asks his agent a question and gets an answer from his archive the way an assistant answers from memory - short, sourced, expandable, never a wall of context; (2) every morning there is a brief waiting that covers his niche so he does not open X.
 
-**What "Done" looks like to him.** This is what everything else exists to feed, and he has said what it is twice: "I'm never going to use the library... The whole point of this app is so that I never have to look at any library," and "I don't want the harness. I want the app." Done has three faces.
+**What "Done" looks like to him & how things are supposed to work.** This is what everything else exists to feed, and he has said what it is twice: "I'm never going to use the library... The whole point of this app is so that I never have to look at any library," and "I don't want the harness. I want the app." Done has three faces.
 
 - **The morning.** A brief is waiting that reads like a newspaper for his niche: a short lead in plain prose, the 5-10 items that matter ranked by what matters to agency work rather than by time, the load-bearing quote of each, and every item expandable to the full stored source. No run statistics, no automation chatter, no engagement bait, no near-duplicates. He never opens X to get it, and the app opens on it rather than on the dashboard. The brief is the product's daily face, not a feature.
 - **The day.** He types "what's working in cold email right now, with examples" into his agent and gets a tight, sourced answer drawn from his own archive - the way an assistant answers from memory: intent decomposed into a search cone, budgeted evidence, minimal context pollution, sources expandable on demand.
@@ -285,7 +288,7 @@ Root = timeline candidate, not descendants/updates. ACK = durable receipt/checkp
 
 **Goal (his terms).** He never worries about it. Backups exist and actually restore; his disk is never near-full; the app does not quietly eat his machine.
 
-**What "Done" looks like to him.** He never worries about it. That is the whole standard, and it is measured by what never reaches him.
+**What "Done" looks like to him & how things are supposed to work.** He never worries about it. That is the whole standard, and it is measured by what never reaches him.
 
 - A backup taken at archive scale restores to an identical archive - row counts, vectors and all - and he can prove that because verification records the counts rather than asserting success.
 - Backups run on demand and on schedule without disturbing a running collection, without replacing the live connection and without waiting on YouTube work.
@@ -314,7 +317,7 @@ Root = timeline candidate, not descendants/updates. ACK = durable receipt/checkp
 
 This area owns how the work is governed and verified (D-001/D-004/D-008-D-010/D-014-D-016/D-040/D-044-D-049).
 
-**What "Done" looks like to him.** He never watches this work. He only ever sees its absence of noise.
+**What "Done" looks like to him & how things are supposed to work.** He never watches this work. He only ever sees its absence of noise.
 
 - The ledger is near-empty, and what remains is an honest NOTRUN with a named reason rather than a comfortable pass.
 - Failures stop accruing because the code stopped generating them, not because the rows were closed.

@@ -10,7 +10,8 @@ Forward brief. Read this together with `project intelligence.md` (the durable re
 - **The product is not the library.** It is (1) memory-answers over MCP and (2) the daily brief - the morning-newspaper pass over his niche so he never opens X. Every task is judged by: *does this replace him opening X?*
 - **Priority:** product (answer + brief) > X capture > unattended runs > Core > YouTube > UI honesty > RAM.
 - **Transformation mode ON** until the D-039/D-048 gate is met and Littlebird confirms turning it off.
-- **The daily brief exists as code, not yet as a surface he can open.** Backend gather/compose, `GET /v1/brief` and the `daily_brief` MCP tool are built and tested; the extension has no view for it and live proof waits on a sanctioned Core restart.
+- **The daily brief is live.** `GET /v1/brief` answers 200 on his real archive, ranked, deduped, one screen; the app opens on it (`#/brief`). Every live edition so far is the plain one (model quota), and the morning email push does not exist yet.
+- **Claude's files are out of transformation scope (D-051).** Verified against `files.zip`: nothing of Claude's was degraded; three files differ only by additions and two corrections; the two handoff docs were restored. Inventory: `docs/CLAUDE-AUTHORED-SCOPE.md`. `search.py`, `vector_index.py`, `llm.py`, `llm_queue.py`, `llm_routes.py`, `manifest.py`, `research.py`, `semantic_chunking.py`, `mcp_research_tools.py` are Claude's - ask Claude, never rewrite locally.
 - **LLM model/quota is an open decision, not a bug.** The configured model's free tier is 20 requests/day against ~1,100 queued items.
 - **Batch 3 rendering gates are HOLD** - they need Bharat's explicit permission to minimize his app window; Littlebird cannot waive it.
 - **Docs reoriented** to goal level under D-049; ledger detail deliberately excluded.
@@ -39,7 +40,7 @@ Ordered by product value, not by ledger order. Revisit and rewrite this list whe
 
 ## Work Area A - X source, identity & capture fidelity
 
-**What "Done" looks like to him.** Live check against the Area A definition in `project intelligence.md`:
+**What "Done" looks like to him & how things are supposed to work.** Live check against the Area A definition in `project intelligence.md`:
 - PASS - full authored capture to the authored end on the hardest class: the ~36k-character article captured live 2026-11-18 (639 blocks, closing line present); 204 committed roots; parent/vector/completeness audits green.
 - NOTRUN - the real-feed sweep judged as him: "is anything I can see on X missing from here?"
 - FAIL - nothing established as standing; the residual risk class is detail-tab navigation and quoted-thread assembly under load.
@@ -50,7 +51,7 @@ Ordered by product value, not by ledger order. Revisit and rewrite this list whe
 
 ## Work Area B - X run lifecycle, delivery, observation & scheduling
 
-**What "Done" looks like to him.** Live check against the Area B definition in `project intelligence.md`:
+**What "Done" looks like to him & how things are supposed to work.** Live check against the Area B definition in `project intelligence.md`:
 - PASS - dispatch, scheduling, pause/resume, ACK/checkpointing and delivery implemented and largely evidenced; per-source dispatch keeps a YouTube failure from swallowing an X run.
 - NOTRUN - interruption mid-write, the rendering transition, the genuine >25-record gate and a production mid-write.
 - FAIL - nothing established; the truthful-state-on-return bar is the one he judges hardest, so these gates are not optional.
@@ -63,7 +64,7 @@ Ordered by product value, not by ledger order. Revisit and rewrite this list whe
 
 ## Work Area C - Core service, storage, config, ownership & startup
 
-**What "Done" looks like to him.** Live check against the Area C definition in `project intelligence.md`:
+**What "Done" looks like to him & how things are supposed to work.** Live check against the Area C definition in `project intelligence.md`:
 - PASS - sole owner, HTTP surface, managed startup, live LLM layer; derived work moved to startup and the index warm delayed, so the app's opening request no longer answers "busy".
 - NOTRUN - cold start and post-reboot behaviour judged as him (first request succeeds, nothing asks for attention); pinned-origin cold start; installed unattended/power behaviour.
 - FAIL - none established.
@@ -74,7 +75,7 @@ Ordered by product value, not by ledger order. Revisit and rewrite this list whe
 
 ## Work Area D - YouTube acquisition, transcripts & policies
 
-**What "Done" looks like to him.** Live check against the Area D definition in `project intelligence.md`:
+**What "Done" looks like to him & how things are supposed to work.** Live check against the Area D definition in `project intelligence.md`:
 - PASS - acquisition, archive and recovery implemented; full parents/cues/chunks/vectors audited.
 - FAIL - the product capability he actually asked for: "what did they say about X" returning the segment with a timestamp. Unbuilt.
 - NOTRUN - unverified policy/track variants and the honest-unavailability paths.
@@ -85,7 +86,7 @@ Ordered by product value, not by ledger order. Revisit and rewrite this list whe
 
 ## Work Area E - Retrieval, embeddings, UI & MCP/LLM (the product)
 
-**What "Done" looks like to him.** Live check against the Area E definition in `project intelligence.md`:
+**What "Done" looks like to him & how things are supposed to work.** Live check against the Area E definition in `project intelligence.md`:
 - PASS - LLM layer, in-memory vector index, manifest-first retrieval, rejected store, topic boxes and the settings card integrated and green; semantic transcript search live-verified; the brief exists as `GET /v1/brief`, a `daily_brief` MCP tool and an app surface (`#/brief`, the landing route) and is live-proven on real data (2026-11-18: 200, 2 articles / 8 long posts / 8 in brief / 6 threads / 1 video, ranked and deduped, one screen).
 - NOTRUN - the written edition on real data (quota exhausted, so every live brief so far is the plain edition); the memory-answer on his real questions; the morning email push.
 - FAIL - the configured model's free quota (20 requests/day) cannot serve ~1,148 queued items; the strategy is his decision, not a code question.
@@ -96,7 +97,7 @@ Ordered by product value, not by ledger order. Revisit and rewrite this list whe
 
 ## Work Area F - Operations, backups, resources (RAM/disk) & packaging
 
-**What "Done" looks like to him.** Live check against the Area F definition in `project intelligence.md`:
+**What "Done" looks like to him & how things are supposed to work.** Live check against the Area F definition in `project intelligence.md`:
 - PASS - archive-scale backups proven live and verified by row counts (latest `backup_20261118_152136_394847.duckdb`); disk healthy at 9.71 GB free after verified cache cleanup.
 - NOTRUN - packaging, and the whole-family RAM target (deferred by design, last in the D-003 order).
 - FAIL - none established.
@@ -107,7 +108,7 @@ Ordered by product value, not by ledger order. Revisit and rewrite this list whe
 
 ## Work Area G - Working protocol, evidence, browser/verification & failure ledger
 
-**What "Done" looks like to him.** Live check against the Area G definition in `project intelligence.md`:
+**What "Done" looks like to him & how things are supposed to work.** Live check against the Area G definition in `project intelligence.md`:
 - PASS - ledger protocol, browser discipline and the two-document structure; this transformation is governed here, and both files now carry the detailed per-area subsections.
 - NOTRUN - the absence-of-noise test itself: the ledger has not yet collapsed for the right reason.
 - FAIL - none established; the standing risk is a green build being read as a fix.
