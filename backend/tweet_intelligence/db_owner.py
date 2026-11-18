@@ -4,6 +4,7 @@ Ensures single-process ownership, thread-safe query execution, exactly 8 persist
 atomic checkpoints, and verified backup copies with safe pruning rules.
 """
 
+import logging
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import os
@@ -11,10 +12,13 @@ import json
 from pathlib import Path
 import shutil
 import threading
+import time
 from typing import Any, List, Optional, Set, Tuple
 
 import duckdb
 from .paths import DB_PATH
+
+logger = logging.getLogger("tweet_intelligence.db_owner")
 
 
 def record_verified_backup(path: Path) -> None:
@@ -42,6 +46,11 @@ EXPECTED_TABLES = (
     "youtube_channels",
 )
 
+# A snapshot and the LLM queue both need most of the 256MB archive budget, and
+# the vector-heavy tables are large enough that overlapping them fails the
+# allocation. Heavy archive work takes this lock so the two never collide.
+HEAVY_WORK = threading.Lock()
+
 
 class DatabaseError(Exception):
     """Base exception for database errors."""
@@ -64,6 +73,7 @@ class _LockedResult:
     def __init__(self, conn: Any, lock: threading.RLock, query: str, parameters: Optional[Any] = None):
         self._conn = conn
         self._lock = lock
+        self._closed = False
         with self._lock:
             self._cursor = self._conn.cursor()
             try:
@@ -74,10 +84,17 @@ class _LockedResult:
             except BaseException:
                 self._cursor.close()
                 raise
+            self._description = getattr(self._cursor, "description", None)
 
     def fetchall(self) -> List[Tuple]:
         with self._lock:
-            return self._cursor.fetchall()
+            try:
+                return self._cursor.fetchall()
+            finally:
+                # A fetched result is done. Closing it here releases the blocks
+                # it pinned in the buffer pool; leaving them pinned made every
+                # later read fail to allocate on an archive-sized database.
+                self.close()
 
     def fetchone(self) -> Optional[Tuple]:
         with self._lock:
@@ -89,19 +106,44 @@ class _LockedResult:
 
     def close(self) -> None:
         with self._lock:
-            self._cursor.close()
+            if not self._closed:
+                self._closed = True
+                self._cursor.close()
+
+    def __del__(self):
+        try:
+            self.close()
+        except Exception:
+            pass
 
     @property
     def description(self) -> Any:
-        with self._lock:
-            return getattr(self._cursor, "description", None)
+        return self._description
 
     def __iter__(self):
-        with self._lock:
-            return iter(self._cursor.fetchall())
+        return iter(self.fetchall())
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self._cursor, name)
+
+
+def _pool_bytes(value: Any) -> Optional[int]:
+    """Turn pragma_database_size()'s memory_usage into bytes.
+
+    This DuckDB build reports a formatted string ('66.2 MiB'), so comparing the
+    raw value to a byte count would raise instead of measuring the pool.
+    """
+    if value is None:
+        return None
+    if isinstance(value, (int, float)):
+        return int(value)
+    parts = str(value).split()
+    try:
+        number = float(parts[0])
+    except (ValueError, IndexError):
+        return None
+    unit = parts[1] if len(parts) > 1 else 'B'
+    return int(number * {'B': 1, 'KiB': 1024, 'MiB': 1024 ** 2, 'GiB': 1024 ** 3}.get(unit, 1))
 
 
 def _copy_batch(connection: Any, source: str, table: str, first: int, last: int, parquet: str) -> None:
@@ -268,8 +310,8 @@ class DatabaseOwner:
                 raise DatabaseError("Database connection is closed.")
             self._conn.execute("CHECKPOINT")
 
-    def _release_cached_blocks(self) -> None:
-        """Evict cached archive blocks before a snapshot attempt.
+    def release_cached_blocks(self) -> None:
+        """Evict cached archive blocks before an archive-wide read.
 
         This DuckDB build has no shrink pragma; lowering and restoring
         ``memory_limit`` is the supported eviction. It deliberately runs outside
@@ -281,13 +323,27 @@ class DatabaseOwner:
             if self._conn is None:
                 raise DatabaseError("Database connection is closed.")
             try:
-                self._conn.execute("SET memory_limit='32MB'")
+                before = _pool_bytes(self._conn.execute(
+                    "SELECT memory_usage FROM pragma_database_size()").fetchone()[0])
             except duckdb.Error:
-                pass  # cannot go below current usage; nothing was evicted
+                before = None
+            failure = None
+            try:
+                self._conn.execute("SET memory_limit='32MB'")
+            except duckdb.Error as exc:
+                failure = exc  # cannot go below current usage; nothing was evicted
             finally:
                 # DuckDB can apply the new limit and then fail to evict; the
                 # restore must run either way or the archive stays on 32MB.
                 self._conn.execute(f"SET memory_limit='{limit}'")
+            after = _pool_bytes(self._conn.execute(
+                "SELECT memory_usage FROM pragma_database_size()").fetchone()[0])
+            if (before is not None and after is not None
+                    and before > 96 * 1024 * 1024 and before - after < 8 * 1024 * 1024):
+                # A full pool that cannot be freed is what OOMs the archive-wide
+                # reads below; at the floor, freeing nothing is the normal case.
+                logger.warning("evict could not free the pool (%s -> %s): %s", before, after,
+                               str(failure)[:200] if failure else "blocks still pinned")
 
     def _write_snapshot(self, backup_path: Path, temp_backup_file: Path, timestamp: str) -> Dict[str, int]:
         """Write one complete, consistent snapshot into ``temp_backup_file``.
@@ -299,7 +355,7 @@ class DatabaseOwner:
         """
         size = 8
         while True:
-            self._release_cached_blocks()
+            self.release_cached_blocks()
             try:
                 return self._copy_snapshot(backup_path, temp_backup_file, timestamp, size)
             except duckdb.OutOfMemoryException as exc:
@@ -313,6 +369,31 @@ class DatabaseOwner:
         Path(str(temp_backup_file) + '.wal').unlink(missing_ok=True)
         for leftover in backup_path.glob(f'.tmp_batch_{timestamp}_*'):
             leftover.unlink(missing_ok=True)
+
+    @staticmethod
+    def _remove_stale_attempts(backup_path: Path, older_than_seconds: int = 3600) -> None:
+        """Delete abandoned snapshot files from interrupted runs.
+
+        A killed Core leaves a partial copy of the whole archive behind; one
+        such leftover per crash eventually fills the disk and then every backup
+        fails its space preflight. Only files this module creates are removed,
+        and only once they are old enough not to belong to a live attempt.
+
+        DuckDB spills into a directory named after the copy target, so a stale
+        attempt can be a directory, not only a file.
+        """
+        cutoff = time.time() - older_than_seconds
+        for pattern in ('.tmp_backup_*', '.tmp_batch_*'):
+            for leftover in backup_path.glob(pattern):
+                try:
+                    if leftover.stat().st_mtime >= cutoff:
+                        continue
+                    if leftover.is_dir():
+                        shutil.rmtree(leftover, ignore_errors=True)
+                    else:
+                        leftover.unlink(missing_ok=True)
+                except OSError:
+                    pass
 
     def _copy_snapshot(self, backup_path: Path, temp_backup_file: Path, timestamp: str, size: int) -> Dict[str, int]:
         quote = lambda value: '"' + value.replace('"', '""') + '"'
@@ -412,12 +493,14 @@ class DatabaseOwner:
         timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_%f")
         temp_backup_file = backup_path / f".tmp_backup_{timestamp}.duckdb"
         final_backup_file = backup_path / f"backup_{timestamp}.duckdb"
+        self._remove_stale_attempts(backup_path)
 
         # A cursor is a connection owned by this same Core process. Its read
         # transaction preserves one source snapshot while normal owner writes
         # continue; closing/reopening the archive is never necessary.
         try:
-            expected_counts = self._write_snapshot(backup_path, temp_backup_file, timestamp)
+            with HEAVY_WORK:
+                expected_counts = self._write_snapshot(backup_path, temp_backup_file, timestamp)
         except DatabaseBackupError:
             raise
         except Exception as exc:

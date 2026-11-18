@@ -171,6 +171,28 @@ class TestSchemaAndOwner(unittest.TestCase):
             recovered = owner.backup(self.backup_dir)
             self.assertTrue(recovered.exists())
 
+    def test_stale_backup_attempt_directories_are_removed(self):
+        """A killed attempt leaves a DuckDB spill directory, not just a file."""
+        import os as _os
+        from backend.tweet_intelligence.db_owner import DatabaseOwner as Owner
+
+        stale_dir = self.backup_dir / ".tmp_backup_20200101_000000_000000.duckdb.tmp"
+        stale_dir.mkdir(parents=True)
+        (stale_dir / "block").write_bytes(b"spill")
+        stale_file = self.backup_dir / ".tmp_batch_20200101_000000_000000_tweets_0.parquet"
+        stale_file.write_bytes(b"batch")
+        live_dir = self.backup_dir / ".tmp_backup_29990101_000000_000000.duckdb.tmp"
+        live_dir.mkdir(parents=True)
+        old = 1_000_000_000
+        _os.utime(stale_dir, (old, old))
+        _os.utime(stale_file, (old, old))
+
+        Owner._remove_stale_attempts(self.backup_dir)
+
+        self.assertFalse(stale_dir.exists())
+        self.assertFalse(stale_file.exists())
+        self.assertTrue(live_dir.exists())  # a live attempt must survive
+
     def test_backup_halves_batches_after_vector_oom_and_still_verifies(self):
         """A batch that cannot allocate halves instead of failing the whole snapshot."""
         from backend.tweet_intelligence import db_owner
@@ -234,7 +256,7 @@ class TestSchemaAndOwner(unittest.TestCase):
             real = owner._conn
             owner._conn = LoweringFails(real)
             try:
-                owner._release_cached_blocks()
+                owner.release_cached_blocks()
             finally:
                 owner._conn = real
             reported = owner.execute("SELECT current_setting('memory_limit')").fetchone()[0]

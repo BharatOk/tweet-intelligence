@@ -172,6 +172,29 @@ def collect_diagnostic_report(
                 except Exception as exc:
                     duckdb_tables[tbl] = f"error: {exc}"
 
+            # Physical layout: updates append row groups, so a table can hold
+            # several copies of its live rows. That is invisible in row counts
+            # but it is what makes scans and snapshots run out of memory.
+            duckdb_layout: Dict[str, Any] = {}
+            for tbl in sorted(EXPECTED_TABLES):
+                try:
+                    row = db_owner.execute(
+                        f"SELECT count(DISTINCT row_group_id), sum(count) FROM pragma_storage_info('{tbl}') "
+                        "WHERE column_id = 0"
+                    ).fetchone()
+                    duckdb_layout[tbl] = {'row_groups': int(row[0] or 0), 'stored_rows': int(row[1] or 0)}
+                except Exception as exc:
+                    duckdb_layout[tbl] = f'error: {exc}'
+            duckdb_resources['layout'] = duckdb_layout
+            # The buffer pool's own usage is what an archive-wide read must fit
+            # into; duckdb_memory() alone hides how close the pool is to its cap.
+            try:
+                used, limit = db_owner.execute(
+                    "SELECT memory_usage, memory_limit FROM pragma_database_size()").fetchone()
+                duckdb_resources['buffer_pool'] = {'used': used, 'limit': limit}
+            except Exception as exc:
+                duckdb_resources['buffer_pool'] = f'error: {exc}'
+
             # Query active / running jobs
             try:
                 active_res = db_owner.execute(

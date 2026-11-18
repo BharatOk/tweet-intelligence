@@ -24,6 +24,11 @@ except ImportError:  # pragma: no cover
     from tweet_intelligence import llm
 
 try:
+    from backend.tweet_intelligence.db_owner import HEAVY_WORK
+except ImportError:  # pragma: no cover
+    from tweet_intelligence.db_owner import HEAVY_WORK
+
+try:
     from backend.tweet_intelligence.semantic_chunking import semantic_chunk_transcript
 except (ImportError, ModuleNotFoundError):
     try:
@@ -256,6 +261,14 @@ def rechunk_transcript(db: Any, engine: Any, key: Tuple[str, str, bool]) -> Opti
         "box_attempts=0, box_retry_after=NULL, ai_embeddings=NULL, ai_spans=NULL, ai_done_at=NULL WHERE video_id=? AND language=? AND is_generated=? AND content_sha256=? RETURNING video_id",
         [embs, json.dumps(chunks, ensure_ascii=False), getattr(engine, "model_name", "all-MiniLM-L6-v2"),
          vid, lang, gen, row[2]]).fetchall()
+    if done:
+        # The row count and timestamps did not change, so the search index cannot
+        # notice this rewrite on its own.
+        try:
+            from backend.tweet_intelligence import vector_index
+        except ImportError:  # pragma: no cover - installed layout
+            from tweet_intelligence import vector_index
+        vector_index.invalidate("transcripts")
     return bool(done)
 
 
@@ -355,11 +368,14 @@ class QueueWorker(threading.Thread):
             logger.exception("Could not add derived columns; queue worker not started")
             return
         while not self.stop_event.is_set():
-            try:
-                busy = self.step()
-            except Exception:
-                logger.exception("LLM queue step failed")
-                busy = False
+            with HEAVY_WORK:
+                if self.stop_event.is_set():
+                    break
+                try:
+                    busy = self.step()
+                except Exception:
+                    logger.exception("LLM queue step failed")
+                    busy = False
             cfg = self.get_config().load_settings().get("llm", {})
             self.stop_event.wait(float(cfg.get("seconds_between_calls") or 2) if busy else 15)
 

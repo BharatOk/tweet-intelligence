@@ -21,13 +21,21 @@ import weakref
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
+import duckdb
 import numpy as np
+
+try:
+    from backend.tweet_intelligence.db_owner import HEAVY_WORK
+except ImportError:  # pragma: no cover - installed layout
+    from tweet_intelligence.db_owner import HEAVY_WORK
 
 logger = logging.getLogger("tweet_intelligence.vector_index")
 
 DIM = 384
 _WORD = re.compile(r"\w+", re.UNICODE)
 FULL_REBUILD_SECONDS = 1800  # also repairs in-place embedding backfills
+HEAVY_WAIT_SECONDS = 120  # an LLM step can hold the budget lock for a while
+TRANSCRIPT_RANGE_ROWS = 64  # rowid window: a whole table of vectors cannot fit the pool
 
 
 def tokenize(text: str) -> List[str]:
@@ -93,6 +101,16 @@ class VectorIndex:
         self._checked = 0.0
         self.last_refresh_seconds = 0.0
 
+    def forget(self, table: Optional[str] = None) -> None:
+        """Drop a freshness signature so the next snapshot reloads that table."""
+        with self._lock:
+            if table is None:
+                self._sig.clear()
+                self._last_full.clear()
+            else:
+                self._sig.pop(table, None)
+            self._checked = 0.0
+
     # ---------------- public ----------------
     def snapshot(self, db: Any, max_age: float = 3.0) -> Snapshot:
         with self._lock:
@@ -103,15 +121,47 @@ class VectorIndex:
             ensure_columns(db)  # idempotent; the index reads derived AI columns
             now = time.monotonic()
             if self._snap is None or now - self._checked > max_age:
-                started = time.monotonic()
-                dirty = False
-                for table in self.TABLES:
-                    dirty |= self._refresh_table(db, table)
-                if dirty or self._snap is None:
-                    self._snap = Snapshot({s: e for t in self.TABLES for s, e in self._sources[t].items()})
-                self._checked = time.monotonic()
-                self.last_refresh_seconds = self._checked - started
+                # The queue worker holds this lock across a whole LLM step, so a
+                # non-blocking attempt would starve the index on a busy queue.
+                # Wait instead: the build needs the budget the worker is using.
+                if not HEAVY_WORK.acquire(timeout=HEAVY_WAIT_SECONDS):
+                    # An archive snapshot is copying every table through the same
+                    # 256MB budget. Building the index now would take memory the
+                    # copy needs and abort it, so serve what we already have.
+                    return self._snap if self._snap is not None else Snapshot({})
+                try:
+                    started = time.monotonic()
+                    try:
+                        dirty = self._refresh(db)
+                    except duckdb.OutOfMemoryException:
+                        # Cached archive blocks can hold most of the 256MB budget,
+                        # and a JSON or vector read then cannot allocate its own
+                        # block. Evicting is the supported recovery; one retry.
+                        self._release_cached_blocks(db)
+                        dirty = self._refresh(db)
+                    if dirty or self._snap is None:
+                        self._snap = Snapshot({s: e for t in self.TABLES for s, e in self._sources[t].items()})
+                    self._checked = time.monotonic()
+                    self.last_refresh_seconds = self._checked - started
+                finally:
+                    HEAVY_WORK.release()
             return self._snap
+
+    def _refresh(self, db: Any) -> bool:
+        dirty = False
+        for table in self.TABLES:
+            try:
+                dirty |= self._refresh_table(db, table)
+            except duckdb.OutOfMemoryException:
+                logger.warning("Index build ran out of memory on %s%s", table, self._pool_note(db))
+                raise
+        return dirty
+
+    @staticmethod
+    def _release_cached_blocks(db: Any) -> None:
+        release = getattr(db, "release_cached_blocks", None)
+        if callable(release):
+            release()
 
     # ---------------- refresh ----------------
     _TS = {"tweets": "collected_at", "articles": "collected_at", "transcripts": "fetched_at", "ai_tweets": "ai_done_at",
@@ -135,16 +185,52 @@ class VectorIndex:
                 terms.append("count(*) FILTER (WHERE ai_class IN ('ad','story'))")
             terms.append("max(ai_done_at)")
             return tuple(self._scalar(db, base, term) for term in terms)
-        # extra before the timestamp: a semantic re-chunk changes neither row count nor timestamps; max(ts) must stay LAST
-        terms = ["count(*)", "count(*) FILTER (WHERE array_length(embeddings) > 0)"]
-        if table == "transcripts":
-            terms.append("count(*) FILTER (WHERE json_exists(chunk_spans, '$[0].method'))")
+        # A re-chunk or a re-embed changes neither the row count nor the timestamps.
+        # The nested vector column cannot be polled to notice it: that read is ~90MB
+        # and the pool is shared, so on a live process it fails. model_name is written
+        # with the vectors and cleared with them, so it is the cheap equivalent;
+        # max(ts) must stay LAST.
+        terms = ["count(*)"]
+        terms.extend(self._model_terms(db, table))
         terms.append(f"max({self._TS[table]})")
         return tuple(self._scalar(db, table, term) for term in terms)
 
     @staticmethod
+    def _model_terms(db: Any, table: str) -> List[str]:
+        try:
+            # Interpolated on purpose: table is one of TABLES, and a bound
+            # parameter here would look like a retried read to the callers.
+            columns = {row[0] for row in db.execute(
+                f"SELECT column_name FROM duckdb_columns() WHERE table_name='{table}'").fetchall()}
+        except Exception:  # a minimal fixture schema: nothing to compare
+            return []
+        if "model_name" not in columns:
+            return []
+        return ["count(*) FILTER (WHERE model_name IS NOT NULL)", "max(model_name)"]
+
+    @staticmethod
     def _scalar(db: Any, table: str, term: str) -> Any:
-        return db.execute(f"SELECT {term} FROM {table}").fetchone()[0]
+        try:
+            return db.execute(f"SELECT {term} FROM {table}").fetchone()[0]
+        except Exception:
+            logger.warning("Index freshness check failed on %s: %s%s", table, term, VectorIndex._pool_note(db))
+            raise
+
+    def _fetch(self, db: Any, label: str, sql: str, params: List[Any]) -> List[tuple]:
+        try:
+            return db.execute(sql, params).fetchall()
+        except duckdb.OutOfMemoryException:
+            logger.warning("Index read ran out of memory on %s%s", label, self._pool_note(db))
+            raise
+
+    @staticmethod
+    def _pool_note(db: Any) -> str:
+        """Report the buffer pool with the failure: a full pool is the usual cause."""
+        try:
+            used, limit = db.execute("SELECT memory_usage, memory_limit FROM pragma_database_size()").fetchone()
+            return f" (pool={used}/{limit})"
+        except Exception:
+            return ""
 
     def _refresh_table(self, db: Any, table: str) -> bool:
         sig = self._signature(db, table)
@@ -157,6 +243,9 @@ class VectorIndex:
         ts_col, key_cols = self._TS[table], self._KEY[table]
         base = table[3:] if table.startswith("ai_") else table
         if full:
+            # A full load scans every key and every vector in the table, so give
+            # it the room that earlier reads left in the buffer pool.
+            self._release_cached_blocks(db)
             keys = db.execute(f"SELECT {key_cols} FROM {base}" + (" WHERE ai_done_at IS NOT NULL" if table.startswith("ai_") else "")).fetchall()
             sources: Dict[str, Dict[str, Any]] = {}
         else:
@@ -170,7 +259,12 @@ class VectorIndex:
             for start in range(0, len(keys), 16):
                 for source, entry in self._load(db, "tweets", keys[start:start + 16]).items():
                     self._sources["tweets"][source] = entry
-        batch = 4 if "transcripts" in table else 16
+        if table == "transcripts":
+            batch = max(1, len(keys))  # one call: _load walks the archive by rowid range
+        elif table.startswith("ai_"):
+            batch = 4
+        else:
+            batch = 16
         if table.startswith("ai_") and not full:  # an AI result may have been cleared (restore / box wipe): drop before reloading
             for k in keys:
                 sources.pop(self._ai_source(table, k), None)
@@ -181,6 +275,9 @@ class VectorIndex:
         self._sig[table] = sig
         if full:
             self._last_full[table] = now
+            # The loaded rows are in Python now; the cached archive blocks are
+            # not, and the next table needs the whole budget for itself.
+            self._release_cached_blocks(db)
         return True
 
     # ---------------- loading ----------------
@@ -209,19 +306,62 @@ class VectorIndex:
                 out[f"article:{aid_}"] = self._entry(f"article:{aid_}", "article", aid, handle or name or "unknown", url,
                                                      title or "", date, state, None, fallback, embs, spans)
         else:
-            cond = " OR ".join("(t.video_id=? AND t.language=? AND t.is_generated=?)" for _ in keys)
-            params = [v for k in keys for v in k]
-            rows = db.execute(
-                "SELECT t.video_id, t.language, t.is_generated, v.url, v.title, v.published_at, t.fetched_at, "
-                "y.author_id, y.handle, y.name, t.content_state, substring(t.text, 1, 1500), t.embeddings, t.chunk_spans "
-                "FROM transcripts t JOIN videos v ON v.video_id=t.video_id "
-                f"JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE {cond}", params).fetchall()
-            for (vid, lang, gen, url, title, pub, fetched, aid, handle, name, state, fallback, embs, spans) in rows:
-                date = to_ts(pub)
-                date = to_ts(fetched) if math.isnan(date) else date
-                src = f"youtube:{vid}:{lang}:{bool(gen)}"
-                out[src] = self._entry(src, "youtube", aid, name or handle or "YouTube", url, title or "", date,
-                                       state, None, fallback, embs, spans)
+            wanted = {(k[0], k[1], bool(k[2])) for k in keys}
+            # The archive carries dead row versions, so an OR chain over every
+            # wanted key costs more memory than a plain scan, and the pool is
+            # shared with the rest of the process: no single statement may ask it
+            # for a whole table of vectors. Read the small tables whole, then walk
+            # the transcripts by rowid window, one column per statement, evicting
+            # after each so the peak is a single row group of one column.
+            videos = {vid: (url, title, pub, channel) for vid, url, title, pub, channel in self._fetch(
+                db, "videos", "SELECT video_id, url, title, published_at, channel_id FROM videos", [])}
+            channels = {cid: (aid, handle, name) for cid, aid, handle, name in self._fetch(
+                db, "channels", "SELECT channel_id, author_id, handle, name FROM youtube_channels", [])}
+            self._release_cached_blocks(db)
+            bounds = db.execute("SELECT min(rowid), max(rowid) FROM transcripts").fetchone()
+            if bounds and bounds[0] is not None:
+                for start in range(bounds[0], bounds[1] + 1, TRANSCRIPT_RANGE_ROWS):
+                    end = start + TRANSCRIPT_RANGE_ROWS - 1
+                    meta: Dict[tuple, tuple] = {}
+                    for vid, lang, gen, fetched, state, fallback in self._fetch(
+                            db, "transcripts.text",
+                            "SELECT video_id, language, is_generated, fetched_at, content_state, "
+                            "substring(text, 1, 1500) FROM transcripts WHERE rowid BETWEEN ? AND ?",
+                            [start, end]):
+                        key = (vid, lang, bool(gen))
+                        if key in wanted:
+                            meta[key] = (fetched, state, fallback)
+                    self._release_cached_blocks(db)
+                    embs_by_key: Dict[tuple, Any] = {}
+                    for vid, lang, gen, embs in self._fetch(
+                            db, "transcripts.embeddings",
+                            "SELECT video_id, language, is_generated, embeddings FROM transcripts "
+                            "WHERE rowid BETWEEN ? AND ?", [start, end]):
+                        key = (vid, lang, bool(gen))
+                        if key in wanted:
+                            embs_by_key[key] = embs
+                    self._release_cached_blocks(db)
+                    spans_by_key: Dict[tuple, Any] = {}
+                    for vid, lang, gen, spans in self._fetch(
+                            db, "transcripts.spans",
+                            "SELECT video_id, language, is_generated, chunk_spans FROM transcripts "
+                            "WHERE rowid BETWEEN ? AND ?", [start, end]):
+                        key = (vid, lang, bool(gen))
+                        if key in wanted:
+                            spans_by_key[key] = spans
+                    self._release_cached_blocks(db)
+                    for key, (fetched, state, fallback) in meta.items():
+                        vid, lang, gen = key
+                        if vid not in videos:
+                            continue
+                        url, title, pub, channel = videos[vid]
+                        aid, handle, name = channels.get(channel, (None, None, None))
+                        date = to_ts(pub)
+                        date = to_ts(fetched) if math.isnan(date) else date
+                        src = f"youtube:{vid}:{lang}:{gen}"
+                        out[src] = self._entry(src, "youtube", aid, name or handle or "YouTube", url, title or "",
+                                               date, state, None, fallback,
+                                               embs_by_key.get(key), spans_by_key.get(key))
         return {k: v for k, v in out.items() if v["chunks"]}
 
     @staticmethod
@@ -341,3 +481,15 @@ def get_index(db: Any) -> VectorIndex:
         if index is None:
             index = _INDEXES[db] = VectorIndex()
         return index
+
+
+def invalidate(table: Optional[str] = None) -> None:
+    """Tell the indexes that a table was rewritten in place.
+
+    A re-chunk or a re-embed leaves the row count and the timestamps alone, and
+    the vector column is too expensive to poll for it, so the writer says so.
+    """
+    with _INDEX_LOCK:
+        indexes = list(_INDEXES.values())
+    for index in indexes:
+        index.forget(table)

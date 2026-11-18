@@ -1,5 +1,5 @@
 """Tests: semantic chunking, LLM client/queue, Topic Boxes (stdlib unittest + duckdb)."""
-import hashlib, json, random, re, tempfile, unittest
+import hashlib, json, random, re, tempfile, threading, unittest
 from datetime import datetime, timedelta, timezone
 import duckdb, numpy as np
 from backend.tweet_intelligence import llm, llm_queue as Q, vector_index as V
@@ -203,6 +203,23 @@ class BoxTests(Base):
         self.assertTrue(w.step())                                   # unconfigured: still backfills semantic chunks
         self.assertFalse(w.step())                                  # nothing else to do, no LLM calls
         self.assertEqual(Q.queue_status(self.db, self.cfg)["boxes"]["pending"], 1)
+
+    def test_worker_waits_while_a_snapshot_holds_the_heavy_work_lock(self):
+        class Cfg:
+            def load_settings(s): return {"llm": {"enabled": False}}
+        stepped = threading.Event()
+        w = Q.QueueWorker(self.db, lambda: Cfg(), self.dir, lambda: None)
+        w.step = lambda: (stepped.set(), False)[1]
+        Q.HEAVY_WORK.acquire()
+        try:
+            w.start()
+            self.assertFalse(stepped.wait(0.3), "worker stepped while a snapshot held the lock")
+        finally:
+            Q.HEAVY_WORK.release()
+        try:
+            self.assertTrue(stepped.wait(5), "worker never resumed after the snapshot released the lock")
+        finally:
+            w.stop(); w.join(5)
 
 def _short_post(verdicts):
     import json as j

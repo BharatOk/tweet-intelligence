@@ -167,11 +167,12 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-166 - X quoted-post detail capture failure terminates the run | PARTIAL | Code-fixed + regression test (tall-article scroll budget); reload installed extension and linked-retry the failed @coldemailchris member for live proof. |
 | OF-167 - Attention banner counts all historical unresolved errors - current-run actionable counts now live (3 vs 1885 historical rows). | FIXED | - |
 | OF-168 - Error-card Retry no-op for failed scheduled runs | FIXED | - |
-| OF-169 - Library search 500s on a large archive - semantic scoring now uses the in-memory chunk index instead of re-reading the nested vector column through SQL | PARTIAL | Activate via one Core restart, then verify /v1/search for every kind. |
-| OF-170 - Backup snapshot 500s on a large archive - batch size now halves after a vector-allocation OOM instead of failing the whole snapshot | PARTIAL | Activate via one Core restart, then verify POST /v1/backups. |
-| OF-171 - LLM "Test connection" 400 "contents is not specified" - the test used a layer with no request body | PARTIAL | Activate via one Core restart, then verify POST /v1/llm/test. |
-| OF-172 - LLM queue ignored the provider's own backoff on 429 - retries now honor retryDelay instead of a fixed 15 minutes | PARTIAL | Activate via one Core restart, then confirm no 15-minute retry churn while quota is exhausted. |
-| OF-173 - Transcript search silently lost every semantic score - the index freshness signature fused four aggregates into one SELECT and OOM'd | PARTIAL | Code-fixed + regression tests; activate via one Core restart, then verify kind=transcript returns semantic_similarity. |
+| OF-169 - Library search 500s on a large archive - semantic scoring now reads the in-memory chunk index instead of the nested vector column; live all/tweet/thread/article/transcript return semantic scores. | FIXED | - |
+| OF-170 - Backup snapshot 500s on a large archive - batches halve after a vector-allocation OOM and the pool is reclaimed between them; live snapshot of the 954MB archive verifies in 283s. | FIXED | - |
+| OF-171 - LLM "Test connection" 400 "contents is not specified" - the test now sends the `test` layer's real text body; live provider answers about quota/availability instead of a missing body. | FIXED | - |
+| OF-172 - LLM queue ignored the provider's own backoff on 429 - `retryDelay`/"retry in" now sets the retry time; live queue went quiet for 3h+ after the quota burst instead of retrying every 15 minutes. | FIXED | - |
+| OF-173 - Transcript search silently lost every semantic score - per-term freshness signature plus explicit rewrite invalidation; live kind=transcript returns real `semantic_similarity`. | FIXED | - |
+| OF-174 - Abandoned backup attempts leaked DuckDB spill directories - stale-attempt cleanup called `unlink` on a directory and never removed it; it now removes directories too, live-verified. | FIXED | - |
 
 ## Mandatory update protocol
 
@@ -1203,64 +1204,4 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** D-022 (terminal failed rows immutable; linked retry with committed cursor), D-034 (no reload during an active run), checkpoint ownership keys x_resume_*/x_owned_run_* unchanged.
 - **Related:** OF-166 (the failed scheduled run whose retry exposed this), OF-164 (explicit X-only collection Retry semantics preserved).
 - **Next action:** None - both fix directions live-verified on the installed extension (record-on-failure and linked-retry). Retired to index.
-
-## OF-169 - Library search 500s on a large archive (nested vector column re-read through SQL)
-
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** ESTABLISHED. `search_content` selected the `embeddings FLOAT[384][]` column for every candidate row (transcripts, tweets, articles, thread members) so it could score cosine similarity in Python. On this archive the transcripts table holds 826 videos / ~171k chunks, so the nested column alone is ~263MB. DuckDB must materialise blocks of that column inside its 244.1MiB buffer pool and fails: prod traceback `failed to pin block of size 256.0 KiB (244.0 MiB/244.1 MiB used)`, returned to the app as HTTP 500 for POST /v1/search (default and kind=transcript). The archive is not oversized for storage - `BASE_TABLE` is 158.5MB of 244.1MiB - it is specifically the vector column projection that does not fit.
-- **Evidence:** Live 2026-11-18, Core healthy: POST /v1/search {query:"gtm"} -> 500; kind:"transcript" -> 500; keyword-only listing (no query) -> 200, because `iter_rows` already replaces the vector projection with NULL when no query embedding is needed. Probe ladder on a copy of backup_20261112_145401_143146.duckdb at memory_limit 256MB: whole-table `COPY (SELECT * FROM transcripts)` fails at 256/384/512/640/768MB and only succeeds at 1GB (133.6MB parquet, 6.28s); 8-row key batches 49MiB, 4-row 58MiB, 2-row 63MiB, 1-row 65MiB; `COPY FROM DATABASE`/`EXPORT DATABASE` also fail; `preserve_insertion_order=false`, `threads=1` and a 2GB temp dir change nothing; lowering memory_limit to 32MB and restoring it evicts cached blocks but the full column still does not fit.
-- **Tried / results:** Fix (this change): semantic scores for YouTube transcripts now come from the in-memory chunk index (`vector_index.get_index(db).snapshot(db)`), which already holds those same normalized vectors - `_indexed_transcript_vectors` groups them per transcript source and `search_content` takes the argmax cosine and its chunk index from there. The transcripts SQL no longer selects `embeddings`. Cosine value, best-chunk index and span selection are unchanged (same vectors, same normalization, same MIN_SEMANTIC_SIMILARITY gate). Tests: tests.unit.test_search_model_compatibility, test_search_boundaries, test_search_canonical, test_search_stable_ties, test_search_status_filter, test_author_aliases -> 17 tests OK, including "only matching-model vectors participate in semantic ranking".
-- **Not yet tried:** Live activation needs a Core restart (uvicorn does not reload); HTTP re-verification of every search kind is NOTRUN until then. Tweets/articles/thread-member reads still select their own (much smaller) vector columns; if a live search still 500s those become the next candidates for the same treatment.
-- **Dependencies:** VectorIndex must be loadable in Core (it is: the same process builds it at startup); no stored bytes change; no schema change.
-- **Related:** OF-165 (same search endpoint, distinct defect), OF-170 (same nested-column budget, backup path).
-- **Next action:** Restart Core once, then verify POST /v1/search for kind all/tweet/thread/article/transcript and flip this entry to FIXED.
-
-## OF-170 - Backup snapshot 500s on a large archive (vector batch allocation)
-
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** ESTABLISHED. `DatabaseOwner.backup` copied each table in fixed 8-row key batches inside one long read transaction. On this archive an 8-row batch of `transcripts` (each row carrying a ~100-200 chunk vector array) asks DuckDB for more than the remaining budget and the whole snapshot fails with `Out of Memory Error: failed to allocate data of size 96.0 MiB`, surfaced as HTTP 500 from POST /v1/backups. The fixed batch size had no fallback, so one oversized batch discarded an otherwise valid snapshot.
-- **Evidence:** Live 2026-11-18 POST /v1/backups -> 500; Core stderr shows the 96.0MiB allocation failure; probe10 on a copy measured 8-row 49MiB / 4-row 58MiB / 2-row 63MiB / 1-row 65MiB peak, i.e. memory scales with rows scanned and smaller batches do fit the same 244.1MiB budget. Probe12: `SET memory_limit='32MB'` then restore evicts cached blocks (this build has no `PRAGMA shrink_memory`; `PRAGMA force_checkpoint` is a no-op for the pool).
-- **Tried / results:** Fix (this change): batch size starts at 8 and halves on `duckdb.OutOfMemoryException` down to a floor of 1; a 1-row failure still raises, so a snapshot can never silently lose rows. After every failed batch the buffer pool is reclaimed by lowering and restoring `memory_limit` under the owner lock. Batch export moved into `_copy_batch` so the retry path is one place. The single-snapshot transaction, owner lock, per-table row-count verification and CHECKPOINT-per-batch semantics are unchanged. Regression test `test_backup_halves_batches_after_vector_oom_and_still_verifies` injects an OOM on the first authors batch and asserts 8 -> 4, all 20 rows present in the verified copy. tests.unit.test_schema_and_owner + test_maintenance + test_diagnostics + test_db_resources + test_db_query_failure -> 34 tests OK.
-- **Not yet tried:** Live POST /v1/backups after a Core restart is NOTRUN. If even a 1-row transcripts batch cannot fit, the real fix is normalising the nested vector column (planned separately, not in this change).
-- **Dependencies:** D-022 (backup discipline: one source snapshot, verified copy, no row loss); the owner lock; existing tests test_backup_keeps_one_source_snapshot_while_owner_writes and test_claude_reliability.test_backup_keeps_batched_cursor_and_full_source_alive still pin the unchanged semantics.
-- **Related:** OF-169 (same nested-column budget, search path).
-- **Next action:** Restart Core once, then POST /v1/backups and verify the new backup opens read-only with matching counts; flip to FIXED.
-
-## OF-171 - LLM "Test connection" returns 400 "contents is not specified"
-
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** ESTABLISHED. `POST /v1/llm/test` called `llm.call_llm(cfg, "thread_summary", {})`. No layer named `thread_summary` exists in `DEFAULT_LLM_SETTINGS["layers"]`, so the layer lookup produced no `request_json`, `_subst` built the body from `{}`, and the request went out with an empty body. Gemini answered `400 INVALID_ARGUMENT: contents is not specified`, which the UI showed as a failed connection test even though the key, endpoint and model were correct.
-- **Evidence:** Live 2026-11-18 with the real key: POST /v1/llm/test -> success=false, status 400, message `HTTP 400: {"error": {"code": 400, "message": "contents is not specified"...`. Direct curl to the same endpoint/model with a minimal `contents` body returned 200 on gemini-3.5-flash and (when quota allowed) on gemini-4-hydrogen, so the failure was the empty body, not the provider.
-- **Tried / results:** Fix (this change): added a `test` layer to `DEFAULT_LLM_SETTINGS["layers"]` using the text body template and pointed `llm_routes.py` at it with `prompt_override`. Regression test `test_connection_test_layer_sends_a_real_request_body` asserts the posted JSON contains a non-empty `contents[0].parts[0].text`. tests.test_topics + tests.test_llm_routes -> 20 tests OK (includes the new provider-backoff test, OF-172).
-- **Not yet tried:** Live POST /v1/llm/test after a Core restart is NOTRUN (the running Core predates this change).
-- **Dependencies:** Google AI Studio key stored at `%LOCALAPPDATA%\TweetIntelligence\secrets\google-ai-studio.key` (never printed in docs/logs); endpoint must stay on v1alpha for gemini-4-hydrogen.
-- **Related:** OF-172 (same LLM layer), the settings.json untracking change that keeps the key out of git.
-- **Next action:** Restart Core once, then POST /v1/llm/test and flip to FIXED.
-
-## OF-172 - LLM queue ignored the provider's own backoff on 429
-
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** ESTABLISHED. `llm.call_llm` set `LLMError.retry_after` only from the HTTP `Retry-After` header. Gemini sends no such header; it puts the wait in the error body (`"retryDelay": "20h42m43.774127957s"` / "Please retry in 20h42m43s"). So every 429 reached `llm_queue._fail` with `retry_after=None` and fell back to `retry_minutes` (15). With the free-tier daily quota exhausted (20 generateContent requests/day for gemini-4-hydrogen), the worker re-attempted each queued item every 15 minutes: 213 error-log rows and 199 items marked failed within hours of the quota running out, with the real reset ~20h away.
-- **Evidence:** Live 2026-11-18: GET /v1/llm/status last_error 429 with `generate_content_free_tier_requests, limit: 20`; `data/llm_errors.jsonl` 213 rows all 429; direct API call returned `Please retry in 20h42m43.774127957s`; `box_retry_after`/`ai_retry_after` were being set 15 minutes out.
-- **Tried / results:** Fix (this change): `_provider_retry_after` parses `retryDelay` or "retry in XhYmZs" from the error body; `call_llm` uses the header when present and the provider delay otherwise. `_fail` already takes `max(retry_minutes, err.retry_after)`, so a daily-quota 429 now parks the item until the provider's reset instead of churning. Regression test `test_provider_retry_delay_is_honored_over_the_default_backoff` (429 with retryDelay 20h42m -> box_retry_after > now+20h, job not due). tests.test_topics 19 tests OK.
-- **Not yet tried:** Live confirmation after a Core restart (no 15-minute retry churn while the quota is exhausted) is NOTRUN.
-- **Dependencies:** None on stored bytes; queue retry semantics unchanged (failed rows stay retryable, never terminal).
-- **Related:** OF-171 (same LLM layer), the model/quota decision recorded in docs/LLM-LAYER-LIVE-2026-11-18.json.
-- **Next action:** Restart Core once, confirm retry_after now reflects the provider delay, then flip to FIXED.
-
-## OF-173 - Transcript search silently lost every semantic score (index signature OOM)
-
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** ESTABLISHED. `VectorIndex._signature` checked four freshness terms for `transcripts` in one SELECT: `count(*)`, `count(*) FILTER (array_length(embeddings) > 0)`, `count(*) FILTER (json_exists(chunk_spans,'$[0].method'))`, `max(fetched_at)`. On a 34k-vector archive the fused plan keeps the nested `FLOAT[384][]` column plus every aggregate input live at once and exceeds the 244.1MiB budget. `snapshot()` therefore raised, `search._indexed_transcript_scores` caught it and returned `{}`, and every transcript result ranked keyword-only with `semantic_similarity` empty - no error surfaced to the caller.
-- **Evidence:** Live 2026-11-18 POST /v1/search kind=transcript returned 100 items, `with_sem=0 of 5`; on a copy of `backup_20261112_145401_143146.duckdb` the log line was `Transcript vector index unavailable: Out of Memory Error: failed to allocate data of size 16.0 MiB (233.5 MiB/244.1 MiB used)`. Term-by-term on the same copy: count 0.0s/1MiB, count(embeddings>0) 0.1s/44MiB, count(method) 0.1s/59MiB, max(fetched_at) 0.1s/59MiB, all four fused = OOM.
-- **Tried / results:** Fix (this change): `_signature` issues one small query per term via `_scalar` (same tuple order, `max(ts)` still last). Same fix also corrected the incremental cutoff, which read `old[2]` (the method count for transcripts) instead of `old[-1]` (the timestamp) - it only worked because 0 matched every row. After the fix on the archive copy: snapshot 35,248 chunks in 38s at 59MiB peak, 826 transcript sources scored, and `search_content(kind=transcript)` returned 150 items with semantic scores 0.741 / 0.732 / 0.660 and matched spans pointing at the best chunk. Regression tests `test_signature_reads_each_aggregate_separately` and `test_incremental_refresh_filters_on_the_latest_timestamp`; tests.test_topics 21 tests OK. `_indexed_transcript_scores` also skips zero vectors (`snapshot.has_vec`) so a saved-but-not-embedded track keeps keyword-only ranking exactly as before.
-- **Not yet tried:** Live verification after a Core restart is NOTRUN (the running Core predates this change). Other archive-wide callers of the same index (manifest, research, MCP research tools) get the fix for free but were not re-verified live.
-- **Dependencies:** OF-169 (same search path, the SQL-vector half of the OOM); no stored bytes or schema change.
-- **Related:** OF-169, OF-170 (same nested-column budget). Probe note, not a product defect: `duckdb.Connection.execute()` returns the connection itself, so `result.close()` closes a plain connection - production is unaffected because `DatabaseOwner.execute` returns `_LockedResult` wrapping a cursor.
-- **Next action:** Restart Core once, then verify kind=transcript returns non-empty `semantic_similarity`, and flip this entry to FIXED.
 
