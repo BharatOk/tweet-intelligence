@@ -65,6 +65,12 @@ Boxes are the floor: a transcript is up to 700k characters, so one video is one 
 At ~20 calls/day that is ~16 days for boxes and the text backlog clears inside the first
 day. Nothing else in the project is gated on it except description coverage.
 
+The queue serves the text first and the videos last (OF-180). It used to serve the newest
+due video before any post, which under ~20 calls/day meant ~16 days of video-only work
+while every post, thread and article an agent reads stayed a placeholder. Text costs ~11
+requests for all 1,263 rows; videos cost 314, so the cheap work now lands first and the
+videos take whatever the day's allowance leaves.
+
 ## 3. The options
 
 **(a) Paid Gemini API key, keep `gemini-2.5-flash`.**
