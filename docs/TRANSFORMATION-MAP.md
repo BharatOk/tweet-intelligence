@@ -144,8 +144,10 @@ Deleting it removes a class of future regression and ~85 lines of confusion.
 
 ### Failures this verdict targets
 
-OF-002, 005, 021, 040, 042, 043, 047, 066, 097, 104, 105, 106, 116, 120, 121, 123,
-127, 129, 136, 150, 157, 166, 168, 175 — 24 root causes, 21 of them not fully fixed.
+OF-002, 005, 007, 021, 036, 040, 042, 043, 047, 066, 097, 099, 104, 105, 106, 116, 120, 121,
+123, 127, 129, 136, 150, 157, 166, 168, 175 — **27 root causes**. OF-007 and OF-099 are the
+dispatch/preflight half of the same state machine; OF-036 is content ownership, which is
+extraction, not capture.
 
 ---
 
@@ -902,39 +904,40 @@ numbers that matter are:
 
 | Area | Verdict | Claims | New (not claimed elsewhere) |
 |---|---|---|---|
-| A.1 `worker.ts` | rebuild state machine | 24 | **24** |
-| B.1 `core.py` | rebuild structure | 8 | **4** (019, 089, 139, 167) |
-| B.2 `scheduler.py` | rebuild finalizer | 4 | **0** (all inside A.1's set) |
-| B.3 `db_owner.py` | keep + split `HEAVY_WORK` | 0 | **0** |
+| A.1 `worker.ts` | rebuild state machine | 27 | **27** |
+| B.1 `core.py` | rebuild structure | 9 | **5** (019, 089, 139, 167, 033) |
+| B.2 `scheduler.py` | rebuild finalizer | 7 | **3** (003, 004, 080) |
+| B.3 `db_owner.py` | keep + split `HEAVY_WORK` | 2 | **2** (032, 053) |
 | B.4 `repository.py` | rebuild embedding path | 4 | **4** (048, 049, 065, 081) |
-| C.1 retrieval | rebuild one ranker | 10 | **10** |
-| D.1 YouTube capture | rebuild discovery | 3 | **2** (052 moved to F) |
+| C.1 retrieval | rebuild one ranker | 11 | **11** (incl. 060) |
+| D.1 YouTube capture | rebuild discovery | 3 | **3** (008, 052, 091) |
 | E LLM layer | rebuild scheduler half | 0 | **0** (ledger gap — see E.1) |
-| F UI | rebuild app shell | 12 | **11** (050 is in C.1) |
+| F UI | rebuild app shell | 13 | **13** |
 | brief surface | delete | 0 | **0** |
 
-**Coverage: 80 fixed + 55 claimed = 131 of 170 (77%).** Of the 55 claimed, 4 are already
-FIXED (OF-165, 166, 167, 168), so the distinct set is **127**. Either way the "at least half
-of the ledger disappears" bar is cleared with room, and it is cleared by *structure*, not by
-tickets: 51 of the claims are PARTIAL/OPEN roots that a rebuild removes the generator for.
+Overlaps are real and stated: 40, 66, 106 and 121 are claimed by both A.1 and B.1; 66, 105,
+116 and 121 by both B.1 and B.2; 43 and 52 by both A.1/D.1 and F. Summing the column gives
+76; the **unique** set is **65**. Four of those (165, 166, 167, 168) are already FIXED, so 61
+PARTIAL/OPEN roots are structurally claimed.
 
-## The 40 unclaimed non-fixed roots
+**Coverage: 80 FIXED + 65 claimed = 141 of 170 rows (83%).** Of the 90 roots that are *not*
+yet fixed, 61 have a named rebuild that removes their generator — 68% of the remaining
+defects, against a bar of "half the ledger disappears".
 
-`001 003 004 006 007 009 012 016 017 018 022 027 032 033 036 053 060 070 071 080 096 099 100
-101 103 108 111 135 138 140 141 142 146 147 148 149 151 153 154 160`
+## The 30 unclaimed non-fixed roots
 
-This list is the honest remainder and it is **not** a "later" list — it is mostly my own
-incompleteness, not out-of-scope work. Ten of them plainly belong to areas already written
-and must be folded in on the next pass:
+`001 006 009 012 016 017 018 022 027 070 071 096 100 101 103 108 111 135 138 140 141 142 146
+147 148 149 151 153 154 160`
 
-- B (run lifecycle): 003, 004, 007, 032, 033, 053, 080
-- C (retrieval): 060
-- A (X capture): 036
-- F (UI): 099
+This list is the honest remainder. It is not a "later" list; it is the part of the map that is
+still missing. Every one of these is on a surface I have not read whole: settings and config
+persistence (001, 006, 009, 012, 016, 017, 018, 022, 027), onboarding and preflight (070, 071),
+diagnostics reporting (096, 100, 101, 103, 108, 111), the deferred entries (135, 138, 140,
+141, 142, 146, 147, 148, 149, 151, 153, 154) and one settings-adjacent UI root (160).
 
-The other 30 are unread surfaces (settings/config, onboarding, preflight, diagnostics
-reporting, and a few deferred entries). They need their own pass before this map can claim
-to be complete.
+The map is therefore **not** complete, and the accounting must not be read as if it were. The
+honest statement is: the nine areas written so far cover 141 of 170 rows; 30 roots remain
+unassigned because their surfaces have not been read.
 
 ## The real risk this map must control
 
@@ -946,12 +949,12 @@ but **"every fixed root's regression test still passes, and each fix is carried 
 construction rather than by copy."** Each area's implementation must list the fixed roots it
 inherits before it starts.
 
-## What must be true for the 88 target to be a real claim
+## What must be true for the bar to be a real claim
 
 1. Each of the nine areas above is implemented and its regression suite passes.
 2. Every FIXED root inside a rebuilt file has its test carried forward and named in the
    commit.
-3. The 40 unclaimed roots are either assigned to an area or explicitly deferred with a
+3. The 30 unclaimed roots are either assigned to an area or explicitly deferred with a
    reason — not left as an unexplained remainder.
 4. The E-area ledger gap (1,282 undescribed items, ~57 days at the observed rate) is treated
    as a first-class product failure even though it has no OF number.
