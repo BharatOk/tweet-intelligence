@@ -83,8 +83,7 @@ Treat them as Claude's unless evidence shows otherwise:
 
 Some Claude files are more than "not mine to rewrite". These govern the
 intelligent MCP tools, MCP retrieval and the manifest layer - the most
-sophisticated part of the project. A change to any of them needs **both**
-Littlebird and Claude heard first, in one batched prompt each:
+sophisticated part of the project:
 
 - `mcp_research_tools.py`
 - `research.py`
@@ -93,16 +92,20 @@ Littlebird and Claude heard first, in one batched prompt each:
 - `search.py`
 - the `llm.py` / `llm_queue.py` / `llm_routes.py` layer that feeds them
 
-Neither opinion alone authorises a change there.
+They are never transformed. An edit there is surgical - a targeted fix to a
+named defect - and only where the agent is extremely confident it is genuinely
+better for Bharat's goals.
 
-## Review protocol for a pre-rule change (D-055)
+**Claude is excluded from that loop while its usage is exhausted (D-054a).** The
+agent reasons the change out itself and Littlebird is the fallback reviewer.
+Claude returns only when Bharat says so.
 
-1. Read the whole diff, not a summary.
-2. Judge it against Bharat's goals, not against elegance.
-3. Not better -> `git revert` it.
-4. Better -> revert to Claude's text anyway, and put **all** such changes into
-   one prompt to Claude asking whether each is truly better for his goals.
-5. Re-apply only what Claude endorses.
+## Review protocol for a pre-rule change (D-055, superseded)
 
-One complete prompt per exchange, never a series of partial sends (D-056):
-every send spends his Claude usage.
+The five pre-rule changes were read hunk by hunk and judged. All were defect
+fixes, none removed Claude logic, and none needed reverting. They stay. If a
+future change to one of these files is judged *not* better, revert it.
+
+One complete prompt per advisor exchange, never a series of partial sends
+(D-056): every send spends quota. When a Littlebird chat gets long, open a new
+one rather than paying to re-read it (D-058).
