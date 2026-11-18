@@ -86,13 +86,13 @@ Ordered by product value, not by ledger order. Revisit and rewrite this list whe
 ## Work Area E - Retrieval, embeddings, UI & MCP/LLM (the product)
 
 **What "Done" looks like to him.** Live check against the Area E definition in `project intelligence.md`:
-- PASS - LLM layer, in-memory vector index, manifest-first retrieval, rejected store, topic boxes and the settings card integrated and green; semantic transcript search live-verified; the brief exists as `GET /v1/brief`, a `daily_brief` MCP tool and now an app surface (`#/brief`, and the app opens on it) with 10 view and landing tests.
-- NOTRUN - the brief read on real data (needs a sanctioned Core restart); the memory-answer on his real questions; brief placement beyond the app.
+- PASS - LLM layer, in-memory vector index, manifest-first retrieval, rejected store, topic boxes and the settings card integrated and green; semantic transcript search live-verified; the brief exists as `GET /v1/brief`, a `daily_brief` MCP tool and an app surface (`#/brief`, the landing route) and is live-proven on real data (2026-11-18: 200, 2 articles / 8 long posts / 8 in brief / 6 threads / 1 video, ranked and deduped, one screen).
+- NOTRUN - the written edition on real data (quota exhausted, so every live brief so far is the plain edition); the memory-answer on his real questions; the morning email push.
 - FAIL - the configured model's free quota (20 requests/day) cannot serve ~1,148 queued items; the strategy is his decision, not a code question.
 
 **All user standards.** Enforced per the Area E list in `project intelligence.md`; no deviation recorded this session. Live watch item: no invented citation, no unverifiable answer presented as an answer, and no feature that needs him to supervise it.
 
-**Next actions:** (1) live-prove `GET /v1/brief` on the next sanctioned Core restart and read the output as him; (2) settle brief placement and length with Littlebird (the app surface and the landing route are done); (3) prove the memory-answer on his real questions; (4) resolve the model/quota strategy with Littlebird so summaries and boxes become real; (5) leave conditional UI cascades and degraded states for the honesty pass.
+**Next actions:** (1) read the written edition on real data once quota allows, and judge it against the plain one; (2) build the morning email push (device-independent, since his laptop screen is broken) - needs a send path, which is a decision for him; (3) prove the memory-answer on his real questions; (4) resolve the model/quota strategy with Littlebird so summaries and boxes become real; (5) leave conditional UI cascades and degraded states for the honesty pass.
 
 ## Work Area F - Operations, backups, resources (RAM/disk) & packaging
 

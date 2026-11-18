@@ -275,7 +275,7 @@ Root = timeline candidate, not descendants/updates. ACK = durable receipt/checkp
 **Evidence home.** `docs/EMBEDDING-*`, `docs/X-SOURCE-PROJECTION-NOV12.json`, `docs/LLM-LAYER-LIVE-2026-11-18.json`; the ledger for defects.
 
 **Known gaps to close - these are the transformation's centre of gravity.**
-- The brief's app surface now exists (`#/brief`, and the app opens on it), but it has never been proven on real data: live proof needs a Core restart, and a healthy Core is not restarted for convenience. Placement beyond the app (a file, a notification, the agent) is still an open product question.
+- The brief's app surface exists (`#/brief`, and the app opens on it) and the endpoint is live-proven on real data (2026-11-18: `GET /v1/brief` 200, ranked plain edition over 24h). The *written* edition is still unproven live because the model quota is exhausted, and delivery beyond the app (a morning email) is not built.
 - The MCP memory-answer has not been proven on his real questions; only the mechanism is tested.
 - Answer trustworthiness is the standing bar: every citation must resolve to a real stored item, and nothing unverifiable may be presented as an answer.
 - The LLM layer works end to end, but the configured model's free quota (20 requests/day) cannot serve the queued backlog. Model/quota strategy is a decision for Littlebird/Bharat, not a code question.
