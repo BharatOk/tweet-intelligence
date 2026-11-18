@@ -311,6 +311,23 @@ describe('X run background focus integration', () => {
     expect(api.windows.remove).not.toHaveBeenCalled();
     expect(api.tabs.remove).toHaveBeenCalledWith(42);
   });
+  it('marks a productive run partial when a few items fail instead of failing the whole run', async () => {
+    // OF-175's product consequence: a run that saved 71 items and lost one was
+    // reported as a failed run, so the failure erased the success.
+    let complete: (value: any) => void = () => {};
+    api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) => message.type === 'START_X_COLLECTION'
+      ? new Promise(resolve => { complete = resolve; }) : { ok: true, data: { stopped: true } });
+    const run = handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
+    await vi.waitFor(() => expect(api.tabs.sendMessage).toHaveBeenCalledWith(42, expect.objectContaining({ type: 'START_X_COLLECTION' })));
+    complete({ ok: true, totalSaved: 71, totalFailed: 1, totalTimelineItems: 72, error: 'Thread 2121349111941337196 member 2122017591590076915 could not be verified.' });
+    const result = await run;
+    expect(finish).toHaveBeenCalledWith('focus-run', expect.objectContaining({
+      status: 'partial',
+      counts: expect.objectContaining({ saved: 71, failed: 1, timeline_items_examined: 72 }),
+      error: expect.stringContaining('could not be verified'),
+    }));
+    expect(result).toMatchObject({ ok: false, data: { status: 'partial' }, error: { code: 'X_CAPTURE_PARTIAL' } });
+  });
   it('dispatches stored checkpoint IDs rather than bypassing production stopping',async()=>{
     vi.mocked(defaultApiClient.getXCheckpoints).mockResolvedValue({ok:true,data:{checkpoints:['101'],total:1}});
     await handleMessage({type:'RUN_NOW',payload:{source:'x'}});

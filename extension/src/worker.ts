@@ -877,7 +877,26 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     if (!result || result.ok !== true) {
       throw new Error(result?.error || 'X content script reported collection failure.');
     }
-    if (failed > 0) throw new Error(result.error || `${failed} X items failed to save.`);
+    if (failed > 0) {
+      const message = result.error || `${failed} X items failed to save.`;
+      if (saved > 0) {
+        // Bharat's stated preference, recorded in OF-175: a marked partial beats a
+        // failed run. Before this, one unverifiable thread member terminalised a run
+        // that had already saved 71 items - the failure erased the success. The
+        // failed items stay listed in the run's errors, and the committed cursor
+        // keeps the linked retry able to re-attempt them.
+        const finish = await defaultApiClient.finishXRun(runId, {
+          status: 'partial', counts: { saved, failed, queued_at_finish: queued, ...timelineCounts }, error: message,
+        });
+        await updateManualRunStatus('x', runId, 'partial', message);
+        return {
+          ok: false,
+          data: { run_id: runId, status: 'partial', counts: { saved, failed, ...timelineCounts } },
+          error: { code: finish.ok ? 'X_CAPTURE_PARTIAL' : 'RUN_FINISH_FAILED', message },
+        };
+      }
+      throw new Error(message);
+    }
 
     const finish = await defaultApiClient.finishXRun(runId, {
       status: 'completed', counts: { saved, failed, ...timelineCounts },
