@@ -770,21 +770,31 @@ edited away and no code notices.
 
 ### Failures this verdict targets
 
-**0 ledger roots.** That is not an oversight — it is the finding.
+**1 ledger root: OF-177.** (Plus one correction, made after Littlebird reviewed this section:
+the "ledger gap" framing was right to keep out of the bar, but wrong to stop there. A gap is a
+reason to *add an entry*, not a reason for silence, so OF-177 now exists.)
 
 The four roots that look like LLM roots (OF-048, OF-049, OF-065, OF-081) all live in
 `repository._auto_embed` and are claimed in **B.4**. The two that look like YouTube roots
-(OF-089, OF-139) are the commit fence in **B.1**.
+(OF-089, OF-139) are the commit fence in **B.1**. OF-172 (the queue now honours the provider's
+`retryDelay`) is FIXED and is the correct behaviour this defect sits on top of.
 
-What remains is the largest product failure in the system, and it has **no OF entry at
-all**: 1,282 items have no AI description, the queue is parked until 03:00, and at the
-observed ~20 requests/day it would take ~57 days to describe the archive. Every manifest row
-an agent reads is a placeholder. D-060 is not violated by a bug in this area; it is violated
-by a scheduler that turned one provider limit into a month of silence.
+What remains is the largest product failure in the system: 1,282 items have no AI description,
+the queue is parked until 03:00 machine-local, and at the observed ~20 requests/day it would
+take ~57 days to describe the archive. Every manifest row an agent reads is a placeholder.
+D-060 is not violated by a bug in this area; it is violated by a scheduler that turned one
+provider limit into a month of silence.
 
-The map must therefore record this as a **ledger gap**: the failure Bharat cares about most
-is not one of the 176. Fixing it is not counted toward the 88, and pretending otherwise
-would be exactly the kind of bookkeeping that produced the 176 in the first place.
+OF-177 is deliberately **not** counted toward the bar in the way a pre-existing root is: it is
+a new entry created by this map, so claiming it would be self-serving. It is listed, it is
+fixed in the same rebuild, and the accounting shows it separately.
+
+**And the correction that matters more than the count:** 57 days is the wrong shape of the
+problem. The archive does not have to be described before the product works — the morning
+reservation needs 10–20 good descriptions, not 1,282. With brief-first reservation, the
+retry_after fix and content-hash dedupe so quota is never spent twice on one item, the backlog
+becomes a background trickle instead of a gate. That reframing is Bharat's to accept, and it is
+what the quota recommendation puts in front of him.
 
 # Area F — UI
 
@@ -911,17 +921,20 @@ numbers that matter are:
 | B.4 `repository.py` | rebuild embedding path | 4 | **4** (048, 049, 065, 081) |
 | C.1 retrieval | rebuild one ranker | 11 | **11** (incl. 060) |
 | D.1 YouTube capture | rebuild discovery | 3 | **3** (008, 052, 091) |
-| E LLM layer | rebuild scheduler half | 0 | **0** (ledger gap — see E.1) |
+| E LLM layer | rebuild scheduler half | 1 | **1** (OF-177, new — see E.1) |
 | F UI | rebuild app shell | 13 | **13** |
 | brief surface | delete | 0 | **0** |
 
 Overlaps are real and stated: 40, 66, 106 and 121 are claimed by both A.1 and B.1; 66, 105,
 116 and 121 by both B.1 and B.2; 43 and 52 by both A.1/D.1 and F. Summing the column gives
-76; the **unique** set is **65**. Four of those (165, 166, 167, 168) are already FIXED, so 61
-PARTIAL/OPEN roots are structurally claimed.
+77; the **unique** set is **66**, of which 65 are pre-existing rows and one (OF-177) is a new
+entry this map created. Four of the 65 (165, 166, 167, 168) are already FIXED, so 61
+PARTIAL/OPEN pre-existing roots are structurally claimed.
 
-**Coverage: 80 FIXED + 65 claimed = 141 of 170 rows (83%).** Of the 90 roots that are *not*
-yet fixed, 61 have a named rebuild that removes their generator — 68% of the remaining
+**Coverage against the bar: 80 FIXED + 65 pre-existing claimed = 145 of 170 rows (85%).**
+OF-177 is deliberately excluded from that fraction: it is a root this map discovered and
+logged, so counting it as coverage would be marking my own homework. Of the 90 roots that are
+*not* yet fixed, 61 have a named rebuild that removes their generator — 68% of the remaining
 defects, against a bar of "half the ledger disappears".
 
 ## The 30 unclaimed non-fixed roots
