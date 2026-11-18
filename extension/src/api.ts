@@ -248,6 +248,45 @@ export interface VideoTopicBoxesData {
   }>;
 }
 
+export interface BriefItem {
+  ref: string;
+  url?: string;
+  author?: string | null;
+  channel?: string | null;
+  title?: string;
+  date: string;
+  state?: string | null;
+  summary?: string;
+  excerpt?: string;
+  members?: number | null;
+}
+
+export interface BriefSections {
+  articles: BriefItem[];
+  posts: BriefItem[];
+  quick: BriefItem[];
+  threads: BriefItem[];
+  videos: BriefItem[];
+}
+
+export interface BriefEdition {
+  headline: string;
+  sections: Array<{ title: string; items: Array<{ text: string; refs: string[] }> }>;
+}
+
+export interface BriefData {
+  generated_at: string;
+  hours: number;
+  cutoff: string;
+  mode: 'plain' | 'llm';
+  text: string;
+  gaps: string[];
+  counts: Record<string, number>;
+  sections: BriefSections;
+  edition?: BriefEdition;
+  llm_error?: string;
+}
+
 export interface SettingsDoc {
   schedule: {
     enabled: boolean;
@@ -645,6 +684,16 @@ export class ApiClient {
 
   async restoreRejectedPost(tweetId: string): Promise<ApiResponse<{ restored: boolean }>> {
     return this.request(`/v1/rejected-posts/${encodeURIComponent(tweetId)}/restore`, { method: 'POST' });
+  }
+
+  /**
+   * The morning pass. `write=false` returns only the deterministic edition, which
+   * always succeeds; `write=true` adds the citation-checked written edition and
+   * downgrades to the plain one if the model does not answer. The written edition
+   * waits on a provider call, so this request gets a longer deadline than the rest.
+   */
+  async getBrief(hours: number = 24, write: boolean = true): Promise<ApiResponse<BriefData>> {
+    return this.request<BriefData>(`/v1/brief?hours=${hours}&write=${write}`, {}, 120000);
   }
 
   async getVideoTopicBoxes(videoId: string): Promise<ApiResponse<VideoTopicBoxesData>> {

@@ -4,7 +4,7 @@ import { defaultOutbox } from '../outbox';
 /**
  * Full-screen tab app entry point for Tweet Intelligence (app.html).
  * Features responsive navigation (sidebar / icon rail / top nav),
- * routes (#/overview, #/channels, #/library, #/settings, #/diagnostics),
+ * routes (#/brief, #/overview, #/channels, #/library, #/settings, #/diagnostics),
  * and is wrapped in ErrorBoundary.
  */
 
@@ -18,10 +18,12 @@ import {
   Activity,
   ExternalLink,
   EyeOff,
+  Newspaper,
 } from 'lucide-react';
 import { defaultApiClient, SystemStatusData, ChannelItem, ChannelResolveResponse } from '../api';
 import { computeConnectionState, ConnectionState } from './state';
 import { ErrorBoundary } from './ErrorBoundary';
+import { BriefView } from './components/BriefView';
 import { OverviewTab } from './components/OverviewTab';
 import { ChannelsTab } from './components/ChannelsTab';
 import { LibraryView } from './components/LibraryView';
@@ -32,7 +34,7 @@ import './styles.css';
 
 const LATEST_MANUAL_RUNS_STORAGE_KEY = 'latest_manual_source_runs';
 
-type AppRoute = 'overview' | 'channels' | 'library' | 'rejected' | 'settings' | 'diagnostics';
+type AppRoute = 'brief' | 'overview' | 'channels' | 'library' | 'rejected' | 'settings' | 'diagnostics';
 
 export const FullApp: React.FC = () => {
   const [currentRoute, setCurrentRoute] = useState<AppRoute>('overview');
@@ -71,7 +73,7 @@ export const FullApp: React.FC = () => {
   useEffect(() => {
     const handleHashChange = () => {
       const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-      if (['overview', 'channels', 'library', 'rejected', 'settings', 'diagnostics'].includes(hash)) {
+      if (['brief', 'overview', 'channels', 'library', 'rejected', 'settings', 'diagnostics'].includes(hash)) {
         setCurrentRoute(hash as AppRoute);
       } else {
         setCurrentRoute('overview');
@@ -313,6 +315,17 @@ export const FullApp: React.FC = () => {
         {/* Nav Items */}
         <button
           type="button"
+          className={`app-nav-item ${currentRoute === 'brief' ? 'active' : ''}`}
+          aria-label="Brief" title="Brief"
+          onClick={() => navigateTo('brief')}
+          style={{ background: 'transparent', border: 'none', width: '100%', cursor: 'pointer', textAlign: 'left' }}
+        >
+          <Newspaper size={18} />
+          <span>Brief</span>
+        </button>
+
+        <button
+          type="button"
           className={`app-nav-item ${currentRoute === 'overview' ? 'active' : ''}`}
           aria-label="Overview" title="Overview"
           onClick={() => navigateTo('overview')}
@@ -380,6 +393,10 @@ export const FullApp: React.FC = () => {
 
       {/* Main Content Area */}
       <main className="app-main" role="main">
+        {currentRoute === 'brief' && (
+          <BriefView api={defaultApiClient} coreConnected={connectionState === 'connected'} />
+        )}
+
         {currentRoute === 'overview' && (
           <OverviewTab
             status={status}
