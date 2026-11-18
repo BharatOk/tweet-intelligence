@@ -53,6 +53,23 @@ def _json(value: Any, fallback: Any) -> Any:
     return value if value is not None else fallback
 
 
+def _to_bytes(value: Any) -> Optional[int]:
+    """Read pragma_database_size()'s formatted sizes ('66.2 MiB') as bytes."""
+    if value is None:
+        return None
+    if isinstance(value, (int, float)):
+        return int(value)
+    parts = str(value).split()
+    try:
+        number = float(parts[0])
+    except (IndexError, ValueError):
+        return None
+    unit = parts[1].lower() if len(parts) > 1 else "b"
+    scale = {"b": 1, "kib": 1024, "mib": 1024 ** 2, "gib": 1024 ** 3,
+             "kb": 1000, "mb": 1000 ** 2, "gb": 1000 ** 3}.get(unit)
+    return int(number * scale) if scale else None
+
+
 class Chunk:
     __slots__ = ("source", "idx", "kind", "text", "tokens", "author_id", "author", "url",
                  "title", "date", "state", "start_ms", "end_ms", "thread", "parent", "ai", "box")
@@ -174,6 +191,26 @@ class VectorIndex:
         if callable(release):
             release()
 
+    _EVICT_AT = 0.75  # share of the ceiling above which a check gets a clean pool
+
+    def _evict_if_pool_is_full(self, db: Any) -> None:
+        """Evict before a freshness check only when the pool is crowding the ceiling.
+
+        ``snapshot(max_age)`` re-checks as often as every 3 seconds, so evicting
+        unconditionally would flush the cache under every search on the hot path
+        for no benefit; the pool only threatens a check when it holds most of the
+        budget. A pool we cannot measure is not a reason to skip the check.
+        """
+        try:
+            used, limit = db.execute(
+                "SELECT memory_usage, memory_limit FROM pragma_database_size()").fetchone()
+            used_bytes, limit_bytes = _to_bytes(used), _to_bytes(limit)
+            if used_bytes is None or not limit_bytes or used_bytes < limit_bytes * self._EVICT_AT:
+                return
+        except Exception:
+            return
+        self._release_cached_blocks(db)
+
     # ---------------- refresh ----------------
     _TS = {"tweets": "collected_at", "articles": "collected_at", "transcripts": "fetched_at", "ai_tweets": "ai_done_at",
            "ai_threads": "ai_done_at", "ai_articles": "ai_done_at", "ai_transcripts": "ai_done_at"}
@@ -206,10 +243,13 @@ class VectorIndex:
         if table == "transcripts" and self._has_column(db, table, "chunk_spans"):
             # A semantic re-chunk rewrites chunk_spans without touching model_name
             # or the timestamps, so model_name alone notices it only when the writer
-            # also calls invalidate("transcripts"). This count is the cheap backstop
-            # for a writer that forgets: it moves with any re-chunk and stays a
-            # scalar aggregate (polling the nested vector column would be ~90 MB).
-            terms.append("count(*) FILTER (WHERE json_exists(chunk_spans, '$[0].method'))")
+            # also calls invalidate("transcripts"). This sum is the cheap backstop
+            # for a writer that forgets: it moves with any re-chunk and never parses
+            # JSON. The json_exists form it replaces needed ~169MB of operator
+            # memory over 38MB of spans and OOMed every cold build
+            # (docs/INDEX-OOM-EVIDENCE.txt). COALESCE keeps an all-NULL column at 0
+            # instead of NULL, so the signature cannot wobble on an empty table.
+            terms.append("COALESCE(sum(length(CAST(chunk_spans AS VARCHAR))), 0)")
         terms.append(f"max({self._TS[table]})")
         return tuple(self._scalar(db, table, term) for term in terms)
 
@@ -238,8 +278,12 @@ class VectorIndex:
     def _scalar(db: Any, table: str, term: str) -> Any:
         try:
             return db.execute(f"SELECT {term} FROM {table}").fetchone()[0]
-        except Exception:
-            logger.warning("Index freshness check failed on %s: %s%s", table, term, VectorIndex._pool_note(db))
+        except Exception as exc:
+            # The type and message are part of the evidence: on 2026-11-18 this
+            # warning without them read as a pinned-block leak when the real
+            # cause was JSON-scan operator memory (docs/INDEX-OOM-EVIDENCE.txt).
+            logger.warning("Index freshness check failed on %s: %s%s -> %s: %s", table, term,
+                           VectorIndex._pool_note(db), type(exc).__name__, str(exc)[:400])
             raise
 
     def _fetch(self, db: Any, label: str, sql: str, params: List[Any]) -> List[tuple]:
@@ -251,14 +295,33 @@ class VectorIndex:
 
     @staticmethod
     def _pool_note(db: Any) -> str:
-        """Report the buffer pool with the failure: a full pool is the usual cause."""
+        """Report the pool and its per-tag usage: a warning must say why, not just that.
+
+        ``memory_usage`` alone cannot separate operator memory from cached blocks,
+        and that distinction is what the 2026-11-18 index OOM turned on, so the
+        ``duckdb_memory()`` breakdown belongs in the message.
+        """
         try:
             used, limit = db.execute("SELECT memory_usage, memory_limit FROM pragma_database_size()").fetchone()
-            return f" (pool={used}/{limit})"
         except Exception:
             return ""
+        note = f" (pool={used}/{limit}"
+        try:
+            tags = db.execute(
+                "SELECT tag, memory_usage_bytes FROM duckdb_memory() WHERE memory_usage_bytes > 0 "
+                "ORDER BY memory_usage_bytes DESC").fetchall()
+            if tags:
+                note += "; " + " ".join(f"{tag}={round(int(bytes_) / 1048576)}M" for tag, bytes_ in tags)
+        except Exception:
+            pass  # the pool line still tells the story
+        return note + ")"
 
     def _refresh_table(self, db: Any, table: str) -> bool:
+        # A freshness check is the first statement to touch a table, so it runs
+        # against whatever the previous table left in the buffer pool. Giving it
+        # a clean pool when the pool is crowding the ceiling removes that
+        # lottery (docs/INDEX-OOM-EVIDENCE.txt).
+        self._evict_if_pool_is_full(db)
         sig = self._signature(db, table)
         old = self._sig.get(table)
         if sig == old:
