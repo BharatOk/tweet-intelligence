@@ -397,6 +397,32 @@ OF-138 (concurrent run-error updates overwriting each other) is the same file's 
 fixed by moving the whole operation onto the locked owner connection, which the rebuild must
 carry forward rather than re-create.
 
+**SHIPPED 2026-11-18 (`9d03cf3`), with two deliberate departures from the plan above.**
+
+- `_auto_embed` now returns **what happened** - `provided` / `computed` / `empty` /
+  `unavailable` - instead of logging it, and the rules are in the function, not in a caller.
+  The empty-source rule is no longer an `or`: a source with no text can never keep a vector,
+  whatever the caller sent, which is the actual generator of OF-049's placeholder vectors
+  (every partial stub at `core.py`'s `MISSING_FINAL_SHA256` and contiguous-ordinal paths was
+  getting a `"Tweet ...: url"` vector). Vectors whose spans are missing are dropped and
+  recomputed rather than stored half-consistent (OF-065).
+- **Departure 1: no `_embed_or_record` in `repository.py`.** `repository` has no run to name,
+  so the durable record stays where the run context lives - and the missing half was never
+  the record, it was that an exception aborted the batch before any record could be written.
+  The X batch path now catches a per-record encoder failure, writes the source without
+  vectors, and lets the existing `EMBEDDING_FAILED` channel name the item (OF-048, OF-081).
+  So the same guarantee holds without a second error-writing path.
+- **Departure 2: no shared `CASE` builder.** The three blocks already apply one identical
+  condition to all three columns, so they cannot disagree inside a statement; the real risk
+  was a future edit to one of them, and `tests/unit/test_embedding_recap.py` now pins the
+  invariant across all three kinds (changed / unchanged / cue-change / missing). A builder
+  would rewrite three SQL blocks for no observable change, which the surgical rule forbids.
+- **Evidence:** `tests/unit/test_embedding_path_of048.py` (5 tests: the four outcomes, empty
+  source keeps nothing, vectors without spans recomputed, encoder outage keeps the source,
+  and a live `/v1/x/batches` post surviving an encoder outage with the item named in the
+  run's errors). Backend **574 tests OK (skipped=2)**. OF-138 was already fixed and is
+  untouched.
+
 ## B.5 `paths.py` + `config.py` - keep
 
 **Read: `paths.py` whole (2.4 KB), `config.py` skimmed, 2026-11-18.**
@@ -745,12 +771,18 @@ counted in B.1. Counting them here too would inflate the total without fixing an
 
 **Protected under D-063.** This section is the plan; implementation waits on Littlebird's
 endorsement. Claude is removed from the pipeline permanently (2026-11-18).
+Littlebird endorsed E.1 patterns 1-3 with two additions (terminal must be operator-
+reversible; content-shaped conditions are terminal at first failure), and patterns 1, 2, 3
+and 5 shipped in `e8b75a3` (OF-177) and `52fca6c` (option 2).
 
 ## E.1 Verdict: REBUILD the scheduler half of the queue, keep the call and the parsers
 
-### Pattern 1 — a 429 is recorded per item, never per provider
+### Pattern 1 - a 429 is recorded per item, never per provider
 
-`_fail` writes the provider's own delay onto the individual row:
+**Shipped (`e8b75a3`).** A provider-shaped failure trips one in-memory gate; the row stays
+pending with its reason, and `step()` refuses to reach the provider while the gate is open.
+
+`_fail` wrote the provider's own delay onto the individual row:
 
 ```python
 seconds = max(minutes * 60, float(getattr(err, "retry_after", None) or 0))
@@ -766,16 +798,23 @@ same 429. The queue has no concept of "the provider is unavailable"; it only has
 failed". At 2 s per attempt it spent the whole day converting a global limit into
 per-row damage.
 
-### Pattern 2 — the retry delay is unbounded, and self-imposed values are indistinguishable
+### Pattern 2 - the retry delay is unbounded, and self-imposed values are indistinguishable
 
-`process_box` raises `retry_after=30 * 86400` for a transcript longer than
+**Shipped (`e8b75a3`).** `PermanentJobError` makes a content-shaped condition terminal at the
+first failure, with the reason on the row and no retry deadline.
+
+`process_box` raised `retry_after=30 * 86400` for a transcript longer than
 `max_input_chars`. That is a **permanent** condition expressed as a 30-day retry. A genuine
 provider park (13 h) and a too-big transcript (30 days) are identical in the row, in
 `/v1/llm/status`, and in the UI. Neither is ever terminal, and neither says which one it is.
 
-### Pattern 3 — `*_attempts` is written and never read
+### Pattern 3 - `*_attempts` is written and never read
 
-`_fail` increments `ai_attempts` / `box_attempts`. `next_llm_job`, `next_catchup`,
+**Shipped (`e8b75a3`).** The ceiling reads those columns and a row at the ceiling goes
+`terminal`; `requeue_terminal` plus `POST /v1/llm/requeue` is the operator's way back, so
+terminal means "stopped asking until told otherwise", never "deleted".
+
+`_fail` incremented `ai_attempts` / `box_attempts`. `next_llm_job`, `next_catchup`,
 `next_backfill` and `queue_status` never read them. There is no ceiling and no escalation,
 so a row that can never succeed retries forever.
 
@@ -790,9 +829,13 @@ So `queue_status`'s `COALESCE(box_status,'pending')` reports "pending" for a row
 boxes but no vectors, and "done" for a rejected post that has no vectors by design. The
 counters Bharat reads are computed from a column that four writers define differently.
 
-### Pattern 5 — the worker holds `HEAVY_WORK` across a network call
+### Pattern 5 - the worker holds `HEAVY_WORK` across a network call
 
-`run()` wraps `self.step()` in `with HEAVY_WORK`, and `step()` calls
+**Shipped (`52fca6c`, option 2).** `_HeavyDb` takes `HEAVY_WORK` per statement, so a step
+blocked in `call_llm` holds no lock; the outer `with HEAVY_WORK:` is gone. Two tests pin both
+halves: DB work still waits for the window, a step inside a call does not hold it.
+
+`run()` wrapped `self.step()` in `with HEAVY_WORK`, and `step()` calls
 `llm.call_llm(..., timeout=180)`. One call therefore blocks backups **and** any other heavy
 work for up to 180 s, repeatedly, all day. The index half of this is closed: `snapshot()` no
 longer takes the lock, so a cold snapshot during a queue step builds normally instead of

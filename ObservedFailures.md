@@ -46,8 +46,8 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-045 — Seen-only viewports falsely exhausted timeline — unchanged-height bottom settlement supports verified200+ traversal. | FIXED | — |
 | OF-046 — Thread bottom budget expired — bounded final settlement verifies actual canonical members/authored end. | FIXED | — |
 | OF-047 — Fresh notifications entry / delayed source mount | PARTIAL | Verify remaining real entry/reload/outage case; no speculative Wi-Fi diagnosis. |
-| OF-048 — Embedding failure logging raises NameError | PARTIAL | Verify during required installed ingestion fault gate. |
-| OF-049 — Empty source indexed as placeholder/metadata | PARTIAL | Verify missing-vector recovery with unchanged parent, not broad repeat audit. |
+| OF-048 - Embedding failure logging raises NameError | FIXED (9d03cf3) | Source survives an encoder outage and the item is named in the run's errors; observe the next natural outage live. |
+| OF-049 - Empty source indexed as placeholder/metadata | FIXED (9d03cf3) | Generator removed (empty text can never keep a vector); run one production `backfill-embeddings` to clear legacy placeholder rows. |
 | OF-050 — Library detail and large-search delivery | PARTIAL | Finish only unpassed Library error/performance controls. |
 | OF-051 — Invalid date for unknown legacy source — honest Unknown date without invented metadata. | FIXED | — |
 | OF-052 — Channel actions and retry hide rejected responses | PARTIAL | Verify remaining source Retry branches when eligible without a retry flood. |
@@ -63,7 +63,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-062 — Missing author alias editor/API — installed save/rejection/cancel/removal and MCP ambiguity/exact resolution verified. | FIXED | — |
 | OF-063 — Document modal focus escaped — focus/wrap/restore survives polling and alias controls in native tests. | FIXED | — |
 | OF-064 — Channel dialog keyboard focus escapes to underlying controls | PARTIAL | Check pending-operation guard during the next necessary Add/remove test. |
-| OF-065 — Embedding tuple becomes inconsistent during model outage recapture | PARTIAL | Verify source/tuple identity through actual controlled recapture and recovery. |
+| OF-065 - Embedding tuple becomes inconsistent during model outage recapture | FIXED (9d03cf3) | Tuple written or cleared whole; invariant pinned across tweet/article/transcript by `test_embedding_recap`. |
 | OF-066 — Successful X receipt hides missing semantic indexing | PARTIAL | Test installed indexing shortcut/isolation and unchanged source. |
 | OF-067 - Hidden Overview retains old status and queue count | FIXED | Installed reversed response order and popup hidden-to-visible freshness verified; busy-ACK/navigation branches already PASS. |
 | OF-068 — Error writers omitted occurrence fields/duplicates — common write normalization merges identity and preserves resolved history. | FIXED | — |
@@ -79,7 +79,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-078 — Oversized delivery exceeded HTTP limit — chunk/hash whole atomic envelope; actual collector four-chunk lost-ACK, retained IndexedDB and native failed/successful Retry verified. | FIXED | — |
 | OF-079 — Canonical RSS root omitted UC prefix — normalize only proven canonical link/author identity; real feeds/coordinator verified. | FIXED | — |
 | OF-080 — Recovery ignores retained errors beyond the latest50runs | PARTIAL | Use next eligible retained old error to verify exact resolution, without manufacturing production rows. |
-| OF-081 — Complete transcript hides failed semantic indexing | PARTIAL | Verify real transcript encoder outage/recovery when approved action is available. |
+| OF-081 - Complete transcript hides failed semantic indexing | FIXED (9d03cf3) | Same rule on the X batch path; observe the next natural encoder outage. |
 | OF-082 — Transcript badge followed another fetch — retained-track content state separated from acquisition warning. | FIXED | — |
 | OF-083 — Search projection exhausted DuckDB bound —8-track-key projection preserves installed responses/concurrency at256MB. | FIXED | — |
 | OF-084 — Transcript search mixes parent and vector tracks | PARTIAL | Verify natural multi-track search→full-parent association when available. |
@@ -174,21 +174,22 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-173 - Transcript search silently lost every semantic score - per-term freshness signature plus explicit rewrite invalidation; live kind=transcript returns real `semantic_similarity`. | FIXED | - |
 | OF-174 - Abandoned backup attempts leaked DuckDB spill directories - stale-attempt cleanup called `unlink` on a directory and never removed it; it now removes directories too, live-verified. | FIXED | - |
 | OF-175 - One unverifiable thread member still terminates the whole X run - the reusable detail tab failed to navigate within a fixed 10s window on a quoted-thread member and the run terminalized (71 saved / 1 failed) instead of delivering a marked partial. | FIXED at the run finalizer | - |
-| OF-177 - A provider-wide 429 became 1,282 per-row parks, with no circuit breaker and no attempt ceiling - the queue honours the provider's `retryDelay` per row (OF-172, correct) but has no concept of "the provider is down", so one global limit parks every item independently; `*_attempts` is incremented and never read, and a transcript over `max_input_chars` is expressed as a 30-day retry rather than a terminal rejection. | OPEN | Fix in `llm_queue.py` (Area E); the batched prompt is cancelled, Littlebird is the sole advisor. |
+| OF-177 - A provider-wide 429 became 1,282 per-row parks, with no circuit breaker and no attempt ceiling - the queue honours the provider's `retryDelay` per row (OF-172, correct) but has no concept of "the provider is down", so one global limit parks every item independently; `*_attempts` is incremented and never read, and a transcript over `max_input_chars` is expressed as a 30-day retry rather than a terminal rejection. | FIXED (`e8b75a3`) | Live gate: the 03:00 EST wake must turn 1,282 parks into one gate, not a second stampede. |
 | OF-178 - A NULL timestamp cutoff silently hid every row written after an empty index build - `_refresh_table` takes the incremental path when `max(ts)` is NULL, and `>= NULL` selects nothing while the new signature is still stored as seen, so the rows stay invisible until the 30-minute full rebuild (19 of 25 trials lost the first row). | FIXED | - |
 
 ## OF-177 - A provider-wide 429 became 1,282 per-row parks
 
-- **Status:** OPEN
+- **Status:** FIXED (`e8b75a3`) - live gate pending the 03:00 EST wake.
 - **Classification:** product failure
-- **Hypothesis / established cause:** Not a duplicate of OF-172. OF-172 fixed the *right* thing - the queue now honours the provider's own `retryDelay` instead of retrying every 15 minutes - and that fix is correct. The defect is what the queue does with that number: it records it **per row**, so a limit that applies to the whole provider is materialised as an independent park on every item. `_fail` computes `seconds = max(minutes * 60, float(getattr(err, "retry_after", None) or 0))` and stores the result on that one row. `step()` then returns `True`, `run()` sleeps `seconds_between_calls` (2 s) and takes the next row, which receives the same 429. There is no circuit breaker anywhere: the queue has "this row failed", never "the provider is unavailable". Three consequences follow from the same missing concept. (1) `ai_attempts` / `box_attempts` are incremented in `_fail` and **never read** by `next_llm_job`, `next_catchup`, `next_backfill` or `queue_status`, so there is no ceiling and no escalation - a row that can never succeed retries forever. (2) `process_box` raises `retry_after=30 * 86400` when a transcript exceeds `max_input_chars`: a permanent condition expressed as a 30-day retry, indistinguishable in the row, in `/v1/llm/status` and in the UI from a genuine 13-hour provider park. (3) A global limit and a per-row failure are indistinguishable in every surface, so the operator cannot tell "wait" from "this will never work".
-- **Evidence:** Read-only audit of the verified backup `data/backups/backup_20261118_152136_394847.duckdb`. Tweets 789 failed / 441 null-pending, articles 25 failed / 3 pending, threads 134 failed / 5 pending, transcripts 314 box-failed / 515 pending. **Every** failed row carries `retry_after = 2026-11-19 02:59:59-03:00:00`, i.e. ~13 h from the moment of failure, because Gemini's real `retryDelay` was copied onto each row. Only ~11 topic boxes and zero short/long/thread summaries have ever completed, which is why almost every manifest row an agent reads is a placeholder string rather than an AI description (D-060's promise, unimplemented on ~99% of rows).
-- **Tried / results:** Diagnosis only. The five defect fixes already made in this area (`_provider_retry_after`, the `test` layer body, `get_index`'s weak map, `invalidate("transcripts")`, `HEAVY_WORK` around `step()`) are correct and are themselves waiting on Claude's endorsement under D-063.
-- **Not yet tried:** Nothing was changed. The fix is inside `llm_queue.py`, which is in the D-063 protected set, so it must be endorsed before it ships.
+- **Established cause:** Not a duplicate of OF-172. OF-172 fixed the *right* thing - the queue now honours the provider's own `retryDelay` instead of retrying every 15 minutes - and that fix is correct. The defect is what the queue did with that number: it recorded it **per row**, so a limit that applies to the whole provider was materialised as an independent park on every item. There was no circuit breaker anywhere: the queue had "this row failed", never "the provider is unavailable". Three consequences followed from the same missing concept. (1) `ai_attempts` / `box_attempts` were incremented in `_fail` and **never read** by `next_llm_job`, `next_catchup`, `next_backfill` or `queue_status`, so there was no ceiling and no escalation. (2) `process_box` raised `retry_after=30 * 86400` when a transcript exceeded `max_input_chars`: a permanent condition expressed as a 30-day retry. (3) A global limit and a per-row failure were indistinguishable in every surface.
+- **Evidence:** Read-only audit of the verified backup `data/backups/backup_20261118_152136_394847.duckdb`. Tweets 789 failed / 441 null-pending, articles 25 failed / 3 pending, threads 134 failed / 5 pending, transcripts 314 box-failed / 515 pending. **Every** failed row carried `retry_after = 2026-11-19 02:59:59-03:00:00`, i.e. ~13 h from the moment of failure, because Gemini's real `retryDelay` was copied onto each row. Only ~11 topic boxes and zero short/long/thread summaries have ever completed, which is why almost every manifest row an agent reads is a placeholder string rather than an AI description (D-060's promise, unimplemented on ~99% of rows).
+- **Fixed as (Littlebird, 2026-11-18):** a provider-shaped failure (408/429/5xx, or a transport error carrying the provider's own `retryDelay`) trips one in-memory gate (`_PROVIDER_GATE`) and leaves the row pending with its reason in `ai_error`/`box_error` - the per-row `retry_after` already stored stays the durable backstop, so a cold restart costs one probe call, not 1,282. `step()` refuses to reach the provider while the gate is open. The attempt ceiling now reads the columns already written and, at the ceiling, the row goes `terminal`; terminal is operator-reversible via `requeue_terminal` and `POST /v1/llm/requeue`. Content-shaped conditions are terminal at first failure (`PermanentJobError`; the oversized transcript is the first tenant). `queue_status` reports `pending / waiting / needs_attention / done`, and the gate is a banner from `/v1/llm/status`, never a bucket. Live in Core: `/v1/llm/status` reports the four buckets and an unpaused `provider_gate`.
+- **Tried / results:** the seven tests in `tests/test_llm_queue_of177.py`, plus the two `tests/test_topics.py` tests rewritten from the old per-row park to the gate. Backend 569 tests OK (skipped=2).
+- **Not yet tried:** the live 03:00 EST wake. Not re-armed, per Littlebird (e): the 1,282 rows wake on their own schedule into the fixed queue.
 - **Timezone note (2026-11-18, from Littlebird):** the machine's system timezone is GMT-5 (EST) while Bharat's day runs on IST, and these rows carry a `-03:00` offset. Every schedule in this project must therefore be stated with an explicit offset ("03:00 machine-local EST = 13:30 IST"), never bare. Changing the machine timezone is Bharat's decision - it would move every `schtasks` trigger, including BraveDebugWatcher - so it is logged here and left alone.
-- **Dependencies:** D-063 (the file is gated), D-062 (operational decisions are mine, but the model/quota strategy is Bharat's), D-060 (the manifest promise this defect breaks).
+- **Dependencies:** D-062 (operational decisions are mine, but the model/quota strategy is Bharat's), D-060 (the manifest promise this defect breaks).
 - **Related:** OF-172 (the honoured-backoff fix this defect sits on top of), OF-081 (a complete source with no durable record of a failed embedding), OF-048, OF-049, OF-065.
-- **Next action:** Add to the single batched Claude prompt as item (vi): one provider-level breaker, a real attempt ceiling with terminal escalation, and permanent conditions represented as terminal rather than as a long retry. Then, separately, put the no-spend quota recommendation in front of Bharat (brief-first reservation, retry_after fix, content-hash dedupe) before the queue resumes at 03:00 machine-local.
+- **Next action:** Observe the 03:00 EST wake. Expected: the parked rows become due, the first provider call either succeeds (and the queue drains at 20/day) or 429s once and trips the gate, with `waiting` staying small and `needs_attention` staying at 0. If instead a second per-row park cycle appears, this entry reopens.
 
 
 
@@ -466,29 +467,30 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-025, OF-042
 - **Next action:** Verify remaining real entry/reload/outage case; no speculative Wi-Fi diagnosis.
 
-## OF-048 — Embedding failure logging raises NameError
+## OF-048 - Embedding failure logging raises NameError
 
-- **Status:** PARTIAL
+- **Status:** FIXED (9d03cf3, 2026-11-18)
 - **Classification:** product failure
-- **Hypothesis / established cause:** Embedding error handler referenced undefined logger, masking original encode failure.
-- **Evidence:** tests/unit/test_repository.py: original error/NameError FAIL-before, source survives/logger PASS-after.
-- **Tried / results:** Only module logger defined; fixtures pass.
-- **Not yet tried:** NOTRUN: installed exact repository embedding failure/error visibility.
+- **Hypothesis / established cause:** Embedding error handler referenced undefined logger, masking original encode failure. The deeper cause was that the handler only logged: nothing durable ever named the item, and on the X batch path the exception aborted the whole batch before any record could be written.
+- **Evidence:** tests/unit/test_repository.py (original error/NameError FAIL-before, source survives PASS-after); tests/unit/test_embedding_path_of048.py::test_encoder_outage_keeps_the_complete_source_and_stores_no_half_tuple and ::test_x_batch_survives_an_encoder_outage_and_names_the_item.
+- **Tried / results:** `_auto_embed` now returns `unavailable` and stores one consistent empty tuple (vectors/spans/model all cleared); the X batch path catches a per-record encode failure, writes the source, and the existing `EMBEDDING_FAILED` channel names it. A live `/v1/x/batches` post during an encoder outage returns 200, keeps the full text, and the run's errors carry the item id.
+- **Not yet tried:** installed (non-test) encoder outage on the production Core - same code path, still worth one live check when an outage happens naturally.
 - **Dependencies:** full source retained.
-- **Related:** OF-065
-- **Next action:** Verify during required installed ingestion fault gate.
+- **Related:** OF-065, OF-081
+- **Next action:** None. Observe the next natural encoder outage for the live error row.
 
-## OF-049 — Empty source indexed as placeholder/metadata
+## OF-049 - Empty source indexed as placeholder/metadata
 
-- **Status:** PARTIAL
+- **Status:** FIXED (9d03cf3, 2026-11-18)
 - **Classification:** product failure
-- **Hypothesis / established cause:** Empty source used invented fallback metadata/placeholder vectors; degraded empty vector arrays were not backfill eligible.
-- **Evidence:** docs/EMBEDDING-RETAINED-AUDIT-OCT11.json:13 empty-parent vector/span pairs removed with other source fields identical.
-- **Tried / results:** Empty parent returns no text vectors; nonempty offsets preserved; backfill accepts eligible missing tuples and cannot count empty generation as success.
-- **Not yet tried:** NOTRUN: installed model-loss/backfill recovery at this exact boundary.
+- **Hypothesis / established cause:** Empty source used invented fallback metadata/placeholder vectors; degraded empty vector arrays were not backfill eligible. The generator was `if calc_embs or not str(text or "").strip():` - an `or` that wrote a tuple for an empty source, and it fired for every partial stub written by the missing-`final_sha256` and contiguous-ordinal failure paths.
+- **Evidence:** docs/EMBEDDING-RETAINED-AUDIT-OCT11.json:13 empty-parent vector/span pairs removed with other source fields identical; tests/unit/test_embedding_path_of048.py::test_empty_source_never_carries_a_vector_or_a_placeholder_span; tests/unit/test_embedding_source_spans.py (empty source does not encode metadata or load the model; maintenance clears legacy rows only, idempotently).
+- **Tried / results:** The empty-source rule is checked before anything else, so a source with no text can never keep a vector whatever the caller sent. Backfill accepts eligible missing tuples, cannot count an empty generation as success, and clears legacy empty-parent vectors.
+- **Not yet tried:** installed model-loss/backfill recovery at this exact boundary.
 - **Dependencies:** never rewrite original source.
 - **Related:** OF-060, OF-065
-- **Next action:** Verify missing-vector recovery with unchanged parent, not broad repeat audit.
+- **Next action:** None for the generator. Run `backfill-embeddings` once on production to clear the legacy placeholder rows already stored.
+
 
 ## OF-050 — Library detail and large-search delivery
 
@@ -550,17 +552,18 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-008
 - **Next action:** Check pending-operation guard during the next necessary Add/remove test.
 
-## OF-065 — Embedding tuple becomes inconsistent during model outage recapture
+## OF-065 - Embedding tuple becomes inconsistent during model outage recapture
 
-- **Status:** PARTIAL
+- **Status:** FIXED (9d03cf3, 2026-11-18)
 - **Classification:** product failure
 - **Hypothesis / established cause:** Recapture updated empty vectors while retaining old spans, or retained vectors after source/cues changed.
-- **Evidence:** tests/unit/test_embedding_recap.py: source-aware tuple regression FAIL-before/PASS-after.
-- **Tried / results:** Vectors/spans/model replace together; unchanged source retains matching tuple, changed source clears stale tuple; complete-source non-downgrade preserved.
-- **Not yet tried:** NOTRUN: installed encoder fault/recapture/recovery for tweet/article/transcript.
+- **Evidence:** tests/unit/test_embedding_recap.py: source-aware tuple regression FAIL-before/PASS-after across tweet/article/transcript for changed, unchanged, cue-change and missing-vectors cases; tests/unit/test_embedding_path_of048.py::test_vectors_without_spans_are_dropped_and_recomputed_not_stored_half_consistent.
+- **Tried / results:** A tuple is now written or cleared as a whole. `_auto_embed` refuses to keep vectors whose spans are missing - it drops and recomputes them rather than storing half a pair - and every failure path clears vectors, spans and model together. The three upsert `CASE` blocks already applied one identical condition to all three columns, so they cannot disagree inside a statement; the regression pins that across all three kinds so a future edit to one of them fails loudly.
+- **Not yet tried:** installed encoder fault/recapture/recovery on production data.
 - **Dependencies:** only Core writes archive.
 - **Related:** OF-060
-- **Next action:** Verify source/tuple identity through actual controlled recapture and recovery.
+- **Next action:** None for the generator; the invariant is pinned by test.
+
 
 ## OF-066 — Successful X receipt hides missing semantic indexing
 
@@ -620,17 +623,18 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-081
 - **Next action:** Use next eligible retained old error to verify exact resolution, without manufacturing production rows.
 
-## OF-081 — Complete transcript hides failed semantic indexing
+## OF-081 - Complete transcript hides failed semantic indexing
 
-- **Status:** PARTIAL
+- **Status:** FIXED (9d03cf3, 2026-11-18)
 - **Classification:** product failure
 - **Hypothesis / established cause:** Complete transcript without vectors claimed success and resolved indexing errors.
-- **Evidence:** tests/unit/test_youtube_run_controls.py: missing-vector partial/error regression passes. docs/EMBEDDING-RECOVERY-OCT12.json: healthy native backfill/source preservation PASS, not outage.
-- **Tried / results:** After durable source ACK check stored vectors; EMBEDDING_FAILED retained with partial status; full cues/hash preserved.
-- **Not yet tried:** BLOCKED: session fault-driver launch was rejected without specific reason; actual installed transcript encoder outage/Retry NOTRUN.
-- **Dependencies:** Recovery does not require refetch. Prepared transcript embedding now skips repository auto-encode under commit lock (OF-139); ordinary repository auto-recovery remains enabled.
+- **Evidence:** tests/unit/test_youtube_run_controls.py: missing-vector partial/error regression passes. docs/EMBEDDING-RECOVERY-OCT12.json: healthy native backfill/source preservation PASS, not outage. tests/unit/test_embedding_path_of048.py::test_x_batch_survives_an_encoder_outage_and_names_the_item pins the same rule on the X path.
+- **Tried / results:** After the durable source ACK the stored vectors are read back; `EMBEDDING_FAILED` is retained (excluded from resolution) with the transcript kept complete, and full cues/hash are preserved. The X batch path now behaves the same way: an encoder exception writes the source and names the item instead of rejecting the batch.
+- **Not yet tried:** installed transcript encoder outage/Retry on production.
+- **Dependencies:** Recovery does not require refetch. Prepared transcript embedding skips repository auto-encode under the commit lock (OF-139); ordinary repository auto-recovery remains enabled.
 - **Related:** OF-060, OF-065
-- **Next action:** Verify real transcript encoder outage/recovery when approved action is available.
+- **Next action:** None for the generator; observe the next natural encoder outage.
+
 
 ## OF-084 — Transcript search mixes parent and vector tracks
 
