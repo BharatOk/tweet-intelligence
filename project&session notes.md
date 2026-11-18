@@ -39,21 +39,23 @@ Ordered by product value, not by ledger order. Revisit and rewrite this list whe
 
 ## Work Area A - X source, identity & capture fidelity
 
-**What done looks like to him:** he picks any post, long post, thread or X article from his real feed and the archive has the whole authored thing, ending where the author ended, with quotes and parents intact - or an explicit marked gap.
+**What "Done" looks like to him.** Live check against the Area A definition in `project intelligence.md`:
+- PASS - full authored capture to the authored end on the hardest class: the ~36k-character article captured live 2026-11-18 (639 blocks, closing line present); 204 committed roots; parent/vector/completeness audits green.
+- NOTRUN - the real-feed sweep judged as him: "is anything I can see on X missing from here?"
+- FAIL - nothing established as standing; the residual risk class is detail-tab navigation and quoted-thread assembly under load.
 
-**All user standards:** full authored content and verified end/parent/quote identity (D-025); expansion detected by user-facing text (D-026); explicit partial coverage over optimistic complete; outage pauses budgets (D-027). When something genuinely could not be captured the app says so plainly instead of pretending - he prefers a marked partial over both a failed run and a fake complete. One owned reusable detail tab; the timeline document is never navigated away. Identity is canonical (status id + author), never positional. Stable counts prove settlement, never completeness on their own.
-
-**Status:** the solved majority is real and audited (204 committed roots, parent/vector/completeness audits). Very tall articles now capture to their authored end - verified live 2026-11-18 on the previously failing ~36k-character article (639 blocks, closing line present). The remaining risk class is different: detail-tab navigation and quoted-thread assembly under load. Ledger owns the specifics.
+**All user standards.** Enforced per the Area A list in `project intelligence.md`; no deviation recorded this session. Live watch item: a capture failure still fails loudly rather than degrading into a shorter row, and the extension trusts only its own pinned origin.
 
 **Next actions:** run the real-feed capture pass and judge it as him - "is anything I can see on X missing from here?" Record any genuine gap in the ledger and move on; do not descend into per-item repair.
 
 ## Work Area B - X run lifecycle, delivery, observation & scheduling
 
-**What done looks like to him:** it runs in the morning without him; the record he returns to is truthful; a failed row stays failed and a linked retry continues from the committed cursor.
+**What "Done" looks like to him.** Live check against the Area B definition in `project intelligence.md`:
+- PASS - dispatch, scheduling, pause/resume, ACK/checkpointing and delivery implemented and largely evidenced; per-source dispatch keeps a YouTube failure from swallowing an X run.
+- NOTRUN - interruption mid-write, the rendering transition, the genuine >25-record gate and a production mid-write.
+- FAIL - nothing established; the truthful-state-on-return bar is the one he judges hardest, so these gates are not optional.
 
-**All user standards:** immutable terminal rows + linked retry (D-022); pause preserves and resumes the same run (D-021); one browser stream (D-023); 200+ roots preserved (D-020); saved stop is a complete overlap (D-024). Truthful state on return - what was collected, skipped, failed and why - and no silent restart or re-scrape, his most-hated class. Counts stay separated by meaning (roots/examined/processed/new/updated/archive) so "saved" can never be confused with "delivered". Dispatch is per source, so a YouTube failure cannot swallow an X run.
-
-**Status:** dispatch, scheduling, pause/resume, ACK/checkpointing and delivery are implemented and largely evidenced. Interruption mid-write and the rendering transition are the open edges.
+**All user standards.** Enforced per the Area B list in `project intelligence.md`; no deviation recorded this session. Live watch item: no silent restart, no re-scrape, no recount, and counts never let "saved" pass for "delivered".
 
 **Next actions:** (1) resume the reproduction batches that do not need his window; (2) verify interruption and rendering-transition honesty; (3) genuine >25-record and production mid-write gates. Use `opencode/beam` for verification and keep parallel offline work going (D-043).
 
@@ -61,51 +63,56 @@ Ordered by product value, not by ledger order. Revisit and rewrite this list whe
 
 ## Work Area C - Core service, storage, config, ownership & startup
 
-**What done looks like to him:** reboot, and it is simply there - answering in seconds, settings applied, archive intact, nothing asking for attention.
+**What "Done" looks like to him.** Live check against the Area C definition in `project intelligence.md`:
+- PASS - sole owner, HTTP surface, managed startup, live LLM layer; derived work moved to startup and the index warm delayed, so the app's opening request no longer answers "busy".
+- NOTRUN - cold start and post-reboot behaviour judged as him (first request succeeds, nothing asks for attention); pinned-origin cold start; installed unattended/power behaviour.
+- FAIL - none established.
 
-**All user standards:** Core is the sole DuckDB owner (D-028); never restart a healthy Core (D-032); verify port 3010 identity before any stop; a wrapped I/O error is not a lock; settings survive transient read failures. Invisible means: he turns the machine on and it is there, the first request succeeds rather than answering "busy", his settings are applied, the archive is intact, and nothing asks for attention. Expensive derived work belongs to startup, never to the first user request.
-
-**Status:** reliable owner and HTTP surface; managed startup exists; the LLM layer is live and serving. Startup ordering was a real product defect - heavy derived work used to land on the first request and make the app's opening call answer "busy" - and is now fixed by moving derived columns to startup and delaying the index warm.
+**All user standards.** Enforced per the Area C list in `project intelligence.md`; no deviation recorded this session. Live watch item: a healthy Core is never restarted for convenience, and a wrapped I/O error is never accepted as proof of a lock.
 
 **Next actions:** verify cold start and post-reboot behavior as him (first request succeeds, no attention needed); keep the sanctioned-restart preconditions intact; leave pinned-origin cold start and installed unattended/power behavior for the operations pass.
 
 ## Work Area D - YouTube acquisition, transcripts & policies
 
-**What done looks like to him:** tracked channels are fully transcribed without browser tabs, honoring policy, and he can find the moment inside a long video with a timestamp.
+**What "Done" looks like to him.** Live check against the Area D definition in `project intelligence.md`:
+- PASS - acquisition, archive and recovery implemented; full parents/cues/chunks/vectors audited.
+- FAIL - the product capability he actually asked for: "what did they say about X" returning the segment with a timestamp. Unbuilt.
+- NOTRUN - unverified policy/track variants and the honest-unavailability paths.
 
-**All user standards:** isolated API worker only (D-029); no acquisition tabs (D-030); full parents/raw cues/hash/track/end/spans/vectors; staging retained until ACK; translation never substitutes for the requested language. Policies: 45/channel, `en`, Shorts excluded, live included. He must be able to ask "what did they say about X" and get the actual segment with a timestamp, not a summary of the whole video. Unavailable is an honest answer - no captions, wrong language and premieres are reported, never retried forever; source blocks trigger cooldown, not endless attempts.
-
-**Status:** acquisition, archive and recovery are implemented; full parents/cues/chunks/vectors audited. The product capability - segment retrieval - is unbuilt.
+**All user standards.** Enforced per the Area D list in `project intelligence.md`; no deviation recorded this session. Live watch item: unavailable is reported as unavailable, never fabricated as ready and never retried forever.
 
 **Next actions:** (1) build long-video segment retrieval, since it is his stated concern and a genuine "ask my archive" win; (2) exercise the unverified policy/track variants and honest-unavailability paths without needing him present.
 
 ## Work Area E - Retrieval, embeddings, UI & MCP/LLM (the product)
 
-**What done looks like to him:** he asks his agent a question and gets a tight, sourced, expandable answer from his archive; and every morning a brief is waiting that means he never opens X.
+**What "Done" looks like to him.** Live check against the Area E definition in `project intelligence.md`:
+- PASS - LLM layer, in-memory vector index, manifest-first retrieval, rejected store, topic boxes and the settings card integrated and green; semantic transcript search live-verified; the brief exists as `GET /v1/brief`, a `daily_brief` MCP tool and now an app surface (`#/brief`, and the app opens on it) with 10 view and landing tests.
+- NOTRUN - the brief read on real data (needs a sanctioned Core restart); the memory-answer on his real questions; brief placement beyond the app.
+- FAIL - the configured model's free quota (20 requests/day) cannot serve ~1,148 queued items; the strategy is his decision, not a code question.
 
-**All user standards:** budgeted, cited evidence packs (D-031); verified parents/spans/model/cross-kind retrieval, no placeholder vectors; filters precede ranking; the Library is a storage-verification view and is not to be polished. The answer reads like an assistant answering from memory - short, sourced, expandable, never a wall of context - and the morning brief reads like a newspaper for his niche. Every claim carries an addressable ref so it can be expanded on demand. The test for every part is his own: does this replace me opening X?
+**All user standards.** Enforced per the Area E list in `project intelligence.md`; no deviation recorded this session. Live watch item: no invented citation, no unverifiable answer presented as an answer, and no feature that needs him to supervise it.
 
-**Status:** the LLM layer, in-memory vector index, manifest-first retrieval, rejected-posts store, topic boxes and the LLM settings card are integrated and green. Semantic transcript search is live-verified. The daily brief now exists as code: deterministic gather + citation-checked written edition + `GET /v1/brief` + `daily_brief` MCP tool, covered by eight tests including the two honesty properties (invented citations dropped, provider failure downgrades to the plain edition). It has no app view yet and is not live-proven because a healthy Core is never restarted for convenience.
-
-**Next actions:** (1) live-prove `GET /v1/brief` on the next sanctioned Core restart and read the output as him; (2) prove the memory-answer on his real questions; (3) resolve the model/quota strategy with Littlebird so summaries and boxes become real; (4) leave conditional UI cascades and degraded states for the honesty pass.
+**Next actions:** (1) live-prove `GET /v1/brief` on the next sanctioned Core restart and read the output as him; (2) settle brief placement and length with Littlebird (the app surface and the landing route are done); (3) prove the memory-answer on his real questions; (4) resolve the model/quota strategy with Littlebird so summaries and boxes become real; (5) leave conditional UI cascades and degraded states for the honesty pass.
 
 ## Work Area F - Operations, backups, resources (RAM/disk) & packaging
 
-**What done looks like to him:** he never thinks about it - backups restore, disk never nears critical, the machine is not quietly consumed.
+**What "Done" looks like to him.** Live check against the Area F definition in `project intelligence.md`:
+- PASS - archive-scale backups proven live and verified by row counts (latest `backup_20261118_152136_394847.duckdb`); disk healthy at 9.71 GB free after verified cache cleanup.
+- NOTRUN - packaging, and the whole-family RAM target (deferred by design, last in the D-003 order).
+- FAIL - none established.
 
-**All user standards:** independent backup snapshots; verified-reclaimable caches only when disk is needed (D-042); RAM last and never at the cost of retrieval or concurrency (D-003). Thresholds: stop 512 MiB, resume 1 GiB, warn 5 GiB. A backup that has never been restored is a rumour, so verification writes its row counts. Disk never approaches critical, and the app never quietly eats his machine.
-
-**Status:** archive-scale backups are proven live and verified by row counts; disk is healthy after cache cleanup; packaging and the whole-family RAM target remain open and deferred by design.
+**All user standards.** Enforced per the Area F list in `project intelligence.md`; no deviation recorded this session. Live watch item: a backup that has not been restored is a rumour, and nothing but verified reclaimable caches is ever cleared.
 
 **Next actions:** keep the backup restore proof current; leave RAM and packaging until the product work is done.
 
 ## Work Area G - Working protocol, evidence, browser/verification & failure ledger
 
-**What done looks like to him:** he never watches this work; he only sees its absence of noise - a near-empty ledger, honest NOTRUNs with named reasons, failures that stopped accruing, and nothing in the app telling him a comfortable lie.
+**What "Done" looks like to him.** Live check against the Area G definition in `project intelligence.md`:
+- PASS - ledger protocol, browser discipline and the two-document structure; this transformation is governed here, and both files now carry the detailed per-area subsections.
+- NOTRUN - the absence-of-noise test itself: the ledger has not yet collapsed for the right reason.
+- FAIL - none established; the standing risk is a green build being read as a fix.
 
-**Status:** ledger protocol and browser discipline are mature; this transformation is governed here.
-
-**All user standards:** D-001/D-004/D-008-D-010/D-014-D-016/D-040/D-044-D-050 - the ledger is read for patterns and never worked row by row; a fix counts only when installed behaviour changes and the failure stops accruing; never claim live PASS from builds, fixtures, flags or counts; preserve NOTRUN/BLOCKED honestly; read a requested file whole in the main session; stage named files only and push each intended change; one browser stream with the user's x.com/home tab untouched; "Allow remote debugging?" at most once per workday, auto-clicked, never manual; browser-use timeouts >= 900000 ms; ask Littlebird before any higher-risk action and for all context and next-step questions, always in default mode, never max; counsel check at load-bearing conclusions.
+**All user standards.** Enforced per the Area G list in `project intelligence.md`; no deviation recorded this session. Live watch item: never claim live PASS from builds, fixtures, flags or counts, and never work the ledger row by row.
 
 **Next actions:**
 1. Keep `ObservedFailures.md` honest but peripheral: record what is real, retire only what is proven, and read it for patterns - never work it row by row (D-049).

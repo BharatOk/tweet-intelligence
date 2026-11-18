@@ -13,7 +13,7 @@ Every durable user instruction, restated once as an imperative with the scope it
 - D-001 [session-log] (G) Before resuming after compaction, use conversation-to-project-claude incrementally on only the segment since the prior compaction; merge scoped directives and changed outcomes/paths, verify prompt coverage, exclude AGENTS, never regenerate/create a brief, then read both project documents.
 - D-002 [cancellation] (B) Leave wording unchanged for Codex's deliberate Stop; do not re-investigate that known action as unexplained user cancellation.
 - D-003 [project] (global) Complete full scope: X, other subsystems, integration, then RAM/aesthetics; never redefine done around existing passes.
-- D-004 [documents] (G) Maintain the two project documents in the project root with GitHub diff history; never mirror them. Supersede state, one home per fact, retain unresolved specifics/reasons. Every work area in both files carries a detailed "What done looks like to him" and "All user standards" subsection. Hard limits: intelligence 65,000 chars, notes 35,000 chars. Over budget -> topic-owning file.
+- D-004 [documents] (G) Maintain the two project documents in the project root with GitHub diff history; never mirror them. Supersede state, one home per fact, retain unresolved specifics/reasons. Every work area in both files carries a detailed 'What "Done" looks like to him' and 'All user standards' subsection. Hard limits: intelligence 65,000 chars, notes 35,000 chars. Over budget -> topic-owning file.
 - D-005 [authority] (global) Apply later user decisions, amend conflicting plans, distinguish attached instructions from requests, and verify pasted model feedback independently.
 - D-006 [approach] (global) Serve user goals; avoid mechanism fixation/overcomplication; audit your approach/evidence adversarially; avoid speculative/repeated diagnosis.
 - D-007 [scope] (global) Exempt transformation work from surgical-only limits; restructure/rewrite as justified by user goals while preserving every useful behavior and unrelated work/data; clean your own orphans.
@@ -122,13 +122,27 @@ Root = timeline candidate, not descendants/updates. ACK = durable receipt/checkp
 
 **Goal (his terms).** Everything he follows arrives whole. A post, a long post, a thread, an X article, a quoted post inside an article - if it exists in his timeline, the archive has the authored content, not a preview and not a truncated fragment. When something genuinely could not be captured, the app says so plainly instead of pretending.
 
-**What done looks like to him.** He picks any post from the last week - especially the long-form "Ultimate Guide"-style articles and quote-posts he actually reads - and asks the app for it. He gets the full authored text, ending where the author ended, with quotes and parents intact. Nothing he can see on X is silently missing from the archive.
+**What "Done" looks like to him.** Capture is the foundation under his own one-sentence test, "does this replace me opening X?", and if the archive does not hold what he read, nothing built on top of it is worth anything.
+
+- He picks any post he personally read on X in the last week - a 12,000-character long post, a quote-post wrapping a 34,000-character article, a 40-post thread - and the archive holds the full authored text, ending where the author ended, with the quoted post, the parent and the author intact and identity verified.
+- Nothing he could see on X is silently missing from the archive. Silence is the failure; a recorded gap is not.
+- A quoted article is either captured whole or marked partial as an explicit, visible state, while the post that quoted it is still captured. He never gets a preview dressed as the full thing.
+- "Show this thread" resolves to the actual thread. An article's identity is proven to the article's end, not to the end of a preview block.
+- Deleted posts, tombstones, logout walls and account restrictions are recorded honestly as what they are - never converted into a fake capture and never retried forever.
+- What he would check: he would not run tests. He would spot-check the three things he read that morning, and he would hunt for the row that looks complete and is not.
+- Tolerable: a marked, recorded gap with a reason. Unforgivable: a comfortable lie - a row that says complete while the text stops mid-sentence.
 
 **All user standards.**
-- Reveal full authored content; verify source end, parent identity and quote identity. Reject incomplete previews (D-025).
-- Detect expansion controls by user-facing text, never CSS classes or test IDs; tolerate replaced/virtualized DOM (D-026).
-- Explicit partial coverage beats an optimistic "complete". A body that cannot be proven complete must fail loudly, never be stored as whole.
-- On network outage, pause online budgets, retain state, resume; never infer an authored end while offline (D-027).
+- Reveal full authored content; verify source end, parent identity and quote identity; reject incomplete previews (D-025).
+- Detect expansion controls by their user-facing text, never CSS classes or test IDs, and tolerate replaced or virtualized DOM (D-026).
+- Explicit partial coverage beats an optimistic "complete". A body that cannot be proven complete fails loudly and is never stored as whole.
+- On a network outage, pause online budgets, retain state and resume; never infer an authored end while offline (D-027).
+- The extension is pinned to its own identity and trusts only its own origin (`abcckjflghfoiodbijgppbkfbojalidk` via the manifest key, one origin, no unverified sender). Capture trust starts here.
+- The accounts he follows are, in his words, "THE authoritative sources for agency work"; they come through completely, every time, or the run says why.
+- A capture failure fails loudly and truthfully. It never degrades quietly into a shorter row.
+- Partial coverage is explicit, machine-readable and visible in the record he returns to.
+- Identity rules - canonical id, author, RSS/404 handling - are never shortcut for speed.
+- Any change to a capture path re-proves the floor before it ships, because a regression here costs him the whole product.
 
 **Design principles worth keeping.** One owned, reusable detail tab; the timeline document is never navigated away. Identity is canonical (status id + author), not positional. Counts of stable passes are evidence of settlement, never evidence of completeness on their own.
 
@@ -140,14 +154,28 @@ Root = timeline candidate, not descendants/updates. ACK = durable receipt/checkp
 
 **Goal (his terms).** It runs in the morning without him. He comes back to a truthful account of what happened - what was collected, what was skipped, what failed and why - and a failed run can be retried without corrupting or re-scraping what already succeeded.
 
-**What done looks like to him.** A scheduled morning run starts on its own, collects what is due, and leaves a run record he can trust at a glance. If one item fails, that row stays failed and a successor run picks up exactly where the failed one stopped. Nothing is ever silently re-scraped or recounted.
+**What "Done" looks like to him.** The 07:00 run starts with nobody involved, and when he bothers to look he gets one truthful line: what ran, what arrived, what failed and why.
+
+- A failed row stays failed and immutable; a linked successor resumes exactly where it stopped, with the committed cursor and the roots already collected preserved.
+- Pause and resume continue the same run; an expired deadline is not a termination.
+- Nothing is ever silently restarted, re-scraped or recounted. His words for the class: a run that "stops and restarts from the top, silently re-scraping the same tweets", and his conclusion from seeing one - "this one visible bug implies many more similar uncaught mistakes". That is why this area's bar is behavioural, not a pass/fail ticket.
+- Delivery of what was already collected survives restarts, sleep and his own tampering; the outbox is a receipt, not a hope.
+- A saved stop is a complete overlap, not a dedup opportunity, and the configured cap is restored after any test bypass.
+- Interruption mid-render, a source over 25 records, and a production mid-write are proven safe rather than assumed.
+- He comes back after days away and the record of what happened while he was gone is complete, without him asking.
+- What he would call a failure: anything that needs him to watch, nudge or manually re-run; any recount; any run record that turns out to have lied.
 
 **All user standards.**
 - Terminal failed rows are immutable; a retry is a new run linked to the old one, with the committed cursor and prior roots preserved (D-022).
-- Pause preserves the item, tabs, counts and deadlines; Resume continues the SAME run (D-021).
-- One browser command stream; Pause before separate inspection (D-023).
+- Pause preserves the item, tabs, counts and deadlines; Resume continues the same run, and expiry is not termination (D-021).
+- One browser command stream; pause before separate inspection (D-023).
 - 200+ observed committed roots survive continuation; verified prefixes are never replayed for a narrow fix (D-020).
 - A saved stop is a complete overlap, not continuation dedup (D-024).
+- Counts stay separated by meaning - roots, examined, processed, new, updated, archive - so "saved" can never be confused with "delivered".
+- Dispatch is per source, so a YouTube failure can never swallow an X run.
+- Unattended reliability is where he judges engineering quality: his own standard is that "substrate difficulty explains 2-3x, the rest is the model", so shortcuts here are visible to him instantly.
+- No state is recounted or re-acknowledged silently, and every recovery path preserves collection-window truth.
+- Scheduled runs survive reboot, sleep and a locked machine.
 
 **Design principles worth keeping.** Counts are separated by meaning - roots, examined, processed, new, updated, archive - so "saved" can never be confused with "delivered". Dispatch is per-source, so a YouTube failure cannot silently swallow an X run.
 
@@ -159,13 +187,26 @@ Root = timeline candidate, not descendants/updates. ACK = durable receipt/checkp
 
 **Goal (his terms).** Invisible. He turns the machine on, or reboots, or comes back after a sleep, and the Core is simply there, with his settings applied. He never thinks about ports, locks, backups or whether today's run will start.
 
-**What done looks like to him.** After a reboot the service answers within seconds, the first request it receives succeeds rather than returning "busy", his archive is intact, and no window, console or error asks for his attention.
+**What "Done" looks like to him.** This area's done is defined negatively: he never thinks about it, and the moment he has to think about it, it failed.
+
+- He turns the machine on and the Core is there, answering within seconds; the first request succeeds rather than answering "busy".
+- His settings are applied at startup without him touching anything, his archive is intact, and no window, console or error asks for attention.
+- Power loss mid-write leaves a consistent store.
+- A lock error is diagnosed by its cause, never blamed on the nearest downstream symptom.
+- Health is never conflated with storage readiness.
+- Managed children and scheduled tasks recover on their own after a reboot.
+- Logs are written directly, so a dead handle never eats the reason something failed.
+- The Core is the sole DuckDB owner, and a healthy Core is never restarted for convenience - that rule has already bitten once and is permanent.
 
 **All user standards.**
 - Core is the sole DuckDB owner. Never start a second Core, never open the production database file directly (D-028).
 - Never restart a healthy Core (D-032). Before any stop, verify port 3010 belongs to Tweet Intelligence.
 - A wrapped I/O error is not proof of a lock; prove the cause (D-028).
 - Settings must survive a transient read failure; never erase his preferences to recover.
+- Config is applied at startup, not on the first request, and expensive derived work belongs to startup.
+- Restarts are sanctioned events with preconditions and evidence, never something to try.
+- His machine is his office: nothing here may make his laptop misbehave, hog it or surprise him.
+- Backups never require disturbing this area, and a health check never blocks a backup.
 
 **Durable facts.** Repo `C:\Users\mohit\OneDrive\Documents\Tweet Intelligence`; Python Core `backend\tweet_intelligence`; extension source/built `extension/src`, `extension/dist`; config/scripts/tests `config`/`scripts`/`tests`; archive selection `config\installation.json`. HTTP is loopback `127.0.0.1:3010`. FastMCP serves SSE at `/sse`. Pinned extension id `abcckjflghfoiodbijgppbkfbojalidk` via manifest key - it preserves profile-local IndexedDB; the older `jfif...` id is historical.
 
@@ -177,14 +218,24 @@ Root = timeline candidate, not descendants/updates. ACK = durable receipt/checkp
 
 **Goal (his terms).** The channels he tracks are fully transcribed and searchable, and he can find the moment inside a long video rather than scrubbing it. YouTube is second to X, but it is the place where "ask my archive" should feel most magical, because the answer is buried in two hours of speech.
 
-**What done looks like to him.** A tracked channel's new videos are transcribed without browser tabs, in the configured languages, honoring the Shorts/live policy. Later he asks "what did they say about X" and gets the actual segment, with a timestamp, not a summary of the whole video.
+**What "Done" looks like to him.** Tracked channels are fully transcribed without him opening a single tab, and the moment inside a long video is findable.
+
+- New videos arrive through the isolated API worker, transcribed with parents, raw cues, chunks and vectors audited complete, in the configured languages, honouring the Shorts and live policy.
+- Staging is retained until ACK, and a targeted success never erases a full-channel warning.
+- Premieres, missing captions and wrong-language videos are reported honestly as pending or unavailable, never fabricated as ready and never retried forever.
+- The payoff he personally asked for: he asks "what did they say about X" and gets the actual segment, with a timestamp, from a 290,000-character transcript - not a summary of the whole video. That segment-level capability is the bar for this area, and it is still unbuilt.
+- What he would call a failure: a channel that silently stops being tracked, a transcript that claims complete with missing cues, or a video that retries forever instead of saying why it cannot.
 
 **All user standards.**
 - Transcript acquisition uses the isolated API worker; never browser tabs (D-029).
-- Only explicit original-source or timestamp clicks may open YouTube; close owned test tabs after verification (D-030).
+- Only an explicit original-source or timestamp click may open YouTube; owned test tabs are closed after verification (D-030).
 - Persist full parents, raw cues, hash, chosen track, end, spans and vectors. Channel metadata is not transcript completion.
-- Valid unacknowledged staging is retained until ACK; never let a targeted success erase a full-channel warning.
+- Valid unacknowledged staging is retained until ACK; a targeted success never erases a full-channel warning.
 - Translation never substitutes for the requested language.
+- Policies hold exactly as configured: 45 videos per channel, `en`, Shorts excluded, live included.
+- YouTube is second to X and must never starve X work, but second does not mean optional.
+- Unavailable is an honest answer: no captions, wrong language and premieres are reported, and source blocks trigger cooldown rather than endless attempts.
+- Transcript completeness is audited, never assumed, and identity rules prevent wrong-channel capture.
 
 **Preserved policies.** 45 videos per channel, `en`, `include_shorts=false`, `include_live=true`, `include_archived_live=true`.
 
@@ -198,12 +249,25 @@ Root = timeline candidate, not descendants/updates. ACK = durable receipt/checkp
 
 **Goal (his terms).** Two things, and they are the reason the project exists: (1) he asks his agent a question and gets an answer from his archive the way an assistant answers from memory - short, sourced, expandable, never a wall of context; (2) every morning there is a brief waiting that covers his niche so he does not open X.
 
-**What done looks like to him.** He types "what's working in cold email right now, with examples" into his agent and gets a tight answer citing specific posts, with the ability to pull the exact source. And at 7am there is a brief that reads like a newspaper for his niche: what changed, who said what, what to try, what broke - and he never opens X to get it.
+**What "Done" looks like to him.** This is what everything else exists to feed, and he has said what it is twice: "I'm never going to use the library... The whole point of this app is so that I never have to look at any library," and "I don't want the harness. I want the app." Done has three faces.
+
+- **The morning.** A brief is waiting that reads like a newspaper for his niche: a short lead in plain prose, the 5-10 items that matter ranked by what matters to agency work rather than by time, the load-bearing quote of each, and every item expandable to the full stored source. No run statistics, no automation chatter, no engagement bait, no near-duplicates. He never opens X to get it, and the app opens on it rather than on the dashboard. The brief is the product's daily face, not a feature.
+- **The day.** He types "what's working in cold email right now, with examples" into his agent and gets a tight, sourced answer drawn from his own archive - the way an assistant answers from memory: intent decomposed into a search cone, budgeted evidence, minimal context pollution, sources expandable on demand.
+- **The trust bar.** An answer is trustworthy only if every citation resolves to a real stored item. The model can never invent a source, and an answer or brief that cannot be verified says so instead of guessing. Retrieval is manifest-first and budget-aware, and placeholder vectors or shared-token coincidence are never proof.
+- What embarrasses him: a "SEARCH ERROR" greeting him, a 470-item "need attention" pile, an answer citing something that is not in the archive, a brief that reads like a status report.
+- What genuinely good looks like: he stops being able to tell the difference between asking his archive and asking a well-read friend.
+- The Library exists so he can verify storage. It is never the destination, and polishing it is not progress.
 
 **All user standards.**
+- The one-sentence test governs every choice here: does this replace him opening X? (D-003/D-048)
+- No invented sources, no unverifiable answers, no summary standing in for a citable segment.
+- Every claim carries an addressable ref - `tweet:`, `thread:`, `article:`, `youtube:` - so it can be expanded on demand.
 - Evidence packs are budgeted and cited; never dump the archive into context (D-031).
-- Verify parents, spans, pinned model and cross-kind semantic retrieval. Reject placeholder vectors and shared-token coincidence as proof.
+- Verify parents, spans, pinned model and cross-kind semantic retrieval. Reject placeholder vectors and shared-token coincidence as proof (D-031).
 - Filters precede ranking; draft criteria stay separate from applied filters.
+- The app never lies: truthful statuses, explicit degraded states, real attention counts (D-019/D-032).
+- No feature may demand his supervision to operate.
+- The daily brief's quota is reserved before backlog spend, and the model and tier behind the LLM layer are his decision, not mine.
 - The Library view is a storage-verification surface. Do not polish it (it is not the product).
 
 **Design principles worth keeping.** Manifest-first: search returns tables of contents with descriptions and refs; `pull` fetches exact content under one total budget and never pays twice for the same chunk; `narrow` re-scores what is already in hand without touching the archive. Refs are addressable (`tweet:ID`, `thread:ID`, `article:ID`, `youtube:VID:lang:gen#IDX`, `youtube:VID:lang:gen@box:bN`) so an answer can always be expanded.
@@ -211,7 +275,9 @@ Root = timeline candidate, not descendants/updates. ACK = durable receipt/checkp
 **Evidence home.** `docs/EMBEDDING-*`, `docs/X-SOURCE-PROJECTION-NOV12.json`, `docs/LLM-LAYER-LIVE-2026-11-18.json`; the ledger for defects.
 
 **Known gaps to close - these are the transformation's centre of gravity.**
-- The daily brief does not exist as a product surface yet. There is a digest tool over long-form items, but not the morning pass he described.
+- The brief's app surface now exists (`#/brief`, and the app opens on it), but it has never been proven on real data: live proof needs a Core restart, and a healthy Core is not restarted for convenience. Placement beyond the app (a file, a notification, the agent) is still an open product question.
+- The MCP memory-answer has not been proven on his real questions; only the mechanism is tested.
+- Answer trustworthiness is the standing bar: every citation must resolve to a real stored item, and nothing unverifiable may be presented as an answer.
 - The LLM layer works end to end, but the configured model's free quota (20 requests/day) cannot serve the queued backlog. Model/quota strategy is a decision for Littlebird/Bharat, not a code question.
 - Long-video segment retrieval (shared with Area D).
 
@@ -219,12 +285,24 @@ Root = timeline candidate, not descendants/updates. ACK = durable receipt/checkp
 
 **Goal (his terms).** He never worries about it. Backups exist and actually restore; his disk is never near-full; the app does not quietly eat his machine.
 
-**What done looks like to him.** A backup taken at archive scale restores to an identical archive, on demand and on schedule, without disturbing a running collection. Disk never approaches critical. Memory stays within a sane envelope - and if it does not, that is the last thing to fix, not the first.
+**What "Done" looks like to him.** He never worries about it. That is the whole standard, and it is measured by what never reaches him.
+
+- A backup taken at archive scale restores to an identical archive - row counts, vectors and all - and he can prove that because verification records the counts rather than asserting success.
+- Backups run on demand and on schedule without disturbing a running collection, without replacing the live connection and without waiting on YouTube work.
+- His disk never approaches critical. When space is needed, only verified reclaimable caches are cleared, and nothing he collected is lost to make room.
+- Memory stays in a sane envelope while the app is doing real work on a machine he also uses for his business.
+- If memory is the last thing that is still wrong, that is acceptable for a while. Trading retrieval quality, capture fidelity or concurrency to hit a RAM number is not.
+- His machine is his office. Nothing here may hog it, heat it up or surprise him while he is on a call.
+- What he would call a failure: a backup that exists but has never been restored, a disk that got to critical without warning, an app that eats his laptop to look efficient.
 
 **All user standards.**
 - Backups are independent snapshots: they must not replace the live connection or wait on YouTube work.
+- A backup is not real until it has been restored and verified; verification writes `last_verified_backup.json` with row counts.
+- Preserved thresholds: stop at 512 MiB free, resume at 1 GiB, warn at 5 GiB.
 - When disk is needed, clear only verified reclaimable caches with no data loss (D-042).
 - RAM work comes LAST and never changes retrieval or concurrency to hit a number (D-003).
+- His laptop is production. Nothing may be scheduled, packed or checkpointed in a way that degrades it for him.
+- Packaging keeps the app installable and self-starting after a reboot without a terminal, a console window or a manual step.
 
 **Preserved thresholds.** Backup stop at 512 MiB free, resume at 1 GiB, warn at 5 GiB.
 
@@ -236,17 +314,25 @@ Root = timeline candidate, not descendants/updates. ACK = durable receipt/checkp
 
 This area owns how the work is governed and verified (D-001/D-004/D-008-D-010/D-014-D-016/D-040/D-044-D-049).
 
-**What done looks like to him.** He never watches this work. He only ever sees its absence of noise: the ledger is near-empty, every survivor is an honest NOTRUN with a named reason, failures stop accruing because the code stopped generating them, and nothing in the app ever tells him a comfortable lie. He is never asked to re-approve something already settled, and no session stops to ask him a question Littlebird can answer.
+**What "Done" looks like to him.** He never watches this work. He only ever sees its absence of noise.
+
+- The ledger is near-empty, and what remains is an honest NOTRUN with a named reason rather than a comfortable pass.
+- Failures stop accruing because the code stopped generating them, not because the rows were closed.
+- Nothing in the app ever tells him a comfortable lie, and nothing asks him to re-approve something already settled.
+- No session stops to ask him a question Littlebird can answer, and no session spends his time re-deriving what the documents already hold.
+- When he does look, the record of what was tried, what was proven and what is still open is short enough to read and specific enough to trust.
+- What he would call a failure: a green build presented as a fix, a test suite presented as live proof, a ledger worked row by row for months while the underlying code stays the same.
 
 **All user standards.**
-- The ledger is read for patterns, never worked row by row (D-049).
+- The ledger is read for patterns, never worked row by row (D-049). A ledger with a hundred open rows is evidence the code is not good enough, not a queue to grind.
 - A fix is real only when installed behaviour changes and the failure stops accruing; a green build, a passing test or a changed flag is not a fix (D-008/D-039).
 - Never claim live PASS from builds, fixtures, flags or counts; preserve NOTRUN/BLOCKED honestly.
 - Read a requested file whole in the main session, never a summary of it (D-011).
 - Stage named files only, commit and push each intended change; never mass-stage CRLF noise (D-012).
-- Browser: one command stream, the user's x.com/home tab untouched, owned background tabs only, "Allow remote debugging?" at most once per workday (auto-clicked, never manual), timeouts >= 900000 ms.
-- Ask Littlebird before any higher-risk action and route all context/next-step questions to it, not to him (D-041/D-044); Littlebird is always used in default mode, never max (D-050).
+- Browser: one command stream, the user's x.com/home tab untouched, owned background tabs only, "Allow remote debugging?" at most once per workday (auto-clicked by the `BraveDebugWatcher` task, never clicked manually), timeouts >= 900000 ms.
+- Ask Littlebird before any higher-risk action and route all context and next-step questions to it, not to him (D-041/D-044); Littlebird is always used in default mode, never max (D-050).
 - Run a counsel check at load-bearing conclusions before implementing, and prefer `opencode/beam` for verification.
+- Both documents stay divided by work area with the two required subsections detailed; one home per fact; over-budget subjects move to a topic-owning file with a pointer.
 
 **The ledger is a symptom list, not a plan (D-049).** `ObservedFailures.md` records every app-related failure with Status, established cause (never stronger than evidence), Evidence, Tried/results, Not-yet-tried, Dependencies, the single smallest next action, Classification and links. Edit in place with stable IDs; preserve NOTRUN/BLOCKED; retire only fully verified fixes; git history is the audit trail. It is read to *notice patterns*, never to work through row by row.
 
