@@ -11,9 +11,17 @@ class DatabaseResourceBounds(unittest.TestCase):
             try:
                 query = "SELECT current_setting('memory_limit'), current_setting('threads'), current_setting('temp_directory'), current_setting('max_temp_directory_size')"
                 before = db.fetchone(query)
+                # Assert against the configured ceiling, not a literal: the pool has to
+                # fit the archive-wide index build (docs/INDEX-OOM-EVIDENCE.txt), and this
+                # test is about the limits surviving a backup/reopen, not about the number.
+                def mib(spec: str) -> float:
+                    return int(spec[:-2]) * 1_000_000 / 1024 / 1024
+
                 self.assertEqual(before[1], 2)
-                self.assertEqual(before[0], '244.1 MiB')
-                self.assertEqual(before[3], '244.1 MiB')
+                self.assertAlmostEqual(float(before[0].split()[0]),
+                                       mib(db._connection_config['memory_limit']), delta=0.2)
+                self.assertAlmostEqual(float(before[3].split()[0]),
+                                       mib(db._connection_config['max_temp_directory_size']), delta=0.2)
                 self.assertEqual(Path(before[2]), Path(folder) / 'tmp')
                 db.backup(Path(folder) / 'backups')
                 self.assertEqual(db.fetchone(query), before)

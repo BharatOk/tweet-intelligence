@@ -191,7 +191,13 @@ class DatabaseOwner:
                     )
 
         # Ensure parent directory exists for file-backed database
-        self._connection_config = {'memory_limit': '256MB', 'threads': 2, 'max_temp_directory_size': '256MB'}
+        # 512MB, not 256MB: the archive-wide index build reads the transcripts
+        # chunk_spans JSON column (38MB of spans) and its operator memory plus a
+        # partly-full pool exceeded 244MB on 2026-11-18, so every cold build
+        # failed with "failed to allocate data of size 16.0 MiB (237.3/244.1
+        # MiB used)" and search answered SEARCH UNAVAILABLE. Evidence:
+        # docs/INDEX-OOM-EVIDENCE.txt.
+        self._connection_config = {'memory_limit': '512MB', 'threads': 2, 'max_temp_directory_size': '256MB'}
         if self._canonical_path != ":memory:":
             self.db_path.parent.mkdir(parents=True, exist_ok=True)
             self._connection_config['temp_directory'] = str(self.db_path.resolve().parent / 'tmp')
