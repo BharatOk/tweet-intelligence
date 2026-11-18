@@ -95,21 +95,30 @@ def register(app) -> None:
             return _err("LLM_REQUEUE_FAILED", str(exc), 500, True)
 
     @app.post("/v1/llm/unpark")
-    def llm_unpark():
-        """Make every parked row due now.
+    def llm_unpark(payload: dict = None):
+        """Make every parked row due now, and clear a provider-wide pause.
 
         A park is a per-row durable backstop for a provider-wide limit. When the provider
-        itself changes (the one-time Antigravity backfill), those timestamps would hold the
-        backlog for hours for no reason, so the operator needs one action that clears them.
-        Rows are not reset: only the wait is shortened.
+        itself changes (the one-time Antigravity backfill), those timestamps and the gate
+        would hold the backlog for hours for no reason, so the operator needs one action
+        that clears them. Rows are not reset: only the wait is shortened.
+
+        Batched: an UPDATE that rewrites hundreds of transcript rows at once exhausts the
+        archive's memory limit, and the whole point is that it works on the big table.
         """
         now = datetime.now(timezone.utc)
+        body = payload or {}
+        limit = max(1, min(int(body.get("limit") or 40), 200))
+        wanted = body.get("tables") or ["tweets", "threads", "articles", "transcripts"]
         counts = {}
-        for table, prefix in (("tweets", "ai"), ("threads", "ai"), ("articles", "ai"), ("transcripts", "box")):
-            rows = db().execute(f"UPDATE {table} SET {prefix}_retry_after=? "
-                                f"WHERE {prefix}_status='failed' AND {prefix}_retry_after > ? RETURNING 1",
+        for table in [t for t in wanted if t in ("tweets", "threads", "articles", "transcripts")]:
+            prefix = "box" if table == "transcripts" else "ai"
+            rows = db().execute(f"UPDATE {table} SET {prefix}_retry_after=? WHERE rowid IN "
+                                f"(SELECT rowid FROM {table} WHERE {prefix}_status='failed' "
+                                f"AND {prefix}_retry_after > ? LIMIT {limit}) RETURNING 1",
                                 [now, now]).fetchall()
             counts[table] = len(rows)
+        Q.clear_provider_gate()
         return _ok({"unparked": counts, "at": now.isoformat()})
 
     @app.get("/v1/llm/errors")
