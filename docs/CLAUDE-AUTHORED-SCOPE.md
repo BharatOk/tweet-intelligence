@@ -10,15 +10,35 @@ app, in the session that produced the file (D-053), not through a local rewrite.
 
 ## Authority
 
-Two zips on this machine, both Claude handoffs:
+Three zips, on `C:\Users\mohit\OneDrive\Desktop` and `Downloads`:
 
-- `C:\Users\mohit\Downloads\files.zip` - the research-layer handoff (10 files).
-- `C:\Users\mohit\Downloads\SharkWormhole.zip` - a separate, unrelated app. Not
-  part of this repository.
+- `files.zip` - the research-layer handoff (10 files). Delivered 2026-11-12.
+- `files2.zip` - the LLM and index layer (6 files). Delivered 2026-11-18.
+- `SharkWormhole.zip` - a separate, unrelated app. Not part of this repository.
 
 `files.zip` is the authority for the research layer. Its `INTEGRATION.md` names
 the files Claude created, and `existing-files.patch` names the one existing file
 Claude modified.
+
+`files2.zip` is the authority for the LLM and index layer, and it is **newer
+than the code that was integrated in October** - see the next section.
+
+## `files2.zip`: Claude revised two files after integration
+
+| File | vs repository | vs the October integration (`1a298ab`) |
+|---|---|---|
+| `manifest.py` | byte-identical | identical |
+| `llm.py` | differs: additions only (brief prompt, `test` layer, `_provider_retry_after`) | identical |
+| `llm_routes.py` | differs: one line (Test connection called a non-existent layer) | identical |
+| `llm_queue.py` | differs | **Claude's zip is ~12 lines newer** |
+| `vector_index.py` | differs | **Claude's zip is ~22 lines newer** |
+
+So the repository never carried Claude's last revision of `llm_queue.py` or
+`vector_index.py`. Any restoration must start from the zip, not from `1a298ab`.
+
+`FEATURES-1-2.md` was missing from the repository and is restored at
+`docs/claude-handoff/FEATURES-1-2.md`. It is Claude's own integration brief for
+these six files, including the UI contract for the LLM settings card.
 
 ## Verified inventory (2026-11-18, SHA-256 against `files.zip`)
 
@@ -58,3 +78,31 @@ Treat them as Claude's unless evidence shows otherwise:
    content; deletions of Claude logic are the only real degradation.
 3. Never "fix" a Claude file locally. Ask Claude, in the session that produced
    it, and apply what Claude returns.
+
+## The protected set (D-054)
+
+Some Claude files are more than "not mine to rewrite". These govern the
+intelligent MCP tools, MCP retrieval and the manifest layer - the most
+sophisticated part of the project. A change to any of them needs **both**
+Littlebird and Claude heard first, in one batched prompt each:
+
+- `mcp_research_tools.py`
+- `research.py`
+- `manifest.py`
+- `vector_index.py`
+- `search.py`
+- the `llm.py` / `llm_queue.py` / `llm_routes.py` layer that feeds them
+
+Neither opinion alone authorises a change there.
+
+## Review protocol for a pre-rule change (D-055)
+
+1. Read the whole diff, not a summary.
+2. Judge it against Bharat's goals, not against elegance.
+3. Not better -> `git revert` it.
+4. Better -> revert to Claude's text anyway, and put **all** such changes into
+   one prompt to Claude asking whether each is truly better for his goals.
+5. Re-apply only what Claude endorses.
+
+One complete prompt per exchange, never a series of partial sends (D-056):
+every send spends his Claude usage.
