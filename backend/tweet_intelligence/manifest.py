@@ -92,13 +92,17 @@ def _mask(db, snap, kind, author, days):
 
 def _score_query(snap, mask, q, eng, prefer_recent):
     n = len(snap.chunks)
-    ranked, degraded = [], False
+    ranked, degraded, best_sim = [], False, None
     qv = eng.embed_query(q) if eng is not None else None
     if qv is None:
         degraded = True
     else:
         sims = snap.vecs @ np.asarray(qv, dtype=np.float32)
-        ranked.append(R._top(np.where(mask & snap.has_vec & (sims >= R.SEMANTIC_FLOOR), sims, -np.inf), 200))
+        usable = mask & snap.has_vec
+        # The best cosine anywhere in the archive answers "does this question have
+        # coverage at all"; the floor only decides what may be ranked.
+        best_sim = float(sims[usable].max()) if usable.any() else None
+        ranked.append(R._top(np.where(usable & (sims >= R.SEMANTIC_FLOOR), sims, -np.inf), 200))
     terms = [t for t in dict.fromkeys(tokenize(q)) if t not in R.STOP]
     if terms:
         cand = [i for i in np.flatnonzero(mask) if any(t in snap.chunks[i].tokens for t in terms)]
@@ -119,7 +123,7 @@ def _score_query(snap, mask, q, eng, prefer_recent):
         d = snap.date[i]
         decay = 0.3 if d != d else math.exp(-math.log(2) * max(0.0, now - d) / 86400 / 180)
         fused[i] *= 1 + (0.35 if prefer_recent else 0.05) * decay
-    return fused, degraded
+    return fused, degraded, best_sim
 
 
 # ----------------------------------------------------------------------
@@ -204,6 +208,52 @@ def _make_item(ref: str, best: int, snap, info) -> Dict[str, Any]:
     return item
 
 
+_X_KINDS = ("tweet", "thread", "article")
+# On an identity tie the richer capture wins: an article carries the whole long
+# post, a thread carries every member, a plain post is the thinnest of the three.
+_X_RICHNESS = {"article": 2, "thread": 1, "tweet": 0}
+
+
+def _x_identity(ref: str) -> Optional[str]:
+    """The X post a ref belongs to, or None for a non-X ref.
+
+    One long post is archived twice - as `tweet:<id>` and as `article:<id>` - and a
+    thread's root is the same id as its post. All three name one source.
+    """
+    kind, _, rest = ref.partition(":")
+    ident = rest.split("#", 1)[0]
+    if kind in _X_KINDS and ident.isdigit():
+        return ident
+    return None
+
+
+def _collapse_duplicate_sources(cand: Dict[str, Dict[str, Any]]) -> int:
+    """One X post reachable under two kinds is one row, not two.
+
+    Long posts are captured both as the post and as the article, so a manifest
+    could spend two of eight rows - and ~8k tokens on pull - on identical content.
+    Keep the strongest row; on a tie prefer the richer capture.
+    """
+    kept: Dict[str, str] = {}
+    removed = 0
+    for ref in list(cand):
+        ident = _x_identity(ref)
+        if ident is None:
+            continue
+        current = kept.get(ident)
+        if current is None:
+            kept[ident] = ref
+            continue
+        if (cand[ref]["raw"], _X_RICHNESS[ref.partition(":")[0]]) > \
+           (cand[current]["raw"], _X_RICHNESS[current.partition(":")[0]]):
+            del cand[current]
+            kept[ident] = ref
+        else:
+            del cand[ref]
+        removed += 1
+    return removed
+
+
 _FAMILY = {"tweet": "social", "thread": "social", "article": "article", "box": "video", "segment": "video"}
 # Chunk-level kinds, as stored by the index, rolled up to the same families.
 _CHUNK_FAMILY = {"tweet": "social", "youtube": "video", "article": "article"}
@@ -286,10 +336,10 @@ def search(db: Any, queries: Sequence[str], *, rows_per_query: int = 8, kind: Op
     eng = engine or _search.get_default_engine()
     scored = []
     for q in qs:
-        fused, deg = _score_query(snap, mask, q, eng, prefer_recent)
-        scored.append((q, fused, _chunk_order(fused, snap), deg))
+        fused, deg, best_sim = _score_query(snap, mask, q, eng, prefer_recent)
+        scored.append((q, fused, _chunk_order(fused, snap), deg, best_sim))
     tids, aids, srcs, tws = set(), set(), set(), set()
-    for _, _, order, _ in scored:
+    for _, _, order, _, _ in scored:
         for i in order:
             c = snap.chunks[i]
             par = c.parent if c.ai else c.source
@@ -308,7 +358,7 @@ def search(db: Any, queries: Sequence[str], *, rows_per_query: int = 8, kind: Op
     out = [f"MANIFESTS for {len(qs)} queries | no passage text included | choose rows, then pull(refs=[...], budget=...)"]
     if snap.stale:
         out.append(f"INDEX STALE: the archive index could not be refreshed just now, so these results come from the last good build ({len(snap.chunks)} chunks) and may miss the newest items.")
-    for qn, (q, fused, order, deg) in enumerate(scored, 1):
+    for qn, (q, fused, order, deg, best_sim) in enumerate(scored, 1):
         cand: Dict[str, Dict[str, Any]] = {}
         for i in order:
             c = snap.chunks[i]
@@ -332,7 +382,9 @@ def search(db: Any, queries: Sequence[str], *, rows_per_query: int = 8, kind: Op
             for ref in refs:
                 if ref not in cand:
                     cand[ref] = {"ref": ref, "raw": fused[i], "best": i}
-        items, kept_vecs, dropped, per_video = [], [], 0, {}
+        # One post captured as both a post and an article is one source, not two.
+        dropped = _collapse_duplicate_sources(cand)
+        items, kept_vecs, per_video = [], [], {}
         top = max((x["raw"] for x in cand.values()), default=1.0)
         # Build the whole pool, then balance it. A score-ordered cut here would
         # drop every post before the balancer ran: the question that matched 174
@@ -354,8 +406,9 @@ def search(db: Any, queries: Sequence[str], *, rows_per_query: int = 8, kind: Op
         items = _select_balanced(items, rows_per_query)
         for it in items:
             _remember(it)
-        out.append(f"\nQUERY {qn}/{len(qs)}: \"{q}\" | {len(items)} rows" + (" | [semantic model unavailable: keyword only]" if deg else "") +
-                   (f" | {dropped} near-duplicates hidden" if dropped else ""))
+        quality = f" | best sem {best_sim:.2f}" if best_sim is not None else ""
+        out.append(f"\nQUERY {qn}/{len(qs)}: \"{q}\" | {len(items)} rows{quality}" + (" | [semantic model unavailable: keyword only]" if deg else "") +
+                   (f" | {dropped} duplicate rows hidden" if dropped else ""))
         if not items:
             out.append("  (no relevant rows; try other wording, drop filters, or archive_status)")
         for n, it in enumerate(items, 1):

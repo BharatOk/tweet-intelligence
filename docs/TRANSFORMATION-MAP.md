@@ -472,7 +472,7 @@ constant that matters:
 | recency | `0.9·norm + 0.1·exp(-age/90d)` | `×(1 + 0.35·exp(-age/180d))` |
 | lexical | tier 1/2 phrase-then-word, tf-based | IDF-weighted term coverage |
 | model gate | `model_name == engine.model_name` required | **none** |
-| dedupe | `_deduplicate_sources` by X identity | vector cosine > 0.93 |
+| dedupe | `_deduplicate_sources` by X identity | cosine > 0.93 **+ X identity** (`_collapse_duplicate_sources`) |
 | floors | `_branch_ranks` per kind | `_chunk_order` per family + `_select_balanced` |
 
 Same archive, same embeddings, same question — different answer depending on which tool the

@@ -194,5 +194,47 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(order[:80], sorted(fused, key=lambda i: -fused[i])[:80])
         self.assertEqual({kinds[i] for i in order}, {"youtube", "tweet", "article"})
 
+    # --- one X post is one source, however many rows it was captured under ---
+
+    def test_post_and_article_with_the_same_id_collapse_to_one_row(self):
+        """A long post is archived as both `tweet:<id>` and `article:<id>`."""
+        cand = {"tweet:2122370374264652078": {"raw": 0.92, "best": 1},
+                "article:2122370374264652078": {"raw": 0.90, "best": 2}}
+
+        hidden = M._collapse_duplicate_sources(cand)
+
+        self.assertEqual(hidden, 1)
+        self.assertEqual(list(cand), ["tweet:2122370374264652078"], "the stronger row survives")
+
+    def test_richer_capture_wins_an_identity_tie(self):
+        """Same score: the article carries the whole post, the thread every member."""
+        cand = {"tweet:99": {"raw": 0.5, "best": 1}, "article:99": {"raw": 0.5, "best": 2}}
+
+        M._collapse_duplicate_sources(cand)
+
+        self.assertEqual(list(cand), ["article:99"])
+
+    def test_distinct_posts_and_video_segments_are_untouched(self):
+        """Only a shared X identity collapses; two posts or two segments do not."""
+        cand = {"tweet:1": {"raw": 0.9, "best": 1}, "tweet:2": {"raw": 0.8, "best": 2},
+                "youtube:v1:en:True#3": {"raw": 0.7, "best": 3},
+                "youtube:v1:en:True#4": {"raw": 0.6, "best": 4}}
+
+        self.assertEqual(M._collapse_duplicate_sources(cand), 0)
+        self.assertEqual(len(cand), 4)
+
+    # --- honesty: the agent can see whether the archive covered the question --
+
+    def test_search_header_reports_the_best_absolute_similarity(self):
+        """`rel` is per-query normalised, so a nonsense question still reads rel 1.0.
+
+        The header carries the best raw cosine as well, which is the only number
+        that says "nothing here really matched".
+        """
+        out = M.search(self.db, ["domain warmup spf dkim"], engine=self.eng)
+
+        self.assertIn("best sem ", out.splitlines()[2])
+        self.assertRegex(out.splitlines()[2], r"best sem 0\.\d+")
+
 if __name__ == "__main__":
     unittest.main()
