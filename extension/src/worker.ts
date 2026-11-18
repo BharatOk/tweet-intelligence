@@ -33,6 +33,41 @@ type XResumeCheckpoint = {run_id:string; captured_root_ids:string[]; seen_tweet_
 type ActiveXCollector = { windowId?: number; tabId?: number; detailTabId?: number; detailBusy?: boolean; sourceStarted?: boolean; expectedAccount?: string; cancelRequested: boolean; checkpoint?: XResumeCheckpoint; requestedRootIds?: Set<string>; paused?: boolean; stopAcknowledged?: boolean; offlineTabs?: Set<number>; networkHeartbeat?: ReturnType<typeof setInterval>; networkWrites?: Promise<void>; lastNetworkWaiting?: boolean; networkClosed?: boolean; focus?: XBackgroundFocus };
 const activeXCollectors = new Map<string, ActiveXCollector>();
 
+// Pattern 3 (Littlebird, 2026-11-18): a run must never be described as stopped
+// unless the thing that was collecting it said it stopped. Three separate facts
+// were previously collapsed into `collector_stop_acknowledged: true`.
+export function xStopReport(collector: ActiveXCollector): {
+  collector_stop_acknowledged: boolean;
+  collector_status: 'stop_acknowledged' | 'stop_unacknowledged' | 'no_local_collector';
+} {
+  if (collector.stopAcknowledged === true) {
+    return { collector_stop_acknowledged: true, collector_status: 'stop_acknowledged' };
+  }
+  // No tab was ever opened for this run, so there was nothing to acknowledge.
+  // That is a different fact from "asked it to stop and it never answered".
+  if (collector.tabId == null) {
+    return { collector_stop_acknowledged: false, collector_status: 'no_local_collector' };
+  }
+  return { collector_stop_acknowledged: false, collector_status: 'stop_unacknowledged' };
+}
+
+const X_LOST_RUN_REASON =
+  'This run was lost: the extension worker or the browser closed before it could finish, so nothing is collecting it now. Retry to continue from the last saved checkpoint.';
+
+// A run whose worker died cannot be finished by anything: MV3 does not resume an
+// in-flight collection. Before this, such a run stayed `running` in the app
+// forever - a lost run wearing a running costume. Report it as lost, locally and
+// immediately, without touching what was already captured.
+export async function reconcileLostXRuns(): Promise<void> {
+  if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
+  const stored = await chrome.storage.local.get(LATEST_MANUAL_RUNS_STORAGE_KEY);
+  const current = stored?.[LATEST_MANUAL_RUNS_STORAGE_KEY]?.x;
+  if (!current || current.status !== 'running' || activeXCollectors.has(current.run_id)) return;
+  await updateManualRunStatus('x', current.run_id, 'lost', X_LOST_RUN_REASON);
+}
+
+void reconcileLostXRuns().catch(() => { /* Startup must never block a capture. */ });
+
 async function recordXActivity(runId: string, stage: string, itemId?: string): Promise<void> {
   const collector = activeXCollectors.get(runId);
   if (!collector || collector.cancelRequested || collector.networkClosed || typeof chrome === 'undefined' || !chrome.storage?.local) return;
@@ -819,7 +854,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     }
     if (collector.cancelRequested) {
       await updateManualRunStatus('x', runId, 'interrupted');
-      return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, collector_stop_acknowledged: true } };
+      return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, ...xStopReport(collector) } };
     }
     await collector.focus.enable(tabId);
     if (resume && restoredTab && /\/notifications(?:[/?#]|$)/.test(targetTab.url||'')) await chrome.tabs.reload(tabId);
@@ -830,7 +865,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
 
     if (collector.cancelRequested) {
       await updateManualRunStatus('x', runId, 'interrupted');
-      return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, collector_stop_acknowledged: true } };
+      return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, ...xStopReport(collector) } };
     }
 
     await waitForCollectorResume(collector);
@@ -854,7 +889,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
 
     if (collector.cancelRequested || result?.cancelled === true) {
       await updateManualRunStatus('x', runId, 'interrupted');
-      return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, collector_stop_acknowledged: true } };
+      return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, ...xStopReport(collector) } };
     }
 
     await waitForCollectorResume(collector);
@@ -922,7 +957,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     }
     if (collector.cancelRequested) {
       await updateManualRunStatus('x', runId, 'interrupted', message);
-      return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, collector_stop_acknowledged: collector.stopAcknowledged === true || collector.tabId == null } };
+      return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, ...xStopReport(collector) } };
     }
     if (message.startsWith('X collection dispatch failed at ')) {
       await defaultApiClient.reportXCaptureError(runId,{code:'X_DISPATCH_FAILED',message});

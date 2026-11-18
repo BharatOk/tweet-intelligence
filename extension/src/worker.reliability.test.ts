@@ -60,3 +60,33 @@ it('acknowledges retained partial source without advancing past its unfinished r
  expect(values.x_resume_same).toMatchObject({captured_root_ids:['101'],seen_tweet_ids:['101','102'],after_tweet_id:'101',saved_count:3,acknowledged_batch_ids:['partial']});
  await recordAcknowledgedXBatch(batch as any,{saved:1});expect(values.x_resume_same.saved_count).toBe(3);
 });
+
+it('never reports a stop as acknowledged when the collector never answered',async()=>{
+ const {xStopReport}=await import('./worker');
+ expect(xStopReport({cancelRequested:true,tabId:42,stopAcknowledged:true} as any))
+   .toEqual({collector_stop_acknowledged:true,collector_status:'stop_acknowledged'});
+ expect(xStopReport({cancelRequested:true,tabId:42} as any))
+   .toEqual({collector_stop_acknowledged:false,collector_status:'stop_unacknowledged'});
+ expect(xStopReport({cancelRequested:true} as any))
+   .toEqual({collector_stop_acknowledged:false,collector_status:'no_local_collector'});
+});
+
+it('reports a run whose worker died as lost instead of leaving it running',async()=>{
+ const {reconcileLostXRuns,LATEST_MANUAL_RUNS_STORAGE_KEY}=await import('./worker');
+ values[LATEST_MANUAL_RUNS_STORAGE_KEY]={x:{run_id:'lost-1',status:'running',updated_at:1}};
+ const local={get:vi.fn(async()=>({[LATEST_MANUAL_RUNS_STORAGE_KEY]:values[LATEST_MANUAL_RUNS_STORAGE_KEY]})),set:vi.fn(async(v:any)=>Object.assign(values,v))};
+ vi.stubGlobal('chrome',{storage:{local}});
+ await reconcileLostXRuns();
+ expect(values[LATEST_MANUAL_RUNS_STORAGE_KEY].x).toMatchObject({run_id:'lost-1',status:'lost'});
+ expect(values[LATEST_MANUAL_RUNS_STORAGE_KEY].x.error).toContain('lost');
+});
+
+it('leaves a finished run and a run with a live collector untouched',async()=>{
+ const {reconcileLostXRuns,LATEST_MANUAL_RUNS_STORAGE_KEY}=await import('./worker');
+ values[LATEST_MANUAL_RUNS_STORAGE_KEY]={x:{run_id:'done-1',status:'completed'}};
+ const local={get:vi.fn(async()=>({[LATEST_MANUAL_RUNS_STORAGE_KEY]:values[LATEST_MANUAL_RUNS_STORAGE_KEY]})),set:vi.fn(async(v:any)=>Object.assign(values,v))};
+ vi.stubGlobal('chrome',{storage:{local}});
+ await reconcileLostXRuns();
+ expect(values[LATEST_MANUAL_RUNS_STORAGE_KEY].x.status).toBe('completed');
+ expect(local.set).not.toHaveBeenCalled();
+});
