@@ -1,92 +1,122 @@
 # Tweet Intelligence - Project & Session Notes
 
-You are reading the forward brief for the Tweet Intelligence project, generated from prior working sessions. Read it completely before responding. Together with `project intelligence.md` (the durable backward-facing record: directives register, full problem/solution/decision history, and per-area technical detail) it contains everything needed to continue at full quality. Both documents are divided into the same work areas A-G; each area here carries its status, the standing directives that scope it, and its tasks. Failures own their detail in `ObservedFailures.md`; control/gate evidence in `docs/LIVE-INTERACTION-CHECKS.md`; concerns in `considerations.md` — reference those, don't copy them here. Git history is the audit trail.
+Forward brief. Read this together with `project intelligence.md` (the durable record of intent, design rules and decisions). This file carries only: where each work area stands, what "done" means there, and the next actions in goal terms. Failure mechanics live in `ObservedFailures.md`; gate evidence in `docs/LIVE-INTERACTION-CHECKS.md`; proposed concerns in `considerations.md`. Reference those, never copy them.
 
-## Snapshot (cross-area current state, ~10 lines)
+**Rule (D-049):** no whackamole. If a task line here starts naming individual failure IDs and their internals, it is in the wrong file. Keep the bird's-eye view of Bharat's actual goals.
 
-- Transformation mode is ACTIVE (D-045) and stays ON until the D-039 gate is met (reachable failures reproduced/retired, ledger radically decreased) and Littlebird explicitly confirms turning it off - then resume surgical edits.
-- Document transformation DONE + Littlebird-verified compliant, committed/pushed as 68c18d8: `project intelligence.md` (36.8K/65K) + `project&session notes.md` (12K/35K), work areas A-G. Filenames with spaces are approved - do not rename, do not re-run (D-047).
-- OF-168 FIXED and live-verified (linked retry from failed scheduled run); ledger index retired, edits pushed. OF-166 root cause ESTABLISHED (size-correlated scroll-budget shortfall, not acquisition/lazy-load) and a conservative fix is implemented; live proof pending. Littlebird order: fix OF-166 FIRST (Work Area A).
-- OF-165, OF-167 code-fixed but live activation deferred. Littlebird conditionally sanctioned the Core restart under 5 preconditions (Work Area C).
-- X-first failure reproduction (docs/TRANSFORMATION-FAILURE-RETEST.json): Batches 1-2 complete; Littlebird order: resume Batches 4-6, HOLD Batch 3 (minimized-window gates need Bharat's explicit permission - Littlebird cannot and will not waive it).
-- Claude-edition LLM layer integrated and green; running Core predates it until restart (/v1/llm/* 404).
-- Disk healthy (~10 GiB free after D-042 cleanup); OF-135 thresholds unchanged.
-- Repo has extensive pre-existing dirty work - preserve it; stage only intended files (D-012).
-- User is asleep and unavailable; route all clarification and end-of-work next-step decisions to Littlebird (D-041); do not stop the project.
+## Snapshot
 
-## Project Identity
-
-Build a reliable local archive and retrieval system for followed-account X posts, threads and articles plus tracked YouTube channel transcripts, backed by DuckDB, local embeddings and HTTP/MCP retrieval. End goal: every live control and pipeline passes, 200+ observed X items archived, complete persisted YouTube sources/chunks, real embeddings, and reliable unattended startup/applied settings.
+- **Frame:** full codebase transformation (D-048), not failure-by-failure patching. Success = the code became good enough that at least half the 100+ ledger entries are verifiably gone because the code stopped generating them.
+- **The product is not the library.** It is (1) memory-answers over MCP and (2) the daily brief - the morning-newspaper pass over his niche so he never opens X. Every task is judged by: *does this replace him opening X?*
+- **Priority:** product (answer + brief) > X capture > unattended runs > Core > YouTube > UI honesty > RAM.
+- **Transformation mode ON** until the D-039/D-048 gate is met and Littlebird confirms turning it off.
+- **The daily brief is the largest missing product surface.** The MCP answer path exists and works; the brief does not exist yet.
+- **LLM model/quota is an open decision, not a bug.** The configured model's free tier is 20 requests/day against ~1,100 queued items.
+- **Batch 3 rendering gates are HOLD** - they need Bharat's explicit permission to minimize his app window; Littlebird cannot waive it.
+- **Docs reoriented** to goal level under D-049; ledger detail deliberately excluded.
+- User is asleep; route clarification and end-of-work decisions to Littlebird (D-041). Do not stop the project.
 
 ## Goals Register
 
-Explicit: complete the whole project end-to-end without routine stops (D-003, D-035); reproduce EACH open failure against installed behavior and radically reduce the ObservedFailures ledger by retiring only evidenced resolutions (D-039); preserve all useful behavior on every change (D-038); transform the two session documents to the new global protocol (DONE - 68c18d8); keep working, do not stop (D-041/D-043).
-Implicit (signals): autonomous continuation without repeat approvals (user delegates full responsibility); evidence over mechanism (green builds repeatedly coexisted with broken behavior); Littlebird as context authority while user is asleep (D-041); warranted restructuring only, not cosmetic churn (D-045).
+**Explicit:** complete the project end to end without routine stops (D-003/D-035); transform the codebase so the ledger collapses because failures stop happening (D-048); preserve all useful behavior (D-038); keep the documents goal-level (D-049); keep working (D-041/D-043).
 
-## Requirements, standards & constraints (all user standards)
+**Implicit:** autonomous continuation without repeat approvals; evidence over mechanism (green builds repeatedly coexisted with broken behavior); Littlebird as context authority while he is asleep; warranted restructuring only, never cosmetic churn.
 
-Hard requirements: Core sole DuckDB owner (D-028); terminal failed rows immutable + linked retry (D-022); 200+ committed X roots preserved (D-020); file reading via `Get-Content -LiteralPath ... -Raw` in main task (D-011); commit + push each intended change, preserve unrelated dirty work (D-012); never restart a healthy Core, never reload an active run (D-032/D-034); hard document limits 65K/35K (D-004).
-Functional: X captures full authored content and verifies end/parent/quote identity (D-025/D-026); YouTube uses isolated API worker (D-029); embeddings/cross-kind retrieval verified, no placeholders (D-031); reliable unattended Core/startup (D-032).
-Working-style: full responsibility + full creative transformational liberty, but ask Littlebird before any higher-risk action (D-044); transformation-mode rules (D-045); simplicity, no abstraction for single-use code, surgical edits outside transformation mode; concise easy-to-understand responses; counsel check at load-bearing conclusions; verify with `opencode/beam` subagents (medium/high effort).
-Littlebird directive (durable, D-041): always prefer the Littlebird Windows app for ANY context about any part of the project or Bharat's goals/intentions; whenever anything at all is unclear, mandatorily stop and, using Windows Harness, open Littlebird and ask everything confusing — never ask Bharat, he is unavailable; always start messages with the exact prefix "On behalf of Bharat, I am DeepSeek, operating the Tweet Intelligence Project, asking this on behalf of him because he directed me-"; wait for and read its full response, follow up if needed; whenever you think you are done, instead of stopping or asking, mandatorily open Littlebird and ask exactly what the next big and little steps and goals should be, do as it says, ask follow-ups; "Do not stop this project." Exception (D-047): the document-transformation task itself is done directly from the skill + global instruction, no Littlebird needed.
+**Done standard** (full text in `project intelligence.md` -> Product Definition & Done Standard): the product is the MCP memory-answer plus the daily niche brief; the test for every part is "does this replace me opening X?"; non-tradeables are capture fidelity with no silent loss, unattended truthfulness, and evidence over green.
+
+## Goals-driven Tasks
+
+Ordered by product value, not by ledger order. Revisit and rewrite this list whenever his goals would be better served by a different order.
+
+1. **Build the daily brief.** The one thing the product promises that does not exist. A morning pass over his niche: what changed, who said what, what to try, what broke, each line sourced and expandable. Verify by reading it as him - would this replace his coffee-and-X scroll?
+2. **Make the memory-answer trustworthy end to end.** Prove the MCP path on his real questions, not fixtures: intent -> search cone -> budgeted evidence pack -> cited answer -> expandable source.
+3. **Close the LLM quota decision** with Littlebird/Bharat, then drain the backlog so summaries and boxes are real rather than pending.
+4. **Long-video segment retrieval.** His stated top YouTube concern: find the moment inside a ~290k-character transcript. Unbuilt.
+5. **Prove X capture on the real feed** - the long-form articles and quote-posts he actually reads - and let any remaining capture failure be visible rather than silent.
+6. **Prove unattended honesty:** a scheduled morning run that starts, finishes or fails truthfully, and retries cleanly from a failed row.
+7. **Keep Core invisible:** restart, first request succeeds, settings intact, no attention required.
+8. **RAM last** (D-003), and only after the product work is done.
 
 ## Work Area A - X source, identity & capture fidelity
 
-Status: long posts, direct/quoted articles, nested threads and full authored verification largely solved and evidenced (204 roots, integrity audits); one deterministic open failure remains.
-Directives here: D-025 (reveal full content/reject incomplete previews), D-026 (visible expansion text/correct scope), D-027 (pause budgets on network outage).
-Tasks: (1) [LITTLEBIRD FIRST PRIORITY] OF-166 root cause ESTABLISHED (evidence: `docs/X-QUOTE-ARTICLE-DOM-OCT14.json` - real inline article body fully rendered, 222 blocks, ends in authored text, zero lazy/placeholder/show-more markers; no nested scroll container, only `overflow-wrap`; zero-viewport already rejected earlier). Cause = size-correlated scroll-budget shortfall: `min(650, 0.8*innerHeight)` per pass x 36-60 passes cannot reach a ~30k-char article's geometric end in a small background-tab viewport, so `atArticleEnd` never satisfies and `stable_passes` stays 0 even though the body is complete and stable. Fix implemented in `x.ts` (advance by remaining distance to body bottom, bounded per pass at `max(innerHeight*4, 2000)`), keeping the unchanged 4-stable-pass + no-spinner gate so incomplete bodies still fail loudly (no silent truncation, fidelity floor D-025/D-026/D-039 intact). Counsel check (different family) is TOOL-BLOCKED by provider quota ("Usage Limit Reached", ~4h reset) across opencode beam-free/longcat-2.5-free/claude-haiku-5-5 and antigravity claude-sonnet-4-6 - see Work Area G; re-run against the implemented diff when quota resets rather than stalling. Remaining: focused tests + content build, OF-166 ledger updated in the SAME commit, then live linked-retry proof. (2) After the fix lands, linked-retry the failed run to verify live (now meaningful post-OF-168). (3) Reproduce natural logout/restriction gates (NOTRUN). Ledger entry OF-166 owns the detail.
+**Done here:** he picks any post, long post, thread or X article from his real feed and the archive has the whole authored thing, ending where the author ended, with quotes and parents intact - or an explicit marked gap.
+
+**Standing rules:** full authored content and verified end/parent/quote identity (D-025); expansion detected by user-facing text (D-026); explicit partial coverage over optimistic complete; outage pauses budgets (D-027).
+
+**Status:** the solved majority is real and audited (204 committed roots, parent/vector/completeness audits). Very tall articles now capture to their authored end - verified live 2026-11-18 on the previously failing ~36k-character article (639 blocks, closing line present). The remaining risk class is different: detail-tab navigation and quoted-thread assembly under load. Ledger owns the specifics.
+
+**Next actions:** run the real-feed capture pass and judge it as him - "is anything I can see on X missing from here?" Record any genuine gap in the ledger and move on; do not descend into per-item repair.
 
 ## Work Area B - X run lifecycle, delivery, observation & scheduling
 
-Status: dispatch/scheduling, pause/resume, ACK/checkpoints and delivery are implemented and mostly evidenced; rendering/interruption transition gates partially open.
-Directives here: D-017/D-018 (owned tabs/debugger), D-019 (observe every couple seconds), D-020-D-024 (volume, observer, immutable history, one stream, saved stop), D-033 (respect confirmed human actions).
-Tasks: (1) Resume docs/TRANSFORMATION-FAILURE-RETEST.json Batches 4-6 (delivery gates; terminal run exists). HOLD Batch 3: its OF-042/OF-129 minimized-window gates need Bharat's explicit permission (he is asleep); Littlebird explicitly denied waiving it - do not fabricate permission or ask Littlebird to waive. (2) Verify interruption/rendering transition (OF-127 partial, OF-129 later minimized gates NOTRUN). (3) Genuine >25-record source and production mid-write gates NOTRUN. Use `opencode/beam` subagents for verification (D-043: never idle during long runs - set self-wakeups, do parallel offline work).
+**Done here:** it runs in the morning without him; the record he returns to is truthful; a failed row stays failed and a linked retry continues from the committed cursor.
+
+**Standing rules:** immutable terminal rows + linked retry (D-022); pause preserves and resumes the same run (D-021); one browser stream (D-023); 200+ roots preserved (D-020); saved stop is a complete overlap (D-024).
+
+**Status:** dispatch, scheduling, pause/resume, ACK/checkpointing and delivery are implemented and largely evidenced. Interruption mid-write and the rendering transition are the open edges.
+
+**Next actions:** (1) resume the reproduction batches that do not need his window; (2) verify interruption and rendering-transition honesty; (3) genuine >25-record and production mid-write gates. Use `opencode/beam` for verification and keep parallel offline work going (D-043).
+
+**Hold:** the minimized-window rendering gates. They require Bharat's explicit permission; Littlebird denied waiving it. Do not fabricate permission and do not ask Littlebird to waive.
 
 ## Work Area C - Core service, storage, config, ownership & startup
 
-Status: reliable owner and HTTP surface; managed startup exists; LLM layer integrated but running binary predates it.
-Directives here: D-028 (sole owner), D-032 (reliable unattended Start, never restart healthy Core).
-Tasks: (1) Littlebird CONDITIONALLY SANCTIONED the Core restart (2026-11-18, after OF-166 fix lands) under all 5 preconditions: (a) OF-166 code fix committed first so the window verifies everything in one pass; (b) no active collection run (/v1/status idle, no scheduled run due in window); (c) verify port 3010 belongs to Tweet Intelligence before `scripts/stop.ps1`; (d) never touch brave.exe or user tabs; (e) after restart verify health→storage readiness, then re-verify OF-165/OF-167 live + /v1/llm/* endpoints with written evidence files in docs/. If any precondition fails, defer and report. Never restart a healthy Core otherwise. (2) Pinned-origin cold Start and installed unattended/power/daily-failure behavior unverified.
+**Done here:** reboot, and it is simply there - answering in seconds, settings applied, archive intact, nothing asking for attention.
+
+**Standing rules:** Core is the sole DuckDB owner (D-028); never restart a healthy Core (D-032); verify port 3010 identity before any stop; a wrapped I/O error is not a lock; settings survive transient read failures.
+
+**Status:** reliable owner and HTTP surface; managed startup exists; the LLM layer is live and serving. Startup ordering was a real product defect - heavy derived work used to land on the first request and make the app's opening call answer "busy" - and is now fixed by moving derived columns to startup and delaying the index warm.
+
+**Next actions:** verify cold start and post-reboot behavior as him (first request succeeds, no attention needed); keep the sanctioned-restart preconditions intact; leave pinned-origin cold start and installed unattended/power behavior for the operations pass.
 
 ## Work Area D - YouTube acquisition, transcripts & policies
 
-Status: API/archive/recovery implemented; preserved policies 45/en/include_shorts=false/include_live=true; full parents/cues/chunks/vectors audited.
-Directives here: D-029 (API worker only), D-030 (intentional source tabs only).
-Tasks: recovery/caption/model-outage gates OF-008/011/081; natural source/track variants, embedding controls/outage, staging-age boundary, cap/Shorts/live/language combinations, multiple tracks/reset, post-premiere captions — all unverified. Terminal YouTube e1d8db must never resume.
+**Done here:** tracked channels are fully transcribed without browser tabs, honoring policy, and he can find the moment inside a long video with a timestamp.
 
-## Work Area E - Retrieval, embeddings, UI & MCP/LLM (Claude edition)
+**Standing rules:** isolated API worker only (D-029); no acquisition tabs (D-030); full parents/raw cues/hash/track/end/spans/vectors; staging retained until ACK; translation never substitutes for the requested language. Policies: 45/channel, `en`, Shorts excluded, live included.
 
-Status: integrated and green (LLM layer, vector_index, manifest-first retrieval, rejected posts, topic boxes, Rejected tab, LLM settings card); OF-137/OF-067 fixed; OF-165 code-fixed pending restart.
-Directives here: D-031 (verify spans/cross-kind retrieval).
-Tasks: cross-kind paraphrase/negative/track/alias/author/date/status gates; conditional UI cascades, fresh onboarding, modal/keyboard/screen-reader/clipboard/degraded states; assistant-client/context-conflict/privacy/security/integration gates.
+**Status:** acquisition, archive and recovery are implemented; full parents/cues/chunks/vectors audited. The product capability - segment retrieval - is unbuilt.
+
+**Next actions:** (1) build long-video segment retrieval, since it is his stated concern and a genuine "ask my archive" win; (2) exercise the unverified policy/track variants and honest-unavailability paths without needing him present.
+
+## Work Area E - Retrieval, embeddings, UI & MCP/LLM (the product)
+
+**Done here:** he asks his agent a question and gets a tight, sourced, expandable answer from his archive; and every morning a brief is waiting that means he never opens X.
+
+**Standing rules:** budgeted, cited evidence packs (D-031); verified parents/spans/model/cross-kind retrieval, no placeholder vectors; filters precede ranking; the Library is a storage-verification view and is not to be polished.
+
+**Status:** the LLM layer, in-memory vector index, manifest-first retrieval, rejected-posts store, topic boxes and the LLM settings card are integrated and green. Semantic transcript search is live-verified. The daily brief is the missing piece.
+
+**Next actions:** (1) build the daily brief as a product surface and read it as him; (2) prove the memory-answer on his real questions; (3) resolve the model/quota strategy with Littlebird so summaries and boxes become real; (4) leave conditional UI cascades and degraded states for the honesty pass.
 
 ## Work Area F - Operations, backups, resources (RAM/disk) & packaging
 
-Status: disk healthy (~10 GiB free); fp32 ONNX/package <500 MiB; whole-family RAM target unmet and deferred.
-Directives here: D-042 (clear only verified reclaimable caches before asking).
-Tasks: RAM LAST — resume OF-070 measured/rejected/installed evidence after functional/integration completion; never restart its diagnosis or count a partial process boundary as whole-service PASS. Backup/startup operations gates open.
+**Done here:** he never thinks about it - backups restore, disk never nears critical, the machine is not quietly consumed.
+
+**Standing rules:** independent backup snapshots; verified-reclaimable caches only when disk is needed (D-042); RAM last and never at the cost of retrieval or concurrency (D-003). Thresholds: stop 512 MiB, resume 1 GiB, warn 5 GiB.
+
+**Status:** archive-scale backups are proven live and verified by row counts; disk is healthy after cache cleanup; packaging and the whole-family RAM target remain open and deferred by design.
+
+**Next actions:** keep the backup restore proof current; leave RAM and packaging until the product work is done.
 
 ## Work Area G - Working protocol, evidence, browser/verification & failure ledger
 
-Status: ledger protocol and browser discipline are mature; this transformation pass is governed here.
-Directives here: D-001/D-004/D-008-D-010/D-014-D-016/D-040/D-044-D-047.
-Tasks: (1) Document transformation is DONE + Littlebird-verified compliant (68c18d8); do not re-run or re-consult Littlebird for it (D-047). Transformation mode stays ON until the D-039 gate is met and Littlebird confirms turning it off. (2) Keep ObservedFailures.md in-place entries current; commit ledger edits with the code they describe. (3) On checkpoint: extraction script (D-046), incremental skill update, read both documents. (4) Respect standing higher-risk forbiddens reaffirmed by Littlebird: no killing browser_harness daemon, no `browser-use --reload`, no user-tab touches, no second DuckDB owner, no direct production DB opens, no git history rewrites, no deletions beyond D-042-verified caches. (5) Mandatory counsel check at load-bearing conclusions is currently TOOL-BLOCKED by provider quota: explicit "Usage Limit Reached ... reset in 4 hours" on every different-family option tried (opencode beam-free/longcat-2.5-free/claude-haiku-5-5, antigravity claude-sonnet-4-6). Do not repeat identical failing paths; when quota resets, run counsel against the ACTUAL implemented diff (stronger than pre-implementation counsel). Until then proceed conservatively under D-006/D-043 instead of stalling.
+**Status:** ledger protocol and browser discipline are mature; this transformation is governed here.
+
+**Standing rules:** D-001/D-004/D-008-D-010/D-014-D-016/D-040/D-044-D-049.
+
+**Next actions:**
+1. Keep `ObservedFailures.md` honest but peripheral: record what is real, retire only what is proven, and read it for patterns - never work it row by row (D-049).
+2. Commit and push each intended change, staging named files only; the working tree carries extensive pre-existing dirty work plus pure CRLF noise from `core.autocrlf=true` - never mass-stage.
+3. On checkpoint: extraction script (D-046), incremental skill update, then read both documents.
+4. Keep the higher-risk forbiddens: no killing browser_harness, no `browser-use --reload`, no user-tab touches, no second DuckDB owner, no direct production DB opens, no history rewrites.
+5. Run the counsel check at load-bearing conclusions before implementing.
+6. When the reachable work is done and the ledger has collapsed for the right reason, ask Littlebird to confirm turning transformation mode off (D-045) and for the next goals (D-041). Do not stop.
 
 ## Do Not Revisit Register
 
-Closed paths (firm): Gemini HTTP-only Start; broad-kill/duplicate Core; longer readiness alone; same-tab Back; temporary collection window (superseded by user); restore/focus minimized user window; observer restart/exact-anchor requirement; single-job-only volume rule; partial-as-complete/placeholder vectors/queued-as-saved; inbuilt browser trial; unsafe DB limits/prepacking/checkpoint/model-unload/one-track shortcuts; isolated inference as installed proof; app-only conduct investigation; append-only history and mandatory orchestration. Full reasons in `project intelligence.md` Work Area G.
+Closed paths (firm): Gemini HTTP-only Start; broad-kill/duplicate Core; longer readiness alone; same-tab Back; temporary collection window; restore/focus a minimized user window; observer restart/exact-anchor requirement; single-job-only volume rule; partial-as-complete / placeholder vectors / queued-as-saved; inbuilt browser trial; unsafe DB limits, prepacking, checkpoint or model-unload shortcuts; one-track shortcuts; isolated inference as installed proof; app-only conduct investigation; append-only history and mandatory orchestration. Reasons in `project intelligence.md` Work Area G.
 
-## Next steps (ordered) - Littlebird handoff 2026-11-18
+## User Context & Working Style
 
-1. [DONE] Document transformation: compliant, committed/pushed (68c18d8). Do not re-run.
-2. OF-166 fix (Area A): root cause ESTABLISHED (size-correlated scroll-budget shortfall; content proven fully rendered). Fix implemented in `x.ts` under the fidelity floor; remaining: focused tests + content build, OF-166 ledger in the same commit, then installed/live linked-retry proof. Counsel re-check deferred to quota reset against the implemented diff.
-3. Sanctioned Core restart under the 5 preconditions (Area C): unlocks OF-165/OF-167 live activation + /v1/llm/* + settings.llm confirmation.
-4. Linked retry of the OF-166 failed run to verify the fix live (Area A/B); retire only on evidence.
-5. Resume reproduction Batches 4-6 (Area B); HOLD Batch 3 (user-permission gated; Littlebird cannot waive).
-6. Natural logout/restriction gates (Area A) + YouTube gates OF-008/011/081 and natural source/track/embedding/staging variants (Area D) - no user presence needed, evidence-gathering; use `opencode/beam`.
-7. RAM whole-family target (Area F) LAST (D-003).
-8. When reachable gates are done and ledger radically decreased, ask Littlebird to confirm turning transformation mode off (D-045) and for next goals (D-041) - do not stop.
-
-## User Context & Working Style / Quality Fingerprint (instructional)
-
-Depth: respond at high technical depth; assume the user knows the project; don't explain basics. Proactivity: proactively surface scoped evidence, risks and next steps without being asked; keep working in parallel with long-running processes. Push-back: challenge assumptions and audit approaches adversarially; do not re-open settled paths (Do Not Revisit). Format: concise, easy-to-understand, evidence-led; specific identifiers and paths; no vague generalities. Tone: decisive, autonomous, evidence-governed. Caveats: never claim live PASS from builds/fixtures/flags/counts; preserve NOTRUN/BLOCKED honestly. Response density: concise but complete — completeness of intent over brevity, without filler. The user responds well to autonomy, specificity and verified outcomes; pushes back on mechanism-fixation, repetition and stopping for routine decisions.
+Depth: high technical depth; assume he knows the project. Proactivity: surface scoped evidence, risks and next steps without being asked; keep working while long processes run. Push-back: challenge assumptions, audit approaches adversarially, never reopen settled paths. Format: concise, easy to understand, evidence-led, specific paths and identifiers. Tone: decisive, autonomous, evidence-governed. Never claim live PASS from builds, fixtures, flags or counts; preserve NOTRUN/BLOCKED honestly. He responds to autonomy, specificity and verified outcomes; he pushes back on mechanism fixation, repetition, and stopping for routine decisions.
