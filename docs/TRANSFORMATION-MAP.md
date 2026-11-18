@@ -555,8 +555,10 @@ level; the rebuild is what stops them returning when the surfaces are merged. OF
 OF-145 are the two that are still open at the mechanism level on this surface.
 
 **Protected:** D-063 forbids changing `search.py`, `manifest.py`, `vector_index.py`,
-`research.py`, `mcp_research_tools.py` or the `llm*` layer until Littlebird and Claude have
-both been asked. This section is the plan; implementation waits on that gate.
+`research.py`, `mcp_research_tools.py` or the `llm*` layer until it has been brainstormed
+with Littlebird first. **Claude is removed from the pipeline permanently (2026-11-18);
+Littlebird is the only endorser.** This section is the plan; implementation waits on her
+endorsement, not on Claude.
 
 # The brief surface — DELETE
 
@@ -714,8 +716,8 @@ counted in B.1. Counting them here too would inflate the total without fixing an
 | `backend/tweet_intelligence/llm.py` | 278 | provider-agnostic call, prompts, JSON parsers |
 | `backend/tweet_intelligence/llm_routes.py` | 158 | status / test / rejected-posts / topic-boxes routes, lifespan wrap |
 
-**Protected under D-063.** This section is the plan; implementation waits on Littlebird and
-Claude.
+**Protected under D-063.** This section is the plan; implementation waits on Littlebird's
+endorsement. Claude is removed from the pipeline permanently (2026-11-18).
 
 ## E.1 Verdict: REBUILD the scheduler half of the queue, keep the call and the parsers
 
