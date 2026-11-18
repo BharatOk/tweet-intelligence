@@ -1,14 +1,13 @@
-import { retrySource } from './retry-source';
-import { readAllChannels } from './channel-list';
-import { defaultOutbox } from '../outbox';
 /**
  * Full-screen tab app entry point for Tweet Intelligence (app.html).
- * Features responsive navigation (sidebar / icon rail / top nav),
- * routes (#/overview, #/channels, #/library, #/settings, #/diagnostics),
- * and is wrapped in ErrorBoundary.
+ *
+ * This file is navigation and composition only. Everything the two entry
+ * points used to duplicate - status and channel polling, the re-entrancy
+ * guards, the stale-response counters, the run controls, the error path - now
+ * lives in `shell.ts`, and every view receives the same `coreReady` gate.
  */
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   LayoutDashboard,
@@ -16,11 +15,10 @@ import {
   BookOpen,
   Settings as SettingsIcon,
   Activity,
-  ExternalLink,
   EyeOff,
 } from 'lucide-react';
-import { defaultApiClient, SystemStatusData, ChannelItem, ChannelResolveResponse } from '../api';
-import { computeConnectionState, ConnectionState } from './state';
+import { defaultApiClient, ChannelResolveResponse } from '../api';
+import { useShellController } from './shell';
 import { ErrorBoundary } from './ErrorBoundary';
 import { OverviewTab } from './components/OverviewTab';
 import { ChannelsTab } from './components/ChannelsTab';
@@ -34,25 +32,15 @@ const LATEST_MANUAL_RUNS_STORAGE_KEY = 'latest_manual_source_runs';
 
 type AppRoute = 'overview' | 'channels' | 'library' | 'rejected' | 'settings' | 'diagnostics';
 
+const ROUTES: AppRoute[] = ['overview', 'channels', 'library', 'rejected', 'settings', 'diagnostics'];
+
 export const FullApp: React.FC = () => {
   const [currentRoute, setCurrentRoute] = useState<AppRoute>('overview');
-  const [status, setStatus] = useState<SystemStatusData | null>(null);
-  const [isOffline, setIsOffline] = useState(false);
-  const [lastSnapshotTime, setLastSnapshotTime] = useState<number | null>(null);
-  const [now, setNow] = useState<number>(Date.now());
-  const [channels, setChannels] = useState<ChannelItem[]>([]);
-  const [isLoadingChannels, setIsLoadingChannels] = useState(true);
-  const [channelLoadError, setChannelLoadError] = useState<string | null>(null);
-  const statusRequest = useRef(0);
-  const channelRequest = useRef(0);
-  const statusReading = useRef(false);
-  const channelsReading = useRef(false);
-  useEffect(() => () => { statusRequest.current++; channelRequest.current++; }, []);
-  const deliveryRetryError = useRef(false);
-  const retryingSourcesRef = useRef(new Set<string>());
-  const [retryingSources, setRetryingSources] = useState<string[]>([]);
-  const acknowledgedControl = useRef<{runId: string; status: "running" | "paused"} | null>(null);
   const [latestRuns, setLatestRuns] = useState<Record<string, { run_id: string; status?: string }>>({});
+
+  // Channel polling follows the visible tab; the popup polls always.
+  const shell = useShellController({ channelPollMs: currentRoute === 'channels' ? 5000 : null });
+  const { fetchStatus, fetchChannels } = shell;
 
   useEffect(() => {
     if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
@@ -67,19 +55,13 @@ export const FullApp: React.FC = () => {
     return () => chrome.storage.onChanged.removeListener(listener);
   }, []);
 
-  // Parse hash route
+  // Parse hash route. Unknown and legacy links land on the dashboard: the
+  // automated daily brief was rejected as the product (D-059).
   useEffect(() => {
     const handleHashChange = () => {
       const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-      if (['overview', 'channels', 'library', 'rejected', 'settings', 'diagnostics'].includes(hash)) {
-        setCurrentRoute(hash as AppRoute);
-      } else {
-        // The app opens on the run dashboard. The automated daily brief was
-        // rejected as the product (D-059), so nothing lands on a generated paper.
-        setCurrentRoute('overview');
-      }
+      setCurrentRoute(ROUTES.includes(hash as AppRoute) ? (hash as AppRoute) : 'overview');
     };
-
     handleHashChange();
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
@@ -91,183 +73,16 @@ export const FullApp: React.FC = () => {
     if (route === 'overview') void fetchStatus();
   };
 
-  const fetchStatus = useCallback(async () => {
-    const request = ++statusRequest.current;
-    statusReading.current = true;
-    try {
-      const res = await defaultApiClient.getStatus();
-      if (request !== statusRequest.current) return;
-      if (res.ok && res.data) {
-        const acknowledged = acknowledgedControl.current;
-        // Busy snapshots retain old counts; they must not undo a newer control ACK.
-        if (res.data.storage_busy && acknowledged && res.data.active_run?.run_id === acknowledged.runId) {
-          setStatus({...res.data, active_run: {...res.data.active_run, status: acknowledged.status}});
-        } else {
-          acknowledgedControl.current = null;
-          setStatus(res.data);
-        }
-        const xErrors = res.data.sources?.x?.errors;
-        if (deliveryRetryError.current && Array.isArray(xErrors) && !xErrors.some(e => ['DB_COMMIT_FAILED', 'X_BATCH_QUEUED'].includes(e.code)) && await defaultOutbox.count().catch(() => null) === 0 && request === statusRequest.current) {
-          deliveryRetryError.current = false;
-          setRunError(null);
-        }
-        if (request === statusRequest.current) {
-          setIsOffline(false);
-          setLastSnapshotTime(Date.now());
-        }
-      } else {
-        setIsOffline(true);
-      }
-    } catch {
-      if (request === statusRequest.current) setIsOffline(true);
-    } finally {
-      if (request === statusRequest.current) statusReading.current = false;
-    }
-  }, []);
-
-  const fetchChannels = useCallback(async () => {
-    const request = ++channelRequest.current;
-    channelsReading.current = true;
-    setIsLoadingChannels(true);
-    try {
-      const list = await readAllChannels(defaultApiClient);
-      if (request !== channelRequest.current) return;
-      setChannels(list);
-      setChannelLoadError(null);
-    } catch (error: any) {
-      if (request === channelRequest.current) setChannelLoadError(error?.message || 'Could not load tracked channels.');
-    } finally {
-      if (request === channelRequest.current) {
-        channelsReading.current = false;
-        setIsLoadingChannels(false);
-      }
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchStatus();
-    fetchChannels();
-
-    const refreshOnReturn = () => { if (!document.hidden) void fetchStatus(); };
-    document.addEventListener('visibilitychange', refreshOnReturn);
-    window.addEventListener('focus', refreshOnReturn);
-
-    const interval = setInterval(() => { if (!statusReading.current) void fetchStatus(); }, 5000);
-    const clock = setInterval(() => setNow(Date.now()), 1000);
-
-    return () => {
-      document.removeEventListener('visibilitychange', refreshOnReturn);
-      window.removeEventListener('focus', refreshOnReturn);
-      clearInterval(interval);
-      clearInterval(clock);
-    };
-  }, [fetchStatus, fetchChannels]);
-
-  useEffect(() => {
-    if (currentRoute !== 'channels') return;
-
-    fetchChannels();
-    const interval = setInterval(() => { if (!channelsReading.current) void fetchChannels(); }, 5000);
-    return () => clearInterval(interval);
-  }, [currentRoute, fetchChannels]);
-
-  const connectionState: ConnectionState = computeConnectionState(
-    isOffline,
-    lastSnapshotTime,
-    now
-  );
-
-  // Overview Actions
-  const [isStartingRun, setIsStartingRun] = useState(false);
-  const [runError, setRunError] = useState<string | null>(null);
-
-  const handleRunNow = async () => {
-    setIsStartingRun(true);
-    deliveryRetryError.current = false;
-    setRunError(null);
-    try {
-      if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
-        const response = await new Promise<any>((resolve) => {
-          chrome.runtime.sendMessage({ type: 'RUN_NOW', payload: { source: 'all' } }, (result: any) => {
-            const runtimeError = chrome.runtime.lastError;
-            resolve(runtimeError
-              ? { ok: false, error: { message: runtimeError.message || 'The extension worker did not respond.' } }
-              : result);
-          });
-        });
-        if (!response?.ok) {
-          setRunError(response?.error?.message || 'The extension worker did not confirm that both source runs started.');
-        }
-      } else {
-        setRunError('The extension worker is unavailable. Reload the extension in Brave and try again.');
-      }
-      await fetchStatus();
-    } catch (error: any) {
-      setRunError(error?.message || 'Could not start X and YouTube collection.');
-    } finally {
-      setIsStartingRun(false);
-    }
-  };
-
-  const handleRunControl = async (type: 'PAUSE_RUN' | 'RESUME_RUN') => {
-    const runId = status?.active_run?.run_id;
-    if (!runId) return;
-    deliveryRetryError.current = false;
-    setRunError(null);
-    try {
-      if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
-        throw new Error('The extension worker is unavailable. Reload the extension and try again.');
-      }
-      const response = await chrome.runtime.sendMessage({ type, payload: { run_id: runId } });
-      if (!response?.ok) throw new Error(response?.error?.message || 'The collector did not acknowledge this action.');
-      if (response.data?.run_id === runId && ['running', 'paused'].includes(response.data.status)) {
-        acknowledgedControl.current = {runId, status: response.data.status};
-        setStatus(previous => previous?.active_run?.run_id === runId
-          ? {...previous, active_run: {...previous.active_run, status: response.data.status}} : previous);
-      }
-      await fetchStatus();
-    } catch (error: any) {
-      setRunError(error?.message || 'Could not change the run state.');
-    }
-  };
-  const handlePauseRun = () => handleRunControl('PAUSE_RUN');
-  const handleResumeRun = () => handleRunControl('RESUME_RUN');
-
-  const handleRetrySourceError = async (source: string, itemUrl?: string, errorCode?: string) => {
-    if (retryingSourcesRef.current.has(source)) return;
-    retryingSourcesRef.current.add(source);
-    setRetryingSources([...retryingSourcesRef.current]);
-    deliveryRetryError.current = false;
-    setRunError(null);
-    try {
-      const response = await retrySource(defaultApiClient, source, itemUrl, errorCode);
-      if (response.ok && response.data?.errors?.length) throw new Error(response.data.errors.join('; '));
-      if (!response.ok) throw new Error(response.error?.message || 'Could not retry this source.');
-      await fetchStatus();
-    } catch (error: any) {
-      deliveryRetryError.current = ['DB_COMMIT_FAILED', 'X_BATCH_QUEUED'].includes(errorCode || '');
-      setRunError(error?.message || 'Could not retry this source.');
-    } finally {
-      retryingSourcesRef.current.delete(source);
-      setRetryingSources([...retryingSourcesRef.current]);
-    }
-  };
-
-  // Channels Actions
   const handleResolveChannel = async (input: string): Promise<ChannelResolveResponse | null> => {
     const res = await defaultApiClient.resolveChannel(input);
-    if (res.ok && res.data) return res.data;
-    return null;
+    return res.ok && res.data ? res.data : null;
   };
 
   const handleAddChannel = async (
     channelId: string,
     metadata?: { name?: string; handle?: string; rss_url?: string }
   ): Promise<boolean> => {
-    const res = await defaultApiClient.addChannel({
-      channel_id: channelId,
-      ...metadata,
-    });
+    const res = await defaultApiClient.addChannel({ channel_id: channelId, ...metadata });
     if (res.ok) {
       await fetchChannels();
       return true;
@@ -281,10 +96,11 @@ export const FullApp: React.FC = () => {
     await fetchChannels();
   };
 
-  const handleUpdateLanguages=async(channelId:string,languages:string[])=>{
-    const response=await defaultApiClient.updateChannel(channelId,{preferred_languages:languages});
-    if(!response.ok) throw new Error(response.error?.message || 'Could not save languages.');
-    await fetchChannels();return true;
+  const handleUpdateLanguages = async (channelId: string, languages: string[]) => {
+    const response = await defaultApiClient.updateChannel(channelId, { preferred_languages: languages });
+    if (!response.ok) throw new Error(response.error?.message || 'Could not save languages.');
+    await fetchChannels();
+    return true;
   };
 
   const handleDeleteChannel = async (channelId: string) => {
@@ -293,9 +109,17 @@ export const FullApp: React.FC = () => {
     await fetchChannels();
   };
 
+  const navItems: Array<{ route: AppRoute; label: string; icon: React.ReactNode }> = [
+    { route: 'overview', label: 'Overview', icon: <LayoutDashboard size={18} /> },
+    { route: 'channels', label: 'Channels', icon: <Tv size={18} /> },
+    { route: 'library', label: 'Library', icon: <BookOpen size={18} /> },
+    { route: 'rejected', label: 'Rejected', icon: <EyeOff size={18} /> },
+    { route: 'settings', label: 'Settings', icon: <SettingsIcon size={18} /> },
+    { route: 'diagnostics', label: 'Diagnostics', icon: <Activity size={18} /> },
+  ];
+
   return (
     <div className="app-container">
-      {/* Sidebar Navigation */}
       <aside className="app-sidebar" role="navigation" aria-label="Main Navigation">
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '12px 10px', marginBottom: '8px' }}>
           <div className="ti-badge">TI</div>
@@ -304,106 +128,53 @@ export const FullApp: React.FC = () => {
           </span>
         </div>
 
-        {/* Connection status indicator */}
         <div style={{ padding: '0 10px 14px 10px' }}>
           <div className="connection-pill" role="status" aria-live="polite" aria-atomic="true" style={{ width: '100%', justifyContent: 'center' }}>
-            <span className={`connection-dot ${connectionState}`} />
-            <span>{connectionState === 'connected' ? 'Core Connected' : connectionState === 'stale' ? 'Core Stale' : 'Core Offline'}</span>
+            <span className={`connection-dot ${shell.connectionState}`} />
+            <span>{shell.connectionState === 'connected' ? 'Core Connected' : shell.connectionState === 'stale' ? 'Core Stale' : 'Core Offline'}</span>
           </div>
         </div>
 
-        {/* Nav Items */}
-        <button
-          type="button"
-          className={`app-nav-item ${currentRoute === 'overview' ? 'active' : ''}`}
-          aria-label="Overview" title="Overview"
-          onClick={() => navigateTo('overview')}
-          style={{ background: 'transparent', border: 'none', width: '100%', cursor: 'pointer', textAlign: 'left' }}
-        >
-          <LayoutDashboard size={18} />
-          <span>Overview</span>
-        </button>
-
-        <button
-          type="button"
-          className={`app-nav-item ${currentRoute === 'channels' ? 'active' : ''}`}
-          aria-label="Channels" title="Channels"
-          onClick={() => navigateTo('channels')}
-          style={{ background: 'transparent', border: 'none', width: '100%', cursor: 'pointer', textAlign: 'left' }}
-        >
-          <Tv size={18} />
-          <span>Channels</span>
-        </button>
-
-        <button
-          type="button"
-          className={`app-nav-item ${currentRoute === 'library' ? 'active' : ''}`}
-          aria-label="Library" title="Library"
-          onClick={() => navigateTo('library')}
-          style={{ background: 'transparent', border: 'none', width: '100%', cursor: 'pointer', textAlign: 'left' }}
-        >
-          <BookOpen size={18} />
-          <span>Library</span>
-        </button>
-
-        <button
-          type="button"
-          className={`app-nav-item ${currentRoute === 'rejected' ? 'active' : ''}`}
-          aria-label="Rejected" title="Rejected"
-          onClick={() => navigateTo('rejected')}
-          style={{ background: 'transparent', border: 'none', width: '100%', cursor: 'pointer', textAlign: 'left' }}
-        >
-          <EyeOff size={18} />
-          <span>Rejected</span>
-        </button>
-
-        <button
-          type="button"
-          className={`app-nav-item ${currentRoute === 'settings' ? 'active' : ''}`}
-          aria-label="Settings" title="Settings"
-          onClick={() => navigateTo('settings')}
-          style={{ background: 'transparent', border: 'none', width: '100%', cursor: 'pointer', textAlign: 'left' }}
-        >
-          <SettingsIcon size={18} />
-          <span>Settings</span>
-        </button>
-
-        <button
-          type="button"
-          className={`app-nav-item ${currentRoute === 'diagnostics' ? 'active' : ''}`}
-          aria-label="Diagnostics" title="Diagnostics"
-          onClick={() => navigateTo('diagnostics')}
-          style={{ background: 'transparent', border: 'none', width: '100%', cursor: 'pointer', textAlign: 'left' }}
-        >
-          <Activity size={18} />
-          <span>Diagnostics</span>
-        </button>
+        {navItems.map(item => (
+          <button
+            key={item.route}
+            type="button"
+            className={`app-nav-item ${currentRoute === item.route ? 'active' : ''}`}
+            aria-label={item.label}
+            title={item.label}
+            aria-current={currentRoute === item.route ? 'page' : undefined}
+            onClick={() => navigateTo(item.route)}
+          >
+            {item.icon}
+            <span>{item.label}</span>
+          </button>
+        ))}
       </aside>
 
-      {/* Main Content Area */}
       <main className="app-main" role="main">
         {currentRoute === 'overview' && (
           <OverviewTab
-            status={status}
-            isOffline={isOffline}
-            isStartingRun={isStartingRun}
-            runError={runError}
-            onRunNow={handleRunNow}
-            onPauseRun={handlePauseRun}
-            onResumeRun={handleResumeRun}
-            onRetryConnection={fetchStatus}
-            onRetrySourceError={handleRetrySourceError}
-            retryingSources={retryingSources}
+            status={shell.status}
+            isOffline={shell.isOffline}
+            isStartingRun={shell.isStartingRun}
+            runError={shell.actionError?.message ?? null}
+            runErrorAction={shell.actionError?.action ?? null}
+            onRunNow={shell.handleRunNow}
+            onPauseRun={shell.handlePauseRun}
+            onResumeRun={shell.handleResumeRun}
+            onRetryConnection={shell.fetchStatus}
+            onRetrySourceError={shell.handleRetrySourceError}
+            retryingSources={shell.retryingSources}
             onViewProgress={() => navigateTo('diagnostics')}
           />
         )}
 
         {currentRoute === 'channels' && (
           <ChannelsTab
-            channels={channels}
-            isLoading={isLoadingChannels}
-            loadError={channelLoadError}
-            onRetryLoad={fetchChannels}
+            channels={shell.channels}
+            isLoading={shell.isLoadingChannels}
+            loadError={shell.channelLoadError}
+            onRetryLoad={shell.fetchChannels}
             onResolveChannel={handleResolveChannel}
             onAddChannel={handleAddChannel}
             onToggleChannel={handleToggleChannel}
@@ -413,19 +184,19 @@ export const FullApp: React.FC = () => {
         )}
 
         {currentRoute === 'library' && (
-          <LibraryView api={defaultApiClient} coreConnected={connectionState !== 'offline'} onCoreReady={fetchStatus} />
+          <LibraryView api={defaultApiClient} coreConnected={shell.coreReachable} onCoreReady={shell.fetchStatus} />
         )}
 
         {currentRoute === 'rejected' && (
-          <RejectedView api={defaultApiClient} coreConnected={connectionState === 'connected'} />
+          <RejectedView api={defaultApiClient} coreConnected={shell.coreReady} />
         )}
 
         {currentRoute === 'settings' && (
-          <SettingsView api={defaultApiClient} coreConnected={connectionState === 'connected'} onSaved={fetchStatus} />
+          <SettingsView api={defaultApiClient} coreConnected={shell.coreReady} onSaved={shell.fetchStatus} />
         )}
 
         {currentRoute === 'diagnostics' && (
-          <DiagnosticsView api={defaultApiClient} runs={latestRuns} onCoreReady={fetchStatus} coreConnected={connectionState === 'connected'} />
+          <DiagnosticsView api={defaultApiClient} runs={latestRuns} onCoreReady={shell.fetchStatus} coreConnected={shell.coreReady} />
         )}
       </main>
     </div>

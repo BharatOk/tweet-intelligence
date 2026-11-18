@@ -65,6 +65,35 @@ export function computeMainSystemState(
 }
 
 /**
+ * A control the user just acknowledged (pause/resume), held only until Core's
+ * own snapshot agrees. It exists because a busy snapshot retains older counters
+ * and must not undo a newer acknowledgement.
+ */
+export interface RunControlAck {
+  runId: string;
+  status: 'running' | 'paused';
+}
+
+/**
+ * Apply a pending control acknowledgement to a status snapshot.
+ *
+ * Pure, and the only place this rule lives. It returns the *same object* when
+ * nothing was applied, which is how the caller knows the acknowledgement has
+ * been consumed and can be dropped. Before this, `app.tsx` and `popup.tsx` each
+ * re-implemented the rule inline, so the truth about a run's state was split
+ * between Core, a `useRef` and a `storage_busy` flag.
+ */
+export function reconcileBusySnapshot(
+  snapshot: SystemStatusData,
+  ack: RunControlAck | null
+): SystemStatusData {
+  if (!ack || !snapshot.storage_busy || snapshot.active_run?.run_id !== ack.runId) {
+    return snapshot;
+  }
+  return { ...snapshot, active_run: { ...snapshot.active_run, status: ack.status } };
+}
+
+/**
  * Determine connection status pill state:
  * - 'connected': active snapshot, age <= 15 seconds
  * - 'stale': core responded, but snapshot age > 15 seconds

@@ -21,6 +21,8 @@ interface OverviewTabProps {
   isOffline: boolean;
   isStartingRun?: boolean;
   runError?: string | null;
+  /** What the backend says the user can do about it - never dropped by the shell. */
+  runErrorAction?: string | null;
   onRunNow: () => void;
   onPauseRun: () => void;
   onResumeRun: () => void;
@@ -40,6 +42,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   isOffline,
   isStartingRun = false,
   runError = null,
+  runErrorAction = null,
   onRunNow,
   onPauseRun,
   onResumeRun,
@@ -118,6 +121,9 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           }}
         >
           {runError}
+          {runErrorAction && (
+            <div style={{ marginTop: '6px', color: '#FCA5A5' }}>{runErrorAction}</div>
+          )}
         </div>
       )}
 
