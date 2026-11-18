@@ -264,7 +264,15 @@ class VectorIndex:
         if sig == old:
             return False
         now = time.monotonic()
-        full = (old is None or sig[-1] == old[-1] or now - self._last_full.get(table, 0) > FULL_REBUILD_SECONDS
+        # old[-1] is None means the previous build saw no timestamps at all (an
+        # empty table). The incremental query is `>= old[-1]`, and `>= NULL`
+        # selects nothing while the new signature is still stored as seen, so
+        # rows that arrive before the next full rebuild would be invisible for
+        # up to FULL_REBUILD_SECONDS. tests/unit/test_index_signature.py lost
+        # the first row in 19 of 25 trials this way. A NULL cutoff can never
+        # select rows, so it forces a full load.
+        full = (old is None or old[-1] is None or sig[-1] == old[-1]
+                or now - self._last_full.get(table, 0) > FULL_REBUILD_SECONDS
                 or sig[0] < old[0])
         ts_col, key_cols = self._TS[table], self._KEY[table]
         base = table[3:] if table.startswith("ai_") else table
