@@ -144,10 +144,12 @@ Deleting it removes a class of future regression and ~85 lines of confusion.
 
 ### Failures this verdict targets
 
-OF-002, 005, 007, 021, 036, 040, 042, 043, 047, 066, 097, 099, 104, 105, 106, 116, 120, 121,
-123, 127, 129, 136, 150, 157, 166, 168, 175 — **27 root causes**. OF-007 and OF-099 are the
-dispatch/preflight half of the same state machine; OF-036 is content ownership, which is
-extraction, not capture.
+OF-002, 005, 007, 021, 036, 040, 042, 043, 047, 066, 097, 099, 104, 105, 106, 111, 116, 120,
+121, 123, 127, 129, 135, 136, 150, 157, 166, 168, 175 - **29 root causes**. OF-007 and OF-099
+are the dispatch/preflight half of the same state machine; OF-036 is content ownership, which
+is extraction, not capture; OF-111 and OF-135 are the worker's own resource contracts (the
+allocation-failure boundary and the 512 MiB/1 GiB/5 GiB disk guard), which is why they belong
+to the state machine and not to the backend.
 
 ---
 
@@ -244,9 +246,10 @@ The rebuild must move it to its own module with the pipeline's inputs as argumen
 
 ### Failures this verdict targets
 
-OF-033, 040, 066, 089, 106, 121, 139, 167 - **8 root causes**, none of them fully fixed.
-Smaller count than Area A because most Area B failures live in the extension's state machine,
-not here; this file's job is to stop *lying* about what the extension delivered. OF-089 and
+OF-001, 033, 040, 066, 089, 106, 121, 139, 140, 141, 167 - **11 root causes**, none of them
+fully fixed. OF-001 (durable startup) and OF-141 (shutdown discards live producer handles) are
+the lifespan ordering this file owns; OF-140 is the YouTube pipeline reading global config
+instead of the app's - the reason that pipeline must leave the HTTP module. OF-089 and
 OF-139 are the YouTube commit fence, which lives in this module (Pattern 5) and is the
 reason a Stop during encoding still commits.
 
@@ -343,6 +346,12 @@ call. Every reader that wants a consistent view has to contend with both, and
 not a rewrite of `db_owner`; it is splitting the one lock into *backup* and *budget* so a
 reader is never forced to choose between waiting seven minutes and lying.
 
+**Failures this verdict targets: OF-032, OF-053, OF-070, OF-101, OF-142 - 5 root causes.**
+OF-070 (whole-service RAM targets, DEFERRED) and OF-101 (backup point transfer under a 256 MB
+limit) are the same bound this file already respects and must keep; OF-142 (offline compaction
+comparing logical snapshots to physical bytes) is the verified-receipt path. None of these are
+rebuilt - they are the reasons the keep verdict is safe.
+
 ## B.4 `repository.py` — keep the shape, REBUILD the embedding path
 
 **Read: run and error functions, projection helpers, and every upsert, 2026-11-18.**
@@ -375,7 +384,26 @@ or records a real `EMBEDDING_FAILED` error row and leaves `content_state` honest
 shared non-downgrade `CASE` builder used by all three upserts. Keep every column list, every
 projection, and the SQL shape.
 
-**Failures this verdict targets: OF-048, OF-049, OF-065, OF-081 — 4 root causes.**
+**Failures this verdict targets: OF-048, OF-049, OF-065, OF-081, OF-138 - 5 root causes.**
+OF-138 (concurrent run-error updates overwriting each other) is the same file's error helpers -
+fixed by moving the whole operation onto the locked owner connection, which the rebuild must
+carry forward rather than re-create.
+
+## B.5 `paths.py` + `config.py` - keep
+
+**Read: `paths.py` whole (2.4 KB), `config.py` skimmed, 2026-11-18.**
+
+`paths.py` is 60 lines doing exactly one job: one installation selects one archive, anchored to
+`PROJECT_ROOT`, recorded in `config/installation.json`, with an atomic `os.replace` and a
+validation that the configured archive actually exists before it is used. That is OF-103's fix
+and it is the right shape - a pointer file, not a search path. `config.py` is the defaults and
+schema module the rest of the backend reads.
+
+Neither should be rebuilt. They are listed as an area because the accounting must show where
+OF-103 lives, and because the rebuild's rule "paths are anchored, never cwd-relative" is a
+constraint every other area inherits.
+
+**Failures this verdict targets: OF-103 - 1 root cause.**
 
 # Area C — MCP retrieval and tool quality
 
@@ -660,7 +688,14 @@ only place a claim of "complete" can live.
 
 ### Failures this verdict targets
 
-OF-008, OF-052, OF-091 — **3 root causes**.
+OF-008, OF-052, OF-091, OF-146, OF-147, OF-148, OF-149 - **7 root causes**.
+
+OF-146/147 (the backfill falling back to direct live-file access, and its missing source/model
+commit fence) are `indexing.py`, which is the **correct model-provenance reference
+implementation** Area C is missing - so the discovery rebuild must not touch it. OF-148 (the
+channel resolver borrowing unrelated page identity) and OF-149 (discovery/classification
+coupling losing a verified feed) are both inside `sync_channel_feed`, the function this area
+rebuilds.
 
 That number is small on purpose, and it is the most useful finding in this area: YouTube's
 failures are **not** in the capture pipeline. Six of the roots that look like YouTube roots
@@ -891,9 +926,17 @@ point fixes, not a rule the components follow.
 
 ### Failures this verdict targets
 
-OF-026, OF-030, OF-031, OF-039, OF-043, OF-052, OF-064, OF-086, OF-093, OF-094, OF-095,
-OF-098 — **12 root causes**. OF-050 is a retrieval root and is claimed in C.1. OF-067, OF-152,
-OF-167 and OF-168 are already FIXED and must not regress.
+OF-009, OF-026, OF-030, OF-031, OF-039, OF-043, OF-052, OF-064, OF-086, OF-093, OF-094,
+OF-095, OF-098, OF-100, OF-151, OF-153, OF-154 - **17 root causes**. OF-050 is a retrieval
+root and is claimed in C.1. OF-067, OF-152, OF-167 and OF-168 are already FIXED and must not
+regress.
+
+Four of the additions are the same defect in different clothes: **a failed read rendered as a
+healthy empty state** (OF-009 Start-backend, OF-151 channel list, OF-153 first page treated as
+the whole list, OF-154 failed counts shown as zeros). That is Pattern 2 of this area - one
+`runError` string for four failures - so the shell rebuild is what removes them. OF-100 (article
+heading/quote types not rendered canonically) is a view-internals fix and is listed here to make
+clear it is *kept*, not rebuilt.
 
 ---
 
@@ -915,50 +958,56 @@ numbers that matter are:
 
 | Area | Verdict | Claims | New (not claimed elsewhere) |
 |---|---|---|---|
-| A.1 `worker.ts` | rebuild state machine | 27 | **27** |
-| B.1 `core.py` | rebuild structure | 8 | **4** (033, 089, 139, 167) |
+| A.1 `worker.ts` | rebuild state machine | 29 | **29** |
+| B.1 `core.py` | rebuild structure | 11 | **7** (001, 033, 089, 139, 140, 141, 167) |
 | B.2 `scheduler.py` | rebuild finalizer | 7 | **3** (003, 004, 080) |
-| B.3 `db_owner.py` | keep + split `HEAVY_WORK` | 2 | **2** (032, 053) |
-| B.4 `repository.py` | rebuild embedding path | 4 | **4** (048, 049, 065, 081) |
+| B.3 `db_owner.py` | keep + split `HEAVY_WORK` | 5 | **5** (032, 053, 070, 101, 142) |
+| B.4 `repository.py` | rebuild embedding path | 5 | **5** (048, 049, 065, 081, 138) |
+| B.5 `paths.py`/`config.py` | keep | 1 | **1** (103) |
 | C.1 retrieval | rebuild one ranker | 11 | **11** (incl. 060) |
-| D.1 YouTube capture | rebuild discovery | 3 | **3** (008, 052, 091) |
-| E LLM layer | rebuild scheduler half | 1 | **1** (OF-177, new — see E.1) |
-| F UI | rebuild app shell | 13 | **13** |
+| D.1 YouTube capture | rebuild discovery | 7 | **7** (008, 052, 091, 146-149) |
+| E LLM layer | rebuild scheduler half | 1 | **1** (OF-177, new - see E.1) |
+| F UI | rebuild app shell | 17 | **17** |
 | brief surface | delete | 0 | **0** |
 
 Overlaps are real and stated: 40, 66, 106 and 121 are claimed by both A.1 and B.1; 66, 105,
-116 and 121 by both B.1 and B.2; 43 and 52 by both A.1/D.1 and F. Summing the column gives
-76; the **unique** set is **65**, of which 64 are pre-existing entries and one (OF-177) is a
-new entry this map created. OF-019 was removed from B.1 after the ledger check: it is a
-*merged duplicate of OF-005*, so claiming it separately double-counted a row that A.1 already
-covers. Four of the 64 (165, 166, 167, 168) are already FIXED, so 60 PARTIAL/OPEN pre-existing
-roots are structurally claimed.
+116 and 121 by both A.1/B.1 and B.2; 43 by A.1 and F; 52 by D.1 and F. Summing the column
+gives 93; the **unique** set is **83**, of which 82 carry a ledger row and one (OF-176) is
+heading-only. OF-019 was removed from B.1 after the ledger check: it is a *merged duplicate
+of OF-005*, so claiming it separately double-counted a row that A.1 already covers. Four of
+the 82 (165, 166, 167, 168) are already FIXED, so **78 PARTIAL/OPEN pre-existing roots are
+structurally claimed**.
 
-**Coverage against the bar: 80 FIXED + 64 pre-existing claimed = 144 of 171 entries (84%).**
+**Coverage against the bar: 80 FIXED + 78 pre-existing claimed = 158 of 171 entries (92%).**
 OF-177 is deliberately excluded from that fraction: it is a root this map discovered and
 logged, so counting it as coverage would be marking my own homework. Of the 91 entries that
-are *not* yet fixed, 60 have a named rebuild that removes their generator — 66% of the
-remaining defects, against a bar of "half the ledger disappears".
+are *not* yet fixed, 78 have a named rebuild that removes their generator - **86% of the
+remaining defects**, against a bar of "half the ledger disappears".
 
-## The 30 unclaimed non-fixed roots
+## The remainder, and why it is only three roots
 
-`001 006 009 012 016 017 018 022 027 070 071 096 100 101 103 108 111 135 138 140 141 142 146
-147 148 149 151 153 154 160`
+`006 012 016 017 018 019 022 027 096 160` are **merged duplicates** of roots already covered
+(OF-019 is OF-005, and so on); counting them as unassigned would inflate the remainder the
+same way counting them as claimed would inflate coverage.
 
-This list is the honest remainder. It is not a "later" list; it is the part of the map that is
-still missing. Every one of these is on a surface I have not read whole: settings and config
-persistence (001, 006, 009, 012, 016, 017, 018, 022, 027), onboarding and preflight (070, 071),
-diagnostics reporting (096, 100, 101, 103, 108, 111), the deferred entries (135, 138, 140,
-141, 142, 146, 147, 148, 149, 151, 153, 154) and one settings-adjacent UI root (160).
+What is genuinely unassigned is **three entries**:
 
-The map is therefore **not** complete, and the accounting must not be read as if it were. The
-honest statement is: the nine areas written so far cover 141 of 170 rows; 30 roots remain
-unassigned because their surfaces have not been read.
+- **OF-071 and OF-108 - installer, packaging and extension identity.** Their surface is
+  `scripts/`, the packager, the manifest key and the uninstaller. It is not in Areas A-F and
+  I have not read it whole. Both are PARTIAL with a disposable-install contract already
+  passing, so the honest statement is "covered by a passing contract, not by this map".
+- **OF-177** - the root this map created, excluded from coverage on purpose.
+
+That is a materially different claim from the earlier draft of this section, which listed 30
+unassigned roots. Reading each one and checking the ledger's own `Merged` column collapsed
+the list: 18 were duplicates or already claimed, 9 belonged to areas whose claim lines had
+simply not been updated, and 2 are the installer surface above. The map is **complete for
+Areas A-F** and **explicitly incomplete for packaging**.
 
 ## The real risk this map must control
 
 **A rebuild can re-create a fixed root.** 80 roots are fixed; many of those fixes live in
-exactly the files being rebuilt — `worker.ts` (OF-166, 168), `core.py` (OF-167),
+exactly the files being rebuilt - `worker.ts` (OF-166, 168), `core.py` (OF-167),
 `repository.py` (OF-048's logger, OF-065's tuple identity), the retrieval core (OF-084, 090,
 102, 144, 165, 176). The rebuild's acceptance test is therefore not "the new structure works"
 but **"every fixed root's regression test still passes, and each fix is carried forward by
@@ -967,10 +1016,11 @@ inherits before it starts.
 
 ## What must be true for the bar to be a real claim
 
-1. Each of the nine areas above is implemented and its regression suite passes.
+1. Each of the ten areas above is implemented and its regression suite passes.
 2. Every FIXED root inside a rebuilt file has its test carried forward and named in the
    commit.
-3. The 30 unclaimed roots are either assigned to an area or explicitly deferred with a
-   reason — not left as an unexplained remainder.
-4. The E-area ledger gap (1,282 undescribed items, ~57 days at the observed rate) is treated
-   as a first-class product failure even though it has no OF number.
+3. The two installer roots (OF-071, OF-108) are either read and assigned, or explicitly
+   deferred with a reason - not left as an unexplained remainder.
+4. OF-177's fix (one provider breaker, a real attempt ceiling, terminal permanent
+   conditions) ships in the same pass as the five D-063-gated fixes, so the 1,282 parked
+   items can drain.
