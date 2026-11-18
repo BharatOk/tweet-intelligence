@@ -58,12 +58,13 @@ Ordered by product value, not by ledger order. Revisit and rewrite this list whe
 
 **What "Done" looks like to him & how things are supposed to work.** Live check against the Area A definition in `project intelligence.md`:
 - PASS - full authored capture to the authored end on the hardest class: the ~36k-character article captured live 2026-11-18 (639 blocks, closing line present); 204 committed roots; parent/vector/completeness audits green.
-- NOTRUN - the real-feed sweep judged as him: "is anything I can see on X missing from here?"
+- PASS - the real-feed sweep judged as him: "is anything I can see on X missing from here?" (2026-11-18, `run_20261118_231359_8b7843`, evidence in `docs/X-REAL-FEED-PASS-2026-11-18.md`). 23 saved / 0 failed / 4 updated, 14 batch receipts all `accepted == saved`, journal written live (72 events, zero `batch_failed`, `seq` 1..72) and its saved sum equals Core's 23. Every one of the 22 committed root ids resolves in the archive - nothing the collector saw was lost.
+- OPEN QUESTION (his call, not a defect): the collector reads `x.com/notifications`; 4 posts visible on `x.com/home` were 0 of 4 in the archive. "What he can see" is wider than "what the product captures". Widen scope only if he wants home-feed coverage.
 - FAIL - nothing established as standing; the residual risk class is detail-tab navigation and quoted-thread assembly under load.
 
 **All user standards.** Enforced per the Area A list in `project intelligence.md`; no deviation recorded this session. Live watch item: a capture failure still fails loudly rather than degrading into a shorter row, and the extension trusts only its own pinned origin.
 
-**Next actions:** run the real-feed capture pass and judge it as him - "is anything I can see on X missing from here?" Record any genuine gap in the ledger and move on; do not descend into per-item repair.
+**Next actions:** the real-feed pass is done (above). What remains is his scope call on home-feed coverage, and the standing watch item - a capture failure must still fail loudly rather than degrade into a shorter row. Do not descend into per-item repair.
 
 ## Work Area B - X run lifecycle, delivery, observation & scheduling
 
