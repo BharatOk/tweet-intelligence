@@ -17,10 +17,10 @@ from typing import Any, Dict, List, Optional, Sequence
 import numpy as np
 
 try:
-    from backend.tweet_intelligence.vector_index import get_index, tokenize
+    from backend.tweet_intelligence.vector_index import IndexUnavailable, get_index, tokenize
     from backend.tweet_intelligence import search as _search
 except ImportError:  # pragma: no cover
-    from tweet_intelligence.vector_index import get_index, tokenize
+    from tweet_intelligence.vector_index import IndexUnavailable, get_index, tokenize
     from tweet_intelligence import search as _search
 
 SEMANTIC_FLOOR = getattr(_search, "MIN_SEMANTIC_SIMILARITY", 0.20)
@@ -76,10 +76,16 @@ def research(db: Any, queries: Sequence[str], *, max_tokens: int = 6000, kind: O
         raise ValueError("Provide at least one non-empty query.")
     max_tokens = max(500, min(int(max_tokens), 20000))
     per_source, per_author = max(1, min(per_source, 5)), max(1, min(per_author, 20))
-    snap = get_index(db).snapshot(db)
+    try:
+        snap = get_index(db).snapshot(db)
+    except IndexUnavailable as exc:
+        return {"queries": queries, "passages": [], "index_chunks": 0, "degraded": True,
+                "index_unavailable": str(exc), "not_shown": 0, "tokens": 0, "max_tokens": max_tokens}
     n = len(snap.chunks)
-    result: Dict[str, Any] = {"queries": queries, "passages": [], "index_chunks": n, "degraded": False,
+    result: Dict[str, Any] = {"queries": queries, "passages": [], "index_chunks": n, "degraded": bool(snap.stale),
                               "not_shown": 0, "tokens": 0, "max_tokens": max_tokens}
+    if snap.stale:
+        result["index_stale"] = True
     mask = snap.usable.copy()
     if kind:
         wanted = KINDS.get(kind.strip().lower())
@@ -368,7 +374,13 @@ def archive_status(db: Any) -> str:
     lo, hi = q("SELECT min(posted_at), max(posted_at) FROM tweets")[0]
     lines.append(f"tweet date range: {_dt(lo)} .. {_dt(hi)}")
     idx = get_index(db)
-    snap = idx.snapshot(db)
-    lines.append(f"search index: {len(snap.chunks)} chunks (last refresh {idx.last_refresh_seconds:.2f}s)")
+    try:
+        snap = idx.snapshot(db)
+    except IndexUnavailable as exc:
+        lines.append(f"search index: UNAVAILABLE - {exc}")
+        lines.append("This is not an empty archive. Items without embeddings are keyword-searchable only.")
+        return "\n".join(lines)
+    stale = " - STALE, newest items may be missing" if snap.stale else ""
+    lines.append(f"search index: {len(snap.chunks)} chunks (last refresh {idx.last_refresh_seconds:.2f}s){stale}")
     lines.append("Items without embeddings are keyword-searchable only. Non-complete items are flagged in results.")
     return "\n".join(lines)

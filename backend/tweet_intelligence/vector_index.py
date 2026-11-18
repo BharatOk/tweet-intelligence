@@ -24,17 +24,11 @@ from typing import Any, Dict, List, Optional
 import duckdb
 import numpy as np
 
-try:
-    from backend.tweet_intelligence.db_owner import HEAVY_WORK
-except ImportError:  # pragma: no cover - installed layout
-    from tweet_intelligence.db_owner import HEAVY_WORK
-
 logger = logging.getLogger("tweet_intelligence.vector_index")
 
 DIM = 384
 _WORD = re.compile(r"\w+", re.UNICODE)
 FULL_REBUILD_SECONDS = 1800  # also repairs in-place embedding backfills
-HEAVY_WAIT_SECONDS = 120  # an LLM step can hold the budget lock for a while
 TRANSCRIPT_RANGE_ROWS = 64  # rowid window: a whole table of vectors cannot fit the pool
 
 
@@ -68,10 +62,20 @@ class Chunk:
         return self.parent if self.ai else f"{self.source}#{self.idx}"
 
 
+class IndexUnavailable(RuntimeError):
+    """The chunk index cannot be built yet and there is no earlier snapshot to serve.
+
+    Raised instead of returning an empty snapshot: an empty snapshot is
+    indistinguishable from an archive with nothing in it, and that made a
+    backup window answer "your archive is empty" (docs/EMPTY-INDEX-WINDOW-EVIDENCE.md).
+    """
+
+
 class Snapshot:
     """Immutable compiled view used by queries."""
 
     def __init__(self, sources: Dict[str, Dict[str, Any]]):
+        self.stale = False  # True when a rebuild failed and an older build is being served
         chunks: List[Chunk] = []
         mats = []
         self.by_source: Dict[str, List[int]] = {}
@@ -121,16 +125,8 @@ class VectorIndex:
             ensure_columns(db)  # idempotent; the index reads derived AI columns
             now = time.monotonic()
             if self._snap is None or now - self._checked > max_age:
-                # The queue worker holds this lock across a whole LLM step, so a
-                # non-blocking attempt would starve the index on a busy queue.
-                # Wait instead: the build needs the budget the worker is using.
-                if not HEAVY_WORK.acquire(timeout=HEAVY_WAIT_SECONDS):
-                    # An archive snapshot is copying every table through the same
-                    # 256MB budget. Building the index now would take memory the
-                    # copy needs and abort it, so serve what we already have.
-                    return self._snap if self._snap is not None else Snapshot({})
+                started = time.monotonic()
                 try:
-                    started = time.monotonic()
                     try:
                         dirty = self._refresh(db)
                     except duckdb.OutOfMemoryException:
@@ -141,10 +137,25 @@ class VectorIndex:
                         dirty = self._refresh(db)
                     if dirty or self._snap is None:
                         self._snap = Snapshot({s: e for t in self.TABLES for s, e in self._sources[t].items()})
+                    else:
+                        self._snap.stale = False
                     self._checked = time.monotonic()
                     self.last_refresh_seconds = self._checked - started
-                finally:
-                    HEAVY_WORK.release()
+                except Exception as exc:
+                    # A failed rebuild is never reported as an empty archive: an
+                    # empty snapshot is indistinguishable from "nothing collected
+                    # yet", which is how a backup window answered "your archive is
+                    # empty" (docs/EMPTY-INDEX-WINDOW-EVIDENCE.md). Serve the last
+                    # good build, marked stale so every surface can say so; with
+                    # nothing to serve, fail loudly instead of silently.
+                    if self._snap is None:
+                        raise IndexUnavailable(
+                            "The search index could not be built yet and no earlier build exists. "
+                            "This is not an empty archive - retry in a moment."
+                        ) from exc
+                    self._snap.stale = True
+                    self._checked = time.monotonic()
+                    logger.warning("Index rebuild failed; serving the previous snapshot marked stale", exc_info=True)
             return self._snap
 
     def _refresh(self, db: Any) -> bool:

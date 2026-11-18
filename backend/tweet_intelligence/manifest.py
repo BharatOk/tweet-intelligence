@@ -20,12 +20,12 @@ import numpy as np
 try:
     from backend.tweet_intelligence import research as R
     from backend.tweet_intelligence.llm_queue import ensure_columns
-    from backend.tweet_intelligence.vector_index import get_index, tokenize
+    from backend.tweet_intelligence.vector_index import IndexUnavailable, get_index, tokenize
     from backend.tweet_intelligence import search as _search
 except ImportError:  # pragma: no cover
     from tweet_intelligence import research as R
     from tweet_intelligence.llm_queue import ensure_columns
-    from tweet_intelligence.vector_index import get_index, tokenize
+    from tweet_intelligence.vector_index import IndexUnavailable, get_index, tokenize
     from tweet_intelligence import search as _search
 
 NEIGHBOR_MS = 120_000
@@ -276,7 +276,10 @@ def search(db: Any, queries: Sequence[str], *, rows_per_query: int = 8, kind: Op
     if not qs:
         raise ValueError("Provide 1-6 non-empty queries.")
     rows_per_query = max(1, min(int(rows_per_query), 25))
-    snap = get_index(db).snapshot(db)
+    try:
+        snap = get_index(db).snapshot(db)
+    except IndexUnavailable as exc:
+        return f"SEARCH UNAVAILABLE: {exc}\nDo not conclude the archive is empty - call again in a moment."
     mask, err = _mask(db, snap, kind, author, days)
     if err:
         return err
@@ -303,6 +306,8 @@ def search(db: Any, queries: Sequence[str], *, rows_per_query: int = 8, kind: Op
     info = _fetch_info(db, tids, aids, srcs, tws)
     seen: Dict[str, str] = {}
     out = [f"MANIFESTS for {len(qs)} queries | no passage text included | choose rows, then pull(refs=[...], budget=...)"]
+    if snap.stale:
+        out.append(f"INDEX STALE: the archive index could not be refreshed just now, so these results come from the last good build ({len(snap.chunks)} chunks) and may miss the newest items.")
     for qn, (q, fused, order, deg) in enumerate(scored, 1):
         cand: Dict[str, Dict[str, Any]] = {}
         for i in order:
@@ -518,7 +523,10 @@ def narrow(db: Any, refs: Sequence[str], question: str, engine: Any = None) -> s
     if not refs or not (question or "").strip():
         raise ValueError("Provide refs and a new sub-question.")
     ensure_columns(db)
-    snap = get_index(db).snapshot(db, max_age=1e9)  # in-memory only; no archive-wide search
+    try:
+        snap = get_index(db).snapshot(db, max_age=1e9)  # in-memory only; no archive-wide search
+    except IndexUnavailable as exc:
+        return f"NARROW UNAVAILABLE: {exc}\nDo not conclude the archive is empty - call again in a moment."
     eng = engine or _search.get_default_engine()
     qv = eng.embed_query(question) if eng is not None else None
     terms = [t for t in dict.fromkeys(tokenize(question)) if t not in R.STOP]
@@ -563,6 +571,8 @@ def narrow(db: Any, refs: Sequence[str], question: str, engine: Any = None) -> s
     else:
         verdict = "STRONG (keyword)" if top_kw >= 0.6 else "WEAK (keyword only; semantic model unavailable): a fresh search() is likely warranted."
     out = [f"NARROW \"{question}\" | {len(rows)} refs re-scored locally | best sem {top_sem if top_sem is None else round(top_sem, 2)} kw {top_kw} | {verdict}"]
+    if snap.stale:
+        out.append(f"INDEX STALE: re-scored against the last good build ({len(snap.chunks)} chunks); the newest items may be missing.")
     for n, x in enumerate(rows, 1):
         sem = "n/a" if x["sem"] is None else f"{x['sem']:.2f}"
         out.append(f"  {n}. sem {sem} | kw {x['kw']} | ~{x['tokens']} tok | {LABEL.get(x['kind'], x['kind'])} | {x['author']} | {x['date']}"
