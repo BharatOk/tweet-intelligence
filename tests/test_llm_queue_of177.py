@@ -129,6 +129,18 @@ class GateTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             Q.requeue_terminal(self.db, "videos", "ai")
 
+    def test_the_cheap_text_backlog_is_described_before_the_unbatchable_videos(self):
+        """1,263 text rows cost 11 requests; 314 videos cost 314. Under any request budget the
+        text must be served first, or the manifests agents read stay placeholders for days."""
+        self.add_short_posts(2)
+        self.db.execute(
+            "INSERT INTO transcripts (video_id,language,is_generated,text,fetched_at,last_cue_end_ms,content_state,chunk_spans) "
+            "VALUES ('v1','en',false,'x',?,900001,'complete','[{\"method\":\"cue\"}]')", [NOW])
+        job = Q.next_llm_job(self.db, self.cfg)
+        self.assertEqual(job[0], "short", "a due batch of posts must not queue behind a due video")
+        self.db.execute("UPDATE tweets SET ai_status='done'")
+        self.assertEqual(Q.next_llm_job(self.db, self.cfg)[0], "box", "the video is still served once the text is done")
+
     def _cfg(self):
         class Cfg:
             def load_settings(s):

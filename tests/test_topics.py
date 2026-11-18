@@ -278,8 +278,7 @@ class AIDescriptionTests(Base):
         self.tweet("1", "We send it with MillionVerifier after pulling exhibitor lists"); self.tweet("2", "Buy my course now, 50% off!"); self.tweet("3", "lol my dog ate my laptop")
         self.tweet("4", "x" * 400)                                       # long: not part of the short batch
         self.rechunk()
-        self.assertEqual(Q.next_llm_job(self.db, self.cfg)[0], "box")    # boxes outrank tweets
-        self.park()
+        self.assertEqual(Q.next_llm_job(self.db, self.cfg)[0], "short")  # text first: 150 posts per request vs one video per request
         kind, rows = Q.next_llm_job(self.db, self.cfg)
         self.assertEqual(kind, "short"); self.assertEqual({r[0] for r in rows}, {"1", "2", "3"})
         post = _short_post({"1": {"verdict": "keep", "description": "Verifies scraped exhibitor-list contacts with MillionVerifier before sending", "tools": ["MillionVerifier"], "problems": ["bounce rate"]},
