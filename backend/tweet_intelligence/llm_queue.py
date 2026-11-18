@@ -13,6 +13,7 @@ import json
 import logging
 import threading
 import time
+import weakref
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -32,7 +33,7 @@ except (ImportError, ModuleNotFoundError):
 
 logger = logging.getLogger("tweet_intelligence.llm_queue")
 ERROR_LOG = "llm_errors.jsonl"
-_ENSURED: set = set()
+_ENSURED: "weakref.WeakSet[Any]" = weakref.WeakSet()
 _AI_COLS = ("ai_summary VARCHAR", "ai_status VARCHAR", "ai_attempts INTEGER DEFAULT 0", "ai_retry_after TIMESTAMPTZ",
             "ai_done_at TIMESTAMPTZ", "ai_facets JSON", "ai_embeddings FLOAT[384][]", "ai_spans JSON")
 _ALTERS = [
@@ -54,11 +55,17 @@ SHORT_MAX = 380  # characters; longer standalone posts go through the detailed-d
 
 
 def ensure_columns(db: Any) -> None:
-    if id(db) in _ENSURED:
+    """Add the derived AI columns once per live database connection.
+
+    Keyed by the connection object: id(db) is reused after a connection closes,
+    which would skip the ALTERs on a fresh database and make every ai_* read
+    fail on missing columns.
+    """
+    if db in _ENSURED:
         return
     for sql in _ALTERS:
         db.execute(sql)
-    _ENSURED.add(id(db))
+    _ENSURED.add(db)
 
 
 def _now() -> datetime:

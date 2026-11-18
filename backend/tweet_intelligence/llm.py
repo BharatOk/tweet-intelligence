@@ -73,6 +73,7 @@ DEFAULT_LLM_SETTINGS: Dict[str, Any] = {
     "max_input_chars": 700000,
     "short_tweet_batch": 10,
     "layers": {
+        "test": {"prompt": "Reply with the single word OK.", "request_json": _TEXT_BODY},
         "topic_boxes": {"prompt": TOPIC_BOX_PROMPT, "request_json": _JSON_BODY},
         "short_tweet": {"prompt": SHORT_TWEET_PROMPT, "request_json": _JSON_BODY},
         "detailed_description": {"prompt": DETAILED_PROMPT, "request_json": _JSON_BODY},
@@ -139,9 +140,10 @@ def call_llm(cfg: Dict[str, Any], layer: str, variables: Dict[str, str], *, post
         raise LLMError(_scrub(f"{type(exc).__name__}: {exc}", key))
     if resp.status_code >= 400:
         ra = resp.headers.get("Retry-After") if getattr(resp, "headers", None) else None
-        snippet = _scrub((resp.text or "")[:300].replace("\n", " "), key)
+        body = resp.text or ""
+        snippet = _scrub(body[:300].replace("\n", " "), key)
         raise LLMError(f"HTTP {resp.status_code}: {snippet}", status=resp.status_code,
-                       retry_after=float(ra) if ra and ra.isdigit() else None)
+                       retry_after=float(ra) if ra and ra.isdigit() else _provider_retry_after(body))
     try:
         data = resp.json()
     except ValueError:
@@ -154,6 +156,17 @@ def call_llm(cfg: Dict[str, Any], layer: str, variables: Dict[str, str], *, post
 
 def _scrub(text: str, key: str) -> str:
     return text.replace(key, "***") if key else text
+
+
+def _provider_retry_after(text: str) -> Optional[float]:
+    """Seconds the provider itself asked us to wait (Gemini sends no Retry-After header)."""
+    match = (re.search(r'"retryDelay"\s*:\s*"([0-9hms.]+)"', text)
+             or re.search(r'retry in ([0-9hms.]+)', text, re.I))
+    if not match:
+        return None
+    parts = re.findall(r'([0-9]+(?:\.[0-9]+)?)([hms])', match.group(1))
+    units = {'h': 3600.0, 'm': 60.0, 's': 1.0}
+    return sum(float(value) * units[unit] for value, unit in parts) if parts else None
 
 
 def parse_topics(text: str, n_chunks: int) -> list:

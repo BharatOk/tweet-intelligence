@@ -171,6 +171,75 @@ class TestSchemaAndOwner(unittest.TestCase):
             recovered = owner.backup(self.backup_dir)
             self.assertTrue(recovered.exists())
 
+    def test_backup_halves_batches_after_vector_oom_and_still_verifies(self):
+        """A batch that cannot allocate halves instead of failing the whole snapshot."""
+        from backend.tweet_intelligence import db_owner
+
+        with DatabaseOwner(self.db_path) as owner:
+            owner.init_schema()
+            for index in range(20):
+                owner.execute("INSERT INTO authors(author_id,platform,name) VALUES (?,?,?)",
+                              [f"a{index:02d}", "x", f"Author {index}"])
+            real_copy = db_owner._copy_batch
+            sizes = []
+
+            def flaky(connection, source, table, first, last, parquet):
+                sizes.append((table, last - first + 1))
+                if table == "authors" and len(sizes) == 1:
+                    raise duckdb.OutOfMemoryException("injected vector allocation OOM")
+                return real_copy(connection, source, table, first, last, parquet)
+
+            with patch.object(db_owner, "_copy_batch", side_effect=flaky):
+                backup = owner.backup(self.backup_dir)
+            authors = [size for table, size in sizes if table == "authors"]
+            self.assertEqual(authors[0], 8)
+            self.assertEqual(authors[1], 4, "the failed 8-row batch must retry at half size")
+            self.assertEqual(sum(authors), 28, "8 attempted + 20 rows retried as 5 batches of 4")
+            with duckdb.connect(str(backup), read_only=True) as snapshot:
+                self.assertEqual(snapshot.execute("SELECT count(*) FROM authors").fetchone()[0], 20)
+
+    def test_backup_restores_the_memory_limit_after_a_failed_attempt(self):
+        """A failed snapshot must never leave the live archive on the eviction limit."""
+        from backend.tweet_intelligence import db_owner
+
+        with DatabaseOwner(self.db_path) as owner:
+            owner.init_schema()
+            owner.execute("INSERT INTO authors(author_id,platform,name) VALUES ('a0','x','A')")
+
+            def always_oom(connection, source, table, first, last, parquet):
+                raise duckdb.OutOfMemoryException("injected vector allocation OOM")
+
+            with patch.object(db_owner, "_copy_batch", side_effect=always_oom):
+                with self.assertRaises(db_owner.DatabaseBackupError):
+                    owner.backup(self.backup_dir)
+            reported = owner.execute("SELECT current_setting('memory_limit')").fetchone()[0]
+            self.assertGreater(float(reported.split()[0]), 100, f"archive left on {reported}")
+            self.assertEqual([p.name for p in Path(self.backup_dir).iterdir()], [])
+
+    def test_eviction_that_cannot_evict_still_restores_the_memory_limit(self):
+        """DuckDB can apply the small limit and then fail to evict; the restore must still run."""
+        with DatabaseOwner(self.db_path) as owner:
+            owner.init_schema()
+
+            class LoweringFails:
+                def __init__(self, connection):
+                    self.connection = connection
+
+                def execute(self, query, *args, **kwargs):
+                    result = self.connection.execute(query, *args, **kwargs)
+                    if "memory_limit='32MB'" in query:
+                        raise duckdb.OutOfMemoryException("cannot evict pinned blocks")
+                    return result
+
+            real = owner._conn
+            owner._conn = LoweringFails(real)
+            try:
+                owner._release_cached_blocks()
+            finally:
+                owner._conn = real
+            reported = owner.execute("SELECT current_setting('memory_limit')").fetchone()[0]
+            self.assertGreater(float(reported.split()[0]), 100, f"archive left on {reported}")
+
     def test_backup_keeps_one_source_snapshot_while_owner_writes(self):
         with DatabaseOwner(self.db_path) as owner:
             owner.init_schema()

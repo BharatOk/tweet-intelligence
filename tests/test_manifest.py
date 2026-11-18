@@ -109,8 +109,8 @@ class ManifestTests(unittest.TestCase):
     def test_narrow_rescoring_does_not_touch_the_database(self):
         out = M.search(self.db, ["domain warmup spf dkim", "linkedin voice notes"], engine=self.eng)
         refs = [l.split("ref: ")[1] for l in out.splitlines() if "ref: " in l]
-        counting = CountingDB(self.raw)                      # same index/columns as the real system (shared by db identity)
-        V._INDEXES[id(counting)] = V.get_index(self.raw); Q._ENSURED.add(id(counting))
+        counting = CountingDB(self.raw)                      # same index/columns as the real system (shared deliberately below)
+        V._INDEXES[counting] = V.get_index(self.raw); Q._ENSURED.add(counting)
         res = M.narrow(counting, refs, "spf dkim dmarc authentication", engine=self.eng)
         self.assertEqual(counting.n, 0)                      # zero database queries: pure in-memory re-rank
         rows = [l for l in res.splitlines() if l.startswith("  ") and "sem" in l]

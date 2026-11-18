@@ -155,7 +155,8 @@ class TestSearchStreaming(unittest.TestCase):
                 rows=self.result.fetchmany(size)
                 for row in rows:
                     self_outer.assertLessEqual(len(row[6]),200)
-                    self_outer.assertIsNone(row[10])
+                    # Projection: ... text(6), published_at(7), content_state(8), chunk_spans(9)
+                    self_outer.assertIsNone(row[9], 'chunk_spans must not be deserialized for a listing')
                     observed.append(row[0])
                 return rows
             def close(self):self.result.close()
@@ -217,26 +218,26 @@ class TestSearchStreaming(unittest.TestCase):
         expected = search_content(self.db, 'bounded', kind='youtube', historical=True, limit=100, engine=self.engine)
         execute = self.db.execute
         batches = []
-        oversized_attempts = []
+        transcript_sql = []
         def bounded_execute(sql, parameters=None):
-            if 't.embeddings' in sql:
-                # Reproduce the installed nested-projection allocation failure:
-                # bounding fetchmany does not bound DuckDB's multi-track query.
-                if len(parameters) > 3:
-                    oversized_attempts.append(True)
-                    import duckdb
-                    raise duckdb.OutOfMemoryException('Nested multi-track projection exceeds available query memory')
-                self.assertEqual(len(parameters), 3)
-                batches.append(tuple(parameters))
+            if 'FROM transcripts t' in sql:
+                transcript_sql.append(sql)
+                if parameters is not None:
+                    self.assertEqual(len(parameters) % 3, 0)
+                    batches.append(tuple(parameters))
             return execute(sql, parameters)
         self.db.execute = bounded_execute
         actual = search_content(self.db, 'bounded', kind='youtube', historical=True, limit=100, engine=self.engine)
         self.assertEqual(actual, expected)
         self.assertEqual(actual['total'], 17)
-        self.assertEqual(len(oversized_attempts), 1)
-        self.assertEqual(len(batches), 34)
-        self.assertEqual(set(batches), {(f'video-{index:02}', language, False)
-                                        for index in range(17) for language in ('en', 'hi')})
+        # The nested vector column is never projected, so the allocation that used
+        # to fail cannot happen: there is no oversized first attempt to recover from.
+        self.assertTrue(transcript_sql)
+        self.assertFalse([sql for sql in transcript_sql if 'embeddings' in sql])
+        self.assertEqual(len(batches), 5)
+        keys_read = {key for batch in batches for key in zip(*[iter(batch)] * 3)}
+        self.assertEqual(keys_read, {(f'video-{index:02}', language, False)
+                                     for index in range(17) for language in ('en', 'hi')})
 
     def test_transcript_track_keeps_its_own_semantic_score_and_span(self):
         from backend.tweet_intelligence import channels, repository, transcripts

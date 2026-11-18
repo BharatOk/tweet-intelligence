@@ -82,6 +82,38 @@ class ChunkTests(Base):
         self.assertIsNone(Q.next_backfill(self.db, set()))
 
 class IndexTests(Base):
+    def test_signature_reads_each_aggregate_separately(self):
+        # One fused SELECT over the nested vector column exhausts the archive's
+        # memory budget; every aggregate must be its own small query.
+        class Stingy:
+            def __init__(self, con): self.con = con
+            def execute(self, sql, parameters=None):
+                if sql.upper().count("COUNT(") > 1:
+                    raise duckdb.OutOfMemoryException("failed to pin block of size 256.0 KiB")
+                return self.con.execute(sql, parameters) if parameters is not None else self.con.execute(sql)
+        db = Stingy(self.db)
+        V._INDEXES.clear()
+        snap = V.get_index(db).snapshot(db)
+        self.assertEqual(len([c for c in snap.chunks if c.kind == "youtube"]), 1)
+        sig = V.get_index(db)._signature(db, "transcripts")
+        self.assertEqual(len(sig), 4)                       # count, embedded, method, max(fetched_at)
+        self.assertEqual(sig[-1], NOW)                      # max(timestamp) must stay last
+
+    def test_incremental_refresh_filters_on_the_latest_timestamp(self):
+        idx = V.VectorIndex()
+        idx.snapshot(self.db)
+        later = NOW + timedelta(minutes=1)
+        self.db.execute("UPDATE transcripts SET fetched_at = ?", [later])
+        seen = []
+        class Recording:
+            def __init__(self, con, seen): self.con, self.seen = con, seen
+            def execute(self, sql, parameters=None):
+                self.seen.append((sql, parameters))
+                return self.con.execute(sql, parameters) if parameters is not None else self.con.execute(sql)
+        self.assertTrue(idx._refresh_table(Recording(self.db, seen), "transcripts"))
+        cutoffs = [p[0] for sql, p in seen if ">= ?" in sql and p]
+        self.assertEqual(cutoffs, [NOW])                    # the previous max timestamp, not a count
+
     def test_index_follows_semantic_rechunk(self):
         V._INDEXES.clear()
         before = len(V.get_index(self.db).snapshot(self.db).chunks)
@@ -132,10 +164,22 @@ class BoxTests(Base):
         st, after = self.db.execute("SELECT box_status, box_retry_after FROM transcripts").fetchone()
         self.assertEqual(st, "failed"); self.assertGreater(after, NOW + timedelta(minutes=6))
         self.assertIsNone(Q.next_llm_job(self.db, self.cfg))                               # not due yet
-        self.assertEqual(Q.next_llm_job(self.db, self.cfg, NOW + timedelta(minutes=8))[0], "box")
+        self.assertEqual(Q.next_llm_job(self.db, self.cfg, after + timedelta(seconds=1))[0], "box")  # due once the stored retry passes
         log = Q.tail_errors(self.dir)
         self.assertEqual(log[0]["status"], 429); self.assertNotIn("SECRETKEY", json.dumps(log))
         self.assertEqual(Q.queue_status(self.db, self.cfg)["boxes"]["failed"], 1)
+
+    def test_provider_retry_delay_is_honored_over_the_default_backoff(self):
+        self.rechunk()
+        body = ('{"error": {"code": 429, "details": [{"@type": "type.googleapis.com/google.rpc.RetryInfo", '
+                '"retryDelay": "20h42m43.774127957s"}], "message": "quota exceeded"}}')
+        self.cfg["retry_minutes"] = 7
+        post = lambda url, **k: Resp(429, text=body)
+        self.assertFalse(Q.process_box(self.db, self.cfg, ("v1", "en", False), self.dir, post))
+        st, after = self.db.execute("SELECT box_status, box_retry_after FROM transcripts").fetchone()
+        self.assertEqual(st, "failed")
+        self.assertGreater(after, NOW + timedelta(hours=20))
+        self.assertIsNone(Q.next_llm_job(self.db, self.cfg))
 
     def test_bad_json_and_short_videos(self):
         self.rechunk()
@@ -260,6 +304,19 @@ class ClientTests(unittest.TestCase):
         self.assertEqual(llm.call_llm(cfg, "detailed_description", {"title": "hi"}, post=post), "ok")
         self.assertEqual(got["url"], "https://x/m?k=K"); self.assertEqual(got["body"], {"in": "P hi"})
         with self.assertRaises(llm.LLMError): llm.call_llm({**cfg, "response_text_path": "nope.1"}, "detailed_description", {}, post=post)
+
+    def test_connection_test_layer_sends_a_real_request_body(self):
+        # The Settings "Test connection" button must use a layer that exists; a
+        # missing layer used to send {} and Gemini answered 400 "contents is not
+        # specified", so a valid key could never be proven from the UI.
+        cfg = {**llm.DEFAULT_LLM_SETTINGS, "api_key": "K", "model": "m"}
+        got = {}
+        def post(url, headers, json, timeout):
+            got.update(url=url, body=json)
+            return Resp(200, {"candidates": [{"content": {"parts": [{"text": "OK"}]}}]})
+        self.assertEqual(llm.call_llm(cfg, "test", {}, prompt_override="Reply with the single word OK.", post=post), "OK")
+        self.assertEqual(got["body"]["contents"][0]["parts"][0]["text"], "Reply with the single word OK.")
+        self.assertTrue(got["url"].endswith("/models/m:generateContent"))
 
 if __name__ == "__main__":
     unittest.main()

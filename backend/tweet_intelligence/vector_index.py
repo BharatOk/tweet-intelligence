@@ -17,6 +17,7 @@ import math
 import re
 import threading
 import time
+import weakref
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
@@ -119,21 +120,31 @@ class VectorIndex:
             "ai_threads": "thread_id", "ai_articles": "article_id", "ai_transcripts": "video_id, language, is_generated"}
 
     def _signature(self, db: Any, table: str) -> tuple:
+        """Cheap freshness signature, one aggregate per query.
+
+        Fusing these into a single SELECT makes DuckDB hold the nested vector
+        column and every aggregate input at once; on a large archive that alone
+        exceeds the 256MB budget. Each term on its own stays small.
+        """
         if table.startswith("ai_"):  # description/box-description vectors: change when any AI result is written or cleared
             base = table[3:]
             # max(ai_done_at) must stay the LAST element: the full check compares sig[-1]==old[-1] and the incremental refresh uses it as the cutoff
-            extra = ("count(*) FILTER (WHERE ai_class IN ('ad','story')), " if table == "ai_tweets" else "")
-            row = db.execute(
-                f"SELECT count(*) FILTER (WHERE ai_done_at IS NOT NULL), "
-                f"count(*) FILTER (WHERE ai_done_at IS NOT NULL AND ai_embeddings IS NULL), {extra}"
-                f"max(ai_done_at) FROM {base}"
-            ).fetchone()
-            return tuple(row)
-        extra = ("count(*) FILTER (WHERE json_exists(chunk_spans, '$[0].method')), " if table == "transcripts" else "")
-        row = db.execute(  # extra before the timestamp: a semantic re-chunk changes neither row count nor timestamps; max(ts) must stay LAST
-            f"SELECT count(*), count(*) FILTER (WHERE array_length(embeddings) > 0), {extra}max({self._TS[table]}) FROM {table}"
-        ).fetchone()
-        return tuple(row)
+            terms = ["count(*) FILTER (WHERE ai_done_at IS NOT NULL)",
+                     "count(*) FILTER (WHERE ai_done_at IS NOT NULL AND ai_embeddings IS NULL)"]
+            if table == "ai_tweets":
+                terms.append("count(*) FILTER (WHERE ai_class IN ('ad','story'))")
+            terms.append("max(ai_done_at)")
+            return tuple(self._scalar(db, base, term) for term in terms)
+        # extra before the timestamp: a semantic re-chunk changes neither row count nor timestamps; max(ts) must stay LAST
+        terms = ["count(*)", "count(*) FILTER (WHERE array_length(embeddings) > 0)"]
+        if table == "transcripts":
+            terms.append("count(*) FILTER (WHERE json_exists(chunk_spans, '$[0].method'))")
+        terms.append(f"max({self._TS[table]})")
+        return tuple(self._scalar(db, table, term) for term in terms)
+
+    @staticmethod
+    def _scalar(db: Any, table: str, term: str) -> Any:
+        return db.execute(f"SELECT {term} FROM {table}").fetchone()[0]
 
     def _refresh_table(self, db: Any, table: str) -> bool:
         sig = self._signature(db, table)
@@ -152,7 +163,7 @@ class VectorIndex:
             if table.startswith("ai_"):  # cleared results (restore / box wipe) may carry an older ai_done_at: never miss them
                 keys = db.execute(f"SELECT {key_cols} FROM {base} WHERE {ts_col} >= CAST(? AS TIMESTAMPTZ) OR (ai_done_at IS NOT NULL AND ai_embeddings IS NULL)", [old[-1]]).fetchall()
             else:
-                keys = db.execute(f"SELECT {key_cols} FROM {base} WHERE {ts_col} >= ?", [old[2]]).fetchall()  # non-ai signature: index 2 is max(ts); transcripts appends its method-count after it
+                keys = db.execute(f"SELECT {key_cols} FROM {base} WHERE {ts_col} >= ?", [old[-1]]).fetchall()  # max(ts) is always the last signature element
             sources = self._sources[table]
         if table == "ai_tweets" and old is not None and keys:
             # classification may have changed (rejected <-> kept): re-read those tweets so their chunks carry the verdict
@@ -314,10 +325,19 @@ class VectorIndex:
         return {"chunks": chunks, "vecs": vecs if vecs is not None else np.zeros((0, DIM), np.float32)}
 
 
-_INDEXES: Dict[int, VectorIndex] = {}
+_INDEXES: "weakref.WeakKeyDictionary[Any, VectorIndex]" = weakref.WeakKeyDictionary()
 _INDEX_LOCK = threading.Lock()
 
 
 def get_index(db: Any) -> VectorIndex:
+    """One index per live database owner, keyed by the owner object itself.
+
+    Keying by id(db) is wrong twice: Python reuses object ids, so a fresh
+    database inherits the previous database's snapshot (foreign sources, and no
+    transcript scores for its own rows), and closed owners are never released.
+    """
     with _INDEX_LOCK:
-        return _INDEXES.setdefault(id(db), VectorIndex())
+        index = _INDEXES.get(db)
+        if index is None:
+            index = _INDEXES[db] = VectorIndex()
+        return index

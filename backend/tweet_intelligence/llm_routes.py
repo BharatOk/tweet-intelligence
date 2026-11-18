@@ -91,7 +91,7 @@ def register(app) -> None:
         if not str(cfg.get("api_key", "")).strip():
             return _err("LLM_NOT_CONFIGURED", "Add an API key in Settings first.")
         try:
-            text = llm.call_llm(cfg, "thread_summary", {}, prompt_override="Reply with the single word OK.")
+            text = llm.call_llm(cfg, "test", {}, prompt_override="Reply with the single word OK.")
             return _ok({"success": True, "reply": text[:200]})
         except llm.LLMError as exc:
             Q.log_error(data_dir(), "test", "settings", str(exc), exc.status)

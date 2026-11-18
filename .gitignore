@@ -1,0 +1,9 @@
+# Machine-local runtime state. Never commit: settings hold the LLM API key,
+# the archive and its backups are live data, and the rest is regenerated.
+data/settings.json
+data/*.duckdb
+data/*.duckdb.wal
+data/backups/
+data/tmp/
+data/staging/
+data/*.jsonl

@@ -104,6 +104,22 @@ class _LockedResult:
         return getattr(self._cursor, name)
 
 
+def _copy_batch(connection: Any, source: str, table: str, first: int, last: int, parquet: str) -> None:
+    """Export one rowid range of a table as parquet, keeping nested vectors native.
+
+    A range reads only the rows it covers. Filtering on natural keys instead
+    makes DuckDB scan the whole table for every batch, which pins the entire
+    vector-heavy table in the buffer pool and runs out of memory at archive
+    scale even at one row per batch.
+
+    `parquet` is the already-quoted SQL string literal of the destination file.
+    """
+    quote = lambda value: '"' + value.replace('"', '""') + '"'
+    connection.execute(
+        f'COPY (SELECT * FROM {quote(source)}.{quote(table)} WHERE rowid BETWEEN ? AND ?) '
+        f'TO {parquet} (FORMAT PARQUET)', [first, last])
+
+
 class DatabaseOwner:
     """Single authoritative DuckDB connection owner."""
 
@@ -252,6 +268,113 @@ class DatabaseOwner:
                 raise DatabaseError("Database connection is closed.")
             self._conn.execute("CHECKPOINT")
 
+    def _release_cached_blocks(self) -> None:
+        """Evict cached archive blocks before a snapshot attempt.
+
+        This DuckDB build has no shrink pragma; lowering and restoring
+        ``memory_limit`` is the supported eviction. It deliberately runs outside
+        any transaction: a failed statement aborts a transaction, and an aborted
+        restore would leave the live archive on the tiny limit.
+        """
+        limit = self._connection_config.get('memory_limit', '256MB')
+        with self._lock:
+            if self._conn is None:
+                raise DatabaseError("Database connection is closed.")
+            try:
+                self._conn.execute("SET memory_limit='32MB'")
+            except duckdb.Error:
+                pass  # cannot go below current usage; nothing was evicted
+            finally:
+                # DuckDB can apply the new limit and then fail to evict; the
+                # restore must run either way or the archive stays on 32MB.
+                self._conn.execute(f"SET memory_limit='{limit}'")
+
+    def _write_snapshot(self, backup_path: Path, temp_backup_file: Path, timestamp: str) -> Dict[str, int]:
+        """Write one complete, consistent snapshot into ``temp_backup_file``.
+
+        A statement that cannot allocate aborts the whole read transaction, so a
+        batch is never retried in place. The attempt is discarded and restarted
+        from a fresh snapshot with half the batch size; failing at one row still
+        fails the snapshot, so a copy can never silently lose rows.
+        """
+        size = 8
+        while True:
+            self._release_cached_blocks()
+            try:
+                return self._copy_snapshot(backup_path, temp_backup_file, timestamp, size)
+            except duckdb.OutOfMemoryException as exc:
+                self._discard_snapshot(backup_path, temp_backup_file, timestamp)
+                if size == 1:
+                    raise DatabaseBackupError(f'Snapshot failed; prior backups retained: {exc}') from exc
+                size //= 2
+
+    def _discard_snapshot(self, backup_path: Path, temp_backup_file: Path, timestamp: str) -> None:
+        temp_backup_file.unlink(missing_ok=True)
+        Path(str(temp_backup_file) + '.wal').unlink(missing_ok=True)
+        for leftover in backup_path.glob(f'.tmp_batch_{timestamp}_*'):
+            leftover.unlink(missing_ok=True)
+
+    def _copy_snapshot(self, backup_path: Path, temp_backup_file: Path, timestamp: str, size: int) -> Dict[str, int]:
+        quote = lambda value: '"' + value.replace('"', '""') + '"'
+        with self._lock:
+            if self._conn is None:
+                raise DatabaseError("Database connection is closed.")
+            snapshot_conn = self._conn.cursor()
+        transaction_open = False
+        snapshot_complete = False
+        expected_counts: Dict[str, int] = {}
+        destination = None
+        try:
+            snapshot_conn.execute('BEGIN TRANSACTION')
+            transaction_open = True
+            source = snapshot_conn.execute('SELECT current_database()').fetchone()[0]
+            keys = snapshot_conn.execute("SELECT table_name,constraint_column_names FROM duckdb_constraints() WHERE database_name=? AND constraint_type='PRIMARY KEY' ORDER BY table_name", [source]).fetchall()
+            if [table for table, _ in keys] != sorted(EXPECTED_TABLES):
+                raise DatabaseBackupError('Snapshot requires all eight archive natural keys.')
+            schema = snapshot_conn.execute("SELECT sql FROM duckdb_tables() WHERE database_name=? AND schema_name='main' ORDER BY table_name", [source]).fetchall()
+            # The source transaction is read-only. Destination commits and any
+            # rollback failure belong to a separate database instance, so they
+            # cannot invalidate the live archive or accumulate one huge write.
+            destination = duckdb.connect(str(temp_backup_file), config={
+                'memory_limit': self._connection_config['memory_limit'], 'threads': 1, 'max_temp_directory_size': '256MB',
+                'wal_autocheckpoint': '1GB'})
+            for (ddl,) in schema:
+                destination.execute(ddl)
+            for table, _columns in keys:
+                # rowid bounds bound every read to its own rows: a range copy
+                # streams one small slice instead of scanning the whole table.
+                low, high = snapshot_conn.execute(
+                    f'SELECT min(rowid), max(rowid) FROM {quote(source)}.{quote(table)}').fetchone()
+                expected_counts[table] = snapshot_conn.execute(
+                    f'SELECT count(*) FROM {quote(source)}.{quote(table)}').fetchone()[0]
+                start = low if low is not None else 1
+                end_limit = high if high is not None else 0
+                while start <= end_limit:
+                    stop = min(start + size - 1, end_limit)
+                    batch_file = backup_path / f'.tmp_batch_{timestamp}_{table}_{start}.parquet'
+                    parquet = "'" + str(batch_file).replace("'", "''") + "'"
+                    _copy_batch(snapshot_conn, source, table, start, stop, parquet)
+                    destination.execute(f'INSERT INTO {quote(table)} SELECT * FROM read_parquet({parquet})')
+                    # Checkpoint after the insert releases its vector buffers,
+                    # rather than inside its automatic checkpoint at commit.
+                    destination.execute('CHECKPOINT')
+                    batch_file.unlink()
+                    start = stop + 1
+            snapshot_conn.execute('COMMIT')
+            transaction_open = False
+            destination.execute('CHECKPOINT')
+            snapshot_complete = True
+            return expected_counts
+        finally:
+            if transaction_open:
+                try: snapshot_conn.execute('ROLLBACK')
+                except duckdb.Error: pass
+            snapshot_conn.close()
+            if destination is not None:
+                destination.close()
+            if not snapshot_complete:
+                self._discard_snapshot(backup_path, temp_backup_file, timestamp)
+
     def backup(self, backup_dir: Path | str, max_backups: int = 7) -> Path:
         """Create a safe copy of the database file in backup_dir, verify it, and prune older copies.
 
@@ -293,71 +416,12 @@ class DatabaseOwner:
         # A cursor is a connection owned by this same Core process. Its read
         # transaction preserves one source snapshot while normal owner writes
         # continue; closing/reopening the archive is never necessary.
-        with self._lock:
-            if self._conn is None:
-                raise DatabaseError("Database connection is closed.")
-            snapshot_conn = self._conn.cursor()
-        transaction_open = False
-        snapshot_complete = False
-        expected_counts = {}
-        destination = None
-        batch_file = None
         try:
-            quote = lambda value: '"' + value.replace('"', '""') + '"'
-            snapshot_conn.execute('BEGIN TRANSACTION')
-            transaction_open = True
-            source = snapshot_conn.execute('SELECT current_database()').fetchone()[0]
-            keys = snapshot_conn.execute("SELECT table_name,constraint_column_names FROM duckdb_constraints() WHERE database_name=? AND constraint_type='PRIMARY KEY' ORDER BY table_name", [source]).fetchall()
-            if [table for table, _ in keys] != sorted(EXPECTED_TABLES):
-                raise DatabaseBackupError('Snapshot requires all eight archive natural keys.')
-            schema = snapshot_conn.execute("SELECT sql FROM duckdb_tables() WHERE database_name=? AND schema_name='main' ORDER BY table_name", [source]).fetchall()
-            # The source transaction is read-only. Destination commits and any
-            # rollback failure belong to a separate database instance, so they
-            # cannot invalidate the live archive or accumulate one huge write.
-            destination = duckdb.connect(str(temp_backup_file), config={
-                'memory_limit': self._connection_config['memory_limit'], 'threads': 1, 'max_temp_directory_size': '256MB',
-                'wal_autocheckpoint': '1GB'})
-            for (ddl,) in schema:
-                destination.execute(ddl)
-            for table, columns in keys:
-                names = ','.join(quote(column) for column in columns)
-                identities = snapshot_conn.execute(f'SELECT {names} FROM {quote(source)}.{quote(table)} ORDER BY {names}').fetchall()
-                expected_counts[table] = len(identities)
-                for start in range(0,len(identities),8):
-                    batch = identities[start:start+8]
-                    # UNION ALL keeps the key queries separate; combining them
-                    # with OR exceeds the budget on vector-heavy archives.
-                    where = ' AND '.join(quote(column)+'=?' for column in columns)
-                    selects = ' UNION ALL '.join(f'SELECT * FROM {quote(source)}.{quote(table)} WHERE {where}' for _ in batch)
-                    # Keep nested vectors native instead of boxing every float
-                    # into Python objects and rebinding them individually.
-                    # Each path is immutable for DuckDB's external-file cache.
-                    batch_file = backup_path / f'.tmp_batch_{timestamp}_{table}_{start}.parquet'
-                    parquet = "'" + str(batch_file).replace("'", "''") + "'"
-                    snapshot_conn.execute(f'COPY ({selects}) TO {parquet} (FORMAT PARQUET)', [value for row in batch for value in row])
-                    destination.execute(f'INSERT INTO {quote(table)} SELECT * FROM read_parquet({parquet})')
-                    # Checkpoint after the insert releases its vector buffers,
-                    # rather than inside its automatic checkpoint at commit.
-                    destination.execute('CHECKPOINT')
-                    batch_file.unlink()
-            snapshot_conn.execute('COMMIT')
-            transaction_open = False
-            destination.execute('CHECKPOINT')
-            snapshot_complete = True
+            expected_counts = self._write_snapshot(backup_path, temp_backup_file, timestamp)
+        except DatabaseBackupError:
+            raise
         except Exception as exc:
             raise DatabaseBackupError(f'Snapshot failed; prior backups retained: {exc}') from exc
-        finally:
-            if transaction_open:
-                try: snapshot_conn.execute('ROLLBACK')
-                except duckdb.Error: pass
-            snapshot_conn.close()
-            if destination is not None:
-                destination.close()
-            if batch_file is not None:
-                batch_file.unlink(missing_ok=True)
-            if not snapshot_complete:
-                temp_backup_file.unlink(missing_ok=True)
-                Path(str(temp_backup_file) + ".wal").unlink(missing_ok=True)
 
         # Verify backup copy in read-only mode
         try:

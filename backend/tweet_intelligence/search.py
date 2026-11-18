@@ -441,6 +441,44 @@ def _deduplicate_sources(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     return list(sources.values())
 
 
+def _indexed_transcript_scores(db: Any, q_emb: Any) -> Dict[str, Tuple[float, int]]:
+    """Best stored-chunk cosine per transcript, taken from the in-memory chunk index.
+
+    The index holds the same normalized vectors as the archive, so this returns the
+    same similarity and best chunk as reading the vectors back through SQL, without
+    a second deserialization of the nested column. One matrix-vector product covers
+    every chunk, so no per-source copy of the vectors is made.
+    Returns {source key: (similarity, chunk index)}.
+    """
+    try:
+        from backend.tweet_intelligence.vector_index import get_index
+    except ImportError:  # pragma: no cover - installed layout
+        from tweet_intelligence.vector_index import get_index
+    try:
+        snapshot = get_index(db).snapshot(db)
+    except Exception as exc:  # keyword ranking must still work if the index cannot load
+        logger.warning('Transcript vector index unavailable: %s: %s', type(exc).__name__, exc)
+        return {}
+    if not snapshot.chunks:
+        logger.warning('Transcript vector index is empty; semantic transcript ranking is keyword-only.')
+        return {}
+    scores = snapshot.vecs @ q_emb
+    best: Dict[str, Tuple[float, int]] = {}
+    for position, chunk in enumerate(snapshot.chunks):
+        if chunk.ai or chunk.kind != 'youtube' or not snapshot.has_vec[position]:
+            continue  # saved-but-not-embedded tracks keep keyword-only ranking
+        score = float(scores[position])
+        current = best.get(chunk.source)
+        if current is None or score > current[0]:
+            best[chunk.source] = (score, chunk.idx)
+    if not best:
+        youtube = int((snapshot.kind == 'youtube').sum())
+        embedded = int(snapshot.has_vec[snapshot.kind == 'youtube'].sum())
+        logger.warning('Transcript vector index produced no scores: %d chunks, %d youtube, %d embedded.',
+                       len(snapshot.chunks), youtube, embedded)
+    return best
+
+
 def search_content(
     db: Any,
     query: str,
@@ -547,7 +585,14 @@ def search_content(
         # Keep only the score/span needed for ranking, never archive-wide vectors.
         embs = item.pop('embeddings', None)
         spans = item.pop('chunk_spans', [])
-        if q_emb is not None and embs is not None and len(embs) > 0:
+        semantic = item.pop('semantic', None)
+        if semantic is not None:
+            # Score already computed from the in-memory chunk index (no SQL vectors).
+            max_sim, best_idx = semantic
+            if max_sim >= MIN_SEMANTIC_SIMILARITY:
+                semantic_scores[key] = (max_sim, 0)
+                item['chunk_spans'] = spans[best_idx:best_idx + 1]
+        elif q_emb is not None and embs is not None and len(embs) > 0:
             try:
                 arr = np.array(embs, dtype=np.float32)
                 if arr.ndim == 2 and arr.shape[1] == 384:
@@ -820,14 +865,19 @@ def search_content(
 
     # Fetch YouTube transcripts
     if include_youtube:
+        # Deliberately no embeddings column: re-reading the archive's FLOAT[384][]
+        # vectors through SQL needs the whole nested column inside DuckDB's 256MB
+        # budget and fails on a large archive. The semantic score comes from the
+        # in-memory chunk index below, which already holds those same vectors.
         sql = """
         SELECT t.video_id, v.url, y.author_id, y.handle, y.name,
                v.title, t.text, v.published_at, t.content_state,
-               t.embeddings, t.chunk_spans, v.transcript_status, t.language, t.is_generated, t.model_name
+               t.chunk_spans, v.transcript_status, t.language, t.is_generated, t.model_name
         FROM transcripts t
         JOIN videos v ON t.video_id = v.video_id
         JOIN youtube_channels y ON v.channel_id = y.channel_id
         """
+        indexed_scores = _indexed_transcript_scores(db, q_emb) if q_emb is not None else {}
         # Keep normal batched reads fast, but fully collect each bounded batch
         # before yielding: a failed fetch must not be scored twice on recovery.
         keys = db.execute("SELECT video_id, language, is_generated FROM transcripts").fetchall()
@@ -850,7 +900,7 @@ def search_content(
                         del batch_rows
                         continue
                 # Same complete tracks and fields, with a smaller SQL projection.
-                # Other storage failures still propagate; no vectors are omitted.
+                # Other storage failures still propagate; no fields are omitted.
                 for key in batch:
                     yield from iter_rows(
                         sql + " WHERE t.video_id=? AND t.language=? AND t.is_generated=?",
@@ -859,11 +909,16 @@ def search_content(
 
         rows = transcript_rows()
         for r in rows:
-            v_id, url, a_id, handle, name, title, txt, pub, state, embs, spans, t_status, language, is_generated, model_name = r
+            v_id, url, a_id, handle, name, title, txt, pub, state, spans, t_status, language, is_generated, model_name = r
             if author_ids and a_id not in author_ids:
                 continue
             if cutoff_dt and (pub is None or pub < cutoff_dt):
                 continue
+
+            semantic = None
+            entry = indexed_scores.get(f"youtube:{v_id}:{language}:{is_generated}")
+            if entry is not None and model_name == engine.model_name:
+                semantic = entry
 
             spans_list = []
             if spans:
@@ -892,7 +947,7 @@ def search_content(
                 "search_text": f"{title or ''} {txt or ''}",
                 "date": pub,
                 "capture_status": state or "partial",
-                "embeddings": embs if model_name == engine.model_name else None,
+                "semantic": semantic,
                 "chunk_spans": spans_list,
                 "unread_media": has_unread_media,
                 "warnings": [f"Another transcript fetch is {t_status}; this saved {language} transcript is {state}."] if t_status != "complete" else [],
