@@ -339,12 +339,20 @@ fetch cannot race a write, cursor-scoped `close()`, rowid-range backup batches, 
 should be rebuilt.
 
 One exception, and it is the measured empty-index window: `HEAVY_WORK` is a single global
-lock doing two unrelated jobs — "this process is copying the archive" and "this process is
+lock doing two unrelated jobs - "this process is copying the archive" and "this process is
 running an LLM step". A backup holds it for **414 s**; a queue step holds it across a network
 call. Every reader that wants a consistent view has to contend with both, and
-`vector_index.snapshot()` resolves that contention by returning **nothing**. The rebuild is
-not a rewrite of `db_owner`; it is splitting the one lock into *backup* and *budget* so a
-reader is never forced to choose between waiting seven minutes and lying.
+`vector_index.snapshot()` used to resolve that contention by returning **nothing**.
+
+**Resolved in two steps, and only the first is done.** Option 1 shipped (`c5ecf50`): the
+snapshot no longer takes `HEAVY_WORK` at all, because the measured A/B/C test proved the build
+and the copy both complete - 17.0 s for 2,089 sources while the backup ran, backup still
+verified. Option 3 shipped in the same commit: a failed rebuild serves the last good snapshot
+flagged `Snapshot.stale`, or raises `IndexUnavailable` when there is nothing to serve, and
+`manifest.search`, `manifest.narrow`, `research.research` and `archive_status` all say so.
+**Option 2 is still open:** splitting the one lock into *backup* and *budget* so the queue's
+180 s network hold stops blocking backups. That is the remaining half, and it belongs with
+Area E's scheduler rebuild, not here.
 
 **Failures this verdict targets: OF-032, OF-053, OF-070, OF-101, OF-142 - 5 root causes.**
 OF-070 (whole-service RAM targets, DEFERRED) and OF-101 (backup point transfer under a 256 MB
@@ -462,9 +470,28 @@ the **freshness signature** change when vectors are rewritten; `_load` then sele
 are in the column.
 
 Today the archive holds one model, so this is latent, not visible. It becomes OF-145 again
-the first time a vector is written by a different encoder — which is precisely the outage
+the first time a vector is written by a different encoder - which is precisely the outage
 scenario that created OF-145. The rebuild must carry provenance into the snapshot and gate
 semantic scoring on it, or the same defect returns on the surface he actually uses.
+
+### Pattern 2b - the freshness signature is now complete (2026-11-18)
+
+The signature is what decides whether the index rebuilds at all, so a term missing from it is
+a permanent blind spot, not a delay. Two additions closed that:
+
+- **Divergence 1** (`6619862`): `count(*) FILTER (WHERE json_exists(chunk_spans,
+  '$[0].method'))` as a re-chunk backstop, so a writer that forgets `invalidate("transcripts")`
+  cannot leave stale chunk boundaries in the index forever. Guarded by `_has_column` so a
+  minimal fixture schema still works.
+- **OF-178** (`22f988a`): a `NULL` cutoff forces a full load. `old[-1] is None` means the
+  previous build saw no rows, and the incremental filter `>= NULL` selects nothing while the
+  new signature is stored as seen - so rows written after an empty build stayed invisible for
+  up to `FULL_REBUILD_SECONDS` (30 min). Reproduced in 19 of 25 trials.
+
+**Divergence 2 is now accepted**, because its gate passed: the per-term signature (one small
+aggregate per query, never a fused SELECT that would hold the nested vector column) survived a
+concurrent writer with zero losses in 25 runs. `tests/unit/test_index_signature.py` holds both
+the gate and the regression.
 
 ### Pattern 3 — the manifest's core promise is unimplemented on ~99% of rows
 
@@ -766,9 +793,11 @@ counters Bharat reads are computed from a column that four writers define differ
 ### Pattern 5 — the worker holds `HEAVY_WORK` across a network call
 
 `run()` wraps `self.step()` in `with HEAVY_WORK`, and `step()` calls
-`llm.call_llm(..., timeout=180)`. One call therefore blocks backups **and** index snapshots
-for up to 180 s, repeatedly, all day. This is the second half of the empty-index window: a
-cold `snapshot()` during a queue step returns `Snapshot({})` even when no backup is running.
+`llm.call_llm(..., timeout=180)`. One call therefore blocks backups **and** any other heavy
+work for up to 180 s, repeatedly, all day. The index half of this is closed: `snapshot()` no
+longer takes the lock, so a cold snapshot during a queue step builds normally instead of
+returning `Snapshot({})`. The backup half is still open and is option 2 of the empty-index
+work: one lock is doing two unrelated jobs.
 
 ### Pattern 6 — schema is mutated from the request path
 
