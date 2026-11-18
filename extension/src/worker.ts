@@ -1015,16 +1015,39 @@ export async function observeSetupAccount(): Promise<string> {
   return [...handles.values()][0];
 }
 
+/** An X page URL, as seen by the browser rather than by the content script. */
+function isXUrl(url: unknown): boolean {
+  return typeof url === 'string' && /^https:\/\/(?:www\.)?(?:x\.com|twitter\.com)(?:\/|$)/.test(url);
+}
+
+/**
+ * The one trust gate for browser ingress from an X page.
+ *
+ * Every X message type used to carry its own copy of these four checks, and
+ * they had drifted: the run-scoped types required `frameId === 0`, while
+ * `X_ACCOUNT_STATE` accepted a subframe. A subframe on x.com could therefore
+ * report the logged-in handle, which drives the stored `detected_account` and
+ * the "wrong account" banner. `manifest.json` injects `content_x.js` only into
+ * the top frame, so requiring frame 0 here matches how the extension actually
+ * runs and closes the drift. Run ownership is a separate question and stays
+ * with the run-scoped check below.
+ */
+function isTrustedXFrame(sender: any): boolean {
+  if (!chrome.runtime?.id || sender?.id !== chrome.runtime.id || sender?.frameId !== 0) return false;
+  const urls = [sender?.url, sender?.tab?.url].filter(value => value !== undefined);
+  return urls.length > 0 && urls.every(isXUrl);
+}
+
+/** Browser ingress only. A call with no sender is a trusted worker-local operation. */
+const RUN_SCOPED_X_MESSAGES = ['X_BATCH','X_CAPTURE_ERROR','EXTRACT_X_DETAIL','X_NETWORK_STATE'];
+
 export async function handleMessage(message: ExtensionMessage<any>, sender?: any): Promise<ExtensionResponse<any>> {
   // Browser ingress always supplies a sender (or {} above). Calls without one
   // are trusted worker-local operations, including recursive member/quote work.
-  if (sender !== undefined && ['X_BATCH','X_CAPTURE_ERROR','EXTRACT_X_DETAIL','X_NETWORK_STATE'].includes(message.type)) {
+  if (sender !== undefined && RUN_SCOPED_X_MESSAGES.includes(message.type)) {
     const rejected = {ok:false,error:{code:'UNTRUSTED_X_SOURCE',message:'X request rejected: its source frame/run ownership could not be verified.'}};
-    const isXUrl = (url: unknown): boolean => typeof url === 'string' && /^https:\/\/(?:www\.)?(?:x\.com|twitter\.com)\//.test(url);
-    const urls = [sender?.url, sender?.tab?.url].filter(value => value !== undefined);
-    if (!chrome.runtime?.id || sender?.id !== chrome.runtime.id || sender?.frameId !== 0 ||
-        !Number.isInteger(sender?.tab?.id) || !Number.isInteger(sender?.tab?.windowId) ||
-        !urls.length || !urls.every(isXUrl)) return rejected;
+    if (!isTrustedXFrame(sender) ||
+        !Number.isInteger(sender?.tab?.id) || !Number.isInteger(sender?.tab?.windowId)) return rejected;
     const runId = message.payload?.run_id;
     const collector = activeXCollectors.get(runId);
     let windowId = collector?.windowId;
@@ -1067,8 +1090,8 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
     }
     case 'X_ACCOUNT_STATE': {
       const handle = message.payload?.handle;
-      if (sender?.id !== chrome.runtime.id || !/^https:\/\/(?:www\.)?x\.com(?:\/|$)/.test(sender?.tab?.url || '') ||
-          !(handle === null || (typeof handle === 'string' && /^@[A-Za-z0-9_]{1,15}$/.test(handle)))) {
+      const validHandle = handle === null || (typeof handle === 'string' && /^@[A-Za-z0-9_]{1,15}$/.test(handle));
+      if (!isTrustedXFrame(sender) || !validHandle) {
         return { ok: false, error: { code: 'UNTRUSTED_ACCOUNT_STATE', message: 'Account observation rejected for an untrusted source.' } };
       }
       const previous = await chrome.storage.local.get('x_account_state');
