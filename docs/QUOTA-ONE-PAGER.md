@@ -38,32 +38,42 @@ Pacing is not the constraint: the worker waits `seconds_between_calls=2`, and th
 has been paced by the provider's daily cap, which has been running at roughly **20
 requests/day**.
 
-Requests are not rows: short posts are batched 10 per call.
+Requests are not rows, and since 2026-11-18 they are not per-item either: one request
+carries as much as the minute window allows, and every result comes back keyed by the id
+that was sent, so each stored row still traces to its own request entry.
 
-- short posts 612 -> ~62 calls
-- long posts 230 -> ~230 calls
-- threads 139 -> ~139 calls
-- articles 29 -> ~29 calls
-- boxes 314 -> ~314 calls (a few long videos may need 2)
-- **~775-800 calls total**
+Measured on the verified backup (`%TEMP%\opencode\batch_plan.py`, read-only):
 
-At ~20 calls/day that is **~40 days**, with the 03:00 EST wake doing the work unattended.
-Nothing else in the project is gated on it except description coverage.
+| bucket | rows | requests |
+|---|---|---|
+| short posts | 612 | 3 (250 per request) |
+| long posts + threads + articles | 398 | 7 (60 per request) |
+| topic boxes | 314 | 314 (one transcript per request; cannot batch) |
+| **total** | **1,324** | **~324** |
+
+Short and long batches are sized by the **response**, not the input: 65,535 output tokens
+at ~200 tokens per described item. The earlier shape was 58 short calls and 398
+one-item calls, so this is ~2.4x fewer requests and each one now uses 15-57% of a
+250k-token minute instead of a few hundred tokens.
+
+Boxes are the floor: a transcript is up to 700k characters, so one video is one request.
+At ~20 calls/day that is ~16 days for boxes and the text backlog clears inside the first
+day. Nothing else in the project is gated on it except description coverage.
 
 ## 3. The options
 
 **(a) Paid Gemini API key, keep `gemini-2.5-flash`.**
-Estimate, with the caveat that pricing must be confirmed on the billing page: boxes
-dominate the token count (840 transcripts, largest 619k chars, ~30k tokens average input
-over the 314 box rows) so ~10-12M input tokens and ~1-2M output tokens for the whole
-backlog. At Flash-class list pricing that is **single-digit dollars, under ~$15** for
-everything, and it finishes in **hours**, not 40 days.
+Boxes dominate the token count (largest transcript 619k chars, ~30k tokens average input
+over the box rows) so the whole backlog is roughly 10-12M input tokens and 1-2M output
+tokens. At Flash-class list pricing that is **single-digit dollars, under ~$15** for
+everything, and at 250k tokens per minute it finishes in **hours**, not 40 days - the
+batching change already cut short and long text to ~2.4x fewer requests.
 
 **(b) Keep the free tier and change nothing.** The backlog drains in ~40 days at ~20
 calls/day. Zero spend. The product shows placeholders until then, and every new capture
 joins the same queue.
 
-**(c) Free tier + scope cut: boxes only.** 314 calls instead of ~800 -> ~16 days. Video
+**(c) Free tier + scope cut: boxes only.** 314 calls instead of ~324 -> ~16 days. Video
 rows stop lying; tweet rows keep "(AI description pending)" but tweets already carry
 their own text in the passage, so the loss is smaller there than it is for video.
 

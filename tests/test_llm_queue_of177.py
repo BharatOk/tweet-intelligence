@@ -68,7 +68,8 @@ class GateTests(unittest.TestCase):
         # reason recorded, so the gate - not a fake per-row deadline - is what waits.
         rows = self.db.execute("SELECT ai_status, ai_attempts, ai_error, ai_retry_after FROM tweets ORDER BY tweet_id").fetchall()
         self.assertEqual([r[0] for r in rows], [None, None, None])
-        self.assertEqual([r[1] for r in rows], [1, 1, 1])
+        self.assertEqual([r[1] for r in rows], [0, 0, 0],
+                         "a provider-wide limit never spends a row's attempt budget - five outages must not terminalise it")
         self.assertTrue(all("429" in (r[2] or "") for r in rows))
         self.assertTrue(all(r[3] is None for r in rows))
 

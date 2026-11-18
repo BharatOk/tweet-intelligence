@@ -180,24 +180,41 @@ def _fail(db: Any, table: str, where: str, params: list, prefix: str, cfg: Dict[
     seconds = max(60.0, float(cfg.get("retry_minutes") or 15) * 60,
                   float(getattr(err, "retry_after", None) or 0))
     reason = str(err)[:300]
+    if _is_provider_shape(err):
+        # The row is not the problem, so it is not parked and it does not spend an
+        # attempt: five provider-wide limits must never terminalise a good row. Its
+        # reason is recorded for the operator and the gate stops the next call.
+        db.execute(f"UPDATE {table} SET {prefix}_error=? WHERE {where}", [reason] + params)
+        _trip_provider_gate(err)
+        return
     bumped = db.execute(
         f"UPDATE {table} SET {prefix}_attempts=COALESCE({prefix}_attempts,0)+1 WHERE {where} RETURNING {prefix}_attempts",
         params).fetchone()
     attempts = int(bumped[0]) if bumped else 1
-    provider_shaped = _is_provider_shape(err)
-    if isinstance(err, PermanentJobError) or (not provider_shaped and attempts >= ceiling):
+    if isinstance(err, PermanentJobError) or attempts >= ceiling:
         db.execute(f"UPDATE {table} SET {prefix}_status='terminal', {prefix}_retry_after=NULL, {prefix}_error=? WHERE {where}",
                    [reason] + params)
         return
-    if provider_shaped:
-        # The row is not the problem, so it is not parked: it stays pending, its reason
-        # is recorded for the operator, and the gate stops the queue from walking to the
-        # next row and collecting the same 429. One limit, one fact.
-        db.execute(f"UPDATE {table} SET {prefix}_error=? WHERE {where}", [reason] + params)
-        _trip_provider_gate(err)
-        return
     db.execute(f"UPDATE {table} SET {prefix}_status='failed', {prefix}_retry_after=?, {prefix}_error=? WHERE {where}",
                [_now() + timedelta(seconds=seconds), reason] + params)
+
+
+def _fail_many(db: Any, table: str, col: str, keys: list, prefix: str, cfg: Dict[str, Any], err: Exception) -> None:
+    """A batch failure is one event, not N of them.
+
+    A 429 on a 250-post batch used to write 250 rows and trip the gate 250 times. The
+    provider-shaped case is one statement and one trip; a genuine per-item problem still
+    goes through _fail so each row keeps its own attempt count and ceiling.
+    """
+    if not keys:
+        return
+    if _is_provider_shape(err):
+        marks = ",".join("?" * len(keys))
+        db.execute(f"UPDATE {table} SET {prefix}_error=? WHERE {col} IN ({marks})", [str(err)[:300]] + list(keys))
+        _trip_provider_gate(err)
+        return
+    for k in keys:
+        _fail(db, table, f"{col}=?", [k], prefix, cfg, err)
 
 
 def requeue_terminal(db: Any, table: str, prefix: str, key: Optional[str] = None) -> int:
@@ -283,8 +300,7 @@ def process_short_batch(db: Any, cfg: Dict[str, Any], rows: list, data_dir: Any,
         got = llm.parse_short_batch(llm.call_llm(cfg, "short_tweet", {"posts": posts}, post=post), set(ids))
     except Exception as exc:
         log_error(data_dir, "short_tweet", f"{len(ids)} posts", str(exc), getattr(exc, "status", None))
-        for i in ids:
-            _fail(db, "tweets", "tweet_id=?", [i], "ai", cfg, exc)
+        _fail_many(db, "tweets", "tweet_id", ids, "ai", cfg, exc)
         return 0
     done = 0
     for tid, text in rows:
@@ -297,6 +313,106 @@ def process_short_batch(db: Any, cfg: Dict[str, Any], rows: list, data_dir: Any,
         else:  # rejected: keep the reason, no vectors; hidden from manifests, visible in the Rejected tab
             db.execute("UPDATE tweets SET ai_class=?, ai_summary=?, ai_facets=NULL, ai_embeddings=NULL, ai_spans=NULL, ai_status='done', "
                        "ai_attempts=0, ai_retry_after=NULL, ai_done_at=? WHERE tweet_id=? AND clean_text=?", [r["verdict"], r["description"], _now(), tid, text])
+        done += 1
+    if done:
+        clear_provider_gate()
+    return done
+
+
+def _pack(rows: list, budget: int) -> list:
+    """Take rows until the character budget is spent, always keeping at least one.
+
+    One request per item was paying the provider's rate limit 600 times for one
+    minute of work. The budget is characters, which is what the token window is a
+    function of, so a batch is as large as the window allows rather than a guess.
+    """
+    out, used = [], 0
+    for tid, text in rows:
+        size = len(text or "") + 40
+        if out and used + size > budget:
+            break
+        out.append((tid, text))
+        used += size
+    return out
+
+
+_LONG_LABEL = {"tweet": "X post", "thread": "X thread", "article": "X article"}
+_LONG_TABLE = {"tweet": ("tweets", "tweet_id=?"), "thread": ("threads", "thread_id=?"), "article": ("articles", "article_id=?")}
+
+
+def _long_candidates(db: Any, cfg: Dict[str, Any], now: datetime) -> list:
+    """Due long-form items, packed into one request up to the character budget."""
+    cap = max(1, int(cfg.get("long_batch_items") or 60))
+    budget = max(1000, int(cfg.get("long_batch_chars") or 500000))
+    out, used = [], 0
+    sources = (
+        ("tweet", f"SELECT tweet_id, length(clean_text) FROM tweets WHERE content_state='complete' AND length(clean_text) > {SHORT_MAX} "
+                  f"AND {STANDALONE} AND {DUE} ORDER BY posted_at DESC NULLS LAST LIMIT {cap}"),
+        ("thread", f"SELECT thread_id, length(CAST(members AS VARCHAR)) FROM threads WHERE coverage_state='complete' "
+                   f"AND json_array_length(members) >= 2 AND {DUE} ORDER BY updated_at DESC LIMIT {cap}"),
+        ("article", f"SELECT article_id, length(COALESCE(NULLIF(text,''), raw_text, '')) FROM articles WHERE content_state='complete' "
+                    f"AND length(COALESCE(NULLIF(text,''), raw_text, '')) >= 200 AND {DUE} ORDER BY collected_at DESC LIMIT {cap}"),
+    )
+    for kind, sql in sources:
+        for key, size in db.execute(sql, [now]).fetchall():
+            size = int(size or 0)
+            if out and (len(out) >= cap or used + size > budget):
+                return out
+            out.append((kind, key))
+            used += size
+            if len(out) >= cap:
+                return out
+    return out
+
+
+def _long_content(db: Any, kind: str, key: str):
+    if kind == "tweet":
+        return db.execute("SELECT '', clean_text FROM tweets WHERE tweet_id=?", [key]).fetchone()
+    if kind == "thread":
+        r = db.execute("SELECT members FROM threads WHERE thread_id=?", [key]).fetchone()
+        m = (json.loads(r[0]) if isinstance(r[0], str) else (r[0] or [])) if r else []
+        return ("", "\n\n".join(f"({i + 1}/{len(m)}) {x.get('text') or x.get('clean_text') or ''}" for i, x in enumerate(m))) if m else None
+    return db.execute("SELECT COALESCE(title,''), COALESCE(NULLIF(text,''), raw_text, '') FROM articles WHERE article_id=?", [key]).fetchone()
+
+
+def process_long_batch(db: Any, cfg: Dict[str, Any], keys: list, data_dir: Any, engine: Any = None, post: Optional[Callable] = None) -> int:
+    """Long posts, threads and articles in one request, keyed by `kind:id`.
+
+    Each item is still stored on its own row, and every id is accounted for: a
+    missing id is retried, never silently dropped and never applied to a neighbour.
+    """
+    max_chars = max(1000, int(cfg.get("max_item_chars") or 60000))
+    items, refs = [], []
+    for kind, key in keys:
+        row = _long_content(db, kind, key)
+        if not row or not (row[1] or "").strip():
+            continue
+        ref = f"{kind}:{key}"
+        refs.append((ref, kind, key))
+        items.append(json.dumps({"id": ref, "kind": _LONG_LABEL[kind], "title": row[0] or "", "content": row[1][:max_chars]},
+                                ensure_ascii=False))
+    if not items:
+        return 0
+    ids = [r[0] for r in refs]
+    try:
+        got = llm.parse_detailed_batch(llm.call_llm(cfg, "detailed_batch", {"items": "\n".join(items)}, post=post), ids)
+    except Exception as exc:
+        log_error(data_dir, "detailed_batch", f"{len(ids)} items", str(exc), getattr(exc, "status", None))
+        by_kind: Dict[str, list] = {}
+        for _, kind, key in refs:
+            by_kind.setdefault(kind, []).append(key)
+        for kind, ks in by_kind.items():
+            table, where = _LONG_TABLE[kind]
+            _fail_many(db, table, where[:-2], ks, "ai", cfg, exc)
+        return 0
+    done = 0
+    for ref, kind, key in refs:
+        table, where = _LONG_TABLE[kind]
+        r = got.get(ref)
+        if r is None:  # model omitted/garbled this one: retry later rather than guess
+            _fail(db, table, where, [key], "ai", cfg, llm.LLMError("Item missing from batch response."))
+            continue
+        _store_ai(db, table, where, [key], r["description"], r["facets"], engine, ", ai_class='keep'" if kind == "tweet" else "")
         done += 1
     if done:
         clear_provider_gate()
@@ -399,21 +515,13 @@ def next_llm_job(db: Any, cfg: Dict[str, Any], now: Optional[datetime] = None):
         "(box_status IS NULL OR (box_status='failed' AND box_retry_after <= ?)) ORDER BY fetched_at DESC LIMIT 1", [min_ms, now]).fetchone()
     if r:
         return "box", (r[0], r[1], bool(r[2]))
-    n = max(1, min(int(cfg.get("short_tweet_batch") or 10), 30))
+    cap = max(1, int(cfg.get("short_tweet_batch") or 250))
     rows = db.execute(f"SELECT tweet_id, clean_text FROM tweets WHERE content_state='complete' AND length(clean_text) BETWEEN 1 AND {SHORT_MAX} "
-                      f"AND {STANDALONE} AND {DUE} ORDER BY posted_at DESC NULLS LAST LIMIT {n}", [now]).fetchall()
+                      f"AND {STANDALONE} AND {DUE} ORDER BY posted_at DESC NULLS LAST LIMIT {cap}", [now]).fetchall()
     if rows:
-        return "short", [(r[0], r[1]) for r in rows]
-    r = db.execute(f"SELECT tweet_id FROM tweets WHERE content_state='complete' AND length(clean_text) > {SHORT_MAX} AND {STANDALONE} AND {DUE} "
-                   "ORDER BY posted_at DESC NULLS LAST LIMIT 1", [now]).fetchone()
-    if r:
-        return "long", ("tweet", r[0])
-    r = db.execute(f"SELECT thread_id FROM threads WHERE coverage_state='complete' AND json_array_length(members) >= 2 AND {DUE} ORDER BY updated_at DESC LIMIT 1", [now]).fetchone()
-    if r:
-        return "long", ("thread", r[0])
-    r = db.execute(f"SELECT article_id FROM articles WHERE content_state='complete' AND length(COALESCE(NULLIF(text,''), raw_text, '')) >= 200 AND {DUE} "
-                   "ORDER BY collected_at DESC LIMIT 1", [now]).fetchone()
-    return ("long", ("article", r[0])) if r else None
+        return "short", _pack([(r[0], r[1]) for r in rows], max(1000, int(cfg.get("short_batch_chars") or 120000)))
+    picked = _long_candidates(db, cfg, now)
+    return ("long", picked) if picked else None
 
 
 def next_catchup(db: Any, skip: set):
@@ -554,7 +662,7 @@ class QueueWorker(threading.Thread):
                 elif kind == "short":
                     process_short_batch(db, cfg, key, self.data_dir, engine, self.post)
                 else:
-                    process_long(db, cfg, key[0], key[1], self.data_dir, engine, self.post)
+                    process_long_batch(db, cfg, key, self.data_dir, engine, self.post)
                 return True
         if engine is not None and not getattr(engine, "degraded", False):
             job = next_catchup(db, self._skip)

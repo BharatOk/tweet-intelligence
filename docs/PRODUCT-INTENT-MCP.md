@@ -70,7 +70,9 @@ the archive, what is recent, and what is missing.
 
 These are his instructions, not Claude's preferences.
 
-**Short posts (380 characters or fewer).** Sent to the LLM in batches of 10. Strict JSON,
+**Short posts (380 characters or fewer).** Sent to the LLM in budget-sized batches (up to
+250 posts per request as of 2026-11-18; his directive: "minimum number of requests are
+made"), every result keyed by the id that was sent. Strict JSON,
 one verdict each: `keep`, `ad`, or `story`. Rejected categories, in his words:
 
 > "pure advertisement with no actionable info at all" and "personal, or even general

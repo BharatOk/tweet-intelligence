@@ -290,7 +290,7 @@ class AIDescriptionTests(Base):
         self.assertEqual((got["2"][1], got["2"][3]), ("ad", False)); self.assertEqual(got["3"][1], "story")
         spans = json.loads(self.db.execute("SELECT ai_spans FROM tweets WHERE tweet_id='1'").fetchone()[0])
         self.assertIn("Tool: MillionVerifier", [x["text"] for x in spans]); self.assertIn("Problem: bounce rate", [x["text"] for x in spans])
-        self.assertEqual(Q.next_llm_job(self.db, self.cfg), ("long", ("tweet", "4")))
+        self.assertEqual(Q.next_llm_job(self.db, self.cfg), ("long", [("tweet", "4")]))
         self.assertEqual(Q.queue_status(self.db, self.cfg)["rejected_posts"], {"ad": 1, "story": 1})
 
     def test_omitted_or_garbled_posts_are_retried_not_guessed(self):
@@ -306,7 +306,7 @@ class AIDescriptionTests(Base):
         self.tweet("10", "start", "t1"); self.tweet("11", "second", "t1")
         mem = [{"tweet_id": "10", "text": "start"}, {"tweet_id": "11", "text": "second"}]
         self.db.execute("INSERT INTO threads (thread_id,root_tweet_id,members,coverage_state,updated_at) VALUES ('t1','10',?, 'complete', ?)", [json.dumps(mem), NOW])
-        self.assertEqual(Q.next_llm_job(self.db, self.cfg), ("long", ("thread", "t1")))
+        self.assertEqual(Q.next_llm_job(self.db, self.cfg), ("long", [("thread", "t1")]))
         self.assertTrue(Q.process_long(self.db, self.cfg, "thread", "t1", self.dir, self.eng, _detail_post("Walks through a 5-step outbound sequence.", solutions=["5-step sequence"])))
         self.assertIsNone(Q.next_llm_job(self.db, self.cfg))             # members are NOT queued individually
         self.assertIsNotNone(self.db.execute("SELECT ai_embeddings FROM threads").fetchone()[0])
@@ -337,7 +337,67 @@ class AIDescriptionTests(Base):
         Q.wipe_boxes(self.db)
         self.assertIsNone(self.db.execute("SELECT ai_embeddings FROM transcripts").fetchone()[0])
 
+    def test_short_batch_packs_to_the_character_budget(self):
+        """One request carries as many posts as the window allows, not a fixed ten."""
+        self.park()
+        for i in range(5):
+            self.tweet(str(i), "t" * 300)
+        kind, rows = Q.next_llm_job(self.db, {**self.cfg, "short_tweet_batch": 100, "short_batch_chars": 1000})
+        self.assertEqual(kind, "short")
+        self.assertEqual(len(rows), 2, "each post costs 340 characters, so the 1000-character floor fits two")
+        self.assertEqual(len(Q.next_llm_job(self.db, {**self.cfg, "short_tweet_batch": 100, "short_batch_chars": 400000})[1]), 5)
+
+    def test_long_batch_packs_many_items_and_accounts_for_every_id(self):
+        self.park()
+        self.tweet("4", "x" * 400); self.tweet("5", "y" * 400)
+        kind, keys = Q.next_llm_job(self.db, self.cfg)
+        self.assertEqual(kind, "long")
+        self.assertEqual(sorted(keys), [("tweet", "4"), ("tweet", "5")])
+
+        def post(url, headers=None, json=None, timeout=None):
+            import json as _j
+            prompt = json["contents"][0]["parts"][0]["text"]
+            items = [_j.loads(l) for l in prompt.split("ITEMS (one JSON object per line):\n")[1].splitlines() if l.strip()]
+            return gem(_j.dumps({"results": [{"id": it["id"], "description": f"About {it['id']}", "tools": ["Instantly"]}
+                                               for it in items]}))
+
+        self.assertEqual(Q.process_long_batch(self.db, self.cfg, keys, self.dir, self.eng, post), 2)
+        self.assertEqual(dict(self.db.execute("SELECT tweet_id, ai_status FROM tweets").fetchall()), {"4": "done", "5": "done"})
+        spans = json.loads(self.db.execute("SELECT ai_spans FROM tweets WHERE tweet_id='4'").fetchone()[0])
+        self.assertIn("Tool: Instantly", [x["text"] for x in spans])
+
+    def test_long_batch_missing_id_is_retried_not_guessed(self):
+        self.park()
+        self.tweet("4", "x" * 400); self.tweet("5", "y" * 400)
+
+        def post(url, headers=None, json=None, timeout=None):
+            return gem('{"results": [{"id": "tweet:4", "description": "only this one"}]}')
+
+        self.assertEqual(Q.process_long_batch(self.db, self.cfg, [("tweet", "4"), ("tweet", "5")], self.dir, None, post), 1)
+        self.assertEqual(dict(self.db.execute("SELECT tweet_id, ai_status FROM tweets").fetchall()), {"4": "done", "5": "failed"})
+
 class ParseTests(unittest.TestCase):
+    def test_batch_descriptions_are_keyed_by_the_id_we_sent(self):
+        got = llm.parse_detailed_batch(json.dumps({"results": [
+            {"id": "thread:t1", "description": "A sequence.", "solutions": ["5-step"]},
+            {"id": "not-requested", "description": "ignored"}]}), ["thread:t1"])
+        self.assertEqual(list(got), ["thread:t1"])
+        self.assertEqual(got["thread:t1"]["facets"]["solutions"], ["5-step"])
+        with self.assertRaises(llm.LLMError):
+            llm.parse_detailed_batch(json.dumps({"results": [{"id": "other", "description": "x"}]}), ["thread:t1"])
+
+    def test_every_call_raises_the_output_ceiling(self):
+        """The 8k default would truncate a batch mid-array and lose every item in it."""
+        seen = {}
+
+        def post(url, headers=None, json=None, timeout=None):
+            seen["body"] = json
+            return gem('{"results":[]}')
+
+        cfg = {"enabled": True, "api_key": "k", "model": "m",
+               "layers": {"detailed_batch": {"prompt": "P {items}", "request_json": '{"contents":[{"parts":[{"text":"{prompt}"}]}]}'}}}
+        llm.call_llm(cfg, "detailed_batch", {"items": "x"}, post=post)
+        self.assertEqual(seen["body"]["generationConfig"]["maxOutputTokens"], 65535)
     def test_strict_parsing(self):
         with self.assertRaises(llm.LLMError): llm.parse_short_batch("nope", {"1"})
         with self.assertRaises(llm.LLMError): llm.parse_short_batch(json.dumps({"results": [{"id": "9", "verdict": "keep", "description": "x"}]}), {"1"})
@@ -352,7 +412,9 @@ class ClientTests(unittest.TestCase):
         got = {}
         def post(url, headers, json, timeout): got.update(url=url, body=json); return Resp(200, {"out": [{"t": "ok"}]})
         self.assertEqual(llm.call_llm(cfg, "detailed_description", {"title": "hi"}, post=post), "ok")
-        self.assertEqual(got["url"], "https://x/m?k=K"); self.assertEqual(got["body"], {"in": "P hi"})
+        self.assertEqual(got["url"], "https://x/m?k=K")
+        self.assertEqual(got["body"]["in"], "P hi", "the stored request body is preserved")
+        self.assertEqual(got["body"]["generationConfig"]["maxOutputTokens"], 65535, "and the output ceiling is raised")
         with self.assertRaises(llm.LLMError): llm.call_llm({**cfg, "response_text_path": "nope.1"}, "detailed_description", {}, post=post)
 
     def test_connection_test_layer_sends_a_real_request_body(self):

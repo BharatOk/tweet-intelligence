@@ -15,7 +15,11 @@ from typing import Any, Dict, Optional
 _GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 _TEXT_BODY = json.dumps({"contents": [{"parts": [{"text": "{prompt}"}]}], "generationConfig": {"temperature": 0.2}}, indent=2)
 _JSON_BODY = json.dumps({"contents": [{"parts": [{"text": "{prompt}"}]}],
-                         "generationConfig": {"temperature": 0.1, "responseMimeType": "application/json"}}, indent=2)
+                         "generationConfig": {"temperature": 0.1, "responseMimeType": "application/json",
+                                              "maxOutputTokens": 65535}}, indent=2)
+# One request carries a whole batch of items, so the default 8k output ceiling would
+# truncate the JSON mid-array and lose the entire batch. Every call is raised to the
+# model's output limit in call_llm, including bodies stored in settings before this.
 
 TOPIC_BOX_PROMPT = """You are indexing one long video transcript for a research archive used by sales/GTM agents.
 Video: {video_title} (channel: {channel})
@@ -60,6 +64,18 @@ TITLE: {title}
 CONTENT:
 {content}"""
 
+DETAILED_BATCH_PROMPT = """Describe EACH item below for a sales/GTM research archive so a researcher can decide whether to read it
+and so searches for the underlying GTM problem will find it. Be specific, never generic. Cover: the topics, the specific
+problems addressed, the solutions/tactics proposed, named tools/vendors, and concrete numbers, benchmarks or examples.
+Do not quote. No preamble.
+
+Each item has an "id". Return one result per id and include every id exactly once.
+"description": plain text, up to ~150 words. Arrays are short phrases (empty if none).
+Return ONLY JSON: {"results":[{"id":"...","description":"...","topics":[],"problems":[],"solutions":[],"tools":[],"numbers":[]}]}
+
+ITEMS (one JSON object per line):
+{items}"""
+
 BRIEF_PROMPT = """You write Bharat's morning brief on cold email, outbound and lead-gen agencies.
 He reads this instead of scrolling X. The material is what actually arrived in his archive in the last {hours} hours.
 Each line is `ref :: kind | author | date | title :: description`.
@@ -89,13 +105,24 @@ DEFAULT_LLM_SETTINGS: Dict[str, Any] = {
     "seconds_between_calls": 2,
     "box_min_minutes": 15,
     "max_input_chars": 700000,
-    "short_tweet_batch": 10,
+    # A batch is sized by what fits in one response, not by the input alone: 65,535
+    # output tokens / ~200 tokens per classified post leaves ~250 posts with headroom
+    # for thinking tokens and JSON overhead. At ~4 characters per token that is also
+    # ~26k input tokens, so three requests cover the whole 612-post backlog inside a
+    # single 250k-tokens-per-minute window instead of one request per post.
+    "short_tweet_batch": 250,
+    "short_batch_chars": 120000,
+    "long_batch_items": 60,
+    "long_batch_chars": 500000,
+    "max_item_chars": 60000,
+    "max_output_tokens": 65535,
     "layers": {
         "test": {"prompt": "Reply with the single word OK.", "request_json": _TEXT_BODY},
         "daily_brief": {"prompt": BRIEF_PROMPT, "request_json": _JSON_BODY},
         "topic_boxes": {"prompt": TOPIC_BOX_PROMPT, "request_json": _JSON_BODY},
         "short_tweet": {"prompt": SHORT_TWEET_PROMPT, "request_json": _JSON_BODY},
         "detailed_description": {"prompt": DETAILED_PROMPT, "request_json": _JSON_BODY},
+        "detailed_batch": {"prompt": DETAILED_BATCH_PROMPT, "request_json": _JSON_BODY},
     },
 }
 
@@ -147,6 +174,12 @@ def call_llm(cfg: Dict[str, Any], layer: str, variables: Dict[str, str], *, post
     except ValueError as exc:
         raise LLMError(f"Invalid JSON in LLM settings for layer '{layer}': {exc}")
     prompt = prompt_override if prompt_override is not None else fill(lay.get("prompt", ""), variables)
+    # A batch response is far larger than the model's 8k default ceiling, and a
+    # truncated array loses every item in it. Raise the ceiling on every call,
+    # including request bodies stored in settings before this line existed.
+    gen = body_t.setdefault("generationConfig", {}) if isinstance(body_t, dict) else {}
+    if isinstance(gen, dict):
+        gen.setdefault("maxOutputTokens", int(cfg.get("max_output_tokens") or DEFAULT_LLM_SETTINGS["max_output_tokens"]))
     common = {"api_key": key, "model": str(cfg.get("model", ""))}
     url = fill(lay.get("endpoint") or cfg.get("endpoint", ""), common)
     headers = {k: fill(str(v), common) for k, v in headers_t.items()}
@@ -264,6 +297,29 @@ def parse_detailed(text: str) -> Dict[str, Any]:
     if not isinstance(data, dict) or not str(data.get("description", "")).strip():
         raise LLMError("Response has no 'description'.")
     return {"description": str(data["description"]).strip()[:1500], "facets": _facets(data)}
+
+
+def parse_detailed_batch(text: str, ids: list) -> Dict[str, Dict[str, Any]]:
+    """-> {id: {description, facets}} for the requested ids only.
+
+    Keyed by the id we sent, so a long batch is accounted for per item: whatever the
+    model returns, each stored row traces back to its own request entry and nothing
+    is applied to the wrong row.
+    """
+    data = _strip_json(text)
+    rows = data.get("results") if isinstance(data, dict) else data
+    if not isinstance(rows, list):
+        raise LLMError("Response has no 'results' list.")
+    wanted, out = set(ids), {}
+    for r in rows:
+        if not isinstance(r, dict):
+            continue
+        pid, desc = str(r.get("id", "")), str(r.get("description", "")).strip()
+        if pid in wanted and pid not in out and desc:
+            out[pid] = {"description": desc[:1500], "facets": _facets(r)}
+    if not out:
+        raise LLMError("Response contained no valid descriptions for the requested items.")
+    return out
 
 
 def facet_lines(description: str, facets: Dict[str, list]) -> list:
