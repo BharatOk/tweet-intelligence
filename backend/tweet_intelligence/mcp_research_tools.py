@@ -9,6 +9,10 @@ from __future__ import annotations
 import asyncio
 from typing import List, Optional, Union
 
+# The optional startup index warm waits this long so the app can answer its
+# first status/run requests before the build takes the archive lock.
+WARM_DELAY_SECONDS = 20
+
 try:
     from backend.tweet_intelligence.mcp_server import mcp, get_db
     from backend.tweet_intelligence import research as R
@@ -20,9 +24,17 @@ except ImportError:  # pragma: no cover
 
 
 def warm_index(db) -> None:
-    """Build the search index in the background at Core startup (optional)."""
+    """Build the search index in the background at Core startup (optional).
+
+    The build holds the archive lock for as long as it runs, so it waits for
+    the first requests to be served: warming at t=0 made the app's opening
+    status/run read answer STORAGE_BUSY on every restart.
+    """
     import threading
+    import time
+
     def _run():
+        time.sleep(WARM_DELAY_SECONDS)
         try:
             R.get_index(db).snapshot(db)
         except Exception:
@@ -83,6 +95,25 @@ async def list_experts(limit: int = 40) -> str:
 async def whats_new(days: int = 7, max_tokens: int = 3000) -> str:
     """Digest of long-form posts, articles and videos added in the last N days, one line each with refs."""
     return await asyncio.to_thread(lambda: R.whats_new(get_db(), days, max_tokens))
+
+
+@mcp.tool()
+async def daily_brief(hours: int = 24) -> str:
+    """The morning pass over the niche: what actually arrived in the last N hours, grouped and every item cited by
+    ref, plus an honest list of anything stored but not complete. Use it to orient before asking specific questions;
+    expand any item with read_source(ref)."""
+    def _brief():
+        try:
+            from backend.tweet_intelligence import brief as B
+            from backend.tweet_intelligence import llm
+            from backend.tweet_intelligence.config import get_config_manager
+        except ImportError:  # pragma: no cover
+            from tweet_intelligence import brief as B
+            from tweet_intelligence import llm
+            from tweet_intelligence.config import get_config_manager
+        cfg = {**llm.DEFAULT_LLM_SETTINGS, **(get_config_manager().load_settings().get("llm") or {})}
+        return B.compose(get_db(), cfg, hours)["text"]
+    return await asyncio.to_thread(_brief)
 
 
 @mcp.tool()
