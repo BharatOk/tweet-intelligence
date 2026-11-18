@@ -16,6 +16,7 @@ Forward brief. Read this together with `project intelligence.md` (the durable re
 - **Batch 3 rendering gates are HOLD** - they need Bharat's explicit permission to minimize his app window; Littlebird cannot waive it.
 - **Docs reoriented** to goal level under D-049; ledger detail deliberately excluded.
 - User is asleep; route clarification and end-of-work decisions to Littlebird (D-041). Do not stop the project.
+- **GUI is unreachable right now:** the pointer is dead (cursor 0,0, no foreground window, `GetCursorPos` fails), so neither Littlebird nor the Claude app can be driven. The pending Littlebird question is written and waiting at `%TEMP%\opencode\lb_msg.txt`; Claude work (OF-176) waits on the same input path.
 
 ## Goals Register
 
@@ -88,12 +89,13 @@ Ordered by product value, not by ledger order. Revisit and rewrite this list whe
 
 **What "Done" looks like to him & how things are supposed to work.** Live check against the Area E definition in `project intelligence.md`:
 - PASS - LLM layer, in-memory vector index, manifest-first retrieval, rejected store, topic boxes and the settings card integrated and green; semantic transcript search live-verified; the brief exists as `GET /v1/brief`, a `daily_brief` MCP tool and an app surface (`#/brief`, the landing route) and is live-proven on real data (2026-11-18: 200, 2 articles / 8 long posts / 8 in brief / 6 threads / 1 video, ranked and deduped, one screen).
-- NOTRUN - the written edition on real data (quota exhausted, so every live brief so far is the plain edition); the memory-answer on his real questions; the morning email push.
+- NOTRUN - the written edition on real data (quota exhausted, so every live brief so far is the plain edition); the morning email push.
+- FAIL - the memory-answer was run on his real questions on 2026-11-18 and it fails: every question comes back from YouTube only, one of them 20 videos out of 20 with zero tweets against 1,293 stored tweets and 31 articles. The cause is the ranker in `search.py`; that file is Claude's, so the fix goes to Claude (D-051). Ledger: OF-176.
 - FAIL - the configured model's free quota (20 requests/day) cannot serve ~1,148 queued items; the strategy is his decision, not a code question.
 
 **All user standards.** Enforced per the Area E list in `project intelligence.md`; no deviation recorded this session. Live watch item: no invented citation, no unverifiable answer presented as an answer, and no feature that needs him to supervise it.
 
-**Next actions:** (1) read the written edition on real data once quota allows, and judge it against the plain one; (2) build the morning email push (device-independent, since his laptop screen is broken) - needs a send path, which is a decision for him; (3) prove the memory-answer on his real questions; (4) resolve the model/quota strategy with Littlebird so summaries and boxes become real; (5) leave conditional UI cascades and degraded states for the honesty pass.
+**Next actions:** (1) put OF-176's four mechanisms and live evidence to Claude and apply its fix verbatim, then re-run the three questions expecting tweets and articles; (2) read the written edition on real data once quota allows, and judge it against the plain one; (3) build the morning email push (device-independent, since his laptop screen is broken) - needs a send path, which is a decision for him; (4) resolve the model/quota strategy with Littlebird so summaries and boxes become real; (5) leave conditional UI cascades and degraded states for the honesty pass.
 
 ## Work Area F - Operations, backups, resources (RAM/disk) & packaging
 
