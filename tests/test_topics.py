@@ -96,7 +96,7 @@ class IndexTests(Base):
         snap = V.get_index(db).snapshot(db)
         self.assertEqual(len([c for c in snap.chunks if c.kind == "youtube"]), 1)
         sig = V.get_index(db)._signature(db, "transcripts")
-        self.assertEqual(len(sig), 4)                       # count, embedded, method, max(fetched_at)
+        self.assertEqual(len(sig), 5)                       # count, embedded, method, re-chunk, max(fetched_at)
         self.assertEqual(sig[-1], NOW)                      # max(timestamp) must stay last
 
     def test_incremental_refresh_filters_on_the_latest_timestamp(self):

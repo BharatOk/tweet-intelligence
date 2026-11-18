@@ -203,8 +203,23 @@ class VectorIndex:
         # max(ts) must stay LAST.
         terms = ["count(*)"]
         terms.extend(self._model_terms(db, table))
+        if table == "transcripts" and self._has_column(db, table, "chunk_spans"):
+            # A semantic re-chunk rewrites chunk_spans without touching model_name
+            # or the timestamps, so model_name alone notices it only when the writer
+            # also calls invalidate("transcripts"). This count is the cheap backstop
+            # for a writer that forgets: it moves with any re-chunk and stays a
+            # scalar aggregate (polling the nested vector column would be ~90 MB).
+            terms.append("count(*) FILTER (WHERE json_exists(chunk_spans, '$[0].method'))")
         terms.append(f"max({self._TS[table]})")
         return tuple(self._scalar(db, table, term) for term in terms)
+
+    @staticmethod
+    def _has_column(db: Any, table: str, column: str) -> bool:
+        try:
+            return any(row[0] == column for row in db.execute(
+                f"SELECT column_name FROM duckdb_columns() WHERE table_name='{table}'").fetchall())
+        except Exception:  # a minimal fixture schema: treat as absent
+            return False
 
     @staticmethod
     def _model_terms(db: Any, table: str) -> List[str]:
