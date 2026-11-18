@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 /**
- * The app opens on the brief.
+ * The app opens on the run dashboard, not on a generated paper.
  *
- * The product is the morning paper, not the run dashboard: "I don't want the
- * harness. I want the app." These tests pin the landing route and prove Overview
- * is still one click away for the run controls.
+ * D-059: "I do not want an automated daily brief. That's wrong." The brief was
+ * the landing route and its own nav item; it is gone. These tests pin the new
+ * landing route and prove no brief request is ever made by the shell.
  */
 import React, {act} from 'react';
 import {createRoot} from 'react-dom/client';
@@ -17,14 +17,7 @@ vi.mock('../api', () => ({defaultApiClient: {
   getChannels: async () => ({ok: true, data: []}),
   getBrief: async () => {
     mocks.briefCalls++;
-    return {ok: true, data: {
-      generated_at: '2026-11-18T12:00:00Z', hours: 24, cutoff: '2026-11-17T12:00:00Z',
-      mode: 'llm', text: 'rendered text', gaps: [], counts: {articles: 0, posts: 1, quick: 0, threads: 0, videos: 0},
-      sections: {articles: [], posts: [{ref: 'tweet:1', url: 'https://x.com/s/status/1', author: '@seller',
-        date: '2026-11-18', state: 'complete', summary: 'A stored summary'}], quick: [], threads: [], videos: []},
-      edition: {headline: 'Deliverability tightened this week',
-        sections: [{title: 'What changed', items: [{text: 'Two agencies lost their domains.', refs: ['tweet:1']}]}]},
-    }};
+    return {ok: false, error: {code: 'GONE', message: 'the brief was removed', retryable: false}};
   },
 }}));
 vi.mock('../outbox', () => ({defaultOutbox: {count: async () => 0}}));
@@ -38,30 +31,38 @@ const navButton = (label: string) => container.querySelector<HTMLButtonElement>(
 beforeEach(() => {(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true; window.location.hash = '';});
 afterEach(() => {if (root) act(() => root.unmount()); container?.remove(); mocks.briefCalls = 0;});
 
-it('opens on the brief rather than the run dashboard', async () => {
+it('opens on the run dashboard', async () => {
   container = document.createElement('div'); document.body.append(container);
   root = createRoot(container);
   await act(async () => root.render(<FullApp/>));
-  expect(mocks.briefCalls).toBe(1);
-  expect(container.textContent).toContain('The Brief');
-  expect(container.textContent).toContain('Deliverability tightened this week');
-  expect(container.textContent).not.toContain('Run now');
-});
-
-it('keeps the run controls one click away', async () => {
-  container = document.createElement('div'); document.body.append(container);
-  root = createRoot(container);
-  await act(async () => root.render(<FullApp/>));
-  await act(async () => navButton('Overview').click());
   expect(container.textContent).toContain('Run now');
-  expect(container.textContent).not.toContain('Deliverability tightened this week');
+  expect(mocks.briefCalls).toBe(0);
 });
 
-it('honours an explicit #/overview link instead of the brief', async () => {
+it('has no brief route or nav item left', async () => {
+  container = document.createElement('div'); document.body.append(container);
+  root = createRoot(container);
+  await act(async () => root.render(<FullApp/>));
+  expect(container.querySelector('button[aria-label="Brief"]')).toBeNull();
+  expect(container.textContent).not.toContain('The Brief');
+  expect(mocks.briefCalls).toBe(0);
+});
+
+it('honours an explicit #/overview link', async () => {
   window.location.hash = '#/overview';
   container = document.createElement('div'); document.body.append(container);
   root = createRoot(container);
   await act(async () => root.render(<FullApp/>));
   expect(container.textContent).toContain('Run now');
   expect(mocks.briefCalls).toBe(0);
+});
+
+it('sends an unknown or legacy #/brief link to the dashboard', async () => {
+  window.location.hash = '#/brief';
+  container = document.createElement('div'); document.body.append(container);
+  root = createRoot(container);
+  await act(async () => root.render(<FullApp/>));
+  expect(container.textContent).toContain('Run now');
+  expect(mocks.briefCalls).toBe(0);
+  expect(container.querySelector('button[aria-label="Overview"]')!.className).toContain('active');
 });

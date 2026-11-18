@@ -11,7 +11,7 @@ vi.mock('../outbox', () => ({defaultOutbox: {count: async () => 3}}));
 import {FullApp} from './app';
 import {PopupApp} from './popup';
 
-// These suites exercise the run controls on Overview; the app opens on the brief.
+// These suites exercise the run controls on Overview, which is now the landing route.
 beforeEach(() => {window.location.hash = '#/overview';});
 
 for (const [name, Component] of [['app', FullApp], ['popup', PopupApp]] as const) {

@@ -12,8 +12,8 @@ import { FullApp } from './app';
 import { PopupApp } from './popup';
 import { SourceCard } from './components/SourceCard';
 afterEach(()=>vi.unstubAllGlobals());
-// These suites exercise the run controls, which live on Overview; the app itself
-// now opens on the brief.
+// These suites exercise the run controls, which live on Overview; the app
+// itself now opens there too (D-059 removed the brief landing route).
 beforeEach(()=>{window.location.hash='#/overview';});
 for(const [name,Component] of [['app',FullApp],['popup',PopupApp]] as const){
  it(`${name} retries retained deliveries even when source errors have cleared`,async()=>{
