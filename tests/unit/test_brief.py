@@ -76,6 +76,116 @@ class BriefGatherTests(unittest.TestCase):
                 self.assertIn("0 articles", text)
 
 
+class BriefRankingTests(unittest.TestCase):
+    """A front page ranks by what matters to his niche, not by clock."""
+
+    def _db(self, folder):
+        db = DatabaseOwner(Path(folder) / "a.duckdb")
+        db.init_schema()
+        return db
+
+    def _tweet(self, db, tid, handle, text, when):
+        repository.upsert_tweet(db, {
+            "tweet_id": tid, "url": f"https://x.com/{handle}/status/{tid}", "author_id": f"id_{tid}",
+            "author_handle": handle, "author_name": handle, "raw_text": text, "clean_text": text,
+            "posted_at": when, "collected_at": when, "content_state": "complete",
+        })
+
+    def test_a_niche_case_study_outranks_a_newer_joke(self):
+        from datetime import timedelta
+        now = datetime.now(timezone.utc)
+        with tempfile.TemporaryDirectory() as folder:
+            db = self._db(folder)
+            try:
+                self._tweet(db, "niche", "@expert",
+                            "Cold email case study: our client booked 40 calls in 30 days. " + "detail " * 80,
+                            now - timedelta(hours=3))
+                self._tweet(db, "joke", "@funny",
+                            "I love pizza so much, honestly it is the best thing ever. " + "pizza " * 90,
+                            now)
+                got = brief.gather(db, 24)
+            finally:
+                db.close()
+        posts = [it["ref"] for it in got["sections"]["posts"]]
+        self.assertEqual(posts[:2], ["tweet:niche", "tweet:joke"])
+
+    def test_the_promo_post_for_an_article_already_on_the_page_is_dropped(self):
+        from datetime import timedelta
+        now = datetime.now(timezone.utc)
+        title = "The 5 Best Cold Emails We've Ever Sent"
+        with tempfile.TemporaryDirectory() as folder:
+            db = self._db(folder)
+            try:
+                repository.upsert_article(db, {
+                    "article_id": "a1", "url": "https://x.com/expert/article/1", "author_id": "id_a",
+                    "author_handle": "@expert", "title": title, "text": "Body " * 200,
+                    "raw_text": "Body " * 200, "published_at": now, "collected_at": now,
+                    "content_state": "complete",
+                })
+                self._tweet(db, "promo", "@expert", title + " Our team has sent 17M+ cold emails. " + "more " * 60, now)
+                got = brief.gather(db, 24)
+            finally:
+                db.close()
+        self.assertEqual([a["ref"] for a in got["sections"]["articles"]], ["article:a1"])
+        self.assertNotIn("tweet:promo", {it["ref"] for it in got["sections"]["posts"]})
+
+    def test_a_thread_carries_its_payoff_line(self):
+        from datetime import timedelta
+        now = datetime.now(timezone.utc)
+        with tempfile.TemporaryDirectory() as folder:
+            db = self._db(folder)
+            try:
+                _seed(db)
+                got = brief.gather(db, 24)
+            finally:
+                db.close()
+        thread = got["sections"]["threads"][0]
+        self.assertTrue(thread["payoff"].startswith("yyy"), thread.get("payoff"))
+
+    def test_a_thread_payoff_skips_the_closing_plug(self):
+        now = datetime.now(timezone.utc)
+        with tempfile.TemporaryDirectory() as folder:
+            db = self._db(folder)
+            try:
+                self._tweet(db, "root", "@a", "Opening post about cold email. " + "opening " * 40, now)
+                self._tweet(db, "cta", "@a", "Drop me a follow @a for more breakdowns like this!", now)
+                self._tweet(db, "meat", "@a",
+                            "The real lesson: most agencies lose deals because they never test the offer. "
+                            + "detail " * 20, now)
+                repository.upsert_thread(db, {
+                    "thread_id": "th1", "root_tweet_id": "root",
+                    "members": [{"tweet_id": "root"}, {"tweet_id": "cta"}, {"tweet_id": "meat"}],
+                    "coverage_state": "complete", "updated_at": now,
+                })
+                got = brief.gather(db, 24)
+            finally:
+                db.close()
+        self.assertTrue(got["sections"]["threads"][0]["payoff"].startswith("The real lesson"))
+
+    def test_sections_are_capped_so_it_stays_a_paper(self):
+        now = datetime.now(timezone.utc)
+        with tempfile.TemporaryDirectory() as folder:
+            db = self._db(folder)
+            try:
+                for i in range(12):
+                    self._tweet(db, f"p{i}", f"@a{i}", f"Cold email lesson {i}. " + "words " * 80, now)
+                got = brief.gather(db, 24)
+            finally:
+                db.close()
+        self.assertEqual(got["counts"]["posts"], brief.SECTION_CAPS["posts"])
+
+    def test_clipping_never_cuts_mid_word(self):
+        text = "one two three four five six seven eight nine ten"
+        clipped = brief._clip(text, 24)
+        self.assertTrue(clipped.endswith("\u2026"), clipped)
+        body = clipped[:-1].rstrip()
+        self.assertTrue(text.startswith(body + " "), (body, text))
+
+    def test_a_finished_sentence_is_preferred_over_a_hard_cut(self):
+        text = "The offer works because it gives something away. " + "filler " * 40
+        self.assertEqual(brief._clip(text, 60), "The offer works because it gives something away.")
+
+
 class BriefComposeTests(unittest.TestCase):
     CFG = {"enabled": True, "api_key": "k", "model": "m"}
 

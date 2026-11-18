@@ -259,6 +259,7 @@ export interface BriefItem {
   summary?: string;
   excerpt?: string;
   members?: number | null;
+  payoff?: string;
 }
 
 export interface BriefSections {

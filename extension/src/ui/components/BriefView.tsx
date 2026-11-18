@@ -89,12 +89,14 @@ export const BriefView: React.FC<BriefViewProps> = ({ api, coreConnected = true 
   const generated = brief?.generated_at ? new Date(brief.generated_at) : null;
   const generatedLabel = generated && !Number.isNaN(generated.getTime())
     ? generated.toLocaleString() : 'just now';
+  const totalItems = Object.values(brief?.counts || {})
+    .reduce((sum: number, count) => sum + (typeof count === 'number' ? count : 0), 0);
 
   const sourceCard = (ref: string) => {
     const item = sources[ref];
     if (!item) return null;
     const who = item.author || item.channel || 'Unknown author';
-    const body = item.summary || item.excerpt || item.title || '';
+    const body = item.excerpt || item.summary || item.title || '';
     return (
       <div
         key={`src-${ref}`}
@@ -252,7 +254,12 @@ export const BriefView: React.FC<BriefViewProps> = ({ api, coreConnected = true 
                           </div>
                           {(item.summary || item.excerpt) && (
                             <p style={{ fontSize: '12px', color: 'var(--text-secondary)', whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>
-                              {item.summary || item.excerpt}
+                              {item.excerpt || item.summary}
+                            </p>
+                          )}
+                          {key === 'threads' && item.payoff && (
+                            <p style={{ fontSize: '12px', color: 'var(--text-primary)', lineHeight: 1.5 }}>
+                              <span style={{ color: 'var(--text-muted)' }}>lands on: </span>{item.payoff}
                             </p>
                           )}
                           {item.url && (
@@ -281,21 +288,18 @@ export const BriefView: React.FC<BriefViewProps> = ({ api, coreConnected = true 
           </div>
 
           {brief.gaps && brief.gaps.length > 0 && (
-            <div className="ti-card" role="status" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <AlertTriangle size={14} style={{ color: '#F59E0B' }} />
-                <span style={{ fontSize: '12px', fontWeight: 600 }}>GAPS - stored but not complete</span>
-              </div>
+            <details className="ti-card" style={{ padding: '8px 12px' }}>
+              <summary style={{ cursor: 'pointer', fontSize: '12px', color: 'var(--text-muted)' }}>
+                {brief.gaps.length} {brief.gaps.length === 1 ? 'item' : 'items'} stored but not complete
+              </summary>
               {brief.gaps.map(gap => (
-                <span key={gap} style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{gap}</span>
+                <p key={gap} style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '6px' }}>{gap}</p>
               ))}
-            </div>
+            </details>
           )}
 
           <p style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-            {brief.counts?.articles ?? 0} articles, {brief.counts?.posts ?? 0} long posts, {brief.counts?.quick ?? 0} short,{' '}
-            {brief.counts?.threads ?? 0} threads, {brief.counts?.videos ?? 0} videos.
-            Ask your agent for any of them by ref, or open the source here.
+            {totalItems} {totalItems === 1 ? 'item' : 'items'} from your sources, assembled {generatedLabel}.
           </p>
         </>
       )}

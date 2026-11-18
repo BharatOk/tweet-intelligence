@@ -37,9 +37,9 @@ it('renders the written edition with a citation that expands to its source', asy
   expect(container.textContent).toContain('WHAT CHANGED');
   expect(container.textContent).toContain('Two agencies lost their sending domains.');
   expect(container.textContent).toContain('Post');
-  expect(container.textContent).not.toContain('A stored summary of the post');
+  expect(container.textContent).not.toContain('The authored excerpt of the post');
   await act(async () => byLabel('Show tweet:1').click());
-  expect(container.textContent).toContain('A stored summary of the post');
+  expect(container.textContent).toContain('The authored excerpt of the post');
   expect(container.textContent).toContain('Open source');
   expect(byLabel('Show tweet:1').getAttribute('aria-expanded')).toBe('true');
 });
@@ -51,13 +51,13 @@ it('drops to the plain edition and says why when the writing model does not answ
   expect(container.textContent).toContain('the writing model did not answer (quota exhausted)');
   expect(container.textContent).toContain('WHAT EXPERTS ARE SAYING');
   expect(container.textContent).toContain('@seller');
-  expect(container.textContent).toContain('A stored summary of the post');
+  expect(container.textContent).toContain('The authored excerpt of the post');
 });
 
 it('reports stored-but-incomplete items instead of hiding them', async () => {
   const getBrief = vi.fn().mockResolvedValue({ok: true, data: brief({gaps: ['2 articles stored partial, not complete']})});
   await render(getBrief);
-  expect(container.textContent).toContain('GAPS');
+  expect(container.textContent).toContain('1 item stored but not complete');
   expect(container.textContent).toContain('2 articles stored partial, not complete');
 });
 
@@ -88,6 +88,28 @@ it('shows the failure and retries it without losing the request', async () => {
   expect(getBrief).toHaveBeenCalledTimes(2);
   expect(container.textContent).toContain('Deliverability tightened this week');
   expect(container.textContent).not.toContain('Archive read failed');
+});
+
+it('shows a thread as its opening post plus what it lands on', async () => {
+  const getBrief = vi.fn().mockResolvedValue({ok: true, data: brief({
+    counts: {articles: 0, posts: 0, quick: 0, threads: 1, videos: 0},
+    sections: {articles: [], posts: [], quick: [], videos: [], threads: [
+      item('thread:9', {author: '@expert', members: 12, excerpt: 'The opening post.', payoff: 'The payoff line.'}),
+    ]},
+  })});
+  await render(getBrief);
+  expect(container.textContent).toContain('The opening post.');
+  expect(container.textContent).toContain('lands on: ');
+  expect(container.textContent).toContain('The payoff line.');
+  expect(container.textContent).toContain('12 posts');
+});
+
+it('ends on one quiet truth line, not a status report', async () => {
+  const getBrief = vi.fn().mockResolvedValue({ok: true, data: brief()});
+  await render(getBrief);
+  expect(container.textContent).toContain('1 item from your sources, assembled');
+  expect(container.textContent).not.toContain('read_source');
+  expect(container.textContent).not.toContain('Need attention');
 });
 
 it('shows the offline hint without asking Core for a brief', async () => {
