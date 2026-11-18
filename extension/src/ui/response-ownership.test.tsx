@@ -15,7 +15,7 @@ const button = (name:string) => Array.from(container.querySelectorAll('button'))
 async function channels() { await act(async () => (container.querySelector('button[aria-label="Channels"]') || Array.from(container.querySelectorAll('button[role="tab"]')).find(b=>b.textContent?.trim().startsWith('Channels'))!).dispatchEvent(new MouseEvent('click',{bubbles:true}))); }
 async function mount(Component: React.FC) { container=document.createElement('div');document.body.append(container);root=createRoot(container);await act(async()=>root.render(<Component/>)); }
 beforeEach(()=>{
-  (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;window.location.hash='';
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;window.location.hash='#/overview';
   vi.spyOn(defaultApiClient,'getStatus').mockResolvedValue(snapshot() as any);
   vi.spyOn(defaultApiClient,'getChannels').mockResolvedValue({ok:true,data:{channels:[],total:0}});
   vi.spyOn(defaultOutbox,'count').mockResolvedValue(0);

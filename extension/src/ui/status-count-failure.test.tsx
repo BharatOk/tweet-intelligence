@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React, {act} from 'react';
 import {createRoot} from 'react-dom/client';
-import {expect, it, vi} from 'vitest';
+import {beforeEach, expect, it, vi} from 'vitest';
 const mocks = vi.hoisted(() => ({status: {} as any}));
 vi.mock('../api', () => ({defaultApiClient: {
   getStatus: async () => ({ok: true, data: mocks.status}),
@@ -10,6 +10,9 @@ vi.mock('../api', () => ({defaultApiClient: {
 vi.mock('../outbox', () => ({defaultOutbox: {count: async () => 3}}));
 import {FullApp} from './app';
 import {PopupApp} from './popup';
+
+// These suites exercise the run controls on Overview; the app opens on the brief.
+beforeEach(() => {window.location.hash = '#/overview';});
 
 for (const [name, Component] of [['app', FullApp], ['popup', PopupApp]] as const) {
   it(`${name} renders unavailable storage metrics without losing controls or verified local queue`, async () => {

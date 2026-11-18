@@ -37,7 +37,7 @@ const LATEST_MANUAL_RUNS_STORAGE_KEY = 'latest_manual_source_runs';
 type AppRoute = 'brief' | 'overview' | 'channels' | 'library' | 'rejected' | 'settings' | 'diagnostics';
 
 export const FullApp: React.FC = () => {
-  const [currentRoute, setCurrentRoute] = useState<AppRoute>('overview');
+  const [currentRoute, setCurrentRoute] = useState<AppRoute>('brief');
   const [status, setStatus] = useState<SystemStatusData | null>(null);
   const [isOffline, setIsOffline] = useState(false);
   const [lastSnapshotTime, setLastSnapshotTime] = useState<number | null>(null);
@@ -76,7 +76,9 @@ export const FullApp: React.FC = () => {
       if (['brief', 'overview', 'channels', 'library', 'rejected', 'settings', 'diagnostics'].includes(hash)) {
         setCurrentRoute(hash as AppRoute);
       } else {
-        setCurrentRoute('overview');
+        // The app opens on the paper, not on the run dashboard: the brief is the
+        // product, and it is what replaces the morning scroll.
+        setCurrentRoute('brief');
       }
     };
 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 const mocks=vi.hoisted(()=>({status:{} as any,pause:vi.fn(),resume:vi.fn(),outboxCount:0}));
 vi.mock('../api',()=>({defaultApiClient:{
   getStatus:async()=>({ok:true,data:mocks.status}),getChannels:async()=>({ok:true,data:[]}),
@@ -12,6 +12,9 @@ import { FullApp } from './app';
 import { PopupApp } from './popup';
 import { SourceCard } from './components/SourceCard';
 afterEach(()=>vi.unstubAllGlobals());
+// These suites exercise the run controls, which live on Overview; the app itself
+// now opens on the brief.
+beforeEach(()=>{window.location.hash='#/overview';});
 for(const [name,Component] of [['app',FullApp],['popup',PopupApp]] as const){
  it(`${name} retries retained deliveries even when source errors have cleared`,async()=>{
   mocks.outboxCount=1;mocks.status={sources:{x:{status:'idle',items_count:1,errors:[]}},counters:{}};

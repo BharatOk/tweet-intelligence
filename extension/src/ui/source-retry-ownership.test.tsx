@@ -12,7 +12,7 @@ afterEach(()=>{vi.unstubAllGlobals();vi.restoreAllMocks();});
 for(const [name,Component] of [['app',FullApp],['popup',PopupApp]] as const){
  for(const source of ['x','youtube'] as const){
   it(`${name} keeps one ${source} Retry pending, blocks same-frame duplicates and permits a new attempt after failure`,async()=>{
-   (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;window.location.hash='';
+   (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;window.location.hash='#/overview';
    mocks.status={sources:{x:{status:'partial',items_count:1,errors:[{code:'X_BATCH_QUEUED',message:'Retained',retryable:true}]},
     youtube:{status:'partial',items_count:1,errors:[{code:'FETCH_FAILED',message:'Fetch failed',retryable:true}]}},counters:{}};
    let resolve!:(value:any)=>void;
@@ -41,7 +41,7 @@ for(const [name,Component] of [['app',FullApp],['popup',PopupApp]] as const){
   });
  }
  it(`${name} retains pending ownership when Overview unmounts and releases a thrown worker failure`,async()=>{
-  (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;window.location.hash='';
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;window.location.hash='#/overview';
   mocks.status={sources:{x:{status:'partial',items_count:1,errors:[{code:'X_BATCH_QUEUED',message:'Retained',retryable:true}]}},counters:{}};
   let reject!:(reason:any)=>void;const send=vi.fn(()=>new Promise((_r,j)=>{reject=j;}));
   vi.stubGlobal('chrome',{runtime:{sendMessage:send}});
