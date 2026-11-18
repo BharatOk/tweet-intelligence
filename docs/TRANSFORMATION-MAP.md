@@ -1098,3 +1098,32 @@ inherits before it starts.
 4. OF-177's fix (one provider breaker, a real attempt ceiling, terminal permanent
    conditions) ships in the same pass as the five D-063-gated fixes, so the 1,282 parked
    items can drain.
+
+## 2026-11-18 late - OF-179 shipped, and Littlebird struck a project off this map
+
+**OF-179 (cold index build OOM -> every search answered SEARCH UNAVAILABLE)** is FIXED in two
+commits: `455a625` (ceiling 256MB -> 512MB, `db_owner.py`) and `a7ed8d5` (the permanent shape in
+`vector_index.py`, Littlebird-endorsed). Evidence: `docs/INDEX-OOM-EVIDENCE.txt`. Live proof
+after a cold restart: `agent_loop_check.py` PASS, `segment_retrieval_check.py` PASS, zero OOM
+warnings, pool settling at 238.2 of 488.2 MiB.
+
+Two of her rulings change this map rather than just a file:
+
+1. **Long-video segment retrieval is not a project.** She had ordered it last on the premise it
+   was unbuilt; the live proof (`segment_retrieval_check.py`) showed the mechanism is done - a
+   timestamped moment for ~218 tokens against ~7,302 for the whole video. The gap is description
+   coverage, and coverage is the quota backlog. Struck from the map; a first-class "find the
+   moment" surface is noted as small surface polish for after the gate, not queued.
+2. **The remainder after the gate is one thing: drain the backlog**, with A.1 Pattern 1's
+   prerequisite (quota-independent, gate-independent) filling the gaps, B.4 after it per the
+   standing order. `docs/QUOTA-ONE-PAGER.md` is the decision that sets the pace - it is Bharat's
+   call (spend / model choice), not mine.
+
+Also recorded, because it is a departure I made inside an endorsed shape: she said "evict before
+each table's freshness check"; unconditional eviction would flush the buffer pool under every
+search (`snapshot()` re-checks as often as every 3 s), so it ships threshold-gated at 75% of the
+ceiling (`_EVICT_AT`). And her condition stands: after one clean backup-plus-build cycle, step the
+ceiling down 512 -> 384 -> 256 MB and keep the smallest that survives both.
+
+One follow-up she named and I am not building: validate the `chunk_spans` `method` field at
+ingest, where a malformed span belongs, instead of on a freshness check.

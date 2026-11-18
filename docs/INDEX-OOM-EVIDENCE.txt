@@ -80,3 +80,31 @@ room.
    operator memory from the buffer pool here.
 3. Whether 512 MB is the right standing ceiling, or whether the build should get a
    per-statement budget instead of raising the archive-wide limit.
+
+## Permanent shape - endorsed by Littlebird 2026-11-18 21:30 UTC, shipped in `a7ed8d5`
+
+Her ruling on the four candidates, and what shipped:
+
+| candidate | ruling | shipped |
+|---|---|---|
+| (a) streaming backstop `COALESCE(sum(length(CAST(chunk_spans AS VARCHAR))), 0)` | endorsed - same backstop (deterministic, cheap, moves on any re-chunk); `COALESCE` added so an all-NULL column cannot make the signature wobble | yes |
+| (b) evict before each table's freshness check | endorsed, with the framing that (a) is the load-bearing fix and (b) removes the pool-state lottery | yes, threshold-gated (see below) |
+| (c) standing 512MB ceiling | endorsed; a per-build budget means a second connection and therefore a second pool, i.e. *more* memory on a machine with ~1.1GB free | 512MB stands |
+| (d) keep exception type + message + `duckdb_memory()` tags in the warning | "keep it, and it is not close" - without it this reads as a pinned-block leak | yes |
+
+Two notes she attached:
+
+- the malformed-span check the JSON form incidentally performed (`$[0].method` exists) belongs at **write time, not on a freshness check** - "paying a toll every trip for a cargo check that belongs at the border". Ingest does not validate `method` today; it is recorded as a one-line follow-up, not built.
+- after (a) and (b) land and one full backup-plus-build cycle is clean, **step the ceiling down** - 384MB, then 256MB if stable - and keep the smallest that survives a cold build and a backup window back to back.
+
+**The one deviation, and why.** She asked for eviction "immediately before each table's freshness check". Unconditional eviction would flush the buffer pool under every search, because `snapshot()` re-checks as often as every 3 s (`max_age=3.0`); the pool would never stay warm. Shipped instead as `_evict_if_pool_is_full`: evict only when the pool holds more than 75% of the ceiling (366 MB of 488 MB), which is exactly the state the OOM needed and never the steady state. `_EVICT_AT` is the knob.
+
+## Live verification after the fix (`a7ed8d5`, Core restarted 16:32:26 EST, PID 676)
+
+    cold build: completes, zero "Index build ran out of memory" warnings
+    pool after build: 238.2 MiB / 488.2 MiB (BASE_TABLE 225M, ART_INDEX 4M)
+    tools/agent_loop_check.py: PASS - 8 refs / 4 kinds / pull 883 tok / narrow 606 tok / follow 425 tok, total ~4,993 tok
+    tools/segment_retrieval_check.py: PASS - a moment at 42:35-43:20 for ~218 tok vs ~7,302 tok for the whole video
+    backend suite: 574 tests OK (skipped=2)
+
+The remaining gap is not retrieval: every video row still renders "(segment; Topic Boxes not built for this video)" because only 11 Topic Boxes exist and 314 are parked until the 03:00 EST wake. That is the LLM quota backlog, and it is now the single bottleneck on the "find the moment" experience.
