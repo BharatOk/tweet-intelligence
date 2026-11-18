@@ -13,7 +13,7 @@ Every durable user instruction, restated once as an imperative with the scope it
 - D-001 [session-log] (G) Before resuming after compaction, use conversation-to-project-claude incrementally on only the segment since the prior compaction; merge scoped directives and changed outcomes/paths, verify prompt coverage, exclude AGENTS, never regenerate/create a brief, then read both project documents.
 - D-002 [cancellation] (B) Leave wording unchanged for Codex's deliberate Stop; do not re-investigate that known action as unexplained user cancellation.
 - D-003 [project] (global) Complete full scope: X, other subsystems, integration, then RAM/aesthetics; never redefine done around existing passes.
-- D-004 [documents] (G) Maintain the two project documents in the project root with GitHub diff history; never mirror them. Supersede state, one home per fact, retain unresolved specifics/reasons. Hard limits: intelligence 65,000 chars, notes 35,000 chars. Over budget -> topic-owning file.
+- D-004 [documents] (G) Maintain the two project documents in the project root with GitHub diff history; never mirror them. Supersede state, one home per fact, retain unresolved specifics/reasons. Every work area in both files carries a detailed "What done looks like to him" and "All user standards" subsection. Hard limits: intelligence 65,000 chars, notes 35,000 chars. Over budget -> topic-owning file.
 - D-005 [authority] (global) Apply later user decisions, amend conflicting plans, distinguish attached instructions from requests, and verify pasted model feedback independently.
 - D-006 [approach] (global) Serve user goals; avoid mechanism fixation/overcomplication; audit your approach/evidence adversarially; avoid speculative/repeated diagnosis.
 - D-007 [scope] (global) Exempt transformation work from surgical-only limits; restructure/rewrite as justified by user goals while preserving every useful behavior and unrelated work/data; clean your own orphans.
@@ -122,9 +122,9 @@ Root = timeline candidate, not descendants/updates. ACK = durable receipt/checkp
 
 **Goal (his terms).** Everything he follows arrives whole. A post, a long post, a thread, an X article, a quoted post inside an article - if it exists in his timeline, the archive has the authored content, not a preview and not a truncated fragment. When something genuinely could not be captured, the app says so plainly instead of pretending.
 
-**What "done" looks like.** He picks any post from the last week - especially the long-form "Ultimate Guide"-style articles and quote-posts he actually reads - and asks the app for it. He gets the full authored text, ending where the author ended, with quotes and parents intact. Nothing he can see on X is silently missing from the archive.
+**What done looks like to him.** He picks any post from the last week - especially the long-form "Ultimate Guide"-style articles and quote-posts he actually reads - and asks the app for it. He gets the full authored text, ending where the author ended, with quotes and parents intact. Nothing he can see on X is silently missing from the archive.
 
-**Rules that must never regress.**
+**All user standards.**
 - Reveal full authored content; verify source end, parent identity and quote identity. Reject incomplete previews (D-025).
 - Detect expansion controls by user-facing text, never CSS classes or test IDs; tolerate replaced/virtualized DOM (D-026).
 - Explicit partial coverage beats an optimistic "complete". A body that cannot be proven complete must fail loudly, never be stored as whole.
@@ -140,9 +140,9 @@ Root = timeline candidate, not descendants/updates. ACK = durable receipt/checkp
 
 **Goal (his terms).** It runs in the morning without him. He comes back to a truthful account of what happened - what was collected, what was skipped, what failed and why - and a failed run can be retried without corrupting or re-scraping what already succeeded.
 
-**What "done" looks like.** A scheduled morning run starts on its own, collects what is due, and leaves a run record he can trust at a glance. If one item fails, that row stays failed and a successor run picks up exactly where the failed one stopped. Nothing is ever silently re-scraped or recounted.
+**What done looks like to him.** A scheduled morning run starts on its own, collects what is due, and leaves a run record he can trust at a glance. If one item fails, that row stays failed and a successor run picks up exactly where the failed one stopped. Nothing is ever silently re-scraped or recounted.
 
-**Rules that must never regress.**
+**All user standards.**
 - Terminal failed rows are immutable; a retry is a new run linked to the old one, with the committed cursor and prior roots preserved (D-022).
 - Pause preserves the item, tabs, counts and deadlines; Resume continues the SAME run (D-021).
 - One browser command stream; Pause before separate inspection (D-023).
@@ -159,9 +159,9 @@ Root = timeline candidate, not descendants/updates. ACK = durable receipt/checkp
 
 **Goal (his terms).** Invisible. He turns the machine on, or reboots, or comes back after a sleep, and the Core is simply there, with his settings applied. He never thinks about ports, locks, backups or whether today's run will start.
 
-**What "done" looks like.** After a reboot the service answers within seconds, the first request it receives succeeds rather than returning "busy", his archive is intact, and no window, console or error asks for his attention.
+**What done looks like to him.** After a reboot the service answers within seconds, the first request it receives succeeds rather than returning "busy", his archive is intact, and no window, console or error asks for his attention.
 
-**Rules that must never regress.**
+**All user standards.**
 - Core is the sole DuckDB owner. Never start a second Core, never open the production database file directly (D-028).
 - Never restart a healthy Core (D-032). Before any stop, verify port 3010 belongs to Tweet Intelligence.
 - A wrapped I/O error is not proof of a lock; prove the cause (D-028).
@@ -177,9 +177,9 @@ Root = timeline candidate, not descendants/updates. ACK = durable receipt/checkp
 
 **Goal (his terms).** The channels he tracks are fully transcribed and searchable, and he can find the moment inside a long video rather than scrubbing it. YouTube is second to X, but it is the place where "ask my archive" should feel most magical, because the answer is buried in two hours of speech.
 
-**What "done" looks like.** A tracked channel's new videos are transcribed without browser tabs, in the configured languages, honoring the Shorts/live policy. Later he asks "what did they say about X" and gets the actual segment, with a timestamp, not a summary of the whole video.
+**What done looks like to him.** A tracked channel's new videos are transcribed without browser tabs, in the configured languages, honoring the Shorts/live policy. Later he asks "what did they say about X" and gets the actual segment, with a timestamp, not a summary of the whole video.
 
-**Rules that must never regress.**
+**All user standards.**
 - Transcript acquisition uses the isolated API worker; never browser tabs (D-029).
 - Only explicit original-source or timestamp clicks may open YouTube; close owned test tabs after verification (D-030).
 - Persist full parents, raw cues, hash, chosen track, end, spans and vectors. Channel metadata is not transcript completion.
@@ -198,9 +198,9 @@ Root = timeline candidate, not descendants/updates. ACK = durable receipt/checkp
 
 **Goal (his terms).** Two things, and they are the reason the project exists: (1) he asks his agent a question and gets an answer from his archive the way an assistant answers from memory - short, sourced, expandable, never a wall of context; (2) every morning there is a brief waiting that covers his niche so he does not open X.
 
-**What "done" looks like.** He types "what's working in cold email right now, with examples" into his agent and gets a tight answer citing specific posts, with the ability to pull the exact source. And at 7am there is a brief that reads like a newspaper for his niche: what changed, who said what, what to try, what broke - and he never opens X to get it.
+**What done looks like to him.** He types "what's working in cold email right now, with examples" into his agent and gets a tight answer citing specific posts, with the ability to pull the exact source. And at 7am there is a brief that reads like a newspaper for his niche: what changed, who said what, what to try, what broke - and he never opens X to get it.
 
-**Rules that must never regress.**
+**All user standards.**
 - Evidence packs are budgeted and cited; never dump the archive into context (D-031).
 - Verify parents, spans, pinned model and cross-kind semantic retrieval. Reject placeholder vectors and shared-token coincidence as proof.
 - Filters precede ranking; draft criteria stay separate from applied filters.
@@ -219,9 +219,9 @@ Root = timeline candidate, not descendants/updates. ACK = durable receipt/checkp
 
 **Goal (his terms).** He never worries about it. Backups exist and actually restore; his disk is never near-full; the app does not quietly eat his machine.
 
-**What "done" looks like.** A backup taken at archive scale restores to an identical archive, on demand and on schedule, without disturbing a running collection. Disk never approaches critical. Memory stays within a sane envelope - and if it does not, that is the last thing to fix, not the first.
+**What done looks like to him.** A backup taken at archive scale restores to an identical archive, on demand and on schedule, without disturbing a running collection. Disk never approaches critical. Memory stays within a sane envelope - and if it does not, that is the last thing to fix, not the first.
 
-**Rules that must never regress.**
+**All user standards.**
 - Backups are independent snapshots: they must not replace the live connection or wait on YouTube work.
 - When disk is needed, clear only verified reclaimable caches with no data loss (D-042).
 - RAM work comes LAST and never changes retrieval or concurrency to hit a number (D-003).
@@ -235,6 +235,18 @@ Root = timeline candidate, not descendants/updates. ACK = durable receipt/checkp
 ## Work Area G - Working protocol, evidence, browser/verification & failure ledger
 
 This area owns how the work is governed and verified (D-001/D-004/D-008-D-010/D-014-D-016/D-040/D-044-D-049).
+
+**What done looks like to him.** He never watches this work. He only ever sees its absence of noise: the ledger is near-empty, every survivor is an honest NOTRUN with a named reason, failures stop accruing because the code stopped generating them, and nothing in the app ever tells him a comfortable lie. He is never asked to re-approve something already settled, and no session stops to ask him a question Littlebird can answer.
+
+**All user standards.**
+- The ledger is read for patterns, never worked row by row (D-049).
+- A fix is real only when installed behaviour changes and the failure stops accruing; a green build, a passing test or a changed flag is not a fix (D-008/D-039).
+- Never claim live PASS from builds, fixtures, flags or counts; preserve NOTRUN/BLOCKED honestly.
+- Read a requested file whole in the main session, never a summary of it (D-011).
+- Stage named files only, commit and push each intended change; never mass-stage CRLF noise (D-012).
+- Browser: one command stream, the user's x.com/home tab untouched, owned background tabs only, "Allow remote debugging?" at most once per workday (auto-clicked, never manual), timeouts >= 900000 ms.
+- Ask Littlebird before any higher-risk action and route all context/next-step questions to it, not to him (D-041/D-044); Littlebird is always used in default mode, never max (D-050).
+- Run a counsel check at load-bearing conclusions before implementing, and prefer `opencode/beam` for verification.
 
 **The ledger is a symptom list, not a plan (D-049).** `ObservedFailures.md` records every app-related failure with Status, established cause (never stronger than evidence), Evidence, Tried/results, Not-yet-tried, Dependencies, the single smallest next action, Classification and links. Edit in place with stable IDs; preserve NOTRUN/BLOCKED; retire only fully verified fixes; git history is the audit trail. It is read to *notice patterns*, never to work through row by row.
 
