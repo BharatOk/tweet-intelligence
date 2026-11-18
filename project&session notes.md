@@ -7,16 +7,16 @@ Forward brief. Read this together with `project intelligence.md` (the durable re
 ## Snapshot
 
 - **Frame:** full codebase transformation (D-048), not failure-by-failure patching. Success = the code became good enough that at least half the 100+ ledger entries are verifiably gone because the code stopped generating them.
-- **The product is not the library.** It is (1) memory-answers over MCP and (2) the daily brief - the morning-newspaper pass over his niche so he never opens X. Every task is judged by: *does this replace him opening X?*
-- **Priority:** product (answer + brief) > X capture > unattended runs > Core > YouTube > UI honesty > RAM.
+- **The product is not the library, and it is not the brief (D-059).** It is the local MCP server as his agents' intelligence layer: his own desktop agents connect and can intelligently search this archive and autonomously work from it on his behalf. He corrected this on 2026-11-18: "I do not want an automated daily brief. That's wrong." Every task is judged by: *does this make his agent able to do real work from this archive without him?*
+- **Priority:** MCP retrieval and tool quality > X capture > unattended runs > Core > YouTube > UI honesty > RAM.
 - **Transformation mode ON** until the D-039/D-048 gate is met and Littlebird confirms turning it off.
-- **The daily brief is live.** `GET /v1/brief` answers 200 on his real archive, ranked, deduped, one screen; the app opens on it (`#/brief`). Every live edition so far is the plain one (model quota), and the morning email push does not exist yet.
+- **The brief exists but is not owed anything.** `/v1/brief`, the `daily_brief` tool and `#/brief` work; no email push, no written edition, no brief polish (D-059).
 - **Claude's files are outside transformation scope but may be surgically edited (D-051).** Two zips verified: `files.zip` (research layer, 10 files) and `files2.zip` (LLM/index layer, 6 files). `manifest.py` is byte-identical; `llm_queue.py` and `vector_index.py` in the zip are **newer than what was ever integrated**, so the zip is the baseline, not commit `1a298ab`. `FEATURES-1-2.md`, `INTEGRATION.md` and `existing-files.patch` restored under `docs/claude-handoff/`. Full inventory: `docs/CLAUDE-AUTHORED-SCOPE.md`.
 - **Claude is out of the pipeline (D-054a).** Its usage is exhausted, so the protected MCP/retrieval/manifest set is now reasoned out here and edited surgically only where the edit is genuinely better for his goals; Littlebird is the fallback reviewer. The five pre-rule fixes stay - all were judged genuine defect fixes and none needed reverting (D-055).
 - **LLM model/quota is an open decision, not a bug.** The configured model's free tier is 20 requests/day against ~1,100 queued items.
 - **Batch 3 rendering gates are HOLD** - they need Bharat's explicit permission to minimize his app window; Littlebird cannot waive it.
 - **Docs reoriented** to goal level under D-049; ledger detail deliberately excluded.
-- User is asleep; route clarification and end-of-work decisions to Littlebird (D-041). Do not stop the project.
+- He is awake and messaging; route ambiguity to him directly while he is present, and to Littlebird when he is away (D-041/D-052). Do not stop the project.
 - **Screen-off is not a blocker (D-057).** Windows Harness drives both apps with the screen dark: `delivery="background"` for anything that does not need text, and for Chromium text the working path is `win.see` then foreground `win.paste` with the window held in front, then `win.key("enter")`. Claude is a Store app (`Claude_pzs8sxrjxfjjc!Claude`), not an installed exe; its chat "Project folder file access" is where its review happens.
 
 ## Goals Register
@@ -25,20 +25,19 @@ Forward brief. Read this together with `project intelligence.md` (the durable re
 
 **Implicit:** autonomous continuation without repeat approvals; evidence over mechanism (green builds repeatedly coexisted with broken behavior); Littlebird as context authority while he is asleep; warranted restructuring only, never cosmetic churn.
 
-**Done standard** (full text in `project intelligence.md` -> Product Definition & Done Standard): the product is the MCP memory-answer plus the daily niche brief; the test for every part is "does this replace me opening X?"; non-tradeables are capture fidelity with no silent loss, unattended truthfulness, and evidence over green.
+**Done standard** (full text in `project intelligence.md` -> Product Definition & Done Standard): the product is the local MCP intelligence layer his own agents work from - sourced answers across tweets, threads, articles and long videos, and enough tool surface that an agent can keep working without him; the test for every part is "does this replace me opening X?"; non-tradeables are capture fidelity with no silent loss, unattended truthfulness, and evidence over green.
 
 ## Goals-driven Tasks
 
 Ordered by product value, not by ledger order. Revisit and rewrite this list whenever his goals would be better served by a different order.
 
-1. **Build the daily brief.** The one thing the product promises that did not exist. Built 2026-11-18: `backend/tweet_intelligence/brief.py` gathers what actually arrived in the window (long-form posts, articles, threads, videos, plus an honest gap list), `brief_routes.py` serves `GET /v1/brief`, and the `daily_brief` MCP tool renders the same pass for the agent. The deterministic edition cannot fail; the written edition is citation-checked, so a model cannot invent a source and a provider outage downgrades the brief instead of breaking it. Long posts are the body and shorter ones a capped column, so the brief stands in for the whole feed; a thread is told once, with its opening post quoted. Remaining: an app surface (he said "I don't want the harness. I want the app." - a brief reachable only by curl is not that), live proof on the next sanctioned Core restart, then read it as him - would this replace his coffee-and-X scroll?
-2. **Make the memory-answer trustworthy end to end.** Prove the MCP path on his real questions, not fixtures: intent -> search cone -> budgeted evidence pack -> cited answer -> expandable source.
-3. **Close the LLM quota decision** with Littlebird/Bharat, then drain the backlog so summaries and boxes are real rather than pending.
-4. **Long-video segment retrieval.** His stated top YouTube concern: find the moment inside a ~290k-character transcript. Unbuilt.
-5. **Prove X capture on the real feed** - the long-form articles and quote-posts he actually reads - and let any remaining capture failure be visible rather than silent.
-6. **Prove unattended honesty:** a scheduled morning run that starts, finishes or fails truthfully, and retries cleanly from a failed row.
-7. **Keep Core invisible:** restart, first request succeeds, settings intact, no attention required.
-8. **RAM last** (D-003), and only after the product work is done.
+1. **Make the MCP layer the product it is meant to be.** The answer must span the whole archive, not one kind. Live failure (OF-176): all three of his real questions come back YouTube-dominated - one is 20 videos out of 20 - while 174 tweets match the same query. Fix the ranker, prove it on his real questions, then prove an agent can chain `search -> pull -> narrow` and actually work from the result.
+2. **Close the LLM quota decision** with Littlebird/Bharat, then drain the backlog so summaries and boxes are real rather than pending.
+3. **Long-video segment retrieval.** His stated top YouTube concern: find the moment inside a ~290k-character transcript. Unbuilt.
+4. **Prove X capture on the real feed** - the long-form articles and quote-posts he actually reads - and let any remaining capture failure be visible rather than silent.
+5. **Prove unattended honesty:** a scheduled morning run that starts, finishes or fails truthfully, and retries cleanly from a failed row.
+6. **Keep Core invisible:** restart, first request succeeds, settings intact, no attention required.
+7. **RAM last** (D-003), and only after the product work is done.
 
 ## Work Area A - X source, identity & capture fidelity
 
@@ -89,14 +88,13 @@ Ordered by product value, not by ledger order. Revisit and rewrite this list whe
 ## Work Area E - Retrieval, embeddings, UI & MCP/LLM (the product)
 
 **What "Done" looks like to him & how things are supposed to work.** Live check against the Area E definition in `project intelligence.md`:
-- PASS - LLM layer, in-memory vector index, manifest-first retrieval, rejected store, topic boxes and the settings card integrated and green; semantic transcript search live-verified; the brief exists as `GET /v1/brief`, a `daily_brief` MCP tool and an app surface (`#/brief`, the landing route) and is live-proven on real data (2026-11-18: 200, 2 articles / 8 long posts / 8 in brief / 6 threads / 1 video, ranked and deduped, one screen).
-- NOTRUN - the written edition on real data (quota exhausted, so every live brief so far is the plain edition); the morning email push.
-- FAIL - the memory-answer was run on his real questions on 2026-11-18 and it fails: every question comes back from YouTube only, one of them 20 videos out of 20 with zero tweets against 1,293 stored tweets and 31 articles. The cause is the ranker in `search.py`; that file is Claude's, so the fix goes to Claude (D-051). Ledger: OF-176.
+- PASS - LLM layer, in-memory vector index, manifest-first retrieval, rejected store, topic boxes and the settings card integrated and green; semantic transcript search live-verified. The brief surfaces (`/v1/brief`, `daily_brief`, `#/brief`) exist and are live-proven, but nothing is owed to them (D-059).
+- FAIL - **the product itself**: the memory-answer was run on his real questions on 2026-11-18 and it fails. Every question comes back YouTube-dominated, one of them 20 videos out of 20 with zero tweets - while the same query matches 174 tweets, 119 threads and 28 articles. The archive is there; the ranker in `search.py` suppresses it. Ledger: OF-176. This is now the top item in the project.
 - FAIL - the configured model's free quota (20 requests/day) cannot serve ~1,148 queued items; the strategy is his decision, not a code question.
 
-**All user standards.** Enforced per the Area E list in `project intelligence.md`; no deviation recorded this session. Live watch item: no invented citation, no unverifiable answer presented as an answer, and no feature that needs him to supervise it. **D-054: this whole area is the protected set** - no change to `mcp_research_tools.py`, `research.py`, `manifest.py`, `vector_index.py`, `search.py` or the `llm*.py` layer until both Littlebird and Claude have been heard, in one batched prompt each.
+**All user standards.** Enforced per the Area E list in `project intelligence.md`; no deviation recorded this session. Live watch item: no invented citation, no unverifiable answer presented as an answer, and no feature that needs him to supervise it. **D-051/D-054a: this whole area is Claude's protected set** - `mcp_research_tools.py`, `research.py`, `manifest.py`, `vector_index.py`, `search.py` and the `llm*.py` layer are never transformed; an edit is surgical, targets a named defect, and happens only when it is genuinely better for his goals. Claude is out of the loop while its usage is exhausted; Littlebird is the fallback reviewer.
 
-**Next actions:** (1) both verdicts are in flight on the five pre-rule changes to Claude's files and on OF-176 - re-apply only what Claude endorses, on Claude's zip text as the baseline; (2) read the written edition on real data once quota allows, and judge it against the plain one; (3) build the morning email push (device-independent, since his laptop screen is broken) - needs a send path, which is a decision for him; (4) resolve the model/quota strategy with Littlebird so summaries and boxes become real; (5) leave conditional UI cascades and degraded states for the honesty pass.
+**Next actions:** (1) finish the ranker fix for OF-176 and prove it on his three real questions - tweets and articles must appear alongside videos; (2) prove the agent loop, not just one query: `search -> pull -> narrow -> follow-up` on a real question, unattended; (3) resolve the model/quota strategy with Littlebird so summaries and boxes become real; (4) long-video segment retrieval, since it is the deepest material in the archive and an obvious "ask my archive" win; (5) leave conditional UI cascades and degraded states for the honesty pass.
 
 ## Work Area F - Operations, backups, resources (RAM/disk) & packaging
 

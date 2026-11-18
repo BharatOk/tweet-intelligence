@@ -69,15 +69,19 @@ Every durable user instruction, restated once as an imperative with the scope it
 - D-056 [advisor-one-prompt] (G) 2026-11-18, direct user directive. Every advisor exchange is one complete, batched prompt covering everything needed. Never send a series of partial prompts: each send spends quota.
 - D-057 [screen-off-input] (G) 2026-11-18, direct user directive. Screen-off is not a blocker. Drive the desktop with Windows Harness: `delivery="background"` (synthetic pen, PostMessage, UIA) never fronts a window or moves the cursor. Chromium apps (Littlebird, Claude) refuse background text input, so their text path is: `win.see` first, then a foreground click and `win.paste` with the window **held in front** (`hold=True`), then `win.key("enter")`, then `win.release()`. Never report GUI work as blocked for lack of a pointer or a lit screen.
 - D-058 [littlebird-new-chat] (G) 2026-11-18, direct user directive. When a Littlebird chat gets long, ask the question in a **new** Littlebird chat. Long chats waste input tokens and her quota.
+- D-059 [product-is-mcp] (global) 2026-11-18, direct user directive, supersedes the daily-brief half of the product definition. The goal is that his desktop agents, given the local MCP server, can intelligently search his archive and autonomously work on his behalf through the local MCP tools - the server is the information/intelligence layer. An automated daily brief is explicitly **not** wanted ("That's wrong"); nothing is owed to `/v1/brief`, the `daily_brief` tool, the email push or the written edition.
 
 ### Product Definition & Done Standard (Littlebird-verified, 2026-11-18)
 
 **The archive is not the product.** In Bharat's words: "I'm never going to use the library... The whole point of this app is so that I never have to look at any library." The Library view exists so he can check that storage is correct; polishing it is not progress.
 
-The product is two experiences:
+**The product is one experience: the local MCP server as his agents' intelligence layer.** Corrected by him 2026-11-18, verbatim: *"I do not want an automated daily brief. That's wrong. The goal of this project is that my desktop agents with access to this local MCP server should be able to intelligently search from and autonomously work on for me through this database, through the local MCP tools, as the information intelligence layer."*
 
-1. **Memory-answer over MCP.** He asks his agent a question and gets an answer drawn from his archive like an assistant answering from memory: intent decomposed into a search cone, token-budgeted evidence packs, minimal context pollution, sources expandable on demand. Design phrase: "manifest-first, budget-aware, iterative, minimal pollution."
-2. **The daily brief.** "The morning-newspaper pass over my niche without me scrolling anything." He reads X every morning with coffee to keep up with cold-email and lead-gen agency owners - what's working, what's breaking, what's changing. He built this so he never has to do that again.
+So the definition of done is: an agent he already runs (Codex, Claude, anything MCP-capable) points at the local server and can (a) ask real questions about his niche and get trustworthy, sourced answers drawn from his archive, and (b) do actual work on his behalf from that material - not just retrieve rows. Retrieval quality is therefore the product, and every MCP tool is a product surface, not plumbing.
+
+What that requires, concretely: intent decomposed into a search cone; token-budgeted evidence packs; minimal context pollution; sources expandable on demand; every claim traceable to a stored record. Design phrase: "manifest-first, budget-aware, iterative, minimal pollution."
+
+**The daily brief is not a goal** (superseded 2026-11-18). The `GET /v1/brief` surface, the `daily_brief` MCP tool and the `#/brief` landing route exist and work, but nothing is owed to them: no email push, no written edition, no brief polish. Do not spend product time there unless he asks.
 
 He added, plainly: **"I don't want the harness. I want the app."**
 
@@ -87,7 +91,7 @@ He added, plainly: **"I don't want the harness. I want the app."**
 
 **Part-by-part done:**
 
-- **Product (MCP answer + daily brief): FIRST.** The brief must be genuinely readable and current; the answer must be trustworthy and sourced.
+- **Product (the MCP intelligence layer): FIRST.** Every MCP tool answers truthfully and usefully across the whole archive - tweets, threads, articles, long videos - with sources, so an agent can work from it unsupervised.
 - **X capture:** the full authored content, or an explicit marked gap. Never a silent truncation. He prefers a marked partial over both a failed run and a fake complete.
 - **Runs:** "it just works while I am not watching", truthful state on return, immutable terminal rows, no silent restart or re-scrape (his most-hated class).
 - **Core/startup:** invisible. He turns the machine on and it is there. Never disturbed while healthy.
@@ -100,7 +104,7 @@ He added, plainly: **"I don't want the harness. I want the app."**
 
 ### Priority Order (Littlebird)
 
-Product retrieval + daily brief > X capture > unattended runs > Core > YouTube > UI honesty > RAM. When two tasks compete, the higher one wins even if the lower one is easier.
+MCP retrieval and tool quality > X capture > unattended runs > Core > YouTube > UI honesty > RAM. When two tasks compete, the higher one wins even if the lower one is easier.
 
 ### Project Overview / Landscape
 
@@ -256,12 +260,12 @@ Root = timeline candidate, not descendants/updates. ACK = durable receipt/checkp
 
 ## Work Area E - Retrieval, embeddings, UI & MCP/LLM (the product)
 
-**Goal (his terms).** Two things, and they are the reason the project exists: (1) he asks his agent a question and gets an answer from his archive the way an assistant answers from memory - short, sourced, expandable, never a wall of context; (2) every morning there is a brief waiting that covers his niche so he does not open X.
+**Goal (his terms).** One thing, and it is the reason the project exists: his own desktop agents connect to the local MCP server and can intelligently search this archive and autonomously work from it on his behalf - an answer drawn from his archive the way an assistant answers from memory, short, sourced, expandable, never a wall of context. He corrected the earlier framing on 2026-11-18: an automated daily brief is not wanted (D-059).
 
 **What "Done" looks like to him & how things are supposed to work.** This is what everything else exists to feed, and he has said what it is twice: "I'm never going to use the library... The whole point of this app is so that I never have to look at any library," and "I don't want the harness. I want the app." Done has three faces.
 
-- **The morning.** A brief is waiting that reads like a newspaper for his niche: a short lead in plain prose, the 5-10 items that matter ranked by what matters to agency work rather than by time, the load-bearing quote of each, and every item expandable to the full stored source. No run statistics, no automation chatter, no engagement bait, no near-duplicates. He never opens X to get it, and the app opens on it rather than on the dashboard. The brief is the product's daily face, not a feature.
-- **The day.** He types "what's working in cold email right now, with examples" into his agent and gets a tight, sourced answer drawn from his own archive - the way an assistant answers from memory: intent decomposed into a search cone, budgeted evidence, minimal context pollution, sources expandable on demand.
+- **The agent, unattended.** He points an agent he already uses at the local MCP server, asks a real question about his niche, and gets a usable answer. The agent can then keep working from that material - pull the full source, narrow on what it already holds, chain another query - without him supervising any step.
+- **The answer.** He types "what's working in cold email right now, with examples" into his agent and gets a tight, sourced answer drawn from his own archive - the way an assistant answers from memory: intent decomposed into a search cone, budgeted evidence, minimal context pollution, sources expandable on demand. It spans the whole archive: tweets, threads, X articles and long videos. A question about what people are saying does not come back as twenty videos and zero tweets when 174 tweets match.
 - **The trust bar.** An answer is trustworthy only if every citation resolves to a real stored item. The model can never invent a source, and an answer or brief that cannot be verified says so instead of guessing. Retrieval is manifest-first and budget-aware, and placeholder vectors or shared-token coincidence are never proof.
 - What embarrasses him: a "SEARCH ERROR" greeting him, a 470-item "need attention" pile, an answer citing something that is not in the archive, a brief that reads like a status report.
 - What genuinely good looks like: he stops being able to tell the difference between asking his archive and asking a well-read friend.
@@ -276,7 +280,7 @@ Root = timeline candidate, not descendants/updates. ACK = durable receipt/checkp
 - Filters precede ranking; draft criteria stay separate from applied filters.
 - The app never lies: truthful statuses, explicit degraded states, real attention counts (D-019/D-032).
 - No feature may demand his supervision to operate.
-- The daily brief's quota is reserved before backlog spend, and the model and tier behind the LLM layer are his decision, not mine.
+- The model and tier behind the LLM layer are his decision, not mine. No brief work is owed (D-059).
 - The Library view is a storage-verification surface. Do not polish it (it is not the product).
 
 **Design principles worth keeping.** Manifest-first: search returns tables of contents with descriptions and refs; `pull` fetches exact content under one total budget and never pays twice for the same chunk; `narrow` re-scores what is already in hand without touching the archive. Refs are addressable (`tweet:ID`, `thread:ID`, `article:ID`, `youtube:VID:lang:gen#IDX`, `youtube:VID:lang:gen@box:bN`) so an answer can always be expanded.
@@ -284,8 +288,8 @@ Root = timeline candidate, not descendants/updates. ACK = durable receipt/checkp
 **Evidence home.** `docs/EMBEDDING-*`, `docs/X-SOURCE-PROJECTION-NOV12.json`, `docs/LLM-LAYER-LIVE-2026-11-18.json`; the ledger for defects.
 
 **Known gaps to close - these are the transformation's centre of gravity.**
-- The brief's app surface exists (`#/brief`, and the app opens on it) and the endpoint is live-proven on real data (2026-11-18: `GET /v1/brief` 200, ranked plain edition over 24h). The *written* edition is still unproven live because the model quota is exhausted, and delivery beyond the app (a morning email) is not built.
-- The MCP memory-answer has not been proven on his real questions; only the mechanism is tested.
+- The MCP memory-answer is the product and it fails on his real questions (OF-176): every one comes back YouTube-dominated, one of them 20 videos out of 20, while 174 tweets match the same query. The archive is there; the ranker suppresses it.
+- The brief surfaces (`/v1/brief`, `daily_brief`, `#/brief`) exist and work. Nothing is owed to them, and no email push will be built (D-059).
 - Answer trustworthiness is the standing bar: every citation must resolve to a real stored item, and nothing unverifiable may be presented as an answer.
 - The LLM layer works end to end, but the configured model's free quota (20 requests/day) cannot serve the queued backlog. Model/quota strategy is a decision for Littlebird/Bharat, not a code question.
 - Long-video segment retrieval (shared with Area D).
