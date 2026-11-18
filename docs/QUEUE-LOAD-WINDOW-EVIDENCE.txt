@@ -1,0 +1,25 @@
+copied 591 MB in 3s
+owner open; tables=8
+unparked short posts on the copy: 576
+backup holds HEAVY_WORK at 15:50:49
+{
+  "source": "backup_20261118_152136_394847.duckdb",
+  "baseline_seconds": 414.2,
+  "call_latency": 6.0,
+  "short_posts_available": 576,
+  "loaded_window_seconds": 494.5,
+  "stretch_seconds": 80.3,
+  "stretch_pct": 19.4,
+  "calls_during_window": 1,
+  "statement_stats": {
+    "count": 23,
+    "max_ms": 494443.1,
+    "total_ms": 494929.1
+  },
+  "backup": {
+    "seconds": 494.4,
+    "error": null,
+    "tables": 8,
+    "tweets": 1230
+  }
+}
