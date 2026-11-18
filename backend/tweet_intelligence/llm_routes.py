@@ -94,6 +94,24 @@ def register(app) -> None:
         except Exception as exc:
             return _err("LLM_REQUEUE_FAILED", str(exc), 500, True)
 
+    @app.post("/v1/llm/unpark")
+    def llm_unpark():
+        """Make every parked row due now.
+
+        A park is a per-row durable backstop for a provider-wide limit. When the provider
+        itself changes (the one-time Antigravity backfill), those timestamps would hold the
+        backlog for hours for no reason, so the operator needs one action that clears them.
+        Rows are not reset: only the wait is shortened.
+        """
+        now = datetime.now(timezone.utc)
+        counts = {}
+        for table, prefix in (("tweets", "ai"), ("threads", "ai"), ("articles", "ai"), ("transcripts", "box")):
+            rows = db().execute(f"UPDATE {table} SET {prefix}_retry_after=? "
+                                f"WHERE {prefix}_status='failed' AND {prefix}_retry_after > ? RETURNING 1",
+                                [now, now]).fetchall()
+            counts[table] = len(rows)
+        return _ok({"unparked": counts, "at": now.isoformat()})
+
     @app.get("/v1/llm/errors")
     def llm_errors(limit: int = 50):
         return _ok({"items": Q.tail_errors(data_dir(), limit)})

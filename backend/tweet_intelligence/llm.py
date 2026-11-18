@@ -106,6 +106,11 @@ MATERIAL:
 DEFAULT_LLM_SETTINGS: Dict[str, Any] = {
     "enabled": False,
     "api_key": "",
+    # "http" is the shipped provider: one request per call to `endpoint`. "agy" hands the
+    # same prompt to the local Antigravity CLI instead (Bharat's one-time free backfill,
+    # 2026-11-18). Every caller, parser, receipt and write path is identical either way.
+    "provider": "http",
+    "agy_timeout": 1800,
     "model": "gemini-2.5-flash",
     "endpoint": _GEMINI_URL,
     "headers_json": json.dumps({"Content-Type": "application/json", "x-goog-api-key": "{api_key}"}, indent=2),
@@ -144,6 +149,8 @@ class LLMError(Exception):
 
 
 def configured(cfg: Dict[str, Any]) -> bool:
+    if str(cfg.get("provider") or "http") == "agy":
+        return bool(cfg.get("enabled"))  # the local CLI carries its own login; there is no key
     return bool(cfg.get("enabled") and str(cfg.get("api_key", "")).strip())
 
 
@@ -174,6 +181,52 @@ def extract(payload: Any, path: str) -> Any:
     return cur
 
 
+def _last_json_object(text: str) -> Any:
+    for line in reversed([ln.strip() for ln in (text or "").splitlines() if ln.strip()]):
+        try:
+            return json.loads(line)
+        except ValueError:
+            continue
+    return None
+
+
+def _call_agy(cfg: Dict[str, Any], prompt: str) -> str:
+    """Hand one prompt to the local Antigravity CLI (`agy --print`) and return its text.
+
+    The CLI is a full agent, so the prompt is fenced: no tools, answer only. Its envelope
+    carries `status` and `response`; anything but SUCCESS is mapped to a status the queue
+    already understands (a quota/overload answer must trip the provider gate, not burn a
+    row's attempts).
+    """
+    import os
+    import subprocess
+    import tempfile
+    cmd = [str(cfg.get("agy_bin") or "agy"), "--input-format", "text", "--output-format", "json",
+           "--model", str(cfg.get("model") or "gemini-3.8-flash-medium")]
+    workdir = os.path.join(tempfile.gettempdir(), "ti_agy_backfill")
+    os.makedirs(workdir, exist_ok=True)
+    fenced = "Do not use any tools. Answer directly from the prompt.\n\n" + prompt
+    flags = 0x08000000 if os.name == "nt" else 0  # CREATE_NO_WINDOW: Core owns no console
+    try:
+        proc = subprocess.run(cmd, input=fenced, capture_output=True, text=True, encoding="utf-8",
+                              errors="replace", timeout=float(cfg.get("agy_timeout") or 1800),
+                              cwd=workdir, creationflags=flags)
+    except subprocess.TimeoutExpired:
+        raise LLMError("Antigravity call timed out.", status=503)
+    except OSError as exc:
+        raise LLMError(f"Antigravity CLI could not start: {type(exc).__name__}: {exc}")
+    env = _last_json_object(proc.stdout)
+    if not isinstance(env, dict):
+        detail = (proc.stderr or proc.stdout or "")[-300:].replace("\n", " ")
+        raise LLMError(f"Antigravity returned no JSON envelope (exit {proc.returncode}): {detail}", status=503)
+    out = env.get("response")
+    if env.get("status") != "SUCCESS" or not isinstance(out, str) or not out.strip():
+        msg = str(env.get("error") or env.get("message") or env)[:300]
+        status = 429 if re.search(r"quota|rate.?limit|resource.?exhausted|429", msg, re.I) else 503
+        raise LLMError(f"Antigravity: {msg}", status=status)
+    return out.strip()
+
+
 def call_llm(cfg: Dict[str, Any], layer: str, variables: Dict[str, str], *, post=None, prompt_override: Optional[str] = None) -> str:
     """One call. Raises LLMError (message never contains the API key)."""
     key = str(cfg.get("api_key", "")).strip()
@@ -184,6 +237,8 @@ def call_llm(cfg: Dict[str, Any], layer: str, variables: Dict[str, str], *, post
     except ValueError as exc:
         raise LLMError(f"Invalid JSON in LLM settings for layer '{layer}': {exc}")
     prompt = prompt_override if prompt_override is not None else fill(lay.get("prompt", ""), variables)
+    if str(cfg.get("provider") or "http") == "agy":
+        return _call_agy(cfg, prompt)
     # A batch response is far larger than the model's 8k default ceiling, and a
     # truncated array loses every item in it. Raise the ceiling on every call,
     # including request bodies stored in settings before this line existed.

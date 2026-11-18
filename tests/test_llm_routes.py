@@ -62,5 +62,23 @@ class RouteTests(unittest.TestCase):
             self.assertEqual(c.get("/v1/llm/status").json()["data"]["queue"]["rejected_posts"], {"ad": 0, "story": 1})
         self.assertTrue(self.app.state.llm_worker.stop_event.is_set())
 
+    def test_unpark_makes_parked_rows_due(self):
+        from datetime import datetime, timedelta, timezone
+        future = datetime.now(timezone.utc) + timedelta(hours=8)
+        self.db.execute("INSERT INTO tweets (tweet_id,url,author_handle,author_name,clean_text,posted_at,content_state,ai_status,ai_retry_after) VALUES "
+                        "('p1','https://x.com/a/status/p1','@a','a','Parked post',?, 'complete','failed',?)", [NOW, future])
+        self.db.execute("UPDATE transcripts SET box_status='failed', box_retry_after=?", [future])
+        with TestClient(self.app) as c:
+            st = c.get("/v1/llm/status").json()["data"]["queue"]
+            self.assertEqual(st["short_posts"]["waiting"], 1)
+            self.assertEqual(st["boxes"]["waiting"], 1)
+            got = c.post("/v1/llm/unpark").json()["data"]["unparked"]
+            self.assertEqual(got["tweets"], 1)
+            self.assertEqual(got["transcripts"], 1)
+            st = c.get("/v1/llm/status").json()["data"]["queue"]
+            self.assertEqual(st["short_posts"]["waiting"], 0)
+            self.assertEqual(st["short_posts"]["pending"], 1)
+            self.assertEqual(st["boxes"]["pending"], 1)
+
 if __name__ == "__main__":
     unittest.main()
