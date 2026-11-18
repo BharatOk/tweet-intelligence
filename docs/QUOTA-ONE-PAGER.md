@@ -56,6 +56,13 @@ wake, on a disposable backup):
 The rehearsal is the stronger evidence: 325 requests cleared every due row with **zero
 parked and zero terminal**, and the selector then returned nothing.
 
+Re-run on a fresh backup taken after the 2026-11-18 capture (`backup_20261118_233004`,
+which includes the 13 new short posts, 5 long items, 1 thread and 1 article that run
+added): **326 jobs in 164 s - 314 box, 5 short, 7 long** - again zero parked, zero
+terminal, `next job after drain: None`, gate `False`. The text batches still go first,
+so a drain that is cut short by the daily limit still leaves every post, thread and
+article described before any video box is attempted.
+
 Short and long batches are sized by the **response**, not the input: 65,535 output tokens
 at ~200 tokens per described item. The earlier shape was 58 short calls and 398
 one-item calls, so this is ~2.4x fewer requests and each one now uses 15-57% of a
