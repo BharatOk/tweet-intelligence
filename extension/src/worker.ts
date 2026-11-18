@@ -20,6 +20,13 @@ import { defaultOutbox, OutboxBatch, isPermanentRejection } from './outbox';
 import { ExtensionMessage, ExtensionResponse, EmergencyErrorPayload, X_LIVE_ACTIVITY_STORAGE_KEY } from './messages';
 import { DetailDispatchError, detailDispatchFailure, normalizeDetailExtractionResponse } from './detailResponse';
 import { XBackgroundFocus } from './xBackgroundFocus';
+import { JournalWriter, openJournalStore } from './runJournal';
+
+// Pattern 1 (Area A.1): the journal is the durable record of what a run actually
+// did - committed batches, typed failures, stop acknowledgement, terminal state.
+// It is written at the points that already exist and its writes are ordered, but
+// they never throw: a journal failure cannot fail a capture.
+export const xRunJournal = new JournalWriter(openJournalStore());
 
 export const EMERGENCY_ERROR_STORAGE_KEY = 'emergency_error';
 export const LATEST_MANUAL_RUNS_STORAGE_KEY = 'latest_manual_source_runs';
@@ -63,6 +70,13 @@ export async function reconcileLostXRuns(): Promise<void> {
   const stored = await chrome.storage.local.get(LATEST_MANUAL_RUNS_STORAGE_KEY);
   const current = stored?.[LATEST_MANUAL_RUNS_STORAGE_KEY]?.x;
   if (!current || current.status !== 'running' || activeXCollectors.has(current.run_id)) return;
+  // The journal can already hold a terminal event the pointer never received
+  // (a run that finished and then lost its manual-run write). Trust the record.
+  const recorded = await xRunJournal.replay(current.run_id).catch(() => undefined);
+  if (recorded && recorded.status !== 'running' && recorded.status !== 'stopping') return;
+  await xRunJournal.append(current.run_id, 'run_lost', {
+    detail: { reason: 'worker_restarted_without_terminal_event', saved: recorded?.saved, failed: recorded?.failed },
+  });
   await updateManualRunStatus('x', current.run_id, 'lost', X_LOST_RUN_REASON);
 }
 
@@ -125,6 +139,13 @@ export async function recordAcknowledgedXBatch(batch: Pick<OutboxBatch,'id'|'run
     acknowledged_batch_ids:[...(previous.acknowledged_batch_ids||[]),batch.id]};
   await chrome.storage.local.set({[key]:checkpoint});
   const collector=activeXCollectors.get(batch.run_id);if(collector)collector.checkpoint=checkpoint;
+  // Pattern 1: `saved` means committed. This is the only place a batch becomes
+  // committed, so the journal's count comes from the commit itself, never from a
+  // counter another surface keeps (OF-040).
+  await xRunJournal.append(batch.run_id, 'batch_committed', {
+    ids,
+    detail: { batch_id: batch.id, saved: Number(receipt?.saved) || 0 },
+  });
 }
 defaultOutbox.onCommitted = recordAcknowledgedXBatch;
 
@@ -732,6 +753,17 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
   const timelineCounts: Record<string, number> = {};
   const collector: ActiveXCollector = { cancelRequested: false, sourceStarted:Boolean(resume?.tab_id), checkpoint:resume, requestedRootIds:new Set(resume?.captured_root_ids || []) };
   activeXCollectors.set(runId, collector);
+  await xRunJournal.append(runId, 'run_started', {
+    detail: { resumed: Boolean(resume), continued_from_run_id: resume?.continued_from_run_id },
+  });
+  // Every terminal path already reports through updateManualRunStatus; this keeps
+  // the journal's terminal event in step with it instead of adding a second list
+  // of exit points that can drift.
+  let terminalStatus: string | undefined;
+  const markTerminal = async (status: string, error?: string): Promise<void> => {
+    terminalStatus = status;
+    await updateManualRunStatus('x', runId, status, error);
+  };
   collector.networkHeartbeat = setInterval(() => {
     if (!collector.paused) persistXNetwork(runId, collector);
   }, 15_000);
@@ -853,7 +885,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
       }
     }
     if (collector.cancelRequested) {
-      await updateManualRunStatus('x', runId, 'interrupted');
+      await markTerminal('interrupted');
       return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, ...xStopReport(collector) } };
     }
     await collector.focus.enable(tabId);
@@ -864,7 +896,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     await Promise.race([waitForTabComplete(tabId, 60_000, collector), collector.focus.failure]);
 
     if (collector.cancelRequested) {
-      await updateManualRunStatus('x', runId, 'interrupted');
+      await markTerminal('interrupted');
       return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, ...xStopReport(collector) } };
     }
 
@@ -888,7 +920,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     ]);
 
     if (collector.cancelRequested || result?.cancelled === true) {
-      await updateManualRunStatus('x', runId, 'interrupted');
+      await markTerminal('interrupted');
       return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, ...xStopReport(collector) } };
     }
 
@@ -903,7 +935,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     if (queued > 0 && failed === 0) {
       const message = result.error || 'X records are retained in the outbox and not yet acknowledged by Core.';
       const finish = await defaultApiClient.finishXRun(runId, { status: 'partial', counts: { saved, failed, queued_at_finish: queued, ...timelineCounts }, error: message });
-      await updateManualRunStatus('x', runId, 'partial', message);
+      await markTerminal('partial', message);
       return { ok: false, data: { run_id: runId, status: 'partial', queued }, error: {
         code: finish.ok ? 'X_BATCH_QUEUED' : 'RUN_FINISH_FAILED', message: finish.ok ? message : `${message} Core also failed to persist the run result.`,
       } };
@@ -923,7 +955,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
         const finish = await defaultApiClient.finishXRun(runId, {
           status: 'partial', counts: { saved, failed, queued_at_finish: queued, ...timelineCounts }, error: message,
         });
-        await updateManualRunStatus('x', runId, 'partial', message);
+        await markTerminal('partial', message);
         return {
           ok: false,
           data: { run_id: runId, status: 'partial', counts: { saved, failed, ...timelineCounts } },
@@ -938,16 +970,16 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     });
     if (!finish.ok) {
       const message = finish.error?.message || 'X collection finished, but the core could not persist its terminal result.';
-      await updateManualRunStatus('x', runId, 'failed', message);
+      await markTerminal('failed', message);
       return { ok: false, error: { code: 'RUN_FINISH_FAILED', message } };
     }
     if (finish.data?.status !== 'success') {
       const message = finish.data?.stop_reason || 'Source saved with unresolved processing errors. Review Diagnostics.';
-      await updateManualRunStatus('x', runId, 'partial', message);
+      await markTerminal('partial', message);
       if (finish.data?.status === 'failed') await recordFailedXRun(runId);
       return { ok: false, data: finish.data, error: { code: 'X_PROCESSING_INCOMPLETE', message } };
     }
-    await updateManualRunStatus('x', runId, 'completed');
+    await markTerminal('completed');
     return { ok: true, data: { run_id: runId, status: 'completed', counts: { saved, failed, ...timelineCounts } } };
   } catch (error: any) {
     collector.networkClosed = true;
@@ -956,7 +988,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
       await chrome.storage.local.set({ xRateLimitedUntil: Date.now() + 60 * 60_000 });
     }
     if (collector.cancelRequested) {
-      await updateManualRunStatus('x', runId, 'interrupted', message);
+      await markTerminal('interrupted', message);
       return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, ...xStopReport(collector) } };
     }
     if (message.startsWith('X collection dispatch failed at ')) {
@@ -965,7 +997,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     const finish = await defaultApiClient.finishXRun(runId, {
       status: 'failed', counts: { saved, failed, queued_at_finish: queued, ...timelineCounts }, error: message,
     });
-    await updateManualRunStatus('x', runId, 'failed', message);
+    await markTerminal('failed', message);
     if (finish.ok) await recordFailedXRun(runId);
     return {
       ok: false,
@@ -975,6 +1007,18 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
       },
     };
   } finally {
+    // Record the outcome before teardown: cleanup can fail on a dead tab, and the
+    // journal must still say what the run did. `interrupted` is owned by the stop
+    // events CANCEL_RUN already wrote, so it gets no terminal event of its own.
+    if (terminalStatus && terminalStatus !== 'interrupted') {
+      await xRunJournal.append(runId, 'run_finished', {
+        detail: { status: terminalStatus, saved, failed, queued_at_finish: queued },
+      });
+    } else if (!terminalStatus) {
+      await xRunJournal.append(runId, 'run_lost', {
+        detail: { reason: 'collector_exited_without_terminal_status', saved, failed },
+      });
+    }
     collector.networkClosed = true;
     if (collector.tabId != null) {
       try { await withTimeout(chrome.tabs.sendMessage(collector.tabId, { type: 'STOP_X_COLLECTION', payload: { run_id: runId } }), 2000, 'X cleanup acknowledgment timed out.'); }
@@ -1363,6 +1407,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
           }
         }
       } catch { /* Local Stop must still proceed; failed persistence is disclosed below. */ }
+      await xRunJournal.append(runId, 'stop_requested', { detail: { stop_intent_retained: stopIntentRetained } });
       let stopAcknowledged = false;
       if (collector?.tabId != null && typeof chrome !== 'undefined' && chrome.tabs) {
         let tabs: any[] = [];
@@ -1390,12 +1435,32 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
         }
       }
       if (collector) collector.stopAcknowledged = stopAcknowledged;
+      // The journal is the durable half of the answer: a stop requested in one
+      // worker generation and never acknowledged must still read
+      // `stop_unacknowledged` after a restart, never `stopped`.
+      const journalStop = async (): Promise<{ acknowledged: boolean; status: string | undefined }> => {
+        if (stopAcknowledged) {
+          await xRunJournal.append(runId, 'stop_acknowledged', { detail: { stop_intent_retained: stopIntentRetained } });
+        }
+        const state = await xRunJournal.replay(runId).catch(() => undefined);
+        return { acknowledged: stopAcknowledged || state?.status === 'stopped', status: state?.status };
+      };
+      const stopStatus = (journal: { acknowledged: boolean; status: string | undefined }): string =>
+        journal.acknowledged ? 'stop_acknowledged'
+          : (collector || journal.status === 'stop_unacknowledged') ? 'stop_unacknowledged'
+          : 'no_local_collector';
       await collector?.focus?.dispose();
       const cancelled = await defaultApiClient.cancelRun(runId);
       if (!cancelled.ok) {
+        const journal = await journalStop();
         return {
           ...cancelled,
-          data: { backend_cancelled: false, collector_stop_acknowledged: stopAcknowledged, stop_intent_retained: stopIntentRetained },
+          data: {
+            backend_cancelled: false,
+            collector_stop_acknowledged: journal.acknowledged,
+            collector_status: stopStatus(journal),
+            stop_intent_retained: stopIntentRetained,
+          },
         } as any;
       }
       const row = cancelled.data as any;
@@ -1417,15 +1482,14 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
           stopAcknowledged = false;
         }
       }
+      const journal = await journalStop();
       return {
         ...cancelled,
         data: {
           ...row,
           backend_cancelled: backendCancelled,
-          collector_stop_acknowledged: stopAcknowledged,
-          collector_status: collector
-            ? (stopAcknowledged ? 'stop_acknowledged' : 'no_stop_acknowledgement')
-            : 'no_local_collector',
+          collector_stop_acknowledged: journal.acknowledged,
+          collector_status: stopStatus(journal),
         },
       };
     }
@@ -1485,6 +1549,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
       const deliveryId = `batch_${crypto.randomUUID()}`;
       const releaseDelivery = defaultOutbox.reserveDelivery(deliveryId)!;
       try {
+        await xRunJournal.append(run_id, 'batch_reserved', { ids, detail: { delivery_id: deliveryId, roots: rootIds } });
         let batchId: string;
         for (;;) {
           try {
@@ -1493,29 +1558,40 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
           } catch (error: any) {
             const message = `Browser outbox could not retain this capture: ${error?.message || 'storage write failed'}. Free browser storage, then Resume. Keep the collection tabs open.`;
             if (!batchCollector || batchCollector.cancelRequested) {
+              await xRunJournal.append(run_id, 'batch_failed', { ids, detail: {
+                cause_code: batchCollector?.cancelRequested ? 'RUN_CANCELLED' : 'OUTBOX_WRITE_FAILED', retryable: true, message,
+              } });
               return { ok:false, error:{code:batchCollector?.cancelRequested ? 'RUN_CANCELLED' : 'OUTBOX_WRITE_FAILED',message,retryable:true} };
             }
             // The pending content message still owns the complete source. Do not
             // return a queued/saved response or let it scroll past this delivery.
             const paused = await handleMessage({type:'PAUSE_RUN',payload:{run_id}});
             await recordXActivity(run_id, message, rootIds[0] || ids[0]);
-            if (!paused.ok) return {ok:false,error:{code:'OUTBOX_WRITE_FAILED',message:`${message} Pause failed: ${paused.error?.message || 'no acknowledgment'}`,retryable:true}};
+            if (!paused.ok) {
+              await xRunJournal.append(run_id, 'batch_failed', { ids, detail: {
+                cause_code: 'OUTBOX_WRITE_FAILED', retryable: true, message: `${message} Pause failed: ${paused.error?.message || 'no acknowledgment'}`,
+              } });
+              return {ok:false,error:{code:'OUTBOX_WRITE_FAILED',message:`${message} Pause failed: ${paused.error?.message || 'no acknowledgment'}`,retryable:true}};
+            }
             try { await waitForCollectorResume(batchCollector); }
             catch { return {ok:false,error:{code:'RUN_CANCELLED',message:'Collection stopped before this capture could be written to the browser outbox.'}}; }
           }
         }
+        await xRunJournal.append(run_id, 'batch_retained', { ids, detail: { batch_id: batchId, roots: rootIds } });
         if (!batchCollector && typeof chrome !== 'undefined' && chrome.runtime?.id) {
           const key=`x_resume_${run_id}`;
           const previous=(await chrome.storage.local.get([key]))[key];
           if (!validXCheckpoint(previous,run_id) || !rootIds.length || sender?.id!==chrome.runtime.id || sender?.tab?.id!==previous.tab_id) {
             const error={code:'COLLECTOR_CONTEXT_LOST',message:'X delivery retained: its owning collector/root checkpoint could not be verified.',retryable:false};
             await defaultOutbox.markRejected(batchId,error);
+            await xRunJournal.append(run_id, 'batch_failed', { ids, detail: { batch_id: batchId, cause_code: error.code, retryable: error.retryable, message: error.message } });
             await cacheEmergencyError({source:'worker',message:error.message,timestamp:new Date().toISOString()});
             return {ok:false,data:{queued:true,count:records.length},error};
           }
         }
         try {
           await recordXActivity(run_id, 'Committing capture', rootIds[0] || ids[0]);
+          await xRunJournal.append(run_id, 'batch_submitted', { ids, detail: { batch_id: batchId } });
           let res = await defaultApiClient.postBatches({ run_id, records });
           while (res.error?.code === 'LOW_DISK_SPACE' && batchCollector && !batchCollector.cancelRequested) {
             // Keep this source/message and outbox ID; a manual hold must not be
@@ -1528,17 +1604,24 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
             res = await defaultApiClient.postBatches({ run_id, records });
           }
           if (res.ok) {
+            await xRunJournal.append(run_id, 'batch_acknowledged', { ids, detail: { batch_id: batchId, saved: Number(res.data?.saved) || 0 } });
             await recordAcknowledgedXBatch({id:batchId,run_id,items:records,root_ids:rootIds},res.data);
             await defaultOutbox.remove(batchId);
             return { ok: true, data: res.data };
           }
           await defaultOutbox.markRejected(batchId, res.error);
+          await xRunJournal.append(run_id, 'batch_failed', { ids, detail: {
+            batch_id: batchId, cause_code: res.error?.code, retryable: !isPermanentRejection(res.error), message: res.error?.message,
+          } });
           return { ok: false, data: { queued: true, count: records.length }, error: {
             code: isPermanentRejection(res.error) ? 'X_BATCH_REJECTED' : 'X_BATCH_QUEUED',
             message: `X records retained; Core did not acknowledge storage: ${res.error?.message || 'batch rejected'}`,
             retryable: !isPermanentRejection(res.error),
           } };
         } catch {
+          await xRunJournal.append(run_id, 'batch_failed', { ids, detail: {
+            cause_code: 'X_BATCH_QUEUED', retryable: true, message: 'Core storage is not acknowledged.',
+          } });
           return { ok: false, data: { queued: true, count: records.length }, error: {
             code: 'X_BATCH_QUEUED', message: 'X records retained for retry; Core storage is not acknowledged.', retryable: true,
           } };

@@ -341,3 +341,67 @@ export function replayJournal(events: RunJournalEvent[], options: ReplayOptions 
 export function nextSeq(events: RunJournalEvent[]): number {
   return events.reduce((max, event) => Math.max(max, event.seq), 0) + 1;
 }
+
+/**
+ * The only writer a caller should use. It owns the seq (nothing outside the
+ * journal keeps a counter), serialises appends per run so two concurrent
+ * callers cannot pick the same seq, and never throws: the journal is a record
+ * of the capture, so a journal failure must never fail the capture itself.
+ */
+export class JournalWriter {
+  private queues = new Map<string, Promise<unknown>>();
+  private seqs = new Map<string, number>();
+
+  constructor(private store: JournalStore) {}
+
+  async append(
+    run_id: string,
+    type: JournalEventType,
+    extra: { ids?: string[]; detail?: Record<string, unknown> } = {},
+  ): Promise<RunJournalEvent | undefined> {
+    const prior = this.queues.get(run_id) || Promise.resolve();
+    const run = prior.then(async () => {
+      try {
+        let seq = this.seqs.get(run_id);
+        if (seq == null) {
+          seq = nextSeq(await this.store.read(run_id));
+          this.seqs.set(run_id, seq);
+        }
+        const event: RunJournalEvent = {
+          run_id,
+          seq,
+          at: new Date().toISOString(),
+          type,
+          ...(extra.ids ? { ids: [...extra.ids] } : {}),
+          ...(extra.detail ? { detail: { ...extra.detail } } : {}),
+        };
+        // Advance even when the write is refused, so one conflicting seq cannot
+        // wedge the run's journal; a gap is harmless because replay sorts by seq.
+        this.seqs.set(run_id, seq + 1);
+        await this.store.append(event);
+        return event;
+      } catch {
+        return undefined;
+      }
+    });
+    this.queues.set(run_id, run.then(() => undefined, () => undefined));
+    return run;
+  }
+
+  read(run_id: string): Promise<RunJournalEvent[]> {
+    return this.store.read(run_id);
+  }
+
+  runs(): Promise<string[]> {
+    return this.store.runs();
+  }
+
+  replay(run_id: string, options: ReplayOptions = {}): Promise<RunJournalState | undefined> {
+    return this.read(run_id).then(events => replayJournal(events, options));
+  }
+
+  forget(run_id: string): Promise<void> {
+    this.seqs.delete(run_id);
+    return this.store.forget(run_id);
+  }
+}
