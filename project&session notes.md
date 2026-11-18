@@ -28,7 +28,7 @@ Forward brief. Read this together with `project intelligence.md` (the durable re
 
 Ordered by product value, not by ledger order. Revisit and rewrite this list whenever his goals would be better served by a different order.
 
-1. **Build the daily brief.** The one thing the product promises that does not exist. A morning pass over his niche: what changed, who said what, what to try, what broke, each line sourced and expandable. Verify by reading it as him - would this replace his coffee-and-X scroll?
+1. **Build the daily brief.** The one thing the product promises that did not exist. Built 2026-11-18: `backend/tweet_intelligence/brief.py` gathers what actually arrived in the window (long-form posts, articles, threads, videos, plus an honest gap list), `brief_routes.py` serves `GET /v1/brief`, and the `daily_brief` MCP tool renders the same pass for the agent. The deterministic edition cannot fail; the written edition is citation-checked, so a model cannot invent a source and a provider outage downgrades the brief instead of breaking it. Remaining: live proof on the next sanctioned Core restart, then read it as him - would this replace his coffee-and-X scroll?
 2. **Make the memory-answer trustworthy end to end.** Prove the MCP path on his real questions, not fixtures: intent -> search cone -> budgeted evidence pack -> cited answer -> expandable source.
 3. **Close the LLM quota decision** with Littlebird/Bharat, then drain the backlog so summaries and boxes are real rather than pending.
 4. **Long-video segment retrieval.** His stated top YouTube concern: find the moment inside a ~290k-character transcript. Unbuilt.
@@ -85,9 +85,9 @@ Ordered by product value, not by ledger order. Revisit and rewrite this list whe
 
 **Standing rules:** budgeted, cited evidence packs (D-031); verified parents/spans/model/cross-kind retrieval, no placeholder vectors; filters precede ranking; the Library is a storage-verification view and is not to be polished.
 
-**Status:** the LLM layer, in-memory vector index, manifest-first retrieval, rejected-posts store, topic boxes and the LLM settings card are integrated and green. Semantic transcript search is live-verified. The daily brief is the missing piece.
+**Status:** the LLM layer, in-memory vector index, manifest-first retrieval, rejected-posts store, topic boxes and the LLM settings card are integrated and green. Semantic transcript search is live-verified. The daily brief now exists as code: deterministic gather + citation-checked written edition + `GET /v1/brief` + `daily_brief` MCP tool, covered by seven tests including the two honesty properties (invented citations dropped, provider failure downgrades to the plain edition). It is not yet live-proven because a healthy Core is never restarted for convenience.
 
-**Next actions:** (1) build the daily brief as a product surface and read it as him; (2) prove the memory-answer on his real questions; (3) resolve the model/quota strategy with Littlebird so summaries and boxes become real; (4) leave conditional UI cascades and degraded states for the honesty pass.
+**Next actions:** (1) live-prove `GET /v1/brief` on the next sanctioned Core restart and read the output as him; (2) prove the memory-answer on his real questions; (3) resolve the model/quota strategy with Littlebird so summaries and boxes become real; (4) leave conditional UI cascades and degraded states for the honesty pass.
 
 ## Work Area F - Operations, backups, resources (RAM/disk) & packaging
 
@@ -103,7 +103,7 @@ Ordered by product value, not by ledger order. Revisit and rewrite this list whe
 
 **Status:** ledger protocol and browser discipline are mature; this transformation is governed here.
 
-**Standing rules:** D-001/D-004/D-008-D-010/D-014-D-016/D-040/D-044-D-049.
+**Standing rules:** D-001/D-004/D-008-D-010/D-014-D-016/D-040/D-044-D-050.
 
 **Next actions:**
 1. Keep `ObservedFailures.md` honest but peripheral: record what is real, retire only what is proven, and read it for patterns - never work it row by row (D-049).
