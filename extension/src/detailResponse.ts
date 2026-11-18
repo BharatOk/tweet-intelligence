@@ -7,6 +7,31 @@ export type DetailDispatchContext = {
   stage: string;
 };
 
+/**
+ * Pattern 2 (Littlebird, 2026-11-18): a dispatch failure must name its cause, not
+ * just the stage it died in. The old protocol threw `Error`s whose message embedded
+ * a stage string, so an operator learned "it died during initial_send" and nothing
+ * about why - which is how OF-166 became a whole failure class.
+ *
+ * `code` is the machine-readable cause; `stage` stays as evidence, never as the
+ * diagnosis.
+ */
+export class DetailDispatchError extends Error {
+  readonly code: string;
+  readonly cause: string;
+  readonly retryable: boolean;
+  readonly stage?: string;
+
+  constructor(code: string, cause: string, options: { retryable?: boolean; stage?: string } = {}) {
+    super(cause);
+    this.name = 'DetailDispatchError';
+    this.code = code;
+    this.cause = cause;
+    this.retryable = options.retryable === true;
+    this.stage = options.stage;
+  }
+}
+
 function safeUrlPath(value?: string): string | undefined {
   if (typeof value !== 'string' || !value) return undefined;
   try {
@@ -15,6 +40,11 @@ function safeUrlPath(value?: string): string | undefined {
   } catch {
     return value.split(/[?#]/, 1)[0].slice(0, 300);
   }
+}
+
+/** Never let a cause sentence carry a URL query string into a stored run error. */
+function redactUrls(value: string): string {
+  return value.replace(/https?:\/\/[^\s"'<>]+/g, (url) => safeUrlPath(url) || '[URL redacted]');
 }
 
 function responseFacts(response: any): Record<string, unknown> {
@@ -101,14 +131,41 @@ export function detailDispatchFailure(
   error: unknown,
   context: DetailDispatchContext
 ): ExtensionResponse<never> {
+  // A typed error carries its own cause and stage. A plain Error is a shared
+  // utility's timeout or a cancellation; map the known ones so every dispatch
+  // failure still arrives with a machine-readable code rather than a sentence.
+  const typed = error instanceof DetailDispatchError ? error : undefined;
+  const code = typed?.code || legacyCauseCode(error);
+  const stage = typed?.stage || context.stage;
+  const retryable = typed ? typed.retryable : true;
+  const cause = typed?.cause || (error as { message?: string } | null)?.message || 'The X detail dispatch failed.';
+  const facts = {
+    ...JSON.parse(diagnosticContext(context, undefined, stage, error)),
+    cause_code: code,
+    retryable,
+  };
   return {
     ok: false,
     error: {
       code: 'DETAIL_MESSAGE_FAILED',
-      message: `Temporary X detail dispatch failed during ${context.stage}.`,
-      technical_context: diagnosticContext(context, undefined, context.stage, error),
+      message: `Temporary X detail dispatch failed: ${redactUrls(cause).slice(0, 500)} (stage ${stage}, code ${code}).`,
+      technical_context: JSON.stringify(facts),
     },
   };
+}
+
+/** The only string protocol left: messages thrown by shared timeout helpers. */
+function legacyCauseCode(error: unknown): string {
+  const message = typeof (error as { message?: unknown } | null)?.message === 'string'
+    ? (error as { message: string }).message
+    : '';
+  if (message.includes('message channel closed')) return 'detail_channel_closed';
+  if (message.includes('Receiving end does not exist')) return 'detail_receiver_missing';
+  if (message.includes('did not finish extraction')) return 'detail_extraction_timeout';
+  if (message.includes('did not navigate within')) return 'detail_navigation_timeout';
+  if (message.includes('did not register its receiver')) return 'detail_receiver_not_registered';
+  if (message.includes('stopped')) return 'detail_cancelled';
+  return 'detail_dispatch_failed';
 }
 
 export function formatDetailFailureForRun(error: any): string {

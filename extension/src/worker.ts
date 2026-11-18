@@ -18,7 +18,7 @@ import {
 import { defaultApiClient, ApiClient } from './api';
 import { defaultOutbox, OutboxBatch, isPermanentRejection } from './outbox';
 import { ExtensionMessage, ExtensionResponse, EmergencyErrorPayload, X_LIVE_ACTIVITY_STORAGE_KEY } from './messages';
-import { detailDispatchFailure, normalizeDetailExtractionResponse } from './detailResponse';
+import { DetailDispatchError, detailDispatchFailure, normalizeDetailExtractionResponse } from './detailResponse';
 import { XBackgroundFocus } from './xBackgroundFocus';
 
 export const EMERGENCY_ERROR_STORAGE_KEY = 'emergency_error';
@@ -1573,13 +1573,13 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
       let result: any;
       try {
         await recordXActivity(run_id, expect_thread ? 'Reading thread' : message.payload?.expect_article ? 'Reading article' : 'Reading post', String(tweet_id));
-        if (!collector.focus) throw new Error('X background rendering session is unavailable.');
+        if (!collector.focus) throw new DetailDispatchError('detail_rendering_session_unavailable', 'X background rendering session is unavailable.', { retryable: true, stage: dispatchStage });
         if (detailTabId == null) {
           const tab = await chrome.tabs.create({ url: status_url, active: false, windowId: collector.windowId });
           detailTabId = tab?.id;
-          if (detailTabId == null) throw new Error('The browser did not return an ID for the temporary detail tab.');
+          if (detailTabId == null) throw new DetailDispatchError('detail_tab_never_created', 'The browser did not return an ID for the temporary detail tab.', { retryable: true, stage: dispatchStage });
           dispatchStage = 'verify_collection_window';
-          if (tab.windowId !== collector.windowId) throw new Error('The browser placed the X detail tab outside its collection window.');
+          if (tab.windowId !== collector.windowId) throw new DetailDispatchError('detail_tab_outside_window', 'The browser placed the X detail tab outside its collection window.', { retryable: true, stage: dispatchStage });
           collector.detailTabId = detailTabId;
           if (collector.checkpoint && chrome.storage?.local) {
             collector.checkpoint = { ...collector.checkpoint, detail_tab_id: detailTabId };
@@ -1594,7 +1594,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
           dispatchStage = 'verify_collection_window';
           const tab = await chrome.tabs.get(detailTabId);
           if (tab.windowId !== collector.windowId || !/^https:\/\/(?:x\.com|twitter\.com)\//.test(tab.url || '')) {
-            throw new Error('The reusable X detail tab left its owned collection window or X origin.');
+            throw new DetailDispatchError('detail_tab_off_origin', 'The reusable X detail tab left its owned collection window or X origin.', { retryable: true, stage: dispatchStage });
           }
           dispatchStage = 'navigate_detail';
           const navigation = await withTimeout<ExtensionResponse>(chrome.tabs.sendMessage(detailTabId, {
@@ -1605,7 +1605,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
             // single blank-shell reload; other navigation failures remain terminal.
             const routed = await chrome.tabs.get(detailTabId);
             if (navigation?.error?.code === 'X_PAGE_NOT_MOUNTED' && routed.url === status_url) result = navigation;
-            else throw new Error(navigation?.error?.message || 'X detail navigation did not verify the requested post.');
+            else throw new DetailDispatchError('detail_navigation_unverified', navigation?.error?.message || 'X detail navigation did not verify the requested post.', { retryable: true, stage: dispatchStage });
           }
         }
         if (collector.cancelRequested) throw new Error('X collection stopped during detail tab navigation.');
@@ -1628,7 +1628,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
               await waitForCollectorResume(collector);
               if (collector.cancelRequested) throw new Error('X collection stopped during detail channel recovery.');
               const current = await chrome.tabs.get(detailTabId);
-              if (current.windowId !== collector.windowId || current.url !== status_url) throw new Error('The replacement detail document left its owned window or requested post.');
+              if (current.windowId !== collector.windowId || current.url !== status_url) throw new DetailDispatchError('replacement_document_off_target', 'The replacement detail document left its owned window or requested post.', { retryable: true, stage: dispatchStage });
               detailTabUrl = current.url;
             }
             dispatchStage = 'inject_content_script';
@@ -1646,12 +1646,12 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
           dispatchStage = 'reload_source_loading';
           const previousFrames = await chrome.scripting.executeScript({ target: { tabId: detailTabId }, injectImmediately: true, func: () => document.readyState });
           const previousDocumentId = previousFrames.find((frame: {frameId: number; documentId?: string}) => frame.frameId === 0)?.documentId;
-          if (!previousDocumentId) throw new Error('Could not verify the X document identity before source-loading recovery.');
+          if (!previousDocumentId) throw new DetailDispatchError('document_identity_unverified', 'Could not verify the X document identity before source-loading recovery.', { retryable: false, stage: dispatchStage });
           await chrome.tabs.reload(detailTabId);
           await Promise.race([waitForTabComplete(detailTabId, 30_000, collector, previousDocumentId), collector.focus.failure]);
           if (collector.cancelRequested) throw new Error('X collection stopped during source-loading recovery.');
           const reloaded = await chrome.tabs.get(detailTabId);
-          if (reloaded.url !== status_url) throw new Error('X source-loading recovery left its requested post.');
+          if (reloaded.url !== status_url) throw new DetailDispatchError('recovery_left_requested_post', 'X source-loading recovery left its requested post.', { retryable: false, stage: dispatchStage });
           dispatchStage = 'inject_after_source_reload';
           await withTimeout(chrome.scripting.executeScript({ target: { tabId: detailTabId }, files: ['content_x.js'], injectImmediately: true }),
             X_DETAIL_RESPONSE_TIMEOUT_MS, 'The replacement X document did not register its receiver within the online-time budget.',
