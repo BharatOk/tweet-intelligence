@@ -377,6 +377,39 @@ class AIDescriptionTests(Base):
         self.assertEqual(dict(self.db.execute("SELECT tweet_id, ai_status FROM tweets").fetchall()), {"4": "done", "5": "failed"})
 
 class ParseTests(unittest.TestCase):
+    def test_a_model_that_rejects_the_ceiling_steps_down_instead_of_failing_every_row(self):
+        """A 400 on maxOutputTokens is content-shaped, so it would terminalise every row. Learn a smaller ceiling instead."""
+        saved = llm._CEILING["value"]
+        llm._CEILING["value"] = None
+        try:
+            seen = []
+
+            def post(url, headers=None, json=None, timeout=None):
+                ceiling = json["generationConfig"]["maxOutputTokens"]
+                seen.append(ceiling)
+                if ceiling > 16384:
+                    return Resp(400, None, '{"error":{"message":"maxOutputTokens must be <= 16384"}}')
+                return gem('{"results":[{"id":"1","verdict":"keep","description":"Authenticate SPF and DKIM before ramping"}]}')
+
+            cfg = {**llm.DEFAULT_LLM_SETTINGS, "api_key": "K"}
+            got = llm.parse_short_batch(llm.call_llm(cfg, "short_tweet", {"posts": "x"}, post=post), {"1"})
+            self.assertEqual(seen, [65535, 32768, 16384], "the ladder stops at the first ceiling the model accepts")
+            self.assertEqual(list(got), ["1"])
+            self.assertEqual(llm._CEILING["value"], 16384, "the accepted ceiling is remembered for every later call")
+        finally:
+            llm._CEILING["value"] = saved
+
+    def test_a_truncated_batch_keeps_the_objects_that_arrived(self):
+        """A batch cut off by the output ceiling must not park every row in it."""
+        full = json.dumps({"results": [
+            {"id": "1", "verdict": "keep", "description": "Authenticate SPF, DKIM and DMARC before ramping volume"},
+            {"id": "2", "verdict": "keep", "description": "Trade-show exhibitor lists make a warm cold-email list"}]})
+        truncated = full[:full.index('{"id": "2"') + 30]  # cut mid second object, no closing brackets
+        got = llm.parse_short_batch(truncated, {"1", "2"})
+        self.assertEqual(list(got), ["1"], "the complete object survives; the cut one is retried on its own row")
+        with self.assertRaises(llm.LLMError):
+            llm._strip_json("not json at all")
+
     def test_batch_descriptions_are_keyed_by_the_id_we_sent(self):
         got = llm.parse_detailed_batch(json.dumps({"results": [
             {"id": "thread:t1", "description": "A sequence.", "solutions": ["5-step"]},

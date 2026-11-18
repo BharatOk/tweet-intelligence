@@ -42,14 +42,19 @@ Requests are not rows, and since 2026-11-18 they are not per-item either: one re
 carries as much as the minute window allows, and every result comes back keyed by the id
 that was sent, so each stored row still traces to its own request entry.
 
-Measured on the verified backup (`%TEMP%\opencode\batch_plan.py`, read-only):
+Measured on the verified backup (`%TEMP%\opencode\batch_plan.py`, read-only) and then
+**rehearsed end to end with a stub provider** (`tools\drain_dry_run.py`, clock moved to the
+wake, on a disposable backup):
 
-| bucket | rows | requests |
+| bucket | rows due | requests |
 |---|---|---|
-| short posts | 612 | 5 (150 per request) |
-| long posts + threads + articles | 398 | 7 (60 per request) |
+| short posts | 576 | 4 (150 per request) |
+| long posts + threads + articles | 373 | 7 (60 per request) |
 | topic boxes | 314 | 314 (one transcript per request; cannot batch) |
-| **total** | **1,324** | **~326** |
+| **total** | **1,263** | **325** |
+
+The rehearsal is the stronger evidence: 325 requests cleared every due row with **zero
+parked and zero terminal**, and the selector then returned nothing.
 
 Short and long batches are sized by the **response**, not the input: 65,535 output tokens
 at ~200 tokens per described item. The earlier shape was 58 short calls and 398

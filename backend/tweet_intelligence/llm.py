@@ -20,6 +20,15 @@ _JSON_BODY = json.dumps({"contents": [{"parts": [{"text": "{prompt}"}]}],
 # One request carries a whole batch of items, so the default 8k output ceiling would
 # truncate the JSON mid-array and lose the entire batch. Every call is raised to the
 # model's output limit in call_llm, including bodies stored in settings before this.
+# `_CEILING` remembers the largest ceiling the provider actually accepted, so a model
+# with a lower limit is learned once instead of rejected on every call.
+_CEILING: Dict[str, Optional[int]] = {"value": None}
+
+
+def _ceiling_rejected(resp: Any) -> bool:
+    text = (getattr(resp, "text", "") or "")[:400]
+    return bool(re.search(r"max_?output_?tokens|output token limit", text, re.I))
+
 
 TOPIC_BOX_PROMPT = """You are indexing one long video transcript for a research archive used by sales/GTM agents.
 Video: {video_title} (channel: {channel})
@@ -178,19 +187,35 @@ def call_llm(cfg: Dict[str, Any], layer: str, variables: Dict[str, str], *, post
     # A batch response is far larger than the model's 8k default ceiling, and a
     # truncated array loses every item in it. Raise the ceiling on every call,
     # including request bodies stored in settings before this line existed.
-    gen = body_t.setdefault("generationConfig", {}) if isinstance(body_t, dict) else {}
-    if isinstance(gen, dict):
-        gen.setdefault("maxOutputTokens", int(cfg.get("max_output_tokens") or DEFAULT_LLM_SETTINGS["max_output_tokens"]))
+    gen = body_t.get("generationConfig") if isinstance(body_t, dict) else None
+    explicit = gen.get("maxOutputTokens") if isinstance(gen, dict) else None
+    wanted = _CEILING["value"] or int(explicit or cfg.get("max_output_tokens") or DEFAULT_LLM_SETTINGS["max_output_tokens"])
     common = {"api_key": key, "model": str(cfg.get("model", ""))}
     url = fill(lay.get("endpoint") or cfg.get("endpoint", ""), common)
     headers = {k: fill(str(v), common) for k, v in headers_t.items()}
     if post is None:
         import requests
         post = requests.post
-    try:
-        resp = post(url, headers=headers, json=_subst(body_t, prompt), timeout=180)
-    except Exception as exc:  # network, DNS, timeout
-        raise LLMError(_scrub(f"{type(exc).__name__}: {exc}", key))
+    # The ceiling is the one setting that can fail the whole archive at once: a model
+    # that rejects 65,535 answers 400 on every call, and a 400 is content-shaped, so
+    # every row would spend its attempts and go terminal. Step down to a ceiling the
+    # provider accepts and remember it, so the queue degrades instead of dying.
+    ladder = [wanted] + [rung for rung in (32768, 16384, 8192) if rung < wanted]
+    for i, ceiling in enumerate(ladder):
+        body = _subst(body_t, prompt)
+        if isinstance(body, dict):
+            gen_body = body.get("generationConfig")
+            if not isinstance(gen_body, dict):
+                gen_body = body["generationConfig"] = {}
+            gen_body["maxOutputTokens"] = ceiling
+        try:
+            resp = post(url, headers=headers, json=body, timeout=180)
+        except Exception as exc:  # network, DNS, timeout
+            raise LLMError(_scrub(f"{type(exc).__name__}: {exc}", key))
+        if resp.status_code >= 400 and i + 1 < len(ladder) and _ceiling_rejected(resp):
+            continue
+        _CEILING["value"] = ceiling
+        break
     if resp.status_code >= 400:
         ra = resp.headers.get("Retry-After") if getattr(resp, "headers", None) else None
         body = resp.text or ""
@@ -261,10 +286,26 @@ VERDICTS = ("keep", "ad", "story")
 
 
 def _strip_json(text: str) -> Any:
+    t = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip())
     try:
-        return json.loads(re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip()))
+        return json.loads(t)
     except ValueError:
-        raise LLMError("Response was not valid JSON.")
+        pass
+    # A batch cut off by the output ceiling arrives as a truncated array. Losing the
+    # whole batch would park every row in it, so keep the objects that did arrive and
+    # let the caller retry only the ids that are missing - the same rule it already
+    # follows for an item the model omitted.
+    cut = t.rfind("}")
+    for _ in range(5):
+        if cut <= 0:
+            break
+        for suffix in ("}]}", "]}", "]", "}"):
+            try:
+                return json.loads(t[:cut + 1] + suffix)
+            except ValueError:
+                continue
+        cut = t.rfind("}", 0, cut)
+    raise LLMError("Response was not valid JSON.")
 
 
 def _facets(obj: Dict[str, Any]) -> Dict[str, list]:

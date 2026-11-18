@@ -169,6 +169,10 @@ def tail_errors(data_dir: Any, limit: int = 50) -> List[Dict[str, Any]]:
     return out[::-1]  # newest first
 
 
+class BatchGap(Exception):
+    """The model left this item out of a batch response. The row is fine; the batch is not."""
+
+
 def _fail(db: Any, table: str, where: str, params: list, prefix: str, cfg: Dict[str, Any], err: Exception) -> None:
     """One failure, one honest state - never a permanent condition wearing a retry.
 
@@ -177,6 +181,11 @@ def _fail(db: Any, table: str, where: str, params: list, prefix: str, cfg: Dict[
     otherwise       -> parked, and terminal once the attempt ceiling is reached
     """
     ceiling = max(1, int(cfg.get("max_attempts") or DEFAULT_MAX_ATTEMPTS))
+    if isinstance(err, BatchGap):
+        # A batch that came back short says nothing about this row. Give it many more
+        # chances than a genuinely bad item, so a truncating model cannot terminalise
+        # good rows by repeatedly dropping the same tail.
+        ceiling = max(ceiling, 20)
     seconds = max(60.0, float(cfg.get("retry_minutes") or 15) * 60,
                   float(getattr(err, "retry_after", None) or 0))
     reason = str(err)[:300]
@@ -306,7 +315,7 @@ def process_short_batch(db: Any, cfg: Dict[str, Any], rows: list, data_dir: Any,
     for tid, text in rows:
         r = got.get(tid)
         if r is None:  # model omitted/garbled this one: retry later rather than guess
-            _fail(db, "tweets", "tweet_id=?", [tid], "ai", cfg, llm.LLMError("Post missing from batch response."))
+            _fail(db, "tweets", "tweet_id=?", [tid], "ai", cfg, BatchGap("Post missing from batch response."))
             continue
         if r["verdict"] == "keep":
             _store_ai(db, "tweets", "tweet_id=? AND clean_text=?", [tid, text], r["description"], r["facets"], engine, ", ai_class='keep'")
@@ -410,7 +419,7 @@ def process_long_batch(db: Any, cfg: Dict[str, Any], keys: list, data_dir: Any, 
         table, where = _LONG_TABLE[kind]
         r = got.get(ref)
         if r is None:  # model omitted/garbled this one: retry later rather than guess
-            _fail(db, table, where, [key], "ai", cfg, llm.LLMError("Item missing from batch response."))
+            _fail(db, table, where, [key], "ai", cfg, BatchGap("Item missing from batch response."))
             continue
         _store_ai(db, table, where, [key], r["description"], r["facets"], engine, ", ai_class='keep'" if kind == "tweet" else "")
         done += 1
