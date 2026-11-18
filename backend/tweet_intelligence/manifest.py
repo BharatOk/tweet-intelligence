@@ -29,6 +29,9 @@ except ImportError:  # pragma: no cover
     from tweet_intelligence import search as _search
 
 NEIGHBOR_MS = 120_000
+# A family whose best row scores below this share of the top row gets no
+# reserved slots: it is a weak match, not a missing perspective.
+WEAK_FAMILY_REL = 0.35
 _CACHE: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()  # ref -> item (descriptions/tokens/chunk keys) for narrow()
 LABEL = {"tweet": "X post", "thread": "X thread", "article": "X article", "box": "YouTube topic", "segment": "YouTube segment"}
 
@@ -201,6 +204,71 @@ def _make_item(ref: str, best: int, snap, info) -> Dict[str, Any]:
     return item
 
 
+_FAMILY = {"tweet": "social", "thread": "social", "article": "article", "box": "video", "segment": "video"}
+# Chunk-level kinds, as stored by the index, rolled up to the same families.
+_CHUNK_FAMILY = {"tweet": "social", "youtube": "video", "article": "article"}
+
+
+def _select_balanced(items: List[Dict[str, Any]], k: int) -> List[Dict[str, Any]]:
+    """Take the top rows by score, but guarantee every family present is seen.
+
+    Long video transcripts supply far more high-scoring chunks than short posts,
+    so a pure score cut returned eight videos and zero posts for a question that
+    174 stored posts matched. Coverage across posts, articles and video is the
+    point of a manifest: an agent that only ever sees one family cannot do GTM
+    work from the archive. The floor is small - it buys presence, not equal
+    representation - and everything above it is still score order.
+    """
+    if len(items) <= k:
+        return items
+    by_family: Dict[str, List[Dict[str, Any]]] = {}
+    for it in items:
+        by_family.setdefault(_FAMILY.get(it["kind"], it["kind"]), []).append(it)
+    if len(by_family) < 2:
+        return items[:k]
+    floor = max(1, k // len(by_family))
+    chosen, taken = [], set()
+    for rows in by_family.values():
+        # Presence is worth a slot, junk is not: a row far below the top row is
+        # context the agent has to filter out, not a missing perspective.
+        for it in rows[:floor]:
+            if it.get("rel", 0) < WEAK_FAMILY_REL:
+                continue
+            chosen.append(it)
+            taken.add(id(it))
+    for it in items:
+        if len(chosen) >= k:
+            break
+        if id(it) not in taken:
+            chosen.append(it)
+    order = {id(it): n for n, it in enumerate(items)}
+    chosen.sort(key=lambda it: order[id(it)])
+    return chosen[:k]
+
+
+def _chunk_order(fused: Dict[int, float], snap, limit: int = 80, per_family: int = 25) -> List[int]:
+    """Ranked chunk indices: the global head, plus the head of every family.
+
+    A long transcript contributes far more chunks than a short post, so the
+    global top 80 could contain no post at all and no later stage could recover
+    one - the family was unreachable before ranking even started. Every family
+    therefore contributes its own best chunks as well.
+    """
+    order = sorted(fused, key=lambda i: -fused[i])
+    head = order[:limit]
+    in_head = set(head)
+    taken: Dict[str, int] = {}
+    extra: List[int] = []
+    for i in order:
+        fam = _CHUNK_FAMILY.get(snap.chunks[i].kind, snap.chunks[i].kind)
+        if taken.get(fam, 0) >= per_family:
+            continue
+        taken[fam] = taken.get(fam, 0) + 1
+        if i not in in_head:
+            extra.append(i)
+    return head + extra
+
+
 def search(db: Any, queries: Sequence[str], *, rows_per_query: int = 8, kind: Optional[str] = None, author: Optional[str] = None,
            days: Optional[int] = None, prefer_recent: bool = True, engine: Any = None) -> str:
     ensure_columns(db)
@@ -216,7 +284,7 @@ def search(db: Any, queries: Sequence[str], *, rows_per_query: int = 8, kind: Op
     scored = []
     for q in qs:
         fused, deg = _score_query(snap, mask, q, eng, prefer_recent)
-        scored.append((q, fused, sorted(fused, key=lambda i: -fused[i])[:80], deg))
+        scored.append((q, fused, _chunk_order(fused, snap), deg))
     tids, aids, srcs, tws = set(), set(), set(), set()
     for _, _, order, _ in scored:
         for i in order:
@@ -261,6 +329,9 @@ def search(db: Any, queries: Sequence[str], *, rows_per_query: int = 8, kind: Op
                     cand[ref] = {"ref": ref, "raw": fused[i], "best": i}
         items, kept_vecs, dropped, per_video = [], [], 0, {}
         top = max((x["raw"] for x in cand.values()), default=1.0)
+        # Build the whole pool, then balance it. A score-ordered cut here would
+        # drop every post before the balancer ran: the question that matched 174
+        # stored posts still returned eight videos.
         for x in sorted(cand.values(), key=lambda x: -x["raw"]):
             if x["ref"].startswith("youtube:") and "#" in x["ref"]:
                 if per_video.get(_source_of(x["ref"]), 0) >= 2:
@@ -275,9 +346,9 @@ def search(db: Any, queries: Sequence[str], *, rows_per_query: int = 8, kind: Op
                 kept_vecs.append(v)
             it["rel"] = round(x["raw"] / top, 2)
             items.append(it)
+        items = _select_balanced(items, rows_per_query)
+        for it in items:
             _remember(it)
-            if len(items) >= rows_per_query:
-                break
         out.append(f"\nQUERY {qn}/{len(qs)}: \"{q}\" | {len(items)} rows" + (" | [semantic model unavailable: keyword only]" if deg else "") +
                    (f" | {dropped} near-duplicates hidden" if dropped else ""))
         if not items:

@@ -24,6 +24,7 @@ from backend.tweet_intelligence.core import create_app
 from backend.tweet_intelligence.db_owner import DatabaseOwner
 from backend.tweet_intelligence.search import (
     EmbeddingEngine,
+    _branch_ranks,
     resolve_author_filter,
     search_content,
     set_default_engine,
@@ -199,9 +200,46 @@ class TestSearchRetrieval(unittest.TestCase):
         self.assertGreater(top_item["rank_components"]["final_score"], 0.5)
 
     # -----------------------------------------------------------------
-    # 4. Exact Keyword Fallback
+    # 4. Per-kind branch floor (a video-heavy branch must not hide every post)
     # -----------------------------------------------------------------
 
+    def test_branch_ranks_keeps_every_kind_visible(self):
+        """Long transcripts must not consume every branch slot before fusion.
+
+        Regression: a deliverability question returned 20 videos and zero posts
+        against 1,293 stored tweets, because the top 100 sources by score were
+        all videos and no post ever reached the fusion step.
+        """
+        candidates, keys = {}, []
+        for i in range(200):
+            candidates[f"y{i}"] = {"kind": "youtube", "canonical_id": f"v{i}"}
+            keys.append(f"y{i}")
+        for i in range(10):
+            candidates[f"t{i}"] = {"kind": "tweet", "canonical_id": f"t{i}"}
+            keys.append(f"t{i}")
+
+        ranks = _branch_ranks(keys, candidates)
+
+        self.assertIn("t0", ranks, "a tweet got no rank at all: fusion can never surface it")
+        self.assertEqual(len(ranks), 100)
+        self.assertEqual(max(ranks.values()), 100)
+        self.assertLessEqual(min(ranks[f"t{i}"] for i in range(10)), 20)
+
+    def test_branch_ranks_collapses_alternate_caption_tracks(self):
+        """Two caption tracks for one video share a single slot."""
+        candidates = {
+            "v1:en:true": {"kind": "youtube", "canonical_id": "v1"},
+            "v1:en:false": {"kind": "youtube", "canonical_id": "v1"},
+            "t1": {"kind": "tweet", "canonical_id": "t1"},
+        }
+        ranks = _branch_ranks(list(candidates), candidates)
+
+        self.assertEqual(ranks["v1:en:true"], ranks["v1:en:false"])
+        self.assertIn("t1", ranks)
+
+    # -----------------------------------------------------------------
+    # 5. Exact Keyword Fallback
+    # -----------------------------------------------------------------
     def test_exact_keyword_fallback_finds_rare_identifier(self):
         """Test that exact keyword fallback matches a rare code/identifier even if semantic similarity is low."""
         now = datetime.now(timezone.utc)

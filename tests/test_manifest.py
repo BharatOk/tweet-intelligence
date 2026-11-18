@@ -157,5 +157,42 @@ class ManifestTests(unittest.TestCase):
         snap = V.get_index(self.raw).snapshot(self.raw)
         self.assertTrue(any(c.ai and c.box == "b1" and c.parent == "youtube:v1:en:False" for c in snap.chunks))
 
+    # --- retrieval fairness: one kind must not starve the others -----------
+
+    def test_balanced_rows_keep_every_family_visible(self):
+        """Regression for OF-176: a video-heavy pool used to yield zero posts."""
+        items = [{"kind": "segment", "rel": round(1.0 - i * 0.01, 2), "ref": f"youtube:v1:en:True#{i}"} for i in range(20)]
+        items.append({"kind": "tweet", "rel": 0.6, "ref": "tweet:1"})
+        items.append({"kind": "article", "rel": 0.55, "ref": "article:1"})
+
+        got = M._select_balanced(items, 8)
+
+        self.assertEqual(len(got), 8)
+        kinds = {it["kind"] for it in got}
+        self.assertIn("tweet", kinds)
+        self.assertIn("article", kinds)
+        self.assertEqual(got[0]["ref"], "youtube:v1:en:True#0", "score order must survive above the floor")
+
+    def test_weak_family_is_not_padded_in(self):
+        """Coverage is worth a slot; a far-below-top row is context pollution."""
+        items = [{"kind": "segment", "rel": round(1.0 - i * 0.01, 2), "ref": f"youtube:v1:en:True#{i}"} for i in range(20)]
+        items.append({"kind": "tweet", "rel": 0.05, "ref": "tweet:1"})
+
+        got = M._select_balanced(items, 4)
+
+        self.assertNotIn("tweet", {it["kind"] for it in got})
+
+    def test_chunk_order_reaches_kinds_beyond_the_global_head(self):
+        """A short post must still be reachable when transcripts fill the head."""
+        import types
+        kinds = ["youtube"] * 200 + ["tweet"] * 10 + ["article"] * 5
+        snap = types.SimpleNamespace(chunks=[types.SimpleNamespace(kind=k) for k in kinds])
+        fused = {i: 1.0 - i * 0.001 for i in range(len(kinds))}  # every video outranks every post
+
+        order = M._chunk_order(fused, snap, limit=80, per_family=5)
+
+        self.assertEqual(order[:80], sorted(fused, key=lambda i: -fused[i])[:80])
+        self.assertEqual({kinds[i] for i in order}, {"youtube", "tweet", "article"})
+
 if __name__ == "__main__":
     unittest.main()

@@ -479,6 +479,53 @@ def _indexed_transcript_scores(db: Any, q_emb: Any) -> Dict[str, Tuple[float, in
     return best
 
 
+BRANCH_SLOTS = 100
+# Every kind present keeps this share of a branch's slots before the rest fill
+# in score order. Small on purpose: it buys coverage, not equal representation.
+BRANCH_FLOOR_DIVISOR = 5
+
+
+def _branch_ranks(keys: Any, candidates: Dict[str, Dict[str, Any]]) -> Dict[str, int]:
+    """Rank one retrieval branch, guaranteeing every kind present a few slots.
+
+    A kind with many long documents used to consume every slot in score order,
+    so the other kinds got no rank at all and never reached the fusion step:
+    asking about deliverability returned 20 videos and zero tweets against
+    1,293 stored tweets. The leftovers still fill in score order, so a balanced
+    archive uses all BRANCH_SLOTS.
+    """
+    # Alternate caption tracks do not consume separate video ranks/slots.
+    ordered, keys_by_source = [], {}
+    for key in keys:
+        item = candidates[key]
+        source = ('youtube', item['canonical_id']) if item['kind'] == 'youtube' else key
+        if source in keys_by_source:
+            keys_by_source[source].append(key)
+            continue
+        keys_by_source[source] = [key]
+        ordered.append((source, item['kind']))
+
+    kinds = {kind for _, kind in ordered}
+    floor = max(2, BRANCH_SLOTS // (max(1, len(kinds)) * BRANCH_FLOOR_DIVISOR))
+    chosen, taken, deferred = [], {}, []
+    for source, kind in ordered:
+        if taken.get(kind, 0) < floor:
+            taken[kind] = taken.get(kind, 0) + 1
+            chosen.append(source)
+        else:
+            deferred.append(source)
+    for source in deferred:
+        if len(chosen) >= BRANCH_SLOTS:
+            break
+        chosen.append(source)
+
+    ranks = {}
+    for position, source in enumerate(chosen, start=1):
+        for key in keys_by_source[source]:
+            ranks[key] = position
+    return ranks
+
+
 def search_content(
     db: Any,
     query: str,
@@ -1021,17 +1068,7 @@ def search_content(
     # -----------------------------------------------------------------
     # Sort semantic branch top 100
     def branch_ranks(keys):
-        # Alternate caption tracks do not consume separate video ranks/slots.
-        sources, ranks = {}, {}
-        for key in keys:
-            item = candidates[key]
-            source = ('youtube', item['canonical_id']) if item['kind'] == 'youtube' else key
-            if source not in sources:
-                if len(sources) >= 100:
-                    continue
-                sources[source] = len(sources) + 1
-            ranks[key] = sources[source]
-        return ranks
+        return _branch_ranks(keys, candidates)
 
     sorted_semantic = sorted(semantic_scores.items(), key=lambda x: (-x[1][0], x[0]))
     semantic_ranks = branch_ranks(k for k, _ in sorted_semantic)
