@@ -18,7 +18,7 @@ const llm = () => ({
 function apiMock(overrides: Record<string, any> = {}) {
   return {
     putSettings: vi.fn().mockResolvedValue({ok: true, data: {}}),
-    getLlmStatus: vi.fn().mockResolvedValue({ok: true, data: {configured: true, worker_alive: true, api_key_set: true, queue: {boxes: {pending: 3, failed: 1}}}}),
+    getLlmStatus: vi.fn().mockResolvedValue({ok: true, data: {configured: true, worker_alive: true, api_key_set: true, queue: {boxes: {pending: 3, waiting: 2, needs_attention: 1, done: 5}}}}),
     getLlmErrors: vi.fn().mockResolvedValue({ok: true, data: {items: [{at: '2026-11-12', layer: 'topic_boxes', ref: 'video1', message: 'rate limited'}]}}),
     testLlm: vi.fn().mockResolvedValue({ok: true, data: {success: true, reply: 'OK'}}),
     rebuildTopicBoxes: vi.fn().mockResolvedValue({ok: true, data: {boxes_wiped_for_transcripts: 4}}),
@@ -48,7 +48,7 @@ it('renders status and masks the API key until shown', async () => {
   expect(input('llm-api-key').type).toBe('password');
   expect(input('llm-api-key').value).toBe('secret-key');
   expect(container.textContent).toContain('Worker: running');
-  expect(container.textContent).toContain('boxes: 3 pending, 1 failed');
+  expect(container.textContent).toContain('boxes: 3 pending, 2 waiting, 1 needing attention, 5 done');
   await act(async () => buttonByLabel('Show API key').click());
   expect(input('llm-api-key').type).toBe('text');
   expect(buttonByLabel('Hide API key')).not.toBeNull();
@@ -120,4 +120,15 @@ it('runs the Topic Boxes rebuild only behind confirmation', async () => {
 it('shows the restart hint when Core does not expose llm settings yet', async () => {
   await render(apiMock(), null);
   expect(container.textContent).toContain('Restart Core to activate the AI understanding features');
+});
+
+it('shows a paused provider as one banner, not as failed rows', async () => {
+  await render(apiMock({getLlmStatus: vi.fn().mockResolvedValue({ok: true, data: {
+    configured: true, worker_alive: true, api_key_set: true,
+    provider_gate: {paused: true, until: '2026-11-19T08:59:59.000Z', seconds_remaining: 46800, reason: 'HTTP 429: quota', status: 429},
+    queue: {boxes: {pending: 3, waiting: 0, needs_attention: 0, done: 5}},
+  }})}));
+  expect(container.textContent).toContain('Provider paused until');
+  expect(container.textContent).toContain('HTTP 429');
+  expect(container.textContent).not.toContain('needing attention');
 });

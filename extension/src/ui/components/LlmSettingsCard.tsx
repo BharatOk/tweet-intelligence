@@ -11,7 +11,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Save, Sparkles, Check, AlertCircle, RotateCcw, FlaskConical } from 'lucide-react';
-import { ApiClient, LlmErrorEntry, LlmSettings } from '../../api';
+import { ApiClient, LlmErrorEntry, LlmSettings, LlmStatusData } from '../../api';
 
 interface LlmSettingsCardProps {
   api: ApiClient;
@@ -56,13 +56,15 @@ export const LlmSettingsCard: React.FC<LlmSettingsCardProps> = ({ api, coreConne
   const [showKey, setShowKey] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
-  const [status, setStatus] = useState<{ configured: boolean; worker_alive: boolean; api_key_set: boolean; queue: Record<string, any> } | null>(null);
+  const [status, setStatus] = useState<LlmStatusData | null>(null);
   const [errors, setErrors] = useState<LlmErrorEntry[]>([]);
   const [isTesting, setIsTesting] = useState(false);
   const [testResult, setTestResult] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [confirmingRebuild, setConfirmingRebuild] = useState(false);
   const [isRebuilding, setIsRebuilding] = useState(false);
   const [rebuildResult, setRebuildResult] = useState<string | null>(null);
+  const [requeueing, setRequeueing] = useState(false);
+  const [requeueResult, setRequeueResult] = useState<string | null>(null);
   const mounted = useRef(true);
   useEffect(() => () => { mounted.current = false; }, []);
   useEffect(() => { setLlm(llmDoc); }, [llmDoc]);
@@ -185,6 +187,33 @@ export const LlmSettingsCard: React.FC<LlmSettingsCardProps> = ({ api, coreConne
     }
   };
 
+  const requeueAllTerminal = async () => {
+    if (requeueing) return;
+    setRequeueing(true);
+    setRequeueResult(null);
+    const queue = status?.queue || {};
+    const tables: Array<'tweets' | 'threads' | 'articles' | 'transcripts'> = [];
+    if ((queue.boxes?.needs_attention ?? 0) > 0) tables.push('transcripts');
+    if ((queue.short_posts?.needs_attention ?? 0) > 0 || (queue.long_posts?.needs_attention ?? 0) > 0) tables.push('tweets');
+    if ((queue.threads?.needs_attention ?? 0) > 0) tables.push('threads');
+    if ((queue.articles?.needs_attention ?? 0) > 0) tables.push('articles');
+    let total = 0;
+    try {
+      for (const table of tables) {
+        const res = await api.requeueLlmTerminal(table);
+        if (!res.ok) { setRequeueResult(res.error?.message || `Could not requeue ${table}.`); return; }
+        total += res.data?.requeued ?? 0;
+      }
+      if (!mounted.current) return;
+      setRequeueResult(total > 0 ? `${total} item(s) requeued; the queue will retry them.` : 'Nothing was terminal.');
+      void loadStatus();
+    } catch (err: any) {
+      if (mounted.current) setRequeueResult(err?.message || 'Could not reach Core.');
+    } finally {
+      if (mounted.current) setRequeueing(false);
+    }
+  };
+
   if (!llm) {
     return (
       <div className="ti-card">
@@ -207,16 +236,44 @@ export const LlmSettingsCard: React.FC<LlmSettingsCardProps> = ({ api, coreConne
         <h3 style={{ fontSize: '14px', fontWeight: 600 }}>AI Understanding (LLM)</h3>
       </div>
 
+      {status?.provider_gate?.paused && (
+        <div role="status" style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', borderRadius: '6px', fontSize: '13px',
+          backgroundColor: 'rgba(245, 158, 11, 0.1)', border: '1px solid #F59E0B', color: '#FCD34D' }}>
+          <AlertCircle size={14} />
+          <span>
+            Provider paused until {status.provider_gate.until ? new Date(status.provider_gate.until).toLocaleString() : 'the retry window ends'}
+            {status.provider_gate.status ? ` (HTTP ${status.provider_gate.status})` : ''} - the queue is not asking it for anything until then.
+          </span>
+        </div>
+      )}
+
       <div role="status" aria-live="polite" style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', fontSize: '12px', color: 'var(--text-muted)' }}>
         <span>Key set: <strong style={{ color: 'var(--text-primary)' }}>{status ? (status.api_key_set ? 'yes' : 'no') : 'unknown'}</strong></span>
         <span>Worker: <strong style={{ color: 'var(--text-primary)' }}>{status ? (status.worker_alive ? 'running' : 'stopped') : 'unknown'}</strong></span>
-        {Object.entries(queueSummary).map(([layer, counts]: [string, any]) => (
+        {Object.entries(queueSummary).map(([layer, counts]) => (
           <span key={layer}>
             {layer}: <strong style={{ color: 'var(--text-primary)' }}>{counts?.pending ?? 0} pending</strong>
-            {typeof counts?.failed === 'number' && counts.failed > 0 ? `, ${counts.failed} failed` : ''}
+            {typeof counts?.waiting === 'number' && counts.waiting > 0 ? `, ${counts.waiting} waiting` : ''}
+            {typeof counts?.needs_attention === 'number' && counts.needs_attention > 0
+              ? `, ${counts.needs_attention} needing attention`
+              : ''}
+            {typeof counts?.done === 'number' ? `, ${counts.done} done` : ''}
           </span>
         ))}
       </div>
+
+      {Object.entries(queueSummary).some(([, counts]) => (counts?.needs_attention ?? 0) > 0) && (
+        <button
+          type="button"
+          onClick={requeueAllTerminal}
+          disabled={requeueing}
+          style={{ alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: '6px', minHeight: '44px', padding: '0 12px',
+            borderRadius: '6px', border: '1px solid var(--border-strong)', background: 'transparent', color: 'var(--text-primary)', cursor: 'pointer' }}
+        >
+          <RotateCcw size={14} /> {requeueing ? 'Requeueing...' : 'Requeue everything needing attention'}
+        </button>
+      )}
+      {requeueResult && <div role="status" style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{requeueResult}</div>}
 
       {saveStatus && (
         <div role="alert" style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', borderRadius: '6px', fontSize: '13px',

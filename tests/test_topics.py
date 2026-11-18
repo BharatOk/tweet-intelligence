@@ -44,7 +44,7 @@ def gem(text): return Resp(200, {"candidates": [{"content": {"parts": [{"text": 
 
 class Base(unittest.TestCase):
     def setUp(self):
-        V._INDEXES.clear(); Q._ENSURED.clear()
+        V._INDEXES.clear(); Q._ENSURED.clear(); Q.clear_provider_gate()
         self.db = duckdb.connect(":memory:"); self.db.execute(SCHEMA); Q.ensure_columns(self.db)
         self.dir = tempfile.mkdtemp(); self.eng = Eng()
         self.cues, self.labels, self.text = make_video()
@@ -156,30 +156,35 @@ class BoxTests(Base):
         Q.process_box(self.db, self.cfg, ("v1", "en", False), self.dir, post)
         self.assertEqual(json.loads(self.db.execute("SELECT topic_boxes FROM transcripts").fetchone()[0])["boxes"], doc["boxes"])
 
-    def test_rate_limit_marks_failed_retries_later_and_logs_without_key(self):
+    def test_a_provider_limit_is_one_gate_and_leaves_the_row_pending(self):
+        # OF-177: a 429 is the provider's condition, not the row's. Parking the row would
+        # materialise one global limit as one park per item - 1,282 of them, audited.
         self.rechunk()
         post = lambda url, **k: Resp(429, text="quota exceeded SECRETKEY")
         self.cfg["retry_minutes"] = 7
         self.assertFalse(Q.process_box(self.db, self.cfg, ("v1", "en", False), self.dir, post))
-        st, after = self.db.execute("SELECT box_status, box_retry_after FROM transcripts").fetchone()
-        self.assertEqual(st, "failed"); self.assertGreater(after, NOW + timedelta(minutes=6))
-        self.assertIsNone(Q.next_llm_job(self.db, self.cfg))                               # not due yet
-        self.assertEqual(Q.next_llm_job(self.db, self.cfg, after + timedelta(seconds=1))[0], "box")  # due once the stored retry passes
+        st, after, err = self.db.execute("SELECT box_status, box_retry_after, box_error FROM transcripts").fetchone()
+        self.assertIsNone(st)                                                              # not the row's fault: no per-row park
+        self.assertIsNone(after)
+        self.assertIn("429", err)                                                          # the reason is on the row
+        gate = Q.provider_gate()
+        self.assertTrue(gate["paused"]); self.assertEqual(gate["status"], 429)             # one limit, one fact
+        self.assertEqual(Q.queue_status(self.db, self.cfg)["boxes"]["pending"], 1)
         log = Q.tail_errors(self.dir)
         self.assertEqual(log[0]["status"], 429); self.assertNotIn("SECRETKEY", json.dumps(log))
-        self.assertEqual(Q.queue_status(self.db, self.cfg)["boxes"]["failed"], 1)
 
-    def test_provider_retry_delay_is_honored_over_the_default_backoff(self):
+    def test_provider_retry_delay_sets_the_gate_deadline_not_a_row_park(self):
         self.rechunk()
         body = ('{"error": {"code": 429, "details": [{"@type": "type.googleapis.com/google.rpc.RetryInfo", '
                 '"retryDelay": "20h42m43.774127957s"}], "message": "quota exceeded"}}')
         self.cfg["retry_minutes"] = 7
         post = lambda url, **k: Resp(429, text=body)
         self.assertFalse(Q.process_box(self.db, self.cfg, ("v1", "en", False), self.dir, post))
-        st, after = self.db.execute("SELECT box_status, box_retry_after FROM transcripts").fetchone()
-        self.assertEqual(st, "failed")
-        self.assertGreater(after, NOW + timedelta(hours=20))
-        self.assertIsNone(Q.next_llm_job(self.db, self.cfg))
+        gate = Q.provider_gate()
+        self.assertTrue(gate["paused"])
+        self.assertGreaterEqual(gate["seconds_remaining"], int(timedelta(hours=20).total_seconds()))
+        self.assertIsNone(self.db.execute("SELECT box_retry_after FROM transcripts").fetchone()[0])
+        self.assertEqual(Q.queue_status(self.db, self.cfg)["boxes"]["waiting"], 0)          # waiting is per-row, and this is not one
 
     def test_bad_json_and_short_videos(self):
         self.rechunk()

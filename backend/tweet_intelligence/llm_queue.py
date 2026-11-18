@@ -40,13 +40,15 @@ logger = logging.getLogger("tweet_intelligence.llm_queue")
 ERROR_LOG = "llm_errors.jsonl"
 _ENSURED: "weakref.WeakSet[Any]" = weakref.WeakSet()
 _AI_COLS = ("ai_summary VARCHAR", "ai_status VARCHAR", "ai_attempts INTEGER DEFAULT 0", "ai_retry_after TIMESTAMPTZ",
-            "ai_done_at TIMESTAMPTZ", "ai_facets JSON", "ai_embeddings FLOAT[384][]", "ai_spans JSON")
+            "ai_done_at TIMESTAMPTZ", "ai_facets JSON", "ai_embeddings FLOAT[384][]", "ai_spans JSON",
+            "ai_error VARCHAR")
 _ALTERS = [
     "ALTER TABLE transcripts ADD COLUMN IF NOT EXISTS topic_boxes JSON",
     "ALTER TABLE transcripts ADD COLUMN IF NOT EXISTS box_sig VARCHAR",
     "ALTER TABLE transcripts ADD COLUMN IF NOT EXISTS box_status VARCHAR",
     "ALTER TABLE transcripts ADD COLUMN IF NOT EXISTS box_attempts INTEGER DEFAULT 0",
     "ALTER TABLE transcripts ADD COLUMN IF NOT EXISTS box_retry_after TIMESTAMPTZ",
+    "ALTER TABLE transcripts ADD COLUMN IF NOT EXISTS box_error VARCHAR",
     "ALTER TABLE transcripts ADD COLUMN IF NOT EXISTS ai_done_at TIMESTAMPTZ",
     "ALTER TABLE transcripts ADD COLUMN IF NOT EXISTS ai_embeddings FLOAT[384][]",
     "ALTER TABLE transcripts ADD COLUMN IF NOT EXISTS ai_spans JSON",
@@ -57,6 +59,69 @@ _ALTERS = [
 STANDALONE = "(thread_id IS NULL OR thread_id NOT IN (SELECT thread_id FROM threads WHERE json_array_length(members) >= 2))"
 DUE = "(ai_status IS NULL OR (ai_status='failed' AND ai_retry_after <= ?))"
 SHORT_MAX = 380  # characters; longer standalone posts go through the detailed-description path
+DEFAULT_MAX_ATTEMPTS = 5
+
+# ---- OF-177: one provider, one fact -----------------------------------------------
+# A provider-wide 429 used to be materialised as an independent 13-hour park on every
+# row: 1,282 parks for one global limit, because the queue had "this row failed" and
+# never "the provider is unavailable". The gate below is that missing fact.
+#
+# It lives in memory on purpose. A restart during a park costs one probe call: the
+# first 429 re-trips the gate and the rest of the queue never reaches the provider.
+# The per-row `retry_after` already stored is the durable backstop. Settings are for
+# values a human sets, not state a process writes.
+_PROVIDER_GATE_LOCK = threading.Lock()
+_PROVIDER_GATE: Dict[str, Any] = {"until": 0.0, "reason": "", "status": None}
+
+# HTTP statuses that mean "the provider is the problem", not "this item is the problem".
+PROVIDER_STATUSES = frozenset({408, 429, 500, 502, 503, 504, 529})
+
+
+class PermanentJobError(llm.LLMError):
+    """A condition that is a function of the content, so it fails identically forever.
+
+    The dividing line (Littlebird, 2026-11-18): content-shaped failures terminate once
+    with the reason on the row; provider-shaped failures park. An oversized transcript
+    is the same failure every time - retrying it monthly is the queue paying rent on a
+    lie, and it made a permanent condition indistinguishable from a genuine park.
+    """
+
+
+def _is_provider_shape(err: Exception) -> bool:
+    status = getattr(err, "status", None)
+    if status in PROVIDER_STATUSES:
+        return True
+    # A transport failure the provider told us when to retry is also the provider's.
+    return status is None and getattr(err, "retry_after", None) is not None
+
+
+def _trip_provider_gate(err: Exception) -> None:
+    seconds = max(60.0, float(getattr(err, "retry_after", None) or 900))
+    with _PROVIDER_GATE_LOCK:
+        until = time.time() + seconds
+        if until > _PROVIDER_GATE["until"]:
+            _PROVIDER_GATE.update(until=until, reason=str(err)[:300], status=getattr(err, "status", None))
+
+
+def clear_provider_gate() -> None:
+    """One successful call is proof the provider is back."""
+    with _PROVIDER_GATE_LOCK:
+        _PROVIDER_GATE.update(until=0.0, reason="", status=None)
+
+
+def provider_gate(now: Optional[float] = None) -> Dict[str, Any]:
+    """The gate as a banner, never as rows: a global condition shown per row is OF-177 in the UI."""
+    with _PROVIDER_GATE_LOCK:
+        until, reason, status = float(_PROVIDER_GATE["until"]), _PROVIDER_GATE["reason"], _PROVIDER_GATE["status"]
+    current = time.time() if now is None else now
+    remaining = max(0.0, until - current)
+    return {
+        "paused": remaining > 0,
+        "until": datetime.fromtimestamp(until, timezone.utc).isoformat() if until else None,
+        "seconds_remaining": int(round(remaining)),
+        "reason": reason,
+        "status": status,
+    }
 
 
 def ensure_columns(db: Any) -> None:
@@ -105,10 +170,51 @@ def tail_errors(data_dir: Any, limit: int = 50) -> List[Dict[str, Any]]:
 
 
 def _fail(db: Any, table: str, where: str, params: list, prefix: str, cfg: Dict[str, Any], err: Exception) -> None:
-    minutes = max(1.0, float(cfg.get("retry_minutes") or 15))
-    seconds = max(minutes * 60, float(getattr(err, "retry_after", None) or 0))
-    db.execute(f"UPDATE {table} SET {prefix}_status='failed', {prefix}_attempts=COALESCE({prefix}_attempts,0)+1, "
-               f"{prefix}_retry_after=? WHERE {where}", [_now() + timedelta(seconds=seconds)] + params)
+    """One failure, one honest state - never a permanent condition wearing a retry.
+
+    content-shaped  -> terminal on the first failure, reason stored, no retry
+    provider-shaped -> parked until the provider's own retryDelay, and the gate is tripped
+    otherwise       -> parked, and terminal once the attempt ceiling is reached
+    """
+    ceiling = max(1, int(cfg.get("max_attempts") or DEFAULT_MAX_ATTEMPTS))
+    seconds = max(60.0, float(cfg.get("retry_minutes") or 15) * 60,
+                  float(getattr(err, "retry_after", None) or 0))
+    reason = str(err)[:300]
+    bumped = db.execute(
+        f"UPDATE {table} SET {prefix}_attempts=COALESCE({prefix}_attempts,0)+1 WHERE {where} RETURNING {prefix}_attempts",
+        params).fetchone()
+    attempts = int(bumped[0]) if bumped else 1
+    provider_shaped = _is_provider_shape(err)
+    if isinstance(err, PermanentJobError) or (not provider_shaped and attempts >= ceiling):
+        db.execute(f"UPDATE {table} SET {prefix}_status='terminal', {prefix}_retry_after=NULL, {prefix}_error=? WHERE {where}",
+                   [reason] + params)
+        return
+    if provider_shaped:
+        # The row is not the problem, so it is not parked: it stays pending, its reason
+        # is recorded for the operator, and the gate stops the queue from walking to the
+        # next row and collecting the same 429. One limit, one fact.
+        db.execute(f"UPDATE {table} SET {prefix}_error=? WHERE {where}", [reason] + params)
+        _trip_provider_gate(err)
+        return
+    db.execute(f"UPDATE {table} SET {prefix}_status='failed', {prefix}_retry_after=?, {prefix}_error=? WHERE {where}",
+               [_now() + timedelta(seconds=seconds), reason] + params)
+
+
+def requeue_terminal(db: Any, table: str, prefix: str, key: Optional[str] = None) -> int:
+    """Operator's way back from terminal. Terminal means "stopped asking until told
+    otherwise", never "deleted" - a terminal state with no requeue path would be a new
+    comfortable lie, asserted by a constant."""
+    cols = {"tweets": "tweet_id", "threads": "thread_id", "articles": "article_id"}
+    if table == "transcripts":
+        where, params = "1=1", []
+    elif table in cols:
+        where = f"{cols[table]}=?" if key else "1=1"
+        params = [key] if key else []
+    else:
+        raise ValueError(f"Unknown LLM queue table: {table}")
+    rows = db.execute(f"UPDATE {table} SET {prefix}_status=NULL, {prefix}_attempts=0, {prefix}_retry_after=NULL, "
+                      f"{prefix}_error=NULL WHERE {where} AND {prefix}_status='terminal' RETURNING 1", params).fetchall()
+    return len(rows)
 
 
 # ---------------- jobs ----------------
@@ -132,7 +238,7 @@ def process_box(db: Any, cfg: Dict[str, Any], key: Tuple[str, str, bool], data_d
         lines = [f"[{i}] ({_mmss(s.get('start_ms', 0))}-{_mmss(s.get('end_ms', 0))}) {s.get('text', '')}" for i, s in enumerate(spans)]
         chunks_text = "\n".join(lines)
         if len(chunks_text) > int(cfg.get("max_input_chars") or 700000):
-            raise llm.LLMError("Transcript too long for a single topic pass (max_input_chars).", retry_after=30 * 86400)
+            raise PermanentJobError("Transcript too long for a single topic pass (max_input_chars).")
         out = llm.call_llm(cfg, "topic_boxes", {"video_title": row[2], "channel": row[3], "chunks": chunks_text}, post=post)
         boxes = llm.parse_topics(out, len(spans))
         doc = {"version": 1, "model": cfg.get("model"), "built_at": _now().isoformat(), "chunk_count": len(spans), "boxes": boxes}
@@ -143,6 +249,8 @@ def process_box(db: Any, cfg: Dict[str, Any], key: Tuple[str, str, bool], data_d
             f"UPDATE transcripts SET topic_boxes=?::JSON, box_sig=?, box_status='done', box_attempts=0, box_retry_after=NULL, "
             f"ai_embeddings=?, ai_spans=?::JSON, ai_done_at=? WHERE {where} AND md5(CAST(chunk_spans AS VARCHAR))=? RETURNING video_id",
             [json.dumps(doc), row[1], embs, bspans, _now(), vid, lang, gen, row[1]]).fetchall()
+        if done:
+            clear_provider_gate()
         return bool(done)  # empty => chunks changed mid-pass; boxes discarded, will be rebuilt
     except Exception as exc:
         log_error(data_dir, "topic_boxes", ref, str(exc), getattr(exc, "status", None))
@@ -190,6 +298,8 @@ def process_short_batch(db: Any, cfg: Dict[str, Any], rows: list, data_dir: Any,
             db.execute("UPDATE tweets SET ai_class=?, ai_summary=?, ai_facets=NULL, ai_embeddings=NULL, ai_spans=NULL, ai_status='done', "
                        "ai_attempts=0, ai_retry_after=NULL, ai_done_at=? WHERE tweet_id=? AND clean_text=?", [r["verdict"], r["description"], _now(), tid, text])
         done += 1
+    if done:
+        clear_provider_gate()
     return done
 
 
@@ -210,6 +320,7 @@ def process_long(db: Any, cfg: Dict[str, Any], kind: str, key: str, data_dir: An
             return False
         parsed = llm.parse_detailed(llm.call_llm(cfg, "detailed_description", {"kind": label, "title": row[0], "content": row[1][:60000]}, post=post))
         _store_ai(db, table, where, [key], parsed["description"], parsed["facets"], engine, ", ai_class='keep'" if kind == "tweet" else "")
+        clear_provider_gate()
         return True
     except Exception as exc:
         log_error(data_dir, "detailed_description", f"{kind}:{key}", str(exc), getattr(exc, "status", None))
@@ -326,23 +437,46 @@ def next_backfill(db: Any, skip: set):
     return None
 
 
+def _bucket_counts(db: Any, table: str, prefix: str, extra: str, params: list, now: datetime) -> Dict[str, int]:
+    """pending / waiting / needs_attention / done, from the row's own state.
+
+    `failed` was doing three jobs at once - "waiting its turn", "the provider was
+    down" and "this will never work" - so an operator could not tell them apart. The
+    provider gate is deliberately not a bucket: a global condition shown as rows is
+    OF-177 reproduced in the UI.
+    """
+    col = f"COALESCE({prefix}_status,'pending')"
+    base = f"FROM {table} WHERE ({extra})"
+
+    def count(condition: str, extra_params: list = None) -> int:
+        return int(db.execute(f"SELECT count(*) {base} AND ({condition})",
+                              list(params) + list(extra_params or [])).fetchone()[0])
+
+    return {
+        "pending": count(f"{col}='pending' OR ({col}='failed' AND "
+                         f"({prefix}_retry_after IS NULL OR {prefix}_retry_after <= ?))", [now]),
+        "waiting": count(f"{col}='failed' AND {prefix}_retry_after > ?", [now]),
+        "needs_attention": count(f"{col}='terminal'"),
+        "done": count(f"{col}='done'"),
+    }
+
+
 def queue_status(db: Any, cfg: Dict[str, Any]) -> Dict[str, Any]:
     ensure_columns(db)
+    now = _now()
     min_ms = int(float(cfg.get("box_min_minutes") or 15) * 60000)
     one = lambda sql, p=None: db.execute(sql, p or []).fetchone()[0]
-    trio = lambda f: {s: f(s) for s in ("pending", "done", "failed")}
     short = f"content_state='complete' AND length(clean_text) BETWEEN 1 AND {SHORT_MAX} AND {STANDALONE.replace('?', '?')}"
     longp = f"content_state='complete' AND length(clean_text) > {SHORT_MAX} AND {STANDALONE}"
     return {
         "configured": llm.configured(cfg),
-        "boxes": trio(lambda s: one("SELECT count(*) FROM transcripts WHERE COALESCE(box_status,'pending')=? AND json_exists(chunk_spans,'$[0].method') "
-                                    "AND COALESCE(last_cue_end_ms,0) >= ?", [s, min_ms])),
-        "short_posts": trio(lambda s: one(f"SELECT count(*) FROM tweets WHERE {short} AND COALESCE(ai_status,'pending')=?", [s])),
+        "boxes": _bucket_counts(db, "transcripts", "box",
+                                f"json_exists(chunk_spans,'$[0].method') AND COALESCE(last_cue_end_ms,0) >= {min_ms}", [], now),
+        "short_posts": _bucket_counts(db, "tweets", "ai", short, [], now),
         "rejected_posts": {c: one("SELECT count(*) FROM tweets WHERE ai_class=?", [c]) for c in ("ad", "story")},
-        "long_posts": trio(lambda s: one(f"SELECT count(*) FROM tweets WHERE {longp} AND COALESCE(ai_status,'pending')=?", [s])),
-        "threads": trio(lambda s: one("SELECT count(*) FROM threads WHERE COALESCE(ai_status,'pending')=? AND coverage_state='complete' "
-                                      "AND json_array_length(members)>=2", [s])),
-        "articles": trio(lambda s: one("SELECT count(*) FROM articles WHERE COALESCE(ai_status,'pending')=? AND content_state='complete'", [s])),
+        "long_posts": _bucket_counts(db, "tweets", "ai", longp, [], now),
+        "threads": _bucket_counts(db, "threads", "ai", "coverage_state='complete' AND json_array_length(members)>=2", [], now),
+        "articles": _bucket_counts(db, "articles", "ai", "content_state='complete'", [], now),
         "transcripts_awaiting_semantic_rechunk": one("SELECT count(*) FROM transcripts WHERE content_state='complete' AND "
                                                      "trim(COALESCE(text,''))<>'' AND NOT json_exists(chunk_spans,'$[0].method')"),
     }
@@ -405,6 +539,8 @@ class QueueWorker(threading.Thread):
         db = _HeavyDb(self.db)
         cfg = {**llm.DEFAULT_LLM_SETTINGS, **(self.get_config().load_settings().get("llm") or {})}
         engine = self.get_engine()
+        if llm.configured(cfg) and provider_gate()["paused"]:
+            return False  # the provider is the problem; walking to the next row would just re-park it
         if time.monotonic() - self._last_sweep > 600:  # chunks changed since a box was built => box is stale
             self._last_sweep = time.monotonic()
             db.execute("UPDATE transcripts SET box_status=NULL, topic_boxes=NULL, box_sig=NULL, ai_embeddings=NULL, ai_spans=NULL, ai_done_at=NULL "

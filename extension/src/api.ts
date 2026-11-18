@@ -208,12 +208,30 @@ export interface LlmErrorEntry {
   message?: string;
 }
 
+export interface LlmQueueBuckets {
+  pending?: number;
+  waiting?: number;
+  needs_attention?: number;
+  done?: number;
+  ad?: number;
+  story?: number;
+}
+
+export interface LlmProviderGate {
+  paused: boolean;
+  until: string | null;
+  seconds_remaining: number;
+  reason: string;
+  status: number | null;
+}
+
 export interface LlmStatusData {
   enabled: boolean;
   api_key_set: boolean;
   configured: boolean;
   worker_alive: boolean;
-  queue: Record<string, { pending?: number; done?: number; failed?: number; ad?: number; story?: number }>;
+  provider_gate?: LlmProviderGate;
+  queue: Record<string, LlmQueueBuckets>;
   last_error: LlmErrorEntry | null;
 }
 
@@ -664,6 +682,14 @@ export class ApiClient {
 
   async getLlmErrors(limit: number = 10): Promise<ApiResponse<{ items: LlmErrorEntry[] }>> {
     return this.request<{ items: LlmErrorEntry[] }>(`/v1/llm/errors?limit=${limit}`);
+  }
+
+  /** Operator's way back from terminal: 'stopped asking until told otherwise', not deleted. */
+  async requeueLlmTerminal(table: 'tweets' | 'threads' | 'articles' | 'transcripts', key?: string): Promise<ApiResponse<{ table: string; requeued: number }>> {
+    return this.request<{ table: string; requeued: number }>('/v1/llm/requeue', {
+      method: 'POST',
+      body: JSON.stringify(key ? { table, key } : { table }),
+    });
   }
 
   async testLlm(): Promise<ApiResponse<{ success: boolean; reply?: string; status?: number | null; message?: string }>> {

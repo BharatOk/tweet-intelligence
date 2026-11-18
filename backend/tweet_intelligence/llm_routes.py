@@ -76,9 +76,23 @@ def register(app) -> None:
             errors = Q.tail_errors(data_dir(), 1)
             return _ok({"enabled": bool(cfg.get("enabled")), "api_key_set": bool(str(cfg.get("api_key", "")).strip()),
                         "configured": llm.configured(cfg), "worker_alive": bool(worker and worker.is_alive()),
+                        "provider_gate": Q.provider_gate(),
                         "queue": Q.queue_status(db(), cfg), "last_error": errors[0] if errors else None})
         except Exception as exc:
             return _err("LLM_STATUS_FAILED", str(exc), 500, True)
+
+    @app.post("/v1/llm/requeue")
+    def llm_requeue(payload: dict):
+        """Operator's way back from terminal: 'stopped asking until told otherwise', not deleted."""
+        table = str((payload or {}).get("table") or "").strip()
+        prefix = "box" if table == "transcripts" else "ai"
+        if table not in ("tweets", "threads", "articles", "transcripts"):
+            return _err("LLM_REQUEUE_TABLE_UNKNOWN", "Requeue needs one of: tweets, threads, articles, transcripts.")
+        try:
+            requeued = Q.requeue_terminal(db(), table, prefix, (payload or {}).get("key"))
+            return _ok({"table": table, "requeued": requeued})
+        except Exception as exc:
+            return _err("LLM_REQUEUE_FAILED", str(exc), 500, True)
 
     @app.get("/v1/llm/errors")
     def llm_errors(limit: int = 50):
