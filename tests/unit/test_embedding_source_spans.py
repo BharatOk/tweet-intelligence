@@ -1,4 +1,5 @@
 """Source offsets must describe preserved text, never placeholder metadata."""
+import json
 import unittest
 from unittest.mock import Mock, patch
 
@@ -52,8 +53,18 @@ class TestEmbeddingSourceSpans(unittest.TestCase):
         try:
             vector = [[1.0] + [0.0] * 383]
             stale = [{'text': '[empty content]', 'start_char': 0, 'end_char': 15}]
-            repository.upsert_tweet(db, {'tweet_id': 'empty', 'raw_text': '', 'embeddings': vector, 'chunk_spans': stale})
-            repository.upsert_article(db, {'article_id': 'empty_article', 'text': '', 'embeddings': vector, 'chunk_spans': stale})
+            # Legacy rows: written before the write path refused to store a vector for a
+            # source with no text, so they are seeded directly rather than through upsert.
+            db.execute(
+                "INSERT INTO tweets (tweet_id, url, raw_text, clean_text, collected_at, content_state, embeddings, chunk_spans) "
+                "VALUES ('empty', 'u', '', '', CURRENT_TIMESTAMP, 'complete', ?::FLOAT[384][], ?::JSON)",
+                [json.dumps(vector), json.dumps(stale)],
+            )
+            db.execute(
+                "INSERT INTO articles (article_id, url, raw_text, text, collected_at, content_state, embeddings, chunk_spans) "
+                "VALUES ('empty_article', 'u', '', '', CURRENT_TIMESTAMP, 'complete', ?::FLOAT[384][], ?::JSON)",
+                [json.dumps(vector), json.dumps(stale)],
+            )
             repository.upsert_tweet(db, {'tweet_id': 'retained', 'raw_text': 'Real source', 'embeddings': vector, 'chunk_spans': [{'text': 'Real source', 'start_char': 0, 'end_char': 11}]})
             before = repository.get_tweet(db, 'retained')
             with patch.object(search, 'get_default_engine', return_value=search.EmbeddingEngine(lazy=True)):

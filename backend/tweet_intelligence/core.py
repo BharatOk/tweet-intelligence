@@ -1712,8 +1712,20 @@ def create_app(
             for rec in records:
                 if rec.get("kind") in ("tweet", "article") and rec.get("embeddings") is None:
                     text = rec.get("clean_text") or rec.get("raw_text") or rec.get("text") or rec.get("content_text") or ""
-                    embs, spans, model = search.generate_content_embeddings(text, engine=engine)
-                    rec.update(embeddings=embs, chunk_spans=spans, model_name=model)
+                    if not text.strip():
+                        continue
+                    try:
+                        embs, spans, model = search.generate_content_embeddings(text, engine=engine)
+                    except Exception as exc:
+                        # Indexing never blocks capture (OF-048, OF-081). The source is still
+                        # written, without vectors, and the failure channel below names it.
+                        logger.warning(
+                            "Embedding unavailable for %s: %s",
+                            rec.get("tweet_id") or rec.get("article_id"), exc,
+                        )
+                        continue
+                    if embs and spans and len(embs) == len(spans):
+                        rec.update(embeddings=embs, chunk_spans=spans, model_name=model)
 
             embedding_ms = (perf_counter() - embedding_started) * 1000
             waiting = perf_counter()

@@ -125,30 +125,109 @@ def get_author(db: Any, author_id: str) -> Optional[Dict[str, Any]]:
 # ----------------------------------------------------------------------
 
 
+def _has_vector_tuple(embeddings: Any) -> bool:
+    """A usable vector tuple: non-empty, and every vector the pinned 384 dimensions.
+
+    Tolerant of the sequence type on purpose - a row read back from DuckDB carries
+    arrays, not lists, and re-indexing a read-back row must not look like a failure.
+    """
+    if embeddings is None or isinstance(embeddings, (str, bytes)):
+        return False
+    try:
+        vectors = list(embeddings)
+    except TypeError:
+        return False
+    if not vectors:
+        return False
+    for vec in vectors:
+        if isinstance(vec, (str, bytes)):
+            return False
+        try:
+            if len(vec) != 384:
+                return False
+        except TypeError:
+            return False
+    return True
+
+
+def _has_spans(spans: Any) -> bool:
+    if isinstance(spans, str):
+        try:
+            spans = json.loads(spans)
+        except Exception:
+            return False
+    return isinstance(spans, (list, tuple)) and len(spans) > 0
+
+
+def _clear_tuple(data: Dict[str, Any]) -> None:
+    """No vectors, no spans, no model - one consistent empty tuple, never half of one."""
+    data["embeddings"] = None
+    data["chunk_spans"] = "[]"
+    data["model_name"] = None
+
+
 def _auto_embed(
     data: Dict[str, Any],
     text: str,
     cues: Optional[List[Dict[str, Any]]] = None,
     fallback_text: Optional[str] = None,
-) -> None:
-    """Ensure data dictionary has normalized 384-dim embeddings and chunk spans if missing."""
-    embs = data.get("embeddings")
-    if embs is not None and isinstance(embs, (list, tuple)) and len(embs) > 0:
-        return
+    *,
+    key: str = "source",
+) -> str:
+    """Make `data` carry one atomic (vectors, spans, model) tuple, and say which way.
+
+    The four defects in this path (OF-048, OF-049, OF-065, OF-081) were one silence: a
+    complete source stored with no vectors, or with vectors and spans that disagreed, and
+    nothing anywhere saying which had happened. So the rules are explicit and the outcome
+    is returned rather than logged:
+
+      provided     the caller's tuple was already complete and consistent - kept as is
+      computed     the encoder produced a complete tuple - stored atomically
+      empty        the source has no text - no vectors and no placeholder (OF-049)
+      unavailable  the encoder failed or returned nothing - the row is still written, with
+                   a consistent empty tuple, and the outcome travels to the caller so its
+                   error channel can name the item (OF-048, OF-081)
+
+    Capture always wins over indexing: an encoder outage never costs the source, it only
+    costs the vectors, visibly.
+    """
+    embeddings = data.get("embeddings")
+    if not str(text or "").strip():
+        # A source with no text has nothing to embed, so a vector for it is always a
+        # placeholder - drop it whatever the caller sent (OF-049).
+        _clear_tuple(data)
+        return "empty"
+    if _has_vector_tuple(embeddings):
+        if _has_spans(data.get("chunk_spans")):
+            return "provided"
+        # Vectors whose spans are unknown cannot be cited, so the pair is dropped and
+        # recomputed rather than stored half-consistent (OF-065).
+        _clear_tuple(data)
+    if not str(text or "").strip():
+        _clear_tuple(data)
+        return "empty"
     try:
         try:
             from backend.tweet_intelligence.search import generate_content_embeddings
         except ImportError:
             from tweet_intelligence.search import generate_content_embeddings
-        calc_embs, calc_spans, calc_model = generate_content_embeddings(
+        vectors, spans, model = generate_content_embeddings(
             str(text or ""), cues=cues, fallback_text=fallback_text
         )
-        if calc_embs or not str(text or "").strip():
-            data["embeddings"] = calc_embs
-            data["chunk_spans"] = calc_spans
-            data["model_name"] = calc_model
     except Exception as exc:
-        logger.warning("Auto-embedding generation skipped due to error: %s", exc)
+        logger.warning("Embedding unavailable for %s: %s", key, exc)
+        _clear_tuple(data)
+        return "unavailable"
+    if not _has_vector_tuple(vectors) or not _has_spans(spans):
+        # An empty generation is a fact, not a success (OF-049): it must not be stored as
+        # a tuple, and it must not be counted as one.
+        logger.warning("Embedding produced no usable tuple for %s; source stored without vectors", key)
+        _clear_tuple(data)
+        return "unavailable"
+    data["embeddings"] = vectors
+    data["chunk_spans"] = spans
+    data["model_name"] = model
+    return "computed"
 
 
 def upsert_tweet(db: Any, data: Dict[str, Any], *, embed_if_missing: bool = True) -> Dict[str, Any]:
