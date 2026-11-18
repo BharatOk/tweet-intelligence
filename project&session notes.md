@@ -87,7 +87,7 @@ Ordered by product value, not by ledger order. Revisit and rewrite this list whe
 
 ## Work Area E - Retrieval, embeddings, UI & MCP/LLM (the product)
 
-**What "Done" looks like to him & how things are supposed to work.** Live check against the Area E definition in `project intelligence.md`:
+**What "Done" looks like to him & how things are supposed to work.** Live check against the Area E definition in `project intelligence.md`. The end-to-end test is his own: a GTM problem like a 0.6%-reply-rate campaign handed to an agent, which frames angles, runs `search -> pull -> narrow`, reads only what matters, and works the problem without flooding its context. Intent and content rules: `docs/PRODUCT-INTENT-MCP.md`.
 - PASS - LLM layer, in-memory vector index, manifest-first retrieval, rejected store, topic boxes and the settings card integrated and green; semantic transcript search live-verified. The brief surfaces (`/v1/brief`, `daily_brief`, `#/brief`) exist and are live-proven, but nothing is owed to them (D-059).
 - FAIL - **the product itself**: the memory-answer was run on his real questions on 2026-11-18 and it fails. Every question comes back YouTube-dominated, one of them 20 videos out of 20 with zero tweets - while the same query matches 174 tweets, 119 threads and 28 articles. The archive is there; the ranker in `search.py` suppresses it. Ledger: OF-176. This is now the top item in the project.
 - FAIL - the configured model's free quota (20 requests/day) cannot serve ~1,148 queued items; the strategy is his decision, not a code question.
