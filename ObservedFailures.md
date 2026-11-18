@@ -842,7 +842,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Classification:** product failure
 - **Hypothesis / established cause:** Durable cursor was consumed only by explicit Resume; worker death had no automatic continuation.
 - **Evidence:** docs/X-WORKER-NO-DEBUGGER-POSTACK-OCT14.jsonl: native thread/target replacement retains same run/ACK and succeeds in scoped test.
-- **Tried / results:** Merged startup/status-alarm recovery/outbox ACK-first replay; other-profile/manual-pause guards implemented.
+- **Tried / results:** Merged startup/status-alarm recovery/outbox ACK-first replay; other-profile/manual-pause guards implemented. 2026-11-18 (`a812d26`): a durable per-run journal is now written by the capture path (`run_started`, every batch transition, `stop_*`, `run_finished`/`run_lost`), and `reconcileLostXRuns` will not mark a run lost when the journal already holds its terminal event. Continuation itself still reads the checkpoint object, so the journal is not yet the resume source.
 - **Not yet tried:** NOTRUN: remaining worker/Core/browser loss boundaries; minimized before-first-ACK recovery PASS, later boundaries NOTRUN (OF-129).
 - **Dependencies:** respect manual pause/notice marker.
 - **Related:** OF-127, OF-129

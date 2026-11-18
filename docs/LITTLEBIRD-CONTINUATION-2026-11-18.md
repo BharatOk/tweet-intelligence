@@ -18,7 +18,7 @@ on behalf of him because he directed me-"
 | 4 | Divergence 3: three separate commits | done |
 | 5 | Empty-snapshot: ship option 1 + option 3 together first, option 2 after | `c5ecf50`, then `52fca6c` |
 | 6 | Her five conditions for "done" on the MCP layer | no empty/silent answers; no monoculture; loop in budget; `research.py` path as the product; one clean backup-window morning cycle |
-| 7 | A.1 order: Pattern 3 -> Pattern 2 -> **only Pattern 1's prerequisite** (new files, no write-path change) | `3a3f2bf`, `e3c3de8`, `764e60e` |
+| 7 | A.1 order: Pattern 3 -> Pattern 2 -> Pattern 1 (prerequisite first, then the wiring) | `3a3f2bf`, `e3c3de8`, `764e60e`, `a812d26` |
 | 8 | OF-177: breaker + attempt ceiling + terminal + buckets + no re-arm; (f) order Pattern 1 prereq -> B.4 -> segment retrieval last; (g) re-measure the backup window under load | `e8b75a3`, `9d03cf3`, `docs/QUEUE-LOAD-WINDOW-*.txt` |
 | 9 | OF-179: endorse all four - streaming backstop with `COALESCE`, evict before a check, standing 512MB, keep the diagnostic | `a7ed8d5` |
 | 10 | Long-video segment retrieval is **not a project**; the gap is description coverage; order the remainder as "drain the backlog" | `docs/TRANSFORMATION-MAP.md` |

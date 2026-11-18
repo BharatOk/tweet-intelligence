@@ -88,6 +88,28 @@ each batch transition (reserved → retained → submitted → acknowledged → 
 appended as an event carrying the ids it covers, and every other surface derived from
 it. Resume then replays the journal, not a hand-maintained checkpoint object.
 
+**Status 2026-11-18 (`a812d26`): the journal is wired and load-bearing for two
+answers; it is not yet the resume source.** `runJournal.ts` (Pattern 1 prerequisite,
+`764e60e`) now has one writer, `JournalWriter`, which owns the seq, serialises appends
+per run, and never throws - a journal failure cannot fail a capture. `worker.ts`
+appends `run_started`, `batch_reserved` / `batch_retained` / `batch_submitted` /
+`batch_acknowledged` / `batch_committed` / `batch_failed`, `stop_requested` /
+`stop_acknowledged`, `run_finished` and `run_lost`. Two of those are already the
+answer rather than a copy:
+
+- **Stop truth** - `CANCEL_RUN` replays the journal, so a stop requested in one worker
+  generation and never acknowledged still reads `stop_unacknowledged` after a
+  restart, never `stopped` (OF-097 class).
+- **Lost runs** - `reconcileLostXRuns` does not call a run lost when the journal
+  already holds a terminal event; it appends `run_lost` only when the record has none.
+- **Saved** - `batch_committed` is written only from the commit receipt, so the count
+  comes from the commit itself and not from a counter another surface keeps (OF-040).
+
+Still on the old shape: the checkpoint object is written by `recordAcknowledgedXBatch`
+and read by resume/continuation, so OF-106 (checkpoint precedes descendant commit) and
+OF-121 (retained partial recorded as complete) remain open until resume replays the
+journal instead. Pinned by `extension/src/worker.journal.test.ts` (8 tests).
+
 ### Pattern 2 — the dispatch path identifies stages, not causes
 
 `EXTRACT_X_DETAIL` walks `create_tab → verify_collection_window →
