@@ -628,7 +628,8 @@ export async function extractXDetailRecord(
   let spinnerVisible = false;
   let articleSourceEnd = false;
   let previousHeight = -1;
-  for (let pass = 0; pass < (previousBody ? 60 : 36); pass++) {
+  const maxPasses = previousBody ? 60 : 36;
+  for (let pass = 0; pass < maxPasses; pass++) {
     if (!await waitForXNetwork(doc, cancelled)) return { error: 'X collection stopped during detail extraction.' };
     if (leftRequestedPost()) return { error: `X detail left requested post ${options.tweetId}; extraction stopped.` };
     if (!canObserveXPage(doc)) return { error: hiddenPageError(doc) };
@@ -660,7 +661,20 @@ export async function extractXDetailRecord(
       articleSourceEnd = atArticleEnd;
       break;
     }
-    if (body && win && !atArticleEnd) win.scrollBy({ top: Math.min(650, win.innerHeight * 0.8), behavior: 'instant' });
+    if (body && win && !atArticleEnd) {
+      // A very tall inline article body (tens of thousands of characters) can exceed the
+      // whole settle budget when every pass advances only a fraction of the viewport: the
+      // geometric authored end is then never observed even though the body is already
+      // fully present and stable (OF-166). Scale the step up only when the remaining
+      // distance could not be covered by the passes left, so anything that already
+      // reached the end behaves exactly as before. The unchanged stable-pass and
+      // no-spinner requirement still rejects a body that is genuinely still loading.
+      const baseStep = Math.min(650, win.innerHeight * 0.8);
+      const remaining = height - (win.scrollY + win.innerHeight);
+      const passesLeft = Math.max(1, maxPasses - pass - 8);
+      const step = Math.max(baseStep, remaining / passesLeft);
+      win.scrollBy({ top: step, behavior: 'instant' });
+    }
     if (options.expectThread && win) {
       const bottom = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
       if (typeof win.scrollTo === 'function') win.scrollTo({ top: bottom, behavior: 'smooth' });

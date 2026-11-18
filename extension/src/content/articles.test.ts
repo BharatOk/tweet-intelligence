@@ -256,6 +256,28 @@ it('rejects an article when scrolling never reaches its source end', async () =>
   expect((await pending).error).toContain('did not settle');
 }, 15000);
 
+it('reaches the authored end of an article taller than the former per-pass scroll budget', async () => {
+  // OF-166: a ~34k-character inline article body renders far taller than
+  // 36 passes * min(650, 0.8 * innerHeight). The end must still be reached and
+  // verified, not abandoned as "did not settle" while the body is fully present.
+  vi.useFakeTimers();
+  document.body.innerHTML = '<a data-testid="AppTabBar_Profile_Link" href="/OverTimeBharat"></a>' + fixture;
+  const articleBottom = 30000;
+  vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(articleBottom);
+  vi.spyOn(document.body, 'scrollHeight', 'get').mockReturnValue(articleBottom);
+  let y = 0;
+  vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => y);
+  vi.spyOn(window, 'scrollBy').mockImplementation((options: any) => {
+    y = Math.min(articleBottom - window.innerHeight, y + options.top);
+  });
+  const pending = extractXDetailRecord(document, { tweetId: '2106847718639632443', expectThread: false });
+  await vi.advanceTimersByTimeAsync(31000);
+  const result = await pending;
+  expect(result.error).toBeUndefined();
+  expect(result.record.article.full_body_source_end_observed).toBe(true);
+  expect(result.record.article.content_text.length).toBeGreaterThan(50);
+}, 20000);
+
 it('preserves authored code and image descriptions without widget labels',()=>{
  const body=document.createElement('div');
  body.innerHTML='<section data-block="true"><span>text</span><button aria-label="Copy to clipboard">Copy</button><pre><code>We pay architecture firms.\n\nWould you be open to a quote?</code></pre></section><section data-block="true"><img alt="Company qualification checklist"><div>read image description</div><button>ALT</button></section><section data-block="true"><span data-text="true">Authored caption</span></section>';
