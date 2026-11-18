@@ -244,7 +244,7 @@ The rebuild must move it to its own module with the pipeline's inputs as argumen
 
 ### Failures this verdict targets
 
-OF-019, 040, 066, 089, 106, 121, 139, 167 — **8 root causes**, none of them fully fixed.
+OF-033, 040, 066, 089, 106, 121, 139, 167 - **8 root causes**, none of them fully fixed.
 Smaller count than Area A because most Area B failures live in the extension's state machine,
 not here; this file's job is to stop *lying* about what the extension delivered. OF-089 and
 OF-139 are the YouTube commit fence, which lives in this module (Pattern 5) and is the
@@ -901,8 +901,9 @@ OF-167 and OF-168 are already FIXED and must not regress.
 
 ## What the number actually is
 
-The ledger has **170 rows** (OF-001…OF-176, with OF-010/013/014/015/024 never used).
-Today: **80 FIXED, 75 PARTIAL, 9 merged, 3 OPEN, 2 DEFERRED, 1 MERGED**.
+The ledger has **171 pre-existing entries** (OF-001…OF-176, with OF-010/013/014/015/024
+never used; 170 of them carry a summary-table row and OF-176 is heading-only), plus **OF-177**
+added on 2026-11-18. Today: **80 FIXED, 75 PARTIAL, 9 merged, 3 OPEN, 2 DEFERRED, 1 MERGED**.
 
 Counting "roots a rebuild claims" was the wrong measure, because 80 roots are already fixed
 by point patches and the rebuild's job for those is **preservation**, not repair. The two
@@ -915,7 +916,7 @@ numbers that matter are:
 | Area | Verdict | Claims | New (not claimed elsewhere) |
 |---|---|---|---|
 | A.1 `worker.ts` | rebuild state machine | 27 | **27** |
-| B.1 `core.py` | rebuild structure | 9 | **5** (019, 089, 139, 167, 033) |
+| B.1 `core.py` | rebuild structure | 8 | **4** (033, 089, 139, 167) |
 | B.2 `scheduler.py` | rebuild finalizer | 7 | **3** (003, 004, 080) |
 | B.3 `db_owner.py` | keep + split `HEAVY_WORK` | 2 | **2** (032, 053) |
 | B.4 `repository.py` | rebuild embedding path | 4 | **4** (048, 049, 065, 081) |
@@ -927,15 +928,17 @@ numbers that matter are:
 
 Overlaps are real and stated: 40, 66, 106 and 121 are claimed by both A.1 and B.1; 66, 105,
 116 and 121 by both B.1 and B.2; 43 and 52 by both A.1/D.1 and F. Summing the column gives
-77; the **unique** set is **66**, of which 65 are pre-existing rows and one (OF-177) is a new
-entry this map created. Four of the 65 (165, 166, 167, 168) are already FIXED, so 61
-PARTIAL/OPEN pre-existing roots are structurally claimed.
+76; the **unique** set is **65**, of which 64 are pre-existing entries and one (OF-177) is a
+new entry this map created. OF-019 was removed from B.1 after the ledger check: it is a
+*merged duplicate of OF-005*, so claiming it separately double-counted a row that A.1 already
+covers. Four of the 64 (165, 166, 167, 168) are already FIXED, so 60 PARTIAL/OPEN pre-existing
+roots are structurally claimed.
 
-**Coverage against the bar: 80 FIXED + 65 pre-existing claimed = 145 of 170 rows (85%).**
+**Coverage against the bar: 80 FIXED + 64 pre-existing claimed = 144 of 171 entries (84%).**
 OF-177 is deliberately excluded from that fraction: it is a root this map discovered and
-logged, so counting it as coverage would be marking my own homework. Of the 90 roots that are
-*not* yet fixed, 61 have a named rebuild that removes their generator — 68% of the remaining
-defects, against a bar of "half the ledger disappears".
+logged, so counting it as coverage would be marking my own homework. Of the 91 entries that
+are *not* yet fixed, 60 have a named rebuild that removes their generator — 66% of the
+remaining defects, against a bar of "half the ledger disappears".
 
 ## The 30 unclaimed non-fixed roots
 
