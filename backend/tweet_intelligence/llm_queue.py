@@ -515,11 +515,11 @@ def next_llm_job(db: Any, cfg: Dict[str, Any], now: Optional[datetime] = None):
         "(box_status IS NULL OR (box_status='failed' AND box_retry_after <= ?)) ORDER BY fetched_at DESC LIMIT 1", [min_ms, now]).fetchone()
     if r:
         return "box", (r[0], r[1], bool(r[2]))
-    cap = max(1, int(cfg.get("short_tweet_batch") or 250))
+    cap = max(1, int(cfg.get("short_tweet_batch") or 150))
     rows = db.execute(f"SELECT tweet_id, clean_text FROM tweets WHERE content_state='complete' AND length(clean_text) BETWEEN 1 AND {SHORT_MAX} "
                       f"AND {STANDALONE} AND {DUE} ORDER BY posted_at DESC NULLS LAST LIMIT {cap}", [now]).fetchall()
     if rows:
-        return "short", _pack([(r[0], r[1]) for r in rows], max(1000, int(cfg.get("short_batch_chars") or 120000)))
+        return "short", _pack([(r[0], r[1]) for r in rows], max(1000, int(cfg.get("short_batch_chars") or 64000)))
     picked = _long_candidates(db, cfg, now)
     return ("long", picked) if picked else None
 

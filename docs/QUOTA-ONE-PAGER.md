@@ -46,10 +46,10 @@ Measured on the verified backup (`%TEMP%\opencode\batch_plan.py`, read-only):
 
 | bucket | rows | requests |
 |---|---|---|
-| short posts | 612 | 3 (250 per request) |
+| short posts | 612 | 5 (150 per request) |
 | long posts + threads + articles | 398 | 7 (60 per request) |
 | topic boxes | 314 | 314 (one transcript per request; cannot batch) |
-| **total** | **1,324** | **~324** |
+| **total** | **1,324** | **~326** |
 
 Short and long batches are sized by the **response**, not the input: 65,535 output tokens
 at ~200 tokens per described item. The earlier shape was 58 short calls and 398
@@ -73,7 +73,7 @@ batching change already cut short and long text to ~2.4x fewer requests.
 calls/day. Zero spend. The product shows placeholders until then, and every new capture
 joins the same queue.
 
-**(c) Free tier + scope cut: boxes only.** 314 calls instead of ~324 -> ~16 days. Video
+**(c) Free tier + scope cut: boxes only.** 314 calls instead of ~326 -> ~16 days. Video
 rows stop lying; tweet rows keep "(AI description pending)" but tweets already carry
 their own text in the passage, so the loss is smaller there than it is for video.
 

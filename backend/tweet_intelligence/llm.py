@@ -105,13 +105,14 @@ DEFAULT_LLM_SETTINGS: Dict[str, Any] = {
     "seconds_between_calls": 2,
     "box_min_minutes": 15,
     "max_input_chars": 700000,
-    # A batch is sized by what fits in one response, not by the input alone: 65,535
-    # output tokens / ~200 tokens per classified post leaves ~250 posts with headroom
-    # for thinking tokens and JSON overhead. At ~4 characters per token that is also
-    # ~26k input tokens, so three requests cover the whole 612-post backlog inside a
-    # single 250k-tokens-per-minute window instead of one request per post.
-    "short_tweet_batch": 250,
-    "short_batch_chars": 120000,
+    # A batch is sized by what fits in one response, not by the input alone. Gemini 2.5
+    # counts thinking tokens against maxOutputTokens too, so the ceiling has to hold the
+    # worst case: 150 posts x ~280 output tokens = ~42k, leaving ~23k for thinking and
+    # JSON overhead. A truncated array would lose - and re-park - every row in it.
+    # At ~4 characters per token that is ~21k input tokens, so five requests cover the
+    # whole 612-post backlog inside a single 250k-tokens-per-minute window.
+    "short_tweet_batch": 150,
+    "short_batch_chars": 64000,
     "long_batch_items": 60,
     "long_batch_chars": 500000,
     "max_item_chars": 60000,
