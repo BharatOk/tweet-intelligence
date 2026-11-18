@@ -39,8 +39,13 @@ class TranscriptProjectionTests(unittest.TestCase):
                             row = light[0] if isinstance(light,list) else light
                             self.assertEqual(row['text'],text)
                             self.assertEqual(row['cues'],cues)
-                            sql = [c.args[0] for c in execute.call_args_list if 'FROM transcripts' in c.args[0]]
-                            self.assertEqual(len(sql),1)
+                            # Only whole-row reads matter: any `SELECT *` from transcripts
+                            # must carry the EXCLUDE. Column-narrow reads (llm_queue's
+                            # text/cues backfill) never touch the vectors.
+                            sql = [c.args[0] for c in execute.call_args_list
+                                   if 'FROM transcripts' in c.args[0]
+                                   and c.args[0].lstrip().startswith('SELECT *')]
+                            self.assertEqual(len(sql), 1, sql)
                             self.assertIn('EXCLUDE (embeddings, chunk_spans)',sql[0])
                     self.assertEqual(client.get('/v1/transcripts/missing?include_embeddings=false').status_code,404)
                     self.assertTrue(repository.get_transcript(db,'projection')['embeddings'])

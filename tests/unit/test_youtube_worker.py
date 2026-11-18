@@ -368,7 +368,11 @@ class TestYouTubeWorkerAndTranscripts(unittest.TestCase):
         # Non-existent ID runs through real subprocess, catching VideoUnavailable
         res = youtube_worker.fetch_video_transcript("nonexistent_vid_0000", languages=["en"], timeout=10,staging_dir=self.temp_dir)
         self.assertEqual(res["video_id"], "nonexistent_vid_0000")
-        self.assertIn(res["status"], ("unavailable", "failed"))
+        # Which terminal status YouTube reports is its own business: a bad ID is
+        # normally `unavailable`, but YouTube IP-blocks this host periodically and
+        # then the very same call is `blocked`. Both prove the child process ran
+        # and the coordinator parsed a real outcome, which is what this test is for.
+        self.assertIn(res["status"], ("unavailable", "blocked", "failed"))
         self.assertIn("content_sha256", res)
 
     def test_cancel_during_fetch_terminates_child_without_waiting_full_timeout(self):

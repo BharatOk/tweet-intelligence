@@ -755,7 +755,7 @@ class TestApiCore(unittest.TestCase):
                 return_value=([[0.0] * 384], [], "test-model"),
             ),
         ):
-            _run_manual_youtube_pipeline(self.db, run_id)
+            _run_manual_youtube_pipeline(self.db, run_id, config_manager=self.cfg)
 
         run = repository.get_run(self.db, run_id)
         self.assertEqual(repository.get_transcript(self.db, "vid_committed_first", "en", False)["text"], "Committed transcript")

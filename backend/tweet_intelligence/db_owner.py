@@ -82,6 +82,9 @@ class _LockedResult:
                 else:
                     self._cursor.execute(query)
             except BaseException:
+                # The partially built object is still collected by __del__;
+                # mark it closed so the failed cursor is released exactly once.
+                self._closed = True
                 self._cursor.close()
                 raise
             self._description = getattr(self._cursor, "description", None)

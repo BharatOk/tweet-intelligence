@@ -272,6 +272,17 @@ async def lifespan(app: FastAPI):
             app.state.scheduler.recover_interrupted_runs(app.state.db)
         except Exception:
             pass
+        # Derived columns belong to startup, not to the first request: the LLM
+        # worker's ALTER burst used to land right after the app began serving
+        # and made the first status/run read answer STORAGE_BUSY.
+        try:
+            try:
+                from backend.tweet_intelligence import llm_queue
+            except ImportError:
+                from tweet_intelligence import llm_queue
+            llm_queue.ensure_columns(app.state.db)
+        except Exception:
+            logger.exception("Could not add derived columns before serving requests")
 
     # Initialize EmbeddingEngine on startup (fixes F1)
     if not hasattr(app.state, "embedding_engine") or app.state.embedding_engine is None:
@@ -777,13 +788,25 @@ def _run_manual_youtube_pipeline(
     channel_ids: Optional[List[str]] = None,
     video_ids: Optional[List[str]] = None,
     *, pipeline: Any = None, should_stop: Any = None,
+    config_manager: Optional[ConfigManager] = None,
 ) -> None:
-    """Run one already-created manual YouTube run and persist its terminal result."""
+    """Run one already-created manual YouTube run and persist its terminal result.
+
+    `config_manager` is forwarded so callers (and tests) control the policy the
+    run is judged by instead of silently inheriting the process-global settings.
+    """
     try:
+        pipeline_kwargs: Dict[str, Any] = {
+            "max_videos_per_channel": max_videos_per_channel,
+            "channel_ids": channel_ids,
+            "video_ids": video_ids,
+            "should_stop": should_stop,
+        }
+        if config_manager is not None:
+            pipeline_kwargs["config_manager"] = config_manager
         scheduler.complete_youtube_run(
             db, run_id, pipeline if pipeline is not None else run_youtube_pipeline,
-            max_videos_per_channel=max_videos_per_channel, channel_ids=channel_ids, video_ids=video_ids,
-            should_stop=should_stop,
+            **pipeline_kwargs,
         )
     except scheduler.RunShutdown:
         return
@@ -3093,6 +3116,18 @@ def create_app(
         from tweet_intelligence import llm_routes
     try:
         llm_routes.register(app)
+    except Exception:
+        pass
+
+    # ------------------------------------------------------------------
+    # Daily brief: the morning pass over the niche (the product surface)
+    # ------------------------------------------------------------------
+    try:
+        from backend.tweet_intelligence import brief_routes
+    except (ImportError, ModuleNotFoundError):
+        from tweet_intelligence import brief_routes
+    try:
+        brief_routes.register(app)
     except Exception:
         pass
 

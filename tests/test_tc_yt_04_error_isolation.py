@@ -11,6 +11,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from backend.tweet_intelligence import youtube_worker, transcripts
+from backend.tweet_intelligence.config import ConfigManager
 from backend.tweet_intelligence.db_owner import DatabaseOwner
 from backend.tweet_intelligence import repository
 from backend.tweet_intelligence.core import run_youtube_pipeline
@@ -121,7 +122,10 @@ class TestSubprocessErrorIsolation(unittest.TestCase):
 
             with patch("backend.tweet_intelligence.rss.sync_channel_feed", return_value={"channel_id": chan_id, "gap_detected": False, "videos": []}):
                 with patch("backend.tweet_intelligence.youtube_worker.fetch_video_transcript", side_effect=mock_fetch):
-                    summary = run_youtube_pipeline(db, run_id="run_iso_test", channel_ids=[chan_id])
+                    summary = run_youtube_pipeline(
+                        db, run_id="run_iso_test", channel_ids=[chan_id],
+                        config_manager=ConfigManager(Path(self.temp_dir.name) / "settings.json"),
+                    )
 
             self.assertEqual(summary["transcripts_completed"], 1)
             self.assertEqual(summary["transcripts_failed"], 1)
