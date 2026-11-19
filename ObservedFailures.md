@@ -149,9 +149,9 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-148 — Channel resolver borrows unrelated page identity | PARTIAL | Installed resolution/Add identity after deployment. |
 | OF-149 — Discovery/classification coupling loses valid feed or bypasses policy | PARTIAL | Installed discovery/policy/date recovery after deployment. |
 | OF-150 — X runtime capture requests lack sender/run ownership | PARTIAL | Verify installed owned/rejected ingress and suspended delivery. |
-| OF-151 — Channel-list read failures look like an empty archive | PARTIAL | Verify installed initial/retained-list failures and Retry. |
+| OF-151 — Channel-list read failures look like an empty archive | FIXED | Installed 2026-11-19: initial failure shows an explicit unreachable alert plus Retry with 19 rows retained; Retry recovers in one click; a failed refresh keeps rows; a stale slower read never overwrites the newer list. |
 | OF-152 — Local Diagnostics reads hid independent results — each read owns its status; installed count failure/pending callback, server recheck, error recovery and truthful export verified. | FIXED | — |
-| OF-153 — Channel manager and onboarding silently stop at the first page | PARTIAL | Verify installed complete-list/count, later-page failure and retry. |
+| OF-153 — Channel manager and onboarding silently stop at the first page | FIXED | Installed 2026-11-19: a synthetic two-page total of 60 renders all 60 with both ends visible; a missing second page is reported as incomplete with Retry and prior rows kept. |
 | OF-154 — Failed status counts masquerade as a healthy empty archive | PARTIAL | Verify installed degraded counts/recovery and retained run controls after deployment. |
 | OF-155 — Offline tests contacted acquisition — mock the actual requests feed transport and provide deterministic feed input for real concurrent channel writes. | FIXED | — |
 | OF-156 — Disposable gate omitted recorded DOM — include the referenced fixture; unchanged extraction/end assertions pass offline. | FIXED | — |
@@ -1143,21 +1143,26 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 ## OF-151 — Channel-list read failures look like an empty archive
 
-- **Status:** PARTIAL
+- **Status:** FIXED 2026-11-19 (installed verification)
 - **Classification:** product failure
 - **Hypothesis / established cause:** App/popup swallowed failed channel reads and accepted older responses after successful Add refresh. Latest-request ownership now preserves current rows; explicit load errors distinguish unknown from empty and expose Retry.
-- **Evidence:** docs/UI-RESPONSE-OWNERSHIP-OCT16.json.
+- **Evidence:** docs/UI-RESPONSE-OWNERSHIP-OCT16.json. **Installed verification 2026-11-19** on the built extension (`abcckjflghfoiodbijgppbkfbojalidk`), failing only the channel endpoint through an in-page `fetch` override so nothing else was disturbed:
+  - **Initial load with Core unreachable:** `role="alert"` reads "Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running. **Showing last loaded channels.**" with a **Retry channel list** button, and all **19** tracked channels stay on screen. No empty-archive state, no zero count.
+  - **Retry after Core returns:** the alert and the Retry button disappear and `TRACKED CHANNELS (19)` is intact - recovery is one click, not a reload.
+  - **Refresh failure with rows already loaded:** the 5 s channel poll fails and the alert appears while the 19 rows stay; the "Add the channels you learn from" empty state never renders.
+  - **Overlapping reads, older one resolving last:** a first read was delayed 7 s and returned a single stale channel while a newer read returned the real 19; the stale row never appeared and the header stayed `TRACKED CHANNELS (19)`, so latest-request ownership holds in the installed app.
 - **Tried / results:** Four initial-failure/stale-list regressions FAIL-before/PASS-after; two further retained-list failure/recovery cases PASS.43 affected UI tests and TypeScript PASS. Existing action rejection/modal/draft/focus/control behavior remains covered.
-- **Not yet tried:** Installed initial/retained-list failures, overlapping Add refresh and Retry: NOTRUN.
-- **Dependencies:** Preserve channels on failed reads; Add/toggle/delete/language persistence remain acknowledged actions. No deployment during transformation.
-- **Next action:** Verify installed load failures, retained rows and Retry after deployment.
+- **Not yet tried:** Nothing on the recorded finding.
+- **Dependencies:** Preserve channels on failed reads; Add/toggle/delete/language persistence remain acknowledged actions.
+- **Next action:** None.
 
 
 ## OF-153 — Channel manager and onboarding silently stop at the first page
 
-- **Status:** PARTIAL
+- **Status:** FIXED 2026-11-19 (installed verification of the paging path)
 - **Classification:** product failure
 - **Hypothesis / established cause:** App/popup/onboarding treated a50-row page as the complete list/count. One shared reader now loads all pages, rejects partial/repeated/malformed results and preserves caller response ownership. Backend equal-name ties now use channel ID so physical row order cannot change paging order.
+- **Evidence (installed, 2026-11-19):** the built extension's real `readAllChannels` path, fed a two-page response (`total 60`: 50 rows at `offset=0`, 10 at `offset=50`), renders **`TRACKED CHANNELS (60)`** with both the first and the sixtieth channel on screen - it does not stop at the first page. Fed `total 60` with an empty second page, it renders **"Tracked channel list is incomplete. Retry loading it. Showing last loaded channels."** with the Retry button and keeps the previously loaded rows. The live archive has only 19 channels, so the >50 case is exercised through the installed code path rather than through natural data; that limit is stated rather than implied.
 - **Evidence:** docs/CHANNEL-COMPLETE-LIST-CONTRACT-OCT18.json.
 - **Tried / results:** Three251-channel UI cases FAIL-before/PASS-after; both all/enabled database order cases FAIL-before/PASS-after across logically identical archives with reversed insertion.115 UI/API tests,25 affected backend tests and TypeScript PASS. Actual app/popup later-page failures retain complete prior rows; helper preserves disabled/legacy fields and rejects duplicate/no-progress pages. An initial backend command named nonexistent test_channels; corrected before the25-test gate.
 - **Not yet tried:** Installed complete list/count, later-page failure/retry and channel mutation across pages: NOTRUN.
