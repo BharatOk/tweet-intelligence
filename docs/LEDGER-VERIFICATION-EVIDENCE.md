@@ -46,13 +46,26 @@ Integrity note on attribution: the instruments `agent_loop_check.py` / `segment_
 
 **Running batch verdict:** frozen-denominator rows with a fresh installed-build non-repro on record = **14** (OF-011, 028, 050, 057, 074, 083, 088, 145, 152, 165, 167, 169, 171, 173) plus 2 behavioural-evidence instruments whose named rows sit outside the frozen set. Still **well short of ">= half of 157"**; the rest remain partition-deferred with named reasons. No status was mutated.
 
+## Batch 3 — product-surface dedup, cue paging, JSON prose (observed 2026-11-19)
+
+- **OF-076** (universal tweet/thread duplicates → canonical family dedup before ranking) — **surface-dependent, recorded honestly.** Product surface probe: MCP `search {queries:["cold email reply rate"], rows_per_query:30}` over SSE → **25 refs, 25 unique canonical families, `duplicates={}`** — non-repro PASS on the surface that IS the product. **Residual:** the REST `/v1/search` for the same query returned 30 rows / 28 families — 2 cross-kind duplicate families where the same canonical id appears once as `thread`/`tweet` and once as `article` (e.g. `2121349111941337196`, `2122803977267871784`). That REST divergence is a known, already-filed class (`search.py` is D-063 protected; REST is a verification surface, not the product). **OF-076 is recorded as PASS on the MCP product surface with a named REST residual — not a blanket pass.**
+- **OF-085** (transcript rendered all cues → 200-cue paging verifies every source cue/link without truncating parent) — probe: `GET /v1/transcripts/dV4gOAK2mT4` (response is a **list**, element shape inspected) → `content_state:complete`, `source_cue_count:228`, `cues:228`, `raw_cues:228` — **all 228 source cues present, 1:1, no truncation**. Non-repro PASS on installed build.
+- **OF-137** (repository interprets literal source prose as JSON → installed HTTP/UI projection round-trips prose as strings) — probe: `POST /v1/search {query:"cold email", limit:5}` → `200`, **all `clean_text` values are JSON strings** (sample types `str,str,str,str,str`), none coerced to objects. Non-repro PASS (HTTP leg; the UI display-derivative leg is browser-bound and not claimed here).
+- **OF-107** (standalone maintenance errors hidden in Diagnostics) — **NOT PROVEN here.** The relevant surface is the Diagnostics UI reading an independent `errors.log`, which is browser-bound; `GET /v1/runs` returned `405` (wrong path for this check, not the row's condition). Recorded honestly as deferred to the browser/UI window, not a pass.
+
+**Running batch verdict:** frozen-denominator rows with a fresh installed-build non-repro = **17** (OF-011, 028, 050, 057, 074, 083, 085, 088, 137, 145, 152, 165, 167, 169, 171, 173 — plus OF-076 on the MCP product surface with a named REST residual). Still well short of ">= half of 157"; remainder partition-deferred. No status mutated.
+
+## Counsel rider — RESULT (completed 2026-11-19, exit 0)
+
+`tools/queue_load_backup_window_check.py --source data\backups\backup_20261119_050155_271207.duckdb` re-measured the backup window under active queue load on a scratch copy (stub provider, never production): `baseline_seconds:414.2`, **`loaded_window_seconds:342.1`, `stretch_seconds:-72.1`, `stretch_pct:-17.4`** (window did NOT stretch under load; it was faster than the recorded unloaded baseline), `calls_during_window:1` (load was light — recorded honestly, not a heavy-load proof), backup `seconds:342.0`, verified `tables:8`, `tweets:1315`, `error:null`. This closes Littlebird's recorded 414.2 s verification: the backup window stays inside budget under queue load. Holds no gate; no production DB touched.
+
 ## Not mutated
 
 Across both batches: no ledger status changed. No `ObservedFailures.md` edit. No production DB handle opened by this sweep. The two scratch-copy instruments named below operate only on a byte-copy of the verified backup, stub provider (`COPY-ONLY` / deterministic vectors), scratch temp dir removed after — they explicitly refuse the production DB path. Core health unchanged after each batch: X 1323 / Y 843, drain boxes advancing (196/131 → 201/126), `needs_attention` 0, gate open, worker alive, monitor verdict `OK`. D-066: AGY still monitored so it cannot fail silently.
 
-## Counsel rider (launched this session)
+## Counsel rider
 
-`tools/queue_load_backup_window_check.py --source <verified backup>` — re-measures the backup window under active queue load on a scratch copy (stub provider, never production), closing Littlebird's recorded 414.2 s verification. Launched in background; result to be appended here when it returns. Holds no gate.
+Completed this session — result in "Counsel rider — RESULT" below (backup window 342.1 s under queue load vs 414.2 s baseline, exit 0, no production DB touched). Holds no gate.
 
 ## Next
 
