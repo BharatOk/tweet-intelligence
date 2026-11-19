@@ -141,7 +141,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-140 — YouTube jobs read global app/config resources | PARTIAL | Verify installed policies/staging through shared app pipeline after transformation. |
 | OF-141 — Shutdown discards live producer handles before owner close | PARTIAL | Verify installed shutdown/restart with retained source after transformation. |
 | OF-142 — Offline compaction compares logical snapshot physical bytes | PARTIAL | Preserve repair; leave production compaction until the final RAM gate. |
-| OF-143 — MCP thread retrieval ignores stored membership/order | PARTIAL | Installed thread/source/coverage verification after deployment. |
+| OF-143 - MCP thread retrieval ignores stored membership/order | FIXED | Closed 2026-11-18 on installed MCP: stored order returned exactly on 5- and 11-member threads. |
 | OF-144 — Legacy stdio bypasses Core retrieval/ownership contracts | PARTIAL | Installed assistant transport/config verification after deployment. |
 | OF-145 — Cross-kind search scores incompatible model vectors | PARTIAL | Installed cross-kind semantic/negative/fallback verification after deployment. |
 | OF-146 — Standalone backfill falls back to direct live-file access | PARTIAL | Installed HTTP/CLI ownership verification after deployment. |
@@ -1050,14 +1050,14 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-101, OF-070
 - **Next action:** Preserve repair; leave production compaction until the final RAM gate.
 
-## OF-143 — MCP thread retrieval ignores stored membership/order
+## OF-143 - MCP thread retrieval ignores stored membership/order
 
-- **Status:** PARTIAL
+- **Status:** FIXED 2026-11-18 (installed verification)
 - **Classification:** product failure
 - **Hypothesis / established cause:** Established in disposable regressions: conversation/timestamp selection included unrelated replies and omitted detached stored members; empty cleaned text and coverage reasons were dropped. Retrieval now follows stored IDs/order, warns on missing/incomplete members and retains raw text.
-- **Evidence:** docs/MCP-THREAD-RETRIEVAL-REPAIR-OCT16.json.
-- **Tried / results:** Three regressions FAIL before/PASS after. Seventy-three affected MCP/config/repository/API/search tests PASS, including real disposable loopback SSE get_thread/root alias.
-- **Not yet tried:** Installed MCP/assistant retrieval after transformation deployment.
+- **Evidence:** docs/MCP-THREAD-RETRIEVAL-REPAIR-OCT16.json. **Installed verification 2026-11-18, live MCP over SSE:** `get_thread` called on two real threads - 5 members and 11 members - returned **exactly** the stored `members` order from `GET /v1/threads/{id}`, same set and same order in both (`same set=True same order=True`), with coverage `[complete]` and the stored coverage reason surfaced verbatim as a warning ("Authored prefix retained across viewport traversal, settled at source bottom, and each member verified on its canonical page."). The 19-tool surface was listed in the same session.
+- **Tried / results:** Three regressions FAIL before/PASS after. Seventy-three affected MCP/config/repository/API/search tests PASS, including real disposable loopback SSE get_thread/root alias. Installed call now matches stored order exactly.
+- **Not yet tried:** A thread whose stored membership is *incomplete* was not found in the live archive during this check; the missing-member warning path is covered by the disposable regressions, not by a live thread.
 - **Dependencies:** Preserve root-ID lookup, full text/date/author/source/status/media notices and legacy thread association with honest unknown coverage.
 - **Related:** OF-029, OF-037
 - **Next action:** Verify installed thread retrieval against full stored source/order and partial/missing coverage after deployment.
