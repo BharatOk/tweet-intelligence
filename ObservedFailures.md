@@ -144,7 +144,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-143 - MCP thread retrieval ignores stored membership/order | FIXED | Closed 2026-11-18 on installed MCP: stored order returned exactly on 5- and 11-member threads. |
 | OF-144 - Legacy stdio bypasses Core retrieval/ownership contracts | FIXED | Closed 2026-11-18 on installed bridge: identical schemas/results to SSE, no archive opened, explicit error on dead port. |
 | OF-145 — Cross-kind search scores incompatible model vectors | PARTIAL | Installed cross-kind semantic/negative/fallback verification after deployment. |
-| OF-146 — Standalone backfill falls back to direct live-file access | PARTIAL | Installed HTTP/CLI ownership verification after deployment. |
+| OF-146 - Standalone backfill falls back to direct live-file access | FIXED | Closed 2026-11-18 on installed CLI: dead port and live-listener branches both refuse with exit 1, no archive opened; route is real (405 on GET). |
 | OF-147 — Backfill lacks source/model commit fence | PARTIAL | Installed concurrent indexing/source/track recovery after deployment. |
 | OF-148 — Channel resolver borrows unrelated page identity | PARTIAL | Installed resolution/Add identity after deployment. |
 | OF-149 — Discovery/classification coupling loses valid feed or bypasses policy | PARTIAL | Installed discovery/policy/date recovery after deployment. |
@@ -1087,14 +1087,14 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 ## OF-146 — Standalone backfill falls back to direct live-file access
 
-- **Status:** PARTIAL
+- **Status:** FIXED 2026-11-18 (installed verification)
 - **Classification:** product failure
 - **Hypothesis / established cause:** Regression establishes automatic direct access after failed HTTP and unguarded online direct mode. CLI now uses HTTP by default, requires explicit guarded offline ownership, shares Core indexing and source-aware remaining counts; errors/unverified responses exit nonzero.
-- **Evidence:** docs/SHARED-BACKFILL-CONTRACT-OCT16.json.
+- **Evidence:** docs/SHARED-BACKFILL-CONTRACT-OCT16.json. **Installed verification 2026-11-18** while Core owned the live archive, three safe branches: (1) HTTP mode on a dead port (3999) exits **1** with "No implicit direct fallback is permitted" and opens nothing; (2) `--direct` with Core listening on 3010 exits **1** with "A loopback listener is active; direct archive access refused."; (3) the route the CLI posts to exists on live Core - `GET /v1/maintenance/backfill-embeddings` returns **405**, so the CLI targets a real Core endpoint rather than a private path.
 - **Tried / results:** CLI regressions FAIL-before/PASS-after;26 combined preservation tests PASS, including closed disposable archive offline repair, HTTP-only failure/no-open and verified/error exit codes. Initial test reached old live read-only verifier; owner lock refused it. Corrected test forbids any database open on that path.
-- **Not yet tried:** Installed HTTP backfill/control and alternate cwd CLI after deployment.
+- **Not yet tried:** `--direct` against the live archive with the listener stopped was deliberately not run: that branch opens production data and belongs to planned maintenance, not verification. The successful HTTP backfill itself runs after the drain clears.
 - **Dependencies:** Preserve CLI flags/custom paths/port, explicit offline repair, source/track tuples and truthful exit codes.
-- **Next action:** Verify installed HTTP backfill and explicit offline CLI ownership after deployment.
+- **Next action:** None. Run the HTTP backfill once, after the drain, as planned work rather than as a test.
 
 ## OF-147 — Backfill lacks source/model commit fence
 
