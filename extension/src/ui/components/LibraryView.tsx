@@ -204,6 +204,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
           <input
             type="text"
             className="form-input"
+            aria-label="Search saved items"
             placeholder="Search saved tweets, threads, articles, and transcripts..."
             value={query}
             maxLength={1000}
@@ -276,8 +277,9 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
           </div>
         ) : errorCode ? (
           <div className="ti-card" role="alert" style={{ textAlign: 'center', padding: '32px 16px', color: 'var(--text-muted)' }}>
-            Could not load library items ({errorCode}). Try Search again.
-            {authorCandidates.length > 0 && <div>More than one author matches. Enter a specific handle: {authorCandidates.join(', ')}.</div>}
+            {authorCandidates.length > 0
+              ? `More than one author matches. Enter a specific handle: ${authorCandidates.join(', ')}.`
+              : `Could not load library items (${errorCode}). Try Search again.`}
           </div>
         ) : results.length === 0 ? (
           <div className="ti-card" style={{ textAlign: 'center', padding: '32px 16px', color: 'var(--text-muted)' }}>

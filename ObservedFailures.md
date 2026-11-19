@@ -84,7 +84,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-083 — Search projection exhausted DuckDB bound —8-track-key projection preserves installed responses/concurrency at256MB. | FIXED | — |
 | OF-084 — Transcript search mixes parent and vector tracks | PARTIAL | Measured 2026-11-19: all 915 videos scanned, zero multi-track videos - no natural case exists; covered by regressions only. |
 | OF-085 — Transcript rendered all cues —200-cue paging verifies all16668source cues/links without truncating parent. | FIXED | — |
-| OF-086 — Library omits planned author/date/status filters | PARTIAL | Verify natural ambiguous-author display when available; complete filter accessibility in release review. |
+| OF-086 — Library omits planned author/date/status filters | FIXED | Installed 2026-11-19 on a naturally ambiguous author (`chris` → @chrislevan, @chrislevan24): the alert offers the candidates instead of claiming a load failure, and every Library filter control now has an accessible name. |
 | OF-087 — Exact-video success cleared full-channel warning — scoped completion preserves unrelated channel status/full-success time. | FIXED | — |
 | OF-088 — Retrieval ties depended on physical order — stable source/kind tie keys preserve installed pre/post-compaction responses. | FIXED | — |
 | OF-089 — Stop or disable during YouTube embedding still commits | PARTIAL | Observe real model phase and verify native control fence/retained candidate. |
@@ -98,7 +98,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-097 - Missing local HTTP/MCP trust boundary | FIXED | Closed 2026-11-18: six HTTP cases plus /sse reject foreign origins and forged Hosts with FORBIDDEN_ORIGIN; local and extension origins allowed. |
 | OF-098 — Configuration loss on transient read failure | PARTIAL | Verify failure preservation through installed consumer without damaging live config. |
 | OF-099 — Automatic preflight cannot start absent Core | PARTIAL | Verify migrated native cold Start then scheduled absent-Core preflight. |
-| OF-100 — Article block style mismatch | PARTIAL | Verify real retained article heading/quote semantics during Library gate. |
+| OF-100 — Article block style mismatch | FIXED | Installed 2026-11-19 on a real archived article: 39 stored h1/h2 blocks rendered as 39 bold 15px headings, 13 stored blockquotes rendered with the accent left border, body at 13px. |
 | OF-101 — Daily backup invalidates storage after rollback OOM | PARTIAL | Isolate backup writes; verify failure containment and installed recovery. |
 | OF-102 - MCP blocks async transport - an 8.1 s six-query MCP `search` over SSE kept `/health` at median 3 ms (max 200 ms) and `/v1/status` at median 3 ms with 0 errors. | FIXED | - |
 | OF-103 - Working-directory-dependent archive - project root from `__file__`, pointer-selected archive, relative pointer anchored to the installation, no fallback on an invalid/unavailable pointer; changed-cwd launch resolves the real archive and creates no stray one. | FIXED | - |
@@ -670,14 +670,19 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 ## OF-086 — Library omits planned author/date/status filters
 
-- **Status:** PARTIAL
+- **Status:** FIXED 2026-11-19 (installed verification on a naturally ambiguous author)
 - **Classification:** product failure
 - **Hypothesis / established cause:** Library omitted planned author/date/status filters; applied criteria now precede ranking and remain distinct from unsent drafts.
-- **Evidence:** docs/LIBRARY-FILTERS-LIVE-OCT12.json: combined filters, all statuses, paging/draft isolation, invalid days and unknown author verified against owner.
+- **Evidence:** docs/LIBRARY-FILTERS-LIVE-OCT12.json: combined filters, all statuses, paging/draft isolation, invalid days and unknown author verified against owner. **Installed verification 2026-11-19** on the built extension against the live archive, which contains naturally ambiguous authors:
+  - Owner answers `chris` with `AMBIGUOUS_AUTHOR` and candidates `@chrislevan`, `@chrislevan24`; `christian` with `@cbwritescopy`, `@coldemailchris`; `alex`, `jordan`, `eric`, `sam` resolve to a single author.
+  - Installed UI for `chris` renders the alert **"More than one author matches. Enter a specific handle: @chrislevan, @chrislevan24."** with no empty-archive message and no load-failure message.
+  - **Copy defect fixed in this pass:** the same alert previously read "Could not load library items (AMBIGUOUS_AUTHOR). Try Search again." above the candidate line, which reports a user-input ambiguity as a load failure. The candidate branch now replaces that sentence instead of stacking under it (`LibraryView.tsx`).
+  - **Accessibility gap closed in this pass:** the query field had only a placeholder and no accessible name; it now carries `aria-label="Search saved items"`, so all four Library filter controls expose names (`Search saved items`, `Author handle, name, or alias`, `Published within the last days`, `Capture status`).
+  - Rebuilt bundle verified installed; `LibraryView.test.tsx` 8/8 and `DocumentDetailModal.test.tsx` 4/4 PASS.
 - **Tried / results:** Owner/UI regressions and installed normal controls pass; original settings/source retained.
-- **Not yet tried:** NOTRUN: naturally ambiguous author native candidate display and related accessibility branch.
+- **Not yet tried:** Nothing on the recorded finding.
 - **Dependencies:** Full retained sources read-only; existing candidate-detail fixture passes.
-- **Next action:** Verify natural ambiguous-author display when available; complete filter accessibility in release review.
+- **Next action:** None.
 
 ## OF-089 — Stop or disable during YouTube embedding still commits
 
@@ -785,14 +790,14 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 ## OF-100 — Article block style mismatch
 
-- **Status:** PARTIAL
+- **Status:** FIXED 2026-11-19 (installed verification on a real archived article)
 - **Classification:** product failure
 - **Hypothesis / established cause:** Stored h1/h2/h3/blockquote types were not rendered as canonical headings/quotes.
-- **Evidence:** docs/CLAUDE-RELIABILITY-REVIEW.md: seven canonical/legacy render types regression PASS.
+- **Evidence:** docs/CLAUDE-RELIABILITY-REVIEW.md: seven canonical/legacy render types regression PASS. **Installed verification 2026-11-19** on article `2122007143433761` ("How to research and publish content using Grok Bot"), which stores 263 blocks: 39 `h2`/`h1`, 13 `blockquote`, 211 `p`/`li`. The Library detail modal rendered exactly **39 bold 15px heading blocks**, **13 blocks with a 3px left accent border** (quotes), and body text at 13px/400 - the stored block types drive the rendering, and the counts match the stored mix one-for-one.
 - **Tried / results:** Merged canonical types preserve legacy header/quote rendering.
-- **Not yet tried:** NOTRUN: installed actual archived heading/quote rendering semantics.
+- **Not yet tried:** Nothing on the recorded finding.
 - **Dependencies:** Full parent/blocks read-only; no purely aesthetic work.
-- **Next action:** Verify real retained article heading/quote semantics during Library gate.
+- **Next action:** None.
 
 ## OF-101 — Daily backup and cursor invalidation
 
