@@ -143,7 +143,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-142 — Offline compaction compares logical snapshot physical bytes | PARTIAL | Preserve repair; leave production compaction until the final RAM gate. |
 | OF-143 - MCP thread retrieval ignores stored membership/order | FIXED | Closed 2026-11-18 on installed MCP: stored order returned exactly on 5- and 11-member threads. |
 | OF-144 - Legacy stdio bypasses Core retrieval/ownership contracts | FIXED | Closed 2026-11-18 on installed bridge: identical schemas/results to SSE, no archive opened, explicit error on dead port. |
-| OF-145 — Cross-kind search scores incompatible model vectors | PARTIAL | Installed cross-kind semantic/negative/fallback verification after deployment. |
+| OF-145 - Cross-kind search scores incompatible model vectors | FIXED | Closed 2026-11-18/19 on live MCP: five kinds in one manifest with sane ranks; nonsense queries now carry an explicit WEAK COVERAGE line. |
 | OF-146 - Standalone backfill falls back to direct live-file access | FIXED | Closed 2026-11-18 on installed CLI: dead port and live-listener branches both refuse with exit 1, no archive opened; route is real (405 on GET). |
 | OF-147 — Backfill lacks source/model commit fence | PARTIAL | Installed concurrent indexing/source/track recovery after deployment. |
 | OF-148 — Channel resolver borrows unrelated page identity | PARTIAL | Installed resolution/Add identity after deployment. |
@@ -1075,12 +1075,12 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 ## OF-145 — Cross-kind search scores incompatible model vectors
 
-- **Status:** PARTIAL
+- **Status:** FIXED 2026-11-18 (installed verification; weak-coverage line added 2026-11-19)
 - **Classification:** product failure
 - **Hypothesis / established cause:** Established in disposable tests: tweet/article/transcript vectors with foreign/unknown model names yielded semantic-only matches and invalid fused ranks. All source kinds now require matching model provenance for semantic scoring; literal text remains searchable.
-- **Evidence:** docs/SEARCH-MODEL-COMPATIBILITY-OCT16.json.
-- **Tried / results:** Two regressions FAIL-before/PASS-after;39 search tests PASS, including actual MiniLM paraphrase/rank fusion, streaming, track selection, filters and keyword/listing. Existing known-vector fixtures now name their generator instead of implicitly using unknown provenance.
-- **Not yet tried:** Installed cross-kind semantic/negative and keyword model-outage evidence after deployment.
+- **Evidence:** docs/SEARCH-MODEL-COMPATIBILITY-OCT16.json. **Installed verification 2026-11-18/19 over live MCP:** one paraphrase query returned rows from **five** kinds in one manifest (YouTube segment 6, X post 4, YouTube topic 4, X article 4, X thread 2) with relevance strictly descending and all scores inside 0..1; a literal keyword query ("OpenSEO Treg DataForSEO self-host Docker") found its source. The negative case exposed a separate honesty gap: nonsense queries scored best sem 0.35-0.53 yet their top row still printed `rel 1.0`, so an agent saw a perfect match. Measured live, real queries score 0.64/0.66/0.71 against nonsense 0.35-0.53. `manifest.py` now prints `WEAK COVERAGE: best semantic similarity 0.37 is below 0.55 - rel is rank within this query, not match quality` for every query under the floor (`3b1e6d1`); strong queries are byte-identical to before.
+- **Tried / results:** Two regressions FAIL-before/PASS-after;39 search tests PASS, including actual MiniLM paraphrase/rank fusion, streaming, track selection, filters and keyword/listing. Existing known-vector fixtures now name their generator instead of implicitly using unknown provenance. `tests/test_manifest.py` 21/21 with two new cases pinning the weak and covered query outputs.
+- **Not yet tried:** A live semantic-model outage (the keyword-only branch) was not forced - degrading the model on the production Core mid-drain is not a safe test; the branch is covered by the suite and labelled `[semantic model unavailable: keyword only]` in the manifest.
 - **Dependencies:** Preserve filters/track identity/fusion/paging, keyword fallback/listing and all stored sources.
 - **Related:** OF-038
 - **Next action:** Verify installed semantic/negative retrieval and literal fallback after deployment.
