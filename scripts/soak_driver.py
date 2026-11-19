@@ -146,6 +146,7 @@ def read_child():
     result = subprocess.run(
         [T3, "thread", "show", CHILD, "--json"],
         capture_output=True, text=True, timeout=SHOW_TIMEOUT,
+        encoding="utf-8", errors="replace",
     )
     if result.returncode != 0:
         raise RuntimeError(f"thread show exit {result.returncode}: {(result.stderr or result.stdout)[:400]}")
@@ -171,6 +172,7 @@ def send_cycle():
     result = subprocess.run(
         [T3, "thread", "send", CHILD, "-", "--json"],
         input=message, capture_output=True, text=True, timeout=SEND_TIMEOUT,
+        encoding="utf-8", errors="replace",
     )
     raw = (result.stdout or "").strip()
     if result.returncode != 0:
