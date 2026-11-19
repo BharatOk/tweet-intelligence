@@ -96,7 +96,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-095 - Form input boundaries fail control contrast | FIXED | Measured on the built stylesheet Brave loads: control boundary 7.54:1, focus 5.21:1, requirement 3:1. |
 | OF-096 — Merged → OF-033 | Merged | — |
 | OF-097 - Missing local HTTP/MCP trust boundary | FIXED | Closed 2026-11-18: six HTTP cases plus /sse reject foreign origins and forged Hosts with FORBIDDEN_ORIGIN; local and extension origins allowed. |
-| OF-098 — Configuration loss on transient read failure | PARTIAL | Verify failure preservation through installed consumer without damaging live config. |
+| OF-098 — Configuration loss on transient read failure | FIXED | Installed 2026-11-19: a live transient failure and a corrupt-config 500 each show the reason plus Retry with zero inputs, so no default is substituted; Retry restores the stored config and Core's settings JSON is unchanged. |
 | OF-099 — Automatic preflight cannot start absent Core | PARTIAL | Verify migrated native cold Start then scheduled absent-Core preflight. |
 | OF-100 — Article block style mismatch | FIXED | Installed 2026-11-19 on a real archived article: 39 stored h1/h2 blocks rendered as 39 bold 15px headings, 13 stored blockquotes rendered with the accent left border, body at 13px. |
 | OF-101 — Daily backup invalidates storage after rollback OOM | PARTIAL | Isolate backup writes; verify failure containment and installed recovery. |
@@ -766,15 +766,19 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 ## OF-098 — Configuration loss on transient read failure
 
-- **Status:** PARTIAL
+- **Status:** FIXED 2026-11-19 (installed verification, both branches)
 - **Classification:** product failure
 - **Hypothesis / established cause:** Broad read-error catch overwrote preferences with defaults; corruption recovery lacked quarantine.
-- **Evidence:** docs/CLAUDE-RELIABILITY-REVIEW.md: transient read/quarantine/failed-quarantine regressions PASS.
+- **Evidence:** docs/CLAUDE-RELIABILITY-REVIEW.md: transient read/quarantine/failed-quarantine regressions PASS. **Installed verification 2026-11-19** on the built extension, with the failure injected live after any page reload so it is genuinely in force at mount:
+  - **Transient read failure:** the Settings mount shows an error with **Retry settings** and renders **0 inputs** - there is nothing on screen to substitute a default into.
+  - **Corrupt-config 500:** the server's own message is surfaced verbatim ("Settings file is corrupt and was quarantined.") with Retry and 0 inputs, rather than a form full of defaults.
+  - **Recovery:** with Core back, one Retry restores the stored configuration exactly (`07:00`, `09:30`, `America/New_York`, `@OverTimeBharat`, `220`).
+  - **No damage:** Core's stored settings JSON is byte-identical before and after both failure branches.
 - **Tried / results:** Merged config errors propagate; corrupt bytes quarantined before recovery; consumed-date uncertainty disables automatic schedule.
-- **Not yet tried:** NOTRUN: installed transient/corrupt read UI/recovery branches.
+- **Not yet tried:** Nothing on the recorded finding.
 - **Dependencies:** Disposable copy/fault only; preserve original preferences.
 - **Related:** OF-039
-- **Next action:** Verify failure preservation through installed consumer without damaging live config.
+- **Next action:** None.
 
 ## OF-099 — Automatic preflight cannot start absent Core
 
