@@ -6,7 +6,7 @@ Mechanics: `docs/WORKING-PROTOCOL.md` (ledger protocol, browser discipline, veri
 ## 1. Standing directives & user standards (area-scoped)
 
 - **D-001 [session-log] (G).** Before resuming after compaction, run the conversation-to-project skill incrementally on only the segment since the prior compaction; merge scoped directives and changed outcomes/paths, verify prompt coverage, exclude AGENTS, never regenerate a brief, then read both project documents.
-- **D-004 [documents] (G).** Keep the two project documents in the project root with GitHub diff history; never mirror them. Supersede state, one home per fact, retain unresolved specifics and reasons. Every work area in both files carries a detailed `What "Done" looks like to him & how things are supposed to work` and `All user standards`. Hard limits: intelligence 65,000 chars, notes 35,000 chars; over budget means a topic-owning file.
+- **D-004 [documents] (G).** Keep the two project documents in the project root with GitHub diff history; never mirror them. Supersede state, one home per fact, retain unresolved specifics and reasons. Every work area in both files carries a detailed `What "Done" looks like to him & how things are supposed to work` and `All user standards`. Hard limits: intelligence 55,000 chars, notes 25,000 chars; over budget means a topic-owning file.
 - **D-008 [evidence] (G).** Inventory and live-test every popup/app control and plausible cascade; require written PASS evidence beyond builds, fixtures, flags and counts.
 - **D-009 [failures] (G).** Apply `ObservedFailures.md`'s exact mandatory update protocol: search root cause first, edit the named fields in place, retire only fully verified fixes, merge IDs without losing detail, preserve NOTRUN/BLOCKED, re-evaluate repaired areas.
 - **D-010 [notes] (G).** Keep `project&session notes.md` lean and current; move topic detail out, replace stale lines, read it plus the durable record after compaction.
@@ -79,7 +79,7 @@ He never watches this work. He only ever sees its absence of noise.
 **Hard requirements**
 - Every claim of PASS carries written, reproducible evidence; NOTRUN and BLOCKED are first-class and never converted into PASS.
 - Ledger rows are edited in place with stable IDs; git history is the audit trail; terminal rows stay immutable.
-- Documents stay inside 65,000 / 35,000 characters with per-area sections intact.
+- Documents stay inside 55,000 / 25,000 characters with per-area sections intact.
 - Every commit stages explicit paths only and preserves unrelated dirty work.
 
 **Functional**
