@@ -97,6 +97,8 @@ This area's done is defined negatively: he never thinks about it, and the moment
 - **[TESTED - PASS] 512 MB ceiling + streaming backstop + eviction at 75%.** The index build completes; the pool settles ~238/488 MiB; zero OOM warnings.
 - **[TESTED - PASS] Blocking work off the event loop.** `/v1/status` no longer stalls behind an embedding or a urlopen.
 - **[TESTED - PASS] Absolute data paths** (`tests/unit/test_installation_paths.py`, 7/7, 2026-11-18). Project root from `__file__`, pointer-selected archive, relative pointer anchored to the installation, no fallback on an invalid or unavailable pointer, atomic pointer write that never touches archive settings.
+- **[TESTED - PASS] START is idempotent for the server** (2026-11-18). Four independent guards, no single point of trust: `start.ps1 -Background` health-checks the port before doing anything and never spawns a server itself; a port that is occupied but unverified exits 1 without starting a process; the scheduled task is only triggered when not already `Running`, and the live task carries `MultipleInstances=IgnoreNew`; and the `-Managed` loop throws if a child exits while the port is still held, so a losing duplicate can never become a second owner. The native host validates origin and accepts only `{action:START}`.
+- **[TESTED - PASS] A readiness check's budget must exceed the endpoint's measured maximum.** `Test-CoreHealth` used 1 s against `/v1/diagnostics`, which measured 676-1688 ms under load: a healthy Core was therefore reported as an unverified stranger and START refused to act. Now 3 s per call inside a 10 s bounded retry that still fits the native host's 20 s launcher budget. Mock-Core probe: old `False`, new `True`.
 - **[ABANDONED] Raising the DB ceiling further.** Rejected - the real defect was an operator-memory-heavy freshness check, fixed by streaming.
 
 ## 8. Decision log (area)
@@ -125,6 +127,10 @@ This area's done is defined negatively: he never thinks about it, and the moment
   - Reasoning: a restart interrupts runs, drops in-memory state and is a visible surprise. It has already bitten once.
   - Alternatives: restart to pick up code (rejected as routine; only at a sanctioned boundary).
   - Status: permanent.
+- **A readiness check retries before it accuses.**
+  - Reasoning: one slow read of `/v1/diagnostics` (measured 0.68-1.69 s under a background job) was enough to call a healthy Core an unverified owner and refuse to start, which is a false failure reported to the user. Identity is proven by a positive answer, not by a missing one.
+  - Alternatives: a bigger single timeout (rejected - still one bad sample); no verification at all (rejected - a foreign process on 3010 would be adopted); no timeout (rejected - hangs the launcher past the native host's 20 s budget).
+  - Status: firm. Retry budget must stay under the caller's wait.
 
 ## 9. Do not revisit
 
@@ -145,8 +151,7 @@ This area's done is defined negatively: he never thinks about it, and the moment
 
 ## 11. Open loops / tasks / jobs
 
-- **Native host START idempotency.** Verify a START while Core is already starting cannot spawn a second process.
-- **First request after reboot.** Prove as him: cold start, first request succeeds, settings applied, no attention.
+- **First request after reboot.** Prove as him: cold start, first request succeeds, settings applied, no attention. Also the only way to exercise START against an absent Core (OF-099), so it needs a sanctioned stop and waits for the drain to clear.
 - **MCP sync path.** Confirm no production caller uses the synchronous tools on the event loop.
 - **Ceiling step-down 512 -> 384 -> 256** after one clean backup-plus-build cycle; report the numbers (shared with Area E/F).
 

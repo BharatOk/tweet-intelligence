@@ -34,16 +34,30 @@ $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $Contract=Get-TweetIntelligenceInstallContract $ProjectRoot
 
 
-function Test-CoreHealth {
+function Test-CoreHealthOnce {
     try {
-        $Health = Invoke-RestMethod -Uri "http://127.0.0.1:$Port/health" -Method Get -TimeoutSec 1
+        $Health = Invoke-RestMethod -Uri "http://127.0.0.1:$Port/health" -Method Get -TimeoutSec 3
         if(-not ($Health.ok -eq $true -and $Health.data.ready -eq $true -and $Health.data.product -eq 'Tweet Intelligence')){return $false}
-        $Diagnostics=Invoke-RestMethod -Uri "http://127.0.0.1:$Port/v1/diagnostics" -Method Get -TimeoutSec 1
+        # /v1/diagnostics totals the archive's storage figures: measured 0.68-1.69 s while a
+        # background LLM job was writing. A 1 s budget can therefore report a healthy Core as an
+        # unverified owner, so START refuses to act and tells the user startup failed.
+        $Diagnostics=Invoke-RestMethod -Uri "http://127.0.0.1:$Port/v1/diagnostics" -Method Get -TimeoutSec 3
         return ($Diagnostics.ok -eq $true -and [string]::Equals(
             [IO.Path]::GetFullPath($Diagnostics.data.disk_space.target_dir),
             $Contract.DataDir,[StringComparison]::OrdinalIgnoreCase))
     } catch {
         return $false
+    }
+}
+
+function Test-CoreHealth {
+    # One slow read is not proof of a foreign owner. Retry inside a budget that still fits the
+    # native host's 20 s launcher wait, so a busy-but-healthy Core is never called a stranger.
+    $Deadline = (Get-Date).AddSeconds(10)
+    while ($true) {
+        if (Test-CoreHealthOnce) { return $true }
+        if ((Get-Date) -ge $Deadline) { return $false }
+        Start-Sleep -Milliseconds 700
     }
 }
 

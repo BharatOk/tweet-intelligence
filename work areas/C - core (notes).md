@@ -19,7 +19,8 @@ The invisible local service that owns the archive, applies his settings at start
 - **PASS - local-origin middleware, settings quarantine, blocking work off the event loop, heading/quote rendering, preflight native start** - all shipped from Claude's Oct-13 defect list.
 - **NOTRUN - cold start and post-reboot behaviour judged as him** (first request succeeds, settings intact, nothing asks for attention); pinned-origin cold start; installed unattended/power behaviour.
 - **PASS - data paths are cwd-independent** (`tests/unit/test_installation_paths.py`, 7/7 in 6.8 s, 2026-11-18): project root from `__file__`, archive selected by `config/installation.json`, relative pointer anchored to the installation, invalid/unavailable pointer raises instead of creating an empty archive, atomic pointer write that never modifies archive settings. Live install has no pointer, so `root/data` (the real archive) is in use.
-- **OPEN - native host START idempotency** (start while already starting) unverified.
+- **PASS - native host START cannot spawn a second Core** (verified 2026-11-18 by inspection plus live scheduler state). `start.ps1 -Background` never spawns a server: it checks the port first, exits 0 when the listener is healthy *and* owns the selected archive, exits 1 with **no process started** when the port is occupied but unverified, and otherwise only calls `Start-ScheduledTask` when `$Task.State -ne 'Running'`. The live task `Tweet Intelligence Core` reports `MultipleInstances=IgnoreNew`, so a second trigger while an instance runs is discarded by Windows. The `-Managed` loop throws `Port is occupied after child exit; no duplicate Core was started.` if a child exits while something holds the port. The native host accepts only `chrome-extension://abcckjflghfoiodbijgppbkfbojalidk/` and only `{action:START}`. Residual: a duplicate *attempt* is possible in the sub-second window before a just-started instance registers as Running; the port bind contains it (the loser exits and the loop throws). Never observed.
+- **FIXED - a healthy Core could be reported as a stranger on START.** `Test-CoreHealth` gave `/v1/diagnostics` a 1 s budget, but that endpoint measured **676-1688 ms** under the live LLM drain, so the check could answer "Port 3010 is in use, but a ready Tweet Intelligence owner of the selected archive was not verified" and exit 1 while Core was healthy - telling him startup had failed. Now 3 s per call with a 10 s bounded retry. Proof: a mock Core with a 1.5 s `/v1/diagnostics` - old check `healthy_core_verified=False` (1.35 s), new check `True` (2.12 s); live `start.ps1 -Background` 6/6 PASS before and 6/6 after, max 3.24 s against the native host's 20 s launcher budget, 0 parse errors.
 
 ## 4. Requirements, standards & constraints
 
@@ -58,10 +59,9 @@ The invisible local service that owns the archive, applies his settings at start
 
 ## 7. Open questions & next steps
 
-1. **Native host START idempotency:** prove no second process can spawn when START arrives while Core is already starting.
-2. **Cold start / post-reboot as him:** first request succeeds, settings applied, no attention; then pinned-origin cold start and installed unattended/power behaviour.
-3. **MCP sync path:** confirm no production caller blocks the event loop.
-4. **Ceiling step-down 512 -> 384 -> 256** after one clean backup-plus-build cycle; report numbers (with Areas E/F).
+1. **Cold start / post-reboot as him:** first request succeeds, settings applied, no attention; then pinned-origin cold start and installed unattended/power behaviour. This is also the only remaining way to prove START against an *absent* Core (OF-099) - it needs a sanctioned stop, so it waits until the backlog drain is clear.
+2. **MCP sync path:** confirm no production caller blocks the event loop.
+3. **Ceiling step-down 512 -> 384 -> 256** after one clean backup-plus-build cycle; report numbers (with Areas E/F).
 
 ## 8. User context & working style (area)
 
