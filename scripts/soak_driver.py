@@ -43,7 +43,11 @@ LOCK = os.path.join(DOCS, ".soak-driver.lock")
 LOG_DIR = os.path.join(os.environ.get("TEMP", r"C:\Users\mohit\AppData\Local\Temp"), "opencode")
 LOG = os.path.join(LOG_DIR, "soak-driver.jsonl")
 
-IDLE_GATE_MIN = 30.0
+# D-071 (2026-11-19): no hours/days-away dependencies. The Windows task ticks
+# every 5 min (PT5M); that tick is the natural short cooldown. Gate at 0 so a
+# cycle dispatches on the next tick whenever the child is idle -> ~5-min cadence.
+# Single-flight guards (active run / pending / awaitingCycle) still prevent overlap.
+IDLE_GATE_MIN = 0.0
 LOCK_STALE_SEC = 15 * 60
 SHOW_TIMEOUT = 180
 SEND_TIMEOUT = 300
