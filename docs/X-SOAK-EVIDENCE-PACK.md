@@ -2,7 +2,7 @@
 
 Purpose: Littlebird's D-067 DONE condition requires an **evidence pack** — run IDs, count deltas, cursor IDs, anomaly inventory, journal path — and states "green flags alone count for nothing." This file is that pack, assembled from the authoritative journal. It is a **living document, updated in place**; this is NOT a DONE claim. The only DONE/2323 or honest-exhaustion declaration belongs to the SAME soak child; main never declares it and never steers the child to fake it.
 
-**Status: IN PROGRESS — 1405 items (+82 of the needed +1000 toward 2323).** Last updated 2026-11-19 ~20:40Z. Counts are journal-authoritative and drift each cycle.
+**Status: IN PROGRESS — 1405 items (+82 of the needed +1000 toward 2323).** Last updated 2026-11-19 ~20:45Z. Counts are journal-authoritative and drift each cycle. **Reliability watch: ordinals 37/38/39 are 3 consecutive status=failed runs (no data loss); ord 39 also had D-072 SW-target absent. Counsel reopened; not exhaustion (feed productive).**
 
 ## Authoritative sources
 
@@ -29,7 +29,8 @@ Baseline **1323** → current **1405** = **+82 net new**; target **2323** (needs
 | 19:09–19:19 | 3 runs (…ce0397, …f8a725, …af39fe) | 52 | |
 | 19:24–19:44 | 4 runs (…549355, …3e77af, …b8ff11, …2d2ac8, …e9a071) | 53 | |
 | 20:18 | `run_20261119_195127_4ecf7d` | **82** | ordinal 37: D-072 dedup-disable proof; 35 new + 298 upserts (167 examined), items 1376→1405 |
-| 20:36 | `run_20261119_203418_d705eb` | 82 | ordinal 38: D-073 proof OK; run failed early on tab-load (0 saved), no data loss |
+| 20:36 | `run_20261119_203418_d705eb` | 82 | ordinal 38: D-073 proof OK; run failed early on collector-tab load (0 saved), no data loss |
+| 20:41 | `run_20261119_203909_f7e027` | 82 | ordinal 39: D-073 proof OK; D-072 SW-target absent (no interception); failed early on detail-dispatch wait_for_load (0 saved/1 failed), no data loss |
 
 Feed is productive (~40–80 new/day by archive by-day counts); counsel 2026-11-19 (8.5/10, hash-out pending, below the 9.4 implement bar) says there is **no deep older backlog** (ordinal 37's 35 new vs 298 upserts means the examined window was ~79% already captured) — so +918 is a ~3–5 week **organic accrual**, not a one-time backlog drain. Count STANDS; horizon extends over weeks; only the child may declare exhaustion.
 
@@ -62,7 +63,8 @@ Feed is productive (~40–80 new/day by archive by-day counts); counsel 2026-11-
 | 12:16 | child run FAILED | `beam-free` hit terminal free-usage limit, died before step 1; guard held → recovered via guard-first design |
 | ~19:51–20:18 | ordinal 37 | run marked FAILED at finish on retryable detail-nav timeout (@paulg thread member) AFTER 35 saves / 298 upserts / 0 failed saves — no data loss; D-069 clean |
 | 20:23–20:28 | driver STALL | soak driver `json.loads(None)` (cp1252 decode of UTF-8 `t3 --json`) every tick; fixed `encoding="utf-8", errors="replace"` (commit `526594a`, counsel 9.5); unstalled 20:32Z |
-| 20:36 | ordinal 38 | run FAILED early (~60s) `MANUAL_RUN_FAILED` "temporary X tab did not finish loading within its online-time budget" (retryable=false), 0 saved/processed, no data loss; not a clean zero-yield (examined=0) so zero_yield_count stays 0. Owned detail tab found parked at `x.com/StephenGlickman/status/2114798195138007213` from prior run — trend watch under counsel |
+| 20:36 | ordinal 38 | run FAILED early (~60s) `MANUAL_RUN_FAILED` "temporary X tab did not finish loading within its online-time budget" (retryable=false), 0 saved/processed, no data loss; not a clean zero-yield (examined=0) so zero_yield_count stays 0. Counsel 8/10: this was the FRESH COLLECTOR tab's initial x.com load (60s budget `worker.ts:896`), NOT the parked detail tab (red herring). |
+| 20:41 | ordinal 39 | run FAILED early (~80s) `DETAIL_MESSAGE_FAILED/detail_dispatch_failed` at wait_for_load (@cbwritescopy status), 0 saved/1 failed/1 examined, no data loss; not a clean zero-yield so zero_yield_count stays 0. **D-072 INTERCEPTION_UNAVAILABLE: MV3 service-worker target absent at cycle start → dedup not disabled → normal overlap-stop cycle.** 3rd consecutive failed run → counsel reopened (cold-SW wake/re-attach via cycle prompt under investigation). NOT exhaustion (feed productive). |
 
 Journal schema note: watchdog telemetry lines use inconsistent delta keys; cycle lines carry the volume/cursor facts.
 
