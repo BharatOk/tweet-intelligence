@@ -16,6 +16,12 @@ Evidence: `docs/CORE-*`, `docs/LIVE-CORE-RESTART-EVIDENCE.md`, `docs/INDEX-OOM-E
 
 Invisible. He turns the machine on, or reboots, or comes back after a sleep, and the Core is simply there, with his settings applied. He never thinks about ports, locks, backups or whether today's run will start.
 
+**Durable facts (exact).**
+- Repo `C:\Users\mohit\OneDrive\Documents\Tweet Intelligence`; Python Core `backend\tweet_intelligence`; extension source/built `extension/src` and `extension/dist`; `config` / `scripts` / `tests`; archive selection `config\installation.json` (absent on this install, so `root/data\tweet_intelligence.duckdb` is the live archive).
+- HTTP is loopback `127.0.0.1:3010`; FastMCP serves SSE at `/sse`; every payload wraps as `{ok, data}`.
+- Pinned extension id `abcckjflghfoiodbijgppbkfbojalidk` via a manifest key - it preserves profile-local IndexedDB. The older `jfif...` id is historical only.
+- DuckDB's ceiling is **512 MB**, set in `db_owner.py` `_connection_config`, not the old 256 MB: an archive-wide index build alone settles at ~238 MB, and the old 244 MB ceiling made every cold build OOM into `SEARCH UNAVAILABLE` (OF-179, `docs/INDEX-OOM-EVIDENCE.txt`).
+
 ## 3. What "Done" looks like to him & how things are supposed to work
 
 This area's done is defined negatively: he never thinks about it, and the moment he has to think about it, it failed.
@@ -36,7 +42,7 @@ This area's done is defined negatively: he never thinks about it, and the moment
 - A wrapped I/O error is not proof of a lock; prove the cause (D-028).
 - Settings must survive a transient read failure; never erase his preferences to recover.
 - Config is applied at startup, not on the first request, and expensive derived work belongs to startup.
-- Restarts are sanctioned events with preconditions and evidence, never something to try.
+- Restarts are sanctioned events with preconditions and evidence, never something to try. A restart for a code change requires an idle Core (`active_runs: []` from `/v1/status`), verified listener identity on port 3010, a stated reason, and post-restart evidence; `scripts/restart.ps1` is the path, because `stop.ps1` alone leaves Core down.
 - His machine is his office: nothing here may make his laptop misbehave, hog it or surprise him.
 - Backups never require disturbing this area, and a health check never blocks a backup.
 
@@ -74,7 +80,7 @@ This area's done is defined negatively: he never thinks about it, and the moment
 
 **Resolved**
 - The app answered "busy" on first request because derived work ran on demand - moved to startup and delayed index warm.
-- Every cold index build OOMed at the old 244/256 MB ceiling (OF-179) - ceiling raised to 512 MB, then a streaming backstop and threshold-gated eviction shipped.
+- Every cold index build OOMed at the old 244/256 MB ceiling (OF-179). The transcripts freshness check `json_exists(chunk_spans,'$[0].method')` needs ~169 MiB of operator memory over 38 MB of spans, so every build and every search answered `SEARCH UNAVAILABLE`. Fixed by raising the ceiling to 512 MB, then the endorsed permanent shape: a streaming backstop `COALESCE(sum(length(CAST(chunk_spans AS VARCHAR))), 0)`, threshold-gated eviction before a freshness check (75% of the ceiling - unconditional would flush the pool under every 3-second search), and the `duckdb_memory()` tags kept in the warning.
 - Core froze while embedding and while resolving a channel endpoint (blocking `urlopen` up to 10 s) - blocking work moved off the event loop (`asyncio.to_thread`, plain `def` handlers).
 - Any website could change settings or cancel runs (no auth, no Content-Type check, MCP host `*`) - a pure-ASGI local-origin middleware rejects foreign origins and DNS-rebinding hosts; SSE unaffected; `mcp-remote` and TestClient send no origin and pass.
 - Settings silently reset to defaults on a transient OneDrive lock - `_read_existing()` quarantines genuinely corrupt files and lets a locked file raise instead of overwriting.

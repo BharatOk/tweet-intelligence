@@ -81,6 +81,7 @@ This area is where he judges engineering quality most directly. His own standard
 - A lost run wearing a stopped costume - Pattern 3 (`3a3f2bf`): `xStopReport()` returns `stop_acknowledged` / `stop_unacknowledged` / `no_local_collector`; `reconcileLostXRuns()` marks a worker-dead run `lost`.
 - A detail dispatch failure with no cause - Pattern 2 (`e3c3de8`): `cause_code` + `retryable`, query strings stripped.
 - Stop truth that died with the worker - Pattern 1 (`a812d26`): the journal survives a worker restart, so a stop that was requested but not acknowledged reads `stop_unacknowledged`, never `stopped`.
+- Pattern 1's prerequisite (`764e60e`): `extension/src/runJournal.ts`, one append-only journal per run in its own IndexedDB database, whose `replayJournal` is the single derived truth - saved = committed, an unacknowledged stop never reads `stopped`, a stale run reads `lost`, and a terminal summary that disagrees with the events is reported as `divergence`. It was deliberately landed **without** touching `worker.ts`, which is exactly the ordering Littlebird required for that window; the wiring came later in `a812d26`.
 - Reconciliation overwriting a terminal event - `reconcileLostXRuns` will not mark lost when the journal holds a terminal event.
 - Observer cancellation replaying verified work - Pause now preserves source and deadlines.
 

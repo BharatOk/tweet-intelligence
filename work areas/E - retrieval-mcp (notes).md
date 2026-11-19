@@ -1,7 +1,7 @@
 # Work Area E - Retrieval, embeddings, UI & MCP/LLM (the product) (Project & Session Notes)
 
 Owning file for Area E's live state and next actions. Definition: `work areas/E - retrieval-mcp (intelligence).md`.
-Intent: `docs/PRODUCT-INTENT-MCP.md`. Spend/quota: `docs/QUOTA-ONE-PAGER.md`. Evidence: `docs/AGENT-LOOP-LIVE-2026-11-18.txt`, `docs/LLM-LAYER-LIVE-2026-11-18.json`, `docs/INDEX-OOM-EVIDENCE.txt`.
+Intent: `docs/PRODUCT-INTENT-MCP.md`. Spend/quota: `docs/QUOTA-ONE-PAGER.md`. Evidence: `docs/AGENT-LOOP-LIVE-2026-11-18.txt`, `docs/LLM-LAYER-LIVE-2026-11-18.json`, `docs/INDEX-OOM-EVIDENCE.txt`, `docs/EMPTY-INDEX-WINDOW-EVIDENCE.md`, `docs/X-SOURCE-PROJECTION-NOV12.json`.
 
 ## 1. Project identity (area)
 

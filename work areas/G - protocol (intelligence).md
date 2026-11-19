@@ -11,7 +11,7 @@ Mechanics: `docs/WORKING-PROTOCOL.md` (ledger protocol, browser discipline, veri
 - **D-009 [failures] (G).** Apply `ObservedFailures.md`'s exact mandatory update protocol: search root cause first, edit the named fields in place, retire only fully verified fixes, merge IDs without losing detail, preserve NOTRUN/BLOCKED, re-evaluate repaired areas.
 - **D-010 [notes] (G).** Keep `project&session notes.md` lean and current; move topic detail out, replace stale lines, read it plus the durable record after compaction.
 - **D-011 [reading] (global).** Read a requested file whole in the main session via `Get-Content -LiteralPath "path" -Raw`; finish any truncation without delegating or summarising.
-- **D-012 [git] (global).** Commit and push each intended change through the Git CLI, staging named files; preserve unrelated dirty work and shallow history; never mass-stage CRLF noise.
+- **D-012 [git] (global).** Commit and push each intended change through the Git CLI, staging named files; preserve unrelated dirty work and shallow history; never mass-stage CRLF noise (`core.autocrlf=true` makes most of the tree look dirty on Windows - the ~224 apparent modifications are pre-existing noise, not work).
 - **D-013 [execution] (global).** Do not revive mandatory-delegation or main-work prohibitions; execute appropriately and delegate only requested side tasks.
 - **D-014 [browser] (G).** Use documented browser-use in the existing signed-in browser; preserve tabs and profiles; no native/IAB substitutes or fixed-profile barriers.
 - **D-015 [reconnect] (G).** Drop stale browser-use connections and connect fresh before diagnosis; preserve tabs, avoid repeat watcher questions, start a permitted watcher BEFORE connecting.
@@ -33,7 +33,7 @@ Mechanics: `docs/WORKING-PROTOCOL.md` (ledger protocol, browser discipline, veri
 - **D-053 [claude-brainstorm] (global).** Superseded by D-054a/D-063 - Claude is out of the pipeline.
 - **D-055 [claude-change-verdict] (global).** Amended by D-063: the five pre-rule defect fixes in `llm.py`/`llm_routes.py`/`llm_queue.py`/`vector_index.py` and their tests revert unless Littlebird endorses them. Endorsement is a precondition, not a courtesy.
 - **D-056 [advisor-one-prompt] (G).** Every advisor exchange is one complete, batched prompt covering everything needed; never a series of partial prompts.
-- **D-057 [screen-off-input] (G).** Screen-off is not a blocker. Drive the desktop with Windows Harness: `delivery="background"` for non-text; for Chromium text, `win.see` then foreground `win.paste` with the window held in front, then `win.key("enter")`, then release. Never report GUI work blocked for lack of a pointer or a lit screen.
+- **D-057 [screen-off-input] (G).** Screen-off is not a blocker. Drive the desktop with Windows Harness: `delivery="background"` for non-text; for Chromium text, `win.see` then foreground `win.paste` with the window held in front, then `win.key("enter")`, then release. Never report GUI work blocked for lack of a pointer or a lit screen. Claude is a Store app (`Claude_pzs8sxrjxfjjc!Claude`), not an installed exe; its chat "Project folder file access" setting is where its file review happened.
 - **D-058 [littlebird-new-chat] (G).** When a Littlebird chat gets long, ask the question in a NEW chat - long chats waste her quota.
 - **D-063 [mcp-brainstorm-gate] (E/global).** No change to the protected MCP/retrieval/manifest set without a Littlebird brainstorm first; she is the only endorser. Claude is removed permanently; the batched prompt at `%TEMP%\opencode\claude_msg.txt` is cancelled and must never be sent.
 - **D-064 [user-over-littlebird] (global).** Bharat's explicit statements supersede Littlebird's. She owns context only where he has not spoken. Record conflicts rather than silently reconciling them.
@@ -43,6 +43,13 @@ Mechanics: `docs/WORKING-PROTOCOL.md` (ledger protocol, browser discipline, veri
 ## 2. Area overview (his terms)
 
 This area owns how the work is governed and verified: the failure ledger, the evidence bar, the browser discipline, the advisor protocol and the two documents. It is the area whose own success criterion is its disappearance - a near-empty ledger and a session that never asks him a settled question.
+
+**Owned artifacts and where the mechanics live (one home per fact).**
+- `ObservedFailures.md` - the failure ledger: stable IDs, symptom list, read for patterns, never a work plan.
+- `docs/WORKING-PROTOCOL.md` - ledger mechanics, what counts as a real fix, browser discipline, verification, the higher-risk forbiddens, the closed-paths register, the document protocol and the test commands.
+- `docs/TRANSFORMATION-MAP.md` - the per-file rebuild/keep/delete map for Areas A-F with the failure class each verdict removes, ordered A X capture -> B run lifecycle -> `research.py` answer path -> brief surface -> D YouTube -> F. Coverage was measured as coverage plus preservation risk, never roots claimed, because 80 roots were already fixed by point patches and a rebuild can silently re-create them.
+- `docs/CLAUDE-AUTHORED-SCOPE.md` + `docs/claude-handoff/` - the Claude inventory. Two zips verified: `files.zip` (research layer, 10 files) and `files2.zip` (LLM/index layer, 6 files). `manifest.py` is byte-identical to the zip; `llm_queue.py` and `vector_index.py` in the zip are **newer than what was ever integrated**, so the zip is the baseline, not commit `1a298ab`. `FEATURES-1-2.md`, `INTEGRATION.md` and `existing-files.patch` were restored under `docs/claude-handoff/`.
+- `considerations.md` - proposed concerns that are not yet defects.
 
 ## 3. What "Done" looks like to him & how things are supposed to work
 

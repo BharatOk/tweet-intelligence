@@ -1,7 +1,7 @@
 # Work Area B - X run lifecycle, delivery, observation & scheduling (Project & Session Notes)
 
 Owning file for Area B's live state and next actions. Definition: `work areas/B - run lifecycle (intelligence).md`.
-Root: `project&session notes.md`. Evidence: `docs/X-SCHEDULED-*`, `docs/X-PAUSED-*`, `docs/X-STAGED-ACK-*`.
+Root: `project&session notes.md`. Evidence: `ObservedFailures.md` for the open set; `docs/X-SCHEDULED-*`, `docs/X-PAUSED-*`, `docs/X-STAGED-ACK-*`. Verification runs through an `opencode/beam` subagent at medium effort, high only for diagnosis.
 
 ## 1. Project identity (area)
 
@@ -16,7 +16,7 @@ The run half of the archive: scheduled, unattended X collection that tells the t
 
 - **PASS - dispatch, scheduling, pause/resume, ACK/checkpointing and delivery implemented and largely evidenced.** Per-source dispatch keeps a YouTube failure from swallowing an X run.
 - **PASS - a productive run that loses an item finishes `partial`, not `failed`** (`d40ba7a`), with the failed item in errors and the cursor intact.
-- **PASS - A.1 is three of three shipped at the state-machine level:** Pattern 3 (`3a3f2bf`, stopped/stop_unacknowledged/lost), Pattern 2 (`e3c3de8`, typed dispatch outcomes with `cause_code` + `retryable`), Pattern 1 wired (`a812d26`, journal is the single truth for saved and stop). Pinned by `extension/src/worker.journal.test.ts` (8 tests).
+- **PASS - A.1 is three of three shipped at the state-machine level:** Pattern 3 (`3a3f2bf`, stopped/stop_unacknowledged/lost), Pattern 2 (`e3c3de8`, typed dispatch outcomes with `cause_code` + `retryable`), Pattern 1 wired (`a812d26`, journal is the single truth for saved and stop). Pattern 1's prerequisite was `764e60e`: `extension/src/runJournal.ts`, one append-only journal per run in its own IndexedDB database, with `replayJournal` as the single derived truth and `worker.ts` deliberately untouched in that window (Littlebird's ordering). Pinned by `extension/src/worker.journal.test.ts` (8 tests).
 - **NOTRUN - interruption mid-write, the rendering transition, the genuine >25-record gate and a production mid-write.**
 - **OPEN - resume/continuation still reads the checkpoint object, not the journal** (OF-106/OF-121).
 - **OPEN - a dead collector is only failed by the 35-minute watchdog**; no startup checkpoint probe.

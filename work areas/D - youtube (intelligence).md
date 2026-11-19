@@ -29,7 +29,7 @@ The channels he tracks are fully transcribed and searchable, and he can find the
 - Persist full parents, raw cues, hash, chosen track, end, spans and vectors. Channel metadata is not transcript completion.
 - Valid unacknowledged staging is retained until ACK; a targeted success never erases a full-channel warning.
 - Translation never substitutes for the requested language.
-- Policies hold exactly as configured: 45 videos per channel, `en`, Shorts excluded, live included, archived live included.
+- Policies hold exactly as configured: 45 videos per channel, `en`, `include_shorts=false`, `include_live=true`, `include_archived_live=true`.
 - YouTube is second to X and must never starve X work, but second does not mean optional.
 - Unavailable is an honest answer: no captions, wrong language and premieres are reported, and source blocks trigger cooldown rather than endless attempts.
 - Transcript completeness is audited, never assumed, and identity rules prevent wrong-channel capture.
