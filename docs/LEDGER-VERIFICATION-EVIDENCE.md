@@ -77,6 +77,14 @@ All probes below are read-only HTTP (`GET`) or read-only MCP over SSE against th
 
 **Running batch verdict:** frozen-denominator rows with a fresh installed-build non-repro = **26** (Batches 1–5). Still well short of half of 157; the remainder are partition-deferred (browser-bound X/UI rows in the soak window, embedding-class after backfill, calendar rows across ~7 cycles). No status mutated.
 
+## Batch 6 — error normalization / occurrence fields (observed 2026-11-19)
+
+Read-only `GET /v1/errors` against the installed build; exact merge key read from installed source before probing.
+
+- **OF-068** (error writers omitted occurrence fields/duplicates → common write normalization merges identity and preserves resolved history) — mechanism: `repository.py:943 _merge_run_error` normalizes every row with `first_seen_at`/`last_seen_at`/`resolved` and merges within a run on the exact identity `(source, code, message, item_id, item_key, item_kind, stage)`, preserving the earlier `first_seen_at`; `core.py:142` applies the same normalization on the write path. Live `GET /v1/errors` → 50 rows, **50/50 carry `first_seen_at`, `last_seen_at`, `resolved`**; grouping by `run_id`, **7 runs have multiple error rows and 0 of them contain a duplicate identity** under the exact 7-field key. The aggregation endpoint shows repeats across runs (expected — merge is per-run), but no duplicate within any single run. Non-repro PASS. (0 resolved rows are present at this moment; the resolved-history-preservation branch `if not previous.get("resolved")` is verified from installed source, not claimed from live data.)
+
+**Running batch verdict:** frozen-denominator rows with a fresh installed-build non-repro = **27** (Batches 1–6). No status mutated.
+
 ## Counsel rider — RESULT (completed 2026-11-19, exit 0)
 
 `tools/queue_load_backup_window_check.py --source data\backups\backup_20261119_050155_271207.duckdb` re-measured the backup window under active queue load on a scratch copy (stub provider, never production): `baseline_seconds:414.2`, **`loaded_window_seconds:342.1`, `stretch_seconds:-72.1`, `stretch_pct:-17.4`** (window did NOT stretch under load; it was faster than the recorded unloaded baseline), `calls_during_window:1` (load was light — recorded honestly, not a heavy-load proof), backup `seconds:342.0`, verified `tables:8`, `tweets:1315`, `error:null`. This closes Littlebird's recorded 414.2 s verification: the backup window stays inside budget under queue load. Holds no gate; no production DB touched.
