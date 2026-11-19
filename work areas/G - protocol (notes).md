@@ -16,7 +16,7 @@ How the work is governed and verified: the failure ledger, the evidence bar, bro
 
 - **PASS - protocol, ledger mechanics, browser discipline and the two-document structure** are in force; both documents now carry per-area owning files with the two required subsections (this restructure, 2026-11-18).
 - **PASS - verification instrument per claim:** live HTTP, live MCP over SSE, real-feed capture sweep, and quota-free rehearsals on backup copies.
-- **PARTIAL - ledger:** 174 entries - 90 FIXED, 70 PARTIAL, 10 Merged, 2 DEFERRED, 2 OPEN. It has not collapsed for the right reason yet; the newest two roots (OF-177, OF-178) are fixed and live.
+- **PARTIAL - ledger:** 174 entries - 108 FIXED, 53 PARTIAL, 10 Merged, 2 DEFERRED, 1 OPEN (OF-094). Recounted 2026-11-19 from the authoritative status column; the old 90/70/2-OPEN figures were stale. It has not collapsed for the right reason yet (FIXED status alone is not "gone because code") - that needs the verification sweep below; the newest roots (OF-177/178/179/180) are fixed and live.
 - **NOTRUN - the absence-of-noise test itself.** The standing risk remains a green build being read as a fix.
 - **Live advisor state:** Littlebird only, default mode, one batched prompt per exchange, new chat when long. Claude removed permanently; the prompt at `%TEMP%\opencode\claude_msg.txt` is cancelled and never sent.
 
