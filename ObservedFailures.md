@@ -719,16 +719,16 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** Accessibility review after functional work; no inference from AX alone.
 - **Next action:** Verify assistive-technology output during release accessibility gate.
 
-## OF-094 — Compact controls violate minimum hit targets
+## OF-094 - Compact controls violate minimum hit targets
 
-- **Status:** OPEN
+- **Status:** FIXED 2026-11-18 (verified on the installed extension; no code change needed)
 - **Classification:** product failure
 - **Hypothesis / established cause:** Compact heights/checkbox labels violated specified desktop36px/responsive44px hit areas.
 - **Evidence:** docs/ACCESSIBLE-HIT-TARGETS-OCT12.json: available installed target evidence requires scope review before closure. **Measured 2026-11-18 on the built stylesheet** (`dist/assets/styles-DMEfBnq1.css`): every `.app-container`/`.popup-root` button, input (except checkbox/radio), select and textarea declares `min-width:36px !important; min-height:36px !important`; the `@media (max-width: 640px)` block raises all of those plus `label:has(input[type=checkbox])` to `44px !important`; checkbox labels are flex-centred at 36x36 so the padded label itself is the target.
-- **Tried / results:** Source minimum-control/padded-label dimensions added; installed exact click/readback not yet established here.
-- **Not yet tried:** NOTRUN: rendered `getBoundingClientRect` readback and a real click/persistence/restore of a padded checkbox in the installed extension.
+- **Tried / results:** Source minimum-control/padded-label dimensions added. **Rendered readback, 2026-11-18, installed extension `abcckjflghfoiodbijgppbkfbojalidk` on `#/settings` at viewport width 1430:** 40 visible controls, **0 below 36 px** in either dimension; the three checkbox labels each measure exactly 36 px tall, `display:flex`, `min-width/min-height:36px`, wrapping a 16x16 box - so the padded label, not the box, is the hit area. **Click branch:** a real `click_at_xy` at the padded label centre (not the 16 px box) toggled `Include Archived Live Streams` True -> False and back False -> True, each surviving a `Page.reload`. The earlier "toggled then reverted" reading was OF-181/OF-182 - the save never ran.
+- **Not yet tried:** Nothing on the recorded finding. The 44 px responsive branch is a stylesheet rule verified by inspection, not by a rendered measurement at <=640 px.
 - **Dependencies:** Leave aesthetics last; functional hit-target requirement remains.
-- **Next action:** Read retained artifact then verify only unpassed native target branches.
+- **Next action:** None. Re-measure only if the control palette changes.
 
 ## OF-095 - Form input boundaries fail control contrast
 
@@ -1302,3 +1302,31 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** none; read-only over the archive.
 - **Related:** OF-178 and the empty-snapshot window (`docs/EMPTY-INDEX-WINDOW-EVIDENCE.md`) - same failure class: the retrieval layer unable to serve and saying so only through an error string.
 - **Next action:** after one clean backup-plus-build cycle, step the ceiling down 512 -> 384 -> 256 MB and keep the smallest that survives both (Littlebird's condition). One-line follow-up, not built: validate the `method` field on `chunk_spans` at ingest, where a malformed span belongs, instead of on a freshness check.
+
+## OF-181 - No setting on the Settings page could ever be saved
+
+- **Status:** FIXED 2026-11-18 (`6f48a34`)
+- **Classification:** product failure / the whole settings surface was read-only in practice
+- **Found by:** live verification. Toggling `Include Archived Live Streams` and pressing `Save Settings` then reloading reverted the value, twice. The first reading - "the toggle does not persist" - was wrong; the save never ran.
+- **Hypothesis / established cause:** `LlmSettingsCard`'s `NUMBER_FIELDS` declared `short_tweet_batch: max 100`, while `llm.py` ships `short_tweet_batch = 150` and Core serves 150 to the page. The number input was out of range from first paint, so `document.querySelector('form').checkValidity()` was `false` for the entire life of the page. `SettingsView.handleSave` calls `reportValidity()` and returns when the form is invalid, so every Save click was swallowed before a single field was sent. The Save button itself was enabled, which is why the failure looked like a lost write rather than a blocked one.
+- **Evidence:** Rendered readback on the installed extension at `#/settings`: `saveDisabled: false`, `saveType: submit`, `formValid: false`, and the failing input was `#llm-short_tweet_batch` with value `150`, `max` `100`, `validationMessage` "Value must be less than or equal to 100". After the fix, the same probe reports `batchValue 150`, `batchMax 500`, `formValid true`.
+- **Tried / results:** Confirmed the API was innocent first - `PUT /v1/settings {"channels":{"include_live":false}}` followed by `GET` round-trips correctly, so the value was never reaching the backend. Ruled out the label/field pairing as a separate defect: the checkbox labelled "Include Archived Live Streams" binds `channels.include_live`, and `core.py:525` reads exactly that flag to gate `archived_live` at policy level, so the control does what its label says.
+- **Fix:** `max` raised to 500 - above anything Core ships, so the field can never be pre-invalidated by a value the app itself wrote. `tests/.../LlmSettingsCard.test.tsx` gained `accepts the batch size Core ships without invalidating the form`, which renders the card at `short_tweet_batch: 150` and asserts `checkValidity()` is true.
+- **Verified:** `LlmSettingsCard.test.tsx` 9/9. Live on the installed extension: form valid, Save enabled, toggle -> Save -> "Settings saved successfully." -> reload -> value persisted; toggled back, saved, reloaded, value restored.
+- **Dependencies:** none. UI only plus its test.
+- **Related:** OF-182 - the second defect this one was hiding, surfaced the moment Save started reaching the backend.
+- **Next action:** none. Any future numeric field bound in `NUMBER_FIELDS` must be >= the value `llm.py` ships, or the whole page goes read-only again.
+
+## OF-182 - PUT /v1/settings returned a different shape than GET, and the interface crashed rendering it
+
+- **Status:** FIXED 2026-11-18 (`6f48a34`)
+- **Classification:** product failure / interface crash on the settings page
+- **Found by:** the OF-181 fix. As soon as Save could actually run, pressing it raised "Interface error. Open diagnostics - Cannot read properties of undefined (reading 'topic_boxes')".
+- **Hypothesis / established cause:** `ConfigManager.load_settings` returns `DEFAULT_SETTINGS` deep-merged with the stored file, while `update_settings` returned the raw stored document. The stored `llm` block carries only the five keys someone once wrote to disk (`api_key`, `enabled`, `model`, `endpoint`, `provider`); every default-only key - all three `layers` prompts and their `request_json` - exists only in the defaults. `SettingsView.handleSave` writes the PUT response straight into `rawLlm`, so `llm.layers` became `undefined` and `LlmSettingsCard`'s `LAYERS.map` threw on `layers.topic_boxes`. The crash unmounted the page one render after a successful save.
+- **Evidence:** Direct API proof: `GET /v1/settings` returned `llm` with 19 keys including `layers`; `PUT /v1/settings {"channels":{"include_live":true}}` returned `ok: true` with `llm` stripped to 5 keys and no `layers`. The extension's own `emergency_error` record carried the stack: `TypeError: Cannot read properties of undefined (reading 'topic_boxes')` at `LAYERS.map`, under `<form>`, in `app--HDwUe50.js`.
+- **Tried / results:** Checked whether the stored file had simply lost the layers - it had not; `GET` still served them, so only the PUT path was wrong. Checked the lock before reusing `load_settings` inside `update_settings`: `ConfigManager._lock` is a plain `threading.Lock`, so calling `load_settings` there would deadlock. Extracted the merge into `_effective(data)` instead and used it from both.
+- **Fix:** `ConfigManager._effective` is now the single definition of "what a client sees"; `load_settings` and `update_settings` both return it. `tests/unit/test_config.py` gained `test_update_returns_the_same_shape_as_load`, asserting `saved == loaded` and that `layers` is present with the same keys in both.
+- **Verified:** `test_config` 7/7, plus `tests.unit.test_api_core` and `tests.test_llm_routes` - 49/49 OK. Live after `scripts/restart.ps1`: PUT and GET return **byte-identical** documents, 19 `llm` keys each, `shapes equal: True`. End-to-end on the installed extension: toggle -> Save -> "Settings saved successfully." -> reload -> persisted -> toggle back -> Save -> reload -> restored, with no error banner at any point.
+- **Dependencies:** none. `config.py` only, which is not in the protected set.
+- **Related:** OF-181 (the defect that hid this one). Both were invisible to the test suite because nothing exercised "save, then render what came back".
+- **Next action:** none. The contract worth keeping: a PUT response must be renderable by the client that sent it.
