@@ -95,7 +95,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-094 — Compact controls violate minimum hit targets | OPEN | Read retained artifact then verify only unpassed native target branches. |
 | OF-095 - Form input boundaries fail control contrast | FIXED | Measured on the built stylesheet Brave loads: control boundary 7.54:1, focus 5.21:1, requirement 3:1. |
 | OF-096 — Merged → OF-033 | Merged | — |
-| OF-097 — Missing local HTTP/MCP trust boundary | PARTIAL | Verify remaining installed trust cases under release security matrix. |
+| OF-097 - Missing local HTTP/MCP trust boundary | FIXED | Closed 2026-11-18: six HTTP cases plus /sse reject foreign origins and forged Hosts with FORBIDDEN_ORIGIN; local and extension origins allowed. |
 | OF-098 — Configuration loss on transient read failure | PARTIAL | Verify failure preservation through installed consumer without damaging live config. |
 | OF-099 — Automatic preflight cannot start absent Core | PARTIAL | Verify migrated native cold Start then scheduled absent-Core preflight. |
 | OF-100 — Article block style mismatch | PARTIAL | Verify real retained article heading/quote semantics during Library gate. |
@@ -743,15 +743,15 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 ## OF-097 — Missing local HTTP/MCP trust boundary
 
-- **Status:** PARTIAL
+- **Status:** FIXED 2026-11-18 (installed verification)
 - **Classification:** product failure
 - **Hypothesis / established cause:** HTTP lacked Host/Origin validation; MCP wildcard trust bypassed local allowlist.
-- **Evidence:** docs/MERGED-DEPLOYMENT-OCT13.json: actual current origin200/foreign and legacy403, installed preservation PASS.
-- **Tried / results:** Merged exact-origin pure ASGI validation; real SSE/host regressions pass.
-- **Not yet tried:** NOTRUN: remaining installed malformed/foreign-host/client conflict/security branches.
+- **Evidence:** docs/MERGED-DEPLOYMENT-OCT13.json: actual current origin200/foreign and legacy403, installed preservation PASS. **Installed verification 2026-11-18**, six HTTP cases and the streaming transport: plain local with no Origin **200**; registered extension origin (`chrome-extension://abcckjflghfoiodbijgpk...`) **200**; foreign `https://evil.example` **403**; `http://127.0.0.1:9999` origin against host `127.0.0.1:3010` **403**; forged `Host: evil.example` **403**; foreign origin on a data route **403** - every rejection `FORBIDDEN_ORIGIN`. `GET /sse` with a foreign origin also returns **403** `FORBIDDEN_ORIGIN`, so the streaming transport sits inside the same boundary rather than beside it.
+- **Tried / results:** Merged exact-origin pure ASGI validation; real SSE/host regressions pass; installed cases reproduce it.
+- **Not yet tried:** Nothing on the recorded finding.
 - **Dependencies:** Sole fixed origin; never wildcard trust.
 - **Related:** OF-108
-- **Next action:** Verify remaining installed trust cases under release security matrix.
+- **Next action:** None.
 
 ## OF-098 — Configuration loss on transient read failure
 
