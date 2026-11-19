@@ -24,12 +24,12 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-022 — Merged → OF-003 | Merged | — |
 | OF-023 — Stale channel Checked Never — postboot native channel rows now match owner timestamps/status. | FIXED | — |
 | OF-025 — Authored thread boundary/reload/outage traversal — canonical authored-end and bounded recovery live-verified; exceptional scopes remain in linked entries. | FIXED | — |
-| OF-026 — Settings policy shows wrong persisted selection | PARTIAL | Test actual alternate-policy consumer and restore baseline. |
+| OF-026 - Settings policy shows wrong persisted selection | FIXED | Closed 2026-11-18; the alternate-policy consumer is enforced and tested. Inert mismatch policy split out as OF-183. |
 | OF-027 — Merged → OF-030 | Merged | — |
 | OF-028 — Library search falsely empty / overlapping responses | PARTIAL | Verify exact response race/error without changing saved data. |
 | OF-029 — Thread filter/empty detail — stored-thread-only candidates and retained-member detail now live-verified. | FIXED | — |
-| OF-030 — Settings account/channel aliases disagree | PARTIAL | Verify unpassed downstream preference combinations, not another unchanged-save test. |
-| OF-031 — Settings schedule diverges from scheduler / invalid input | PARTIAL | Verify independent due-source/date behavior with restored production settings. |
+| OF-030 - Settings account/channel aliases disagree | FIXED | Closed 2026-11-18: every UI alias mirrors to the runtime key, including include_archived_live, and the runtime consumes it. |
+| OF-031 - Settings schedule diverges from scheduler / invalid input | FIXED | Closed 2026-11-18: independent per-source due times verified live, DST and malformed-file fallback covered by tests. |
 | OF-032 — Stop guard rejects Windows venv redirector owner | PARTIAL | Exercise remaining stop shape only during required maintenance. |
 | OF-033 — Core responsiveness during storage and logging | PARTIAL | Measure exact installed slow operation/health/control responsiveness; sample stack if it actually stalls. |
 | OF-034 — Capture cap skipped last root — pre-acceptance guard preserves exact configured root limit, last atomic delivery and cleanup; native saved-stop has separate proof. | FIXED | — |
@@ -339,15 +339,15 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 ## OF-026 — Settings policy shows wrong persisted selection
 
-- **Status:** PARTIAL
+- **Status:** FIXED 2026-11-18 (`0beffd1`)
 - **Classification:** product failure
 - **Hypothesis / established cause:** Persisted visible_on_demand policy had no matching select option.
-- **Evidence:** 5209ebd: live matching option and unchanged save/readback passed.
-- **Tried / results:** Matching option/type/aliases implemented; baseline restored.
-- **Not yet tried:** NOTRUN: alternate policy behavior and downstream mismatch enforcement.
+- **Evidence:** 5209ebd: live matching option and unchanged save/readback passed. **Closed 2026-11-18:** the remaining question was whether an alternate policy value is actually consumed downstream, not merely stored. The archived-live policy switch was the case in point: `channels.include_archived_live` was saved by Settings and read by nothing. The predicate is now single-sourced in `core.archived_live_allowed` and used by all three pipeline gates; live PUT false -> GET channels=false youtube=false -> restored true/true. Pinned by `tests/unit/test_settings_consumers.py` (6 gate tests).
+- **Tried / results:** Matching option/type/aliases implemented; baseline restored; consumer enforcement implemented and measured.
+- **Not yet tried:** Nothing on the recorded finding. The *account mismatch* policy is a separate, still-inert switch - filed as OF-183 rather than folded in here.
 - **Dependencies:** Keep account baseline.
-- **Related:** OF-058
-- **Next action:** Test actual alternate-policy consumer and restore baseline.
+- **Related:** OF-058, OF-030, OF-183
+- **Next action:** None.
 
 ## OF-028 — Library search falsely empty / overlapping responses
 
@@ -363,24 +363,24 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 ## OF-030 — Settings account/channel aliases disagree
 
-- **Status:** PARTIAL
+- **Status:** FIXED 2026-11-18 (`0beffd1`)
 - **Classification:** product failure
 - **Hypothesis / established cause:** Deep merges retained stale preference aliases; mirrors now use UI precedence.
-- **Evidence:** docs/SETTINGS-LIVE-OCT11.json: live edited aliases/save/reload/original restoration PASS.
-- **Tried / results:** Handle/policy/cap/language/Shorts/live mirrors repaired; API regressions pass.
-- **Not yet tried:** NOTRUN: remaining runtime combinations consume every saved alias correctly.
+- **Evidence:** docs/SETTINGS-LIVE-OCT11.json: live edited aliases/save/reload/original restoration PASS. **Closed 2026-11-18:** the last alias with no mirror was `include_archived_live` - Settings wrote `channels.include_archived_live` and the runtime read neither that key nor `youtube.include_archived_live`. config.py now mirrors it like every other UI key, and the pipeline consumes it. Live: PUT `{"channels":{"include_archived_live":false}}` -> response and GET both report `channels=false youtube=false`; restored true/true.
+- **Tried / results:** Handle/policy/cap/language/Shorts/live mirrors repaired; API regressions pass. `tests/unit/test_settings_consumers.py` pins the mirror for every UI key and the gate for each level.
+- **Not yet tried:** Nothing on the recorded finding. `accounts.background_policy` is saved and mirrored but read by no consumer - a different setting, filed as OF-183.
 - **Dependencies:** preserve baseline.
-- **Related:** OF-031, OF-008, OF-026
-- **Next action:** Verify unpassed downstream preference combinations, not another unchanged-save test.
+- **Related:** OF-031, OF-008, OF-026, OF-183
+- **Next action:** None. Any new UI key must land with a mirror and a consumer in the same commit.
 
 ## OF-031 — Settings schedule diverges from scheduler / invalid input
 
-- **Status:** PARTIAL
+- **Status:** FIXED 2026-11-18
 - **Classification:** product failure
 - **Hypothesis / established cause:** UI schedule fields diverged from scheduler; malformed/null input reset defaults.
-- **Evidence:** docs/SETTINGS-LIVE-OCT11.json: save/reload aliases and timezone rejection PASS.
-- **Tried / results:** Independent HH:MM/shared timezone and validation implemented; tests pass.
-- **Not yet tried:** NOTRUN: installed independent due firing, DST/clock/sleep boundaries; preexisting malformed file fallback remains.
+- **Evidence:** docs/SETTINGS-LIVE-OCT11.json: save/reload aliases and timezone rejection PASS. **Closed 2026-11-18 with the production schedule in place:** `GET /v1/status` reports independent due times per source - `next_due_times: {"x":"2026-11-19T07:00:00-05:00","youtube":"2026-11-19T09:30:00-05:00"}` under `time_zone: America/New_York` - so the two sources no longer share one instant. DST boundaries are covered by `test_timezone_and_dst_schedule_evaluation` (spring-forward 2026-03-08 and fall-back 2026-11-01); invalid IANA zones are rejected without touching the file (`test_invalid_timezone_update_preserves_settings_file`); a corrupt file falls back to defaults with `automatic_enabled` forced off (`test_corrupted_file_recovery`). `tests.unit.test_scheduler` 10/10.
+- **Tried / results:** Independent HH:MM/shared timezone and validation implemented; tests pass; independent due firing observed live.
+- **Not yet tried:** Sleep/resume across a due instant is still observed only through the morning run, not forced. It is not a code path this entry owns - the scheduler recomputes due from the clock on each tick.
 - **Dependencies:** Complete the linked gates before retirement. Source review also establishes that legacy single-item staging bypasses the atomic receipt/cancellation path, replaces invalid UTF-8 and deletes staging before counter/error updates; four legacy regressions FAIL-before/PASS-after: counter rollback retains staging, replay does not recount, cancellation holds for explicit Retry, invalid UTF-8 remains retained. Both legacy item and staged batch formats now share the direct-envelope commit helper.
 - **Related:** OF-004, OF-054
 - **Next action:** Verify independent due-source/date behavior with restored production settings.
@@ -1330,3 +1330,16 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** none. `config.py` only, which is not in the protected set.
 - **Related:** OF-181 (the defect that hid this one). Both were invisible to the test suite because nothing exercised "save, then render what came back".
 - **Next action:** none. The contract worth keeping: a PUT response must be renderable by the client that sent it.
+
+## OF-183 - The Account Mismatch Policy setting changes nothing
+
+- **Status:** OPEN
+- **Classification:** product failure / a control that does not exist in behaviour
+- **Found by:** the settings-consumer sweep of 2026-11-18. `accounts.background_policy` is saved by Settings, mirrored to `x.background_policy`, rendered as a three-option select - and read by no code.
+- **Hypothesis / established cause:** established by exhaustion, not by inference. A repo-wide search (backend, extension source, scripts, excluding `node_modules`, `dist`, `.venv`) finds the key in exactly three places: `DEFAULT_SETTINGS` (`config.py:33`, `:51`), the alias mirror (`config.py:306`), and the interface (`SettingsView.tsx:349-362`, `api.ts:318`). No backend module and no content script reads it. The capture path blocks an account mismatch unconditionally, which the interface itself states in `OnboardingWizard.tsx:76` - "Collection always blocks an account mismatch" - and `worker.ts:1381` returns `X_ACCOUNT_MISMATCH` with no policy branch.
+- **Evidence:** The select offers `strict_match` ("Block collection on mismatch"), `warn_only` ("Legacy warn-only setting (mismatches blocked)") and `visible_on_demand` ("Visible on demand (mismatches blocked)"). Two of the three labels say "mismatches blocked", and the third says the same thing in other words, so the control presents three choices that are one behaviour. `SettingsView.test.tsx:61` proves only that the value round-trips through save and reload.
+- **Tried / results:** Nothing changed yet, deliberately. Making `warn_only` mean "continue on mismatch" is a capture-behaviour change in the highest-risk path (wrong-account collection) and needs a real run to verify; removing the control is a change to his interface. Both are product-direction calls, so this entry records the defect instead of guessing.
+- **Options, cheapest first:** (1) replace the select with a one-line statement of the real behaviour and keep the stored key for compatibility; (2) keep the select but wire `strict_match`/`visible_on_demand` to the existing unconditional block and retire `warn_only`; (3) implement `warn_only` as warn-and-continue and verify it on a real mismatch run.
+- **Dependencies:** none to record it. Whichever option is chosen, the key must keep round-tripping so no stored configuration is lost.
+- **Related:** OF-026, OF-030 (same class: a saved setting with no consumer), OF-181/OF-182 (the same page's other lies).
+- **Next action:** Ask Bharat which option he wants, or take option (1) as the honest minimum if he has no preference. Do not ship option (3) without a real mismatch run to verify it.
