@@ -55,6 +55,13 @@ Integrity note on attribution: the instruments `agent_loop_check.py` / `segment_
 
 **Running batch verdict:** frozen-denominator rows with a fresh installed-build non-repro = **17** (OF-011, 028, 050, 057, 074, 083, 085, 088, 137, 145, 152, 165, 167, 169, 171, 173 — plus OF-076 on the MCP product surface with a named REST residual). Still well short of ">= half of 157"; remainder partition-deferred. No status mutated.
 
+## Batch 4 — MCP tool surface (observed 2026-11-19, read-only MCP/SSE session)
+
+- **OF-055** (duplicate MCP `@` prefix → normalize formatter prefix only; all actual tools retested) — probe: MCP `list_tools` over SSE → **19 tools**, names `search_tweets, get_thread, get_article, get_recent_tweets, get_tweets_by_author, search_youtube_transcripts, get_video_transcript, get_channel_videos, search_all, research, read_source, related_content, list_experts, whats_new, daily_brief, archive_status, search, pull, narrow`. **No leading `@`, no doubled `@` in any name** (`no_double_at:true`, `no_leading_at:true`). Non-repro PASS. Note: `daily_brief` is present as product surface (D-064 amendment) — its presence is correct, no brief features are being built.
+- **OF-062** (missing author alias editor/API → MCP ambiguity/exact resolution) — the exact ambiguity the row describes is live: `list_experts` shows **two authors named "Christian"** (`@cbwritescopy`, `@coldemailchris`). Probe: MCP `get_tweets_by_author {author:"@coldemailchris", limit:10}` → `=== Tweets by Author '@coldemailchris' (Found 112, showing 10) ===`, every returned row `@coldemailchris`, **0 rows leaked from the other "Christian"** (`@cbwritescopy`). Exact-handle resolution holds on installed build. Non-repro PASS.
+
+**Running batch verdict:** frozen-denominator rows with a fresh installed-build non-repro = **19** (the 17 above plus OF-055, OF-062). Still well short of ">= half of 157"; remainder partition-deferred with named reasons. No status mutated.
+
 ## Counsel rider — RESULT (completed 2026-11-19, exit 0)
 
 `tools/queue_load_backup_window_check.py --source data\backups\backup_20261119_050155_271207.duckdb` re-measured the backup window under active queue load on a scratch copy (stub provider, never production): `baseline_seconds:414.2`, **`loaded_window_seconds:342.1`, `stretch_seconds:-72.1`, `stretch_pct:-17.4`** (window did NOT stretch under load; it was faster than the recorded unloaded baseline), `calls_during_window:1` (load was light — recorded honestly, not a heavy-load proof), backup `seconds:342.0`, verified `tables:8`, `tweets:1315`, `error:null`. This closes Littlebird's recorded 414.2 s verification: the backup window stays inside budget under queue load. Holds no gate; no production DB touched.
