@@ -95,6 +95,10 @@ The capture half of a local-first GTM intelligence archive: it takes the X accou
 
 He reasons from what he read that morning. He wants the row to end where the author ended, and he will look for the row that looks complete and is not. He responds to a named residual risk and to a live spot-check; he pushes back on "the tests pass" as capture evidence.
 
+## 8b. D-071 — no time-bound dependencies (permanent, overrides soak gating)
+
+**(2026-11-19, direct user directive, whole project.)** NEVER set or wait for any dependency hours/days away. The 30-min soak gate, "weeks-long horizon", and "calendar cycles accruing" are **invalid as scheduling dependencies** — drive the soak whenever work can be done. The 1000 target STANDS (do not silently lower); steer the SAME child (never cancel/replace); no synthetic evidence; single browser stream; x.com/home untouched; honest measured exhaustion is still a valid terminal state. Counsel is mandatory before choosing/changing a method. Full text in `project intelligence.md` D-071.
+
 ## 9. Quality fingerprint (area)
 
 - Depth: DOM, bfcache, SPA and storage mechanics assumed known.

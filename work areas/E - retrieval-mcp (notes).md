@@ -104,6 +104,10 @@ The product itself: the local MCP server as his desktop agents' intelligence lay
 8. **MCP sync path** - confirm no production caller blocks the event loop.
 9. **Littlebird's last condition:** one clean backup-window morning cycle with the queue inside budget, and his judgment of the refs. The refs-judgment request (5c) is written up ONCE in `docs\BHARAT-ASKS-PACKET.md` #1 with the full real-GTM evidence (`docs\AGENT-LOOP-LIVE-2026-11-18.txt`, 0.6% reply-rate example) — verify it was actually presented to Bharat in chat (writing the doc ≠ surfacing the gate).
 
+## 7b. D-071 — no time-bound dependencies (permanent)
+
+**(2026-11-19, direct user directive, whole project.)** Never set or wait for any dependency hours/days away; do needed work whenever. Applies to backfill throughput and provider/cooldown reasoning: the user challenged the hours-long backfill as unnecessarily slow ("we do not have that many items; models return in 1-2 min regardless of input size"). Counsel mandatory before choosing/changing any method. Honest exhausted/drained results and single-writer invariant still hold. Full text in `project intelligence.md` D-071.
+
 ## 8. User context & working style (area)
 
 He hands the agent a real problem and watches it work; a passing test suite is invisible to him. He cares about token cost as a product property. He will not open the Library. He is comfortable with a measured trade-off and uncomfortable with an unmeasured constant. He wants the archive to feel like a well-read friend, not a search engine.
