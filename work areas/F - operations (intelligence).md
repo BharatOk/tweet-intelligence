@@ -73,7 +73,7 @@ He never worries about it. That is the whole standard, and it is measured by wha
 - Memory ceiling work landed in Area C (512 MB + streaming backstop + eviction) so the app no longer OOMs under a real archive.
 
 **Unresolved**
-- **Automatic daily backup** (resolved 2026-11-18). It was believed unsafe to schedule because `DatabaseOwner.backup` closed and reopened the live connection. That is no longer the mechanism: the copy runs on a cursor with its own read transaction, and the scheduler's backup thread has been calling `backup_if_due` every 15 minutes all along. What was actually missing was proof, and the proof is a 219.5 s snapshot taken while the LLM drain was writing, receipt matching the file byte for byte.
+- **Automatic daily backup** (resolved 2026-11-18, proven unattended 2026-11-19). It was believed unsafe to schedule because `DatabaseOwner.backup` closed and reopened the live connection. That is no longer the mechanism: the copy runs on a cursor with its own read transaction, and the scheduler's backup thread has been calling `backup_if_due` every 15 minutes all along. What was actually missing was proof. **The natural boundary was observed 2026-11-19:** the unattended run fired at **00:02:51** (the first 15-minute tick after local midnight, one snapshot per local day), wrote `backup_20261119_050155_271207.duckdb`, and finished at **00:07:24** during the LLM drain with the receipt byte-exact (`receipt_size=600322048 file_size=600322048`). **5** backups on disk under `max_backups=7`, nothing pruned early, and the snapshot opens read-only with sane content: 1,315 tweets, 31 articles, 840 transcripts, 915 videos, 145 threads, 125 boxed tracks, 572.5 MiB.
 - **Retention was a count, not a disk budget** (fixed `d2df986`). Keeping seven copies of an archive that keeps growing is several gigabytes on a laptop with ~5 GB free; the preflight also reserved only 10 MB, so a backup could take the archive below its own resume floor. Retention now stops at three times the archive size (2 GiB floor) and the preflight reserves the 1 GiB resume floor.
 - **The backup window was measured at 219.5 s** for a 593 MB snapshot during an active drain (2026-11-18), replacing the earlier 414 s figure; `tools/queue_load_backup_window_check.py` remains available for a scripted re-measurement.
 - **Packaging is NOTRUN** - installer, self-start after reboot, no console window; explicitly outside the A-F rebuild map.
@@ -135,7 +135,7 @@ He never worries about it. That is the whole standard, and it is measured by wha
 
 ## 11. Open loops / tasks / jobs
 
-- **Prove the scheduled backup unattended after the next restart** (`d2df986` is tested, not yet live): one daily snapshot taken by the scheduler itself, pruned by size, receipt matching the file.
+- **Prove the scheduled backup unattended after the next restart** (`d2df986` is tested, not yet live): one daily snapshot taken by the scheduler itself, pruned by size, receipt matching the file. **DONE 2026-11-19** - fired 00:02:51, finished 00:07:24, byte-exact receipt, 5 backups retained, snapshot readable.
 - **Live re-measurement of the backup window under queue load** (`tools/queue_load_backup_window_check.py`); 219.5 s measured once during a drain.
 - **Packaging:** installer, self-start after reboot, no console window - NOTRUN.
 - **Keep the restore proof current** after every schema change.
