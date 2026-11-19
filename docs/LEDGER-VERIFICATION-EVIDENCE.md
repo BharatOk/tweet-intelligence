@@ -139,6 +139,12 @@ Read-only MCP over SSE (`http://127.0.0.1:3010/sse`, 19 tools) against the insta
 
 **Running batch verdict:** unchanged at **33** frozen-denominator rows with a fresh installed-build non-repro (OF-154 recorded as a healthy-branch partial; no new full row claimed). No status mutated.
 
+## Batch 12 — working-directory-independent archive (observed 2026-11-19)
+
+- **OF-103** (Working-directory-dependent archive) — mechanism: installed `paths.py:9` sets `PROJECT_ROOT = Path(__file__).resolve().parents[2]`, and `installation_data_dir()` defaults to `root/data` with no pointer file; relative config paths anchor to that root, never cwd. Probe: imported the installed `tweet_intelligence.paths` from an **unrelated cwd** (`%TEMP%\opencode`) in a fresh Python process. Observed: `PROJECT_ROOT = C:\Users\mohit\OneDrive\Documents\Tweet Intelligence`, `DATA_DIR` = repo `data`, `DB_PATH` = repo `data\tweet_intelligence.duckdb` (`DB_PATH_is_repo_data:True`, `db_exists:True`, `pointer_exists:False`), and `stray_in_temp_cwd:[]` — no stray `data/` or `.duckdb` created in the launch cwd. Non-repro PASS; no DB handle opened (path derivation only), no status mutated.
+
+**Running batch verdict:** frozen-denominator rows with a fresh installed-build non-repro = **34** (Batches 1–12; OF-154 recorded as healthy-branch partial, not double-counted). Still well short of half of 157; remainder partition-deferred (browser/embedding/calendar). No status mutated.
+
 ## Next
 
 Continue HTTP-verifiable rows (MCP tool surface, ranking monoculture, manifest honesty) during the drain; then embedding-class rows after the one production backfill-embeddings; browser-bound rows in the soak window; calendar rows across the recurrence window. Aggregate into the exit-plan §1 condition-3 evidence pack before asking Littlebird (exit condition 8). Do not claim exit until Littlebird confirms.
