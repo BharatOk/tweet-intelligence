@@ -37,6 +37,21 @@ Proof fields to journal on THIS cycle (in addition to the normal step-7 fields):
 
 INVARIANTS UNCHANGED: genuinely-new followed-feed ids only; re-scanning an already-captured id updates one row (upsert keyed on tweet_id) and cannot inflate the count; no fabricated/reclassified rows; no Core restart; no protected-file patch; no second DB writer; single browser stream; owned collector tab only; `x.com/home` untouched; D-069 detector live; one browser-use invocation at a time, timeout >= 900000 ms.
 
+## D-073 TAB HYGIENE — ACTIVE every cycle (user directive: tabs reused or closed always, save RAM)
+
+Reuse the owned X collector tab (x.com/notifications) and the single owned detail tab as today; NEVER close either, and NEVER touch x.com/home (Bharat's personal tab) or any user tab. The extension popup is the ONLY tab that must not accumulate. Counsel-cleared 9.6/10 2026-11-19.
+
+Per cycle:
+1. Open a FRESH popup tab: new_tab("chrome-extension://abcckjflghfoiodbijgppbkfbojalidk/popup.html"). Do NOT reuse a stale popup (proved: stale popup returned a cached prior RUN_NOW callback and registered no run; reloading a popup URL can land on chrome-error://chromewebdata). Immediately record its exact targetId (new_tab() return / current_tab()).
+2. Fire RUN_NOW from that popup as today. Run registration and monitoring are via Core HTTP (/v1/status, /v1/runs/{id}); the popup's own callback is NOT used for run id or monitoring.
+3. GUARD BEFORE CLOSING: poll Core GET /v1/status until a NEW X run_id (not present before firing) appears in active_run/active_runs with status running or queued. Only after Core authoritatively shows the run registered may you close the popup. If within a short bounded wait no new run registers, DO NOT close: leave the popup open, journal popup_run_not_registered, and re-fire on another fresh popup.
+4. At cycle end, after all popup interaction is complete and after the D-072 Fetch.disable + service-worker detach, close ONLY the popup targetId from step 1: call list_tabs(), re-verify that targetId's url is exactly chrome-extension://abcckjflghfoiodbijgppbkfbojalidk/popup.html, then close_tab(targetId). If it is already gone, its url differs, or you are uncertain, leave it open (one extra tab is safer than closing a needed/user tab). Never close the collector tab, the detail tab, x.com/home, or any tab you did not create this cycle.
+5. One browser-use invocation at a time, timeout >= 900000 ms; no new CDP connection, no "Allow" click, no daemon/Brave/Core restart, no protected-file patch.
+
+INVARIANTS unchanged: 1323->2323 or honest exhaustion; single browser stream; owned collector tab only for capture; x.com/home untouched; D-069 detector live; no protected capture-file patch.
+
+NEXT-CYCLE VERIFICATION (journal one line, field popup_hygiene): opened_tid=<targetId>, closed_tid=<targetId> (must MATCH), popup_tabs_before=<n>, popup_tabs_after=<n> (count list_tabs() entries whose url starts with chrome-extension://abcckjflghfoiodbijgppbkfbojalidk/ and ends with /popup.html). Proof of no accumulation = closed_tid == opened_tid AND popup_tabs_after == popup_tabs_before; the pre-existing ~37 leftover tabs are intentionally left untouched and are not this cycle's leak.
+
 ## Exhaustion / completion (do not terminate yourself)
 - If `items_count >= 2323` OR `newUniqueCount >= 1000`: set state status `COMPLETE`, write a final evidence report (run ids, count deltas, cursors, anomalies, detector status), and notify the main agent. The parent watchdog will then disable itself.
 - D-071 supersedes the old time gate: 1000 STANDS and the target is NOT lowered. Drive cycles back-to-back on the ~5 min task tick (do not wait hours/days). Honest exhaustion is a valid terminal state. Maintain a zero-yield counter in state: a cycle counts as zero-yield ONLY if ALL of: `saved=0`, `examined=1`, `hitOverlap=true`, cursor unchanged, D-069 detector clean (0 candidates), DOM mounted, newest visible post id == newest checkpoint id, and NO challenge/rate-limit signal. Reset the counter to 0 immediately if any cycle yields `>0` new.
