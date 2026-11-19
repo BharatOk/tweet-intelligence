@@ -1,11 +1,11 @@
 {
   "currentRunId": null,
   "currentRunStartedAt": null,
-  "lastHeartbeatAt": "2026-11-19T12:36:33.760639+00:00",
+  "lastHeartbeatAt": "2026-11-19T12:49:31.489422Z",
   "lastCycleFinishedAt": "2026-11-19T11:45:10.000000+00:00",
   "awaitingCycle": true,
-  "queuedRunId": "PENDING_PROBE_RUNID",
-  "stateVersion": 24,
-  "note": "run ordinal 17 FAILED 12:16:58Z on PER-MODEL/SHORT-WINDOW free-usage cap (Free usage limit reached...); died before step1 so awaitingCycle guard stuck; main manual recovery cleared guard; 60min quota backoff set. CORRECTED 12:37Z: NOT account-wide - main big-pickle + counsel hy4-flash-free both working while child beam-free and watchdog big-pickle-thread (ordinals 90-94 failed 12:27-12:35Z, no watchdog_pass since 12:26:36Z) are quota-dead. WATCHDOG TRIGGER CONFIRMED DEAD. NOT exhaustion. SAME child preserved; cursor 2123344295419879469 intact. Revival pending counsel hash-out.",
-  "quotaPausedUntil": "2026-11-19T13:30:52.532749+00:00"
+  "queuedRunId": "run:thread:thread%3Adelegated-task%3Acommand%253Amcp%253A1d2ed0f1-4406-4902-84fe-09b1104e1499%253Adelegate-task%253A70170a13-d8ed-472f-b795-4cfe03de32c4:ordinal:18",
+  "stateVersion": 25,
+  "note": "RECOVERY 2026-11-19 ~12:50Z per counsel Q1 (9.3, prescribed pre-implementation diagnostic): SAME fixed child model switched beam-free -> opencode/hy4-flash-free via t3_thread_configure (verified via show --json, sequence 146189); stale PENDING_PROBE_RUNID + per-model backoff cleared (fresh model budget). Guard held BEFORE one manual cycle send. NOT exhaustion; cursor 2123344295419879469 / items 1326 (+3/1000) intact. Q2 PowerShell watchdog architecture HELD (>9.4 bar). Do not touch x.com/home or daemons.",
+  "quotaPausedUntil": null
 }
