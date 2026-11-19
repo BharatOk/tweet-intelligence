@@ -124,6 +124,15 @@ Completed this session — result in "Counsel rider — RESULT" below (backup wi
 
 - Mined `docs\X-SOAK-JOURNAL.jsonl` and `docs\X-SOAK-STATE.jsonl` for any browser-row evidence that occurred naturally and could count as a fresh installed-build non-repro **without a new child task or any DOM mutation**. Result: **0 rows yielded**. The journal evidences D-069 detector health (installed, self-test PASS, synthetic nodes cleaned, 0 candidates across 7 quiet cycles) and correct newest-first dedup, plus a logged notification-feed gap — none of these re-executes a claimed-gone fault-injection condition (BFCache nav, spinner, late reply, reload-old-document, modal focus, pause-race, show-more settle). The synthetic-card self-test is **not** evidence (no synthetic DOM mutation may stand in for real observation). This harvest is additive and load-bearing-neutral; it does not move the sweep count (stays **31/157**).
 
+## Batch 10 — MCP thread order + async transport (observed 2026-11-19)
+
+Read-only MCP over SSE (`http://127.0.0.1:3010/sse`, 19 tools) against the installed build; 19 tools confirmed before probing.
+
+- **OF-143** (MCP thread retrieval ignores stored membership/order) — mechanism: retrieval follows stored member IDs/order. Probe: MCP `get_thread {thread_id:<id>}` on 3 real threads vs `GET /v1/threads/{id}` stored `members` order: thread `2121349111941337196` (2 members), `2109638216500629605` (18 members), `2111860223476658626` (2 members). Observed: MCP distinct 15+ digit ids appeared in **exactly the stored order** for all 3 (2/2, 18/18, 2/2), `order_match_for_common:True` each. Non-repro PASS on installed build. (The one honest residual from the ledger detail — a thread with *incomplete* stored membership was not found in the live archive — stays as-is; the missing-member warning path is unit-covered, not claimed here.)
+- **OF-102** (MCP blocks async transport) — mechanism: sync tool impl runs in threads so the async transport loop stays responsive. Probe: MCP `search {queries:[6 angles], rows_per_query:12}` (13.7 s, 38,225 chars) while `GET /health` was pumped every 250 ms from a concurrent coroutine. Observed: **50/50 health pings OK**, latency min 1.9 ms / max 221.3 ms / avg 15.7 ms, `ASYNC_TRANSPORT_NOT_BLOCKED:True`. Non-repro PASS — the async loop served 50 reads during a 13.7 s synchronous search.
+
+**Running batch verdict:** frozen-denominator rows with a fresh installed-build non-repro = **33** (Batches 1–10). Still well short of half of 157; the remainder are partition-deferred (browser-bound X/UI rows in the soak window, embedding-class after backfill, calendar rows across the recurrence window). No status mutated.
+
 ## Next
 
 Continue HTTP-verifiable rows (MCP tool surface, ranking monoculture, manifest honesty) during the drain; then embedding-class rows after the one production backfill-embeddings; browser-bound rows in the soak window; calendar rows across the recurrence window. Aggregate into the exit-plan §1 condition-3 evidence pack before asking Littlebird (exit condition 8). Do not claim exit until Littlebird confirms.
