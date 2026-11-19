@@ -1,11 +1,11 @@
 {
   "currentRunId": null,
   "currentRunStartedAt": null,
-  "lastHeartbeatAt": "2026-11-19T16:28:00.000000+00:00",
-  "lastCycleFinishedAt": "2026-11-19T11:45:10.000000+00:00",
+  "lastHeartbeatAt": "2026-11-19T16:38:00.000000+00:00",
+  "lastCycleFinishedAt": "2026-11-19T16:38:00.000000+00:00",
   "awaitingCycle": false,
   "queuedRunId": "run:thread:thread%3Adelegated-task%3Acommand%253Amcp%253A1d2ed0f1-4406-4902-84fe-09b1104e1499%253Adelegate-task%253A70170a13-d8ed-472f-b795-4cfe03de32c4:ordinal:19",
-  "stateVersion": 28,
-  "note": "Re-dispatched cycle started (ordinal 19, post-DNS-recovery). Cursor 2123344295419879469 / items 1326 (+3/1000) intact. No run triggered by the interrupted ordinal 18.",
+  "stateVersion": 29,
+  "note": "Cycle finished (ordinal 19). run_20261119_163435_66fffa success/saved=42/examined=13. items_count 1326->1364 (+38). Cursor 2123453758776504698. Detector live, 0 candidates. Non-blocking anomaly: RUN_FINISH_FAILED non-JSON HTTP 200 at finish despite Core success.",
   "quotaPausedUntil": null
 }

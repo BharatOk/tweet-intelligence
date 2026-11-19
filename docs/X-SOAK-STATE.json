@@ -1,0 +1,14 @@
+{
+  "baseline": 1323,
+  "target": 2323,
+  "items_count_now": 1364,
+  "new_unique_count": 41,
+  "current_run_id": null,
+  "committed_cursor": "2123453758776504698",
+  "seen_count": 100,
+  "last_stage": "idle - run 163435 completed successfully, +38 net new this cycle",
+  "last_progress_at": "2026-11-19T16:37:41Z",
+  "status": "RUNNING",
+  "started_at": "2026-11-19T06:17:22Z",
+  "note": "Cursor advanced 2123344295419879469 -> 2123453758776504698. Big progress cycle: run_20261119_163435_66fffa saved=42, examined=13, 0 failed, items_count 1326->1364. D-069 detector live and clean (0 candidates). One non-blocking anomaly: extension RUN_NOW callback returned RUN_FINISH_FAILED 'Server returned non-JSON response with HTTP 200' although Core recorded run status=success with all batches committed."
+}
