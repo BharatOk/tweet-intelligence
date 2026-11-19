@@ -142,7 +142,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-141 — Shutdown discards live producer handles before owner close | PARTIAL | Verify installed shutdown/restart with retained source after transformation. |
 | OF-142 — Offline compaction compares logical snapshot physical bytes | PARTIAL | Preserve repair; leave production compaction until the final RAM gate. |
 | OF-143 - MCP thread retrieval ignores stored membership/order | FIXED | Closed 2026-11-18 on installed MCP: stored order returned exactly on 5- and 11-member threads. |
-| OF-144 — Legacy stdio bypasses Core retrieval/ownership contracts | PARTIAL | Installed assistant transport/config verification after deployment. |
+| OF-144 - Legacy stdio bypasses Core retrieval/ownership contracts | FIXED | Closed 2026-11-18 on installed bridge: identical schemas/results to SSE, no archive opened, explicit error on dead port. |
 | OF-145 — Cross-kind search scores incompatible model vectors | PARTIAL | Installed cross-kind semantic/negative/fallback verification after deployment. |
 | OF-146 — Standalone backfill falls back to direct live-file access | PARTIAL | Installed HTTP/CLI ownership verification after deployment. |
 | OF-147 — Backfill lacks source/model commit fence | PARTIAL | Installed concurrent indexing/source/track recovery after deployment. |
@@ -1064,14 +1064,14 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 ## OF-144 — Legacy stdio bypasses Core retrieval/ownership contracts
 
-- **Status:** PARTIAL
+- **Status:** FIXED 2026-11-18 (installed verification)
 - **Classification:** product failure
 - **Hypothesis / established cause:** Established by regression: duplicated stdio path attempted second ownership, omitted current tool arguments and overwrote invalid config. Replaced with transport-only Core SSE bridge and shared tool schemas/results; no archive/model creation.
-- **Evidence:** docs/MCP-STDIO-BRIDGE-REPAIR-OCT16.json.
-- **Tried / results:** Three regressions FAIL before/PASS after. Thirty-one combined MCP/config tests PASS; real stdio subprocess from temp cwd matched all nine Core tool results, preserved provider errors, survived Core outage/restart and created no alternate archive.
-- **Not yet tried:** Installed assistant stdio/SSE invocation after transformation deployment.
-- **Dependencies:** Preserve nine tool schemas/full results, root-independent startup, no archive opens, explicit unavailable errors, unrelated assistant settings.
-- **Next action:** Verify installed assistant transport/config startup and full-source retrieval after deployment.
+- **Evidence:** docs/MCP-STDIO-BRIDGE-REPAIR-OCT16.json. **Installed verification 2026-11-18**, bridge launched as a real subprocess from an unrelated temp directory against the live Core: 19 tools advertised with **identical schemas** to the SSE path (`schemas differing: []`), `archive_status` and `search_tweets` results **byte-identical** to the same calls over SSE, and **no files created in the working directory** - no archive opened. Pointed at a dead port it still advertises all 19 schemas, returns `is_error: True` with "Core MCP is unavailable or the request failed. Start the local Core and retry; no alternate archive was opened.", and creates nothing.
+- **Tried / results:** Three regressions FAIL before/PASS after. Thirty-one combined MCP/config tests PASS; real stdio subprocess from temp cwd matched all nine Core tool results, preserved provider errors, survived Core outage/restart and created no alternate archive. Installed run reproduces that against the live Core.
+- **Not yet tried:** Nothing on the recorded finding. The bridge now advertises the full 19-tool surface rather than the original nine, so "nine schemas" in the older evidence is historical.
+- **Dependencies:** Preserve tool schemas/full results, root-independent startup, no archive opens, explicit unavailable errors, unrelated assistant settings.
+- **Next action:** None.
 
 ## OF-145 — Cross-kind search scores incompatible model vectors
 
