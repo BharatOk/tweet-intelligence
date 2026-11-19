@@ -51,7 +51,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-050 — Library detail and large-search delivery | PARTIAL | Finish only unpassed Library error/performance controls. |
 | OF-051 — Invalid date for unknown legacy source — honest Unknown date without invented metadata. | FIXED | — |
 | OF-052 — Channel actions and retry hide rejected responses | PARTIAL | Verify remaining source Retry branches when eligible without a retry flood. |
-| OF-053 — Backup pruning and error reporting | PARTIAL | Verify outstanding failure/daily scopes without disturbing last usable backup. |
+| OF-053 — Backup pruning and error reporting | PARTIAL | Natural daily boundary PASSED 2026-11-19 (byte-exact receipt, 5 backups, readable snapshot); only the low-disk UI case remains, bounded by OF-135. |
 | OF-054 — Invalid timezone accepted — shared IANA validation rejects before persistence; installed original settings restored. | FIXED | — |
 | OF-055 — Duplicate MCP @ prefix — normalize formatter prefix only; all nine actual tools retested. | FIXED | — |
 | OF-056 — Unnamed Settings fields — ten label/control associations verified in installed AX. | FIXED | — |
@@ -82,7 +82,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-081 - Complete transcript hides failed semantic indexing | FIXED (9d03cf3) | Same rule on the X batch path; observe the next natural encoder outage. |
 | OF-082 — Transcript badge followed another fetch — retained-track content state separated from acquisition warning. | FIXED | — |
 | OF-083 — Search projection exhausted DuckDB bound —8-track-key projection preserves installed responses/concurrency at256MB. | FIXED | — |
-| OF-084 — Transcript search mixes parent and vector tracks | PARTIAL | Verify natural multi-track search→full-parent association when available. |
+| OF-084 — Transcript search mixes parent and vector tracks | PARTIAL | Measured 2026-11-19: all 915 videos scanned, zero multi-track videos - no natural case exists; covered by regressions only. |
 | OF-085 — Transcript rendered all cues —200-cue paging verifies all16668source cues/links without truncating parent. | FIXED | — |
 | OF-086 — Library omits planned author/date/status filters | PARTIAL | Verify natural ambiguous-author display when available; complete filter accessibility in release review. |
 | OF-087 — Exact-video success cleared full-channel warning — scoped completion preserves unrelated channel status/full-success time. | FIXED | — |
@@ -538,10 +538,10 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Hypothesis / established cause:** Preserved mtime could prune just-created backup; corrupt newer copy displaced sole usable copy; failure names/path/reporting were wrong.
 - **Evidence:** docs/BACKUP-SAFETY-OCT12.json: actual-backup copies reject corruption/protect sole valid copy, low-space preflight preserves originals. docs/DIAGNOSTICS-BACKUP-OCT11.json: installed manual snapshot/receipt PASS.
 - **Tried / results:** Verified-final exclusion, read-only usable-copy protection and atomic receipt installed; fixtures pass.
-- **Not yet tried:** NOTRUN: installed low-disk UI/failure/recovery and concurrent/natural daily boundary.
+- **Not yet tried:** NOTRUN: installed low-disk UI/failure/recovery and concurrent/natural daily boundary. **Natural daily boundary observed 2026-11-19:** the unattended run fired at **00:02:51** after local midnight (15-minute loop, one snapshot per local day), wrote `backup_20261119_050155_271207.duckdb`, and finished at **00:07:24** with the receipt byte-exact (`receipt_size=600322048 file_size=600322048 match=True`). Retention holds: **5** backups on disk under `max_backups=7`, nothing pruned early, and the new snapshot opens read-only with sane content (1,315 tweets, 31 articles, 840 transcripts, 915 videos, 145 threads, 125 boxed tracks, 572.5 MiB). The low-disk UI case cannot be produced on a 9.3 GB-free disk without endangering the archive, and the thresholds it would exercise are the planned ones in OF-135.
 - **Dependencies:** protected copies/sole owner.
-- **Related:** OF-101, OF-107
-- **Next action:** Verify outstanding failure/daily scopes without disturbing last usable backup.
+- **Related:** OF-101, OF-107, OF-135
+- **Next action:** Only the low-disk UI case remains, and it is bounded by OF-135's planned thresholds; re-verify once those thresholds ship.
 
 ## OF-060 — Runtime model encoding aborts keyword retrieval
 
@@ -658,7 +658,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Hypothesis / established cause:** Video-only candidate key mixed semantic score/span from another caption track.
 - **Evidence:** docs/TRANSCRIPT-TRACK-IDENTITY-OCT12.json: installed archive responses/exact SSE track selectors preserved; missing explicit track returns notice.
 - **Tried / results:** Full video/language/generated identity owns parent/score/span; unique-video ranking; MCP optional selectors implemented; tests pass.
-- **Not yet tried:** NOTRUN: naturally acquired live multi-track video (none in inspected archive).
+- **Not yet tried:** NOTRUN: naturally acquired live multi-track video (none in inspected archive). **Measured 2026-11-19:** enumerated all 19 channels and **915 videos** through `/v1/channels/{id}/videos`, reading each video's track list - **zero videos carry more than one transcript track**. The branch cannot be exercised on this archive; the fix stays covered by the disposable regressions, and no track was invented to test it.
 - **Dependencies:** Never fabricate production tracks; chosen parent must own score/span.
 - **Next action:** Verify natural multi-track search→full-parent association when available.
 
