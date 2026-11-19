@@ -187,6 +187,14 @@ Counsel re-check (9/10) refuted the "HTTP vein exhausted at 40" conclusion and n
 
 **Running batch verdict:** full frozen-denominator rows with a fresh installed-build non-repro = **41** (Batches 1-17; OF-061 recorded as an HTTP-state partial and OF-154 as a healthy-branch partial, neither double-counted). Still short of the ~79 half bar; the remainder stay partition-deferred (browser/embedding/calendar). No status mutated.
 
+## Batch 18 — Core responsiveness during a slow operation (observed 2026-11-19, read-only HTTP)
+
+Read-only HTTP probe of the stated original condition; no status mutation, no second DB writer. Health first: `GET /health` 200 `ready:true`.
+
+- **OF-033** (Core responsiveness during storage and logging — stated next action: "Measure exact installed slow operation/health/control responsiveness; sample stack if it actually stalls") — **HTTP-state non-repro of the responsiveness leg (partial, not double-counted; UI-latency leg deferred to Trigger B).** Mechanism pointer: `core.py:3014` `async def search_endpoint` offloads the heavy `search.search_content` call via `await asyncio.to_thread(...)` at `core.py:3077`, so the Starlette event loop is never blocked by the slow search. Probe: started a background `/health` pump (100 ms interval) then `POST /v1/search {query:"cold email reply rate objection handling follow up sequence", limit:50}`. Observed: search returned **200 in 17.28 s with 50 items**, while `/health` answered **150/150 pings with 200** (min 2.12 ms, avg 14.32 ms, **p95 86.58 ms, max 167.98 ms**); `RESPONSIVE:True`. This re-executes the stated next action on the installed build: Core stayed responsive during a genuinely slow (17 s) operation. **Named residual (deferred, NOT claimed here):** OF-033's scope extension in `docs/X-SOURCE-PROJECTION-NOV12.json` also records fresh semantic-search latency 36-52 s exceeding the extension UI's 30 s `api.ts` search timeout — that leg is browser/UI-bound and is NOT exercised by an HTTP health pump; it moves to Trigger B with the browser rows. Consistent with the OF-061/OF-154 surface-scoped handling; do not claim a full row pass.
+
+**Running batch verdict:** unchanged at **41** full frozen-denominator rows with a fresh installed-build non-repro (Batches 1-18; OF-033 added as an HTTP-state responsiveness partial like OF-061/OF-154, neither double-counted). Still short of the ~79 half bar; remainder partition-deferred (browser/embedding/calendar). No status mutated.
+
 ## Triggered probe queue (prepared 2026-11-19, NOT assembled — execution readiness)
 
 Offline work product only: every row below is still **partition-deferred and NOT counted** in the 40. This is a ready-to-fire list so the moment a trigger lands no time is lost re-deriving scope. It is **not** the exit-plan §1 condition-3 pack (assembled last). No status was mutated; no protected file touched.
