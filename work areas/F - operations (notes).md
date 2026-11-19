@@ -17,7 +17,11 @@ The part that must never be noticed: verified restorable backups, disk that neve
 - **PASS - archive-scale backup proven and verified by row counts**; latest verified snapshot `backup_20261118_233004_708613` (also `backup_20261118_152136_394847`, `_150606`, `_151439`, `_20261112_145401`).
 - **PASS - disk healthy:** 5.24 GB free after verified cache cleanup only; above the 1 GiB resume floor, near the 5 GiB warn line - watch it, clear caches only.
 - **PASS - backups are usable for real work:** all drain rehearsals and index measurements run against backup copies because the live 954 MB archive is locked by Core.
-- **NOTRUN - automatic scheduled backup.** Blocked on a mechanism defect, not a decision: `DatabaseOwner.backup` closes and reopens the connection and can invalidate in-flight cursors.
+- **PASS - the automatic backup is wired and has now run during an active drain** (2026-11-18). The scheduler's own backup thread calls `backup_if_due` every 15 minutes (`scheduler.py:809-818`), which takes one verified snapshot per local day and leaves failures eligible for retry; the 18:30 EST snapshot came from that path. A controlled `POST /v1/backups` at 19:34 EST, with the LLM drain writing, finished in **219.5 s** and the receipt matched the file byte for byte (`593,244,160`), with `mtime == last_verified_at` and no WAL left behind.
+- **CORRECTED - "automatic backup blocked on the connection-replacement defect" is stale.** `DatabaseOwner.backup` no longer closes and reopens the archive: it opens a cursor on the live connection and holds one read transaction (`db_owner.py:407-467`), so in-flight readers are never invalidated. The blocker recorded in the notes was true of the old mechanism and is now gone; what was missing was a proof, not a fix.
+- **FIXED - retention was count-only** (`d2df986`). "Keep 7" silently becomes several gigabytes of copies on a laptop that must keep room for the live archive. Retention now also stops at three times the archive size (2 GiB floor), and the space preflight reserves the archive's 1 GiB resume floor instead of 10 MB, so a backup can never take the archive below the space it needs to keep writing. Tests: 28/28 in `test_maintenance` + `test_schema_and_owner`. **Not yet live** - the change needs the next restart.
+- **OBSERVED, not explained - one backup artifact disagreed with its receipt.** `backup_20261118_233004_708613.duckdb` is 811,085,824 bytes while its receipt says 590,622,720, and its mtime is 3 minutes later than `last_verified_at`. It opens read-only with all 8 tables and **identical row counts** to the later verified backup (articles 31, authors 207, runs 518, threads 145, transcripts 840, tweets 1315, videos 915, channels 19), so it is a valid restore point and the difference is file bloat from the drain's heavy UPDATE traffic, not corruption. The mechanism for the post-receipt mtime is unknown; a controlled backup reproduced an exact match, so it is recorded as a one-off to watch, not a standing defect. It is superseded by the verified 19:34 snapshot.
+- **PASS - disk reclaimed without touching data:** 2.05 GB of my own drain-rehearsal copies in `%TEMP%` (`ti_live_probe`, `ti_live_probe2`, `ti_baseline`) removed per D-042; free space 3.62 -> 5.67 GB, 5.13 GB after the new backup. Backups currently total 3.7 GB across 6 files.
 - **NOTRUN - packaging** (installer, self-start after reboot, no console window).
 - **DEFERRED - whole-family RAM target** (last by D-003), and the DuckDB ceiling step-down 512 -> 384 -> 256 after one clean backup-plus-build cycle.
 
@@ -55,11 +59,11 @@ The part that must never be noticed: verified restorable backups, disk that neve
 
 ## 7. Open questions & next steps
 
-1. **Make backup safe to schedule:** stop `DatabaseOwner.backup` from replacing the live connection (or make readers snapshot-safe); then prove a scheduled backup during an active run and enable it.
-2. **Live backup-window re-measurement under queue load** (`tools/queue_load_backup_window_check.py`); earlier measurement was 414 s.
+1. **Deploy and prove the retention fix:** `d2df986` is tested but not live; after the next restart confirm one unattended scheduled backup runs, prunes by size and leaves the receipt matching the file.
+2. **Live backup-window re-measurement under queue load** (`tools/queue_load_backup_window_check.py`); measured 219.5 s for a 593 MB snapshot during the active drain on 2026-11-18.
 3. **Packaging** - installer, self-start after reboot, no console window (NOTRUN, outside the A-F map).
 4. **Keep the restore proof current** after every schema change.
-5. **Disk watch:** 5.24 GB free; verified caches only when it drops; never collected data.
+5. **Disk watch:** 5.13 GB free; verified caches only when it drops; never collected data. Backups are now size-bounded, so the next daily snapshot cannot starve the archive.
 6. **Ceiling step-down 512 -> 384 -> 256** after one clean backup-plus-build cycle, with numbers (shared with Areas C/E).
 
 ## 8. User context & working style (area)

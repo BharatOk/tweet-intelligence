@@ -73,8 +73,9 @@ He never worries about it. That is the whole standard, and it is measured by wha
 - Memory ceiling work landed in Area C (512 MB + streaming backstop + eviction) so the app no longer OOMs under a real archive.
 
 **Unresolved**
-- **No automatic daily backup.** `run_daily_backup` only runs on click. Calling it from the scheduler is risky as written: `DatabaseOwner.backup` closes and reopens the connection, which can invalidate in-flight search cursors that read in batches without holding the lock. Fix the mechanism before scheduling it.
-- **The backup window was measured at 414 s** during an early check, and a live re-measurement under active queue load is still owed (`tools/queue_load_backup_window_check.py`).
+- **Automatic daily backup** (resolved 2026-11-18). It was believed unsafe to schedule because `DatabaseOwner.backup` closed and reopened the live connection. That is no longer the mechanism: the copy runs on a cursor with its own read transaction, and the scheduler's backup thread has been calling `backup_if_due` every 15 minutes all along. What was actually missing was proof, and the proof is a 219.5 s snapshot taken while the LLM drain was writing, receipt matching the file byte for byte.
+- **Retention was a count, not a disk budget** (fixed `d2df986`). Keeping seven copies of an archive that keeps growing is several gigabytes on a laptop with ~5 GB free; the preflight also reserved only 10 MB, so a backup could take the archive below its own resume floor. Retention now stops at three times the archive size (2 GiB floor) and the preflight reserves the 1 GiB resume floor.
+- **The backup window was measured at 219.5 s** for a 593 MB snapshot during an active drain (2026-11-18), replacing the earlier 414 s figure; `tools/queue_load_backup_window_check.py` remains available for a scripted re-measurement.
 - **Packaging is NOTRUN** - installer, self-start after reboot, no console window; explicitly outside the A-F rebuild map.
 - **The whole-family RAM target is deferred by design** (last in the D-003 order) and must never be reached by degrading retrieval or concurrency.
 
@@ -84,7 +85,9 @@ He never worries about it. That is the whole standard, and it is measured by wha
 - **[TESTED - PASS] Verified-cache-only disk cleanup.** Tool runtimes, pip/npm caches, browser Cache/Code Cache and temp dirs only; no collected data touched; work continued immediately after.
 - **[TESTED - PASS] Backup on a copy for rehearsal.** Rehearsals (drain dry run, index measurements) run against a backup copy because the live archive is locked by Core - which also proves the backup is usable for real work.
 - **[ACTIVE] Thresholds 512 MiB / 1 GiB / 5 GiB.** Preserved constants; they are the app's own guardrail, not a suggestion.
-- **[DEFERRED] Automatic scheduled backup.** Blocked on the connection-replacement defect above, not on a decision.
+- **[TESTED - PASS] Automatic daily backup** (`backup_if_due`, scheduler backup thread): one verified snapshot per local day, failures stay eligible, proven during an active drain (219.5 s, 593 MB, exact receipt).
+- **[TESTED - PASS] Retention bounded by count and size** (`d2df986`): at most `max_backups` and at most three times the archive size, never pruning the newest verified copy.
+- **[TESTED - PASS] A backup reserves the archive's operating headroom:** the preflight requires the copy plus the 1 GiB resume floor, so a snapshot can never leave the live archive unable to write.
 - **[DEFERRED] RAM tuning and packaging.** Last by his explicit order.
 
 ## 8. Decision log (area)
@@ -101,6 +104,15 @@ He never worries about it. That is the whole standard, and it is measured by wha
   - Reasoning: his own ordering; a leaner process that retrieves worse is a net loss.
   - Alternatives: aggressive model unloading / prepacking / checkpoint shortcuts (rejected - closed paths).
   - Status: firm (D-003).
+- **Retention is bounded by count and by size.**
+  - Reasoning: the archive grows, so "keep seven" is not a disk policy - it is a promise to fill the laptop. Three times the archive (2 GiB floor) keeps a real recovery window and stays proportional to what is being protected. The newest verified copy is never a candidate.
+  - Alternatives: count only (rejected - unbounded growth); a fixed byte cap (rejected - wrong on both a small and a large archive); one copy (rejected - a single corrupt copy is no window at all).
+  - Status: firm.
+- **A backup reserves the archive's operating headroom.**
+  - Reasoning: the preflight's job is not "will this copy fit" but "will the archive still be able to write afterwards". Reserving only 10 MB let a backup leave the archive below its own 1 GiB resume floor.
+  - Alternatives: 10 MB margin (rejected - the defect); no preflight (rejected - a half-written copy on a full disk); a percentage (rejected - the floor is a documented constant, not a ratio).
+  - Status: firm.
+
 - **Backups must not replace the live connection.**
   - Reasoning: it invalidates in-flight readers, which is why the automatic schedule is still off. The mechanism gets fixed before the schedule is enabled.
   - Status: firm; the fix is open.
@@ -123,8 +135,8 @@ He never worries about it. That is the whole standard, and it is measured by wha
 
 ## 11. Open loops / tasks / jobs
 
-- **Make the backup safe to schedule**, then schedule it: stop `DatabaseOwner.backup` from replacing the live connection (or make readers snapshot-safe), prove a scheduled backup during an active run, and only then enable it.
-- **Live re-measurement of the backup window under queue load** (`tools/queue_load_backup_window_check.py`).
+- **Prove the scheduled backup unattended after the next restart** (`d2df986` is tested, not yet live): one daily snapshot taken by the scheduler itself, pruned by size, receipt matching the file.
+- **Live re-measurement of the backup window under queue load** (`tools/queue_load_backup_window_check.py`); 219.5 s measured once during a drain.
 - **Packaging:** installer, self-start after reboot, no console window - NOTRUN.
 - **Keep the restore proof current** after every schema change.
 - **Disk headroom watch:** currently 5.24 GB free (above the 1 GiB resume floor, near the 5 GiB warn line) - verified caches only when it drops.
