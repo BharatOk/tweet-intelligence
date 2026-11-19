@@ -100,6 +100,12 @@ Read-only `GET /v1/errors` against the installed build; exact merge key read fro
 
 **Running batch verdict:** frozen-denominator rows with a fresh installed-build non-repro = **30** (Batches 1–8). No status mutated.
 
+## Batch 9 — acceptance CLI honesty (observed 2026-11-19)
+
+- **OF-073** (acceptance CLI invented passes) — mechanism: `scripts/run_acceptance_gates.py` (installed) prints NOTRUN and returns 2 when no `--suite` is given; with a suite it runs real subprocesses and propagates their return code (`failed = failed or result.returncode != 0`; `return 1 if failed else 0`), and never writes to the evidence files. Called the **installed CLI directly** with no args: output exactly `NOTRUN: no tests were executed. Select --suite backend, frontend, or all.` + the release-scope pointer, **exit code 2**, no suite executed. Default-NOTRUN non-repro PASS; exit-propagation and no-evidence-overwrite verified from the installed source (not live-fired, to avoid running a full suite against a mid-drain machine). Non-repro PASS for the claimed-gone condition ("invented passes").
+
+**Running batch verdict:** frozen-denominator rows with a fresh installed-build non-repro = **31** (Batches 1–9). No status mutated.
+
 `tools/queue_load_backup_window_check.py --source data\backups\backup_20261119_050155_271207.duckdb` re-measured the backup window under active queue load on a scratch copy (stub provider, never production): `baseline_seconds:414.2`, **`loaded_window_seconds:342.1`, `stretch_seconds:-72.1`, `stretch_pct:-17.4`** (window did NOT stretch under load; it was faster than the recorded unloaded baseline), `calls_during_window:1` (load was light — recorded honestly, not a heavy-load proof), backup `seconds:342.0`, verified `tables:8`, `tweets:1315`, `error:null`. This closes Littlebird's recorded 414.2 s verification: the backup window stays inside budget under queue load. Holds no gate; no production DB touched.
 
 ## Not mutated
