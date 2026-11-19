@@ -601,7 +601,13 @@ def queue_status(db: Any, cfg: Dict[str, Any]) -> Dict[str, Any]:
         "rejected_posts": {c: one("SELECT count(*) FROM tweets WHERE ai_class=?", [c]) for c in ("ad", "story")},
         "long_posts": _bucket_counts(db, "tweets", "ai", longp, [], now),
         "threads": _bucket_counts(db, "threads", "ai", "coverage_state='complete' AND json_array_length(members)>=2", [], now),
-        "articles": _bucket_counts(db, "articles", "ai", "content_state='complete'", [], now),
+        # A bucket must describe the rows the picker will actually take. `articles`
+        # filtered on `content_state='complete'` alone while `_long_candidates` also
+        # requires 200 characters, so one short complete article sat as `pending`
+        # forever: work the operator could see and no worker would ever do.
+        "articles": _bucket_counts(db, "articles", "ai",
+                                   "content_state='complete' AND length(COALESCE(NULLIF(text,''), raw_text, '')) >= 200",
+                                   [], now),
         "transcripts_awaiting_semantic_rechunk": one("SELECT count(*) FROM transcripts WHERE content_state='complete' AND "
                                                      "trim(COALESCE(text,''))<>'' AND NOT json_exists(chunk_spans,'$[0].method')"),
     }
