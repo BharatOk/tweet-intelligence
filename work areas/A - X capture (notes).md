@@ -95,6 +95,10 @@ The capture half of a local-first GTM intelligence archive: it takes the X accou
 
 He reasons from what he read that morning. He wants the row to end where the author ended, and he will look for the row that looks complete and is not. He responds to a named residual risk and to a live spot-check; he pushes back on "the tests pass" as capture evidence.
 
+## 8c. User ruling 2026-11-19 — soak target handling (ask-once, do not re-ask)
+
+He chose **"drive hard; exhaustion OK"**: keep 1000 as the stated target, steer the SAME child continuously, capture everything genuinely new in the followed feed, and stop cleanly with measured numbers when the feed is truly tapped out — rather than pacing for weeks against a clock. This is consistent with D-071 and with honest exhaustion already being an allowed D-067 terminal state. Do not lower the number; do not re-ask.
+
 ## 8b. D-071 — no time-bound dependencies (permanent, overrides soak gating)
 
 **(2026-11-19, direct user directive, whole project.)** NEVER set or wait for any dependency hours/days away. The 30-min soak gate, "weeks-long horizon", and "calendar cycles accruing" are **invalid as scheduling dependencies** — drive the soak whenever work can be done. The 1000 target STANDS (do not silently lower); steer the SAME child (never cancel/replace); no synthetic evidence; single browser stream; x.com/home untouched; honest measured exhaustion is still a valid terminal state. Counsel is mandatory before choosing/changing a method. Full text in `project intelligence.md` D-071.
