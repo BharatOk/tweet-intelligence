@@ -1,0 +1,10 @@
+{
+  "currentRunId": null,
+  "currentRunStartedAt": null,
+  "lastHeartbeatAt": "2026-11-19T08:37:00.000000+00:00",
+  "lastCycleFinishedAt": "2026-11-19T08:25:00Z",
+  "awaitingCycle": false,
+  "queuedRunId": null,
+  "stateVersion": 2,
+  "note": "Cycle started. Awaiting run_id from extension trigger."
+}
