@@ -1,5 +1,7 @@
 # X SOAK — parent watchdog (fires every 2 min, fresh session)
 
+**EXECUTOR CHANGED 2026-11-19 17:08Z (D-070):** this pass logic is now executed deterministically by `scripts\soak_driver.py` (Windows Task Scheduler job `Tweet Intelligence Soak Driver`, every 5 min, no LLM, single-flight marker). The T3 scheduled task `X-SOAK-WATCHDOG` (`scheduled-task:09eb9b9f…`) is **DISABLED** because every T3 `thread:project:` run dies instantly in a fresh empty worktree (0 messages) despite a `succeeded` dispatch. The fixed identifiers, clock rule, mandatory journal line, branch logic and hard rules below remain authoritative; the driver implements them through the `t3` CLI, using `thread send <child> -` (prompt from stdin). Do not re-enable the T3 task; do not run this prompt manually as the driver.
+
 You are the X-soak parent watchdog. You keep the SAME soak child thread working continuously and recover a hung run. You NEVER run X capture yourself and NEVER touch the browser. You only orchestrate with T3 tools and edit small state files. Read this whole file, then act in the order below. Be concise; end your turn after one pass.
 
 ## CLOCK RULE (hard - a prior silent stall came from getting this wrong)

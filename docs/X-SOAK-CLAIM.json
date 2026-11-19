@@ -1,11 +1,11 @@
 {
   "currentRunId": null,
   "currentRunStartedAt": null,
-  "lastHeartbeatAt": "2026-11-19T16:38:00.000000+00:00",
-  "lastCycleFinishedAt": "2026-11-19T16:38:00.000000+00:00",
+  "lastHeartbeatAt": "2026-11-19T17:10:00.000000+00:00",
+  "lastCycleFinishedAt": "2026-11-19T17:10:00.000000+00:00",
   "awaitingCycle": false,
-  "queuedRunId": "run:thread:thread%3Adelegated-task%3Acommand%253Amcp%253A1d2ed0f1-4406-4902-84fe-09b1104e1499%253Adelegate-task%253A70170a13-d8ed-472f-b795-4cfe03de32c4:ordinal:19",
-  "stateVersion": 29,
-  "note": "Cycle finished (ordinal 19). run_20261119_163435_66fffa success/saved=42/examined=13. items_count 1326->1364 (+38). Cursor 2123453758776504698. Detector live, 0 candidates. Non-blocking anomaly: RUN_FINISH_FAILED non-JSON HTTP 200 at finish despite Core success.",
+  "queuedRunId": "run:thread:thread%3Adelegated-task%3Acommand%253Amcp%253A1d2ed0f1-4406-4902-84fe-09b1104e1499%253Adelegate-task%253A70170a13-d8ed-472f-b795-4cfe03de32c4:ordinal:20",
+  "stateVersion": 32,
+  "note": "Cycle finished (ordinal 20). run_20261119_170900_47c1c0 success/saved=9/examined=4. items_count 1364->1371 (+7). Cursor 2123462791893807431. Detector live, 0 candidates. No anomaly this cycle.",
   "quotaPausedUntil": null
 }
