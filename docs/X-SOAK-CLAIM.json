@@ -1,11 +1,11 @@
 {
   "currentRunId": null,
   "currentRunStartedAt": null,
-  "lastHeartbeatAt": "2026-11-19T12:49:31.489422Z",
+  "lastHeartbeatAt": "2026-11-19T16:28:00.000000+00:00",
   "lastCycleFinishedAt": "2026-11-19T11:45:10.000000+00:00",
-  "awaitingCycle": true,
-  "queuedRunId": "run:thread:thread%3Adelegated-task%3Acommand%253Amcp%253A1d2ed0f1-4406-4902-84fe-09b1104e1499%253Adelegate-task%253A70170a13-d8ed-472f-b795-4cfe03de32c4:ordinal:18",
-  "stateVersion": 25,
-  "note": "RECOVERY 2026-11-19 ~12:50Z per counsel Q1 (9.3, prescribed pre-implementation diagnostic): SAME fixed child model switched beam-free -> opencode/hy4-flash-free via t3_thread_configure (verified via show --json, sequence 146189); stale PENDING_PROBE_RUNID + per-model backoff cleared (fresh model budget). Guard held BEFORE one manual cycle send. NOT exhaustion; cursor 2123344295419879469 / items 1326 (+3/1000) intact. Q2 PowerShell watchdog architecture HELD (>9.4 bar). Do not touch x.com/home or daemons.",
+  "awaitingCycle": false,
+  "queuedRunId": "run:thread:thread%3Adelegated-task%3Acommand%253Amcp%253A1d2ed0f1-4406-4902-84fe-09b1104e1499%253Adelegate-task%253A70170a13-d8ed-472f-b795-4cfe03de32c4:ordinal:19",
+  "stateVersion": 28,
+  "note": "Re-dispatched cycle started (ordinal 19, post-DNS-recovery). Cursor 2123344295419879469 / items 1326 (+3/1000) intact. No run triggered by the interrupted ordinal 18.",
   "quotaPausedUntil": null
 }
