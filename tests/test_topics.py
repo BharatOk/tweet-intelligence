@@ -430,6 +430,30 @@ class ParseTests(unittest.TestCase):
                "layers": {"detailed_batch": {"prompt": "P {items}", "request_json": '{"contents":[{"parts":[{"text":"{prompt}"}]}]}'}}}
         llm.call_llm(cfg, "detailed_batch", {"items": "x"}, post=post)
         self.assertEqual(seen["body"]["generationConfig"]["maxOutputTokens"], 65535)
+    def test_a_box_description_is_never_cut_mid_word(self):
+        """A hard 300-char cut left 5 of 14 measured boxes ending mid-word ("...and the")."""
+        long_topic = ("Antiviral fungal mechanisms including Bioshield's 2,265 assays, an Agarikon extract that healed "
+                      "COVID-plaqued cells, more than 500 PBMC genes, UCSD and UCLA Agarikon plus rice-fermented "
+                      "Turkey Tail trials, tripling of six-month COVID antibodies, a 5.1 day cut in symptom duration, "
+                      "marine fungi from a mile and a half deep, gene expression ten to a hundred times higher than "
+                      "fruiting bodies, and an unfinished thought that ran straight past the limit without stopping")
+        self.assertGreater(len(long_topic), llm.BOX_DESC_MAX, "the fixture must actually exceed the cap")
+        boxes = llm.parse_topics(json.dumps({"topics": [{"description": long_topic, "chunk_ids": [0]}]}), 1)
+        desc = boxes[0]["description"]
+        self.assertLessEqual(len(desc), llm.BOX_DESC_MAX)
+        self.assertFalse(desc.endswith(("the", "and", "regu")), desc)
+        self.assertTrue(desc.endswith("..."), "a cut is marked as a cut, not left looking finished")
+
+        # A sentence end inside the window wins over a word cut.
+        sentence = ("Fungal evolutionary split from animals, mycelial architecture and bacterial density. " * 8)
+        got = llm.parse_topics(json.dumps({"topics": [{"description": sentence, "chunk_ids": [0]}]}), 1)[0]["description"]
+        self.assertTrue(got.endswith("."), got)
+        self.assertLessEqual(len(got), llm.BOX_DESC_MAX)
+
+        # Under the limit, nothing changes at all.
+        short = "Paul Stamets on Agarikon's antiviral assays."
+        self.assertEqual(llm.parse_topics(json.dumps({"topics": [{"description": short, "chunk_ids": [0]}]}), 1)[0]["description"], short)
+
     def test_strict_parsing(self):
         with self.assertRaises(llm.LLMError): llm.parse_short_batch("nope", {"1"})
         with self.assertRaises(llm.LLMError): llm.parse_short_batch(json.dumps({"results": [{"id": "9", "verdict": "keep", "description": "x"}]}), {"1"})

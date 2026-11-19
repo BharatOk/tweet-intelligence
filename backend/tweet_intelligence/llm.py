@@ -40,6 +40,7 @@ actually said (concrete claims, tactics, numbers; never a generic label like "In
 Rules:
 - Assign every chunk to one or more topics. A chunk that touches two topics belongs in BOTH. Never force-fit.
 - Chunks of the same topic that are far apart in the video belong in the same topic.
+- Write each description as ONE complete sentence of at most 45 words, ending with a full stop. Never leave one unfinished.
 - Every chunk id must appear in at least one topic. Anything truly unclassifiable goes in a topic whose description
   starts with "Unclassified".
 Return ONLY JSON: {"topics":[{"description":"...","chunk_ids":[0,1,2]}]}
@@ -302,6 +303,27 @@ def _provider_retry_after(text: str) -> Optional[float]:
     return sum(float(value) * units[unit] for value, unit in parts) if parts else None
 
 
+BOX_DESC_MAX = 420
+
+
+def _trim_words(text: str, limit: int = BOX_DESC_MAX) -> str:
+    """Bound a description to a whole sentence or whole word, never a half-word.
+
+    A hard character cut left 5 of 14 measured box descriptions ending mid-word
+    ("...and the", "...FDA/EU regu"), which is what every manifest row then showed.
+    """
+    text = " ".join(str(text or "").split())
+    if len(text) <= limit:
+        return text
+    window = text[:limit]
+    for mark in (". ", "! ", "? "):
+        cut = window.rfind(mark)
+        if cut >= int(limit * 0.6):
+            return window[:cut + 1]
+    cut = window.rfind(" ")
+    return (window[:cut] if cut > 0 else window).rstrip(" ,;:-") + "..."
+
+
 def parse_topics(text: str, n_chunks: int) -> list:
     """Validate the model's JSON; guarantee every chunk lands in >=1 box (extra 'Unclassified' if needed)."""
     t = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip())
@@ -316,7 +338,7 @@ def parse_topics(text: str, n_chunks: int) -> list:
     for tp in topics:
         if not isinstance(tp, dict):
             continue
-        desc = str(tp.get("description", "")).strip()[:300]
+        desc = _trim_words(tp.get("description", ""))
         ids = sorted({int(i) for i in (tp.get("chunk_ids") or []) if isinstance(i, int) and 0 <= i < n_chunks})
         if desc and ids:
             boxes.append({"description": desc, "chunks": ids, "unclassified": desc.lower().startswith("unclassified")})
