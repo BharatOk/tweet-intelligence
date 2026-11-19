@@ -39,7 +39,7 @@ Task default priority7 actually ran Core BelowNormal; tool model probe ran Norma
 
 ## Operational rule
 
-Use `scripts/start.ps1 -Background` once, then `/health`. Startup may take roughly40–80s while imports/model load; absent port during an already Running task is not evidence to launch another Core. For deliberate maintenance: stop the fixed task, then run identity-guarded stop.ps1, confirm no repository Core child/listener remains, then restart the task once. Logs are `%LOCALAPPDATA%\TweetIntelligence\core.lifecycle.jsonl`, `core.stdout.log`, `core.stderr.log`; each stream retains `.previous`. Read these before re-diagnosing an outage.
+Use `scripts/start.ps1 -Background` once, then `/health`. Startup may take roughly40-80s while imports/model load; absent port during an already Running task is not evidence to launch another Core. For deliberate maintenance use `scripts/restart.ps1`: `stop.ps1` stops the startup task itself, so Core does not come back on its own, and waiting for a "managed task relaunch" waits forever. `restart.ps1` stops, starts the task again and waits for a verified ready Core (proven 2026-11-18, 12.2 s). Logs are `%LOCALAPPDATA%\TweetIntelligence\core.lifecycle.jsonl`, `core.stdout.log`, `core.stderr.log`; each stream retains `.previous`. Read these before re-diagnosing an outage.
 
 ## Blocking output diagnosis
 

@@ -82,10 +82,12 @@ This area's done is defined negatively: he never thinks about it, and the moment
 - The extension did not start Core when it was down - `runPreflightCheck` now calls `startBackendThroughNativeHost` (30 s timeout) when online and Core is unavailable, with the caveat that the host's START must be safe when Core is already starting.
 - **Data paths no longer depend on the working directory** (Claude's Oct-13 review, resolved and verified 2026-11-18). `paths.PROJECT_ROOT` is derived from `__file__` (`parents[2]`), the archive is selected by `config/installation.json`, and a relative pointer is anchored to the installation, never the cwd. An invalid, unreadable or missing-archive pointer raises instead of silently creating a new empty archive; `start.ps1` passes `-WorkingDirectory $ProjectRoot` but nothing depends on it. Proof: `tests/unit/test_installation_paths.py`, 7/7 PASS in 6.8 s - including a subprocess launched from a different cwd that resolves the installation's archive, and an app-runtime check that settings, staging, backups, errors log and DB path all come from the selected `DATA_DIR`. Live install has no pointer file, so the default `root/data` is in use, which is the real archive.
 
+- **A sanctioned stop used to leave Core down with nothing to bring it back** (resolved 2026-11-18). `stop.ps1` calls `Stop-ScheduledTask`, so the managed launcher dies with the task; the task ends `Ready`, `LastTaskResult 267014`, and Core stays down until `Start-ScheduledTask`, logon or reboot. The recorded recipe ("stop, wait ~55 s, the managed task relaunches Core") was false, and following it looks like an outage. `scripts/restart.ps1` now does stop -> start the task -> bounded `/health` wait and reports the listening PID; proven live at 12.2 s.
+
 **Unresolved**
 - **The native host's START idempotency** (start while already starting) is unverified - the preflight start assumes it is safe.
 - **MCP tools are synchronous** in the original server; async wrappers exist, but a cold search can still block status checks if a caller uses the sync path.
-- **No automatic daily backup** - `run_daily_backup` only runs on click; calling it from the scheduler is risky because `DatabaseOwner.backup` closes and reopens the connection, invalidating in-flight cursors. (Area F owns the backup schedule.)
+- **The backup schedule is not a Core blocker** - the connection-replacement concern recorded here was stale; `DatabaseOwner.backup` takes a cursor with its own read transaction and the scheduler has been calling `backup_if_due` every 15 minutes. Area F owns the schedule and holds the proof (219.5 s snapshot during an active drain, exact receipt).
 
 ## 7. Solutions archive
 

@@ -88,7 +88,8 @@ The `scripts/` directory provides complete automation for Windows 11:
 
 - **`scripts/install.ps1`**: Executes system preflight checks, validates `.venv`, initializes DuckDB, and safely merges MCP configuration into `%APPDATA%\Claude\claude_desktop_config.json` without modifying existing servers like `yourmemory`.
 - **`scripts/start.ps1`**: Launches the core loopback server. Supports `-Background` with `pythonw.exe` or foreground with `python.exe`.
-- **`scripts/stop.ps1`**: Identifies and stops any server process bound to port 3010.
+- **`scripts/stop.ps1`**: Identifies and stops any server process bound to port 3010, and stops the managed startup task so the stopped state stays stopped.
+- **`scripts/restart.ps1`**: Stops, starts the startup task again and waits for a verified ready Core. This is the deliberate-maintenance path; `stop.ps1` alone leaves Core down.
 - **`scripts/uninstall.ps1`**: Stops servers and cleans temporary build/staging files while strictly preserving your intelligence database (`tweet_intelligence.duckdb`), backups, and configuration.
 - **`scripts/verify.ps1`**: Runs doctor preflight, temporary database test, Python unit test suite, and Vitest test suite.
 - **`scripts/package.ps1`**: Builds the extension with Vite into `dist/` and performs Manifest V3 security and structure verification.
