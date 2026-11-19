@@ -1,0 +1,105 @@
+# Ledger per-row classification audit (2026-11-19, ~11:00Z)
+
+Read-only classification of the 80 frozen-denominator rows that were neither in the 40 fresh-installed-build non-repro batch set nor in the 35-row triggered probe queue. Direct response to counsel **8.5/10** (Area G decision #14): my "HTTP vein exhausted for NOW" claim rested on an unpublished coarse classification. This artifact supplies the per-row classification. **No ledger status was mutated; no pass fabricated.** A FIXED table line with "verified" is NOT a fresh non-repro and is not counted.
+
+Counts: 40 counted full-pass (Batches 1-18) · 9 partial/deferred · 35 triggered queue · **80 classified here**.
+
+## Bucket A (backfill) — 2 rows
+
+| ID | Basis |
+|---|---|
+| OF-089 | Embedding/vector class - prove after the one production backfill-embeddings |
+| OF-090 | Embedding/vector class - prove after the one production backfill-embeddings |
+
+## Bucket B (soak/browser) — 64 rows
+
+| ID | Basis |
+|---|---|
+| OF-005 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-007 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-008 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-009 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-020 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-021 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-025 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-032 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-034 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-036 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-039 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-040 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-042 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-043 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-044 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-045 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-046 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-047 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-052 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-058 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-059 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-060 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-066 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-069 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-080 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-082 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-098 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-105 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-106 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-108 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-109 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-110 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-112 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-113 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-114 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-115 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-116 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-117 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-118 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-119 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-120 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-121 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-122 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-123 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-124 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-125 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-126 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-127 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-128 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-129 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-130 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-131 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-132 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-133 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-134 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-136 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-151 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-155 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-156 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-158 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-162 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-164 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-166 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+| OF-168 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
+
+## Bucket B/C (deploy) — 9 rows
+
+| ID | Basis |
+|---|---|
+| OF-071 | Deployment-gated - prove after a clean release cycle |
+| OF-099 | Deployment-gated - prove after a clean release cycle |
+| OF-138 | Deployment-gated - prove after a clean release cycle |
+| OF-139 | Deployment-gated - prove after a clean release cycle |
+| OF-140 | Deployment-gated - prove after a clean release cycle |
+| OF-148 | Deployment-gated - prove after a clean release cycle |
+| OF-149 | Deployment-gated - prove after a clean release cycle |
+| OF-150 | Deployment-gated - prove after a clean release cycle |
+| OF-153 | Deployment-gated - prove after a clean release cycle |
+
+## Bucket NOW (HTTP/source) — 5 rows
+
+| ID | Basis |
+|---|---|
+| OF-078 | Candidate: Core HTTP / source / DB-concurrency - probe now on installed build |
+| OF-159 | Candidate: Core HTTP / source / DB-concurrency - probe now on installed build |
+| OF-161 | Candidate: Core HTTP / source / DB-concurrency - probe now on installed build |
+| OF-163 | Candidate: Core HTTP / source / DB-concurrency - probe now on installed build |
+| OF-170 | Candidate: Core HTTP / source / DB-concurrency - probe now on installed build |
