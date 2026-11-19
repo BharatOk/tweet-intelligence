@@ -168,6 +168,11 @@ This is what everything else exists to feed, and he has said what it is twice: "
   - Reasoning: production DuckDB is locked by Core; swapping the provider drains the queue through the identical production path (prompt, parser, receipt, write), so the backfill is also a live test of the real code.
   - Alternatives: stop Core for hours (rejected - downtime, and no live coverage); a separate script writing rows (rejected - bypasses receipts and parsers).
   - Status: firm for the one-time backfill; production returns to the configured Gemini provider afterwards.
+- **The drain runs in Core's single worker; it is not delegated to parallel sub-agents.**
+  - Reasoning: two hard blockers, both mechanical rather than stylistic. (1) A DuckDB file has exactly one writer and Core holds it (D-028), so no child process can open the archive at all. (2) Core's HTTP surface is `status / requeue / unpark / errors / test / rejected-posts / topic-boxes-rebuild` - nothing accepts "here is a description for row X", so a child has nothing to submit to. Making that possible means building a claim+submit API inside `llm_queue.py`, a D-063 protected file. The ceiling is also RAM, not agent count: 7.8 GB total with 412 MB available, 91% commit, 4 cores and ~216 MB per `agy` call - two in parallel is survivable, four risks Core dying mid-write.
+  - Alternatives: two box workers inside Core (rejected - `llm_queue.py` has no claim mechanism, so two workers can pick the same box and double-spend; the gain was ~1.5 h of overnight time); a stop-the-world script (rejected as above); a claim+submit API so children write their own rows (rejected - more code than the drain itself, inside the protected set).
+  - Status: firm for this backfill. Revisitable only on a machine with headroom and only if a claim mechanism is first added deliberately, not as an optimisation.
+  - Sub-agents are instead used for what is genuinely parallel and read-only: the independent Gemini 3.8 audit of the freshly generated descriptions.
 
 ## 9. Do not revisit
 
@@ -182,6 +187,7 @@ This is what everything else exists to feed, and he has said what it is twice: "
 - Raising a batch past the response ceiling. Hard no.
 - Re-arming 1,282 parked rows to "fix" the queue. Hard no (OF-177).
 - Changing the protected set without Littlebird's endorsement. Hard no (D-063).
+- Parallelising the drain across sub-agent processes. Hard no while Core owns the only DB handle and no submit endpoint exists - a child cannot write a row, and RAM is the real ceiling. Read-only sub-agents (audits, verification) are fine and were used.
 
 ## 10. What was understood but not said
 
