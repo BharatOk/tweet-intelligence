@@ -133,6 +133,12 @@ Read-only MCP over SSE (`http://127.0.0.1:3010/sse`, 19 tools) against the insta
 
 **Running batch verdict:** frozen-denominator rows with a fresh installed-build non-repro = **33** (Batches 1–10). Still well short of half of 157; the remainder are partition-deferred (browser-bound X/UI rows in the soak window, embedding-class after backfill, calendar rows across the recurrence window). No status mutated.
 
+## Batch 11 — status-count honesty, healthy branch (observed 2026-11-19)
+
+- **OF-154** (failed status counts masquerade as a healthy empty archive) — mechanism: counts propagate errors, unknown metrics are null, a verified-busy snapshot carries `status_observed_at` + a non-empty archive, never a fabricated zero. Probe: 80 read-only `GET /v1/status` samples at 150 ms during the live drain. Observed: **80/80 `storage_state:ok`**, 80/80 carry real counts (X `items_count:1326`, YouTube `items_count:843`), **0 samples with a zero items_count** — `NO_FABRICATED_ZERO:True`. Recorded honestly as a **healthy-branch non-repro PASS only**: the degraded (`storage_busy`) branch was NOT re-reached in this 80-sample pass (all healthy), so no new busy-snapshot assertion is claimed here; that branch remains on record from the earlier 400-sample observation (275 busy, each with `status_observed_at` + non-empty archive) in the OF-154 detail. No status mutated; no DB handle opened beyond Core's own.
+
+**Running batch verdict:** unchanged at **33** frozen-denominator rows with a fresh installed-build non-repro (OF-154 recorded as a healthy-branch partial; no new full row claimed). No status mutated.
+
 ## Next
 
 Continue HTTP-verifiable rows (MCP tool surface, ranking monoculture, manifest honesty) during the drain; then embedding-class rows after the one production backfill-embeddings; browser-bound rows in the soak window; calendar rows across the recurrence window. Aggregate into the exit-plan §1 condition-3 evidence pack before asking Littlebird (exit condition 8). Do not claim exit until Littlebird confirms.
