@@ -4,6 +4,8 @@ Source: Littlebird desktop app, default mode (D-050), exact D-041 prefix, NEW ch
 
 **Authority rule applied (D-064):** where this answer conflicts with something Bharat explicitly stated, HIS WORDS WIN. Three conflicts are recorded in section 5 and resolved in his favour there. Do not re-open them.
 
+**Live status of these conditions:** `docs/EXIT-EVIDENCE-STATUS.md` is the condition-by-condition assembly map (this file owns the standard; that file owns current status). Update it in place; ask Littlebird LAST once conditions 1-7 are met.
+
 ---
 
 ## 1. Transformation-mode exit — the exact checklist and evidence standard
