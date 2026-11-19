@@ -145,6 +145,15 @@ Read-only MCP over SSE (`http://127.0.0.1:3010/sse`, 19 tools) against the insta
 
 **Running batch verdict:** frozen-denominator rows with a fresh installed-build non-repro = **34** (Batches 1–12; OF-154 recorded as healthy-branch partial, not double-counted). Still well short of half of 157; remainder partition-deferred (browser/embedding/calendar). No status mutated.
 
+## Batch 13 — backfill no-direct-fallback + stdio bridge parity (observed 2026-11-19)
+
+Read-only; no production DB handle opened beyond Core's own; no status mutation.
+
+- **OF-146** (standalone backfill falls back to direct live-file access) — mechanism: installed `scripts/backfill_embeddings.py` non-`--direct` branch calls only `run_http_backfill(port)`; on failure it logs "No implicit direct fallback is permitted" and returns 1, never opening an archive. Probe: ran the installed `main()` with a real dead port 45999 (no listener: `check_server_running(45999):False`) — a genuine connection-refused network failure, not a mock. Observed: **return_code 1**, log `Backfill failed: <urlopen error [WinError 10061] ... actively refused it>. No implicit direct fallback is permitted.`, `DEAD_PORT_EXIT_1:True`, `NO_DIRECT_FALLBACK_MSG:True`, `NONDIRECT_ONLY_HTTP:True`. Non-repro PASS on the claimed-gone condition (no silent direct fallback). The `--direct` against the live archive branch stays deliberately unrun — that opens production data and belongs to planned maintenance, not verification.
+- **OF-144** (legacy stdio bypasses Core retrieval/ownership contracts) — mechanism: installed `mcp_stdio.py` is a transport-only bridge — `list_tools()` delegates to the shared Core-backed tool set, `call_tool` forwards every request over `sse_client` to Core, no local DB. Probe: imported the installed `mcp_stdio`, called `list_tools()` from an unrelated cwd, and compared names to a live SSE `list_tools`. Observed: **19 stdio tools == 19 SSE tools, exact name parity** (`SCHEMA_PARITY_NAMES:True`), including `daily_brief` (product surface, D-064 amendment — no brief features built). Source confirms `CALL_TOOL_VIA_SSE:True`, `NO_LOCAL_DB_OPEN:True` (no `DatabaseOwner`/`duckdb.connect` in the bridge). Non-repro PASS.
+
+**Running batch verdict:** frozen-denominator rows with a fresh installed-build non-repro = **36** (Batches 1–13; OF-154 recorded as healthy-branch partial, not double-counted). Still well short of half of 157; remainder partition-deferred (browser/embedding/calendar). No status mutated.
+
 ## Next
 
 Continue HTTP-verifiable rows (MCP tool surface, ranking monoculture, manifest honesty) during the drain; then embedding-class rows after the one production backfill-embeddings; browser-bound rows in the soak window; calendar rows across the recurrence window. Aggregate into the exit-plan §1 condition-3 evidence pack before asking Littlebird (exit condition 8). Do not claim exit until Littlebird confirms.
