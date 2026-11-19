@@ -40,6 +40,7 @@ Baseline **1323** → current **1405** = **+82 net new**; target **2323** (needs
 | 21:44 | `run_20261119_214406_cb4e74` | 89 | ordinal 46: OLD prompt; 8th detail-load failure (popup count 0 yet failed -> ord 45 success was X-side flakiness, NOT cleanup); no data loss |
 | 21:49 | `run_20261119_214902_1ccf21` | 90 | ordinal 47: FIRST CORRECTED-PROMPT cycle — clean YIELD saved 1/updated 313/examined 153, hitOverlap=false, +1 net; step-0 tab inventory benign, D-069 RE-ESTABLISHED on worker-created tab (self-test PASS), no re-flag/restore; ended on retryable detail-nav timeout after progress, no data loss |
 | 22:19 | `run_20261119_221909_ff805f` | 90 | ordinal 48: `tooling-blocked` — detail tab never loaded, 0 saved/0 examined, no data loss, cursor unchanged. D-072 PROOF_OK, D-073 popup 0->0. D-069 re-establishment HONEST MISS (`detector.js` injection timed out, tab mid-navigation; retry found worker had removed it) — no fabricated PASS. Shows detector re-attach is intermittent, not guaranteed |
+| 22:24 | `run_20261119_222416_072ba0` | 90 | ordinal 49: `tooling-blocked` — detail `wait_for_load` timeout on GENUINELY-NEW post `2123542541257572775` (`in_checkpoints=false`), interception installed yet aborted (`detail_abort_persists_with_interception=true`) -> confirms tooling, not dedup. 0 saved/1 failed/1 examined, no data loss. D-072 PROOF_OK, D-073 popup 0->0. D-069 re-established=true (found on focused retry at `x.com/i/timeline`, self-test PASS) |
 
 ## Cycle-class taxonomy (Littlebird ruling 21:00Z — permanent evidence format)
 
