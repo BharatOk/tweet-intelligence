@@ -24,6 +24,7 @@ from backend.tweet_intelligence.maintenance import (
     BackupVerificationError,
     InsufficientDiskSpaceError,
     check_disk_space,
+    free_memory_bytes,
     prune_backups,
     run_daily_backup,
     verify_backup_file,
@@ -85,6 +86,11 @@ class TestMaintenance(unittest.TestCase):
         msg = str(ctx.exception)
         self.assertIn("Insufficient disk space on target drive", msg)
         self.assertIn("bytes required", msg)
+
+    def test_free_memory_is_readable(self):
+        """The startup warm needs a memory figure, and 'unknown' must be distinguishable from zero."""
+        free = free_memory_bytes()
+        self.assertTrue(free is None or free > 0)
 
     def test_verify_backup_file_valid(self):
         """Valid DuckDB file passes read-only verification."""

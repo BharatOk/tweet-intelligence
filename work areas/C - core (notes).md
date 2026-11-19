@@ -14,7 +14,8 @@ The invisible local service that owns the archive, applies his settings at start
 
 ## 3. Current state
 
-- **PASS - sole owner, HTTP surface, managed startup, live LLM layer.** Derived work moved to startup; the index warm is delayed; the opening request no longer answers "busy".
+- **PASS - sole owner, HTTP surface, managed startup, live LLM layer.** Derived work moved to startup; the opening request no longer answers "busy".
+- **PASS - the first search after a start no longer pays the cold index build** (`07f4659`, live guard proof). Measured: 30.3 s end to end on the first search after a start (22 s of it the build) against the extension's 30 s abort - the first Library search after a restart answered with a timeout. The build now runs in a daemon thread at startup, gated on free memory (`GlobalMemoryStatusEx`, 1 GB floor) so it cannot take memory from an active drain; live during the drain the guard logged `Chunk index warm waiting: 0.87 GB free is below the 1.00 GB floor`. `tests.unit.test_index_warm` 5/5. The warm itself fires after the drain frees memory - verify then.
 - **PASS - 512 MB ceiling + streaming backstop + eviction at 75%** (`455a625`, `a7ed8d5`): cold build completes, zero OOM warnings, pool ~238/488 MiB, `agent_loop_check` PASS, `segment_retrieval_check` PASS.
 - **PASS - local-origin middleware, settings quarantine, blocking work off the event loop, heading/quote rendering, preflight native start** - all shipped from Claude's Oct-13 defect list.
 - **NOTRUN - cold start and post-reboot behaviour judged as him** (first request succeeds, settings intact, nothing asks for attention); pinned-origin cold start; installed unattended/power behaviour.

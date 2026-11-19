@@ -100,7 +100,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-099 — Automatic preflight cannot start absent Core | PARTIAL | Verify migrated native cold Start then scheduled absent-Core preflight. |
 | OF-100 — Article block style mismatch | PARTIAL | Verify real retained article heading/quote semantics during Library gate. |
 | OF-101 — Daily backup invalidates storage after rollback OOM | PARTIAL | Isolate backup writes; verify failure containment and installed recovery. |
-| OF-102 — MCP blocks async transport | PARTIAL | Verify installed slow MCP operation yields while another tool/control responds. |
+| OF-102 - MCP blocks async transport - an 8.1 s six-query MCP `search` over SSE kept `/health` at median 3 ms (max 200 ms) and `/v1/status` at median 3 ms with 0 errors. | FIXED | - |
 | OF-103 - Working-directory-dependent archive - project root from `__file__`, pointer-selected archive, relative pointer anchored to the installation, no fallback on an invalid/unavailable pointer; changed-cwd launch resolves the real archive and creates no stray one. | FIXED | - |
 | OF-104 — Permanent rejected outbox replay | PARTIAL | Full-browser restart remains; installed rejection/worker/alarm/Retry/mixed queue passed. |
 | OF-105 — Dead service worker continuation missing | PARTIAL | Verify remaining interruption boundaries after the scoped handoff repair. |
@@ -404,7 +404,7 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Hypothesis / established cause:** Blocking async handlers, storage lock waits and output-pipe logging were established; all historical timeouts cannot be attributed to one cause. Seven controlled ASGI cases establish settings read/write, run start, channel Add/update, Retry and alias operations blocked unrelated requests until release. These now execute through the thread pool; HTTP parsing/response/background-task behavior is retained.
 - **Evidence:** docs/CORE-RELIABILITY-CHECKS-OCT09.md: real logging.flush stack/direct-file repair. tests/unit/test_youtube_sync_responsive.py: explicit sync barrier FAIL-before/PASS-after.
 - **Tried / results:** Direct/final-chunk35s response regressions FAIL-before/PASS-after with bounded120s ingestion; ordinary8s reads unchanged. Installed native staged Retry waits35s for actual final fetch, receives real receipt, preserves counts/ACK and empties queue (docs/X-DELIVERY-INSTALLED-OCT21.json). Threaded HTTP/MCP and cached status installed. Rich X delivery6e7569 timed out at30s while Core committed7records (embedding25.159s/write3.270s); no crash/lock cause established. Automatic replay recovered one root/one batch ACK, outbox0 and unchanged3saved/4updated counts without manual Retry. Whether replay overlapped the initial request or contributed to latency remains UNESTABLISHED. Evidence: docs/X-RELOAD-RECEIVER-LIVE-OCT21.json. Earlier403571 receipt-read interruption recovered and finished; it is not held. Measured 2026-11-12 (read-only, Core healthy): fresh-query semantic search costs 36.4s/52.5s and a REPEATED identical query still 42.5s - no per-query cache; UI search timeout is30s (api.ts search) so UI semantic search cannot complete at current latencies; non-embedding filtered searches ~166ms (docs/X-SOURCE-PROJECTION-NOV12.json). Earlier installed slow operation (NOV12): GET /v1/search with fresh query token '{' completed in38.8s (earlier plain query fast; fresh-query embedding suspected, cause not sampled). Same query submitted twice from installed Library UI timed out with explicit "Could not load library items (TIMEOUT)" plus retry affordance; app request timeout is shorter than Core completion time, so first-time semantic queries reliably fail in the UI. Evidence session: app tab app.html#/library, 2026-11-12 ~19:0x-05.
-- **Not yet tried:** NOTRUN: installed deliberately slow source/concurrent resource/busy-UI/long-soak scope.
+- **Not yet tried:** NOTRUN: installed deliberately slow source/concurrent resource/busy-UI/long-soak scope. 2026-11-18 responsiveness measured live (Core PID 20904, healthy, drain running): during a **22.8 s** `/v1/search` `/health` stayed at n=76 min 2 ms median **11 ms** max 819 ms and `/v1/status` at median 3 ms max 438 ms, 0 errors; the repeated 26.4 s query was the same. So the transport and the status surfaces keep answering while a slow read runs - the latency is the read's own work (fixed for the word-count part in OF-050), not a stall.
 - **Dependencies:** health ready differs from storage busy. Offline thread-boundary evidence: docs/REQUEST-WORK-BOUNDARIES-OCT16.json;92 affected tests PASS. Initial missing shared threadpool import was corrected before the passing run.
 - **Related:** OF-001, OF-102
 - **Next action:** Measure exact installed slow operation/health/control responsiveness; sample stack if it actually stalls. Open item: installed Library UI timeout (< Core 38.8s first-query completion) makes fresh semantic queries fail in the UI — verify app HTTP timeout vs Core search bounding and repair the boundary.
@@ -803,15 +803,15 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 ## OF-102 — MCP blocks async transport
 
-- **Status:** PARTIAL
+- **Status:** FIXED (verified live 2026-11-18)
 - **Classification:** product failure
 - **Hypothesis / established cause:** Synchronous MCP tool execution blocked asynchronous transport loop.
 - **Evidence:** docs/CLAUDE-RELIABILITY-REVIEW.md: direct/SSE/concurrency regression PASS.
-- **Tried / results:** Merged async dispatch runs sync implementation in threads; direct Python contract retained.
-- **Not yet tried:** NOTRUN: installed deliberately slow concurrent tools/health/control response.
+- **Tried / results:** Merged async dispatch runs sync implementation in threads; direct Python contract retained. Live 2026-11-18: one MCP `search` with six queries took **8.1 s** (19,194 chars) over SSE while `/health` and `/v1/status` were pinged continuously - `/health` n=37 min 2 ms median 3 ms max 200 ms, `/v1/status` n=37 median 3 ms p95 850 ms max 954 ms, **0 errors**. A yielding transport, not a blocked one. A 22.8 s REST search measured the same way kept `/health` at median 11 ms.
+- **Not yet tried:** Nothing outstanding for this failure.
 - **Dependencies:** Sole Core owner.
 - **Related:** OF-033
-- **Next action:** Verify installed slow MCP operation yields while another tool/control responds.
+- **Next action:** None.
 
 ## OF-103 — Working-directory-dependent archive
 

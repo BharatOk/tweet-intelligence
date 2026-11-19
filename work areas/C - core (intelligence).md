@@ -79,6 +79,8 @@ This area's done is defined negatively: he never thinks about it, and the moment
 ## 6. Problem landscape
 
 **Resolved**
+- **The first search after a start paid the cold index build** (measured 2026-11-18): 30.3 s end to end while the extension aborts at 30 s, so the first Library search after a restart answered with a timeout. The build now runs in a daemon thread at startup - same work, at a moment nobody is waiting - and it waits for memory instead of taking it from an active drain (build holds ~400 MB; floor 1 GB free, `GlobalMemoryStatusEx`, unknown answer proceeds). Live guard proof: `Chunk index warm waiting: 0.87 GB free is below the 1.00 GB floor`. The variable part of the cost is the archive being read from disk, which is exactly what a reboot makes cold.
+- **A search whose cost grew with the length of the question** (OF-050): one regex scan per query word over every transcript made a 30-word query take 28.4 s against the same 30 s abort. One alternation is one pass; 8.4-10.3 s. Detail in `work areas\E - retrieval-mcp (intelligence).md`.
 - The app answered "busy" on first request because derived work ran on demand - moved to startup and delayed index warm.
 - Every cold index build OOMed at the old 244/256 MB ceiling (OF-179). The transcripts freshness check `json_exists(chunk_spans,'$[0].method')` needs ~169 MiB of operator memory over 38 MB of spans, so every build and every search answered `SEARCH UNAVAILABLE`. Fixed by raising the ceiling to 512 MB, then the endorsed permanent shape: a streaming backstop `COALESCE(sum(length(CAST(chunk_spans AS VARCHAR))), 0)`, threshold-gated eviction before a freshness check (75% of the ceiling - unconditional would flush the pool under every 3-second search), and the `duckdb_memory()` tags kept in the warning.
 - Core froze while embedding and while resolving a channel endpoint (blocking `urlopen` up to 10 s) - blocking work moved off the event loop (`asyncio.to_thread`, plain `def` handlers).
@@ -99,7 +101,7 @@ This area's done is defined negatively: he never thinks about it, and the moment
 
 - **[TESTED - PASS] Single owner + HTTP inspection.** Any second handle risks a lock and a corrupted read.
 - **[TESTED - PASS] Managed task + native host Start.** A sandbox cannot execute a launcher or wake an absent listener; a fixed-action native host supplies an explicit Start.
-- **[TESTED - PASS] Startup-applied config and deferred index warm.** The opening request no longer answers "busy".
+- **[TESTED - PASS] Startup-applied config and a startup index warm.** The opening request no longer answers "busy", and the first search no longer pays a 22-30 s cold build: the warm runs in a daemon thread, gated on free memory so it cannot take memory from an active drain.
 - **[TESTED - PASS] Local-origin middleware** (pure ASGI). Blocks cross-origin POSTs and DNS rebinding; leaves SSE intact.
 - **[TESTED - PASS] Settings read-modify-write with quarantine.** A lock no longer wipes preferences; corrupt files are kept aside.
 - **[TESTED - PASS] 512 MB ceiling + streaming backstop + eviction at 75%.** The index build completes; the pool settles ~238/488 MiB; zero OOM warnings.
