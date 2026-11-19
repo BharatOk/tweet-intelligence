@@ -37,7 +37,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-036 — Parent identity/date and quoted text ownership | PARTIAL | Verify remaining concrete metadata/quote cases only. |
 | OF-037 — Legacy thread snapshots falsely labelled complete | FIXED | Structural snapshots stay partial/nonexhausted; installed Library recapture warnings preserved. |
 | OF-038 — Thread semantic noise — model-compatible member scores and measured floor retain paraphrases/reject tested negatives. | FIXED | — |
-| OF-039 — Library remains OFFLINE after Core recovery | PARTIAL | Verify Settings failure/recovery while preserving preferences. |
+| OF-039 — Library remains OFFLINE after Core recovery | FIXED | Installed 2026-11-19: failed Settings mount shows an explicit error plus Retry (no endless loading), Retry recovers the full form, an unsaved draft survives an offline-to-connected transition, and the header reconnects by itself. |
 | OF-040 — Queued delivery falsely counted saved / replay counter inflation | PARTIAL | Verify mid-write/capacity boundaries; installed app/popup replay passed. |
 | OF-041 — Blank/preview article marked complete — canonical full body/blocks/authored end verified for direct and quoted sources. | FIXED | — |
 | OF-042 — Background/minimized X rendering / debugger cancellation | PARTIAL | Verify minimized recovery transition; retain intermittent scheduled-case evidence. |
@@ -424,15 +424,19 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 ## OF-039 — Library remains OFFLINE after Core recovery
 
-- **Status:** PARTIAL
+- **Status:** FIXED 2026-11-19 (installed verification)
 - **Classification:** product failure
 - **Hypothesis / established cause:** Library lacked reconnect refresh; Settings failed initial read remained a loading screen with no retry.
-- **Evidence:** docs/SEMANTIC-LIVE-OCT11.json: Library recovery PASS; installed Settings remained loading after healthy Core.
+- **Evidence:** docs/SEMANTIC-LIVE-OCT11.json: Library recovery PASS; installed Settings remained loading after healthy Core. **Installed verification 2026-11-19** on the built extension, failing only `/v1/settings` (and later only `/v1/status`) through an in-page `fetch` override:
+  - **Settings mount with Core unreachable:** an explicit error with a **Retry settings** button and **zero inputs** - never an endless loading screen.
+  - **Retry with Core back:** the full form returns (21 inputs, 1 select, Save enabled), error gone.
+  - **Unsaved draft across a connection transition:** a draft value typed into the X schedule field read back as the draft, survived the shell going `Core Offline` and coming back, and the header returned to **Core Connected** on its own - the "remains OFFLINE after Core recovery" defect is gone.
+  - **A failed save reverts deliberately** to the last known-good state and says so (`Failed to save settings. Reverted to previous state.`). That is the designed behaviour for a write failure, not a lost draft: Core's stored schedule was unchanged (`x_time=07:00`) throughout the test. Do not "fix" this into a silent keep-the-draft.
 - **Tried / results:** Connected transition refetch and explicit Settings Retry/recovery implemented; unsaved loaded draft preserved.
-- **Not yet tried:** NOTRUN: exact installed Settings absent-config reconnect/Retry/draft preservation.
+- **Not yet tried:** Nothing on the recorded finding.
 - **Dependencies:** X idle.
 - **Related:** OF-098
-- **Next action:** Verify Settings failure/recovery while preserving preferences.
+- **Next action:** None.
 
 ## OF-040 — Queued delivery falsely counted saved / replay counter inflation
 
