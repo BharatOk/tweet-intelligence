@@ -116,6 +116,14 @@ Across both batches: no ledger status changed. No `ObservedFailures.md` edit. No
 
 Completed this session — result in "Counsel rider — RESULT" below (backup window 342.1 s under queue load vs 414.2 s baseline, exit 0, no production DB touched). Holds no gate.
 
+## Condition-2 disposition — OF-094 (observed 2026-11-19)
+
+- **OF-094** ("Compact controls violate minimum hit targets") is the sole row whose **summary** status reads OPEN (`ObservedFailures.md:95`), but its own detail section (`ObservedFailures.md:733-742`) already carries a final disposition: **FIXED 2026-11-18 with installed-build rendered readback** (`abcckjflghfoiodbijgppbkfbojalidk`, `#/settings`, 1430px: 40 visible controls, 0 below 36px; checkbox labels flex-centred 36px with the padded label as target; real `click_at_xy` toggle survived two `Page.reload`s). The one unverified branch is the 44px `@media (max-width:640px)` measurement — stylesheet-inspection-verified only, not rendered at ≤640px — which is **browser-bound**. Honest disposition for exit condition 2: final status present in the detail (FIXED, installed proof); the residual responsive-measurement branch is an **honest NOTRUN deferred to the soak/browser window** with a named reason. The frozen denominator retains `baseline_status: OPEN` and **no ledger status was mutated** — this is a disposition note, not reclassification gaming (exit-plan §1 condition 3).
+
+## Free browser-row harvest — soak journal (observed 2026-11-19)
+
+- Mined `docs\X-SOAK-JOURNAL.jsonl` and `docs\X-SOAK-STATE.jsonl` for any browser-row evidence that occurred naturally and could count as a fresh installed-build non-repro **without a new child task or any DOM mutation**. Result: **0 rows yielded**. The journal evidences D-069 detector health (installed, self-test PASS, synthetic nodes cleaned, 0 candidates across 7 quiet cycles) and correct newest-first dedup, plus a logged notification-feed gap — none of these re-executes a claimed-gone fault-injection condition (BFCache nav, spinner, late reply, reload-old-document, modal focus, pause-race, show-more settle). The synthetic-card self-test is **not** evidence (no synthetic DOM mutation may stand in for real observation). This harvest is additive and load-bearing-neutral; it does not move the sweep count (stays **31/157**).
+
 ## Next
 
 Continue HTTP-verifiable rows (MCP tool surface, ranking monoculture, manifest honesty) during the drain; then embedding-class rows after the one production backfill-embeddings; browser-bound rows in the soak window; calendar rows across the recurrence window. Aggregate into the exit-plan §1 condition-3 evidence pack before asking Littlebird (exit condition 8). Do not claim exit until Littlebird confirms.
