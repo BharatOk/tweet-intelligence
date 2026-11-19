@@ -169,6 +169,15 @@ Read-only `GET /v1/status` + `GET /v1/errors` against the installed Core; no sta
 
 **Running batch verdict:** frozen-denominator rows with a fresh installed-build non-repro = **39** (Batches 1–15; OF-154 recorded as healthy-branch partial, not double-counted). Still well short of half of 157; remainder partition-deferred (browser/embedding/calendar). No status mutated.
 
+## Batch 16 — thread detail + flagship research (observed 2026-11-19)
+
+Read-only MCP/SSE session against the installed Core; no status mutation, no second DB writer.
+
+- **OF-029** (Thread filter/empty detail — stored-thread-only candidates and retained-member detail) — mechanism: `get_thread` returns only stored threads and keeps each member's full detail instead of an empty/detail-less stub. Probe: `whats_new` surfaced a real thread id `2123336257115685233`; called `get_thread` on it and on a bogus id. Observed: real id -> `Coverage: [complete] | Total Tweets: 2`, both members `[complete]` with dates (`2026-11-19T03:43:08-05:00`, `04:15:04-05:00`), URLs, authored text and an honest `Notice: This item contains media not transcribed/read.`; bogus id `0` -> `Thread '0' not found.` (no crash, no fabricated stub). Non-repro PASS on installed build.
+- **Product evidence (not a counted frozen row):** the flagship `research()` tool was re-run with the CORRECT schema (`questions=[...]`, `max_tokens`) after an earlier probe used wrong names (`question`/`budget`) and got a Pydantic validation error — that error was a probe bug, not a product failure, and is not recorded as one. Correct call returned `EVIDENCE PACK | 1 query | 17 passages, 16 sources, 12 authors | ~2474/2500 tokens` with grounded citations (YouTube/X refs, dates, verbatim passages). This directly exercises the done-standard test "does this replace me opening X?" — an agent asks a real question and gets sourced answers without opening X.
+
+**Running batch verdict:** frozen-denominator rows with a fresh installed-build non-repro = **40** (Batches 1–16; OF-154 recorded as healthy-branch partial, not double-counted). Still well short of half of 157; remainder partition-deferred (browser/embedding/calendar). No status mutated.
+
 ## Next
 
 Continue HTTP-verifiable rows (MCP tool surface, ranking monoculture, manifest honesty) during the drain; then embedding-class rows after the one production backfill-embeddings; browser-bound rows in the soak window; calendar rows across the recurrence window. Aggregate into the exit-plan §1 condition-3 evidence pack before asking Littlebird (exit condition 8). Do not claim exit until Littlebird confirms.
