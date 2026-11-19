@@ -80,9 +80,9 @@ This area's done is defined negatively: he never thinks about it, and the moment
 - Settings silently reset to defaults on a transient OneDrive lock - `_read_existing()` quarantines genuinely corrupt files and lets a locked file raise instead of overwriting.
 - Article headings and blockquotes never rendered - the extractor stores `h1/h2/h3/blockquote` while the UI checked `header`/`quote`; the UI now accepts both.
 - The extension did not start Core when it was down - `runPreflightCheck` now calls `startBackendThroughNativeHost` (30 s timeout) when online and Core is unavailable, with the caveat that the host's START must be safe when Core is already starting.
+- **Data paths no longer depend on the working directory** (Claude's Oct-13 review, resolved and verified 2026-11-18). `paths.PROJECT_ROOT` is derived from `__file__` (`parents[2]`), the archive is selected by `config/installation.json`, and a relative pointer is anchored to the installation, never the cwd. An invalid, unreadable or missing-archive pointer raises instead of silently creating a new empty archive; `start.ps1` passes `-WorkingDirectory $ProjectRoot` but nothing depends on it. Proof: `tests/unit/test_installation_paths.py`, 7/7 PASS in 6.8 s - including a subprocess launched from a different cwd that resolves the installation's archive, and an app-runtime check that settings, staging, backups, errors log and DB path all come from the selected `DATA_DIR`. Live install has no pointer file, so the default `root/data` is in use, which is the real archive.
 
 **Unresolved**
-- **Data paths depended on the working directory** (Claude's Oct-13 review). `data/.` relative means a Core started elsewhere silently creates a new empty archive. Fix requires seeing `start.ps1`; verify before changing.
 - **The native host's START idempotency** (start while already starting) is unverified - the preflight start assumes it is safe.
 - **MCP tools are synchronous** in the original server; async wrappers exist, but a cold search can still block status checks if a caller uses the sync path.
 - **No automatic daily backup** - `run_daily_backup` only runs on click; calling it from the scheduler is risky because `DatabaseOwner.backup` closes and reopens the connection, invalidating in-flight cursors. (Area F owns the backup schedule.)
@@ -96,7 +96,7 @@ This area's done is defined negatively: he never thinks about it, and the moment
 - **[TESTED - PASS] Settings read-modify-write with quarantine.** A lock no longer wipes preferences; corrupt files are kept aside.
 - **[TESTED - PASS] 512 MB ceiling + streaming backstop + eviction at 75%.** The index build completes; the pool settles ~238/488 MiB; zero OOM warnings.
 - **[TESTED - PASS] Blocking work off the event loop.** `/v1/status` no longer stalls behind an embedding or a urlopen.
-- **[UNTESTED] Absolute data paths.** The correct shape; not yet proven because `start.ps1` must be read first.
+- **[TESTED - PASS] Absolute data paths** (`tests/unit/test_installation_paths.py`, 7/7, 2026-11-18). Project root from `__file__`, pointer-selected archive, relative pointer anchored to the installation, no fallback on an invalid or unavailable pointer, atomic pointer write that never touches archive settings.
 - **[ABANDONED] Raising the DB ceiling further.** Rejected - the real defect was an operator-memory-heavy freshness check, fixed by streaming.
 
 ## 8. Decision log (area)
@@ -145,7 +145,6 @@ This area's done is defined negatively: he never thinks about it, and the moment
 
 ## 11. Open loops / tasks / jobs
 
-- **Absolute data paths.** Read `start.ps1` and the native host script, then resolve data paths from the install root; prove a Core started from another directory still finds the archive.
 - **Native host START idempotency.** Verify a START while Core is already starting cannot spawn a second process.
 - **First request after reboot.** Prove as him: cold start, first request succeeds, settings applied, no attention.
 - **MCP sync path.** Confirm no production caller uses the synchronous tools on the event loop.

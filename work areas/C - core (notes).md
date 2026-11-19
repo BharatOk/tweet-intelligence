@@ -18,7 +18,7 @@ The invisible local service that owns the archive, applies his settings at start
 - **PASS - 512 MB ceiling + streaming backstop + eviction at 75%** (`455a625`, `a7ed8d5`): cold build completes, zero OOM warnings, pool ~238/488 MiB, `agent_loop_check` PASS, `segment_retrieval_check` PASS.
 - **PASS - local-origin middleware, settings quarantine, blocking work off the event loop, heading/quote rendering, preflight native start** - all shipped from Claude's Oct-13 defect list.
 - **NOTRUN - cold start and post-reboot behaviour judged as him** (first request succeeds, settings intact, nothing asks for attention); pinned-origin cold start; installed unattended/power behaviour.
-- **OPEN - data paths relative to the working directory**; a Core started elsewhere would create a new empty archive.
+- **PASS - data paths are cwd-independent** (`tests/unit/test_installation_paths.py`, 7/7 in 6.8 s, 2026-11-18): project root from `__file__`, archive selected by `config/installation.json`, relative pointer anchored to the installation, invalid/unavailable pointer raises instead of creating an empty archive, atomic pointer write that never modifies archive settings. Live install has no pointer, so `root/data` (the real archive) is in use.
 - **OPEN - native host START idempotency** (start while already starting) unverified.
 
 ## 4. Requirements, standards & constraints
@@ -58,11 +58,10 @@ The invisible local service that owns the archive, applies his settings at start
 
 ## 7. Open questions & next steps
 
-1. **Absolute data paths:** read `start.ps1` + native host, resolve from the install root, prove a different working directory still finds the archive.
-2. **Native host START idempotency:** prove no second process can spawn.
-3. **Cold start / post-reboot as him:** first request succeeds, settings applied, no attention; then pinned-origin cold start and installed unattended/power behaviour.
-4. **MCP sync path:** confirm no production caller blocks the event loop.
-5. **Ceiling step-down 512 -> 384 -> 256** after one clean backup-plus-build cycle; report numbers (with Areas E/F).
+1. **Native host START idempotency:** prove no second process can spawn when START arrives while Core is already starting.
+2. **Cold start / post-reboot as him:** first request succeeds, settings applied, no attention; then pinned-origin cold start and installed unattended/power behaviour.
+3. **MCP sync path:** confirm no production caller blocks the event loop.
+4. **Ceiling step-down 512 -> 384 -> 256** after one clean backup-plus-build cycle; report numbers (with Areas E/F).
 
 ## 8. User context & working style (area)
 

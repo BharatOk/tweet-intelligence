@@ -104,7 +104,7 @@ He never watches this work. He only ever sees its absence of noise.
 - A second advisor pipeline (Claude) that could not be used - removed permanently; Littlebird is the single endorser (D-063).
 
 **Unresolved**
-- **The ledger has not collapsed for the right reason yet.** 174 entries: 89 FIXED, 71 PARTIAL, 10 Merged, 2 DEFERRED, 2 OPEN. The acceptance test is the ledger becoming near-empty because the code stopped generating failures - not because rows were retired.
+- **The ledger has not collapsed for the right reason yet.** 174 entries: 90 FIXED, 70 PARTIAL, 10 Merged, 2 DEFERRED, 2 OPEN. The acceptance test is the ledger becoming near-empty because the code stopped generating failures - not because rows were retired.
 - **The standing risk that a green build is read as a fix.** Mitigated by protocol, not eliminated by tooling.
 - **Residual NOTRUN classes** (minimized-window rendering, interruption mid-write, >25-record source, production mid-write, packaging) must stay visible rather than drift into assumed PASS.
 
@@ -163,7 +163,7 @@ He never watches this work. He only ever sees its absence of noise.
 
 ## 11. Open loops / tasks / jobs
 
-- **Drive the ledger toward emptiness for the right reason** - generators removed, not rows retired. Current shape: 89 FIXED / 71 PARTIAL / 10 Merged / 2 DEFERRED / 2 OPEN.
+- **Drive the ledger toward emptiness for the right reason** - generators removed, not rows retired. Current shape: 90 FIXED / 70 PARTIAL / 10 Merged / 2 DEFERRED / 2 OPEN.
 - **Keep the residual NOTRUN classes visible** and exercise them when an opportunity is free (never by disturbing his window).
 - **Keep the document split honest:** root registers plus per-area owning files, all inside budget, every area carrying the two required subsections.
 - **Compaction protocol** on every checkpoint: extract, incremental update, read both documents.

@@ -101,7 +101,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-100 — Article block style mismatch | PARTIAL | Verify real retained article heading/quote semantics during Library gate. |
 | OF-101 — Daily backup invalidates storage after rollback OOM | PARTIAL | Isolate backup writes; verify failure containment and installed recovery. |
 | OF-102 — MCP blocks async transport | PARTIAL | Verify installed slow MCP operation yields while another tool/control responds. |
-| OF-103 — Working-directory-dependent archive | PARTIAL | Verify installed launcher/CLI paths from different cwd without new DB owner. |
+| OF-103 - Working-directory-dependent archive - project root from `__file__`, pointer-selected archive, relative pointer anchored to the installation, no fallback on an invalid/unavailable pointer; changed-cwd launch resolves the real archive and creates no stray one. | FIXED | - |
 | OF-104 — Permanent rejected outbox replay | PARTIAL | Full-browser restart remains; installed rejection/worker/alarm/Retry/mixed queue passed. |
 | OF-105 — Dead service worker continuation missing | PARTIAL | Verify remaining interruption boundaries after the scoped handoff repair. |
 | OF-106 — Root checkpoint could precede descendant commit | PARTIAL | Verify atomic collector interruption at descendant/ACK boundary. |
@@ -815,14 +815,14 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 ## OF-103 — Working-directory-dependent archive
 
-- **Status:** PARTIAL
+- **Status:** FIXED
 - **Classification:** product failure
 - **Hypothesis / established cause:** Default archive/config/staging/log/backup paths depended on working directory.
-- **Evidence:** docs/CLAUDE-RELIABILITY-REVIEW.md: changed-cwd regression makes no stray archive.
-- **Tried / results:** Merged defaults anchored to installed source root; relative configured staging anchored there.
-- **Not yet tried:** NOTRUN: installed changed-cwd startup/CLI scope.
+- **Evidence:** docs/CLAUDE-RELIABILITY-REVIEW.md: changed-cwd regression makes no stray archive. 2026-11-18 live proof: `backend/tweet_intelligence/paths.py` derives `PROJECT_ROOT` from `__file__` (`parents[2]`) and selects the archive from `config/installation.json`; from `%TEMP%\opencode\cwd_probe` with only `PYTHONPATH=<repo>\backend`, `DATA_DIR` resolved to `C:\Users\mohit\OneDrive\Documents\Tweet Intelligence\data`, `DB_EXISTS=True`, and no `data` directory was created in the probe cwd or its parent. `tests/unit/test_installation_paths.py`: 7/7 PASS in 6.8 s, including a subprocess from a different cwd, relative-pointer anchoring to the installation, invalid/unavailable pointer never falling back, and an app-runtime check that settings, staging, backups, errors log and DB path all derive from the selected `DATA_DIR`.
+- **Tried / results:** Merged defaults anchored to installed source root; relative configured staging anchored there. Pointer selection is atomic (`os.replace`), validates that the configured archive exists, and never modifies archive settings.
+- **Not yet tried:** None for this failure mode. The live install has no pointer file, so the default `root/data` (the real archive) is in use.
 - **Dependencies:** Never open live archive from a second process; owner health/path inspection only.
-- **Next action:** Verify installed launcher/CLI paths from different cwd without new DB owner.
+- **Next action:** -
 
 ## OF-104 — Permanent rejected outbox replay
 
