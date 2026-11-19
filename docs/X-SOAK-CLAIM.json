@@ -1,11 +1,11 @@
 {
   "currentRunId": null,
   "currentRunStartedAt": null,
-  "lastHeartbeatAt": "2026-11-19T18:40:00.000000+00:00",
-  "lastCycleFinishedAt": "2026-11-19T18:40:00.000000+00:00",
+  "lastHeartbeatAt": "2026-11-19T18:49:20.400733Z",
+  "lastCycleFinishedAt": "2026-11-19T18:49:20.400733Z",
   "awaitingCycle": false,
-  "queuedRunId": "run:thread:thread%3Adelegated-task%3Acommand%253Amcp%253A1d2ed0f1-4406-4902-84fe-09b1104e1499%253Adelegate-task%253A70170a13-d8ed-472f-b795-4cfe03de32c4:ordinal:24",
-  "stateVersion": 44,
-  "note": "Cycle finished (ordinal 24). run_20261119_183839_d33988 success/saved=0/examined=1. items_count still 1373. Cursor 2123482865518403807 unchanged. Detector live, 0 candidates. Clean zero-yield #1/6 -> zero_yield_count=1.",
+  "queuedRunId": "run:thread:thread%3Adelegated-task%3Acommand%253Amcp%253A1d2ed0f1-4406-4902-84fe-09b1104e1499%253Adelegate-task%253A70170a13-d8ed-472f-b795-4cfe03de32c4:ordinal:25",
+  "stateVersion": 47,
+  "note": "Cycle finished (ordinal 25). run_20261119_184843_d43c78 success/saved=0/examined=1. items_count still 1373. Cursor 2123482865518403807 unchanged. Detector live, 0 candidates. Clean zero-yield #2/6 -> zero_yield_count=2.",
   "quotaPausedUntil": null
 }

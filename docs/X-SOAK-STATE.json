@@ -6,10 +6,10 @@
   "current_run_id": null,
   "committed_cursor": "2123482865518403807",
   "seen_count": 100,
-  "zero_yield_count": 1,
-  "last_stage": "idle - run 183839 zero-save correct-dedup (clean zero-yield #1/6)",
-  "last_progress_at": "2026-11-19T18:39:00Z",
+  "zero_yield_count": 2,
+  "last_stage": "idle - run 184843 zero-save correct-dedup (clean zero-yield #2/6)",
+  "last_progress_at": "2026-11-19T18:48:43Z",
   "status": "RUNNING",
   "started_at": "2026-11-19T06:17:22Z",
-  "note": "Cursor unchanged 2123482865518403807. run_20261119_183839_d33988 saved=0, examined=1, 0 failed, no Core errors, items_count still 1373. Zero-yield evidence: hitOverlap=true, cursor unchanged, D-069 detector live 0 candidates, DOM mounted (14 articles), no challenge. CAVEAT: newest-visible DOM id is from notifications view (2114798195138007213) not the followed traversal feed (post-run tab reverts; /i/timeline redirects to forbidden home tab); the examined overlap item is by definition the followed-feed top and was a checkpoint id. zero_yield_count 0->1."
+  "note": "Cursor unchanged 2123482865518403807. run_20261119_184843_d43c78 saved=0, examined=1, 0 failed, no Core errors, items_count still 1373. Zero-yield evidence: hitOverlap=true, cursor unchanged, D-069 detector live 0 candidates, DOM mounted (14 articles), no challenge. CAVEAT: newest-visible DOM id is from notifications view (2114798195138007213) not the followed traversal feed (post-run tab reverts; /i/timeline redirects to forbidden home tab); the examined overlap item is by definition the followed-feed top and was a checkpoint id. zero_yield_count 1->2 (6=INTERIM report)."
 }
