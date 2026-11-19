@@ -32,6 +32,11 @@ NEIGHBOR_MS = 120_000
 # A family whose best row scores below this share of the top row gets no
 # reserved slots: it is a weak match, not a missing perspective.
 WEAK_FAMILY_REL = 0.35
+# Below this absolute cosine the archive has no real coverage of the question.
+# `rel` is normalised to the top row of the same query, so a nonsense question
+# still shows rel 1.0 for its best row; this is the number that says so, and the
+# manifest states it in words rather than leaving the agent to infer it.
+WEAK_COVERAGE_SIM = 0.55
 _CACHE: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()  # ref -> item (descriptions/tokens/chunk keys) for narrow()
 LABEL = {"tweet": "X post", "thread": "X thread", "article": "X article", "box": "YouTube topic", "segment": "YouTube segment"}
 
@@ -409,6 +414,9 @@ def search(db: Any, queries: Sequence[str], *, rows_per_query: int = 8, kind: Op
         quality = f" | best sem {best_sim:.2f}" if best_sim is not None else ""
         out.append(f"\nQUERY {qn}/{len(qs)}: \"{q}\" | {len(items)} rows{quality}" + (" | [semantic model unavailable: keyword only]" if deg else "") +
                    (f" | {dropped} duplicate rows hidden" if dropped else ""))
+        if best_sim is not None and best_sim < WEAK_COVERAGE_SIM:
+            out.append(f"  WEAK COVERAGE: best semantic similarity {best_sim:.2f} is below {WEAK_COVERAGE_SIM:.2f} - "
+                       "rel is rank within this query, not match quality; reword before trusting these rows.")
         if not items:
             out.append("  (no relevant rows; try other wording, drop filters, or archive_status)")
         for n, it in enumerate(items, 1):

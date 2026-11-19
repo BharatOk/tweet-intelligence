@@ -236,5 +236,25 @@ class ManifestTests(unittest.TestCase):
         self.assertIn("best sem ", out.splitlines()[2])
         self.assertRegex(out.splitlines()[2], r"best sem 0\.\d+")
 
+    def test_nonsense_query_is_labelled_weak_coverage(self):
+        """A query the archive does not cover must say so, not just rank rows.
+
+        `rel` is normalised to the top row, so without this line a nonsense
+        question presents its best row as a perfect match and an agent pulls it.
+        """
+        out = M.search(self.db, ["zzqx flurble wibble quux"], engine=self.eng)
+
+        self.assertIn("WEAK COVERAGE", out)
+        self.assertIn("not match quality", out)
+        best = float(out.split("best sem ")[1].split(" ")[0])
+        self.assertLess(best, M.WEAK_COVERAGE_SIM)
+
+    def test_covered_query_carries_no_weak_coverage_warning(self):
+        out = M.search(self.db, ["domain warmup spf dkim"], engine=self.eng)
+
+        self.assertNotIn("WEAK COVERAGE", out)
+        best = float(out.split("best sem ")[1].split(" ")[0])
+        self.assertGreaterEqual(best, M.WEAK_COVERAGE_SIM)
+
 if __name__ == "__main__":
     unittest.main()
