@@ -1,4 +1,4 @@
-# Ledger verification sweep — live non-repro evidence (separate record)
+﻿# Ledger verification sweep — live non-repro evidence (separate record)
 
 Live sweep 2026-11-19 against the **installed Core/dist** at `http://127.0.0.1:3010`. Littlebird's three-part standard per claimed-gone entry (exit plan §1): (1) mechanism pointer, (2) **live non-repro against the installed build — not a unit test**, (3) no re-classification gaming.
 
@@ -196,6 +196,8 @@ Read-only HTTP probe of the stated original condition; no status mutation, no se
 **Running batch verdict:** unchanged at **41** full frozen-denominator rows with a fresh installed-build non-repro (Batches 1-18; OF-033 added as an HTTP-state responsiveness partial like OF-061/OF-154, neither double-counted). Still short of the ~79 half bar; remainder partition-deferred (browser/embedding/calendar). No status mutated.
 
 ## Triggered probe queue (prepared 2026-11-19, NOT assembled — execution readiness)
+
+**TRIGGER A FIRED 2026-11-19 17:52Z - read-only re-probe evidence captured (no status mutated, aggregate roll-up still assembled last).** The ONE production `POST /v1/maintenance/backfill-embeddings` completed via Core HTTP: `ok:true`, `total_backfilled:0`, `remaining {tweets:0, articles:0, transcripts:0}` (nothing left needing vectors -> zero placeholder rows, no chunk-ref drift, no model-name drift on the live archive). Fresh installed-build REST probes (Core HTTP only, never production DuckDB), at 2026-11-19 ~17:57Z: `POST /v1/search {query:"reply rate objection handling", kind:"transcript", limit:5}` -> `degraded:false`, `total:139`, 5/5 finite `rank_components.semantic_similarity` [0.549,0.541,0.542,0.591,0.543], all kind `youtube` (OF-173 residual leg PASS); mixed `POST /v1/search {query:"cold email", limit:5}` -> `degraded:false`, `total:184`, 5/5 finite sim [0.524,0.570,0.565,0.715,0.725] across kinds `article`+`youtube`, no incompatible-vector error (OF-145 full cross-kind model-fence residual leg PASS); `POST /v1/search {query:"cold email", days:null, limit:3}` -> `degraded:false`, `total:184`, 3/3 finite sim. Mechanism pointers remain in `ObservedFailures.md`; no row status was mutated and the 41 aggregate is unchanged until the exit-plan §1 condition-3 pack is assembled last. Note: the earlier top-level `semantic_similarity` read was a probe-shape error - the field lives under `rank_components`. The six core Trigger-A rows (OF-048/049/065/081/084/147) still need their per-row mechanism+observation write-up; the backfill `remaining:0` is the global non-repro observation for them.
 
 Offline work product only: every row below is still **partition-deferred and NOT counted** in the 41. This is a ready-to-fire list so the moment a trigger lands no time is lost re-deriving scope. It is **not** the exit-plan §1 condition-3 pack (assembled last). No status was mutated; no protected file touched.
 
