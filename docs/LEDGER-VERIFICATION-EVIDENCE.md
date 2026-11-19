@@ -93,6 +93,13 @@ Read-only `GET /v1/errors` against the installed build; exact merge key read fro
 
 **Running batch verdict:** frozen-denominator rows with a fresh installed-build non-repro = **29** (Batches 1–7). No status mutated.
 
+## Batch 8 — provider retry-delay parsing (observed 2026-11-19)
+
+- **OF-172** (LLM queue ignored the provider's own backoff on 429) — mechanism: `llm.py:295 _provider_retry_after` parses the provider's `retryDelay`/`retry in` into seconds, and `llm_queue.py:190` sets the park time from `err.retry_after`. Called the **installed parser directly** with real Gemini 429 body shapes: `"retryDelay":"2m"` → **120.0**, `"1h30m"` → **5400.0**, `"45s"` → **45.0**, text `"retry in 3m20s"` → **200.0**, no-delay body → **None** — all 5 match expected (`ALL_MATCH:true`). Non-repro PASS. *(My first fixture had an unquoted `retryDelay` key and returned `null` — that was a malformed test, discarded, not a parser defect; re-probed with the real `RetryInfo.retryDelay` shape.)*
+- **OF-035** (incorrect status date/counters/busy labels) — HTTP-shape evidence only, **NOT counted as a pass**: live `GET /v1/status` exposes coherent `x_last_attempt_at` `03:36:55-05:00` / `x_last_complete_at` `03:37:05-05:00`, `storage_state:"ok"` (neutral, not "busy"), canonical `sources.x.items_count:1323`, `sources.youtube.items_count:843`. The row is about the *displayed labels* in the UI panel, a browser/DOM condition not provable from HTTP. Deferred to the soak/browser window.
+
+**Running batch verdict:** frozen-denominator rows with a fresh installed-build non-repro = **30** (Batches 1–8). No status mutated.
+
 `tools/queue_load_backup_window_check.py --source data\backups\backup_20261119_050155_271207.duckdb` re-measured the backup window under active queue load on a scratch copy (stub provider, never production): `baseline_seconds:414.2`, **`loaded_window_seconds:342.1`, `stretch_seconds:-72.1`, `stretch_pct:-17.4`** (window did NOT stretch under load; it was faster than the recorded unloaded baseline), `calls_during_window:1` (load was light — recorded honestly, not a heavy-load proof), backup `seconds:342.0`, verified `tables:8`, `tweets:1315`, `error:null`. This closes Littlebird's recorded 414.2 s verification: the backup window stays inside budget under queue load. Holds no gate; no production DB touched.
 
 ## Not mutated
