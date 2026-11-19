@@ -390,6 +390,25 @@ def _youtube_cooldown(db: Any) -> Optional[datetime]:
     return row[0] if row else None
 
 
+def shorts_allowed(channel: Dict[str, Any], policy: Dict[str, Any]) -> bool:
+    """Whether Shorts may be ingested: channel preference AND policy preference."""
+    return bool(channel.get('include_shorts', True) and policy.get('include_shorts', True))
+
+
+def archived_live_allowed(channel: Dict[str, Any], policy: Dict[str, Any]) -> bool:
+    """Whether archived live streams may be ingested.
+
+    Two independent switches, at two levels, and all of them must agree: the
+    channel's own `include_live`/`include_archived_live`, and the policy's. The
+    policy-level `include_archived_live` used to be written by settings but read
+    by nothing, so turning it off changed nothing - a saved setting that did not
+    exist in behaviour. It is honoured here, and it defaults on, so no existing
+    configuration changes.
+    """
+    return bool(channel.get('include_live', True) and channel.get('include_archived_live', True)
+                and policy.get('include_live', True) and policy.get('include_archived_live', True))
+
+
 def run_youtube_pipeline(
     db: Any,
     run_id: Optional[str] = None,
@@ -520,9 +539,9 @@ def run_youtube_pipeline(
         priority = ('CASE WHEN video_id IN (' + ','.join('?' for _ in discovered_ids) + ') THEN 0 ELSE 1 END, ') if discovered_ids else ''
         channel = repository.get_channel(db, channel_id) or {}
         excluded = ['live_pending']
-        if not (channel.get('include_shorts', True) and channel_policy.get('include_shorts', True)):
+        if not shorts_allowed(channel, channel_policy):
             excluded.append('short')
-        if not (channel.get('include_live', True) and channel.get('include_archived_live', True) and channel_policy.get('include_live', True)):
+        if not archived_live_allowed(channel, channel_policy):
             excluded.append('archived_live')
         require_known_kind = len(excluded) > 1
         if require_known_kind:
@@ -569,15 +588,15 @@ def run_youtube_pipeline(
         if not chan_data.get("enabled"):
             continue
         kind = (repository.get_video(db, vid_id) or {}).get('content_kind')
-        if kind is None and not (chan_data.get('include_shorts', True) and channel_policy.get('include_shorts', True)
-                and chan_data.get('include_live', True) and chan_data.get('include_archived_live', True) and channel_policy.get('include_live', True)):
+        if kind is None and not (shorts_allowed(chan_data, channel_policy)
+                and archived_live_allowed(chan_data, channel_policy)):
             source_warning(c_id, 'YOUTUBE_CLASSIFICATION_UNKNOWN', 'Video type is unverified; source retained pending classification.')
             continue
         if kind == 'live_pending':
             continue  # Retain metadata until the broadcast becomes a verified replay.
-        if kind == 'short' and not (chan_data.get('include_shorts', True) and channel_policy.get('include_shorts', True)):
+        if kind == 'short' and not shorts_allowed(chan_data, channel_policy):
             continue
-        if kind == 'archived_live' and not (chan_data.get('include_archived_live', True) and chan_data.get('include_live', True) and channel_policy.get('include_live', True)):
+        if kind == 'archived_live' and not archived_live_allowed(chan_data, channel_policy):
             continue
         langs = chan_data.get("preferred_languages") or ["en"]
         if isinstance(langs, str):

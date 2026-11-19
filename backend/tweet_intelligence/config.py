@@ -325,6 +325,7 @@ class ConfigManager:
                 ("preferred_languages", "default_languages"),
                 ("include_shorts", "include_shorts"),
                 ("include_live", "include_live"),
+                ("include_archived_live", "include_archived_live"),
                 ("max_videos_per_channel", "max_videos_per_channel"),
             ):
                 if isinstance(channels_update, dict) and ui_key in channels_update:
