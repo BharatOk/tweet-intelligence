@@ -508,11 +508,27 @@ def rechunk_transcript(db: Any, engine: Any, key: Tuple[str, str, bool]) -> Opti
     return bool(done)
 
 
-def wipe_boxes(db: Any) -> int:
-    """Delete every Topic Box. Chunks/transcripts are untouched; the worker rebuilds boxes from stored chunks."""
+_BOX_WIPE_SET = ("topic_boxes=NULL, box_sig=NULL, box_status=NULL, box_attempts=0, "
+                 "box_retry_after=NULL, ai_embeddings=NULL, ai_spans=NULL, ai_done_at=NULL")
+
+
+def wipe_boxes(db: Any, keys: Optional[list] = None) -> int:
+    """Delete Topic Boxes. Chunks/transcripts are untouched; the worker rebuilds boxes from stored chunks.
+
+    With no keys every box goes. With keys only those (video_id, language, is_generated)
+    tracks go, so repairing a handful of tracks built by an older parser costs one
+    request per track instead of rebuilding the whole archive.
+    """
     ensure_columns(db)
-    return len(db.execute("UPDATE transcripts SET topic_boxes=NULL, box_sig=NULL, box_status=NULL, box_attempts=0, "
-                          "box_retry_after=NULL, ai_embeddings=NULL, ai_spans=NULL, ai_done_at=NULL WHERE topic_boxes IS NOT NULL OR box_status IS NOT NULL RETURNING video_id").fetchall())
+    if not keys:
+        return len(db.execute(f"UPDATE transcripts SET {_BOX_WIPE_SET} "
+                              "WHERE topic_boxes IS NOT NULL OR box_status IS NOT NULL RETURNING video_id").fetchall())
+    wiped = 0
+    for vid, lang, gen in keys:
+        wiped += len(db.execute(f"UPDATE transcripts SET {_BOX_WIPE_SET} "
+                                "WHERE video_id=? AND language=? AND is_generated=? RETURNING video_id",
+                                [vid, lang, gen]).fetchall())
+    return wiped
 
 
 def next_llm_job(db: Any, cfg: Dict[str, Any], now: Optional[datetime] = None):

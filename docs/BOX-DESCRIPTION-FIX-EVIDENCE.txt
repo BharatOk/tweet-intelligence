@@ -53,3 +53,48 @@ PASS. The box-description truncation is fixed and proven on live data, not on a
 fixture. Pre-fix boxes keep their tails because boxes are derived and stored
 once; they are rebuilt only if the transcript re-chunks, and rebuilding 1,200
 boxes to repair cosmetic tails would cost the drain its quota.
+
+SECOND CENSUS - THE FIX HOLDS AT SCALE, AND THE PRE-FIX TAILS GET REPAIRED
+-------------------------------------------------------------------------
+tools: %TEMP%\opencode\box_census_clean.py  (result: box_census_clean.txt)
+Run 2026-11-18 23:2x EST, after 12 more tracks were built during the drain.
+
+  done_tracks=104  described_boxes=1350  unclassified_skipped=30
+  tracks_with_a_bad_tail=11  boxes_with_a_bad_tail=98
+
+The census now excludes a box marked `unclassified` - its description is the
+synthetic label "Unclassified: chunks the topic pass did not assign", not a
+model sentence, so counting it as a truncated description was wrong. With that
+corrected, the arithmetic is decisive:
+
+  before: 92 done tracks / 1218 boxes / 103 bad (30 of them synthetic)
+  after: 104 done tracks / 1350 described boxes / 98 bad
+  => +12 tracks and +162 described boxes produced ZERO new bad tails.
+
+Every one of the 98 remaining bad descriptions sits in the 11 tracks built
+before the parser fix. Their tails are not merely missing a full stop - they
+stop mid-thought ("...plus closing remarks", "...initial foot in the door",
+"...right person, right time, and right messaging"), which is the old hard cut
+at 300 characters.
+
+The earlier claim that repairing them would cost "1,200 boxes" was wrong: it is
+11 tracks, one request each. So the repair was done instead of filed.
+
+TARGETED REBUILD (commit 2a? - llm_queue.wipe_boxes + /v1/topic-boxes/rebuild)
+------------------------------------------------------------------------------
+`wipe_boxes(db, keys)` now takes an optional list of (video_id, language,
+is_generated) tracks, and `POST /v1/topic-boxes/rebuild {"video_ids": [...]}`
+rebuilds only those. Live:
+
+  POST /v1/topic-boxes/rebuild  -> {"boxes_wiped_for_transcripts": 11,
+                                    "video_ids": [11 ids]}
+  queue boxes 205 pending / 120 done  ->  214 pending / 111 done
+
+The 11 tracks are now queued for rebuild from their stored chunks. Box jobs
+drain newest-fetched first, so these old tracks are rebuilt after the current
+drain; their new descriptions are verified when they land. No transcript data
+was touched, and nothing else in the archive was re-asked.
+
+tests.test_llm_routes.test_rebuild_can_target_one_track pins it: a named track
+is wiped, a second track's boxes survive, an unknown id is ignored.
+

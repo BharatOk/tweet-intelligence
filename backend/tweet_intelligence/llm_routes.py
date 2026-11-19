@@ -161,10 +161,22 @@ def register(app) -> None:
         return _ok({"restored": bool(got)}) if got else _err("NOT_REJECTED", f"Post '{tweet_id}' is not a rejected post.", 404)
 
     @app.post("/v1/topic-boxes/rebuild")
-    def rebuild_boxes():
-        """Delete all Topic Boxes; the queue rebuilds them from stored chunks (no transcript data is touched)."""
+    def rebuild_boxes(payload: dict = None):
+        """Delete Topic Boxes; the queue rebuilds them from stored chunks (no transcript data is touched).
+
+        No body rebuilds every box. `{"video_ids": [...]}` rebuilds only those tracks, which
+        is what repairs descriptions written by an older parser without re-asking the model
+        for the whole archive.
+        """
         try:
-            return _ok({"boxes_wiped_for_transcripts": Q.wipe_boxes(db())})
+            ids = [str(v).strip() for v in ((payload or {}).get("video_ids") or []) if str(v).strip()]
+            if not ids:
+                return _ok({"boxes_wiped_for_transcripts": Q.wipe_boxes(db())})
+            keys = db().execute(
+                "SELECT video_id, language, is_generated FROM transcripts WHERE video_id IN (%s)"
+                % ",".join("?" * len(ids)), ids).fetchall()
+            return _ok({"boxes_wiped_for_transcripts": Q.wipe_boxes(db(), keys),
+                        "video_ids": sorted({k[0] for k in keys})})
         except Exception as exc:
             return _err("REBUILD_FAILED", str(exc), 500, True)
 

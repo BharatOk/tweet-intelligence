@@ -62,6 +62,24 @@ class RouteTests(unittest.TestCase):
             self.assertEqual(c.get("/v1/llm/status").json()["data"]["queue"]["rejected_posts"], {"ad": 0, "story": 1})
         self.assertTrue(self.app.state.llm_worker.stop_event.is_set())
 
+    def test_rebuild_can_target_one_track(self):
+        """Repairing an old track must not re-ask the model for the whole archive."""
+        doc = {"version": 1, "boxes": [{"id": "b1", "description": "Topic one", "chunks": [0, 1], "unclassified": False}]}
+        self.db.execute("UPDATE transcripts SET topic_boxes=?::JSON, box_status='done', box_sig=md5(CAST(chunk_spans AS VARCHAR))", [json.dumps(doc)])
+        cues, _, text = make_video()
+        spans = [{"text": "alpha", "start_ms": 0, "end_ms": 1000, "method": "semantic"}]
+        self.db.execute("INSERT INTO transcripts (video_id,language,is_generated,content_sha256,text,cues,fetched_at,last_cue_end_ms,content_state,chunk_spans) "
+                        "VALUES ('v2','en',FALSE,'s2',?,?,?,1800000,'complete',?)",
+                        [text, json.dumps(cues), NOW, json.dumps(spans)])
+        self.db.execute("UPDATE transcripts SET topic_boxes=?::JSON, box_status='done', box_sig=md5(CAST(chunk_spans AS VARCHAR)) WHERE video_id='v2'", [json.dumps(doc)])
+        with TestClient(self.app) as c:
+            got = c.post("/v1/topic-boxes/rebuild", json={"video_ids": ["v1", "missing"]}).json()["data"]
+            self.assertEqual(got["boxes_wiped_for_transcripts"], 1)
+            self.assertEqual(got["video_ids"], ["v1"])
+            self.assertEqual(c.get("/v1/videos/v1/topic-boxes").json()["data"]["tracks"][0]["boxes"], [])
+            left = self.db.execute("SELECT topic_boxes IS NOT NULL FROM transcripts WHERE video_id='v2'").fetchone()[0]
+            self.assertTrue(left)
+
     def test_unpark_makes_parked_rows_due(self):
         from datetime import datetime, timedelta, timezone
         future = datetime.now(timezone.utc) + timedelta(hours=8)
