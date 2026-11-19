@@ -34,6 +34,10 @@ export const LAST_FAILED_X_RUN_STORAGE_KEY = 'last_failed_x_run';
 export const BACKEND_NATIVE_HOST_NAME = 'com.sharkoutbound.tweet_intelligence';
 // Detail extraction can spend 8s in account preflight plus 18s mounting a thread; keep 14s for live DOM scheduling.
 const X_DETAIL_RESPONSE_TIMEOUT_MS = 40_000;
+// Measured 2026-11-19: the poisoned detail permalink (2123542541257572775) reached readyState=complete
+// at ~77.7s, far beyond the old 30s online-time budget. Cover ~2.3x that worst case so slow detail
+// loads finish; the main collector-tab load keeps its own 60s budget (measured ~36s).
+const X_DETAIL_TAB_LOAD_TIMEOUT_MS = 180_000;
 
 type XResumeCheckpoint = {run_id:string; captured_root_ids:string[]; seen_tweet_ids:string[]; after_tweet_id:string; saved_count:number; window_id?:number; tab_id?:number; detail_tab_id?:number; acknowledged_batch_ids?:string[]; continued_from_run_id?:string; prior_root_count?:number; retry_item_ids?:string[]; browser_session_id?:string};
 
@@ -1672,7 +1676,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
           dispatchStage = 'enable_background_rendering';
           await collector.focus.enable(detailTabId);
           dispatchStage = 'wait_for_load';
-          await Promise.race([waitForTabComplete(detailTabId, 30_000, collector), collector.focus.failure]);
+          await Promise.race([waitForTabComplete(detailTabId, X_DETAIL_TAB_LOAD_TIMEOUT_MS, collector), collector.focus.failure]);
         } else {
           dispatchStage = 'verify_collection_window';
           const tab = await chrome.tabs.get(detailTabId);
@@ -1707,7 +1711,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
             if (!closedChannel && (typeof error?.message !== 'string' || !error.message.includes('Receiving end does not exist'))) throw error;
             if (closedChannel) {
               dispatchStage = 'wait_for_replacement_document';
-              await Promise.race([waitForTabComplete(detailTabId, 30_000, collector), collector.focus.failure]);
+              await Promise.race([waitForTabComplete(detailTabId, X_DETAIL_TAB_LOAD_TIMEOUT_MS, collector), collector.focus.failure]);
               await waitForCollectorResume(collector);
               if (collector.cancelRequested) throw new Error('X collection stopped during detail channel recovery.');
               const current = await chrome.tabs.get(detailTabId);
@@ -1731,7 +1735,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
           const previousDocumentId = previousFrames.find((frame: {frameId: number; documentId?: string}) => frame.frameId === 0)?.documentId;
           if (!previousDocumentId) throw new DetailDispatchError('document_identity_unverified', 'Could not verify the X document identity before source-loading recovery.', { retryable: false, stage: dispatchStage });
           await chrome.tabs.reload(detailTabId);
-          await Promise.race([waitForTabComplete(detailTabId, 30_000, collector, previousDocumentId), collector.focus.failure]);
+          await Promise.race([waitForTabComplete(detailTabId, X_DETAIL_TAB_LOAD_TIMEOUT_MS, collector, previousDocumentId), collector.focus.failure]);
           if (collector.cancelRequested) throw new Error('X collection stopped during source-loading recovery.');
           const reloaded = await chrome.tabs.get(detailTabId);
           if (reloaded.url !== status_url) throw new DetailDispatchError('recovery_left_requested_post', 'X source-loading recovery left its requested post.', { retryable: false, stage: dispatchStage });
