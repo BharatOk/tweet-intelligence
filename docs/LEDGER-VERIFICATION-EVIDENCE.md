@@ -160,6 +160,15 @@ Read-only; no production DB handle opened beyond Core's own; no status mutation.
 
 **Running batch verdict:** frozen-denominator rows with a fresh installed-build non-repro = **37** (Batches 1–14; OF-154 recorded as healthy-branch partial, not double-counted). Still well short of half of 157; remainder partition-deferred (browser/embedding/calendar). No status mutated.
 
+## Batch 15 — schedule independence + attention-count honesty (observed 2026-11-19)
+
+Read-only `GET /v1/status` + `GET /v1/errors` against the installed Core; no status mutation.
+
+- **OF-031** (Settings schedule diverges from scheduler / invalid input) — mechanism: installed `GET /v1/status` reports independent per-source due times in `data.schedule.next_due_times` under a shared `time_zone`, so the two sources no longer fire at one instant. Probe: read the live status (correct nesting `data.schedule`, not top level — the first probe checked the wrong level and was discarded, not claimed). Observed: `time_zone=America/New_York`, `next_due_times.x=2026-11-20T07:00:00-05:00`, `next_due_times.youtube=2026-11-20T09:30:00-05:00` — `DISTINCT_DUE_TIMES:True`, `BOTH_EST_OFFSET:True`; settings `youtube_time=09:30`. Non-repro PASS on installed build. (Sleep/resume across a due instant and the invalid-IANA/corrupt-file branches stay covered by `test_timezone_and_dst_schedule_evaluation` etc., not claimed here.)
+- **OF-167** (Attention banner counts all historical unresolved errors) — mechanism: `counters.need_attention`/`unresolved_error_count` count only current-run actionable errors, while `GET /v1/errors` retains the full history. Probe: live `GET /v1/status` + `GET /v1/errors` mid-drain. Observed: `need_attention=0`, `unresolved_error_count=0`, `errors.total=1910` — `ATTENTION_NOT_HISTORICAL:True` (attention 0 vs 1910 historical rows retained, nothing deleted). Non-repro PASS on installed build.
+
+**Running batch verdict:** frozen-denominator rows with a fresh installed-build non-repro = **39** (Batches 1–15; OF-154 recorded as healthy-branch partial, not double-counted). Still well short of half of 157; remainder partition-deferred (browser/embedding/calendar). No status mutated.
+
 ## Next
 
 Continue HTTP-verifiable rows (MCP tool surface, ranking monoculture, manifest honesty) during the drain; then embedding-class rows after the one production backfill-embeddings; browser-bound rows in the soak window; calendar rows across the recurrence window. Aggregate into the exit-plan §1 condition-3 evidence pack before asking Littlebird (exit condition 8). Do not claim exit until Littlebird confirms.
