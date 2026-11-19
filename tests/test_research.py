@@ -8,7 +8,7 @@ from backend.tweet_intelligence import vector_index as V
 SCHEMA = """
 CREATE TABLE authors (author_id VARCHAR PRIMARY KEY, platform VARCHAR, handle VARCHAR, name VARCHAR, aliases JSON DEFAULT '[]', first_seen_at TIMESTAMPTZ, last_seen_at TIMESTAMPTZ);
 CREATE TABLE tweets (tweet_id VARCHAR PRIMARY KEY, url VARCHAR, author_id VARCHAR, author_handle VARCHAR, author_name VARCHAR, raw_text VARCHAR, clean_text VARCHAR, posted_at TIMESTAMPTZ, collected_at TIMESTAMPTZ, thread_id VARCHAR, quote_tweet_id VARCHAR, reply_to_tweet_id VARCHAR, content_state VARCHAR, embeddings FLOAT[384][], chunk_spans JSON);
-CREATE TABLE threads (thread_id VARCHAR PRIMARY KEY, root_tweet_id VARCHAR, members JSON, coverage_state VARCHAR);
+CREATE TABLE threads (thread_id VARCHAR PRIMARY KEY, root_tweet_id VARCHAR, members JSON, coverage_state VARCHAR, updated_at TIMESTAMPTZ);
 CREATE TABLE articles (article_id VARCHAR PRIMARY KEY, url VARCHAR, author_id VARCHAR, author_handle VARCHAR, author_name VARCHAR, title VARCHAR, raw_text VARCHAR, text VARCHAR, published_at TIMESTAMPTZ, collected_at TIMESTAMPTZ, content_state VARCHAR, embeddings FLOAT[384][], chunk_spans JSON);
 CREATE TABLE youtube_channels (channel_id VARCHAR PRIMARY KEY, author_id VARCHAR, handle VARCHAR, name VARCHAR, enabled BOOLEAN DEFAULT TRUE);
 CREATE TABLE videos (video_id VARCHAR PRIMARY KEY, channel_id VARCHAR, url VARCHAR, title VARCHAR, published_at TIMESTAMPTZ, discovered_at TIMESTAMPTZ, transcript_status VARCHAR);
@@ -130,6 +130,34 @@ class ResearchTests(unittest.TestCase):
         self.assertNotIn("tweet:long2", out)              # a rejected ad is not new material
         self.assertIn("(AI description pending)", out)    # an undescribed post is honest, not hidden
         self.assertIn("tweet:long3", out)
+
+    def test_whats_new_lists_a_thread_once_and_never_calls_a_member_pending(self):
+        """A member is described through its thread; listing it alone said "pending"."""
+        from backend.tweet_intelligence.llm_queue import ensure_columns
+        ensure_columns(self.db)
+        body = "Thread member body that must never be listed on its own " * 3
+        add_tweet(self.db, "m1", "erin", body, 1)
+        add_tweet(self.db, "m2", "erin", body + " second", 1)
+        self.db.execute("UPDATE tweets SET thread_id='t1' WHERE tweet_id IN ('m1','m2')")
+        self.db.execute("INSERT INTO threads (thread_id, root_tweet_id, members, coverage_state, updated_at) "
+                        "VALUES ('t1','m1',?, 'complete', ?)", [json.dumps([{"text": "a"}, {"text": "b"}]), NOW])
+        self.db.execute("UPDATE threads SET ai_summary='A thread about list hygiene and warmup caps.' WHERE thread_id='t1'")
+        out = R.whats_new(self.db, 7)
+        self.assertIn("thread:t1", out)
+        self.assertIn("A thread about list hygiene and warmup caps.", out)
+        self.assertNotIn("tweet:m1", out)
+        self.assertNotIn("tweet:m2", out)
+
+    def test_a_partial_capture_is_not_called_pending(self):
+        """"Pending" promises work; a partial capture can never be described yet."""
+        from backend.tweet_intelligence.llm_queue import ensure_columns
+        ensure_columns(self.db)
+        add_tweet(self.db, "p1", "frank", "Partial capture body that is long enough to list " * 4, 1)
+        self.db.execute("UPDATE tweets SET content_state='partial', ai_class='keep' WHERE tweet_id='p1'")
+        out = R.whats_new(self.db, 7)
+        self.assertIn("tweet:p1", out)
+        self.assertIn(R.PARTIAL, out)
+        self.assertNotIn("tweet:p1: (AI description pending)", out)
 
     def test_clip_words_never_cuts_mid_word(self):
         text = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi"

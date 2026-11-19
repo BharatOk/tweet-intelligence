@@ -18,11 +18,11 @@ import numpy as np
 
 try:
     from backend.tweet_intelligence.vector_index import IndexUnavailable, get_index, tokenize
-    from backend.tweet_intelligence.llm_queue import ensure_columns
+    from backend.tweet_intelligence.llm_queue import STANDALONE, ensure_columns
     from backend.tweet_intelligence import search as _search
 except ImportError:  # pragma: no cover
     from tweet_intelligence.vector_index import IndexUnavailable, get_index, tokenize
-    from tweet_intelligence.llm_queue import ensure_columns
+    from tweet_intelligence.llm_queue import STANDALONE, ensure_columns
     from tweet_intelligence import search as _search
 
 SEMANTIC_FLOOR = getattr(_search, "MIN_SEMANTIC_SIMILARITY", 0.20)
@@ -32,6 +32,7 @@ CHARS_PER_TOKEN = 3.6
 # he explicitly rejected, so every cut here lands on a word boundary.
 DESC_MAX = 380
 PENDING = "(AI description pending)"
+PARTIAL = "(partial capture - no description until the post is captured whole)"
 STOP = frozenset("the a an and or of to in on for with is are was were be been it this that as at by from "
                  "how what why when which who do does did can i we you they my our your not no".split())
 KINDS = {"tweet": "tweet", "tweets": "tweet", "thread": "tweet", "article": "article", "articles": "article",
@@ -77,6 +78,17 @@ def _describe(summary: Any, fallback: Any = None) -> str:
     if text:
         return text
     return clip_words(fallback) if fallback else PENDING
+
+
+def _stateful(summary: Any, state: Any, fallback: Any = None) -> str:
+    """"Pending" is a promise; a row that cannot be described yet says why instead.
+
+    Measured live: 31 rows read "(AI description pending)" while the queue said no
+    description work was outstanding, because a partial capture is never eligible.
+    """
+    if summary or fallback:
+        return _describe(summary, fallback)
+    return PENDING if str(state or "") == "complete" else PARTIAL
 
 
 def _engine(engine: Any) -> Any:
@@ -369,15 +381,24 @@ def whats_new(db: Any, days: int = 7, max_tokens: int = 3000) -> str:
     # D-060: descriptions, never the post's own text; pure ads and
     # non-actionable stories were already rejected by the classifier and are
     # not "new material" an agent should spend budget on.
-    for h, d, desc, i in db.execute("SELECT author_handle, posted_at, ai_summary, tweet_id FROM tweets "
-                                    "WHERE posted_at >= ? AND length(COALESCE(clean_text,'')) >= 140 "
-                                    "AND COALESCE(ai_class,'keep')='keep' "
-                                    "ORDER BY posted_at DESC LIMIT 200", [cutoff]).fetchall():
-        items.append((d, f"X {h} {_dt(d)} tweet:{i}: {_describe(desc)}"))
-    for ttl, auth, d, desc, i in db.execute("SELECT title, author_handle, published_at, ai_summary, article_id "
-                                            "FROM articles WHERE COALESCE(published_at, collected_at) >= ?",
-                                            [cutoff]).fetchall():
-        items.append((d, f"Article {auth} {_dt(d)} article:{i}: {_describe(desc, ttl)}"))
+    # A thread member is described through its thread row, so listing it alone
+    # said "(AI description pending)" for content that already has a description.
+    for h, d, desc, i, state in db.execute("SELECT author_handle, posted_at, ai_summary, tweet_id, content_state FROM tweets "
+                                           "WHERE posted_at >= ? AND length(COALESCE(clean_text,'')) >= 140 "
+                                           "AND COALESCE(ai_class,'keep')='keep' AND " + STANDALONE +
+                                           " ORDER BY posted_at DESC LIMIT 200", [cutoff]).fetchall():
+        items.append((d, f"X {h} {_dt(d)} tweet:{i}: {_stateful(desc, state)}"))
+    for i, h, d, desc in db.execute("SELECT th.thread_id, COALESCE(t.author_handle,''), "
+                                    "COALESCE(t.posted_at, th.updated_at), th.ai_summary "
+                                    "FROM threads th LEFT JOIN tweets t ON t.tweet_id = th.root_tweet_id "
+                                    "WHERE th.coverage_state='complete' AND json_array_length(th.members) >= 2 "
+                                    "AND COALESCE(t.posted_at, th.updated_at) >= ? ORDER BY 3 DESC LIMIT 200",
+                                    [cutoff]).fetchall():
+        items.append((d, f"X thread {h} {_dt(d)} thread:{i}: {_stateful(desc, 'complete')}"))
+    for ttl, auth, d, desc, i, state in db.execute("SELECT title, author_handle, published_at, ai_summary, article_id, "
+                                                   "content_state FROM articles WHERE COALESCE(published_at, collected_at) >= ?",
+                                                   [cutoff]).fetchall():
+        items.append((d, f"Article {auth} {_dt(d)} article:{i}: {_stateful(desc, state, ttl)}"))
     for ttl, ch, d, i, st in db.execute("SELECT v.title, y.name, COALESCE(v.published_at, v.discovered_at), v.video_id, v.transcript_status "
                                         "FROM videos v JOIN youtube_channels y ON y.channel_id=v.channel_id "
                                         "WHERE COALESCE(v.published_at, v.discovered_at) >= ?", [cutoff]).fetchall():
