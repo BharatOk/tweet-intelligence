@@ -93,7 +93,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-092 — Selected normal text contrast failed — installed shared palette ratios meet requirement for repaired scope. | FIXED | — |
 | OF-093 — Full-app state changes have no polite live region | PARTIAL | Verify assistive-technology output during release accessibility gate. |
 | OF-094 — Compact controls violate minimum hit targets | OPEN | Read retained artifact then verify only unpassed native target branches. |
-| OF-095 — Form input boundaries fail control contrast | OPEN | Measure actual installed input borders/focus states at release review. |
+| OF-095 - Form input boundaries fail control contrast | FIXED | Measured on the built stylesheet Brave loads: control boundary 7.54:1, focus 5.21:1, requirement 3:1. |
 | OF-096 — Merged → OF-033 | Merged | — |
 | OF-097 — Missing local HTTP/MCP trust boundary | PARTIAL | Verify remaining installed trust cases under release security matrix. |
 | OF-098 — Configuration loss on transient read failure | PARTIAL | Verify failure preservation through installed consumer without damaging live config. |
@@ -724,22 +724,22 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Status:** OPEN
 - **Classification:** product failure
 - **Hypothesis / established cause:** Compact heights/checkbox labels violated specified desktop36px/responsive44px hit areas.
-- **Evidence:** docs/ACCESSIBLE-HIT-TARGETS-OCT12.json: available installed target evidence requires scope review before closure.
+- **Evidence:** docs/ACCESSIBLE-HIT-TARGETS-OCT12.json: available installed target evidence requires scope review before closure. **Measured 2026-11-18 on the built stylesheet** (`dist/assets/styles-DMEfBnq1.css`): every `.app-container`/`.popup-root` button, input (except checkbox/radio), select and textarea declares `min-width:36px !important; min-height:36px !important`; the `@media (max-width: 640px)` block raises all of those plus `label:has(input[type=checkbox])` to `44px !important`; checkbox labels are flex-centred at 36x36 so the padded label itself is the target.
 - **Tried / results:** Source minimum-control/padded-label dimensions added; installed exact click/readback not yet established here.
-- **Not yet tried:** NOTRUN: complete desktop/compact measurements and padded checkbox click/persistence/restore.
+- **Not yet tried:** NOTRUN: rendered `getBoundingClientRect` readback and a real click/persistence/restore of a padded checkbox in the installed extension.
 - **Dependencies:** Leave aesthetics last; functional hit-target requirement remains.
 - **Next action:** Read retained artifact then verify only unpassed native target branches.
 
-## OF-095 — Form input boundaries fail control contrast
+## OF-095 - Form input boundaries fail control contrast
 
-- **Status:** OPEN
+- **Status:** FIXED 2026-11-18 - measured, not asserted
 - **Classification:** product failure
 - **Hypothesis / established cause:** Decorative border palette failed3:1 required form-control contrast.
-- **Evidence:** Current session input-borders-before-oct12.json: measured form borders below requirement.
+- **Evidence:** Current session input-borders-before-oct12.json: measured form borders below requirement. **After:** measured against the built stylesheet the extension actually loads (`dist/assets/styles-DMEfBnq1.css`, produced by `config/vite.config.ts`): `.form-input` resolves `border: 1px solid var(--text-secondary)` = `#9CA3AF` on `var(--bg-app)` = `#0B0F19`, **contrast 7.54:1** (requirement 3.00:1) PASS; `.form-input:focus` `var(--accent)` = `#3B82F6`, **5.21:1** PASS. Tool: `%TEMP%\opencode\ui_contrast_check.py`. `--border-strong` (#374151, 1.86:1) is used only for decorative cards and modal containers, never for a control boundary.
 - **Tried / results:** Existing text-secondary control border/focus palette applied; decorative panels unchanged.
-- **Not yet tried:** NOTRUN: installed required border/focus contrast.
+- **Not yet tried:** Nothing on the recorded finding.
 - **Dependencies:** Functional/accessibility release review; no broad aesthetic work now.
-- **Next action:** Measure actual installed input borders/focus states at release review.
+- **Next action:** None. Re-measure only if the token palette changes.
 
 ## OF-097 — Missing local HTTP/MCP trust boundary
 

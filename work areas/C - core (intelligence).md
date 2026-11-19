@@ -17,7 +17,7 @@ Evidence: `docs/CORE-*`, `docs/LIVE-CORE-RESTART-EVIDENCE.md`, `docs/INDEX-OOM-E
 Invisible. He turns the machine on, or reboots, or comes back after a sleep, and the Core is simply there, with his settings applied. He never thinks about ports, locks, backups or whether today's run will start.
 
 **Durable facts (exact).**
-- Repo `C:\Users\mohit\OneDrive\Documents\Tweet Intelligence`; Python Core `backend\tweet_intelligence`; extension source/built `extension/src` and `extension/dist`; `config` / `scripts` / `tests`; archive selection `config\installation.json` (absent on this install, so `root/data\tweet_intelligence.duckdb` is the live archive).
+- Repo `C:\Users\mohit\OneDrive\Documents\Tweet Intelligence`; Python Core `backend\tweet_intelligence`; extension source `extension/src` with entry points `extension/popup.html` and `extension/app.html`, and the **built** extension in `dist\` at the repo root (`outDir` in `config\vite.config.ts`, `emptyOutDir: true`) - that folder is what Brave loads, so `extension/dist` does not exist; `config` / `scripts` / `tests`; archive selection `config\installation.json` (absent on this install, so `root/data\tweet_intelligence.duckdb` is the live archive).
 - HTTP is loopback `127.0.0.1:3010`; FastMCP serves SSE at `/sse`; every payload wraps as `{ok, data}`.
 - Pinned extension id `abcckjflghfoiodbijgppbkfbojalidk` via a manifest key - it preserves profile-local IndexedDB. The older `jfif...` id is historical only.
 - DuckDB's ceiling is **512 MB**, set in `db_owner.py` `_connection_config`, not the old 256 MB: an archive-wide index build alone settles at ~238 MB, and the old 244 MB ceiling made every cold build OOM into `SEARCH UNAVAILABLE` (OF-179, `docs/INDEX-OOM-EVIDENCE.txt`).
