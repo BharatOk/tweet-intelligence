@@ -127,6 +127,28 @@ class TestMaintenance(unittest.TestCase):
         # Verify backup opens read-only and has 8 tables
         self.assertTrue(verify_backup_file(backup_file))
 
+    def test_retention_is_bounded_by_total_size_not_only_count(self):
+        """A count limit is not a disk budget: the archive grows and so do its copies.
+
+        The size floor is lowered so the size cap, not the floor, is what binds: six
+        copies of one archive must not all survive just because max_backups is seven.
+        """
+        self.db = DatabaseOwner(self.db_path)
+        source_size = self.db_path.stat().st_size
+        with patch("backend.tweet_intelligence.db_owner.BACKUP_SIZE_FLOOR_BYTES", 1):
+            for _ in range(6):
+                run_daily_backup(self.db, self.backup_dir, max_backups=7)
+
+        backups = sorted(self.backup_dir.glob("*.duckdb"))
+        total = sum(p.stat().st_size for p in backups)
+
+        self.assertLessEqual(len(backups), 3, [p.name for p in backups])
+        self.assertLessEqual(total, source_size * 3)
+
+        receipt = json.loads((self.backup_dir / "last_verified_backup.json").read_text(encoding="utf-8"))
+        self.assertTrue(Path(receipt["path"]).exists(), "the newest verified copy was pruned")
+        self.assertEqual(receipt["size_bytes"], Path(receipt["path"]).stat().st_size)
+
     def test_safe_backup_cleans_temp_file_on_verification_failure(self):
         """If verification fails, temporary file is deleted and error raised."""
         with patch("backend.tweet_intelligence.maintenance.verify_backup_file", side_effect=BackupVerificationError("Synthetic verification error")):

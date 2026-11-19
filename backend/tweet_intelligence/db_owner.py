@@ -46,6 +46,13 @@ EXPECTED_TABLES = (
     "youtube_channels",
 )
 
+# The smallest free space the archive is allowed to operate in (the documented
+# resume floor). A backup reserves it rather than spending it.
+RESUME_FLOOR_BYTES = 1024 ** 3
+# Retained backups are capped at three times the archive they protect, with a
+# floor so a small archive still keeps a few copies.
+BACKUP_SIZE_FLOOR_BYTES = 2 * 1024 ** 3
+
 # A snapshot and the LLM queue both need most of the 256MB archive budget, and
 # the vector-heavy tables are large enough that overlapping them fails the
 # allocation. Heavy archive work takes this lock so the two never collide.
@@ -489,7 +496,10 @@ class DatabaseOwner:
         # Check disk space in destination directory
         try:
             usage = shutil.disk_usage(backup_path)
-            required_space = source_size + (10 * 1024 * 1024)  # 10 MB safety margin
+            # A backup must never consume the headroom the live archive needs to
+            # keep writing: the resume floor is the smallest free space the
+            # archive is allowed to operate in, so it is reserved, not spent.
+            required_space = source_size + RESUME_FLOOR_BYTES
             if usage.free < required_space:
                 raise DatabaseBackupError(
                     f"Insufficient disk space for backup in '{backup_path}': "
@@ -558,20 +568,28 @@ class DatabaseOwner:
 
         record_verified_backup(final_backup_file)
 
-        # Prune older backups, ensuring we NEVER prune the sole verified backup
+        # Prune older backups. Retention is bounded by count AND by total size.
+        # The archive grows, so a count-only limit silently becomes gigabytes of
+        # copies on a laptop that must keep room for the live database; the new
+        # backup is never a candidate, so at least one verified copy always stays.
         all_backups = sorted(
             [p for p in backup_path.glob("*.duckdb") if not p.name.startswith(".tmp_") and p != final_backup_file],
             key=lambda p: p.stat().st_mtime,
         )
 
         keep_limit = max(1, max_backups)
-        if len(all_backups) >= keep_limit:
-            to_prune = all_backups[: len(all_backups) - keep_limit + 1]
-            for old_backup in to_prune:
-                try:
-                    old_backup.unlink(missing_ok=True)
-                except OSError:
-                    pass
+        size_budget = max(source_size * 3, BACKUP_SIZE_FLOOR_BYTES)
+        retained_bytes = final_backup_file.stat().st_size + sum(p.stat().st_size for p in all_backups)
+        while all_backups and (len(all_backups) + 1 > keep_limit or retained_bytes > size_budget):
+            oldest = all_backups.pop(0)
+            try:
+                retained_bytes -= oldest.stat().st_size
+            except OSError:
+                pass
+            try:
+                oldest.unlink(missing_ok=True)
+            except OSError:
+                pass
 
         return final_backup_file
 
