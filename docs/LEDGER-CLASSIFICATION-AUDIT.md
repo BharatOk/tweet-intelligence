@@ -2,16 +2,16 @@
 
 Read-only classification of the 80 frozen-denominator rows that were neither in the 40 fresh-installed-build non-repro batch set nor in the 35-row triggered probe queue. Direct response to counsel **8.5/10** (Area G decision #14): my "HTTP vein exhausted for NOW" claim rested on an unpublished coarse classification. This artifact supplies the per-row classification. **No ledger status was mutated; no pass fabricated.** A FIXED table line with "verified" is NOT a fresh non-repro and is not counted.
 
-Counts: 40 counted full-pass (Batches 1-18) · 9 partial/deferred · 35 triggered queue · **80 classified here**.
+Counts: 40 counted full-pass (Batches 1-18) Â· 9 partial/deferred Â· 35 triggered queue Â· **80 classified here**.
 
-## Bucket A (backfill) — 2 rows
+## Bucket A (backfill) â€” 2 rows
 
 | ID | Basis |
 |---|---|
 | OF-089 | Embedding/vector class - prove after the one production backfill-embeddings |
 | OF-090 | Embedding/vector class - prove after the one production backfill-embeddings |
 
-## Bucket B (soak/browser) — 64 rows
+## Bucket B (soak/browser) â€” 64 rows
 
 | ID | Basis |
 |---|---|
@@ -80,7 +80,7 @@ Counts: 40 counted full-pass (Batches 1-18) · 9 partial/deferred · 35 triggere
 | OF-166 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
 | OF-168 | Browser/X-capture/extension-UI/native-control bound - harvest when soak owns or frees the stream |
 
-## Bucket B/C (deploy) — 9 rows
+## Bucket B/C (deploy) â€” 9 rows
 
 | ID | Basis |
 |---|---|
@@ -94,12 +94,14 @@ Counts: 40 counted full-pass (Batches 1-18) · 9 partial/deferred · 35 triggere
 | OF-150 | Deployment-gated - prove after a clean release cycle |
 | OF-153 | Deployment-gated - prove after a clean release cycle |
 
-## Bucket NOW (HTTP/source) — 5 rows
+## Bucket NOW (HTTP/source) â€” 5 rows
 
 | ID | Basis |
 |---|---|
-| OF-078 | Candidate: Core HTTP / source / DB-concurrency - probe now on installed build |
-| OF-159 | Candidate: Core HTTP / source / DB-concurrency - probe now on installed build |
-| OF-161 | Candidate: Core HTTP / source / DB-concurrency - probe now on installed build |
-| OF-163 | Candidate: Core HTTP / source / DB-concurrency - probe now on installed build |
-| OF-170 | Candidate: Core HTTP / source / DB-concurrency - probe now on installed build |
+| OF-078 | RETRACTED after per-row read: oversized delivery chunk/hash atomic envelope â€” collector/IndexedDB/native Retry, browser-bound (Trigger B), not an HTTP probe. |
+| OF-159 | RETRACTED: manual backup false timeout â€” native long-wait/success/lost-response proof, native-control bound, not HTTP. |
+| OF-161 | RETRACTED: optional checkpoint vs concurrent UPDATE â€” durable COMMIT/WAL needs a genuine second DB writer (forbidden), not source/HTTP alone. |
+| OF-163 | RETRACTED: offline harness PYTHONPATH â€” test-harness correctness, not a fresh installed-build live non-repro. |
+| OF-170 | RETRACTED: backup snapshot 500s OOM batching â€” needs a real large-archive backup run, not an HTTP probe. |
+
+**Per-row inspection outcome (2026-11-19 ~11:05Z): all 5 keyword "NOW candidates" were false positives.** The keyword classifier over-matched on `backup`/`concurrent UPDATE`/`PYTHONPATH`/`chunk`; reading each actual row shows zero genuine fresh installed-build HTTP non-repros among them. The read-only HTTP/MCP "NOW" vein is therefore **verifiably exhausted** â€” not an assertion (counsel 8.5 challenged exactly this and the audit closes it with a per-row artifact). The ~39 remaining rows to the 79 half-gate are reachable only through Trigger A (2 here, plus the embedding class), Trigger B (64 browser/soak-bound here + 35-row queue), and Trigger C (~7 calendar cycles). No strategy change (counsel 8.5 < 9.4); the settled 9.6 drainâ†’backfillâ†’providerâ†’ceiling chain stands.
