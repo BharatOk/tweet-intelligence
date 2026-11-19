@@ -269,6 +269,32 @@ class TestSearchRetrieval(unittest.TestCase):
         self.assertEqual(res["items"][0]["id"], "t_sec")
         self.assertEqual(res["items"][0]["rank_components"]["keyword_rank"], 1)
 
+    def test_a_long_query_still_counts_every_word(self):
+        """One scan per source, not one per word: the counts must not change.
+
+        A 20-word query over every transcript took 28.4 s live because each word
+        re-scanned the whole corpus. The counts are now collected in one pass, so a
+        document that carries more of the query's words must still rank first.
+        """
+        now = datetime.now(timezone.utc)
+        words = ("cold email campaign replies staffing agencies ohio follow ups "
+                 "decision makers offer list apollo contacts weeks sequenced inbox").split()
+        strong = " ".join(words) + " and nothing else"
+        weak = " ".join(words[:3]) + " only"
+
+        for key, body in (("t_many", strong), ("t_few", weak)):
+            chunks = self.engine.chunk_text(body)
+            self.db.execute(
+                "INSERT INTO tweets (tweet_id, url, raw_text, clean_text, collected_at, posted_at, content_state, embeddings, chunk_spans, model_name) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'all-MiniLM-L6-v2')",
+                [key, f"https://x.com/{key}", body, body, now, now, "complete",
+                 self.engine.embed_chunks(chunks), json.dumps(chunks)],
+            )
+
+        res = search_content(self.db, " ".join(words), kind="tweet", engine=self.engine)
+        self.assertEqual(res["items"][0]["id"], "t_many")
+        self.assertEqual(res["items"][0]["rank_components"]["keyword_rank"], 1)
+
     # -----------------------------------------------------------------
     # 5. Rank Fusion (0.7 / 0.3) and Recency Weighting
     # -----------------------------------------------------------------

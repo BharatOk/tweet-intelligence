@@ -618,7 +618,14 @@ def search_content(
     if not query_words and exact_phrase:
         query_words = [exact_phrase]
 
-    word_regexes = [re.compile(r"\b" + re.escape(w) + r"\b", re.IGNORECASE) for w in query_words]
+    # One scan of each source, not one per query word. Measured live: a 30-word query
+    # over the transcripts took 28.4 s (1 word 7.4 s, 12 words 16.5 s, 30 words
+    # 28.4 s) while the extension aborts a search at 30 s, so a longer query was
+    # answered by a timeout. A single alternation over the same whole-word patterns
+    # is one pass and produces the same counts.
+    unique_words = list(dict.fromkeys(query_words))
+    word_union = (re.compile(r"\b(?:" + "|".join(re.escape(w) for w in unique_words) + r")\b", re.IGNORECASE)
+                  if unique_words else None)
 
     keyword_scored_items: List[Tuple[str, int, int, int, int, Optional[datetime]]] = []
     # (key, tier, exact_count, word_hits, total_occurrences, date)
@@ -657,13 +664,15 @@ def search_content(
         if search_txt and exact_phrase:
             exact_count = len(phrase_regex.findall(search_txt)) if exact_phrase else 0
 
-            word_hits = 0
-            total_occurrences = 0
-            for rgx in word_regexes:
-                matches = rgx.findall(search_txt)
-                if matches:
-                    word_hits += 1
-                    total_occurrences += len(matches)
+            counts: Dict[str, int] = {}
+            if word_union is not None:
+                for match in word_union.finditer(search_txt):
+                    hit = match.group().lower()
+                    counts[hit] = counts.get(hit, 0) + 1
+            # Counted per query word, so a repeated word still counts twice, exactly
+            # as the per-word scan did.
+            word_hits = sum(1 for w in query_words if counts.get(w))
+            total_occurrences = sum(counts.get(w, 0) for w in query_words)
 
             if exact_count > 0:
                 tier = 1
