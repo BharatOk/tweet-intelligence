@@ -1,0 +1,175 @@
+# Work Area C - Core service, storage, config, ownership & startup (Project Intelligence)
+
+Owning file for Area C's durable record. Root: `project intelligence.md`. Sibling: `work areas/C - core (notes).md`.
+Evidence: `docs/CORE-*`, `docs/LIVE-CORE-RESTART-EVIDENCE.md`, `docs/INDEX-OOM-EVIDENCE.txt`.
+
+## 1. Standing directives & user standards (area-scoped)
+
+- **D-028 [database] (C).** Core is the sole DuckDB owner. Inspect through HTTP or a temp DB copy. Prove restart identity. Never infer a lock from a wrapped I/O error.
+- **D-032 [startup] (C).** Deliver reliable unattended Core/startup/extension Start. No repetitive status reports or attention requests. Never restart a healthy owner.
+- **D-003 [project] (global).** Complete full scope; RAM/aesthetics last.
+- **D-042 [disk] (F, touches C).** Clear only verified reclaimable caches; never delete collected data.
+- **D-057 [screen-off-input] (G).** A dark screen is not a blocker; drive the desktop with Windows Harness.
+- **D-062 [agent-owns-operations] (global).** Restarts, deploys and tuning are the agent's decisions, not his. Only irreversible data destruction or non-derivable business decisions stop to ask.
+
+## 2. Area overview (his terms)
+
+Invisible. He turns the machine on, or reboots, or comes back after a sleep, and the Core is simply there, with his settings applied. He never thinks about ports, locks, backups or whether today's run will start.
+
+## 3. What "Done" looks like to him & how things are supposed to work
+
+This area's done is defined negatively: he never thinks about it, and the moment he has to think about it, it failed.
+
+- He turns the machine on and the Core is there, answering within seconds; the first request succeeds rather than answering "busy".
+- His settings are applied at startup without him touching anything, his archive is intact, and no window, console or error asks for attention.
+- Power loss mid-write leaves a consistent store.
+- A lock error is diagnosed by its cause, never blamed on the nearest downstream symptom.
+- Health is never conflated with storage readiness.
+- Managed children and scheduled tasks recover on their own after a reboot.
+- Logs are written directly, so a dead handle never eats the reason something failed.
+- The Core is the sole DuckDB owner, and a healthy Core is never restarted for convenience - that rule has already bitten once and is permanent.
+
+## 4. All user standards
+
+- Core is the sole DuckDB owner. Never start a second Core, never open the production database file directly (D-028).
+- Never restart a healthy Core (D-032). Before any stop, verify port 3010 belongs to Tweet Intelligence.
+- A wrapped I/O error is not proof of a lock; prove the cause (D-028).
+- Settings must survive a transient read failure; never erase his preferences to recover.
+- Config is applied at startup, not on the first request, and expensive derived work belongs to startup.
+- Restarts are sanctioned events with preconditions and evidence, never something to try.
+- His machine is his office: nothing here may make his laptop misbehave, hog it or surprise him.
+- Backups never require disturbing this area, and a health check never blocks a backup.
+
+## 5. Requirements & constraints
+
+**Hard requirements**
+- One process owns the archive; every other reader uses HTTP or a copy.
+- Settings are read-modify-write safe: an unreadable file is never treated as "defaults and overwrite".
+- Data paths are absolute (or resolved from the install root), never relative to the working directory.
+- Only the local extension may call Core: local host names and a `chrome-extension://` origin are allowed; foreign origins and DNS-rebinding hosts are rejected.
+- Startup applies config before serving; the first request succeeds.
+
+**Functional**
+- Managed task + native host start path; recovery after reboot; logon start without a terminal window.
+- Health endpoint distinct from storage readiness.
+- Atomic writes for settings; corrupt files quarantined, locked files never overwritten.
+- Long builds (index warm, backups) never hold the lock while the app answers.
+- Blocking work (embedding, urlopen) never runs on the event loop.
+
+**Non-functional**
+- Cold start to first successful request within seconds.
+- No console window, no attention prompt, no surprise CPU/heat while he is on a call.
+- Memory inside the machine's envelope; DuckDB ceiling 512 MB.
+
+**Non-negotiables**
+- Never a second owner; never a direct production DB open.
+- Never overwrite his settings to "recover".
+- Never a silent new/empty archive because the working directory changed.
+
+**Soft preferences**
+- Prefer an explicit "reverted" error over a silent wipe.
+- Prefer a bounded wait over a blocking call.
+
+## 6. Problem landscape
+
+**Resolved**
+- The app answered "busy" on first request because derived work ran on demand - moved to startup and delayed index warm.
+- Every cold index build OOMed at the old 244/256 MB ceiling (OF-179) - ceiling raised to 512 MB, then a streaming backstop and threshold-gated eviction shipped.
+- Core froze while embedding and while resolving a channel endpoint (blocking `urlopen` up to 10 s) - blocking work moved off the event loop (`asyncio.to_thread`, plain `def` handlers).
+- Any website could change settings or cancel runs (no auth, no Content-Type check, MCP host `*`) - a pure-ASGI local-origin middleware rejects foreign origins and DNS-rebinding hosts; SSE unaffected; `mcp-remote` and TestClient send no origin and pass.
+- Settings silently reset to defaults on a transient OneDrive lock - `_read_existing()` quarantines genuinely corrupt files and lets a locked file raise instead of overwriting.
+- Article headings and blockquotes never rendered - the extractor stores `h1/h2/h3/blockquote` while the UI checked `header`/`quote`; the UI now accepts both.
+- The extension did not start Core when it was down - `runPreflightCheck` now calls `startBackendThroughNativeHost` (30 s timeout) when online and Core is unavailable, with the caveat that the host's START must be safe when Core is already starting.
+
+**Unresolved**
+- **Data paths depended on the working directory** (Claude's Oct-13 review). `data/.` relative means a Core started elsewhere silently creates a new empty archive. Fix requires seeing `start.ps1`; verify before changing.
+- **The native host's START idempotency** (start while already starting) is unverified - the preflight start assumes it is safe.
+- **MCP tools are synchronous** in the original server; async wrappers exist, but a cold search can still block status checks if a caller uses the sync path.
+- **No automatic daily backup** - `run_daily_backup` only runs on click; calling it from the scheduler is risky because `DatabaseOwner.backup` closes and reopens the connection, invalidating in-flight cursors. (Area F owns the backup schedule.)
+
+## 7. Solutions archive
+
+- **[TESTED - PASS] Single owner + HTTP inspection.** Any second handle risks a lock and a corrupted read.
+- **[TESTED - PASS] Managed task + native host Start.** A sandbox cannot execute a launcher or wake an absent listener; a fixed-action native host supplies an explicit Start.
+- **[TESTED - PASS] Startup-applied config and deferred index warm.** The opening request no longer answers "busy".
+- **[TESTED - PASS] Local-origin middleware** (pure ASGI). Blocks cross-origin POSTs and DNS rebinding; leaves SSE intact.
+- **[TESTED - PASS] Settings read-modify-write with quarantine.** A lock no longer wipes preferences; corrupt files are kept aside.
+- **[TESTED - PASS] 512 MB ceiling + streaming backstop + eviction at 75%.** The index build completes; the pool settles ~238/488 MiB; zero OOM warnings.
+- **[TESTED - PASS] Blocking work off the event loop.** `/v1/status` no longer stalls behind an embedding or a urlopen.
+- **[UNTESTED] Absolute data paths.** The correct shape; not yet proven because `start.ps1` must be read first.
+- **[ABANDONED] Raising the DB ceiling further.** Rejected - the real defect was an operator-memory-heavy freshness check, fixed by streaming.
+
+## 8. Decision log (area)
+
+- **One owner, HTTP for everyone else.**
+  - Reasoning: DuckDB allows one writer; a second handle produces lock errors that look like downstream faults and can corrupt reads.
+  - Alternatives: shared file access (rejected - lock errors); read-only second connection (rejected - still a second owner on Windows and hides freshness).
+  - Status: firm.
+- **Startup owns expensive derived work.**
+  - Reasoning: the app's first impression is its first response. A "busy" answer on boot is indistinguishable from a broken app.
+  - Alternatives: lazy build on first request (rejected - first request fails); build in a background thread with no readiness gate (rejected - races).
+  - Status: firm.
+- **512 MB standing ceiling, then step down after one clean cycle.**
+  - Reasoning: the archive-wide index settles at ~238 MB, so 256 MB could never hold a cold build. The ceiling is an operational constant until a clean backup-plus-build cycle proves headroom.
+  - Alternatives: 256 MB (rejected - OOM); unlimited (rejected - risks the user's machine).
+  - Status: firm; step-down is open and measured (Littlebird ruling 12).
+- **Local-origin middleware rather than a token.**
+  - Reasoning: the threat is a random page POSTing to loopback, not an untrusted local user. Origin/host checks stop it without adding a secret to manage.
+  - Alternatives: API key (rejected - key in settings, more moving parts); binding to a random port (rejected - breaks the extension).
+  - Status: firm.
+- **A locked settings file raises; only a corrupt file is rewritten.**
+  - Reasoning: a transient OneDrive lock is not corruption; overwriting loses his schedule and can re-enable a consumed day.
+  - Alternatives: defaults-and-overwrite (rejected - the original bug); retry loop (rejected - hides the failure).
+  - Status: firm.
+- **Never restart a healthy Core.**
+  - Reasoning: a restart interrupts runs, drops in-memory state and is a visible surprise. It has already bitten once.
+  - Alternatives: restart to pick up code (rejected as routine; only at a sanctioned boundary).
+  - Status: permanent.
+
+## 9. Do not revisit
+
+- Gemini HTTP-only Start. Hard no.
+- Broad kill / duplicate Core. Hard no.
+- "Longer readiness" as a fix for slow start. Hard no.
+- Unsafe DB limits, prepacking, checkpoint or model-unload shortcuts. Hard no.
+- Restarting a healthy Core for convenience. Hard no.
+- Treating a wrapped I/O error as a lock. Hard no.
+
+## 10. What was understood but not said
+
+- "Invisible" is a product requirement, not an aspiration: any console window, any attention prompt, any first-request failure is a visible defect.
+- He will not diagnose a lock or a port; if the app asks him to, it has already failed.
+- His laptop is his office: heat, fan noise and CPU spikes during a call are product defects even when the app is "working".
+- He trusts a startup that applies settings silently more than a settings screen that explains itself.
+- He has no patience for a "healthy but busy" state; health must mean ready to answer.
+
+## 11. Open loops / tasks / jobs
+
+- **Absolute data paths.** Read `start.ps1` and the native host script, then resolve data paths from the install root; prove a Core started from another directory still finds the archive.
+- **Native host START idempotency.** Verify a START while Core is already starting cannot spawn a second process.
+- **First request after reboot.** Prove as him: cold start, first request succeeds, settings applied, no attention.
+- **MCP sync path.** Confirm no production caller uses the synchronous tools on the event loop.
+- **Ceiling step-down 512 -> 384 -> 256** after one clean backup-plus-build cycle; report the numbers (shared with Area E/F).
+
+## 12. Shared language (area)
+
+- **Core** - the single Python service that owns the archive and serves HTTP/MCP on `127.0.0.1:3010`.
+- **Owner** - the only process allowed to open the production DuckDB file.
+- **Sanctioned restart** - a stop with verified listener identity, a reason and post-restart evidence.
+- **HEAVY_WORK** - the lock taken for long jobs; now per statement, never across an LLM call.
+- **Ceiling** - DuckDB's memory limit; 512 MB standing.
+- **Native host** - the fixed-action helper that can start Core outside a sandbox.
+
+## 13. Quality fingerprint (observed)
+
+- Startup work was judged by the first response, not by logs.
+- Depth: DuckDB memory accounting, ASGI middleware, atomic writes, Windows task/host mechanics.
+- What worked: measure the real failure (414 s backup window, 0 sources), then change the mechanism.
+- What he pushed back on: restarts as a reflex, and "health is green" as readiness.
+
+## 14. Conversation tone & relationship map (area)
+
+- He speaks about the machine as his office; the assistant translates that into invisibility invariants.
+- Feedback: "why do I have to think about this?" - a defect statement, not a question.
+- He accepts a sanctioned restart with evidence; he rejects a restart as a troubleshooting step.
+- Register: practical, low-ceremony, zero tolerance for surprise.

@@ -1,0 +1,86 @@
+# Work Area G - Working protocol, evidence, browser/verification & failure ledger (Project & Session Notes)
+
+Owning file for Area G's live state and next actions. Definition: `work areas/G - protocol (intelligence).md`.
+Mechanics: `docs/WORKING-PROTOCOL.md`. Root: `project&session notes.md`.
+
+## 1. Project identity (area)
+
+How the work is governed and verified: the failure ledger, the evidence bar, browser discipline, the advisor protocol and the two project documents. Its own success criterion is its disappearance - a near-empty ledger and a session that never asks him a settled question.
+
+## 2. Goals register (area)
+
+**Explicit:** the ledger collapses because failures stop happening (D-048/D-049); installed behaviour is the only proof (D-008/D-039); documents goal-level with both required subsections per area (D-004); named-file commits (D-012); one batched advisor prompt, Littlebird only, default mode (D-050/D-056/D-063); his word outranks the advisor (D-064); operational decisions are the agent's (D-062).
+**Implicit:** he evaluates whether the project moves, not whether the process is tidy; "evidence" must be something he could check himself; a hedged success erodes trust more than an honest NOTRUN; the record must survive him being away for days.
+
+## 3. Current state
+
+- **PASS - protocol, ledger mechanics, browser discipline and the two-document structure** are in force; both documents now carry per-area owning files with the two required subsections (this restructure, 2026-11-18).
+- **PASS - verification instrument per claim:** live HTTP, live MCP over SSE, real-feed capture sweep, and quota-free rehearsals on backup copies.
+- **PARTIAL - ledger:** 174 entries - 89 FIXED, 71 PARTIAL, 10 Merged, 2 DEFERRED, 2 OPEN. It has not collapsed for the right reason yet; the newest two roots (OF-177, OF-178) are fixed and live.
+- **NOTRUN - the absence-of-noise test itself.** The standing risk remains a green build being read as a fix.
+- **Live advisor state:** Littlebird only, default mode, one batched prompt per exchange, new chat when long. Claude removed permanently; the prompt at `%TEMP%\opencode\claude_msg.txt` is cancelled and never sent.
+
+## 4. Requirements, standards & constraints
+
+**Hard requirements:** written reproducible evidence for every PASS; NOTRUN/BLOCKED preserved; in-place ledger edits with stable IDs; documents inside 65,000 / 35,000 chars with per-area sections; explicit-path commits.
+**All user standards**
+- Ledger read for patterns, never worked row by row (D-049).
+- A fix is real only when installed behaviour changes and the failure stops accruing (D-008/D-039).
+- Never claim live PASS from builds, fixtures, flags or counts.
+- Read a requested file whole in the main session (D-011).
+- Stage named files only; never mass-stage CRLF noise (D-012).
+- Browser: one command stream; his `x.com/home` tab untouched; owned tabs only; one "Allow remote debugging?" per workday (auto-clicked, never manual); timeouts >= 900000 ms; never kill Brave or `browser_harness`; never two concurrent browser-use invocations; never retry a timed-out Allow wait.
+- Advisor: Littlebird only, default mode, one batched prompt, new chat when long; Claude never consulted.
+- Counsel check at load-bearing conclusions before implementing; `opencode/beam` for verification.
+- Both documents divided by work area, two required subsections detailed, one home per fact.
+**Functional:** ledger fields per entry; a verification instrument per claim; compaction recovery; daemon-preserving browser operation.
+**Non-functional:** no noise, no repeat approvals, no repeated diagnosis; his time outranks ceremony.
+**Non-negotiables:** no green build as a fix; no unproven PASS; no erasing an untested failure; no settled question to him; no cancelled Claude prompt.
+**Soft preferences:** measured trade-off over unmeasured constant; named residual risk over polished claim.
+
+## 5. Decisions log (area)
+
+- **Ledger is a symptom list, not a plan.** 174 rows is evidence about code quality. Firm (D-049).
+- **Installed behaviour is the only proof.** Green builds coexisted with broken capture. Firm (D-008/D-039).
+- **Bharat outranks Littlebird.** He is the principal; she holds context only where he has not spoken. Firm (D-064).
+- **One advisor, one batched prompt, default mode.** Quota and coherence. Firm (D-050/D-056/D-058).
+- **Documents goal-level; detail in owning files.** Both were at their ceilings and he asked for no whackamole. Firm (D-004/D-049).
+- **Operations belong to the agent.** He refused them explicitly. Firm (D-062).
+
+## 6. Do not revisit register
+
+- Working the ledger row by row. Hard no.
+- Build/fixture/flag/count presented as live proof. Hard no.
+- Erasing or omitting an untested failure. Hard no.
+- Mandatory orchestration / delegation-only execution. Hard no.
+- Claude as advisor or endorser; the cancelled prompt. Hard no.
+- Asking him a question the documents or Littlebird already answer. Hard no.
+- Killing Brave or `browser_harness`; `browser-use --reload`; touching his tabs. Hard no.
+- Mass-staging the tree; rewriting pushed history. Hard no.
+
+## 7. Open questions & next steps
+
+1. **Drive the ledger toward emptiness for the right reason** - generators removed, not rows retired.
+2. **Keep residual NOTRUN classes visible** (minimized-window rendering, interruption mid-write, >25-record source, production mid-write, packaging) and exercise them only when it costs him nothing.
+3. **Keep the document split honest** - root registers plus seven per-area owning files, all inside budget.
+4. **Compaction protocol** on every checkpoint: extraction script (D-046), incremental skill update, then read both documents.
+5. **Advisor hygiene** - one batched prompt, default mode, new chat when long, never technical questions (his 2026-11-18 directive: technical decisions are the agent's).
+6. **Transformation-mode exit** - when the ledger has collapsed for the right reason, ask Littlebird to confirm turning it off (D-045) and for next goals (D-041). Do not stop.
+7. **Test commands that work here:** backend `.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"` redirected to a file (never piped through `Select-Object -Last N`); extension `.\node_modules\.bin\vitest.cmd run --config config/vite.config.ts` from the repo root.
+
+## 8. User context & working style (area)
+
+He speaks in standards ("does this replace me opening X?", "this one visible bug implies many more similar uncaught mistakes") and expects them translated into invariants. Feedback challenges a claim rather than specifying a feature. He accepts a plainly stated NOTRUN and rejects a hedged PASS. He has no patience for process theatre or repeated questions.
+
+## 9. Quality fingerprint (area)
+
+- Judged by whether the record matches reality, not by how complete it looks.
+- Depth: ledger mechanics, evidence scope, CDP/browser behaviour, compaction recovery, git hygiene.
+- Proactivity: name the lie class before it is asked about; state residual risk unprompted.
+- Push-back: no ceremony, no repetition, no green-as-proof.
+- Format: exact ids, paths, counts, run ids.
+- Tone: blunt, specific, low ceremony.
+
+## 10. What "Done" looks like to him & how things are supposed to work
+
+He never watches this work; he only sees its absence of noise. The ledger is near-empty and what remains is an honest NOTRUN with a named reason. Failures stop accruing because the code stopped generating them, not because rows were closed. Nothing tells him a comfortable lie and nothing asks him to re-approve settled work. No session stops to ask him a question Littlebird can answer, and none spends his time re-deriving what the documents hold. When he looks, the record of what was tried, proven and left open is short enough to read and specific enough to trust. Failures to him: a green build presented as a fix, a test suite presented as live proof, a ledger ground row by row for months while the underlying code stays the same.

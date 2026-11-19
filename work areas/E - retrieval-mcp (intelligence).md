@@ -1,0 +1,235 @@
+# Work Area E - Retrieval, embeddings, UI & MCP/LLM (the product) (Project Intelligence)
+
+Owning file for Area E's durable record. Root: `project intelligence.md`. Sibling: `work areas/E - retrieval-mcp (notes).md`.
+Intent: `docs/PRODUCT-INTENT-MCP.md`. Evidence: `docs/EMBEDDING-*`, `docs/LLM-LAYER-LIVE-2026-11-18.json`, `docs/AGENT-LOOP-LIVE-2026-11-18.txt`.
+
+## 1. Standing directives & user standards (area-scoped)
+
+- **D-031 [embeddings] (E).** Verify parents, spans, pinned model and cross-kind semantic retrieval. Reject placeholders and shared-token coincidence as proof.
+- **D-051 [claude-scope] (global).** Claude-authored files are outside transformation; surgical defect fixes only, and only when extremely confident.
+- **D-054 / D-063 [mcp-layer] (E, global).** `mcp_research_tools.py`, `research.py`, `manifest.py`, `vector_index.py`, `search.py` and the `llm*.py` layer are the most sophisticated part of the project. Never transformed. A change is surgical, targets a named defect, and must be brainstormed with Littlebird first; she is the only endorser. Claude is removed from the pipeline permanently.
+- **D-059 [product-is-mcp] (global).** The product is the local MCP server as his agents' intelligence layer. An automated daily brief is not wanted; the brief is parked, not deleted (see root D-059 amendment).
+- **D-060 [manifest-content-rules] (E).** A manifest never shows exact post text - it shows an AI description. ≤380-char posts are classified keep/ad/story; pure ads and personal/general-business stories with no actionable info are rejected to the rejected-posts tab. Long posts, threads (2+) and X Articles get one detailed description each. Embeddings = content chunks + short description-line vectors.
+- **D-061 [one-ref-per-box] (E).** One ref returns one whole Topic Box as text in a single MCP response. Chunk refs only as a fallback for videos without boxes.
+- **D-056 / D-058 [advisor] (G).** One complete batched advisor prompt per exchange; a long advisor chat gets a new chat.
+- **D-062 [agent-owns-operations] (global).** Tuning, ordering, restarts and "good enough" are the agent's decisions. Model and spend are his.
+
+## 2. Area overview (his terms)
+
+One thing, and it is the reason the project exists: his own desktop agents connect to the local MCP server and can intelligently search this archive and autonomously work from it on his behalf - an answer drawn from his archive the way an assistant answers from memory, short, sourced, expandable, never a wall of context.
+
+He corrected the earlier framing on 2026-11-18: an automated daily brief is not wanted (D-059).
+
+## 3. What "Done" looks like to him & how things are supposed to work
+
+This is what everything else exists to feed, and he has said what it is twice: "I'm never going to use the library... The whole point of this app is so that I never have to look at any library," and "I don't want the harness. I want the app." Done has three faces.
+
+- **The agent, unattended.** He points an agent he already uses at the local MCP server with a real GTM problem - his own example is a campaign at a 0.6% reply rate - and the agent can work it end to end: frame angles, `search` for tables of contents, `pull` the best refs under one budget, `narrow` as the question sharpens, `read_source` only where it matters. Full coverage across tweets, threads, X Articles and long videos, and no context flooded with irrelevant tokens.
+- **The answer.** He types "what's working in cold email right now, with examples" into his agent and gets a tight, sourced answer drawn from his own archive - intent decomposed into a search cone, budgeted evidence, minimal context pollution, sources expandable on demand. A question about what people are saying does not come back as twenty videos and zero tweets when 174 tweets match.
+- **The trust bar.** An answer is trustworthy only if every citation resolves to a real stored item. The model can never invent a source, and an answer that cannot be verified says so instead of guessing. Placeholder vectors or shared-token coincidence are never proof.
+- What embarrasses him: a "SEARCH ERROR" greeting him, a 470-item "need attention" pile, an answer citing something not in the archive, a brief that reads like a status report.
+- What genuinely good looks like: he stops being able to tell the difference between asking his archive and asking a well-read friend.
+- The Library exists so he can verify storage. It is never the destination, and polishing it is not progress.
+
+## 4. All user standards
+
+- The one-sentence test governs every choice here: does this replace him opening X? (D-003/D-048)
+- No invented sources, no unverifiable answers, no summary standing in for a citable segment.
+- Every claim carries an addressable ref - `tweet:`, `thread:`, `article:`, `youtube:VID:lang:gen#IDX`, `youtube:VID:lang:gen@box:bN`.
+- Evidence packs are budgeted and cited; never dump the archive into context (D-031).
+- Verify parents, spans, pinned model and cross-kind semantic retrieval. Reject placeholder vectors and shared-token coincidence as proof.
+- Filters precede ranking; draft criteria stay separate from applied filters.
+- The app never lies: truthful statuses, explicit degraded states, real attention counts.
+- No feature may demand his supervision to operate.
+- The model and tier behind the LLM layer are his decision, not mine. No brief work is owed (D-059).
+- The Library view is a storage-verification surface. Do not polish it.
+- Manifest content rules are exact (D-060): descriptions, never text; rejected ads/stories in their own tab; one description per long post/thread/article; one ref per box (D-061).
+- Requests to the LLM are batched to the minimum count that fits the response ceiling; every result is keyed by the id that was sent (D-060 amendment, 2026-11-18).
+
+## 5. Requirements & constraints
+
+**Hard requirements**
+- Every answer traceable: every citation resolves to a stored record and expands by ref.
+- Manifest-first: `search` returns tables of contents (description + ref + token cost), never passage text; tweets are their own row.
+- `pull` fetches exact content under one total budget; a shared chunk is paid once; over-budget items are truncated fairly and listed.
+- `narrow` re-ranks what is already held without touching the database when the index is warm.
+- One ref = one whole Topic Box (D-061); chunk refs only when boxes do not exist.
+- No empty or silent answer, ever: a stale index is flagged, an unavailable index is explicit.
+- No monoculture: every kind/family present in the archive gets a floor of slots.
+
+**Functional**
+- `research` (1-8 angles, hard budget, per-source and per-author caps, dedup, timestamped YouTube links) as the one-call path; `read_source`, `related_content`, `list_experts`, `whats_new`, `archive_status`.
+- Classification and description jobs: batched, keyed by sent id, retried on the row when missing, terminal on content-shaped failure.
+- Provider gate: one in-memory gate for a provider-wide limit; rows stay pending with a reason; durable per-row backstop; a cold restart costs one probe.
+- Rejected-posts store + restore endpoint + UI tab.
+- Settings-driven LLM call: key, endpoint, headers, request JSON and prompts all from settings.
+
+**Non-functional**
+- In-memory vector index refreshes incrementally and is read-only; Core stays the only writer.
+- Index must not take `HEAVY_WORK`; a failed rebuild must never be reported as an empty archive.
+- Batches sized to fit the response ceiling (thinking tokens count against `maxOutputTokens`).
+- Text jobs before video jobs, because text is ~11 requests for 1,263 rows and video is 314.
+
+**Non-negotiables**
+- No passage text in a manifest; no exact tweet text in the description column.
+- No placeholder vector, no partial stored as complete, no queued-as-saved.
+- No change to the protected set without Littlebird's endorsement.
+
+**Soft preferences**
+- Smallest request count that is safe; never trade a truthful per-row trace for a bigger batch.
+- Measure a constant before changing it; if it does not clearly win, file it.
+
+## 6. Problem landscape
+
+**Resolved**
+- **Dumping whole documents into an agent's context.** The original server searched then returned whole documents; `get_video_transcript` alone could put 100k tokens into context. Replaced by manifest-first `search` / `pull` / `narrow` (Claude, Oct 13-15).
+- **A cold search taking ~11 s** because every query rescanned and decoded every vector. Replaced by the in-memory vector index (~250 MB per 100k chunks).
+- **A video-heavy archive producing a monoculture** (OF-176). The ranker cut each branch by score alone, so other kinds were unreachable before ranking. Fixed with per-kind and per-family floors (`_branch_ranks`, `_chunk_order`, `_select_balanced`, `WEAK_FAMILY_REL = 0.35`). His three questions now return 4 kinds each.
+- **Cross-kind duplicate rows** (OF-176 mechanism 4): one long post stored as `tweet:` and `article:` with identical text. Now one source per post; strongest score, richer capture on a tie.
+- **`rel` normalised per query, so a nonsense question read `rel 1.0`.** `search` now prints `best sem`, an honesty fix rather than a cutoff.
+- **A provider-wide 429 becoming 1,282 per-row parks** (OF-177). Now one gate, pending rows with a reason, a real attempt ceiling, terminal + operator requeue, `PermanentJobError` for content-shaped conditions, and buckets pending/waiting/needs_attention/done.
+- **A NULL timestamp cutoff hiding rows after an empty index build** (OF-178): `>= NULL` selected nothing and the signature was stored as seen. Found by the concurrent-writer test, reproduced 19/25, fixed by forcing a full load when `old[-1] is None`.
+- **Every cold index build OOMed on the transcripts freshness check** (OF-179): operator memory over `json_exists` on 38 MB of spans. Fixed with the 512 MB ceiling, a streaming `COALESCE(sum(length(...)))` backstop, and eviction at 75% of the ceiling.
+- **The empty-index window** (7 minutes wide, reopened on every restart): `snapshot()` took `HEAVY_WORK` and a backup held the lock. Fixed by option 1 (no lock) + option 3 (serve last good snapshot flagged `stale`, or raise `IndexUnavailable`) and option 2 (`_HeavyDb`, lock per statement).
+- **The embedding path as one atomic tuple** (B.4, `9d03cf3`): `_auto_embed` returns `provided`/`computed`/`empty`/`unavailable`; no text can never keep a vector; vectors without spans are recomputed, never stored half-consistent; an encoder exception no longer rejects the batch.
+- **Placeholder descriptions were invisible as a cause.** Every row without a box or description now says so instead of pretending.
+- **Batch inefficiency:** one request per short post. Now one request carries up to 150 short posts or 60 long items, keyed by sent id; 612 short posts cost 5 requests, 398 long items cost 7.
+
+**Unresolved**
+- **The manifest is mostly placeholders.** Audited read-only: 789 failed tweets / 441 null-pending, 25 failed articles, 134 failed threads, 314 box-failed transcripts; ~11 Topic Boxes and zero short/long/thread summaries completed before the batching work. D-060's content rules cannot be met by a placeholder, so the backlog is product work.
+- **Quota.** The configured model's free tier is 20 requests/day. Batching cut the backlog to ~326 requests; the 314 un-batchable boxes are the floor. The one-time Antigravity backfill is the chosen path (see notes).
+- **Legacy placeholder vectors** from the old generator still need one production `backfill-embeddings`.
+- **Chunk refs drift after a re-chunk** (`#37` points at different text). Not fixed.
+- **No author weighting** and **no topic clustering**. Both named by Claude; neither built.
+- **No UI for the research layer** - he cannot see what the agent sees without asking an agent.
+- **Chunking is untuned** on real transcripts (shared with Area D).
+- **MCP tools are synchronous** in the original server; async wrappers exist, but the sync path remains a trap for a caller.
+
+## 7. Solutions archive
+
+- **[TESTED - PASS] Manifest-first three verbs** (`manifest.py`): `search` (tables of contents, refs, token costs), `pull` (one budget, shared chunk paid once, fair truncation), `narrow` (re-rank held material, zero DB queries when warm).
+- **[TESTED - PASS] `research.py` evidence pack** (1-8 angles, hard budget, per-source/per-author caps, dedup, timestamped YouTube links) and `read_source`, `related_content`, `list_experts`, `whats_new`, `archive_status`.
+- **[TESTED - PASS] In-memory vector index** (`vector_index.py`): read-only, incremental refresh, keyword-searchable items that were saved but never embedded.
+- **[TESTED - PASS] Per-kind and per-family floors** (`search.py`, `manifest.py`) with `WEAK_FAMILY_REL` so a far-below-top row is not padded in.
+- **[TESTED - PASS] Empty-index options 1+3 and option 2** (`c5ecf50`, `52fca6c`).
+- **[TESTED - PASS] OF-177 breaker** (`e8b75a3`): gate, durable park, attempt ceiling, terminal + requeue, `PermanentJobError`, honest buckets.
+- **[TESTED - PASS] OF-178 cutoff fix** (`22f988a`) and **OF-179 memory fix** (`455a625`, `a7ed8d5`).
+- **[TESTED - PASS] B.4 embedding tuple** (`9d03cf3`).
+- **[TESTED - PASS] Batched LLM requests** with per-id keying, `_strip_json` salvage, a ceiling ladder 65,535 -> 8,192, and `BatchGap` (20 attempts for omitted rows).
+- **[TESTED - PASS] Provider swap for the one-time backfill** (`agy` provider, `66fc6d1`): identical prompt through `agy --print`, every caller/parser/receipt/write path unchanged.
+- **[TESTED - PASS] Text-first job order** (`e1bc93c`): short batch -> long batch -> one video.
+- **[TESTED - PASS] Agent loop live** (`tools/agent_loop_check.py`): `search -> pull -> narrow -> follow-up` on a real GTM problem, unattended, ~5,000 tokens total.
+- **[ACCEPTED] Descriptions get short extra vectors** (one for the description, one per `Problem:`/`Tool:`/`Solution:` line) while content chunks stay embedded. His MiniLM concern: the description vectors make a long post findable by topic, while chunks keep the text searchable when the LLM is off.
+- **[ACCEPTED] Unclassified posts stay visible with a marked fallback snippet**, so nothing is invisible when the LLM is off or failing; the cost is that a not-yet-classified ad can show briefly.
+- **[MEASURED - NOT APPLIED] REST fusion `0.85/0.15`** beats `0.7/0.3` on the Library pool (authors 4.33 -> 5.00, head similarity 0.614 -> 0.632) but would add a third constant; filed for the one-core rebuild.
+- **[ABANDONED] Embedding only the LLM description.** Rejected - it loses detail the description omits and makes content unsearchable when the LLM is off.
+- **[ABANDONED] Hiding unclassified posts.** Rejected - invisibility is worse than a briefly visible ad.
+- **[ABANDONED] A second search implementation for the brief.** The brief is not the product (D-059).
+
+## 8. Decision log (area)
+
+- **Manifest-first, budget-aware, minimal pollution.**
+  - Reasoning: his worked example requires the exact useful data, not hundreds of thousands of irrelevant tokens. A tool that returns the right answer as 100k tokens has failed as badly as one that returns nothing.
+  - Alternatives: whole-document search (rejected - the original defect); summary-only (rejected - not citable); fixed top-N excerpts (rejected - no budget, no expansion).
+  - Status: firm.
+- **Descriptions are the manifest column; exact text never appears there.**
+  - Reasoning: MiniLM cannot represent a long post from its opening, and exact text in a manifest wastes the agent's budget. A description is also what makes an ad/story rejectable.
+  - Alternatives: show exact text (rejected - token cost and no topical signal); show the first 200 chars (rejected - the truncation he explicitly rejected).
+  - Status: firm.
+- **Both content chunks and description vectors.**
+  - Reasoning: description-only loses detail and breaks when the LLM is off; chunks-only cannot surface a post by a topic it discusses implicitly.
+  - Alternatives: description-only (rejected); chunks-only (rejected - the MiniLM limit he raised).
+  - Status: firm.
+- **One ref returns one whole Topic Box.**
+  - Reasoning: a ref per chunk forces the agent to assemble a topic from fragments and pay for each; one box is one coherent answer unit.
+  - Status: firm (D-061).
+- **Every kind/family gets a floor of slots.**
+  - Reasoning: cutting each branch by score alone lets a video-heavy archive make other kinds unreachable; a floor is the only structural guarantee of coverage.
+  - Alternatives: raise the video penalty (rejected - arbitrary); re-rank globally (rejected - hides the archive's real shape).
+  - Status: firm.
+- **Fusion weights measured and left alone.**
+  - Reasoning: the keyword branch is the only length-neutral signal and counterbalances semantic length bias; changing weights while measuring floors would confound both. The REST pool prefers `0.85/0.15`, but that is a third constant for the rebuild.
+  - Status: revisitable only with a clean one-core rebuild.
+- **One provider gate, durable per-row park, no re-arm.**
+  - Reasoning: a global limit is one event, not N row failures; a durable park means a cold restart costs one probe; re-arming 1,282 rows would spend the next day's quota on a probe storm.
+  - Alternatives: per-row parks (rejected - the OF-177 bug); drop the rows (rejected - data loss); unlimited retries (rejected - burns quota).
+  - Status: firm.
+- **Batch to the minimum request count that fits the response ceiling.**
+  - Reasoning: his directive - "20 requests a day does not mean only one item ... just give lots and lots of items to Gemini in one time". The binding limit is the response, because thinking tokens count against `maxOutputTokens`.
+  - Alternatives: one item per request (rejected - 775+ requests); a batch larger than the response ceiling (rejected - truncation and salvage).
+  - Status: firm.
+- **Boxes stay one request per video.**
+  - Reasoning: a transcript is up to 700k characters; batching boxes would either truncate or blow the ceiling.
+  - Status: firm (314 requests is the floor).
+- **Text before video in the job order.**
+  - Reasoning: at ~20 requests/day, videos first would spend ~16 days before any post, thread or article an agent reads stopped being a placeholder.
+  - Status: firm.
+- **Provider swap for the backfill, not a stop-the-world script.**
+  - Reasoning: production DuckDB is locked by Core; swapping the provider drains the queue through the identical production path (prompt, parser, receipt, write), so the backfill is also a live test of the real code.
+  - Alternatives: stop Core for hours (rejected - downtime, and no live coverage); a separate script writing rows (rejected - bypasses receipts and parsers).
+  - Status: firm for the one-time backfill; production returns to the configured Gemini provider afterwards.
+
+## 9. Do not revisit
+
+- Whole-document dumps into an agent's context. Hard no.
+- Exact post text in a manifest. Hard no.
+- One description per thread member. Hard no.
+- A ref per chunk when a box exists. Hard no (D-061).
+- Description-only embeddings. Hard no.
+- Hiding unclassified posts. Hard no.
+- Building brief features / email push / written edition. Hard no (D-059).
+- Polishing the Library as progress. Hard no.
+- Raising a batch past the response ceiling. Hard no.
+- Re-arming 1,282 parked rows to "fix" the queue. Hard no (OF-177).
+- Changing the protected set without Littlebird's endorsement. Hard no (D-063).
+
+## 10. What was understood but not said
+
+- He will never open the Library. Any time spent making it pretty is time not spent making an agent smarter.
+- He judges the product by handing an agent a real problem and watching it work; a passing test suite is invisible to him.
+- Token budget is a product feature, not an optimisation: the archive must answer inside an agent's context, or it is useless.
+- "Placeholder" is a lie he can see. A row that says `(AI description pending)` is honest but still an unfinished product.
+- He wants the archive to feel like a well-read friend, not a search engine - which means synthesis, sourcing and restraint at once.
+- He does not want a daily artefact he must read; he wants his agents to do the reading.
+- He would rather have one clean request than ten small ones, even at the cost of a more complex prompt.
+
+## 11. Open loops / tasks / jobs
+
+- **Drain the backlog** (314 boxes + remaining text). Then the manifest stops being placeholders, which is the last of Littlebird's five conditions that is still open in substance.
+- **One production `backfill-embeddings`** to clear legacy placeholder vectors.
+- **Ceiling step-down 512 -> 384 -> 256** after one clean backup-plus-build cycle, with numbers reported.
+- **Author weighting** and **topic clustering** - named, not built; evaluate against the 0.6%-reply-rate use case before adding.
+- **Research UI** - optional; a "Research" box would let him see what the agent sees. Not the product.
+- **Chunk-ref drift after re-chunk** - a stored ref can point at different text; either version refs or accept the drift explicitly.
+- **MCP sync path** - confirm no production caller blocks the event loop.
+- **Littlebird's remaining condition:** one clean backup-window morning cycle with the queue inside budget and his judgment of the refs.
+
+## 12. Shared language (area)
+
+- **Manifest** - the table of contents an agent sees: description, ref, token cost, relevance.
+- **Ref** - an addressable pointer (`tweet:`, `thread:`, `article:`, `youtube:...#IDX`, `@box:bN`).
+- **Pull** - fetch exact content for refs under one total budget.
+- **Narrow** - re-rank held material against a sharper question.
+- **Evidence pack** - the budgeted, sourced output of `research`.
+- **Topic Box** - a described topic range of a video; one ref returns the whole box.
+- **Family / kind** - the retrieval grouping used for coverage floors (video, post, article, thread, box).
+- **Monoculture** - one kind dominating an answer because the ranker cut by score alone.
+- **Placeholder** - a row whose description or box was never generated; always labelled, never faked.
+- **Gate** - the in-memory provider-wide pause; a banner, never a bucket.
+- **Park** - a durable per-row `retry_after` backstop, not a failure.
+- **Terminal** - a row that exhausted its attempts; operator-reversible.
+- **Batch** - one LLM request carrying many items keyed by sent id.
+
+## 13. Quality fingerprint (observed)
+
+- The bar was always the agent's real task, never a component's green state.
+- Depth: ranking, token accounting, embedding geometry, DuckDB memory, provider error shapes.
+- What worked: measure the failure on production data, then change the structure that produced it.
+- What he pushed back on: component-level wins presented as product progress, placeholder-heavy surfaces, and any answer that could not be traced to a record.
+
+## 14. Conversation tone & relationship map (area)
+
+- He leads with the work he wants delegated; the assistant leads with the retrieval contract that makes delegation possible.
+- Feedback is a worked example (0.6% reply rate) and a rejection of the wrong product (the brief, the library).
+- He is comfortable with a measured trade-off and uncomfortable with an unmeasured constant.
+- Register: product-first, technical, allergic to ceremony and to status-report prose.

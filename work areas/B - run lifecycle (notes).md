@@ -1,0 +1,83 @@
+# Work Area B - X run lifecycle, delivery, observation & scheduling (Project & Session Notes)
+
+Owning file for Area B's live state and next actions. Definition: `work areas/B - run lifecycle (intelligence).md`.
+Root: `project&session notes.md`. Evidence: `docs/X-SCHEDULED-*`, `docs/X-PAUSED-*`, `docs/X-STAGED-ACK-*`.
+
+## 1. Project identity (area)
+
+The run half of the archive: scheduled, unattended X collection that tells the truth about what it collected, what it skipped and what failed, and can retry without re-scraping.
+
+## 2. Goals register (area)
+
+**Explicit:** it runs without him; truthful state on return; terminal failures immutable with a linked retry; pause/resume continues the same run; 200+ roots survive continuation; no silent restart/re-scrape/recount (D-019-D-024).
+**Implicit:** he judges engineering quality here; a run record that diverges from reality is worse than a failed run; he will interfere (sleep, reboot, lock, Wi-Fi) and the run must survive him; "unattended" includes his own tampering.
+
+## 3. Current state
+
+- **PASS - dispatch, scheduling, pause/resume, ACK/checkpointing and delivery implemented and largely evidenced.** Per-source dispatch keeps a YouTube failure from swallowing an X run.
+- **PASS - a productive run that loses an item finishes `partial`, not `failed`** (`d40ba7a`), with the failed item in errors and the cursor intact.
+- **PASS - A.1 is three of three shipped at the state-machine level:** Pattern 3 (`3a3f2bf`, stopped/stop_unacknowledged/lost), Pattern 2 (`e3c3de8`, typed dispatch outcomes with `cause_code` + `retryable`), Pattern 1 wired (`a812d26`, journal is the single truth for saved and stop). Pinned by `extension/src/worker.journal.test.ts` (8 tests).
+- **NOTRUN - interruption mid-write, the rendering transition, the genuine >25-record gate and a production mid-write.**
+- **OPEN - resume/continuation still reads the checkpoint object, not the journal** (OF-106/OF-121).
+- **OPEN - a dead collector is only failed by the 35-minute watchdog**; no startup checkpoint probe.
+- **OPEN - permanently rejected outbox batches replay every 2 minutes forever.**
+
+## 4. Requirements, standards & constraints
+
+**Hard requirements:** durable stop truth; journal-derived saved counts; ACK before outbox deletion; immutable terminal rows; linked retry with committed cursor; per-source dispatch.
+**All user standards**
+- Terminal failed rows immutable; retry is a new linked run with cursor and roots preserved (D-022).
+- Pause preserves item, tabs, counts, deadlines; resume continues the same run; expiry is not termination (D-021).
+- One browser command stream; pause before separate inspection (D-023).
+- 200+ committed roots survive continuation; no prefix replay (D-020).
+- A saved stop is a complete overlap, not dedup (D-024).
+- Counts separated by meaning; "saved" never means "delivered".
+- No silent recount/re-ack; every recovery preserves collection-window truth.
+- Scheduled runs survive reboot, sleep and a locked machine.
+- Partial over failed when material was saved; a run that saved nothing still fails.
+**Functional:** scheduler with explicit offset; pause/resume/stop/ack; linked retry; startup reconciliation; dead-collector detection.
+**Non-functional:** works minimized/inactive; no focus theft; no silent restart.
+**Non-negotiables:** never fabricate stop/complete; never clear an ungiven acknowledgement; never replay a verified prefix.
+**Soft preferences:** marked partial over failed run; bounded waiting over blocking.
+
+## 5. Decisions log (area)
+
+- **Partial run on partial success** (`d40ba7a`). Failing erased the success; his preference is a marked partial. Firm.
+- **Journal is the single stop/saved truth** (`a812d26`). A worker can die between request and acknowledgement; `stop_unacknowledged` is the only honest answer. Firm.
+- **Typed outcomes before the journal** (`e3c3de8`). The journal needs an event vocabulary. Firm.
+- **Never mark lost when a terminal event exists.** Evidence beats reconciliation. Firm.
+- **Keep per-source dispatch.** A shared dispatch let YouTube abort X. Firm.
+- **No auto-restart of a dead collector.** It re-scrapes and recounts; use a checkpoint probe plus `lost`.
+
+## 6. Do not revisit register
+
+- Observer restart / exact-anchor requirement. Hard no.
+- Prefix replay for a narrow fix. Hard no.
+- Partial-as-complete, queued-as-saved. Hard no.
+- Restoring/focusing his minimized window to make a run work. Hard no.
+- Silent restart/re-scrape/recount. Hard no.
+- Auto-resume that restarts from the top. Hard no.
+
+## 7. Open questions & next steps
+
+1. **Prove interruption and rendering-transition honesty** without needing his window; keep NOTRUN until reproduced.
+2. **Genuine >25-record source and production mid-write gates.**
+3. **Move resume/continuation onto the journal** (OF-106/OF-121); checkpoint object only as fallback.
+4. **Checkpoint probe on worker startup** so a dead collector becomes `lost` in seconds, not 35 minutes.
+5. **Terminal-ise a permanently rejected outbox batch** instead of 2-minute infinite replay.
+
+## 8. User context & working style (area)
+
+He returns after days away and reads one line. He cares whether the record matches reality more than whether the run succeeded. He is blunt about the failure class ("this one visible bug implies many more similar uncaught mistakes") and expects the fix to be systemic, not per-row.
+
+## 9. Quality fingerprint (area)
+
+- Depth: state machines, IndexedDB durability, ACK ordering, reconciliation races.
+- Proactivity: name the lie class before being asked; show the run id and journal sequence.
+- Push-back: never accept a green build as run proof; never accept "it usually works".
+- Format: one truthful line, then exact evidence.
+- Tone: blunt, evidence-led, no ceremony.
+
+## 10. What "Done" looks like to him & how things are supposed to work
+
+The 07:00 run starts with nobody involved. He comes back to one truthful line: what ran, what arrived, what failed and why. A failed row stays immutable and a linked successor resumes from the committed cursor. Pause/resume continues the same run; expiry is not termination. Nothing is silently restarted, re-scraped or recounted. Delivery survives restarts, sleep and his own tampering. A saved stop is a complete overlap, and the configured cap is restored after any test bypass. Interruption mid-render, a >25-record source and a mid-write are proven safe, not assumed. What fails him: anything needing him to watch, nudge or re-run; any recount; any record that lied.
