@@ -2,7 +2,7 @@
 
 Purpose: Littlebird's D-067 DONE condition requires an **evidence pack** — run IDs, count deltas, cursor IDs, anomaly inventory, journal path — and states "green flags alone count for nothing." This file is that pack, assembled from the authoritative journal. It is a **living document, updated in place**; this is NOT a DONE claim. The only DONE/2323 or honest-exhaustion declaration belongs to the SAME soak child; main never declares it and never steers the child to fake it.
 
-**Status: IN PROGRESS — 1405 items (+82 of the needed +1000 toward 2323).** Last updated 2026-11-19 ~20:45Z. Counts are journal-authoritative and drift each cycle. **Reliability watch: ordinals 37/38/39 are 3 consecutive status=failed runs (no data loss); ord 39 also had D-072 SW-target absent. Counsel reopened; not exhaustion (feed productive).**
+**Status: IN PROGRESS — 1405 items (+82 of the needed +1000 toward 2323).** Last updated 2026-11-19 ~20:54Z. Counts are journal-authoritative and drift each cycle. **BLOCKED (reported to user ~20:54Z): ordinals 38/39/40/41 are 4 consecutive status=failed runs, all at temporary-X detail-tab load (no data loss). Ord 41 proved D-072 dedup-disable works (popup-first wakes SW) yet the run still aborts on a DIFFERENT new post -> blocker is detail dispatch, not dedup/stuck-post/exhaustion. Counsel 9/10: no in-scope lever clears 9.4; report to user with options (b owned-tab cleanup / (a protected timeout patch / (c acceptance); keep driver cycling. NOT exhaustion (feed productive).**
 
 ## Authoritative sources
 
@@ -31,6 +31,9 @@ Baseline **1323** → current **1405** = **+82 net new**; target **2323** (needs
 | 20:18 | `run_20261119_195127_4ecf7d` | **82** | ordinal 37: D-072 dedup-disable proof; 35 new + 298 upserts (167 examined), items 1376→1405 |
 | 20:36 | `run_20261119_203418_d705eb` | 82 | ordinal 38: D-073 proof OK; run failed early on collector-tab load (0 saved), no data loss |
 | 20:41 | `run_20261119_203909_f7e027` | 82 | ordinal 39: D-073 proof OK; D-072 SW-target absent (no interception); failed early on detail-dispatch wait_for_load (0 saved/1 failed), no data loss |
+| 20:46 | `run_20261119_204400_c4a890` | 82 | ordinal 40: D-072 SW absent; failed on same detail-dispatch post (0 saved/1 failed), no data loss; child escalated "deterministic hard blocker" |
+| 20:51 | `run_20261119_204935_32ec26` | 82 | ordinal 41: DECISIVE — D-072 PROOF_OK (child found popup-first wakes cold SW, dedup OFF) yet detail dispatch fails on a DIFFERENT new post `2123518984201121857` (0 saved/1 failed), no data loss -> blocker is detail dispatch, not dedup/stuck-post/exhaustion |
+| 20:53 | ordinal 42 (running) | 82 | first cycle with SW-wake clause; await result |
 
 Feed is productive (~40–80 new/day by archive by-day counts); counsel 2026-11-19 (8.5/10, hash-out pending, below the 9.4 implement bar) says there is **no deep older backlog** (ordinal 37's 35 new vs 298 upserts means the examined window was ~79% already captured) — so +918 is a ~3–5 week **organic accrual**, not a one-time backlog drain. Count STANDS; horizon extends over weeks; only the child may declare exhaustion.
 
