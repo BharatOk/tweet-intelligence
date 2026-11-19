@@ -54,6 +54,7 @@ Baseline **1323** → current **1326** = **+3 net new**; target **2323** (needs 
 | 11 | 02:15 | `gap_disposition` | 8 old notification-feed ids (all 404) → legitimately outside followed-feed traversal, NOT D-069; explicit marked gap |
 | 13 | 07:16 | `operational_idle_gap` | ~67 min idle from main-agent housekeeping, not a capture failure, not item-zero restart |
 | 20 | 11:12 | coalesced run | watchdog send coalesced into prior completed run; cursor still advanced |
+| 17 (child run ordinal) | 12:16:58 | child run FAILED | `opencode/beam-free` hit terminal `Free usage limit reached. Connect a provider or subscribe to OpenCode Go to keep going, or switch models.` Died in ~5 s before step 1, so it never cleared the `awaitingCycle` guard -> watchdog step-4 holds it forever (`guard_held` at 12:18Z, 12:20Z). No capture step ran; cursor `2123344295419879469`, D-069 state and count 1326 unchanged. Recovery decision under counsel. |
 
 Journal schema note: watchdog lines use inconsistent delta keys (`delta_minutes`, `nowMinusLastCycleFinishedAtMin`, `deltaMinutes`) and two lines had null/buggy deltas with explicit `correction` notes (#28, #33). These are watchdog telemetry, not capture evidence; the cycle lines (#4–21) carry the volume/cursor facts.
 
