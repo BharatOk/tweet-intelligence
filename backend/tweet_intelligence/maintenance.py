@@ -9,12 +9,14 @@ Implements Gate 22:
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import ctypes
 import hashlib
 import json
 import logging
 import os
 from pathlib import Path
 import shutil
+import sys
 from typing import Any, Dict, List, Optional
 
 import duckdb
@@ -174,6 +176,38 @@ def check_disk_space(
         )
 
     return disk_info
+
+
+def free_memory_bytes() -> Optional[int]:
+    """Free physical memory in bytes, or None when the platform cannot say.
+
+    Used to decide whether a background build can afford its working set. A
+    missing answer is treated as "unknown, proceed" by callers, never as zero.
+    """
+    if sys.platform != "win32":
+        return None
+
+    class _MemoryStatus(ctypes.Structure):
+        _fields_ = [
+            ("dwLength", ctypes.c_ulong),
+            ("dwMemoryLoad", ctypes.c_ulong),
+            ("ullTotalPhys", ctypes.c_ulonglong),
+            ("ullAvailPhys", ctypes.c_ulonglong),
+            ("ullTotalPageFile", ctypes.c_ulonglong),
+            ("ullAvailPageFile", ctypes.c_ulonglong),
+            ("ullTotalVirtual", ctypes.c_ulonglong),
+            ("ullAvailVirtual", ctypes.c_ulonglong),
+            ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
+        ]
+
+    status = _MemoryStatus()
+    status.dwLength = ctypes.sizeof(_MemoryStatus)
+    try:
+        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+            return None
+    except Exception:  # pragma: no cover - only on a host without the API
+        return None
+    return int(status.ullAvailPhys)
 
 
 def verify_backup_file(backup_file: Path | str) -> bool:

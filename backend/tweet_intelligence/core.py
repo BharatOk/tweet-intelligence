@@ -44,6 +44,10 @@ try:
     from backend.tweet_intelligence import channels, rss, youtube_worker, transcripts, scheduler, search, diagnostics, maintenance
 except ImportError:
     from tweet_intelligence import channels, rss, youtube_worker, transcripts, scheduler, search, diagnostics, maintenance
+try:
+    from backend.tweet_intelligence.vector_index import get_index as get_chunk_index
+except ImportError:  # pragma: no cover - installed layout
+    from tweet_intelligence.vector_index import get_index as get_chunk_index
 
 logger = logging.getLogger("tweet_intelligence.core")
 
@@ -209,6 +213,54 @@ async def verify_bounded_body(request: Request) -> bytes:
 # Application Factory and Lifecycle
 # ----------------------------------------------------------------------
 
+WARM_FLOOR_BYTES = 1024 ** 3      # the build needs ~400 MB; below 1 GB free the machine is already paging
+WARM_WAIT_SECONDS = 1800.0        # keep waiting through a drain, then give up until the next start
+WARM_STEP_SECONDS = 30.0
+
+
+def warm_chunk_index(db: Any, stop_event: Any = None, free_bytes: Any = None,
+                     wait_seconds: float = WARM_WAIT_SECONDS) -> bool:
+    """Build the chunk index once, off the request path, when memory allows.
+
+    Measured 2026-11-18: the first search after a Core start paid a 22 s cold build
+    on top of its own work (30.3 s end to end) while the extension aborts a search at
+    30 s, so that search returned a timeout instead of results. The same build at
+    startup is the same work at a moment when nobody is waiting for it.
+
+    It waits for memory rather than taking it from an active drain: the build holds
+    roughly 400 MB, and a host with under a gigabyte free is already paging.
+    """
+    free_bytes = free_bytes or maintenance.free_memory_bytes
+    deadline = time.monotonic() + max(0.0, wait_seconds)
+    announced = False
+    while True:
+        if stop_event is not None and stop_event.is_set():
+            return False
+        free = free_bytes()
+        if free is None or free >= WARM_FLOOR_BYTES:
+            break
+        if time.monotonic() >= deadline:
+            logger.info("Chunk index warm skipped: %.2f GB free is below the %.2f GB floor",
+                        free / (1024 ** 3), WARM_FLOOR_BYTES / (1024 ** 3))
+            return False
+        if not announced:
+            logger.info("Chunk index warm waiting: %.2f GB free is below the %.2f GB floor",
+                        free / (1024 ** 3), WARM_FLOOR_BYTES / (1024 ** 3))
+            announced = True
+        time.sleep(min(WARM_STEP_SECONDS, max(0.0, deadline - time.monotonic())))
+    try:
+        get_chunk_index(db).snapshot(db, max_age=0)
+    except Exception as exc:
+        logger.warning("Startup chunk index warm failed: %s: %s", type(exc).__name__, exc)
+        return False
+    logger.info("Chunk index warmed at startup")
+    return True
+
+
+def _start_index_warm(app: FastAPI) -> None:
+    threading.Thread(target=warm_chunk_index, args=(app.state.db, app.state.shutdown_event),
+                     name="chunk-index-warm", daemon=True).start()
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -310,6 +362,8 @@ async def lifespan(app: FastAPI):
         app.state.scheduler.start_background_runner(app.state.youtube_pipeline, backup_func=daily_backup)
 
     app.state.shutdown_event.clear()
+    if getattr(app.state, "owns_db", False) and app.state.db is not None:
+        _start_index_warm(app)
     try:
         yield
     finally:
