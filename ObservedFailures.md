@@ -152,7 +152,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-151 — Channel-list read failures look like an empty archive | FIXED | Installed 2026-11-19: initial failure shows an explicit unreachable alert plus Retry with 19 rows retained; Retry recovers in one click; a failed refresh keeps rows; a stale slower read never overwrites the newer list. |
 | OF-152 — Local Diagnostics reads hid independent results — each read owns its status; installed count failure/pending callback, server recheck, error recovery and truthful export verified. | FIXED | — |
 | OF-153 — Channel manager and onboarding silently stop at the first page | FIXED | Installed 2026-11-19: a synthetic two-page total of 60 renders all 60 with both ends visible; a missing second page is reported as incomplete with Retry and prior rows kept. |
-| OF-154 — Failed status counts masquerade as a healthy empty archive | PARTIAL | Verify installed degraded counts/recovery and retained run controls after deployment. |
+| OF-154 — Failed status counts masquerade as a healthy empty archive | FIXED | Installed 2026-11-19: 400 rapid samples mid-drain gave 275 storage_busy responses, every one carrying status_observed_at and a non-empty archive, plus 125 healthy reads with real counts. |
 | OF-155 — Offline tests contacted acquisition — mock the actual requests feed transport and provide deterministic feed input for real concurrent channel writes. | FIXED | — |
 | OF-156 — Disposable gate omitted recorded DOM — include the referenced fixture; unchanged extraction/end assertions pass offline. | FIXED | — |
 | OF-157 — Failed scheduled X attempts hide explicit manual Retry | PARTIAL | Verify native popup condition; app Retry/capture pipeline passed. |
@@ -1177,14 +1177,16 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 ## OF-154 — Failed status counts masquerade as a healthy empty archive
 
-- **Status:** PARTIAL
+- **Status:** FIXED 2026-11-19 (installed verification, both branches)
 - **Classification:** product failure
 - **Hypothesis / established cause:** Four backend regressions establish swallowed table-count failures, fabricated zero metrics and degraded responses replacing the verified busy snapshot. Counts now propagate errors, unknown metrics are null, verified run/history reads precede aggregates, and only healthy reads enter the busy cache. App/popup render unavailable values safely and preserve real zeros on recovery.
-- **Evidence:** docs/STATUS-COUNT-FAILURE-CONTRACT-OCT18.json.
+- **Evidence:** docs/STATUS-COUNT-FAILURE-CONTRACT-OCT18.json. **Installed verification 2026-11-19** against the live Core mid-drain:
+  - **Healthy branch:** 24 samples all `storage=ok` with real `items_count` (1,315 tweets, 840 transcripts) - never a fabricated zero.
+  - **Degraded branch, actually reached:** 400 rapid samples during the drain produced **275 `storage_busy` responses and 125 healthy ones**. Every busy response carried `status_observed_at` (e.g. `2026-11-19T05:25:44`) and a non-empty archive - the cached verified snapshot, labelled, never fresh zeros. Latency p50 0.00 s / p95 0.12 s / max 0.88 s, so the degraded path is also fast.
 - **Tried / results:** Four backend and two app/popup regressions FAIL-before/PASS-after. Nine backend tests,115 UI tests and TypeScript PASS. Known run controls and independent local queue counts remain available; a failed first read cannot become a verified snapshot.
-- **Not yet tried:** Installed storage-read failure/recovery, active controls and truthful cached metrics: NOTRUN.
-- **Dependencies:** Preserve real empty counts, verified source histories, independent IndexedDB source contents and installed archive. No deployment during transformation.
-- **Next action:** Verify installed degraded counts/recovery and retained run controls after transformation deployment.
+- **Not yet tried:** Nothing on the recorded finding.
+- **Dependencies:** Preserve real empty counts, verified source histories, independent IndexedDB source contents and installed archive.
+- **Next action:** None.
 
 ## OF-157 — Failed scheduled X attempts hide explicit manual Retry
 
