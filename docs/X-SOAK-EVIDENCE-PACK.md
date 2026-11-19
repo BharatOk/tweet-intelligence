@@ -1,66 +1,74 @@
 # D-067 soak evidence pack — live assembly
 
-Purpose: Littlebird's D-067 DONE condition 4 requires an **evidence pack** — run IDs, count deltas, cursor IDs, anomaly inventory, journal path — and states "green flags alone count for nothing." This file is that pack, assembled from the authoritative journal. It is a **living document, updated in place**; this is NOT a DONE claim. The only DONE/2323 or honest-exhaustion declaration belongs to the SAME soak child; main never declares it and never steers the child to fake it.
+Purpose: Littlebird's D-067 DONE condition requires an **evidence pack** — run IDs, count deltas, cursor IDs, anomaly inventory, journal path — and states "green flags alone count for nothing." This file is that pack, assembled from the authoritative journal. It is a **living document, updated in place**; this is NOT a DONE claim. The only DONE/2323 or honest-exhaustion declaration belongs to the SAME soak child; main never declares it and never steers the child to fake it.
 
-**Status: IN PROGRESS — 1326 items (+3 of the needed +1000 toward 2323).** Last updated 2026-11-19 ~12:17Z.
+**Status: IN PROGRESS — 1405 items (+82 of the needed +1000 toward 2323).** Last updated 2026-11-19 ~20:40Z. Counts are journal-authoritative and drift each cycle.
 
 ## Authoritative sources
 
-- Journal: `docs/X-SOAK-JOURNAL.jsonl` — **authoritative**. 37 lines, strict-JSONL parse clean (verified 12:17Z: 0 bad cp1252 `0x97` bytes, no BOM). Read with `utf-8-sig`; always strict-parse before treating as evidence (a single bad byte once made the whole file fail).
-- Claim: `docs/X-SOAK-CLAIM.json` — resume/queue guard. At 12:16:14Z: `stateVersion 22`, `awaitingCycle:true`, watchdog queued one cycle (delta 30.88 min), `queuedRunId:null`, `currentRunId:null`, `lastCycleFinishedAt 11:45:10Z`.
-- Stale — DO NOT treat as authoritative: `docs/X-SOAK-STATE.json` (`new_unique_count:0`, `committed_cursor:2123220102778667418`, `last_progress_at 07:16Z`). The journal supersedes it.
+- Journal: `docs/X-SOAK-JOURNAL.jsonl` — **authoritative**. 103 rows, strict-JSONL parse clean (verified 20:39Z: 0 bad bytes). Read with `utf-8-sig`; always strict-parse before treating as evidence (a single bad byte once made the whole file fail).
+- Claim: `docs/X-SOAK-CLAIM.json` — single-flight queue guard; v92 at 20:38Z, awaiting=false, ordinal 39 queued/dispatched.
+- State: `docs/X-SOAK-STATE.json` — `items_count_now 1405`, `new_unique_count 82`, `committed_cursor 2123503156453859538`, `zero_yield_count 0` (consistent with journal as of 20:35Z).
 
-## Volume / count deltas
+## Volume / count deltas (journal `new_unique_count`, cumulative net)
 
-Baseline **1323** → current **1326** = **+3 net new**; target **2323** (needs +1000). Deltas by run (journal `new_unique_count`):
+Baseline **1323** → current **1405** = **+82 net new**; target **2323** (needs +918 more). `new_unique_count` is cumulative, not per-run.
 
-| Journal # | ts (Z) | run id | new | note |
-|---|---|---|---|---|
-| 4 | 01:46:17 | `run_20261119_064617_6c0bb4` | 0 | saved=0/examined=1, items 1323 |
-| 5 | 01:46:41 | `run_20261119_064641_d1d2d8` | 0 | repeated zero-new |
-| 6 | 01:47:17 | `run_20261119_064717_a3ac2c` | 0 | items 1323 |
-| 7 | 01:47:40 | `run_20261119_064740_37b88c` | 0 | 4 zero-saves → anomaly (adjudicated #8) |
-| 14 | 08:25 | `run_20261119_082510_303ed2` | 0 | correct dedup, items 1323 |
-| 15 | 08:37 | `run_20261119_083655_de3658` | 0 | correct dedup, items 1323 |
-| 16 | 09:24 | `run_20261119_092304_f5ab12` | **+3** | saved=5/examined=2, **items 1323→1326** (first real content) |
-| 17 | 09:34 | `run_20261119_093335_fc69a0` | 3 | saved=0, items still 1326 (correct dedup) |
-| 18 | 10:06 | `run_20261119_100539_80777c` | 3 | items still 1326 |
-| 19 | 10:39 | `run_20261119_103858_22cd9c` | 3 | items still 1326 |
-| 20 | 11:12 | (coalesced into prior run; `run_id:null`) | 3 | items still 1326, cursor advanced |
-| 21 | 11:45 | `run_20261119_114418_e1da0c` | 3 | saved=0/examined=1, items still 1326 |
+| ts (Z) | run id | cumulative new | note |
+|---|---|---|---|
+| 08:37 | `run_20261119_083655_de3658` | 0 | correct dedup |
+| 09:24 | `run_20261119_092304_f5ab12` | 3 | first real content; items 1323→1326 |
+| 09:34–11:45 | 5 runs (…fc69a0, …80777c, …22cd9c, coalesced, …e1da0c) | 3 | quiet feed, correct dedup |
+| 16:38 | `run_20261119_163435_66fffa` | 41 | big step-up |
+| 17:10 | `run_20261119_170900_47c1c0` | 48 | |
+| 17:46 | `run_20261119_174522_dba42c` | 48 | |
+| 18:20 | `run_20261119_181905_a57b60` | 49 | |
+| 18:35 | `run_20261119_183420_c32881` | 50 | |
+| 18:40–19:04 | 4 runs (…d33988, …d43c78, …84c0f7, …4fd612) | 50 | clean zero-yields (ordinals 24–27) |
+| 19:04 | `run_20261119_190352_f8bdd9` | 52 | yield resumed, zero_yield reset |
+| 19:09–19:19 | 3 runs (…ce0397, …f8a725, …af39fe) | 52 | |
+| 19:24–19:44 | 4 runs (…549355, …3e77af, …b8ff11, …2d2ac8, …e9a071) | 53 | |
+| 20:18 | `run_20261119_195127_4ecf7d` | **82** | ordinal 37: D-072 dedup-disable proof; 35 new + 298 upserts (167 examined), items 1376→1405 |
+| 20:36 | `run_20261119_203418_d705eb` | 82 | ordinal 38: D-073 proof OK; run failed early on tab-load (0 saved), no data loss |
 
-`new_unique_count` stays at 3 in rows 17–21 because it is a cumulative net figure, not a per-run increment — the count did not rise past 1326. The followed feed has been quiet; +3 in ~11 h. Counsel 9.2 math: at this rate the 1000 target is unreachable on a quiet feed, so the realistic terminal state is the child's honest-exhaustion numbers, not 2323 — but the count STANDS and the horizon extends over weeks; only the child may declare exhaustion.
+Feed is productive (~40–80 new/day by archive by-day counts); counsel 2026-11-19 (8.5/10, hash-out pending, below the 9.4 implement bar) says there is **no deep older backlog** (ordinal 37's 35 new vs 298 upserts means the examined window was ~79% already captured) — so +918 is a ~3–5 week **organic accrual**, not a one-time backlog drain. Count STANDS; horizon extends over weeks; only the child may declare exhaustion.
 
 ## Cursor chain / resume integrity (D-067 condition 2 — "the actual durability claim")
 
-- Checkpoint newest id advanced `2123220102778667418` → **`2123344295419879469`** (journal #20, 11:12Z) — a real tweet id, not item zero.
+- Checkpoint newest id advanced through `2123497444692660302` → **`2123503156453859538`** (ordinal 37, 20:18Z) — a real tweet id, not item zero. Ordinal 38 (failed early) left it unchanged.
 - Zero item-zero restarts in the journal. Every interruption resumed from the committed `after_tweet_id` / durable seen-ID checkpoint.
-- `X-SOAK-STATE.json.committed_cursor` is stale (`2123220102778667418`); the journal's `2123344295419879469` is authoritative.
+- Plain "Run now" passes no resume (`worker.ts:1335-1338`), so each dedup-off cycle re-scans the top window; this is a tooling-window limit, NOT source-end exhaustion. `RUN_NOW {retry:true}` continuation exists but was not adopted (counsel 8.5, hash-out pending).
 
 ## D-069 no-silent-affordance-skip (condition 3)
 
 - Detector installed 02:05Z in the owned X tab: passive MutationObserver + scroll listener, canonical status id from href, detects `show more` / `show thread` / `/i/article` affordances.
-- Self-test PASS 02:10Z: synthetic card with affordance flagged `silent_failure_candidate`; card without affordance not flagged.
-- Synthetic DOM nodes removed 02:20Z, verified absent (`innerHTML.indexOf` −1, `ledger.has` false, no re-flag). Fault injection is a COMPLEMENT, never evidence on its own; no synthetic DOM counts as a real capture.
-- Every real cycle since: "D-069 detector live, 0 candidates." No silent skip observed on the active feed.
+- Self-test PASS 02:10Z (synthetic card flagged, non-affordance not flagged); synthetic nodes removed 02:20Z, verified absent. Fault injection is a COMPLEMENT, never evidence on its own; no synthetic DOM counts as a real capture.
+- Every real cycle since: "D-069 detector live, 0 candidates." No silent skip observed on the active feed (ordinals 37/38 confirmed live/0).
+
+## D-072 dedup-disable / D-073 tab hygiene (temporary soak levers)
+
+- **D-072** (user-directed, temporary): CDP `Fetch.enable` on the extension service-worker target fulfils `/v1/x/checkpoints` empty so the content script scrolls OLDER followed-feed posts; `Fetch.disable`+detach in `finally` each cycle. PROOF_OK ordinals 37 & 38; Core still returns 100 real checkpoints (DB untouched). Stays ACTIVE until stood down.
+- **D-073** (user-directed, permanent for future browser work): fresh popup each cycle, confirm run registered via Core HTTP, close ONLY that popup by exact targetId after URL re-verify; reuse detail + collector tabs; never touch `x.com/home`. Counsel-cleared 9.6/10; **VERIFIED in production ordinal 38** (`opened_tid == closed_tid`, popup tabs 18→18, no accumulation).
 
 ## Anomaly inventory
 
-| Journal # | ts (Z) | event | disposition |
-|---|---|---|---|
-| 2 | 06:21 | `blocked` | `findpy.py` runaway walk broke `pwsh.exe` alias; shell restored, no data lost |
-| 3 | 01:36 | `blocked` | stale extension id `jfifbdk…` → false "not installed"; correct id `abcckjflghfoiodbijgppbkfbojalidk` (counsel 9.5) |
-| 4–7 | 01:46–01:47 | 4× zero-save runs | adjudicated 02:00 (#8) as CORRECT dedup (newest-first overlap stop, `x.ts:1251`), counsel 9/10 + Littlebird; no patch to protected capture path |
-| 11 | 02:15 | `gap_disposition` | 8 old notification-feed ids (all 404) → legitimately outside followed-feed traversal, NOT D-069; explicit marked gap |
-| 13 | 07:16 | `operational_idle_gap` | ~67 min idle from main-agent housekeeping, not a capture failure, not item-zero restart |
-| 20 | 11:12 | coalesced run | watchdog send coalesced into prior completed run; cursor still advanced |
-| 17 (child run ordinal) | 12:16:58 | child run FAILED | `opencode/beam-free` hit terminal `Free usage limit reached. Connect a provider or subscribe to OpenCode Go to keep going, or switch models.` Died in ~5 s before step 1, so it never cleared the `awaitingCycle` guard -> watchdog step-4 holds it forever (`guard_held` at 12:18Z, 12:20Z). No capture step ran; cursor `2123344295419879469`, D-069 state and count 1326 unchanged. Recovery decision under counsel. |
+| ts (Z) | event | disposition |
+|---|---|---|
+| 01:36 | stale extension id `jfifbdk…` → false "not installed" | correct id `abcckjflghfoiodbijgppbkfbojalidk` (counsel 9.5) |
+| 01:46–01:47 | 4× zero-save runs | adjudicated CORRECT dedup (newest-first overlap stop `x.ts:1251`), counsel 9/10 + Littlebird; no protected patch |
+| 02:15 | 8 old notification-feed ids (all 404) | legitimately outside followed-feed traversal, NOT D-069; explicit marked gap |
+| 07:16 | ~67 min idle | main-agent housekeeping, not a capture failure, not item-zero restart |
+| 11:12 | coalesced run | watchdog send coalesced into prior completed run; cursor still advanced |
+| 12:16 | child run FAILED | `beam-free` hit terminal free-usage limit, died before step 1; guard held → recovered via guard-first design |
+| ~19:51–20:18 | ordinal 37 | run marked FAILED at finish on retryable detail-nav timeout (@paulg thread member) AFTER 35 saves / 298 upserts / 0 failed saves — no data loss; D-069 clean |
+| 20:23–20:28 | driver STALL | soak driver `json.loads(None)` (cp1252 decode of UTF-8 `t3 --json`) every tick; fixed `encoding="utf-8", errors="replace"` (commit `526594a`, counsel 9.5); unstalled 20:32Z |
+| 20:36 | ordinal 38 | run FAILED early (~60s) `MANUAL_RUN_FAILED` "temporary X tab did not finish loading within its online-time budget" (retryable=false), 0 saved/processed, no data loss; not a clean zero-yield (examined=0) so zero_yield_count stays 0. Owned detail tab found parked at `x.com/StephenGlickman/status/2114798195138007213` from prior run — trend watch under counsel |
 
-Journal schema note: watchdog lines use inconsistent delta keys (`delta_minutes`, `nowMinusLastCycleFinishedAtMin`, `deltaMinutes`) and two lines had null/buggy deltas with explicit `correction` notes (#28, #33). These are watchdog telemetry, not capture evidence; the cycle lines (#4–21) carry the volume/cursor facts.
+Journal schema note: watchdog telemetry lines use inconsistent delta keys; cycle lines carry the volume/cursor facts.
 
-## Watchdog health (carrier, not DONE evidence)
+## Watchdog / driver health (carrier, not DONE evidence)
 
-Unbound X-SOAK-WATCHDOG `scheduled-task:09eb9b9f…`, own dedicated thread, 2-min cadence. Every fire since 11:47Z journaled `watchdog_pass`/equivalent with branch `too_soon` (correct — one cycle per ≥30 min gating). Fresh heartbeat 12:16:14Z; next cycle queued at delta 30.88 min. Last run `succeeded`.
+Deterministic Windows Task Scheduler `Tweet Intelligence Soak Driver` (5-min tick, single-flight claim marker, `t3 thread send` to the fixed child) replaced the dead T3 `thread:project:` scheduled tasks (D-070). After the 20:23–20:28 encoding stall was fixed (20:32Z), ordinal 38 dispatched 20:32:38Z, ordinal 39 dispatched 20:38:01Z — driver self-sustaining, no further `watchdog_driver_error`. D-066 backfill monitor alive, provider gate not paused. Disk 2.41 GiB (>1 GiB floor).
 
 ## What completes this pack
 
