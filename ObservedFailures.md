@@ -26,7 +26,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-025 — Authored thread boundary/reload/outage traversal — canonical authored-end and bounded recovery live-verified; exceptional scopes remain in linked entries. | FIXED | — |
 | OF-026 - Settings policy shows wrong persisted selection | FIXED | Closed 2026-11-18; the alternate-policy consumer is enforced and tested. Inert mismatch policy split out as OF-183. |
 | OF-027 — Merged → OF-030 | Merged | — |
-| OF-028 — Library search falsely empty / overlapping responses | PARTIAL | Verify exact response race/error without changing saved data. |
+| OF-028 — Library search falsely empty / overlapping responses | FIXED | Installed 2026-11-19: a stale slower search never overwrites the newer 50-row result, and a rejected search says "Could not load library items (SEARCH_FAILED)" instead of "No matching documents found". |
 | OF-029 — Thread filter/empty detail — stored-thread-only candidates and retained-member detail now live-verified. | FIXED | — |
 | OF-030 - Settings account/channel aliases disagree | FIXED | Closed 2026-11-18: every UI alias mirrors to the runtime key, including include_archived_live, and the runtime consumes it. |
 | OF-031 - Settings schedule diverges from scheduler / invalid input | FIXED | Closed 2026-11-18: independent per-source due times verified live, DST and malformed-file fallback covered by tests. |
@@ -351,15 +351,17 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 ## OF-028 — Library search falsely empty / overlapping responses
 
-- **Status:** PARTIAL
+- **Status:** FIXED 2026-11-19 (installed verification of the two remaining branches)
 - **Classification:** product failure
 - **Hypothesis / established cause:** Stale/fresh status transitions reissued successful Library searches; controlled FullApp regression and installed suspension/resume prove the corrected known-reachable flag avoids refetch/loading. Silent errors and overlapping-response ownership have prior repairs; remaining exceptional response gates are unverified.
-- **Evidence:** docs/LIBRARY-REFRESH-TRANSITIONS-OCT19.json owns current actual request trace. docs/SEMANTIC-LIVE-OCT11.json: normal search/filter/full parents pass installed scope.
+- **Evidence:** docs/LIBRARY-REFRESH-TRANSITIONS-OCT19.json owns current actual request trace. docs/SEMANTIC-LIVE-OCT11.json: normal search/filter/full parents pass installed scope. **Installed verification 2026-11-19** on the built extension:
+  - **Racing searches, older one resolving last:** a first search was delayed 8 s and returned a single `STALE ITEM` while a second search submitted in the same mount returned the real pool. After the delayed response landed the page held **50 real result cards**, the stale row never appeared, and no error was shown - `latestRequestId` ownership holds in the installed app.
+  - **Rejected search:** a `500` with `{ok:false, error:{code:'SEARCH_FAILED'}}` renders **"Could not load library items (SEARCH_FAILED). Try Search again."** and never **"No matching documents found."** - a rejection is not presented as an empty archive.
 - **Tried / results:** Stale transition regression FAIL-before/PASS-after;27related tests and full production build PASS. Installed semantic card, all267native paged cues, exact9877char parent and timestamp URLs PASS independently (docs/NEW-TRANSCRIPT-SEMANTIC-RETRIEVAL-OCT18.json).  Explicit load errors/latest-owner guard and paging installed.
-- **Not yet tried:** NOTRUN: installed racing stale responses and rejected-search branch.
+- **Not yet tried:** Nothing on the recorded finding.
 - **Dependencies:** read-only archive.
 - **Related:** OF-039, OF-050
-- **Next action:** Verify remaining exact response-race/error gates; server500 body/cause belongs to OF-050. Preserve successful installed stale/fresh behavior and full-source readback.
+- **Next action:** None.
 
 ## OF-030 — Settings account/channel aliases disagree
 
