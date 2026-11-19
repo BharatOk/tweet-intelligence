@@ -6,9 +6,14 @@ used as carriers (see D-070 / Area A). This is intentionally NOT a model-driven
 agent: it performs only the two HTTP steps already prescribed by the exit plan,
 each guarded by a durable marker so it can never run twice.
 
-Steps, only when the box backlog is empty AND needs_attention is zero:
+Steps, only when the processable box backlog is empty (pending==0 AND waiting==0):
   1. PUT /v1/settings  {"llm":{"provider":"http","model":"gemini-4-hydrogen"}}
   2. POST /v1/maintenance/backfill-embeddings  (no body, idempotent by design)
+
+Honest terminal rows (needs_attention>0) are a genuinely-bad item surfaced by the
+queue, not unfinished work. They are journaled/reported, never requeued, and never
+block the chain: requiring needs_attention==0 would deadlock forever because the
+worker never picks terminal rows (D-070 counsel, confidence 9.5).
 
 The memory ceiling step-down is deliberately NOT automated: it needs a clean
 backup + build + restart with measured numbers and stays a main-agent action.
@@ -136,19 +141,32 @@ def main():
         data = status.get("data", {}) if isinstance(status, dict) else {}
         queue = (data.get("queue") or {}).get("boxes") or {}
         pending = queue.get("pending")
+        waiting = queue.get("waiting")
         attention = queue.get("needs_attention")
         gate = data.get("provider_gate") or {}
         paused = gate.get("paused")
 
-        if pending is None:
-            journal("chain_wait", reason="no_box_status", pending=pending)
+        if pending is None or waiting is None:
+            journal("chain_wait", reason="no_box_status", pending=pending, waiting=waiting)
             return 0
-        if pending > 0 or attention or paused or not data.get("worker_alive"):
-            log(action="wait", pending=pending, attention=attention, paused=paused,
-                worker_alive=data.get("worker_alive"))
+        # Only processable work gates the drain. Terminal rows are honest surfacings
+        # that the worker will never pick; requiring needs_attention==0 deadlocks.
+        if pending > 0 or waiting > 0 or paused or not data.get("worker_alive"):
+            log(action="wait", pending=pending, waiting=waiting, terminal=attention,
+                paused=paused, worker_alive=data.get("worker_alive"))
             return 0
 
         state = load_json(STATE, {"settings_restored_at": None, "backfill_submitted_at": None})
+
+        if attention and not state.get("terminal_rows_reported"):
+            state["terminal_rows_reported"] = iso()
+            state["terminal_count_at_drain"] = attention
+            state["terminal_last_error"] = str(data.get("last_error"))[:400]
+            atomic_write_json(STATE, state)
+            journal("terminal_rows_reported", terminal_count=attention,
+                    last_error=str(data.get("last_error"))[:300],
+                    note="honest terminal rows left untouched, never requeued")
+            log(action="terminal_rows_reported", terminal_count=attention)
 
         if not state.get("settings_restored_at"):
             try:
