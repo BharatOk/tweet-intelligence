@@ -154,6 +154,12 @@ Read-only; no production DB handle opened beyond Core's own; no status mutation.
 
 **Running batch verdict:** frozen-denominator rows with a fresh installed-build non-repro = **36** (Batches 1–13; OF-154 recorded as healthy-branch partial, not double-counted). Still well short of half of 157; remainder partition-deferred (browser/embedding/calendar). No status mutated.
 
+## Batch 14 — HTTP/MCP trust boundary (observed 2026-11-19)
+
+- **OF-097** (Missing local HTTP/MCP trust boundary) — mechanism: installed Core validates Host/Origin with a sole fixed allowlist and returns `FORBIDDEN_ORIGIN`; the SSE transport sits inside the same boundary. Probe: raw HTTP against the installed Core (`127.0.0.1:3010`) with the exact ledger cases. Observed: plain local no-Origin **200**; registered extension origin `chrome-extension://abcckjflghfoiodbijgppbkfbojalidk` **200**; foreign `https://evil.example` **403 FORBIDDEN_ORIGIN**; `http://127.0.0.1:9999` origin **403 FORBIDDEN_ORIGIN**; forged `Host: evil.example` **403 FORBIDDEN_ORIGIN**; foreign origin on data route `/v1/status` **403 FORBIDDEN_ORIGIN**; `GET /sse` with foreign origin **403 FORBIDDEN_ORIGIN**. Non-repro PASS on installed build; no status mutated.
+
+**Running batch verdict:** frozen-denominator rows with a fresh installed-build non-repro = **37** (Batches 1–14; OF-154 recorded as healthy-branch partial, not double-counted). Still well short of half of 157; remainder partition-deferred (browser/embedding/calendar). No status mutated.
+
 ## Next
 
 Continue HTTP-verifiable rows (MCP tool surface, ranking monoculture, manifest honesty) during the drain; then embedding-class rows after the one production backfill-embeddings; browser-bound rows in the soak window; calendar rows across the recurrence window. Aggregate into the exit-plan §1 condition-3 evidence pack before asking Littlebird (exit condition 8). Do not claim exit until Littlebird confirms.
