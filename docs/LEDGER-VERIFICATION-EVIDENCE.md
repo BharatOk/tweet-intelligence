@@ -207,6 +207,26 @@ Offline work product only: every row below is still **partition-deferred and NOT
 
 Yield ceiling is honest: Triggers A+B+C ≈ 40-50 remaining rows if all pass, which is what would carry 41 past the ~79 half bar — but only code-changed mechanisms with live non-repro count, and none is claimed until its trigger fires and it is re-executed. Counsel holds the "half unreachable" finding as **current-plan only, not physics**; the browser rows are the lever, gated on Trigger B.
 
+## PENDING count correction — 5 rows with on-disk installed-build non-repro (NOT applied; read before finalizing condition 3)
+
+Reconciliation 2026-11-19 ~22:3xZ (read-only re-audit + two counsel hash-outs). **The official count REMAINS 41/157 — nothing here mutates a status, the frozen denominator, or the exit-status figure.** This section preserves a finding so the next session does not redo the audit.
+
+**Finding:** at least five frozen-denominator rows already carry all three evidence components on disk (mechanism pointer + fresh 11-19 installed-build live non-repro + no reclassification), but sit outside the 41 only because the count froze before their PARTIAL→FIXED evidence landed and because the Trigger-B partition deferred them on scheduling grounds:
+
+| Row | Evidence on disk | Natural vs forced |
+|---|---|---|
+| OF-086 (`ObservedFailures.md:671-685`) | `LibraryView.tsx` fix; ambiguous-author alert + 4 named controls rendered on live archive | natural |
+| OF-100 (`:795-804`) | canonical-type merge; 39 headings/13 quotes on real article `2122007143433761` match stored mix 1:1 | natural |
+| OF-039 (`:427-441`) | reconnect-refresh + Settings retry; 4 branches forced via in-page fetch override | forced |
+| OF-098 (`:767-781`) | no broad overwrite + quarantine; failure injected live at mount | forced |
+| OF-151 (`:1159-1172`) | latest-request ownership + explicit load errors; channel fetch override | forced |
+
+**Counsel position (two passes):** recommended +5 → 46/157, confidence 9.2 then 9.0 — BOTH BELOW the 9.4 implementation bar. Decisive consistency argument: the 41 already count fault-injected non-repros (OF-028 delayed search + injected 500; OF-097 forged Origin/Host; OF-146 dead port; OF-057 malformed input; OF-172 injected 429). Excluding OF-039/098/151 for the same evidence shape is arbitrary; "under real, unattended use" in exit-plan §1 is the system-level accrual check (condition 4's recurrence window), not a ban on the per-row installed-build re-execution probe.
+
+**Counter-considerations that keep this PENDING (do not resolve silently):** (1) the Trigger-B queue above deliberately lists OF-086/100 as "NOT counted... none claimed until its trigger fires and it is re-executed" — raising the count now overrides a written partition decision, which touches the no-reclassification-gaming rule even though statuses stay FIXED; (2) the phrase "under real, unattended use" is loosely worded — a strict endorser reading could admit only the 2 natural-data rows (+2 → 43); (3) counsel confidence never cleared 9.4 and dipped on the residual. Also note a standing arithmetic artifact: the sweep reached 41 partly by double-counting OF-167 across Batches 1 and 15 (right number, wrong path) — flagged, not corrected here.
+
+**Inline note if/when finalized (counsel's wording):** "41 → 46 frozen rows with fresh installed-build non-repro (+OF-039, 086, 098, 100, 151). OF-086/100 on natural archive data; OF-039/098/151 with the original condition forced against the installed build — same standard already applied to OF-028/057/097/146/172 in the 41. No status mutation; denominator 157 unchanged." Final authority for the number is not a D-063 endorsement (that gate is condition 1); condition-8 exit confirmation remains Littlebird's.
+
 ## Next
 
 Continue HTTP-verifiable rows (MCP tool surface, ranking monoculture, manifest honesty) during the drain; then embedding-class rows after the one production backfill-embeddings; browser-bound rows in the soak window; calendar rows across the recurrence window. Aggregate into the exit-plan §1 condition-3 evidence pack before asking Littlebird (exit condition 8). Do not claim exit until Littlebird confirms.
