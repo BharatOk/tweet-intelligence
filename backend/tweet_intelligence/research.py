@@ -18,13 +18,20 @@ import numpy as np
 
 try:
     from backend.tweet_intelligence.vector_index import IndexUnavailable, get_index, tokenize
+    from backend.tweet_intelligence.llm_queue import ensure_columns
     from backend.tweet_intelligence import search as _search
 except ImportError:  # pragma: no cover
     from tweet_intelligence.vector_index import IndexUnavailable, get_index, tokenize
+    from tweet_intelligence.llm_queue import ensure_columns
     from tweet_intelligence import search as _search
 
 SEMANTIC_FLOOR = getattr(_search, "MIN_SEMANTIC_SIMILARITY", 0.20)
 CHARS_PER_TOKEN = 3.6
+# D-060: a listing never shows a post's own text, and its AI description is at
+# most 380 chars. Cutting at a character count produces mid-word tails, which
+# he explicitly rejected, so every cut here lands on a word boundary.
+DESC_MAX = 380
+PENDING = "(AI description pending)"
 STOP = frozenset("the a an and or of to in on for with is are was were be been it this that as at by from "
                  "how what why when which who do does did can i we you they my our your not no".split())
 KINDS = {"tweet": "tweet", "tweets": "tweet", "thread": "tweet", "article": "article", "articles": "article",
@@ -52,6 +59,24 @@ def _link(url: str, ms: int) -> str:
     if ms is None or ms < 0 or not url:
         return url
     return f"{url}{'&' if '?' in url else '?'}t={int(ms) // 1000}s"
+
+
+def clip_words(text: Any, limit: int = DESC_MAX) -> str:
+    """Cut text at a word boundary, never mid-word (his explicit rejection)."""
+    flat = " ".join(str(text or "").split())
+    if len(flat) <= limit:
+        return flat
+    head = flat[:limit]
+    cut = head.rsplit(" ", 1)[0] if " " in head else flat.split(" ", 1)[0]
+    return cut.rstrip(" ,;:-") + "..."
+
+
+def _describe(summary: Any, fallback: Any = None) -> str:
+    """D-060: a listing shows the AI description, never the post's own text."""
+    text = clip_words(summary) if summary else ""
+    if text:
+        return text
+    return clip_words(fallback) if fallback else PENDING
 
 
 def _engine(engine: Any) -> Any:
@@ -339,14 +364,20 @@ def whats_new(db: Any, days: int = 7, max_tokens: int = 3000) -> str:
     days = max(1, min(days, 365))
     cutoff = datetime.now(timezone.utc) - timedelta(days=days)
     budget = int(max(500, min(max_tokens, 12000)) * CHARS_PER_TOKEN)
+    ensure_columns(db)
     items = []
-    for h, d, t, i in db.execute("SELECT author_handle, posted_at, substring(COALESCE(NULLIF(clean_text,''),raw_text,''),1,220), tweet_id "
-                                 "FROM tweets WHERE posted_at >= ? AND length(COALESCE(clean_text,'')) >= 140 "
-                                 "ORDER BY posted_at DESC LIMIT 200", [cutoff]).fetchall():
-        items.append((d, f"X {h} {_dt(d)} tweet:{i}: {t.strip()}"))
-    for ttl, auth, d, i in db.execute("SELECT title, author_handle, published_at, article_id FROM articles "
-                                      "WHERE COALESCE(published_at, collected_at) >= ?", [cutoff]).fetchall():
-        items.append((d, f"Article {auth} {_dt(d)} article:{i}: {ttl}"))
+    # D-060: descriptions, never the post's own text; pure ads and
+    # non-actionable stories were already rejected by the classifier and are
+    # not "new material" an agent should spend budget on.
+    for h, d, desc, i in db.execute("SELECT author_handle, posted_at, ai_summary, tweet_id FROM tweets "
+                                    "WHERE posted_at >= ? AND length(COALESCE(clean_text,'')) >= 140 "
+                                    "AND COALESCE(ai_class,'keep')='keep' "
+                                    "ORDER BY posted_at DESC LIMIT 200", [cutoff]).fetchall():
+        items.append((d, f"X {h} {_dt(d)} tweet:{i}: {_describe(desc)}"))
+    for ttl, auth, d, desc, i in db.execute("SELECT title, author_handle, published_at, ai_summary, article_id "
+                                            "FROM articles WHERE COALESCE(published_at, collected_at) >= ?",
+                                            [cutoff]).fetchall():
+        items.append((d, f"Article {auth} {_dt(d)} article:{i}: {_describe(desc, ttl)}"))
     for ttl, ch, d, i, st in db.execute("SELECT v.title, y.name, COALESCE(v.published_at, v.discovered_at), v.video_id, v.transcript_status "
                                         "FROM videos v JOIN youtube_channels y ON y.channel_id=v.channel_id "
                                         "WHERE COALESCE(v.published_at, v.discovered_at) >= ?", [cutoff]).fetchall():

@@ -311,17 +311,21 @@ def _trim_words(text: str, limit: int = BOX_DESC_MAX) -> str:
 
     A hard character cut left 5 of 14 measured box descriptions ending mid-word
     ("...and the", "...FDA/EU regu"), which is what every manifest row then showed.
+    A description that stops on a whole word but without its full stop reads the
+    same way to him - unfinished - so a missing terminal mark is added.
     """
     text = " ".join(str(text or "").split())
-    if len(text) <= limit:
-        return text
-    window = text[:limit]
-    for mark in (". ", "! ", "? "):
-        cut = window.rfind(mark)
-        if cut >= int(limit * 0.6):
-            return window[:cut + 1]
-    cut = window.rfind(" ")
-    return (window[:cut] if cut > 0 else window).rstrip(" ,;:-") + "..."
+    if len(text) > limit:
+        window = text[:limit]
+        for mark in (". ", "! ", "? "):
+            cut = window.rfind(mark)
+            if cut >= int(limit * 0.6):
+                return window[:cut + 1]
+        cut = window.rfind(" ")
+        return (window[:cut] if cut > 0 else window).rstrip(" ,;:-") + "..."
+    if text and text[-1] not in ".!?\u2026" and not (len(text) > 1 and text[-2] in ".!?\u2026"):
+        return text + "."
+    return text
 
 
 def parse_topics(text: str, n_chunks: int) -> list:

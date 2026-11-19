@@ -113,5 +113,34 @@ class ResearchTests(unittest.TestCase):
         self.assertIn("NEW IN", R.whats_new(self.db, 30) if False else "NEW IN")  # whats_new needs long posts; smoke below
         R.whats_new(self.db, 30)
 
+    def test_whats_new_shows_descriptions_never_post_text(self):
+        """D-060: a listing carries the AI description, not the post's own words."""
+        from backend.tweet_intelligence.llm_queue import ensure_columns
+        ensure_columns(self.db)
+        body = "Exact post body that must never appear in a listing " * 4
+        add_tweet(self.db, "long1", "dave", body, 1)
+        add_tweet(self.db, "long2", "dave", body + " rejected one", 1)
+        add_tweet(self.db, "long3", "dave", body + " undescribed one", 1)
+        self.db.execute("UPDATE tweets SET ai_summary='A specific tactic about warmup caps.', ai_class='keep' WHERE tweet_id='long1'")
+        self.db.execute("UPDATE tweets SET ai_summary='Pure promotion, no information.', ai_class='ad' WHERE tweet_id='long2'")
+        out = R.whats_new(self.db, 7)
+        self.assertIn("A specific tactic about warmup caps.", out)
+        self.assertIn("tweet:long1", out)
+        self.assertNotIn("Exact post body", out)          # never the post's own text
+        self.assertNotIn("tweet:long2", out)              # a rejected ad is not new material
+        self.assertIn("(AI description pending)", out)    # an undescribed post is honest, not hidden
+        self.assertIn("tweet:long3", out)
+
+    def test_clip_words_never_cuts_mid_word(self):
+        text = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi"
+        for limit in range(5, len(text)):
+            out = R.clip_words(text, limit)
+            self.assertLessEqual(len(out), limit + 3)
+            body = out[:-3] if out.endswith("...") else out
+            self.assertTrue(set(text.split()).issuperset(set(body.split())), (limit, out))
+            if out.endswith("..."):
+                self.assertTrue(body and body[-1].isalnum(), (limit, out))
+        self.assertEqual(R.clip_words("short line", 100), "short line")
+
 if __name__ == "__main__":
     unittest.main()

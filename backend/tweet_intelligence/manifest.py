@@ -179,18 +179,18 @@ def _make_item(ref: str, best: int, snap, info) -> Dict[str, Any]:
         texts = [str(m.get("text") or m.get("clean_text") or "") for m in t["members"]]
         keys = [(f"tweet:{m.get('tweet_id')}", i) for m in t["members"] for i in range(len(snap.by_source.get(f"tweet:{m.get('tweet_id')}", [])))]
         flag = "" if t["coverage"] == "complete" else f" [thread coverage: {t['coverage']}]"
-        desc = t["summary"] or f"(AI description pending) thread starting: {texts[0][:160]}"
-        item.update(kind="thread", tokens=sum(R.est_tokens(x) for x in texts) + 20, chunk_keys=keys + _ai_keys(snap, ref), desc=desc[:900] + flag)
+        desc = t["summary"] or f"(AI description pending) thread starting: {R.clip_words(texts[0], 160)}"
+        item.update(kind="thread", tokens=sum(R.est_tokens(x) for x in texts) + 20, chunk_keys=keys + _ai_keys(snap, ref), desc=R.clip_words(desc, 900) + flag)
     elif ref.startswith("tweet:"):
         ids = snap.by_source[src]
         txt = " ".join(snap.chunks[i].text for i in ids)
         summ = (info["tweets"].get(src[6:]) or {}).get("summary")
         item.update(kind="tweet", tokens=R.est_tokens(txt) + 15, chunk_keys=[(src, snap.chunks[i].idx) for i in ids] + _ai_keys(snap, ref),
-                    desc=(summ[:900] if summ else f"(unclassified; AI description pending) {txt[:200]}"))
+                    desc=(R.clip_words(summ, 900) if summ else f"(unclassified; AI description pending) {R.clip_words(txt, 200)}"))
     elif ref.startswith("article:"):
         a = info["articles"].get(ref[8:], {})
         summ = a.get("summary") or f"(AI summary pending) {a.get('title', '')}".strip()
-        item.update(kind="article", tokens=int(a.get("length", 0) / R.CHARS_PER_TOKEN) + 20, desc=summ[:900],
+        item.update(kind="article", tokens=int(a.get("length", 0) / R.CHARS_PER_TOKEN) + 20, desc=R.clip_words(summ, 900),
                     chunk_keys=[(src, snap.chunks[i].idx) for i in snap.by_source[src]] + _ai_keys(snap, ref))
     else:
         v = info["videos"].get(src, {"title": c.title, "boxes": None})
@@ -631,5 +631,5 @@ def narrow(db: Any, refs: Sequence[str], question: str, engine: Any = None) -> s
         out.append(f"  {n}. sem {sem} | kw {x['kw']} | ~{x['tokens']} tok | {LABEL.get(x['kind'], x['kind'])} | {x['author']} | {x['date']}"
                    + (f" | best at {x['at']}" if x.get("at") else ""))
         out.append(f"      ref: {x['best']}")
-        out.append(f"      desc: {x['desc'][:240]}")
+        out.append(f"      desc: {R.clip_words(x['desc'], 240)}")
     return "\n".join(out)

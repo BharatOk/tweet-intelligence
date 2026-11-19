@@ -454,6 +454,15 @@ class ParseTests(unittest.TestCase):
         short = "Paul Stamets on Agarikon's antiviral assays."
         self.assertEqual(llm.parse_topics(json.dumps({"topics": [{"description": short, "chunk_ids": [0]}]}), 1)[0]["description"], short)
 
+        # A whole-word description that never got its full stop is closed off
+        # rather than left reading as an unfinished fragment.
+        fragment = "Hermeticism, Jung's alchemy, the KYBALION and three initiatory orders"
+        got = llm.parse_topics(json.dumps({"topics": [{"description": fragment, "chunk_ids": [0]}]}), 1)[0]["description"]
+        self.assertEqual(got, fragment + ".")
+        # ... but a closing quote or bracket already carrying punctuation is left alone.
+        quoted = 'He said "the door is the path."'
+        self.assertEqual(llm.parse_topics(json.dumps({"topics": [{"description": quoted, "chunk_ids": [0]}]}), 1)[0]["description"], quoted)
+
     def test_strict_parsing(self):
         with self.assertRaises(llm.LLMError): llm.parse_short_batch("nope", {"1"})
         with self.assertRaises(llm.LLMError): llm.parse_short_batch(json.dumps({"results": [{"id": "9", "verdict": "keep", "description": "x"}]}), {"1"})
