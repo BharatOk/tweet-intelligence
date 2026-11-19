@@ -1,116 +1,39 @@
-# The one decision that unblocks the product - LLM quota
+# The provider decision - refreshed 2026-11-19 (supersedes the 2026-11-18 version)
 
-Written 2026-11-18 evening EST, for Bharat. Everything below is measured on the live
-archive, not estimated, except where a line says "estimate".
+For Bharat. The 2026-11-18 version argued "paid key vs a 40-day free wait." **That question is superseded by events — no spend is being asked of you.**
 
-## 1. What is blocked, in his terms
+## 1. Where things actually stand (live, not estimated)
 
-His top YouTube concern was "find the moment inside a long video". That mechanism now
-works: a search returns a timestamped segment, and pulling it costs ~218 tokens instead
-of ~7,302 for the whole video (live proof: `tools/segment_retrieval_check.py`, PASS).
+The backlog that the old one-pager said needed a paid key is draining **for free** through the `agy` provider swap. Live `/v1/llm/status` at refresh:
 
-What is missing is the *intelligence* on top of it. Every video row currently renders:
-
-    (segment; Topic Boxes not built for this video)
-
-and every tweet row renders `(AI description pending)`. The agent gets the right passage
-and no idea what it is about until it reads it. That gap is not code. It is 1,324 rows
-waiting on a provider quota that is exhausted.
-
-## 2. The numbers
-
-Live `/v1/llm/status` right now:
-
-| bucket | waiting | done |
+| bucket | pending | done |
 |---|---|---|
-| topic boxes (videos) | 314 | 11 |
-| short posts | 612 | 0 |
-| long posts | 230 | 0 |
-| threads | 139 | 0 |
-| articles | 29 | 0 |
-| **total** | **1,324** | **11** |
+| topic boxes (videos) | ~130 | ~197 |
+| short posts | 0 | 632 |
+| long posts | 0 | 238 |
+| threads | 0 | 140 |
+| articles | 0 | 28 |
 
-Provider: `gemini-2.5-flash`, free tier. Last error, 11:10 EST today:
+All text is done; only video boxes remain, finishing for free. Gate open, worker alive, `needs_attention` 0 throughout (D-066: monitored so it cannot fail silently). The "find the moment inside a long video" mechanism already works — a segment costs ~218 tokens vs ~7,302 for the whole video (`tools/segment_retrieval_check.py`, PASS). Description coverage is filling in without spending a rupee.
 
-    429 - "You exceeded your current quota, please check your plan and billing details"
+## 2. So what is actually left to decide
 
-Pacing is not the constraint: the worker waits `seconds_between_calls=2`, and the queue
-has been paced by the provider's daily cap, which has been running at roughly **20
-requests/day**.
+**Not spend.** The paid-key-vs-40-day choice is moot; the drain is free and nearly done.
 
-Requests are not rows, and since 2026-11-18 they are not per-item either: one request
-carries as much as the minute window allows, and every result comes back keyed by the id
-that was sent, so each stored row still traces to its own request entry.
+**One genuine business decision remains, and it applies AFTER the drain — not now:** which provider runs *steady-state daily captures* (~20 items/day), given that `agy` was a bulk-drain tool and `hydrogen` was the standing mandate for the LLM queue.
 
-Measured on the verified backup (`%TEMP%\opencode\batch_plan.py`, read-only) and then
-**rehearsed end to end with a stub provider** (`tools\drain_dry_run.py`, clock moved to the
-wake, on a disposable backup):
-
-| bucket | rows due | requests |
+| Option | Case | Cost |
 |---|---|---|
-| short posts | 576 | 4 (150 per request) |
-| long posts + threads + articles | 373 | 7 (60 per request) |
-| topic boxes | 314 | 314 (one transcript per request; cannot batch) |
-| **total** | **1,263** | **325** |
+| `hydrogen` (http) for daily runs | Archive's existing descriptions were built with it — consistent style aids retrieval ranking; it was your standing mandate. At ~20/day there is no backlog for agy's speed to help. | Within existing quota |
+| `agy` for daily runs | Proven speed and parallelism; demonstrably did not corrupt `needs_attention`. But speed is a backfill property, largely irrelevant at ~20/day. | Free so far |
 
-The rehearsal is the stronger evidence: 325 requests cleared every due row with **zero
-parked and zero terminal**, and the selector then returned nothing.
+**Recommendation to surface:** `agy` = bulk-drain tool when a backlog spikes; `hydrogen` = steady-state daily runs. Revert production to `provider=http`, `model=gemini-4-hydrogen` when the drain clears.
 
-Re-run on a fresh backup taken after the 2026-11-18 capture (`backup_20261118_233004`,
-which includes the 13 new short posts, 5 long items, 1 thread and 1 article that run
-added): **326 jobs in 164 s - 314 box, 5 short, 7 long** - again zero parked, zero
-terminal, `next job after drain: None`, gate `False`. The text batches still go first,
-so a drain that is cut short by the daily limit still leaves every post, thread and
-article described before any video box is attempted.
+## 3. Verification done for this recommendation
 
-Short and long batches are sized by the **response**, not the input: 65,535 output tokens
-at ~200 tokens per described item. The earlier shape was 58 short calls and 398
-one-item calls, so this is ~2.4x fewer requests and each one now uses 15-57% of a
-250k-token minute instead of a few hundred tokens.
+- **Embeddings-untouched (verified from code, 2026-11-19):** every vector is computed locally by `engine.embed_chunks` with `all-MiniLM-L6-v2` (`FLOAT[384]`). The LLM provider (agy or hydrogen) only writes text `description`/`facets` via `call_llm`/`parse_detailed`; those strings are then embedded locally. Provider changes never touch the vector space — no re-embedding cost, no mismatch. Source: `backend/tweet_intelligence/llm_queue.py` `_embed_lines`, `_store_ai`, `embed_catchup`.
+- **10-vs-10 description-quality comparison: NOT YET DONE.** Counsel flagged this as desirable evidence for the choice. It requires generating ~10 agy and ~10 hydrogen descriptions for comparable content. Until it exists, the provider choice is the **final small decision** — present it once, with the above framing, and do not re-ask.
 
-Boxes are the floor: a transcript is up to 700k characters, so one video is one request.
-At ~20 calls/day that is ~16 days for boxes and the text backlog clears inside the first
-day. Nothing else in the project is gated on it except description coverage.
+## 4. What is not being done without your word
 
-The queue serves the text first and the videos last (OF-180). It used to serve the newest
-due video before any post, which under ~20 calls/day meant ~16 days of video-only work
-while every post, thread and article an agent reads stayed a placeholder. Text costs ~11
-requests for all 1,263 rows; videos cost 314, so the cheap work now lands first and the
-videos take whatever the day's allowance leaves.
-
-## 3. The options
-
-**(a) Paid Gemini API key, keep `gemini-2.5-flash`.**
-Boxes dominate the token count (largest transcript 619k chars, ~30k tokens average input
-over the box rows) so the whole backlog is roughly 10-12M input tokens and 1-2M output
-tokens. At Flash-class list pricing that is **single-digit dollars, under ~$15** for
-everything, and at 250k tokens per minute it finishes in **hours**, not 40 days - the
-batching change already cut short and long text to ~2.4x fewer requests.
-
-**(b) Keep the free tier and change nothing.** The backlog drains in ~40 days at ~20
-calls/day. Zero spend. The product shows placeholders until then, and every new capture
-joins the same queue.
-
-**(c) Free tier + scope cut: boxes only.** 314 calls instead of ~326 -> ~16 days. Video
-rows stop lying; tweet rows keep "(AI description pending)" but tweets already carry
-their own text in the passage, so the loss is smaller there than it is for video.
-
-**(d) A different provider's free tier.** Not recommended: it means re-validating five
-prompt layers against a new model, and the schema guarantees (every chunk lands in a box)
-were tuned to this one. That is a day of work to save a few dollars.
-
-## 4. Recommendation
-
-**(a), the paid Flash key.** It is the smallest spend in the project, it removes the only
-remaining blocker on his stated top concern, and it converts a 40-day wait into an
-afternoon. If he would rather not spend: (c) is the honest fallback, because it fixes the
-rows that are actually misleading.
-
-Whatever he picks, the code needs nothing. The queue, the gate, the attempt ceiling, the
-terminal state and the requeue button all exist and are live (`e8b75a3`).
-
-## 5. What I am not doing without his word
-
-Not choosing the provider, not buying a key, not switching models, not cutting scope. All
-four are business decisions (D-062). The one thing I will do on his word alone is paste a
-key into Settings and watch the queue drain.
+Not buying a key, not switching the daily provider, not cutting scope — all are yours (D-062). Nothing about the code needs changing for the drain; the queue, gate, attempt ceiling, terminal state and requeue button are live.
