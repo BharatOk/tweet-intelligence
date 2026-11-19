@@ -131,6 +131,21 @@ class TestConfig(unittest.TestCase):
         self.assertEqual(updated["schedule"]["timezone"], "UTC")
         self.assertEqual(updated["schedule"]["time_zone"], "UTC")
 
+    def test_update_returns_the_same_shape_as_load(self):
+        """PUT must return exactly what GET returns, shipped defaults included.
+
+        The interface writes the PUT response straight back into its own state.
+        While PUT returned the raw stored document, every default-only key was
+        missing from it - the llm `layers` prompts among them - so saving the
+        settings page crashed the page it had just saved.
+        """
+        self.manager.load_settings()
+        saved = self.manager.update_settings({"channels": {"include_live": False}})
+        loaded = self.manager.load_settings()
+        self.assertEqual(saved, loaded)
+        self.assertIn("layers", saved["llm"])
+        self.assertEqual(sorted(saved["llm"]["layers"]), sorted(loaded["llm"]["layers"]))
+
 
 if __name__ == "__main__":
     unittest.main()

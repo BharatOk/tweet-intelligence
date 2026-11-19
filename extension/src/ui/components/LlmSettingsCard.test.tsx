@@ -122,6 +122,16 @@ it('shows the restart hint when Core does not expose llm settings yet', async ()
   expect(container.textContent).toContain('Restart Core to activate the AI understanding features');
 });
 
+it('accepts the batch size Core ships without invalidating the form', async () => {
+  // llm.py ships short_tweet_batch = 150. A max below that makes the whole
+  // Settings form invalid, and SettingsView.handleSave calls reportValidity()
+  // and returns before saving anything - so no setting on the page can be saved.
+  await render(apiMock(), {...llm(), short_tweet_batch: 150});
+  const field = input('llm-short_tweet_batch');
+  expect(field.value).toBe('150');
+  expect(field.checkValidity()).toBe(true);
+});
+
 it('shows a paused provider as one banner, not as failed rows', async () => {
   await render(apiMock({getLlmStatus: vi.fn().mockResolvedValue({ok: true, data: {
     configured: true, worker_alive: true, api_key_set: true,

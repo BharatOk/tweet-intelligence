@@ -33,7 +33,7 @@ const NUMBER_FIELDS: Array<{ key: LlmKey; label: string; min: number; max: numbe
   { key: 'seconds_between_calls', label: 'Seconds between calls', min: 0, max: 600, help: 'Pacing between queue calls.' },
   { key: 'box_min_minutes', label: 'Minimum video length (minutes)', min: 0, max: 600, help: 'Shorter videos get no Topic Boxes.' },
   { key: 'max_input_chars', label: 'Max input characters', min: 1000, max: 10000000, help: 'Content sent per call is capped at this.' },
-  { key: 'short_tweet_batch', label: 'Short posts per call', min: 1, max: 100, help: 'Standalone posts batched into one classification call.' },
+  { key: 'short_tweet_batch', label: 'Short posts per call', min: 1, max: 500, help: 'Standalone posts batched into one classification call.' },
 ];
 
 const TEXT_FIELDS: Array<{ key: LlmKey; label: string; help: string }> = [

@@ -245,6 +245,19 @@ class ConfigManager:
         settings['schedule']['automatic_enabled'] = False
         return settings
 
+    def _effective(self, data: Dict[str, Any]) -> Dict[str, Any]:
+        """The settings a client sees: stored values over the shipped defaults.
+
+        Both GET and PUT return this, so a client can rely on one shape. PUT used
+        to return the raw stored document, which omits every default-only key -
+        the llm `layers` prompts among them - and the interface crashed rendering
+        the settings page it had just saved.
+        """
+        merged = deepcopy(DEFAULT_SETTINGS)
+        _deep_merge(merged, data)
+        _normalize_schedule(merged, data.get("schedule", {}), updating=False)
+        return merged
+
     def load_settings(self) -> Dict[str, Any]:
         """Load settings from JSON file.
 
@@ -263,10 +276,7 @@ class ConfigManager:
                 data['schedule']['automatic_enabled'] = False
                 self._write_atomic(data)
 
-            merged = deepcopy(DEFAULT_SETTINGS)
-            _deep_merge(merged, data)
-            _normalize_schedule(merged, data.get("schedule", {}), updating=False)
-            return merged
+            return self._effective(data)
 
     def save_settings(self, settings: Dict[str, Any]) -> None:
         """Atomically persist settings dictionary to JSON file."""
@@ -330,7 +340,7 @@ class ConfigManager:
                 if ui_key == "max_videos_per_channel":
                     current["max_videos_per_channel"] = value
             self._write_atomic(current)
-            return current
+            return self._effective(current)
 
     def record_automatic_attempt(self, source: str, calendar_date: str) -> None:
         """Record pre-attempt date for source ('x' or 'youtube') atomically."""
