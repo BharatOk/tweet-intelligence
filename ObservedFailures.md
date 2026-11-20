@@ -184,6 +184,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-181 — No setting on the Settings page could ever be saved | FIXED | fixed in 6f48a34. |
 | OF-182 — PUT /v1/settings returned a different shape than GET, and the interface crashed rendering it | FIXED | fixed in 6f48a34. |
 | OF-183 — The Account Mismatch Policy setting changes nothing | OPEN | Full detail below; capture-behaviour change in highest-risk path, not yet taken. |
+| OF-184 — A self-paused X run silently blocks every later "Run now" with no user-visible Resume path | OPEN | Verified ords 72-73: PAUSE writes collector_pause{since} w/o recovery_required (scheduler.py:562-567); get_active_run counts it active (repository.py:1161); execute_manual_run coalesces (scheduler.py:437-440); collectXRun returns {paused,coalesced:true} and captures 0 (worker.ts:790). A user clicking Run now gets no capture and no clear Resume affordance. Next action (visible, not auto-resume — auto-resume would break Pause stickiness, counsel 9.5): surface coalesced-paused as {status:paused,needs_explicit_resume:true} and expose a Resume control in the installed UI; verify against installed dist. NOT gated — active work. |
 
 ## OF-001 — Core availability and durable startup
 
