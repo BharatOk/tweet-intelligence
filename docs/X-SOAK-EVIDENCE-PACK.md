@@ -8,7 +8,7 @@ Purpose: Littlebird's D-067 DONE condition requires an **evidence pack** — run
 
 - Journal: `docs/X-SOAK-JOURNAL.jsonl` - **authoritative**. 179 rows as of ord 62, strict-JSONL parse clean (0 parse errors, BOM ok). Read with `utf-8-sig`; always strict-parse before treating as evidence (a single bad byte once made the whole file fail).
 - Claim: `docs/X-SOAK-CLAIM.json` - single-flight queue guard; v200 at 00:31Z (ord 63), awaiting=false, ordinal 63 finished.
-- State: `docs/X-SOAK-STATE.json` - `items_count_now 1415`, `new_unique_count 92`, `committed_cursor 2123542541257572775`, `zero_yield_count 0`, `no_progress_streak 2`, `extension_reload_done true` (consistent with journal as of 00:31Z; 183 lines, 0 parse errors, BOM ok).
+- State: `docs/X-SOAK-STATE.json` - `items_count_now 1415`, `new_unique_count 92`, `committed_cursor 2123542541257572775`, `zero_yield_count 0`, `no_progress_streak 2`, `extension_reload_done true` (consistent with journal as of 00:31Z; 184 lines including the `new_failure_site` event, 0 parse errors, BOM ok, ordinals 20-63 continuous/no dups - main-agent integrity check).
 
 ## Volume / count deltas (journal `new_unique_count`, cumulative net)
 
