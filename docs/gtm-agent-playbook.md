@@ -43,3 +43,7 @@ collected passively. Archived does not mean endorsed or true. Media in posts is 
 - **Box refs (`youtube:VID:lang:gen@box:bN`):** fetch the cited span with `pull()` (not `read_source()`); strip
   the `@box:bN` suffix before passing a video ref to `related_content()`. Durable conventions; the manifest emits
   these refs as a first-class form (OF-192/OF-193).
+- **`research()` `rel` is rank-within-query, not match quality.** A confident `rel 1.0` evidence pack can be a weak
+  off-domain match (the best row is always 1.0 by construction). Before trusting a research pack, confirm with
+  `search()`'s `best sem` and its `WEAK COVERAGE ... reword before trusting these rows.` line; if search flags weak
+  coverage, reword the angles. Durable convention (OF-194).

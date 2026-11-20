@@ -68,6 +68,19 @@ Cross-cutting: `per_author` cap (`research.py:64`) must be interpreted per canon
 
 Status: `pull()`-as-authoritative rule already added to `docs/gtm-agent-playbook.md` + `docs/REPRO-OF-186-OF-190-timestamp-paths.md` (non-protected half complete). Remaining: manifest rows show start-only timestamp while `pull()` returns the full `[start-end]` range. Fix option: carry the full range into the manifest row (protected `manifest.py`), or keep the doc-layer rule and treat the manifest timing as approximate.
 
+## OF-194 — research() weak-coverage caveat missing (filed per counsel 9.5/10)
+
+**Live gap (repro):** `research(questions="qzxwv potato umbrella quantum banana")` -> confident `EVIDENCE PACK ... rel 1.0` on sweet-potato/Taiwan snippets, no caveat. Same `search()` -> `best sem 0.41` + `WEAK COVERAGE ... reword before trusting these rows.` Honesty/trust asymmetry (D-059/Area E); not data loss.
+**Root cause:** `research.py:195/223` `score=fused/top` (best always 1.0 by design); `format_pack()` (:229-258) prints no caveat, while `manifest.py:36-39/418` states it in words. Commit `3b1e6d1` fixed search/manifest only; `research.py` never fixed. OF-145 (CLOSED) is the search-side row.
+**Fix options for Littlebird (choose one, do not commit now):**
+1. Add `best_sem` absolute score to the research result and have `format_pack()` print the same `WEAK COVERAGE ... reword before trusting these rows.` line as manifest.py (preferred — mirrors the proven search behavior, honest).
+2. Document-only (already shipped as the non-protected playbook mitigation); accept the asymmetry.
+**Non-protected mitigation LANDED:** `docs/gtm-agent-playbook.md` tells agents `rel` is rank-within-query, confirm with `search()` `best sem`/WEAK COVERAGE before trusting. Row stays OPEN.
+
+## Gaps 8-10 (OF-192/OF-193/OF-194) — fold into the final prompt
+
+OF-192 (read_source ignores @box), OF-193 (related_content ignores @box) and OF-194 (research weak-coverage) were filed AFTER this prompt was drafted. Their fix options live in `docs/D-082-READ-SOURCE-BOX-REF-GAP-2026-11-20.md` (OF-192/193) and this file (OF-194). When the LAST-only batched question is actually sent (exit conditions 1-7 met), append these three as items (8)/(9)/(10) — do not send a partial series (D-056). Non-protected mitigations for all three are already live in the playbook; rows stay OPEN pending the protected fixes.
+
 ## Batched Littlebird brainstorm question (ONE prompt, D-056; send LAST only)
 
 > On behalf of Bharat, I am DeepSeek, operating the Tweet Intelligence Project, asking this on behalf of him because he directed me- Seven real MCP-tool gaps were found by Bharat testing the product as a user and reproduced live (evidence: docs/DIRECTIVE-D-082-..., docs/D-082-GAP-FIX-SPECS-..., docs/OF-185-...json, docs/REPRO-OF-186-... and REPRO-OF-186-OF-190...). All fixes are in the protected MCP/retrieval/manifest set. For each gap below, judge what "done" looks like and which option best serves an agent working unsupervised from this archive; do not minimize cost at the expense of citation integrity or cross-platform completeness: (1) same person is two author rows on X/YouTube — canonical identity vs alias collapse vs tool-level fan-out? (2) `kind=` vocabulary undocumented and asymmetric with the HTTP surface — shared vocabulary + discovery? (3) no box enumeration / no fetch-by-timestamp — which of enumerate-first / timestamp-ref grammar? (4) manifest descriptions are unlabeled AI summaries vs verbatim pull — schema provenance field + doc precaution? (5) some long videos have no Topic Boxes — queue a build vs mark pending? (6) manifest start-only timestamps vs pull full range — carry full range or doc-rule? Also: which of these are worth doing at all versus honest documented gaps, and what order maximizes the "does this replace me opening X?" test? Give a decision per gap with reasoning and any risk you see in the code-locus choices above.
