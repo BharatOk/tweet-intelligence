@@ -94,7 +94,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-091 — Complete staged transcripts expire before acknowledgement | PARTIAL | Verify natural aged-source reuse/ACK deletion when available. |
 | OF-092 — Selected normal text contrast failed — installed shared palette ratios meet requirement for repaired scope. | FIXED | resolved (see git history). |
 | OF-093 — Full-app state changes have no polite live region | PARTIAL | Verify assistive-technology output during release accessibility gate. |
-| OF-094 — Compact controls violate minimum hit targets | OPEN | Read retained artifact then verify only unpassed native target branches. |
+| OF-094 — Compact controls violate minimum hit targets | PARTIAL | Desktop 36px branch FIXED + installed rendered/click proof; 44px responsive branch inspection-only, NOTRUN rendered at <=640px — re-measure there only if the control palette changes. |
 | OF-095 - Form input boundaries fail control contrast | FIXED | Measured on the built stylesheet Brave loads: control boundary 7.54:1, focus 5.21:1, requirement 3:1. |
 | OF-096 — Merged → OF-033 | Merged | resolved (see git history). |
 | OF-097 - Missing local HTTP/MCP trust boundary | FIXED | Closed 2026-11-18: six HTTP cases plus /sse reject foreign origins and forged Hosts with FORBIDDEN_ORIGIN; local and extension origins allowed. |
@@ -543,7 +543,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 
 ## OF-094 - Compact controls violate minimum hit targets
 
-- **Status:** FIXED 2026-11-18 (verified on the installed extension; no code change needed)
+- **Status:** PARTIAL (reconciled 2026-11-20: table said OPEN, detail said FIXED. Desktop 36px branch is FIXED with installed rendered+click proof 2026-11-18; the 44px responsive branch was stylesheet-inspection-only, never rendered at <=640px, so the entry cannot be fully closed.)
 - **Classification:** product failure
 - **Hypothesis / established cause:** Compact heights/checkbox labels violated specified desktop36px/responsive44px hit areas.
 - **Evidence:** docs/ACCESSIBLE-HIT-TARGETS-OCT12.json: available installed target evidence requires scope review before closure. **Measured 2026-11-18 on the built stylesheet** (`dist/assets/styles-DMEfBnq1.css`): every `.app-container`/`.popup-root` button, input (except checkbox/radio), select and textarea declares `min-width:36px !important; min-height:36px !important`; the `@media (max-width: 640px)` block raises all of those plus `label:has(input[type=checkbox])` to `44px !important`; checkbox labels are flex-centred at 36x36 so the padded label itself is the target.
