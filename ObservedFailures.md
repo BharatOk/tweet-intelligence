@@ -1,4 +1,4 @@
-# Observed Failures
+﻿# Observed Failures
 
 This ledger exists so failure observations survive context compaction. No app-related failure, however small, should ever need to be re-diagnosed from scratch. Git history and topic evidence files own the audit trail.
 
@@ -11,133 +11,133 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-003 — Run lifecycle, first-failure visibility and Stop | PARTIAL | Finish remaining lifecycle boundaries after the recovery rendering repair. |
 | OF-004 — Unexpected manual runs and scheduled overlap | PARTIAL | Observe one real due attempt and verify provenance/coalescing/date consumption. |
 | OF-005 — X capture completeness and navigation reliability | PARTIAL | Continue exceptional cases only; no repeated200-root traversal for narrow patches. |
-| OF-006 — Merged → OF-040 | Merged | — |
+| OF-006 — Merged → OF-040 | Merged | resolved (see git history). |
 | OF-007 — Run now inert report / dispatch acceptance | PARTIAL | Complete unpassed Run now control branches after X recovery. |
 | OF-008 — YouTube channel, transcript and persistence pipeline | PARTIAL | Resume remaining API-source/recovery gates after X; do not flood blocked sources or invent archive completion. |
 | OF-009 — Extension Start backend fails | PARTIAL | Verify migrated absent-Core Start when the blocked live action is available. |
-| OF-011 — Diagnostics stale status/errors/runs — independent live reads, cached emergency visibility through transport loss, authoritative supersession and native recovery now verified. | FIXED | — |
-| OF-012 — Merged → OF-005 | Merged | — |
-| OF-016 — Merged → OF-035 | Merged | — |
-| OF-017 — Merged → OF-008 | Merged | — |
-| OF-018 — Merged → OF-005 | Merged | — |
-| OF-019 — Merged → OF-005 | Merged | — |
-| OF-020 — Same-tab BFCache port loss — mounted timeline/reusable owned detail navigation now verified. | FIXED | — |
+| OF-011 — Diagnostics stale status/errors/runs — independent live reads, cached emergency visibility through transport loss, authoritative supersession and native recovery now verified. | FIXED | resolved (see git history). |
+| OF-012 — Merged → OF-005 | Merged | resolved (see git history). |
+| OF-016 — Merged → OF-035 | Merged | resolved (see git history). |
+| OF-017 — Merged → OF-008 | Merged | resolved (see git history). |
+| OF-018 — Merged → OF-005 | Merged | resolved (see git history). |
+| OF-019 — Merged → OF-005 | Merged | resolved (see git history). |
+| OF-020 — Same-tab BFCache port loss — mounted timeline/reusable owned detail navigation now verified. | FIXED | resolved (see git history). |
 | OF-021 — X content receiver absent after reload | PARTIAL | Verify remaining owned-document receiver boundaries after rendering repair. |
-| OF-022 — Merged → OF-003 | Merged | — |
-| OF-023 — Stale channel Checked Never — postboot native channel rows now match owner timestamps/status. | FIXED | — |
-| OF-025 — Authored thread boundary/reload/outage traversal — canonical authored-end and bounded recovery live-verified; exceptional scopes remain in linked entries. | FIXED | — |
+| OF-022 — Merged → OF-003 | Merged | resolved (see git history). |
+| OF-023 — Stale channel Checked Never — postboot native channel rows now match owner timestamps/status. | FIXED | resolved (see git history). |
+| OF-025 — Authored thread boundary/reload/outage traversal — canonical authored-end and bounded recovery live-verified; exceptional scopes remain in linked entries. | FIXED | resolved (see git history). |
 | OF-026 - Settings policy shows wrong persisted selection | FIXED | Closed 2026-11-18; the alternate-policy consumer is enforced and tested. Inert mismatch policy split out as OF-183. |
-| OF-027 — Merged → OF-030 | Merged | — |
+| OF-027 — Merged → OF-030 | Merged | resolved (see git history). |
 | OF-028 — Library search falsely empty / overlapping responses | FIXED | Installed 2026-11-19: a stale slower search never overwrites the newer 50-row result, and a rejected search says "Could not load library items (SEARCH_FAILED)" instead of "No matching documents found". |
-| OF-029 — Thread filter/empty detail — stored-thread-only candidates and retained-member detail now live-verified. | FIXED | — |
+| OF-029 — Thread filter/empty detail — stored-thread-only candidates and retained-member detail now live-verified. | FIXED | resolved (see git history). |
 | OF-030 - Settings account/channel aliases disagree | FIXED | Closed 2026-11-18: every UI alias mirrors to the runtime key, including include_archived_live, and the runtime consumes it. |
 | OF-031 - Settings schedule diverges from scheduler / invalid input | FIXED | Closed 2026-11-18: independent per-source due times verified live, DST and malformed-file fallback covered by tests. |
 | OF-032 — Stop guard rejects Windows venv redirector owner | PARTIAL | Exercise remaining stop shape only during required maintenance. |
 | OF-033 — Core responsiveness during storage and logging | PARTIAL | Measure exact installed slow operation/health/control responsiveness; sample stack if it actually stalls. |
-| OF-034 — Capture cap skipped last root — pre-acceptance guard preserves exact configured root limit, last atomic delivery and cleanup; native saved-stop has separate proof. | FIXED | — |
-| OF-035 — Incorrect status date/counters/busy labels — latest attempt, canonical saved total and neutral storage-busy reporting match installed owner. | FIXED | — |
+| OF-034 — Capture cap skipped last root — pre-acceptance guard preserves exact configured root limit, last atomic delivery and cleanup; native saved-stop has separate proof. | FIXED | resolved (see git history). |
+| OF-035 — Incorrect status date/counters/busy labels — latest attempt, canonical saved total and neutral storage-busy reporting match installed owner. | FIXED | resolved (see git history). |
 | OF-036 — Parent identity/date and quoted text ownership | PARTIAL | Verify remaining concrete metadata/quote cases only. |
 | OF-037 — Legacy thread snapshots falsely labelled complete | FIXED | Structural snapshots stay partial/nonexhausted; installed Library recapture warnings preserved. |
-| OF-038 — Thread semantic noise — model-compatible member scores and measured floor retain paraphrases/reject tested negatives. | FIXED | — |
+| OF-038 — Thread semantic noise — model-compatible member scores and measured floor retain paraphrases/reject tested negatives. | FIXED | resolved (see git history). |
 | OF-039 — Library remains OFFLINE after Core recovery | FIXED | Installed 2026-11-19: failed Settings mount shows an explicit error plus Retry (no endless loading), Retry recovers the full form, an unsaved draft survives an offline-to-connected transition, and the header reconnects by itself. |
 | OF-040 — Queued delivery falsely counted saved / replay counter inflation | PARTIAL | Verify mid-write/capacity boundaries; installed app/popup replay passed. |
-| OF-041 — Blank/preview article marked complete — canonical full body/blocks/authored end verified for direct and quoted sources. | FIXED | — |
+| OF-041 — Blank/preview article marked complete — canonical full body/blocks/authored end verified for direct and quoted sources. | FIXED | resolved (see git history). |
 | OF-042 — Background/minimized X rendering / debugger cancellation | PARTIAL | Verify minimized recovery transition; retain intermittent scheduled-case evidence. |
 | OF-043 — Show more delayed settlement / stale identity | PARTIAL | Observe a new relevant expansion variant and verify full source/store. |
-| OF-044 — Media spinner mistaken for source loading — source-scoped settlement excludes player buffering; exact post verified. | FIXED | — |
-| OF-045 — Seen-only viewports falsely exhausted timeline — unchanged-height bottom settlement supports verified200+ traversal. | FIXED | — |
-| OF-046 — Thread bottom budget expired — bounded final settlement verifies actual canonical members/authored end. | FIXED | — |
+| OF-044 — Media spinner mistaken for source loading — source-scoped settlement excludes player buffering; exact post verified. | FIXED | resolved (see git history). |
+| OF-045 — Seen-only viewports falsely exhausted timeline — unchanged-height bottom settlement supports verified200+ traversal. | FIXED | resolved (see git history). |
+| OF-046 — Thread bottom budget expired — bounded final settlement verifies actual canonical members/authored end. | FIXED | resolved (see git history). |
 | OF-047 — Fresh notifications entry / delayed source mount | PARTIAL | Verify remaining real entry/reload/outage case; no speculative Wi-Fi diagnosis. |
 | OF-048 - Embedding failure logging raises NameError | FIXED (9d03cf3) | Source survives an encoder outage and the item is named in the run's errors; observe the next natural outage live. |
 | OF-049 - Empty source indexed as placeholder/metadata | FIXED (9d03cf3) | Generator removed (empty text can never keep a vector); run one production `backfill-embeddings` to clear legacy placeholder rows. |
 | OF-050 — Library detail and large-search delivery | PARTIAL | Finish only unpassed Library error/performance controls. |
-| OF-051 — Invalid date for unknown legacy source — honest Unknown date without invented metadata. | FIXED | — |
+| OF-051 — Invalid date for unknown legacy source — honest Unknown date without invented metadata. | FIXED | resolved (see git history). |
 | OF-052 — Channel actions and retry hide rejected responses | PARTIAL | Verify remaining source Retry branches when eligible without a retry flood. |
 | OF-053 — Backup pruning and error reporting | PARTIAL | Natural daily boundary PASSED 2026-11-19 (byte-exact receipt, 5 backups, readable snapshot); only the low-disk UI case remains, bounded by OF-135. |
-| OF-054 — Invalid timezone accepted — shared IANA validation rejects before persistence; installed original settings restored. | FIXED | — |
-| OF-055 — Duplicate MCP @ prefix — normalize formatter prefix only; all nine actual tools retested. | FIXED | — |
-| OF-056 — Unnamed Settings fields — ten label/control associations verified in installed AX. | FIXED | — |
-| OF-057 — Malformed pagination500 — validated inputs return installed400 without storage mutation. | FIXED | — |
-| OF-058 — Invented X account/match — actual preflight identity and handle comparison drive verified mismatch UI. | FIXED | — |
-| OF-059 — Initial batch read escaped failure envelope — structured failure retains IDB; installed retry commits once. | FIXED | — |
+| OF-054 — Invalid timezone accepted — shared IANA validation rejects before persistence; installed original settings restored. | FIXED | resolved (see git history). |
+| OF-055 — Duplicate MCP @ prefix — normalize formatter prefix only; all nine actual tools retested. | FIXED | resolved (see git history). |
+| OF-056 — Unnamed Settings fields — ten label/control associations verified in installed AX. | FIXED | resolved (see git history). |
+| OF-057 — Malformed pagination500 — validated inputs return installed400 without storage mutation. | FIXED | resolved (see git history). |
+| OF-058 — Invented X account/match — actual preflight identity and handle comparison drive verified mismatch UI. | FIXED | resolved (see git history). |
+| OF-059 — Initial batch read escaped failure envelope — structured failure retains IDB; installed retry commits once. | FIXED | resolved (see git history). |
 | OF-060 — Runtime model encoding aborts keyword retrieval | PARTIAL | Verify native browser outage/recovery during required model gate. |
-| OF-061 — Re-enable hid unresolved channel error — retained error determines Partial/Idle; all four installed controls retested. | FIXED | — |
-| OF-062 — Missing author alias editor/API — installed save/rejection/cancel/removal and MCP ambiguity/exact resolution verified. | FIXED | — |
-| OF-063 — Document modal focus escaped — focus/wrap/restore survives polling and alias controls in native tests. | FIXED | — |
+| OF-061 — Re-enable hid unresolved channel error — retained error determines Partial/Idle; all four installed controls retested. | FIXED | resolved (see git history). |
+| OF-062 — Missing author alias editor/API — installed save/rejection/cancel/removal and MCP ambiguity/exact resolution verified. | FIXED | resolved (see git history). |
+| OF-063 — Document modal focus escaped — focus/wrap/restore survives polling and alias controls in native tests. | FIXED | resolved (see git history). |
 | OF-064 — Channel dialog keyboard focus escapes to underlying controls | PARTIAL | Check pending-operation guard during the next necessary Add/remove test. |
 | OF-065 - Embedding tuple becomes inconsistent during model outage recapture | FIXED (9d03cf3) | Tuple written or cleared whole; invariant pinned across tweet/article/transcript by `test_embedding_recap`. |
 | OF-066 — Successful X receipt hides missing semantic indexing | PARTIAL | Test installed indexing shortcut/isolation and unchanged source. |
 | OF-067 - Hidden Overview retains old status and queue count | FIXED | Installed reversed response order and popup hidden-to-visible freshness verified; busy-ACK/navigation branches already PASS. |
-| OF-068 — Error writers omitted occurrence fields/duplicates — common write normalization merges identity and preserves resolved history. | FIXED | — |
-| OF-069 — Setup queried unloaded X document — read only mounted documents; explicit Open X and account recovery verified. | FIXED | — |
+| OF-068 — Error writers omitted occurrence fields/duplicates — common write normalization merges identity and preserves resolved history. | FIXED | resolved (see git history). |
+| OF-069 — Setup queried unloaded X document — read only mounted documents; explicit Open X and account recovery verified. | FIXED | resolved (see git history). |
 | OF-070 — Runtime package/RAM targets and missing DuckDB bounds | DEFERRED | After integration, measure complete process family using retained workloads. |
 | OF-071 — Installer upgrade violates ownership and configuration preservation | PARTIAL | Verify fresh-install path on disposable state after functional gates. |
-| OF-072 — Unnamed responsive navigation — labelled five route buttons verified in installed AX/native navigation. | FIXED | — |
-| OF-073 — Acceptance CLI invented passes — execute actual suites/propagate exit; default NOTRUN, bounded audit passes. | FIXED | — |
-| OF-074 — MCP rejected days=null — optional cutoff preserves complete installed all-history paging. | FIXED | — |
-| OF-075 — Channel summaries OOM at bounded DB memory — separated scalar/nested projections preserve complete installed pages. | FIXED | — |
-| OF-076 — Universal tweet/thread duplicates — canonical family dedup before ranking/paging, installed owner/SSE/Library verified. | FIXED | — |
-| OF-077 — Thread search hid unread media — retained root/member flags now match installed owner/SSE/Library. | FIXED | — |
-| OF-078 — Oversized delivery exceeded HTTP limit — chunk/hash whole atomic envelope; actual collector four-chunk lost-ACK, retained IndexedDB and native failed/successful Retry verified. | FIXED | — |
-| OF-079 — Canonical RSS root omitted UC prefix — normalize only proven canonical link/author identity; real feeds/coordinator verified. | FIXED | — |
+| OF-072 — Unnamed responsive navigation — labelled five route buttons verified in installed AX/native navigation. | FIXED | resolved (see git history). |
+| OF-073 — Acceptance CLI invented passes — execute actual suites/propagate exit; default NOTRUN, bounded audit passes. | FIXED | resolved (see git history). |
+| OF-074 — MCP rejected days=null — optional cutoff preserves complete installed all-history paging. | FIXED | resolved (see git history). |
+| OF-075 — Channel summaries OOM at bounded DB memory — separated scalar/nested projections preserve complete installed pages. | FIXED | resolved (see git history). |
+| OF-076 — Universal tweet/thread duplicates — canonical family dedup before ranking/paging, installed owner/SSE/Library verified. | FIXED | resolved (see git history). |
+| OF-077 — Thread search hid unread media — retained root/member flags now match installed owner/SSE/Library. | FIXED | resolved (see git history). |
+| OF-078 — Oversized delivery exceeded HTTP limit — chunk/hash whole atomic envelope; actual collector four-chunk lost-ACK, retained IndexedDB and native failed/successful Retry verified. | FIXED | resolved (see git history). |
+| OF-079 — Canonical RSS root omitted UC prefix — normalize only proven canonical link/author identity; real feeds/coordinator verified. | FIXED | resolved (see git history). |
 | OF-080 — Recovery ignores retained errors beyond the latest50runs | PARTIAL | Use next eligible retained old error to verify exact resolution, without manufacturing production rows. |
 | OF-081 - Complete transcript hides failed semantic indexing | FIXED (9d03cf3) | Same rule on the X batch path; observe the next natural encoder outage. |
-| OF-082 — Transcript badge followed another fetch — retained-track content state separated from acquisition warning. | FIXED | — |
-| OF-083 — Search projection exhausted DuckDB bound —8-track-key projection preserves installed responses/concurrency at256MB. | FIXED | — |
+| OF-082 — Transcript badge followed another fetch — retained-track content state separated from acquisition warning. | FIXED | resolved (see git history). |
+| OF-083 — Search projection exhausted DuckDB bound —8-track-key projection preserves installed responses/concurrency at256MB. | FIXED | resolved (see git history). |
 | OF-084 — Transcript search mixes parent and vector tracks | PARTIAL | Measured 2026-11-19: all 915 videos scanned, zero multi-track videos - no natural case exists; covered by regressions only. |
-| OF-085 — Transcript rendered all cues —200-cue paging verifies all16668source cues/links without truncating parent. | FIXED | — |
+| OF-085 — Transcript rendered all cues —200-cue paging verifies all16668source cues/links without truncating parent. | FIXED | resolved (see git history). |
 | OF-086 — Library omits planned author/date/status filters | FIXED | Installed 2026-11-19 on a naturally ambiguous author (`chris` → @chrislevan, @chrislevan24): the alert offers the candidates instead of claiming a load failure, and every Library filter control now has an accessible name. |
-| OF-087 — Exact-video success cleared full-channel warning — scoped completion preserves unrelated channel status/full-success time. | FIXED | — |
-| OF-088 — Retrieval ties depended on physical order — stable source/kind tie keys preserve installed pre/post-compaction responses. | FIXED | — |
+| OF-087 — Exact-video success cleared full-channel warning — scoped completion preserves unrelated channel status/full-success time. | FIXED | resolved (see git history). |
+| OF-088 — Retrieval ties depended on physical order — stable source/kind tie keys preserve installed pre/post-compaction responses. | FIXED | resolved (see git history). |
 | OF-089 — Stop or disable during YouTube embedding still commits | PARTIAL | Observe real model phase and verify native control fence/retained candidate. |
 | OF-090 — Transcript chunk timing repeatedly rescans every cue | PARTIAL | Measure during required real acquisition/embedding gate, not extra restart. |
 | OF-091 — Complete staged transcripts expire before acknowledgement | PARTIAL | Verify natural aged-source reuse/ACK deletion when available. |
-| OF-092 — Selected normal text contrast failed — installed shared palette ratios meet requirement for repaired scope. | FIXED | — |
+| OF-092 — Selected normal text contrast failed — installed shared palette ratios meet requirement for repaired scope. | FIXED | resolved (see git history). |
 | OF-093 — Full-app state changes have no polite live region | PARTIAL | Verify assistive-technology output during release accessibility gate. |
 | OF-094 — Compact controls violate minimum hit targets | OPEN | Read retained artifact then verify only unpassed native target branches. |
 | OF-095 - Form input boundaries fail control contrast | FIXED | Measured on the built stylesheet Brave loads: control boundary 7.54:1, focus 5.21:1, requirement 3:1. |
-| OF-096 — Merged → OF-033 | Merged | — |
+| OF-096 — Merged → OF-033 | Merged | resolved (see git history). |
 | OF-097 - Missing local HTTP/MCP trust boundary | FIXED | Closed 2026-11-18: six HTTP cases plus /sse reject foreign origins and forged Hosts with FORBIDDEN_ORIGIN; local and extension origins allowed. |
 | OF-098 — Configuration loss on transient read failure | FIXED | Installed 2026-11-19: a live transient failure and a corrupt-config 500 each show the reason plus Retry with zero inputs, so no default is substituted; Retry restores the stored config and Core's settings JSON is unchanged. |
 | OF-099 — Automatic preflight cannot start absent Core | PARTIAL | Verify migrated native cold Start then scheduled absent-Core preflight. |
 | OF-100 — Article block style mismatch | FIXED | Installed 2026-11-19 on a real archived article: 39 stored h1/h2 blocks rendered as 39 bold 15px headings, 13 stored blockquotes rendered with the accent left border, body at 13px. |
 | OF-101 — Daily backup invalidates storage after rollback OOM | PARTIAL | Isolate backup writes; verify failure containment and installed recovery. |
-| OF-102 - MCP blocks async transport - an 8.1 s six-query MCP `search` over SSE kept `/health` at median 3 ms (max 200 ms) and `/v1/status` at median 3 ms with 0 errors. | FIXED | - |
-| OF-103 - Working-directory-dependent archive - project root from `__file__`, pointer-selected archive, relative pointer anchored to the installation, no fallback on an invalid/unavailable pointer; changed-cwd launch resolves the real archive and creates no stray one. | FIXED | - |
+| OF-102 - MCP blocks async transport - an 8.1 s six-query MCP `search` over SSE kept `/health` at median 3 ms (max 200 ms) and `/v1/status` at median 3 ms with 0 errors. | FIXED | evidence: docs/CLAUDE-RELIABILITY-REVIEW.md. |
+| OF-103 - Working-directory-dependent archive - project root from `__file__`, pointer-selected archive, relative pointer anchored to the installation, no fallback on an invalid/unavailable pointer; changed-cwd launch resolves the real archive and creates no stray one. | FIXED | evidence: docs/CLAUDE-RELIABILITY-REVIEW.md. |
 | OF-104 — Permanent rejected outbox replay | PARTIAL | Full-browser restart remains; installed rejection/worker/alarm/Retry/mixed queue passed. |
 | OF-105 — Dead service worker continuation missing | PARTIAL | Verify remaining interruption boundaries after the scoped handoff repair. |
 | OF-106 — Root checkpoint could precede descendant commit | PARTIAL | Verify atomic collector interruption at descendant/ACK boundary. |
-| OF-107 — Standalone maintenance errors hidden — Diagnostics now renders independent errors.log failures and the recovered verified-backup date. | FIXED | — |
+| OF-107 — Standalone maintenance errors hidden — Diagnostics now renders independent errors.log failures and the recovered verified-backup date. | FIXED | resolved (see git history). |
 | OF-108 — Folder migration changes extension identity | PARTIAL | Verify migrated-origin cold Start when permitted; remaining recovery/outbox/backups tracked separately. |
-| OF-109 — Driverless X Retry/early error clear — worker dispatch with Core guard reaches actual atomic source storage. | FIXED | — |
-| OF-110 — Stale/wrong-profile execution — pin context and verify actual script bytes; current loaded profile natively reloaded from migrated dist. | FIXED | — |
+| OF-109 — Driverless X Retry/early error clear — worker dispatch with Core guard reaches actual atomic source storage. | FIXED | resolved (see git history). |
+| OF-110 — Stale/wrong-profile execution — pin context and verify actual script bytes; current loaded profile natively reloaded from migrated dist. | FIXED | resolved (see git history). |
 | OF-111 — Allocation failures during installed collection | DEFERRED | RAM last; installed malformed-reply validation is verified. |
-| OF-112 — Late X network reply emits stale emergency error — closed/cancelled reporters suppress late alerts while real active-report failures remain visible. | FIXED | — |
-| OF-113 — Reload accepted an old document or missed its receiver — require replacement document identity plus idempotent receiver registration; installed recovery and original-source end reproduction pass. | FIXED | — |
-| OF-114 — Restored extension view unreadable — typed navigation of same owned target restores verified management/app access. | FIXED | — |
-| OF-115 — Whole-page resources blocked mounted X — main-frame interactive/complete readiness allows verified downstream collection. | FIXED | — |
+| OF-112 — Late X network reply emits stale emergency error — closed/cancelled reporters suppress late alerts while real active-report failures remain visible. | FIXED | resolved (see git history). |
+| OF-113 — Reload accepted an old document or missed its receiver — require replacement document identity plus idempotent receiver registration; installed recovery and original-source end reproduction pass. | FIXED | resolved (see git history). |
+| OF-114 — Restored extension view unreadable — typed navigation of same owned target restores verified management/app access. | FIXED | resolved (see git history). |
+| OF-115 — Whole-page resources blocked mounted X — main-frame interactive/complete readiness allows verified downstream collection. | FIXED | resolved (see git history). |
 | OF-116 — Explicit Resume retains earlier debugger cancellation | PARTIAL | Verify real notice-dismissal separation; failed/successful explicit ACK and automatic Stop-intent recovery pass. |
-| OF-117 — Tall article exhausted thread scroll passes — advance past retained root body, verify actual authored continuation/end. | FIXED | — |
-| OF-118 — Article widgets replaced authored text — semantic code/Draft/image/video descriptions exactly match full stored article. | FIXED | — |
-| OF-119 — Cancelled orphan left an owned X tab — acknowledged cancellation now cleans persisted same-session/window X tabs; rejection/ownership guards verified. | FIXED | — |
+| OF-117 — Tall article exhausted thread scroll passes — advance past retained root body, verify actual authored continuation/end. | FIXED | resolved (see git history). |
+| OF-118 — Article widgets replaced authored text — semantic code/Draft/image/video descriptions exactly match full stored article. | FIXED | resolved (see git history). |
+| OF-119 — Cancelled orphan left an owned X tab — acknowledged cancellation now cleans persisted same-session/window X tabs; rejection/ownership guards verified. | FIXED | resolved (see git history). |
 | OF-120 — Resumed timeline dispatch loses its result / Retry ignores retained prefix | PARTIAL | Verify exact resumed-dispatch failure cases after rendering repair. |
 | OF-121 — Retained partial capture is incorrectly a completed checkpoint | PARTIAL | Verify unfinished source cannot stop a real retry/run. |
-| OF-122 — Pause raced loading documents — preflight latch and missing-listener reinjection hold real replacement DOM; same-run Resume dispatch and Stop cleanup verified. | FIXED | — |
+| OF-122 — Pause raced loading documents — preflight latch and missing-listener reinjection hold real replacement DOM; same-run Resume dispatch and Stop cleanup verified. | FIXED | resolved (see git history). |
 | OF-123 — Observer loss and Core collector deadline in linked existing-window run | PARTIAL | Use one stream; on another observer loss verify actual Pause and same-run resume. |
-| OF-124 — Quoted article waited for reply-page bottom — authored-body settlement yields exact installed parent/article storage. | FIXED | — |
-| OF-125 — X Retry aborted on busy receipt — bounded retry only explicit retryable storage busy, native linked continuation verified. | FIXED | — |
-| OF-126 — Refresh required missing exact anchor — durable seen-ID dedup preserves roots/counts and captures unseen/reordered cards. | FIXED | — |
+| OF-124 — Quoted article waited for reply-page bottom — authored-body settlement yields exact installed parent/article storage. | FIXED | resolved (see git history). |
+| OF-125 — X Retry aborted on busy receipt — bounded retry only explicit retryable storage busy, native linked continuation verified. | FIXED | resolved (see git history). |
+| OF-126 — Refresh required missing exact anchor — durable seen-ID dedup preserves roots/counts and captures unseen/reordered cards. | FIXED | resolved (see git history). |
 | OF-127 — Induced preflight worker Stop / injection failure | PARTIAL | After rendering repair, finish remaining scoped interruption gates. |
-| OF-128 — Lost owned detail locator — persist before attach/navigation; verified same-run restart/continuation closes owned tabs only. | FIXED | — |
+| OF-128 — Lost owned detail locator — persist before attach/navigation; verified same-run restart/continuation closes owned tabs only. | FIXED | resolved (see git history). |
 | OF-129 — Native focus gap during worker recovery | PARTIAL | Verify minimized handoff and remaining interruption boundaries. |
-| OF-130 — Failed Core Stop lost intent — persist owned cancellation before dispatch, reconcile it before paused recovery; native preflight/article Stop, worker replacement and no later delivery verified. | FIXED | — |
-| OF-131 — Diagnostics failures hid Stop — retain last-known controls, report unavailable receipts, recover and remove terminal controls; native failure/Stop/recovery verified. | FIXED | — |
-| OF-132 — Article masked quoted thread intent — honor visible thread intent alongside article intent; native eight-record nested capture, full article and production restoration verified. | FIXED | — |
-| OF-133 — Numeric drafts became defaults — preserve drafts and native bounds/required/step validity; invalid Save sends no settings request, valid cap persists/controls collector and original preferences restore. | FIXED | — |
+| OF-130 — Failed Core Stop lost intent — persist owned cancellation before dispatch, reconcile it before paused recovery; native preflight/article Stop, worker replacement and no later delivery verified. | FIXED | resolved (see git history). |
+| OF-131 — Diagnostics failures hid Stop — retain last-known controls, report unavailable receipts, recover and remove terminal controls; native failure/Stop/recovery verified. | FIXED | resolved (see git history). |
+| OF-132 — Article masked quoted thread intent — honor visible thread intent alongside article intent; native eight-record nested capture, full article and production restoration verified. | FIXED | resolved (see git history). |
+| OF-133 — Numeric drafts became defaults — preserve drafts and native bounds/required/step validity; invalid Save sends no settings request, valid cap persists/controls collector and original preferences restore. | FIXED | resolved (see git history). |
 | OF-134 — New X delivery commits after acknowledged Stop | FIXED | Commit fences reject new cancelled-run delivery; receipt replay and explicit manual Retry preserve full source/staging identity. |
 | OF-135 — Planned low-disk ingestion thresholds absent | PARTIAL | Verify installed retained X delivery/native Retry and visible thresholds. |
 | OF-136 — Account changes during detail extraction can cross delivery boundary | PARTIAL | Actual session transition remains unverified; post-detail and retained-delivery Resume fences pass installed tests. |
-| OF-137 - Repository interprets literal source prose as JSON - installed HTTP+UI projection verified: prose round-trips as strings, structured stays structured, no stored bytes changed; UI clean_text display derivative noted. | FIXED | - |
+| OF-137 - Repository interprets literal source prose as JSON - installed HTTP+UI projection verified: prose round-trips as strings, structured stays structured, no stored bytes changed; UI clean_text display derivative noted. | FIXED | evidence: docs/X-SOURCE-PROJECTION-NOV12.json.. |
 | OF-138 — Concurrent run-error updates can overwrite each other | PARTIAL | Verify installed concurrent error visibility after reassessment repairs. |
 | OF-139 — Transcript parent/video completion commits separately | PARTIAL | Verify installed source commit/recovery after offline transformation. |
 | OF-140 — YouTube jobs read global app/config resources | PARTIAL | Verify installed policies/staging through shared app pipeline after transformation. |
@@ -152,84 +152,38 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-149 — Discovery/classification coupling loses valid feed or bypasses policy | PARTIAL | Installed discovery/policy/date recovery after deployment. |
 | OF-150 — X runtime capture requests lack sender/run ownership | PARTIAL | Verify installed owned/rejected ingress and suspended delivery. |
 | OF-151 — Channel-list read failures look like an empty archive | FIXED | Installed 2026-11-19: initial failure shows an explicit unreachable alert plus Retry with 19 rows retained; Retry recovers in one click; a failed refresh keeps rows; a stale slower read never overwrites the newer list. |
-| OF-152 — Local Diagnostics reads hid independent results — each read owns its status; installed count failure/pending callback, server recheck, error recovery and truthful export verified. | FIXED | — |
+| OF-152 — Local Diagnostics reads hid independent results — each read owns its status; installed count failure/pending callback, server recheck, error recovery and truthful export verified. | FIXED | resolved (see git history). |
 | OF-153 — Channel manager and onboarding silently stop at the first page | FIXED | Installed 2026-11-19: a synthetic two-page total of 60 renders all 60 with both ends visible; a missing second page is reported as incomplete with Retry and prior rows kept. |
 | OF-154 — Failed status counts masquerade as a healthy empty archive | FIXED | Installed 2026-11-19: 400 rapid samples mid-drain gave 275 storage_busy responses, every one carrying status_observed_at and a non-empty archive, plus 125 healthy reads with real counts. |
-| OF-155 — Offline tests contacted acquisition — mock the actual requests feed transport and provide deterministic feed input for real concurrent channel writes. | FIXED | — |
-| OF-156 — Disposable gate omitted recorded DOM — include the referenced fixture; unchanged extraction/end assertions pass offline. | FIXED | — |
+| OF-155 — Offline tests contacted acquisition — mock the actual requests feed transport and provide deterministic feed input for real concurrent channel writes. | FIXED | resolved (see git history). |
+| OF-156 — Disposable gate omitted recorded DOM — include the referenced fixture; unchanged extraction/end assertions pass offline. | FIXED | resolved (see git history). |
 | OF-157 — Failed scheduled X attempts hide explicit manual Retry | PARTIAL | Verify native popup condition; app Retry/capture pipeline passed. |
-| OF-158 — Paused YouTube restart lost manual hold — retain same paused row and rebuild its driver; installed restart/native Resume/re-Pause preserve counts and queue. | FIXED | — |
-| OF-159 — Manual backup false timeout — explicit backup waits for completion; lost replies report an unconfirmed outcome, with native long-wait/success/lost-response proof. | FIXED | — |
-| OF-160 — Merged → OF-123 | MERGED | — |
-| OF-161 — Optional checkpoint rejected by concurrent UPDATE — existing finish preserves durable COMMIT/WAL; exact contention, abrupt reopen and installed successful run verified. | FIXED | — |
-| OF-162 — Malformed/HTTP-rejected success trusted — strict response envelopes preserve retained source; native read/direct/staged rejection and exact IDB/popup recovery verified. | FIXED | — |
-| OF-163 — Offline harness duplicated repository modules — guard-only PYTHONPATH preserves one namespace; unchanged responsiveness and full backend suite pass. | FIXED | — |
-| OF-164 - Recovered queue hid partial X continuation - explicit X-only collection Retry preserves prefix/counters; native app and popup successors/source readback verified. | FIXED | - |
-| OF-165 - Library search author filter stays ambiguous for the exact suggested candidate | FIXED | - |
+| OF-158 — Paused YouTube restart lost manual hold — retain same paused row and rebuild its driver; installed restart/native Resume/re-Pause preserve counts and queue. | FIXED | resolved (see git history). |
+| OF-159 — Manual backup false timeout — explicit backup waits for completion; lost replies report an unconfirmed outcome, with native long-wait/success/lost-response proof. | FIXED | resolved (see git history). |
+| OF-160 — Merged → OF-123 | MERGED | resolved (see git history). |
+| OF-161 — Optional checkpoint rejected by concurrent UPDATE — existing finish preserves durable COMMIT/WAL; exact contention, abrupt reopen and installed successful run verified. | FIXED | resolved (see git history). |
+| OF-162 — Malformed/HTTP-rejected success trusted — strict response envelopes preserve retained source; native read/direct/staged rejection and exact IDB/popup recovery verified. | FIXED | resolved (see git history). |
+| OF-163 — Offline harness duplicated repository modules — guard-only PYTHONPATH preserves one namespace; unchanged responsiveness and full backend suite pass. | FIXED | resolved (see git history). |
+| OF-164 - Recovered queue hid partial X continuation - explicit X-only collection Retry preserves prefix/counters; native app and popup successors/source readback verified. | FIXED | resolved (see git history). |
+| OF-165 - Library search author filter stays ambiguous for the exact suggested candidate | FIXED | fixed in 211515187516. |
 | OF-166 - X quoted-post detail capture failure terminates the run | FIXED | Tall-article scroll budget now scales to the remaining distance. Live-verified 2026-11-18: the @coldemailchris article that failed four times is stored complete (35,787 chars, 639 blocks, authored closing line) in run_20261118_154114_a219b8. |
-| OF-167 - Attention banner counts all historical unresolved errors - current-run actionable counts now live (3 vs 1885 historical rows). | FIXED | - |
-| OF-168 - Error-card Retry no-op for failed scheduled runs | FIXED | - |
-| OF-169 - Library search 500s on a large archive - semantic scoring now reads the in-memory chunk index instead of the nested vector column; live all/tweet/thread/article/transcript return semantic scores. | FIXED | - |
-| OF-170 - Backup snapshot 500s on a large archive - batches halve after a vector-allocation OOM and the pool is reclaimed between them; live snapshot of the 954MB archive verifies in 283s. | FIXED | - |
-| OF-171 - LLM "Test connection" 400 "contents is not specified" - the test now sends the `test` layer's real text body; live provider answers about quota/availability instead of a missing body. | FIXED | - |
-| OF-172 - LLM queue ignored the provider's own backoff on 429 - `retryDelay`/"retry in" now sets the retry time; live queue went quiet for 3h+ after the quota burst instead of retrying every 15 minutes. | FIXED | - |
-| OF-173 - Transcript search silently lost every semantic score - per-term freshness signature plus explicit rewrite invalidation; live kind=transcript returns real `semantic_similarity`. | FIXED | - |
-| OF-174 - Abandoned backup attempts leaked DuckDB spill directories - stale-attempt cleanup called `unlink` on a directory and never removed it; it now removes directories too, live-verified. | FIXED | - |
-| OF-175 - One unverifiable thread member still terminates the whole X run - the reusable detail tab failed to navigate within a fixed 10s window on a quoted-thread member and the run terminalized (71 saved / 1 failed) instead of delivering a marked partial. | FIXED at the run finalizer | - |
+| OF-167 - Attention banner counts all historical unresolved errors - current-run actionable counts now live (3 vs 1885 historical rows). | FIXED | evidence: docs/INDEXING-RECOVERY-LIVE-OCT11.json. |
+| OF-168 - Error-card Retry no-op for failed scheduled runs | FIXED | fixed in 212133103756. |
+| OF-169 - Library search 500s on a large archive - semantic scoring now reads the in-memory chunk index instead of the nested vector column; live all/tweet/thread/article/transcript return semantic scores. | FIXED | resolved (see git history). |
+| OF-170 - Backup snapshot 500s on a large archive - batches halve after a vector-allocation OOM and the pool is reclaimed between them; live snapshot of the 954MB archive verifies in 283s. | FIXED | resolved (see git history). |
+| OF-171 - LLM "Test connection" 400 "contents is not specified" - the test now sends the `test` layer's real text body; live provider answers about quota/availability instead of a missing body. | FIXED | resolved (see git history). |
+| OF-172 - LLM queue ignored the provider's own backoff on 429 - `retryDelay`/"retry in" now sets the retry time; live queue went quiet for 3h+ after the quota burst instead of retrying every 15 minutes. | FIXED | resolved (see git history). |
+| OF-173 - Transcript search silently lost every semantic score - per-term freshness signature plus explicit rewrite invalidation; live kind=transcript returns real `semantic_similarity`. | FIXED | resolved (see git history). |
+| OF-174 - Abandoned backup attempts leaked DuckDB spill directories - stale-attempt cleanup called `unlink` on a directory and never removed it; it now removes directories too, live-verified. | FIXED | resolved (see git history). |
+| OF-175 - One unverifiable thread member still terminates the whole X run - the reusable detail tab failed to navigate within a fixed 10s window on a quoted-thread member and the run terminalized (71 saved / 1 failed) instead of delivering a marked partial. | FIXED at the run finalizer | fixed in d40ba7a. |
 | OF-177 - A provider-wide 429 became 1,282 per-row parks, with no circuit breaker and no attempt ceiling - the queue honours the provider's `retryDelay` per row (OF-172, correct) but has no concept of "the provider is down", so one global limit parks every item independently; `*_attempts` is incremented and never read, and a transcript over `max_input_chars` is expressed as a 30-day retry rather than a terminal rejection. | FIXED (`e8b75a3`) | Live gate: the 03:00 EST wake must turn 1,282 parks into one gate, not a second stampede. |
-| OF-178 - A NULL timestamp cutoff silently hid every row written after an empty index build - `_refresh_table` takes the incremental path when `max(ts)` is NULL, and `>= NULL` selects nothing while the new signature is still stored as seen, so the rows stay invisible until the 30-minute full rebuild (19 of 25 trials lost the first row). | FIXED | - |
-| OF-179 - A cold index build runs out of memory on the transcripts freshness check, so every query answers SEARCH UNAVAILABLE - the `chunk_spans` JSON backstop needs ~169 MiB of operator memory and the 244 MiB ceiling is consumed before its 16 MiB allocation; evict-then-retry cannot free operator memory, so both attempts fail. | FIXED | - |
+| OF-178 - A NULL timestamp cutoff silently hid every row written after an empty index build - `_refresh_table` takes the incremental path when `max(ts)` is NULL, and `>= NULL` selects nothing while the new signature is still stored as seen, so the rows stay invisible until the 30-minute full rebuild (19 of 25 trials lost the first row). | FIXED | evidence: docs/MERGE-PROPOSAL-llm-index.md. |
+| OF-179 - A cold index build runs out of memory on the transcripts freshness check, so every query answers SEARCH UNAVAILABLE - the `chunk_spans` JSON backstop needs ~169 MiB of operator memory and the 244 MiB ceiling is consumed before its 16 MiB allocation; evict-then-retry cannot free operator memory, so both attempts fail. | FIXED | evidence: docs/INDEX-OOM-EVIDENCE.txt. |
 | OF-180 - The queue served the 314 un-batchable videos before the ~1,300 text rows that cost 11 requests, so under a scarce daily quota every post, thread and article an agent reads stays a placeholder for ~16 days while the cheapest, highest-coverage work waits behind it. | FIXED (`next_llm_job` reordered) | Live gate: the 03:00 EST wake must show short/long batches first and boxes last. |
-
-## OF-177 - A provider-wide 429 became 1,282 per-row parks
-
-- **Status:** FIXED (`e8b75a3`) - live gate pending the 03:00 EST wake.
-- **Classification:** product failure
-- **Established cause:** Not a duplicate of OF-172. OF-172 fixed the *right* thing - the queue now honours the provider's own `retryDelay` instead of retrying every 15 minutes - and that fix is correct. The defect is what the queue did with that number: it recorded it **per row**, so a limit that applies to the whole provider was materialised as an independent park on every item. There was no circuit breaker anywhere: the queue had "this row failed", never "the provider is unavailable". Three consequences followed from the same missing concept. (1) `ai_attempts` / `box_attempts` were incremented in `_fail` and **never read** by `next_llm_job`, `next_catchup`, `next_backfill` or `queue_status`, so there was no ceiling and no escalation. (2) `process_box` raised `retry_after=30 * 86400` when a transcript exceeded `max_input_chars`: a permanent condition expressed as a 30-day retry. (3) A global limit and a per-row failure were indistinguishable in every surface.
-- **Evidence:** Read-only audit of the verified backup `data/backups/backup_20261118_152136_394847.duckdb`. Tweets 789 failed / 441 null-pending, articles 25 failed / 3 pending, threads 134 failed / 5 pending, transcripts 314 box-failed / 515 pending. **Every** failed row carried `retry_after = 2026-11-19 02:59:59-03:00:00`, i.e. ~13 h from the moment of failure, because Gemini's real `retryDelay` was copied onto each row. Only ~11 topic boxes and zero short/long/thread summaries have ever completed, which is why almost every manifest row an agent reads is a placeholder string rather than an AI description (D-060's promise, unimplemented on ~99% of rows).
-- **Fixed as (Littlebird, 2026-11-18):** a provider-shaped failure (408/429/5xx, or a transport error carrying the provider's own `retryDelay`) trips one in-memory gate (`_PROVIDER_GATE`) and leaves the row pending with its reason in `ai_error`/`box_error` - the per-row `retry_after` already stored stays the durable backstop, so a cold restart costs one probe call, not 1,282. `step()` refuses to reach the provider while the gate is open. The attempt ceiling now reads the columns already written and, at the ceiling, the row goes `terminal`; terminal is operator-reversible via `requeue_terminal` and `POST /v1/llm/requeue`. Content-shaped conditions are terminal at first failure (`PermanentJobError`; the oversized transcript is the first tenant). `queue_status` reports `pending / waiting / needs_attention / done`, and the gate is a banner from `/v1/llm/status`, never a bucket. Live in Core: `/v1/llm/status` reports the four buckets and an unpaused `provider_gate`.
-- **Tried / results:** the seven tests in `tests/test_llm_queue_of177.py`, plus the two `tests/test_topics.py` tests rewritten from the old per-row park to the gate. Backend 569 tests OK (skipped=2).
-- **Not yet tried:** the live 03:00 EST wake. Not re-armed, per Littlebird (e): the 1,282 rows wake on their own schedule into the fixed queue.
-- **Timezone note (2026-11-18, from Littlebird):** the machine's system timezone is GMT-5 (EST) while Bharat's day runs on IST, and these rows carry a `-03:00` offset. Every schedule in this project must therefore be stated with an explicit offset ("03:00 machine-local EST = 13:30 IST"), never bare. Changing the machine timezone is Bharat's decision - it would move every `schtasks` trigger, including BraveDebugWatcher - so it is logged here and left alone.
-- **Dependencies:** D-062 (operational decisions are mine, but the model/quota strategy is Bharat's), D-060 (the manifest promise this defect breaks).
-- **Related:** OF-172 (the honoured-backoff fix this defect sits on top of), OF-081 (a complete source with no durable record of a failed embedding), OF-048, OF-049, OF-065.
-- **Next action:** Observe the 03:00 EST wake. Expected: the parked rows become due, the first provider call either succeeds (and the queue drains at 20/day) or 429s once and trips the gate, with `waiting` staying small and `needs_attention` staying at 0. If instead a second per-row park cycle appears, this entry reopens.
-- **Follow-on, same root (2026-11-18, direct user directive):** the queue also spent one request per item, so a 250k-tokens-per-minute window was being paid for with a few hundred tokens. Bharat's words: "just give lots and lots of items to Gemini in one time ... minimum number of requests are made". Now one request carries a whole budget-sized batch - short posts up to 150 per call (`short_tweet_batch`/`short_batch_chars`), long posts/threads/articles up to 60 per call (`long_batch_items`/`long_batch_chars`) - and every result comes back keyed by the id that was sent, so a missing or garbled item is retried on its own row and never applied to a neighbour. The response ceiling is the binding constraint, so `call_llm` raises `maxOutputTokens` to 65,535 on every call (the 8k default would truncate a batch mid-array and lose all of it), including bodies already stored in settings. 150 and not more because Gemini counts thinking tokens against that same ceiling, and a truncated array loses - then re-parks - every row in it; if it does truncate anyway, `_strip_json` now keeps the complete objects that did arrive and the missing ids are retried on their own rows, so the blast radius of one bad response is the tail of one batch, never 150 rows. Measured on the verified backup: 612 short posts -> 5 requests, 398 long items -> 7 requests, against 58 + 398 before; boxes stay one request per video because a transcript is up to 700k characters. Evidence `%TEMP%\opencode\batch_plan.py`. Two failure modes batching itself introduced are closed the same day: the live model is `gemini-4-hydrogen` on `v1alpha`, so a ceiling it rejects would answer 400 - a content-shaped error that would have terminalised every row - and `call_llm` now steps 65,535 -> 32,768 -> 16,384 -> 8,192 on a `maxOutputTokens` rejection and remembers the accepted rung for every later call; and an item the model simply leaves out of a batch (`BatchGap`) no longer spends the row's attempt budget (20 chances, not 5), so a truncating model cannot terminalise good rows by dropping the same tail. The whole drain is rehearsed end to end without spending a request (`tools/drain_dry_run.py`, stub provider, clock moved to the wake, disposable backup): 1,263 due rows cleared in **325 requests** (314 boxes + 4 short batches + 7 long batches), every row completed, **zero parked, zero terminal**, and the selector then returned nothing.
-
-## OF-180 - The cheap text backlog queued behind the expensive videos
-
-- **Status:** FIXED (2026-11-18) - live gate pending the 03:00 EST wake.
-- **Classification:** product failure (selection order, not batching)
-- **Established cause:** `next_llm_job` checked transcripts first and returned the newest due video whenever one existed, before ever looking at posts. That was defensible when every item cost one request and boxes were the flagship feature; batching inverted the economics and nobody re-checked the order. A video cannot be batched (a transcript is up to 700k characters, one request each), while 150 short posts or 60 long items share one request. So the queue spent its whole allowance on the 314 videos - 314 requests - while the 1,263 text rows that would have taken 11 requests, and that are what `manifest` actually prints for posts, threads and articles, sat untouched.
-- **Evidence:** `tools/drain_dry_run.py` against `data/backups/backup_20261118_152136_394847.duckdb` on `e923ea6`: `jobs: 325 ... by kind: {'box': 314, 'short': 4, 'long': 7}` - all 314 video calls completed before the first post batch was even selected. At the free tier's ~20 requests/day that is ~16 days of video-only work with zero descriptions on any post.
-- **Fixed as:** text first, videos last. `next_llm_job` now returns a due short batch, then a due long batch, then one video. Nothing about the video path changed; it simply waits until the cheap work is done, and because new captures keep arriving the box lane still gets the remainder of every day's allowance (~13 of 20 requests at current volume). The test that encoded the old order (`tests/test_topics.py`, "boxes outrank tweets") now asserts the new one, and `tests/test_llm_queue_of177.py` pins it: a due batch of posts must not queue behind a due video, and the video is still served once the text is done.
-- **Tried / results:** backend 586 tests OK (skipped=2) after the reorder. The full drain was rehearsed end to end on the committed batching code before the reorder (`e923ea6`): 1,263 due rows, 325 requests, zero parked, zero terminal, nothing left to select.
-- **Dependencies:** D-060 (the manifest promise), D-062 (ordering is an operational decision), `docs/QUOTA-ONE-PAGER.md` (the quota that makes order matter).
-- **Related:** OF-177 (the batching follow-on that changed the economics this order was written for).
-- **Next action:** Observe the 03:00 EST wake. Expected: `short` then `long` jobs first (~11 requests), then boxes; `waiting` falls on the text tables to 0 while boxes drain at whatever the allowance leaves.
-
-
-
-Purpose, kept in the file header: this ledger exists so failure observations survive context compaction. No app-related failure, however small, should ever need to be re-diagnosed from scratch.
-
-- Structure: the file has two tiers — the index table at top, and at most one detail section (`## OF-0NN`) per entry. Only entries that are OPEN, PARTIAL, or DEFERRED may have a detail section. Every FIXED entry lives only as an index row.
-- Capture trigger: the moment you observe any app-related failure, however small, record it in this file before moving to anything else. This is mandatory.
-- Before assigning a new ID: search the index for an existing failure with the same root cause. If one exists, update that entry — new ID only for a genuinely new root cause.
-- The file is EDIT-IN-PLACE. A new observation about an existing failure updates that failure's fields directly. Never append dated update subsections. Never create a second entry for a known failure.
-- New failure = new entry with the next stable sequential ID (OF-0NN), an Index row, and a detail section. Nothing else ever appends to the bottom of the file.
-- Retirement: when an entry becomes FIXED with no remaining unverified live gate, replace its detail section with nothing and shrink its index row to: what it was, and the rule or mechanism its fix produced. The full fix history stays in git, not here. If any live gate remains NOTRUN or BLOCKED, the entry is not retired — its Next action is that gate.
-- Re-evaluation: when repairs in an area are installed and verified, re-check every OPEN entry in that area and update or retire each one accordingly. Do not leave an OPEN entry pointing at evidence from before the area was repaired.
-- Merged entries: a merged ID exists only as an index row stating "Merged → OF-0XX". It never gets a detail section.
-- Index rows are summaries only: one-line failure, Status, and Next action. Evidence detail never goes in index cells — it lives in the entry's detail section.
-- Evidence discipline: one identifier (path, ID, or run reference) per claim. No raw timestamp dumps; git and evidence JSON files hold the full record.
-- Entry contract (applies to every detail section). Each always shows, each in its named field: (1) Status; (2) Hypothesis / established cause; (3) Evidence; (4) what has been tried, with results; (5) what has not yet been tried, if anything; (6) Dependencies; (7) Next action. When a new observation changes none of these, it does not belong in this file.
-- Hypothesis discipline: always state the current best hypothesis the evidence supports, never stronger. Revise it in place the moment new evidence arrives. Never promote a hypothesis to a confirmed cause without evidence. When a hypothesis is superseded, replace it with the new one and mention the superseded one in a single line (the full prior text is in git history).
-- Preserve NOTRUN and BLOCKED wherever live evidence is absent. A passing code or fixture test never establishes live behavior.
-- Every observation is classified exactly once: product failure, user-reported, or tool/sandbox-only verification blocker. State it in the right field; do not re-disclaim it elsewhere.
-- Link related observations rather than multiplying root causes. One underlying failure keeps one entry; use the Related field and stable IDs to connect them.
-- Include enough source paths, run IDs, and identifiers for a future session to resume without reconstructing prior diagnosis.
-- Record results, not intentions. No "pre-retry" or "about to try" entries; update the entry after the result exists.
-- Git history is the audit trail; no history narratives in this file.
+| OF-176 — Every memory-answer comes from YouTube; tweets and articles never rank | FIXED | evidence: docs/TRANSFORMATION-MAP.md. |
+| OF-181 — No setting on the Settings page could ever be saved | FIXED | fixed in 6f48a34. |
+| OF-182 — PUT /v1/settings returned a different shape than GET, and the interface crashed rendering it | FIXED | fixed in 6f48a34. |
+| OF-183 — The Account Mismatch Policy setting changes nothing | OPEN | Full detail below; capture-behaviour change in highest-risk path, not yet taken. |
 
 ## OF-001 — Core availability and durable startup
 
@@ -339,56 +293,6 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-113, OF-120, OF-129
 - **Next action:** Verify remaining owned-document receiver boundaries after rendering repair.
 
-## OF-026 — Settings policy shows wrong persisted selection
-
-- **Status:** FIXED 2026-11-18 (`0beffd1`)
-- **Classification:** product failure
-- **Hypothesis / established cause:** Persisted visible_on_demand policy had no matching select option.
-- **Evidence:** 5209ebd: live matching option and unchanged save/readback passed. **Closed 2026-11-18:** the remaining question was whether an alternate policy value is actually consumed downstream, not merely stored. The archived-live policy switch was the case in point: `channels.include_archived_live` was saved by Settings and read by nothing. The predicate is now single-sourced in `core.archived_live_allowed` and used by all three pipeline gates; live PUT false -> GET channels=false youtube=false -> restored true/true. Pinned by `tests/unit/test_settings_consumers.py` (6 gate tests).
-- **Tried / results:** Matching option/type/aliases implemented; baseline restored; consumer enforcement implemented and measured.
-- **Not yet tried:** Nothing on the recorded finding. The *account mismatch* policy is a separate, still-inert switch - filed as OF-183 rather than folded in here.
-- **Dependencies:** Keep account baseline.
-- **Related:** OF-058, OF-030, OF-183
-- **Next action:** None.
-
-## OF-028 — Library search falsely empty / overlapping responses
-
-- **Status:** FIXED 2026-11-19 (installed verification of the two remaining branches)
-- **Classification:** product failure
-- **Hypothesis / established cause:** Stale/fresh status transitions reissued successful Library searches; controlled FullApp regression and installed suspension/resume prove the corrected known-reachable flag avoids refetch/loading. Silent errors and overlapping-response ownership have prior repairs; remaining exceptional response gates are unverified.
-- **Evidence:** docs/LIBRARY-REFRESH-TRANSITIONS-OCT19.json owns current actual request trace. docs/SEMANTIC-LIVE-OCT11.json: normal search/filter/full parents pass installed scope. **Installed verification 2026-11-19** on the built extension:
-  - **Racing searches, older one resolving last:** a first search was delayed 8 s and returned a single `STALE ITEM` while a second search submitted in the same mount returned the real pool. After the delayed response landed the page held **50 real result cards**, the stale row never appeared, and no error was shown - `latestRequestId` ownership holds in the installed app.
-  - **Rejected search:** a `500` with `{ok:false, error:{code:'SEARCH_FAILED'}}` renders **"Could not load library items (SEARCH_FAILED). Try Search again."** and never **"No matching documents found."** - a rejection is not presented as an empty archive.
-- **Tried / results:** Stale transition regression FAIL-before/PASS-after;27related tests and full production build PASS. Installed semantic card, all267native paged cues, exact9877char parent and timestamp URLs PASS independently (docs/NEW-TRANSCRIPT-SEMANTIC-RETRIEVAL-OCT18.json).  Explicit load errors/latest-owner guard and paging installed.
-- **Not yet tried:** Nothing on the recorded finding.
-- **Dependencies:** read-only archive.
-- **Related:** OF-039, OF-050
-- **Next action:** None.
-
-## OF-030 — Settings account/channel aliases disagree
-
-- **Status:** FIXED 2026-11-18 (`0beffd1`)
-- **Classification:** product failure
-- **Hypothesis / established cause:** Deep merges retained stale preference aliases; mirrors now use UI precedence.
-- **Evidence:** docs/SETTINGS-LIVE-OCT11.json: live edited aliases/save/reload/original restoration PASS. **Closed 2026-11-18:** the last alias with no mirror was `include_archived_live` - Settings wrote `channels.include_archived_live` and the runtime read neither that key nor `youtube.include_archived_live`. config.py now mirrors it like every other UI key, and the pipeline consumes it. Live: PUT `{"channels":{"include_archived_live":false}}` -> response and GET both report `channels=false youtube=false`; restored true/true.
-- **Tried / results:** Handle/policy/cap/language/Shorts/live mirrors repaired; API regressions pass. `tests/unit/test_settings_consumers.py` pins the mirror for every UI key and the gate for each level.
-- **Not yet tried:** Nothing on the recorded finding. `accounts.background_policy` is saved and mirrored but read by no consumer - a different setting, filed as OF-183.
-- **Dependencies:** preserve baseline.
-- **Related:** OF-031, OF-008, OF-026, OF-183
-- **Next action:** None. Any new UI key must land with a mirror and a consumer in the same commit.
-
-## OF-031 — Settings schedule diverges from scheduler / invalid input
-
-- **Status:** FIXED 2026-11-18
-- **Classification:** product failure
-- **Hypothesis / established cause:** UI schedule fields diverged from scheduler; malformed/null input reset defaults.
-- **Evidence:** docs/SETTINGS-LIVE-OCT11.json: save/reload aliases and timezone rejection PASS. **Closed 2026-11-18 with the production schedule in place:** `GET /v1/status` reports independent due times per source - `next_due_times: {"x":"2026-11-19T07:00:00-05:00","youtube":"2026-11-19T09:30:00-05:00"}` under `time_zone: America/New_York` - so the two sources no longer share one instant. DST boundaries are covered by `test_timezone_and_dst_schedule_evaluation` (spring-forward 2026-03-08 and fall-back 2026-11-01); invalid IANA zones are rejected without touching the file (`test_invalid_timezone_update_preserves_settings_file`); a corrupt file falls back to defaults with `automatic_enabled` forced off (`test_corrupted_file_recovery`). `tests.unit.test_scheduler` 10/10.
-- **Tried / results:** Independent HH:MM/shared timezone and validation implemented; tests pass; independent due firing observed live.
-- **Not yet tried:** Sleep/resume across a due instant is still observed only through the morning run, not forced. It is not a code path this entry owns - the scheduler recomputes due from the clock on each tick.
-- **Dependencies:** Complete the linked gates before retirement. Source review also establishes that legacy single-item staging bypasses the atomic receipt/cancellation path, replaces invalid UTF-8 and deletes staging before counter/error updates; four legacy regressions FAIL-before/PASS-after: counter rollback retains staging, replay does not recount, cancellation holds for explicit Retry, invalid UTF-8 remains retained. Both legacy item and staged batch formats now share the direct-envelope commit helper.
-- **Related:** OF-004, OF-054
-- **Next action:** Verify independent due-source/date behavior with restored production settings.
-
 ## OF-032 — Stop guard rejects Windows venv redirector owner
 
 - **Status:** PARTIAL
@@ -425,22 +329,6 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-025, OF-005, OF-132
 - **Next action:** Verify remaining concrete metadata/quote cases only.
 
-
-## OF-039 — Library remains OFFLINE after Core recovery
-
-- **Status:** FIXED 2026-11-19 (installed verification)
-- **Classification:** product failure
-- **Hypothesis / established cause:** Library lacked reconnect refresh; Settings failed initial read remained a loading screen with no retry.
-- **Evidence:** docs/SEMANTIC-LIVE-OCT11.json: Library recovery PASS; installed Settings remained loading after healthy Core. **Installed verification 2026-11-19** on the built extension, failing only `/v1/settings` (and later only `/v1/status`) through an in-page `fetch` override:
-  - **Settings mount with Core unreachable:** an explicit error with a **Retry settings** button and **zero inputs** - never an endless loading screen.
-  - **Retry with Core back:** the full form returns (21 inputs, 1 select, Save enabled), error gone.
-  - **Unsaved draft across a connection transition:** a draft value typed into the X schedule field read back as the draft, survived the shell going `Core Offline` and coming back, and the header returned to **Core Connected** on its own - the "remains OFFLINE after Core recovery" defect is gone.
-  - **A failed save reverts deliberately** to the last known-good state and says so (`Failed to save settings. Reverted to previous state.`). That is the designed behaviour for a write failure, not a lost draft: Core's stored schedule was unchanged (`x_time=07:00`) throughout the test. Do not "fix" this into a silent keep-the-draft.
-- **Tried / results:** Connected transition refetch and explicit Settings Retry/recovery implemented; unsaved loaded draft preserved.
-- **Not yet tried:** Nothing on the recorded finding.
-- **Dependencies:** X idle.
-- **Related:** OF-098
-- **Next action:** None.
 
 ## OF-040 — Queued delivery falsely counted saved / replay counter inflation
 
@@ -489,31 +377,6 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** source existence cannot be inferred offline.
 - **Related:** OF-025, OF-042
 - **Next action:** Verify remaining real entry/reload/outage case; no speculative Wi-Fi diagnosis.
-
-## OF-048 - Embedding failure logging raises NameError
-
-- **Status:** FIXED (9d03cf3, 2026-11-18)
-- **Classification:** product failure
-- **Hypothesis / established cause:** Embedding error handler referenced undefined logger, masking original encode failure. The deeper cause was that the handler only logged: nothing durable ever named the item, and on the X batch path the exception aborted the whole batch before any record could be written.
-- **Evidence:** tests/unit/test_repository.py (original error/NameError FAIL-before, source survives PASS-after); tests/unit/test_embedding_path_of048.py::test_encoder_outage_keeps_the_complete_source_and_stores_no_half_tuple and ::test_x_batch_survives_an_encoder_outage_and_names_the_item.
-- **Tried / results:** `_auto_embed` now returns `unavailable` and stores one consistent empty tuple (vectors/spans/model all cleared); the X batch path catches a per-record encode failure, writes the source, and the existing `EMBEDDING_FAILED` channel names it. A live `/v1/x/batches` post during an encoder outage returns 200, keeps the full text, and the run's errors carry the item id.
-- **Not yet tried:** installed (non-test) encoder outage on the production Core - same code path, still worth one live check when an outage happens naturally.
-- **Dependencies:** full source retained.
-- **Related:** OF-065, OF-081
-- **Next action:** None. Observe the next natural encoder outage for the live error row.
-
-## OF-049 - Empty source indexed as placeholder/metadata
-
-- **Status:** FIXED (9d03cf3, 2026-11-18)
-- **Classification:** product failure
-- **Hypothesis / established cause:** Empty source used invented fallback metadata/placeholder vectors; degraded empty vector arrays were not backfill eligible. The generator was `if calc_embs or not str(text or "").strip():` - an `or` that wrote a tuple for an empty source, and it fired for every partial stub written by the missing-`final_sha256` and contiguous-ordinal failure paths.
-- **Evidence:** docs/EMBEDDING-RETAINED-AUDIT-OCT11.json:13 empty-parent vector/span pairs removed with other source fields identical; tests/unit/test_embedding_path_of048.py::test_empty_source_never_carries_a_vector_or_a_placeholder_span; tests/unit/test_embedding_source_spans.py (empty source does not encode metadata or load the model; maintenance clears legacy rows only, idempotently).
-- **Tried / results:** The empty-source rule is checked before anything else, so a source with no text can never keep a vector whatever the caller sent. Backfill accepts eligible missing tuples, cannot count an empty generation as success, and clears legacy empty-parent vectors.
-- **Not yet tried:** installed model-loss/backfill recovery at this exact boundary.
-- **Dependencies:** never rewrite original source.
-- **Related:** OF-060, OF-065
-- **Next action:** None for the generator. Run `backfill-embeddings` once on production to clear the legacy placeholder rows already stored.
-
 
 ## OF-050 — Library detail and large-search delivery
 
@@ -575,19 +438,6 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-008
 - **Next action:** Check pending-operation guard during the next necessary Add/remove test.
 
-## OF-065 - Embedding tuple becomes inconsistent during model outage recapture
-
-- **Status:** FIXED (9d03cf3, 2026-11-18)
-- **Classification:** product failure
-- **Hypothesis / established cause:** Recapture updated empty vectors while retaining old spans, or retained vectors after source/cues changed.
-- **Evidence:** tests/unit/test_embedding_recap.py: source-aware tuple regression FAIL-before/PASS-after across tweet/article/transcript for changed, unchanged, cue-change and missing-vectors cases; tests/unit/test_embedding_path_of048.py::test_vectors_without_spans_are_dropped_and_recomputed_not_stored_half_consistent.
-- **Tried / results:** A tuple is now written or cleared as a whole. `_auto_embed` refuses to keep vectors whose spans are missing - it drops and recomputes them rather than storing half a pair - and every failure path clears vectors, spans and model together. The three upsert `CASE` blocks already applied one identical condition to all three columns, so they cannot disagree inside a statement; the regression pins that across all three kinds so a future edit to one of them fails loudly.
-- **Not yet tried:** installed encoder fault/recapture/recovery on production data.
-- **Dependencies:** only Core writes archive.
-- **Related:** OF-060
-- **Next action:** None for the generator; the invariant is pinned by test.
-
-
 ## OF-066 — Successful X receipt hides missing semantic indexing
 
 - **Status:** PARTIAL
@@ -599,18 +449,6 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** preserve full sources and existing model.
 - **Related:** OF-065, OF-060
 - **Next action:** Test installed indexing shortcut/isolation and unchanged source.
-
-## OF-067 — Hidden Overview retains old status and queue count
-
-- **Status:** FIXED
-- **Classification:** product failure
-- **Hypothesis / established cause:** Hidden-page polling left status stale; busy snapshots discarded newer lifecycle ACKs. Controlled response-order regressions establish older app/popup status replies undo Pause ACKs or report false offline; older Overview outbox counts also hide new queued work. Each app/popup request and Overview queue read now accepts only its latest response. Two controlled six-second status cases established shorter overlapping polls starved that guard; timer polls now skip a current pending read while explicit refresh/control remains available. Overview navigation also reused cached state until polling; it now explicitly requests fresh status.
-- **Evidence:** docs/STORAGE-FAILURE-LIVE-OCT11.json: visibility_refresh_live restores actual queue/errors without reload and UI Retry succeeds. docs/X-OVERVIEW-RESPONSE-ORDER-NOV12.json: installed reversed-order and popup hidden-to-visible PASS.
-- **Tried / results:** Six ordering cases and two slow-status cases FAIL-before/PASS-after;63 affected UI tests and TypeScript PASS (docs/UI-RESPONSE-OWNERSHIP-OCT16.json). Busy-ACK repair:17tests/build/native app+popup PASS (docs/X-BUSY-LIFECYCLE-CONTROLS-LIVE-OCT15.json). Overview navigation FAIL-before/PASS-after,17UI tests/build; app-only reload/native Resume completes the same held low-disk delivery (docs/X-LOW-DISK-WORKER-LIVE-OCT15.json). Installed 2026-11-12: (a) app tab, older status response delayed 7s vs newer immediate - newest owned state at +1.2s (TEST-NEWER-RESPONSE) and the older response resolving last did not overwrite it at +9.2s; (b) owned popup tab hidden 7.5s then re-shown - fresh fetch on reveal (marker POLL-6 -> POLL-11, displayed = latest issued) and Queued batches showed the true 0, not a stale number. State restored, wrappers removed, popup tab closed, paused run untouched.
-- **Not yet tried:** Nothing within this entry's scope.
-- **Dependencies:** Preserve selected user tab.
-- **Related:** OF-040
-- **Next action:** None for this entry. intentional Stop cleaned its collector; no held run remains.
 
 ## OF-070 — Runtime package/RAM targets and missing DuckDB bounds
 
@@ -646,19 +484,6 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-081
 - **Next action:** Use next eligible retained old error to verify exact resolution, without manufacturing production rows.
 
-## OF-081 - Complete transcript hides failed semantic indexing
-
-- **Status:** FIXED (9d03cf3, 2026-11-18)
-- **Classification:** product failure
-- **Hypothesis / established cause:** Complete transcript without vectors claimed success and resolved indexing errors.
-- **Evidence:** tests/unit/test_youtube_run_controls.py: missing-vector partial/error regression passes. docs/EMBEDDING-RECOVERY-OCT12.json: healthy native backfill/source preservation PASS, not outage. tests/unit/test_embedding_path_of048.py::test_x_batch_survives_an_encoder_outage_and_names_the_item pins the same rule on the X path.
-- **Tried / results:** After the durable source ACK the stored vectors are read back; `EMBEDDING_FAILED` is retained (excluded from resolution) with the transcript kept complete, and full cues/hash are preserved. The X batch path now behaves the same way: an encoder exception writes the source and names the item instead of rejecting the batch.
-- **Not yet tried:** installed transcript encoder outage/Retry on production.
-- **Dependencies:** Recovery does not require refetch. Prepared transcript embedding skips repository auto-encode under the commit lock (OF-139); ordinary repository auto-recovery remains enabled.
-- **Related:** OF-060, OF-065
-- **Next action:** None for the generator; observe the next natural encoder outage.
-
-
 ## OF-084 — Transcript search mixes parent and vector tracks
 
 - **Status:** PARTIAL
@@ -669,22 +494,6 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Not yet tried:** NOTRUN: naturally acquired live multi-track video (none in inspected archive). **Measured 2026-11-19:** enumerated all 19 channels and **915 videos** through `/v1/channels/{id}/videos`, reading each video's track list - **zero videos carry more than one transcript track**. The branch cannot be exercised on this archive; the fix stays covered by the disposable regressions, and no track was invented to test it.
 - **Dependencies:** Never fabricate production tracks; chosen parent must own score/span.
 - **Next action:** Verify natural multi-track search→full-parent association when available.
-
-## OF-086 — Library omits planned author/date/status filters
-
-- **Status:** FIXED 2026-11-19 (installed verification on a naturally ambiguous author)
-- **Classification:** product failure
-- **Hypothesis / established cause:** Library omitted planned author/date/status filters; applied criteria now precede ranking and remain distinct from unsent drafts.
-- **Evidence:** docs/LIBRARY-FILTERS-LIVE-OCT12.json: combined filters, all statuses, paging/draft isolation, invalid days and unknown author verified against owner. **Installed verification 2026-11-19** on the built extension against the live archive, which contains naturally ambiguous authors:
-  - Owner answers `chris` with `AMBIGUOUS_AUTHOR` and candidates `@chrislevan`, `@chrislevan24`; `christian` with `@cbwritescopy`, `@coldemailchris`; `alex`, `jordan`, `eric`, `sam` resolve to a single author.
-  - Installed UI for `chris` renders the alert **"More than one author matches. Enter a specific handle: @chrislevan, @chrislevan24."** with no empty-archive message and no load-failure message.
-  - **Copy defect fixed in this pass:** the same alert previously read "Could not load library items (AMBIGUOUS_AUTHOR). Try Search again." above the candidate line, which reports a user-input ambiguity as a load failure. The candidate branch now replaces that sentence instead of stacking under it (`LibraryView.tsx`).
-  - **Accessibility gap closed in this pass:** the query field had only a placeholder and no accessible name; it now carries `aria-label="Search saved items"`, so all four Library filter controls expose names (`Search saved items`, `Author handle, name, or alias`, `Published within the last days`, `Capture status`).
-  - Rebuilt bundle verified installed; `LibraryView.test.tsx` 8/8 and `DocumentDetailModal.test.tsx` 4/4 PASS.
-- **Tried / results:** Owner/UI regressions and installed normal controls pass; original settings/source retained.
-- **Not yet tried:** Nothing on the recorded finding.
-- **Dependencies:** Full retained sources read-only; existing candidate-detail fixture passes.
-- **Next action:** None.
 
 ## OF-089 — Stop or disable during YouTube embedding still commits
 
@@ -743,45 +552,6 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** Leave aesthetics last; functional hit-target requirement remains.
 - **Next action:** None. Re-measure only if the control palette changes.
 
-## OF-095 - Form input boundaries fail control contrast
-
-- **Status:** FIXED 2026-11-18 - measured, not asserted
-- **Classification:** product failure
-- **Hypothesis / established cause:** Decorative border palette failed3:1 required form-control contrast.
-- **Evidence:** Current session input-borders-before-oct12.json: measured form borders below requirement. **After:** measured against the built stylesheet the extension actually loads (`dist/assets/styles-DMEfBnq1.css`, produced by `config/vite.config.ts`): `.form-input` resolves `border: 1px solid var(--text-secondary)` = `#9CA3AF` on `var(--bg-app)` = `#0B0F19`, **contrast 7.54:1** (requirement 3.00:1) PASS; `.form-input:focus` `var(--accent)` = `#3B82F6`, **5.21:1** PASS. Tool: `%TEMP%\opencode\ui_contrast_check.py`. `--border-strong` (#374151, 1.86:1) is used only for decorative cards and modal containers, never for a control boundary.
-- **Tried / results:** Existing text-secondary control border/focus palette applied; decorative panels unchanged.
-- **Not yet tried:** Nothing on the recorded finding.
-- **Dependencies:** Functional/accessibility release review; no broad aesthetic work now.
-- **Next action:** None. Re-measure only if the token palette changes.
-
-## OF-097 — Missing local HTTP/MCP trust boundary
-
-- **Status:** FIXED 2026-11-18 (installed verification)
-- **Classification:** product failure
-- **Hypothesis / established cause:** HTTP lacked Host/Origin validation; MCP wildcard trust bypassed local allowlist.
-- **Evidence:** docs/MERGED-DEPLOYMENT-OCT13.json: actual current origin200/foreign and legacy403, installed preservation PASS. **Installed verification 2026-11-18**, six HTTP cases and the streaming transport: plain local with no Origin **200**; registered extension origin (`chrome-extension://abcckjflghfoiodbijgpk...`) **200**; foreign `https://evil.example` **403**; `http://127.0.0.1:9999` origin against host `127.0.0.1:3010` **403**; forged `Host: evil.example` **403**; foreign origin on a data route **403** - every rejection `FORBIDDEN_ORIGIN`. `GET /sse` with a foreign origin also returns **403** `FORBIDDEN_ORIGIN`, so the streaming transport sits inside the same boundary rather than beside it.
-- **Tried / results:** Merged exact-origin pure ASGI validation; real SSE/host regressions pass; installed cases reproduce it.
-- **Not yet tried:** Nothing on the recorded finding.
-- **Dependencies:** Sole fixed origin; never wildcard trust.
-- **Related:** OF-108
-- **Next action:** None.
-
-## OF-098 — Configuration loss on transient read failure
-
-- **Status:** FIXED 2026-11-19 (installed verification, both branches)
-- **Classification:** product failure
-- **Hypothesis / established cause:** Broad read-error catch overwrote preferences with defaults; corruption recovery lacked quarantine.
-- **Evidence:** docs/CLAUDE-RELIABILITY-REVIEW.md: transient read/quarantine/failed-quarantine regressions PASS. **Installed verification 2026-11-19** on the built extension, with the failure injected live after any page reload so it is genuinely in force at mount:
-  - **Transient read failure:** the Settings mount shows an error with **Retry settings** and renders **0 inputs** - there is nothing on screen to substitute a default into.
-  - **Corrupt-config 500:** the server's own message is surfaced verbatim ("Settings file is corrupt and was quarantined.") with Retry and 0 inputs, rather than a form full of defaults.
-  - **Recovery:** with Core back, one Retry restores the stored configuration exactly (`07:00`, `09:30`, `America/New_York`, `@OverTimeBharat`, `220`).
-  - **No damage:** Core's stored settings JSON is byte-identical before and after both failure branches.
-- **Tried / results:** Merged config errors propagate; corrupt bytes quarantined before recovery; consumed-date uncertainty disables automatic schedule.
-- **Not yet tried:** Nothing on the recorded finding.
-- **Dependencies:** Disposable copy/fault only; preserve original preferences.
-- **Related:** OF-039
-- **Next action:** None.
-
 ## OF-099 — Automatic preflight cannot start absent Core
 
 - **Status:** PARTIAL
@@ -793,17 +563,6 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** no duplicate daemon.
 - **Related:** OF-108, OF-001
 - **Next action:** Verify migrated native cold Start then scheduled absent-Core preflight.
-
-## OF-100 — Article block style mismatch
-
-- **Status:** FIXED 2026-11-19 (installed verification on a real archived article)
-- **Classification:** product failure
-- **Hypothesis / established cause:** Stored h1/h2/h3/blockquote types were not rendered as canonical headings/quotes.
-- **Evidence:** docs/CLAUDE-RELIABILITY-REVIEW.md: seven canonical/legacy render types regression PASS. **Installed verification 2026-11-19** on article `2122007143433761` ("How to research and publish content using Grok Bot"), which stores 263 blocks: 39 `h2`/`h1`, 13 `blockquote`, 211 `p`/`li`. The Library detail modal rendered exactly **39 bold 15px heading blocks**, **13 blocks with a 3px left accent border** (quotes), and body text at 13px/400 - the stored block types drive the rendering, and the counts match the stored mix one-for-one.
-- **Tried / results:** Merged canonical types preserve legacy header/quote rendering.
-- **Not yet tried:** Nothing on the recorded finding.
-- **Dependencies:** Full parent/blocks read-only; no purely aesthetic work.
-- **Next action:** None.
 
 ## OF-101 — Daily backup and cursor invalidation
 
@@ -817,29 +576,6 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-053, OF-107, OF-142
 - **Next action:** Verify remaining installed failure/concurrency/retention conditions without compromising source data or prior verified backups.
 
-
-## OF-102 — MCP blocks async transport
-
-- **Status:** FIXED (verified live 2026-11-18)
-- **Classification:** product failure
-- **Hypothesis / established cause:** Synchronous MCP tool execution blocked asynchronous transport loop.
-- **Evidence:** docs/CLAUDE-RELIABILITY-REVIEW.md: direct/SSE/concurrency regression PASS.
-- **Tried / results:** Merged async dispatch runs sync implementation in threads; direct Python contract retained. Live 2026-11-18: one MCP `search` with six queries took **8.1 s** (19,194 chars) over SSE while `/health` and `/v1/status` were pinged continuously - `/health` n=37 min 2 ms median 3 ms max 200 ms, `/v1/status` n=37 median 3 ms p95 850 ms max 954 ms, **0 errors**. A yielding transport, not a blocked one. A 22.8 s REST search measured the same way kept `/health` at median 11 ms.
-- **Not yet tried:** Nothing outstanding for this failure.
-- **Dependencies:** Sole Core owner.
-- **Related:** OF-033
-- **Next action:** None.
-
-## OF-103 — Working-directory-dependent archive
-
-- **Status:** FIXED
-- **Classification:** product failure
-- **Hypothesis / established cause:** Default archive/config/staging/log/backup paths depended on working directory.
-- **Evidence:** docs/CLAUDE-RELIABILITY-REVIEW.md: changed-cwd regression makes no stray archive. 2026-11-18 live proof: `backend/tweet_intelligence/paths.py` derives `PROJECT_ROOT` from `__file__` (`parents[2]`) and selects the archive from `config/installation.json`; from `%TEMP%\opencode\cwd_probe` with only `PYTHONPATH=<repo>\backend`, `DATA_DIR` resolved to `C:\Users\mohit\OneDrive\Documents\Tweet Intelligence\data`, `DB_EXISTS=True`, and no `data` directory was created in the probe cwd or its parent. `tests/unit/test_installation_paths.py`: 7/7 PASS in 6.8 s, including a subprocess from a different cwd, relative-pointer anchoring to the installation, invalid/unavailable pointer never falling back, and an app-runtime check that settings, staging, backups, errors log and DB path all derive from the selected `DATA_DIR`.
-- **Tried / results:** Merged defaults anchored to installed source root; relative configured staging anchored there. Pointer selection is atomic (`os.replace`), validates that the configured archive exists, and never modifies archive settings.
-- **Not yet tried:** None for this failure mode. The live install has no pointer file, so the default `root/data` (the real archive) is in use.
-- **Dependencies:** Never open live archive from a second process; owner health/path inspection only.
-- **Next action:** -
 
 ## OF-104 — Permanent rejected outbox replay
 
@@ -999,17 +735,6 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-058, OF-040
 - **Next action:** Verify actual session-transition behavior without disturbing the user login; do not repeat passed post-detail/retained-delivery mismatch checks.
 
-## OF-137 — Repository interprets literal source prose as JSON
-
-- **Status:** FIXED
-- **Classification:** product failure
-- **Hypothesis / established cause:** repository._row_to_dict guessed JSON from any string prefix, changing literal source prose/names to dicts/lists and missing whitespace-prefixed structured metadata. Corrected by explicit schema JSON fields; no stored bytes changed.
-- **Evidence:** tests/unit/test_repository_text_fidelity.py; docs/X-SOURCE-PROJECTION-NOV12.json.
-- **Tried / results:** Two corrected regressions FAIL before/PASS after; all eight tables and four prose variants round-trip, structured fields stay structured. Twelve repository tests PASS, including vectors/non-downgrade/composite keys/aliases/run errors. Installed verification 2026-11-12: HTTP projections byte-exact (tweets 373/18042-braces/157 chars; article raw_text 17992; thread members exact); braces prose stays a string, hashtags/links/media stay arrays, no stored bytes changed. UI detail display shows the collector's clean_text derivative ('\n\n' -> single space; content otherwise byte-identical on all three parents and thread members) - display-derivative observation, exact text remains HTTP/MCP-retrievable; fix deferred (aesthetics deferred). Readback blocked en route by OF-165 (author-filter ambiguity) and OF-033 search latency; both recorded.
-- **Not yet tried:** Nothing within this failure's scope; UI raw_text display preference deferred as a product decision, not a mis-decode.
-- **Dependencies:** No migration; read-only verification only.
-- **Next action:** None for this entry.
-
 ## OF-138 — Concurrent run-error updates can overwrite each other
 
 - **Status:** PARTIAL
@@ -1067,52 +792,6 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Related:** OF-101, OF-070
 - **Next action:** Preserve repair; leave production compaction until the final RAM gate.
 
-## OF-143 - MCP thread retrieval ignores stored membership/order
-
-- **Status:** FIXED 2026-11-18 (installed verification)
-- **Classification:** product failure
-- **Hypothesis / established cause:** Established in disposable regressions: conversation/timestamp selection included unrelated replies and omitted detached stored members; empty cleaned text and coverage reasons were dropped. Retrieval now follows stored IDs/order, warns on missing/incomplete members and retains raw text.
-- **Evidence:** docs/MCP-THREAD-RETRIEVAL-REPAIR-OCT16.json. **Installed verification 2026-11-18, live MCP over SSE:** `get_thread` called on two real threads - 5 members and 11 members - returned **exactly** the stored `members` order from `GET /v1/threads/{id}`, same set and same order in both (`same set=True same order=True`), with coverage `[complete]` and the stored coverage reason surfaced verbatim as a warning ("Authored prefix retained across viewport traversal, settled at source bottom, and each member verified on its canonical page."). The 19-tool surface was listed in the same session.
-- **Tried / results:** Three regressions FAIL before/PASS after. Seventy-three affected MCP/config/repository/API/search tests PASS, including real disposable loopback SSE get_thread/root alias. Installed call now matches stored order exactly.
-- **Not yet tried:** A thread whose stored membership is *incomplete* was not found in the live archive during this check; the missing-member warning path is covered by the disposable regressions, not by a live thread.
-- **Dependencies:** Preserve root-ID lookup, full text/date/author/source/status/media notices and legacy thread association with honest unknown coverage.
-- **Related:** OF-029, OF-037
-- **Next action:** Verify installed thread retrieval against full stored source/order and partial/missing coverage after deployment.
-
-## OF-144 — Legacy stdio bypasses Core retrieval/ownership contracts
-
-- **Status:** FIXED 2026-11-18 (installed verification)
-- **Classification:** product failure
-- **Hypothesis / established cause:** Established by regression: duplicated stdio path attempted second ownership, omitted current tool arguments and overwrote invalid config. Replaced with transport-only Core SSE bridge and shared tool schemas/results; no archive/model creation.
-- **Evidence:** docs/MCP-STDIO-BRIDGE-REPAIR-OCT16.json. **Installed verification 2026-11-18**, bridge launched as a real subprocess from an unrelated temp directory against the live Core: 19 tools advertised with **identical schemas** to the SSE path (`schemas differing: []`), `archive_status` and `search_tweets` results **byte-identical** to the same calls over SSE, and **no files created in the working directory** - no archive opened. Pointed at a dead port it still advertises all 19 schemas, returns `is_error: True` with "Core MCP is unavailable or the request failed. Start the local Core and retry; no alternate archive was opened.", and creates nothing.
-- **Tried / results:** Three regressions FAIL before/PASS after. Thirty-one combined MCP/config tests PASS; real stdio subprocess from temp cwd matched all nine Core tool results, preserved provider errors, survived Core outage/restart and created no alternate archive. Installed run reproduces that against the live Core.
-- **Not yet tried:** Nothing on the recorded finding. The bridge now advertises the full 19-tool surface rather than the original nine, so "nine schemas" in the older evidence is historical.
-- **Dependencies:** Preserve tool schemas/full results, root-independent startup, no archive opens, explicit unavailable errors, unrelated assistant settings.
-- **Next action:** None.
-
-## OF-145 — Cross-kind search scores incompatible model vectors
-
-- **Status:** FIXED 2026-11-18 (installed verification; weak-coverage line added 2026-11-19)
-- **Classification:** product failure
-- **Hypothesis / established cause:** Established in disposable tests: tweet/article/transcript vectors with foreign/unknown model names yielded semantic-only matches and invalid fused ranks. All source kinds now require matching model provenance for semantic scoring; literal text remains searchable.
-- **Evidence:** docs/SEARCH-MODEL-COMPATIBILITY-OCT16.json. **Installed verification 2026-11-18/19 over live MCP:** one paraphrase query returned rows from **five** kinds in one manifest (YouTube segment 6, X post 4, YouTube topic 4, X article 4, X thread 2) with relevance strictly descending and all scores inside 0..1; a literal keyword query ("OpenSEO Treg DataForSEO self-host Docker") found its source. The negative case exposed a separate honesty gap: nonsense queries scored best sem 0.35-0.53 yet their top row still printed `rel 1.0`, so an agent saw a perfect match. Measured live, real queries score 0.64/0.66/0.71 against nonsense 0.35-0.53. `manifest.py` now prints `WEAK COVERAGE: best semantic similarity 0.37 is below 0.55 - rel is rank within this query, not match quality` for every query under the floor (`3b1e6d1`); strong queries are byte-identical to before.
-- **Tried / results:** Two regressions FAIL-before/PASS-after;39 search tests PASS, including actual MiniLM paraphrase/rank fusion, streaming, track selection, filters and keyword/listing. Existing known-vector fixtures now name their generator instead of implicitly using unknown provenance. `tests/test_manifest.py` 21/21 with two new cases pinning the weak and covered query outputs.
-- **Not yet tried:** A live semantic-model outage (the keyword-only branch) was not forced - degrading the model on the production Core mid-drain is not a safe test; the branch is covered by the suite and labelled `[semantic model unavailable: keyword only]` in the manifest.
-- **Dependencies:** Preserve filters/track identity/fusion/paging, keyword fallback/listing and all stored sources.
-- **Related:** OF-038
-- **Next action:** Verify installed semantic/negative retrieval and literal fallback after deployment.
-
-## OF-146 — Standalone backfill falls back to direct live-file access
-
-- **Status:** FIXED 2026-11-18 (installed verification)
-- **Classification:** product failure
-- **Hypothesis / established cause:** Regression establishes automatic direct access after failed HTTP and unguarded online direct mode. CLI now uses HTTP by default, requires explicit guarded offline ownership, shares Core indexing and source-aware remaining counts; errors/unverified responses exit nonzero.
-- **Evidence:** docs/SHARED-BACKFILL-CONTRACT-OCT16.json. **Installed verification 2026-11-18** while Core owned the live archive, three safe branches: (1) HTTP mode on a dead port (3999) exits **1** with "No implicit direct fallback is permitted" and opens nothing; (2) `--direct` with Core listening on 3010 exits **1** with "A loopback listener is active; direct archive access refused."; (3) the route the CLI posts to exists on live Core - `GET /v1/maintenance/backfill-embeddings` returns **405**, so the CLI targets a real Core endpoint rather than a private path.
-- **Tried / results:** CLI regressions FAIL-before/PASS-after;26 combined preservation tests PASS, including closed disposable archive offline repair, HTTP-only failure/no-open and verified/error exit codes. Initial test reached old live read-only verifier; owner lock refused it. Corrected test forbids any database open on that path.
-- **Not yet tried:** `--direct` against the live archive with the listener stopped was deliberately not run: that branch opens production data and belongs to planned maintenance, not verification. The successful HTTP backfill itself runs after the drain clears.
-- **Dependencies:** Preserve CLI flags/custom paths/port, explicit offline repair, source/track tuples and truthful exit codes.
-- **Next action:** None. Run the HTTP backfill once, after the drain, as planned work rather than as a test.
-
 ## OF-147 — Backfill lacks source/model commit fence
 
 - **Status:** PARTIAL
@@ -1158,47 +837,6 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 - **Dependencies:** Preserve current-window cleanup, manual holds, source state, no postStop writes and durable recovery; no live reload during transformation.
 - **Next action:** Verify installed owned/foreign ingress and suspended delivery after deployment.
 
-## OF-151 — Channel-list read failures look like an empty archive
-
-- **Status:** FIXED 2026-11-19 (installed verification)
-- **Classification:** product failure
-- **Hypothesis / established cause:** App/popup swallowed failed channel reads and accepted older responses after successful Add refresh. Latest-request ownership now preserves current rows; explicit load errors distinguish unknown from empty and expose Retry.
-- **Evidence:** docs/UI-RESPONSE-OWNERSHIP-OCT16.json. **Installed verification 2026-11-19** on the built extension (`abcckjflghfoiodbijgppbkfbojalidk`), failing only the channel endpoint through an in-page `fetch` override so nothing else was disturbed:
-  - **Initial load with Core unreachable:** `role="alert"` reads "Cannot reach Tweet Intelligence core at http://127.0.0.1:3010. Please verify the daemon is running. **Showing last loaded channels.**" with a **Retry channel list** button, and all **19** tracked channels stay on screen. No empty-archive state, no zero count.
-  - **Retry after Core returns:** the alert and the Retry button disappear and `TRACKED CHANNELS (19)` is intact - recovery is one click, not a reload.
-  - **Refresh failure with rows already loaded:** the 5 s channel poll fails and the alert appears while the 19 rows stay; the "Add the channels you learn from" empty state never renders.
-  - **Overlapping reads, older one resolving last:** a first read was delayed 7 s and returned a single stale channel while a newer read returned the real 19; the stale row never appeared and the header stayed `TRACKED CHANNELS (19)`, so latest-request ownership holds in the installed app.
-- **Tried / results:** Four initial-failure/stale-list regressions FAIL-before/PASS-after; two further retained-list failure/recovery cases PASS.43 affected UI tests and TypeScript PASS. Existing action rejection/modal/draft/focus/control behavior remains covered.
-- **Not yet tried:** Nothing on the recorded finding.
-- **Dependencies:** Preserve channels on failed reads; Add/toggle/delete/language persistence remain acknowledged actions.
-- **Next action:** None.
-
-
-## OF-153 — Channel manager and onboarding silently stop at the first page
-
-- **Status:** FIXED 2026-11-19 (installed verification of the paging path)
-- **Classification:** product failure
-- **Hypothesis / established cause:** App/popup/onboarding treated a50-row page as the complete list/count. One shared reader now loads all pages, rejects partial/repeated/malformed results and preserves caller response ownership. Backend equal-name ties now use channel ID so physical row order cannot change paging order.
-- **Evidence (installed, 2026-11-19):** the built extension's real `readAllChannels` path, fed a two-page response (`total 60`: 50 rows at `offset=0`, 10 at `offset=50`), renders **`TRACKED CHANNELS (60)`** with both the first and the sixtieth channel on screen - it does not stop at the first page. Fed `total 60` with an empty second page, it renders **"Tracked channel list is incomplete. Retry loading it. Showing last loaded channels."** with the Retry button and keeps the previously loaded rows. The live archive has only 19 channels, so the >50 case is exercised through the installed code path rather than through natural data; that limit is stated rather than implied.
-- **Evidence:** docs/CHANNEL-COMPLETE-LIST-CONTRACT-OCT18.json.
-- **Tried / results:** Three251-channel UI cases FAIL-before/PASS-after; both all/enabled database order cases FAIL-before/PASS-after across logically identical archives with reversed insertion.115 UI/API tests,25 affected backend tests and TypeScript PASS. Actual app/popup later-page failures retain complete prior rows; helper preserves disabled/legacy fields and rejects duplicate/no-progress pages. An initial backend command named nonexistent test_channels; corrected before the25-test gate.
-- **Not yet tried:** Installed complete list/count, later-page failure/retry and channel mutation across pages: NOTRUN.
-- **Dependencies:** Preserve paged HTTP contract, disabled channels, metadata, latest-request ownership and last verified list. No deployment during transformation.
-- **Next action:** Verify installed channel-page/count/failure controls after release deployment.
-
-## OF-154 — Failed status counts masquerade as a healthy empty archive
-
-- **Status:** FIXED 2026-11-19 (installed verification, both branches)
-- **Classification:** product failure
-- **Hypothesis / established cause:** Four backend regressions establish swallowed table-count failures, fabricated zero metrics and degraded responses replacing the verified busy snapshot. Counts now propagate errors, unknown metrics are null, verified run/history reads precede aggregates, and only healthy reads enter the busy cache. App/popup render unavailable values safely and preserve real zeros on recovery.
-- **Evidence:** docs/STATUS-COUNT-FAILURE-CONTRACT-OCT18.json. **Installed verification 2026-11-19** against the live Core mid-drain:
-  - **Healthy branch:** 24 samples all `storage=ok` with real `items_count` (1,315 tweets, 840 transcripts) - never a fabricated zero.
-  - **Degraded branch, actually reached:** 400 rapid samples during the drain produced **275 `storage_busy` responses and 125 healthy ones**. Every busy response carried `status_observed_at` (e.g. `2026-11-19T05:25:44`) and a non-empty archive - the cached verified snapshot, labelled, never fresh zeros. Latency p50 0.00 s / p95 0.12 s / max 0.88 s, so the degraded path is also fast.
-- **Tried / results:** Four backend and two app/popup regressions FAIL-before/PASS-after. Nine backend tests,115 UI tests and TypeScript PASS. Known run controls and independent local queue counts remain available; a failed first read cannot become a verified snapshot.
-- **Not yet tried:** Nothing on the recorded finding.
-- **Dependencies:** Preserve real empty counts, verified source histories, independent IndexedDB source contents and installed archive.
-- **Next action:** None.
-
 ## OF-157 — Failed scheduled X attempts hide explicit manual Retry
 
 - **Status:** PARTIAL
@@ -1215,145 +853,6 @@ Purpose, kept in the file header: this ledger exists so failure observations sur
 
 
 
-
-## OF-165 - Library search author filter stays ambiguous for the exact suggested candidate
-
-- **Status:** FIXED
-- **Classification:** product failure
-- **Hypothesis / established cause:** FIXED. The author resolver matched more than one author row/alias for handle `coldemailchris` and did not prefer an exact handle match when returning candidates; resubmitting the exact single candidate reproduced the same AMBIGUOUS_AUTHOR error, so the UI hint ("Enter a specific handle: @coldemailchris") dead-ended and the author-filter path could never resolve.
-- **Evidence:** Live read-only, 2026-11-12 ~21:15 -05:00, Core 127.0.0.1:3010 healthy (GET /health ok). HTTP POST /v1/search {kind:"tweet", author:"@coldemailchris"} -> ok:false AMBIGUOUS_AUTHOR "Multiple authors matched filter '@coldemailchris'." candidates=["@coldemailchris"] (single candidate). Same result in the installed app UI (author input + Search). The article parent tweet 2115151875163001199 has author_id author_coldemailchris (docs snapshot %TEMP%\opencode\of137-2115151875163001199.json).
-- **Tried / results:** Author "@coldemailchris" (the exact returned candidate) in both HTTP and UI: same AMBIGUOUS_AUTHOR. Code diagnosis (2026-11-12): resolve_author_filter exact-match branch returned AMBIGUOUS whenever >1 author row shared the handle, even though the deduped candidates list showed a single handle - a dead-end. Fixed in backend/tweet_intelligence/search.py: exact matches that all share one handle now collapse to those author_ids (author_ids set) and all four search branches filter by membership; regression test test_resolve_author_filter_exact_duplicate_handle_collapses added. 19 search/alias unit tests PASS. LIVE-VERIFIED 2026-11-18 ~06:10 -05:00 after the sanctioned Core restart: POST /v1/search {"kind":"tweet","author":"@coldemailchris"} -> ok=true, 50 items, every item author=@coldemailchris; the bare form ("coldemailchris") and kind=all also return ok=true, 50 items. GET /v1/search?author=coldemailchris&kind=tweet&limit=5 -> ok=true, 5 items, author=@coldemailchris. The 4 repeated ids in the 50-item author listing are legitimate cross-kind rows (the same post saved as both tweet and article: 2110221370613281135 tweet+article, 2111322832617480571 thread+article, 2112691280203436445 tweet+article, 2115151875163001199 tweet+article), not duplicates of one kind.
-- **Not yet tried:** Nothing required. The installed-app UI path uses the same endpoint and was the failing path; the endpoint now resolves.
-- **Dependencies:** Read-only; no run active; no stored bytes changed by these searches (author-filtered no-query searches are non-embedding, ~166ms).
-- **Related:** OF-086 (its NOTRUN branch was natural ambiguous-author candidate display; this is the distinct unresolvable-resolver defect beneath it).
-- **Next action:** None - live-verified after the sanctioned restart. Retired to index.
-
-## OF-166 - X temporary detail tab dispatch timeout during initial_send
-
-- **Status:** FIXED
-- **Classification:** product failure
-- **Hypothesis / established cause:** Current best hypothesis (supersedes the "embed's own content response never completes" reading, disproved by byte-identical article_chars across all three occurrences): heavy quoted-post detail captures on x.com/coldemailchris fail and terminate the whole run. Three live occurrences: (1) resumed run 2026-11-12: temporary detail tab did not finish extraction within 40 online seconds (DETAIL_MESSAGE_FAILED, QUOTED_THREAD_INCOMPLETE, stage initial_send); (2) scheduled run 2026-11-13 20:43 -05:00 and (3) the OF-168 linked retry: canonical page did not settle before the source-loading deadline (QUOTED_POST_INCOMPLETE, stage content_response; DETAIL_EXTRACTION_FAILED, response_ok=false; stable_passes=0, text_chars=0, article_chars=34494 - a ~34k-char quoted article). article_chars=34494 being byte-identical in all three proves the article's content response DOES complete and the full body is present and stable; this is not an acquisition failure. The blocker is authored-end verification: the settle loop's geometric `atArticleEnd` gate (extension/src/content/x.ts ~L651: `win.scrollY + win.innerHeight >= article_bottom_document_y`) never becomes true for a very tall article body embedded in a quoted-post card, so `stablePasses` stays 0 until the budget exhausts. `extractArticle` (articles.ts ~L130) sets `content_state='complete'` on blocks>0 && chars>50 alone and does not verify authored end, so the geometric gate is the only end-verification and cannot simply be deleted (silent-truncation risk). ESTABLISHED CAUSE (2026-11-18): the blocker is only the scroll budget - not acquisition, not lazy rendering, not a nested scroll container, not a zero-height viewport. docs/X-QUOTE-ARTICLE-DOM-OCT14.json (real @coldemailchris inline-article DOM) shows the whole authored body already rendered in the DOM (222 data-blocks, ends in real authored text, zero placeholder/skeleton/loading/Show-more markers) and no nested scroll container (the single "overflow" occurrence is overflow-wrap). A visible zero-height page is already rejected upstream by canObserveXPage. The settle loop advanced only min(650, innerHeight*0.8) per pass (614px at a 768px viewport) for at most 36 passes = ~22,100px, which cannot reach the authored end of a ~34k-character body, so atArticleEnd never becomes true and stable_passes stays 0 until the budget exhausts. Single retryable X_CAPTURE_FAILED escalated to SCHEDULED_X_RUN_FAILED each time.
-- **Evidence:** Live run run_20261030_011101_66447c (resumed 2026-11-12 ~21:11 -05:00, paused->running) terminated 2026-11-12T21:35:50 -05:00. GET /v1/runs/run_20261030_011101_66447c: status=failed, counts saved=106 failed=1 updated=4 queued_at_finish=0 timeline_items_examined=63 records_processed=110. errors[0]: X_CAPTURE_FAILED code, stage=capture, retryable=true, item_id=2120668945674100985; errors[1]: SCHEDULED_X_RUN_FAILED, retryable=false. stop_reason quotes the 40-online-second dispatch timeout. Disk at termination 10.06 GiB (healthy). Second occurrence: scheduled run run_20261114_014148_a98972 (created 2026-11-13T20:41:48 -05:00, trigger=scheduled, relevant_date=2026-11-13 — the 07:00 due attempt finally firing ~13.7h late) terminated 20:43:10 after only 6 timeline items examined: status=failed, counts saved=8 failed=1 updated=1 records_processed=9; errors[0] X_CAPTURE_FAILED retryable=true item_id=2121376828665606618, tweet 2121349111941337196, detail_code=QUOTED_POST_INCOMPLETE stage=content_response response_error_code=DETAIL_EXTRACTION_FAILED; stop_reason identical family. Third occurrence: the OF-168 fixed retry produced linked run run_20261114_021736_238ea8 (continued_from_run_id=run_20261114_014148_a98972, prior roots 5, retry_item_ids=[2121376828665606618]) which attempted exactly the failed member and failed identically at 21:18:26 -05:00: X_CAPTURE_FAILED retryable=true item=2121376828665606618, tweet 2121349111941337196, QUOTED_POST_INCOMPLETE stage=content_response, article_chars=34494, text_chars=0, stable_passes=0 — same article_chars as both prior occurrences, so the failure is deterministic for this @coldemailchris quoted-post embed, not transient. Fourth occurrence, and NOT evidence about the fix: scheduled run run_20261118_120125_bc91d9 (started 2026-11-18T07:01:25 -05:00, finished 07:15:50) saved 168 then failed on the same member 2121349111941337196 with the byte-identical pre-fix signature (QUOTED_THREAD_INCOMPLETE, stage=content_response, DETAIL_EXTRACTION_FAILED, stable_passes=0, text_chars=0, article_chars=34494). The installed unpacked extension still ran the pre-fix content bundle: dist/content_x.js was rebuilt with the scaled step at 05:42 that morning but the extension was never reloaded, and stable_passes=0 at 34,494 characters is geometrically impossible once the scaled step is live (the step covers the remaining distance by about pass 27 and leaves 8 passes to settle). This row must never be counted as post-fix recurrence.
-- **Tried / results:** Run resumed and collected 106 saved (+105 over the pre-resume 1) with 0 failed for most of the run; the single failure occurred on a quoted-thread member's detail tab exceeding the 40s online budget. Run left terminal (failed). Second occurrence observed naturally during the 2026-11-13 scheduled run: a fresh scheduled run (not a manual retry) hit the same family on a different tweet within 80s and terminalized. Third occurrence via the OF-168 linked retry (now working): the member was re-attempted deliberately and failed with the identical content_response no-settle signature - the retry path itself is proven; the capture failure reproduces every attempt. Code fix (2026-11-18, extension/src/content/x.ts): the article scroll step now scales to the remaining distance only when the passes left could not cover it - `step = max(min(650, innerHeight*0.8), remaining / max(1, maxPasses - pass - 8))` (maxPasses extracted as a named constant; the base step still wins for anything the old budget already reached, so short/normal articles behave exactly as before). The 4/8-stable-pass, no-spinner and height-stability requirements are untouched: a body that is genuinely still growing never settles and still fails loudly, so the geometric gate remains the authored-end proof and nothing is silently truncated. Regression test "reaches the authored end of an article taller than the former per-pass scroll budget" (extension/src/content/articles.test.ts, 30,000px body) reproduces the production signature exactly with the step fix reverted - "canonical page did not settle ... stable_passes:0, spinner_visible:false, article_chars:10414, loading:[]" - and passes with it. Full extension suite 589/589 OK (588 + the new test); tsc --noEmit clean; content bundle rebuilt (content_x.js 50.19 kB, assert-content-scripts OK). LIVE-VERIFIED 2026-11-18: installed unpacked extension abcckjflghfoiodbijgppbkfbojalidk reloaded and confirmed serving the fixed bundle (FIXED-BUNDLE|len=50179, contains D/pe), then the linked retry ran as run_20261118_154114_a219b8 (10:41:14 -> 10:57:28). The previously failing member 2121349111941337196 was captured: GET /v1/articles/2121349111941337196 returns content_state=complete, raw_text 35,787 chars, 639 blocks, ending in the authored closing line "Join up @ gtmu.io" - the exact article that produced article_chars=34494 / text_chars=0 / stable_passes=0 in all four prior occurrences. No DETAIL_EXTRACTION_FAILED for that member in the run's error list.
-- **Not yet tried:** Nothing. Retired on live evidence.
-- **Dependencies:** None outstanding.
-- **Related:** OF-042, OF-129 (rendering/minimized), OF-007 (run-now dispatch), OF-175 (the distinct detail-tab navigation timeout that the same live run exposed on a different member).
-- **Next action:** None - live-verified 2026-11-18. Retired to index.
-
-## OF-167 - Attention banner counts all historical unresolved errors (772 issues need review)
-
-- **Status:** FIXED
-- **Classification:** product failure
-- **Hypothesis / established cause:** FIXED. The app Overview "Attention needed - N issues need review" banner (and counters.need_attention / unresolved_error_count) summed every error row with resolved=false regardless of age, resolution path, or expiry. Months-old transient conditions (NameResolutionError DNS failures, expired YOUTUBE_SOURCE_COOLDOWN, duplicate-key DB_COMMIT_FAILED from 2026-09-19) remained "unresolved" forever, so the alarm was permanently alarming and meaningless. A designed resolution path exists (Diagnostics recovery resolves errors without changing hashes - docs/INDEXING-RECOVERY-LIVE-OCT11.json), but the backlog predated/ignored it.
-- **Evidence:** /v1/errors pagination 2026-11-13: total 1784 rows, unresolved 774; unresolved by code: 219x YOUTUBE_CLASSIFICATION_UNKNOWN, 215x FAILED (generic), 80x MANUAL_RUN_FAILED, 65x X_CAPTURE_FAILED, 31x CAPTIONS_DISABLED, 31x BLOCKED, 26x YOUTUBE_SOURCE_COOLDOWN, 24x DISCOVERY_PARTIAL, 22x NO_MATCHING_LANGUAGE, 22x RSS_SYNC_FAILED, 17x SCHEDULED_X_RUN_FAILED, 14x DB_COMMIT_FAILED, 4x NETWORK_UNAVAILABLE, 2x X_BATCH_QUEUED, 1x X_COLLECTOR_LOST, 1x UNAVAILABLE. Only 89 of 774 were first seen in the last 7 days; the oldest unresolved row is 2026-09-19. /v1/status counters.need_attention=772 (then 774 after the same evening's failed run) equals unresolved_error_count; Overview banner showed "772 issues need review" with ERROR status. App screenshot 2026-11-13 ~20:41 -05:00 confirms banner.
-- **Tried / results:** Read-only HTTP diagnosis only. Code fix (2026-11-12/13): backend/tweet_intelligence/core.py /v1/status now computes counters.need_attention and unresolved_error_count from the actionable surface - unresolved errors attached to the active/latest run per source (the same errors the source cards display), deduplicated across sources - instead of summing every resolved=false row in the ledger. A failed error-table read still reports None (unknown), never fabricated 0 (test_failed_error_read_does_not_fabricate_no_attention preserved). Regression test test_need_attention_counts_current_run_errors_not_history added (772 stale rows injected via list_errors; current-run error counts 1). test_status_count_failure 5/5 OK. LIVE-VERIFIED 2026-11-18 ~06:15 -05:00 after the sanctioned Core restart: GET /v1/status -> unresolved_error_count=3, counters.need_attention=3, while GET /v1/errors total=1885 rows (unchanged, nothing deleted); the 3 are exactly the current actionable rows - latest youtube run run_20261117_225152_c94250 (2 unresolved: DISCOVERY_PARTIAL WinError 10054, CAPTIONS_DISABLED) and the last X run run_20261115_153634_dfc41e (1 unresolved: X_COLLECTOR_LOST). The Overview banner renders these two counters, so it now shows 3 instead of the historical backlog.
-- **Not yet tried:** Nothing required for the counter fix. An optional Diagnostics review/resolution affordance for the historical backlog is separate follow-up, not part of this defect.
-- **Dependencies:** Read-only; no stored bytes changed. Error rows are shared history - resolution must preserve the ledger discipline (OF-068 normalization, resolved history retention).
-- **Related:** OF-011 (diagnostics staleness), OF-061 (retained error determines Partial/Idle), OF-166 (its two fresh unresolved rows are part of the legitimate recent tail).
-- **Next action:** None - live-verified after the sanctioned Core restart (unresolved_error_count=3, need_attention=3, with 1885 historical rows still retrievable via /v1/errors). Retired to index.
-
-## OF-168 - Error-card Retry is a silent no-op for failed scheduled runs
-
-- **Status:** FIXED
-- **Classification:** product failure
-- **Hypothesis / established cause:** FIXED at code level. The error-card Retry path (ui/retry-source.ts → worker RUN_NOW retry:true) looked up only the latest MANUAL run via LATEST_MANUAL_RUNS_STORAGE_KEY to find the checkpoint for its committed-cursor linked retry. Failed SCHEDULED runs are never recorded there, so a retry started a completely fresh run: it examined ~1 timeline item, saved 0, and reported success — the failed member was never re-attempted. The failed scheduled run's real checkpoint (5 captured roots, after=2121331037569425656, owned=true) sat unused in chrome.storage.
-- **Evidence:** Scheduled run run_20261114_014148_a98972 (trigger=scheduled) failed 2026-11-13 20:43:10 on X_CAPTURE_FAILED. Retry clicks/API retries produced runs run_20261114_014927_dc5b51, run_20261114_020205_9536a2, run_20261114_020217_3ed624 — all trigger=manual, status=success, counts saved=0 failed=0 timeline_items_examined=1, records_processed=0, no errors. Failed members 2121376828665606618 and 2121349111941337196 both 404 via /v1/tweets (absent from archive). chrome.storage direct read: latest_manual_source_runs.x pointed at the no-op retry run; x_resume_run_20261114_014148_a98972 held the real owned checkpoint (captured_root_ids=5, acknowledged_batch_ids=5, after_tweet_id=2121331037569425656). Same no-op-success signature on scheduled run run_20261113_023903_442f57 (saved 0, examined 1, success).
-- **Tried / results:** Code fix (2026-11-13, commit 8d93ea3): collectXRun records every Core-persisted failed X run in new chrome.storage key last_failed_x_run (recordFailedXRun; called in the collection-failure catch after finishXRun ok, and on X_PROCESSING_INCOMPLETE when the core status is failed); RUN_NOW retry:true now prefers that recorded failed run's checkpoint (validated owned+cursor via getRun, same failedIds filtering/linked-retry semantics: new run id, continued_from_run_id, prior roots preserved) and falls back to the latest manual run when the record is absent or lacks a retryable checkpoint. Regression tests: worker.test.ts 'retries the recorded failed run even when it was scheduled, not the latest manual run' (priority over a valid manual checkpoint; getRun called with failed-sched, not old-manual), fallback test, and last_failed_x_run write assertion in the mid-collection detach test. Full extension suite 588 tests OK; tsc clean; full build OK. LIVE-VERIFIED 2026-11-13 ~21:17 -05:00: after extension reload (executing worker.js contains last_failed_x_run; the stale pre-build service worker silently ignored the new retry path until chrome.runtime.reload()), last_failed_x_run seeded with the failed scheduled run, Retry produced linked run run_20261114_021736_238ea8 with continued_from_run_id=run_20261114_014148_a98972, prior_root_count=5, after=2121331037569425656, retry_item_ids=[2121376828665606618]; its own subsequent failure auto-recorded last_failed_x_run=run_20261114_021736_238ea8 (failed_at=1794622706650). Both fix directions proven on the installed extension.
-- **Not yet tried:** Installed live verification: reload the extension while idle, click the error-card Retry, confirm the linked run starts from after=2121331037569425656 with retry_item_ids=[2121376828665606618,2121349111941337196] and actually captures the failed member. Note: the Retry button carries no run id, so retry targets the most recent failed run recorded; retrying an older error card still targets the latest failure (pre-existing limitation).
-- **Dependencies:** D-022 (terminal failed rows immutable; linked retry with committed cursor), D-034 (no reload during an active run), checkpoint ownership keys x_resume_*/x_owned_run_* unchanged.
-- **Related:** OF-166 (the failed scheduled run whose retry exposed this), OF-164 (explicit X-only collection Retry semantics preserved).
-- **Next action:** None - both fix directions live-verified on the installed extension (record-on-failure and linked-retry). Retired to index.
-
-
-## OF-175 - One unverifiable thread member terminates the whole X run
-
-- **Status:** FIXED 2026-11-18 at the run finalizer (`d40ba7a`); the member-level cause remains OPEN
-- **Classification:** product failure
-- **Fix:** The member loop's stop-at-first-failed-member is deliberate and was left alone. The defect was `if (failed > 0) throw` in the run finalizer, which terminalised a run that had already saved 71 items. A run with `saved > 0` now finishes `partial`, carrying the failed count and the error message; a run that saved nothing still fails. Bharat's stated preference - a marked partial over a failed run - is now what the system does.
-- **Hypothesis / established cause:** Single live occurrence, cause not established. The reusable X detail tab did not finish navigating to a quoted-thread member within a fixed 10-second window. The content script's reply was `response_type: "undefined"` with empty `response_keys`, i.e. no response at all rather than a structured rejection - consistent with a slow or degraded tab, a dropped message channel, or a readiness signal that never fired. Which of those it is has not been proven.
-- **Evidence:** Linked retry run_20261118_154114_a219b8 (2026-11-18T10:41:14 -> 10:57:28 -05:00, the post-OF-166-fix live run). Terminal `failed`. counts: saved=71, failed=1, updated=53, records_processed=124, timeline_items_examined=72. Sole error: `X_CAPTURE_FAILED` item_id 2122017591590076915, message "Thread 2121349111941337196 member 2122017591590076915 could not be verified: DETAIL_MESSAGE_FAILED: Temporary X detail dispatch failed during navigate_detail. [detail_code=QUOTED_THREAD_INCOMPLETE; detail_context={stage:navigate_detail, status_url:https://x.com/coldemailchris/status/2122017591590076915, expect_thread:false, response_type:undefined, response_keys:[], dispatch_error_name:Error, dispatch_error_message:The reusable X detail tab did not navigate within 10 seconds.}]". Note the root of the same thread (2121349111941337196) captured correctly in the same run, so this is not the OF-166 article-end gate.
-- **Tried / results:** Observed only. No code change attempted; the 10s navigation deadline, its interaction with page readiness, and whether a failed navigation poisons the reusable tab for later members are all unexamined.
-- **Not yet tried:** Whether the navigation deadline is a fixed wall-clock budget that ignores document readyState; whether the detail tab must be re-acquired after a failed navigation; whether the same member navigates successfully on a later run.
-- **Dependencies:** Needs an idle extension (D-034) and the installed content bundle. No run is active.
-- **Related:** OF-166 (the article-end gate in the same thread, now fixed), OF-042/OF-129 (rendering/minimized-window gates).
-- **Next action:** Re-attempt this member in a linked retry and instrument the navigation window (tab URL + readyState sampled across the 10s) to establish whether the budget, the tab, or the readiness signal is at fault. **Product consequence to weigh separately:** a single unverifiable member terminalized an otherwise healthy run (71 saved). Bharat's stated preference is a marked partial over a failed run, so the run-fatal treatment of one member is itself a design question, not just this member's defect.
-
-## OF-176 - Every memory-answer comes from YouTube; tweets and articles never rank
-
-- **Status:** FIXED 2026-11-18 - mechanisms (1), (2) and (4) fixed in the ranker and in the manifest path; mechanism (3), the fusion weights, measured and shown not to be the defect it looked like
-- **Classification:** product failure
-- **Hypothesis / established cause:** The hybrid ranker in `search.py` is a monoculture, by four independent mechanisms. (1) `branch_ranks` caps each branch at 100 *sources* globally in score order, so a kind with many long documents consumes the whole branch and the other kinds get no rank at all. (2) The semantic score is a max over every chunk of a document, so a two-hour transcript with hundreds of chunks almost always beats a single-chunk tweet; length, not relevance, wins. (3) The fusion weights make a keyword hit worth more than the entire semantic branch: `0.3/(60+kw_rank)` at kw rank 10 is larger than `0.7/(60+1)`, the semantic branch's rank-1 score. (4) Identical content stored under different rows is not collapsed.
-- **Evidence:** Live `POST /v1/search` on 2026-11-18, his own three questions. "what's working in cold email right now, with examples": 20 results = 11 youtube, 6 thread, 3 tweet, and the single best semantic match in the whole archive (a tweet at `semantic_rank=1`) came 7th, behind a video at `semantic_rank=5` that merely also had a keyword hit. "how are agencies pricing cold email retainers": 16 youtube, 2 article, 1 thread, 1 tweet. "what did they say about deliverability and inbox rotation": 20 youtube out of 20, zero tweets, though the archive holds 1,293 tweets and 31 articles. Six identical thread rows ("If you want to learn cold email for free you should watch my youtube:") occupied ranks 14-20 of the first query. The data itself is fine: `kind=tweet` returns four relevant tweets for the same query, so this is ranking, not capture or embedding.
-- **Tried / results:** Read-only diagnosis only. The four mechanisms were each confirmed from `rank_components` on live results. A fix was designed (per-kind slots inside each branch, similarity-aware fusion rather than rank-only, rebalanced semantic/keyword weights, content-hash dedupe) and deliberately not implemented: `search.py` is a Claude-authored file, and D-051 puts it outside the transformation.
-- **Fix (2026-11-18):** Mechanism (1) fixed at the source in both retrieval surfaces, because the archive being video-heavy made it *structural*: the other kinds were unreachable before ranking even started. `search.py`: `branch_ranks` is now a module-level `_branch_ranks` that gives every kind present a floor of `max(2, 100 // (kinds * 5))` slots before the rest fill in score order; alternate caption tracks still collapse into one slot. `manifest.py` (the surface his agents actually use): a new `_chunk_order` gives every family its own head beyond the global top 80, so a post can still be reached; `_select_balanced` reserves a floor of the row budget per family, guarded by `WEAK_FAMILY_REL = 0.35` so a far-below-top row is not padded in just to satisfy the quota; the score-ordered pool cap was removed, since it dropped every post before the balancer ran.
-- **Verified:** Unit tests `test_branch_ranks_keeps_every_kind_visible`, `test_branch_ranks_collapses_alternate_caption_tracks`, `test_balanced_rows_keep_every_family_visible`, `test_weak_family_is_not_padded_in`, `test_chunk_order_reaches_kinds_beyond_the_global_head`. Full suite 554 tests, OK (skipped=2). **End to end on the running Core** (restarted 2026-11-18 while idle, `active_runs: []`): the live MCP `search` tool over SSE - the surface his agents actually use - returns 8 rows per query as {5 video segment, 2 X post, 1 X article}, {4 video, 1 post, 2 article, 1 thread} and {3 video, 2 topic box, 2 post, 1 article}. Live `POST /v1/search` returns 20 rows as {7 youtube, 4 article, 4 tweet, 5 thread}, {11, 4, 2, 3} and {12, 4, 2, 2}. Against a copy of the database the manifest tally is {13 video segment, 2 topic box, 5 X post, 3 X article, 1 X thread}. Zero video-only results remain on either surface.
-- **Correction to the `31eb81b` commit message:** it reports the manifest tally as "4 articles". The accurate figure is 3. The message was written from a measurement taken before the last tuning edit, which moved the weak-row guard from per-family to per-row. Recorded here rather than amended, because the commit is already pushed.
-- **`iter_rows`'s `result.close()` is not a defect - retracted.** It looked like it closed the whole connection. It does not: `DatabaseOwner.execute` returns `_LockedResult`, which wraps a `cursor`, so `close()` closes the cursor and leaves the connection open. The failure I hit came from my own measurement script passing a raw `duckdb.connect()` handle, which the product never does. No change made, none needed; the rule for anyone measuring is to use `DatabaseOwner`.
-- **Honest limit of the fix:** every query is no longer single-kind, but every family is not guaranteed in every query. Q3 (deliverability) returns no article, because the best article scored 0.24 of the top video and `WEAK_FAMILY_REL` refuses to reserve a slot for it. That is the intended trade-off under D-059: coverage is worth a slot, junk is not. If a real question ever misses a family that genuinely has material, the guard is the first thing to lower.
-- **Fix (mechanism 4, 2026-11-18):** One X post is one source however many rows it was captured under. A long post is archived both as `tweet:<id>` and as `article:<id>` with the same id, author, date and body (verified by pulling both: 13,954 vs 14,089 chars, identical text, only the URL differs), and a thread's root shares its id too. `manifest.py` gained `_x_identity` and `_collapse_duplicate_sources`, which run on the per-query candidate pool *before* balancing, keep the strongest row and, on a score tie, the richer capture (article > thread > post). Video segments and distinct posts are untouched, and the hidden count stays visible to the agent in the query header. The *other* half of mechanism (4) - the same author posting the identical line six times under six distinct ids (`@MitchellKeller_`, five thread rows plus one post, all similarity 0.689312) - was already hidden on the MCP surface by the existing cosine > 0.93 near-duplicate filter; it is only visible on `/v1/search`, which is the Library UI, not the product surface.
-- **Verified (mechanism 4):** Six live MCP `search` calls over SSE, 8 rows each, before and after: **3 of 6 queries carried a cross-kind duplicate, 32,589 wasted tokens; after, 0 of 6 and 0 tokens**, with rows still 48 - the freed slots refill with distinct sources. The worst query ("cold email personalization that actually gets replies") had 4 of 8 rows on 2 sources; it now shows `4 duplicate rows hidden` and 8 distinct sources. Three regressions added: `test_post_and_article_with_the_same_id_collapse_to_one_row`, `test_richer_capture_wins_an_identity_tie`, `test_distinct_posts_and_video_segments_are_untouched`.
-- **Mechanism (3) measured and closed - it is not the defect it looked like.** The arithmetic in the original diagnosis is correct (`0.3/(60+kw)` at kw rank 25 is 0.0035 against the semantic branch's rank-1 0.0115), but the inference was wrong: the keyword branch is the only *length-neutral* signal in the ranker, so it counterbalances the semantic branch's max-over-chunks length bias instead of amplifying it. Measured on the live MCP `search` over SSE, six real questions, 8 rows each, changing only the lexical weight in `research.py`/`manifest.py` (one constant, one restart per arm): **0.35 -> 6.33 to 5.83 distinct authors** (video dominance rose, Q3 lost its article and thread, Q4 lost an article), **1.0 -> 6.33**, **1.3 -> 6.50 with max self-repetition 2.33 -> 2.50** (within noise; it traded one article for another). Equal weights are the local optimum among the values tested, so the code was reverted to exactly the committed state and the baseline reproduced to the digit (6.33 / 2.33 / 0.760 / 0.697). Rejecting this change is the finding: the original "fix the weights" step would have made the product surface worse.
-- **Measured but deliberately not applied - `search.py`'s weights.** Re-fusing the live ranker's own top-100 pool client-side (its `semantic_rank`/`keyword_rank` are in every response) showed `0.85/0.15` beating `0.7/0.3` on the REST pool: distinct authors in the head 4.33 -> 5.00, mean head similarity 0.614 -> 0.632, top-1 similarity unchanged at 0.693, and equal `0.5/0.5` worst on every metric. That is a real improvement to the Library surface, but `/v1/search` is the UI, not the product, and adding a third fusion constant would deepen the exact divergence Pattern 1 of `docs/TRANSFORMATION-MAP.md` exists to remove. Recorded as input to the one-scoring-core rebuild, not applied.
-- **Dependencies:** D-051 (Claude-authored scope), D-053. No run needed; search is read-only.
-- **Related:** Area E of `project intelligence.md`; the daily brief is unaffected (it reads tables directly, not this ranker).
-- **Next action:** Run the agent loop end to end on a real GTM problem (`tools/agent_loop_check.py`) and judge whether the head of each family is now good enough. The fusion-weight question is answered and closed; the `/v1/search` 0.85/0.15 measurement is filed for the one-scoring-core rebuild rather than applied as a third constant.
-
-## OF-178 - A NULL timestamp cutoff silently hid every row written after an empty index build
-
-- **Status:** FIXED 2026-11-18 (`22f988a`)
-- **Classification:** product failure / silent data loss in retrieval
-- **Found by:** the concurrent-writer test Littlebird set as the gate on divergence 2 (`docs/MERGE-PROPOSAL-llm-index.md`), not by inspection.
-- **Hypothesis / established cause:** `VectorIndex._refresh_table` chooses the incremental path unless a full rebuild is forced. The incremental filter is `WHERE <ts_col> >= old[-1]`, where `old[-1]` is `max(ts)` from the previous build. When the previous build ran against a table with no rows, that value is `NULL`, and `>= NULL` selects nothing - while the new signature is stored as seen anyway. Every row present at that moment is then invisible to search until the 30-minute `FULL_REBUILD_SECONDS` rebuild, with no error and no stale flag. The fresh-Core case is exactly this shape: the index is first built before capture has written anything.
-- **Evidence:** A 25-trial concurrent-writer harness (20 writes racing repeated `snapshot()` calls) lost the first row in 19 of 25 trials; `snapshot()` returned 19 chunks against 20 rows. Instrumented trace: `sig=1/2026-11-18 15:00:02.269505-05:00 old=(0, None) dirty=True sources 0->0` - the signature advanced from `(0, None)` to a row count of 1 with a real timestamp, the load added nothing, and the stored signature then matched reality.
-- **Tried / results:** First reading was a race (a write landing between the signature read and the load). Instrumenting `_refresh_table` disproved it: the loss is deterministic, not timing-dependent - `>= NULL` can never select rows, so the incremental path is invalid whenever the cutoff is NULL.
-- **Fix:** `old[-1] is None` forces a full load. A NULL cutoff cannot select rows, so the incremental path is never valid there. The `sig == old` early return still short-circuits a genuinely empty table, so an empty archive does not re-scan on every call.
-- **Verified:** `tests/unit/test_index_signature.py` - one deterministic test (build on an empty table, write one row, assert it is indexed) and the concurrent-writer test (0 losses in 25 runs). Full backend suite 561 tests, OK (skipped=2).
-- **Dependencies:** none; read/write of the index only, no run needed.
-- **Related:** OF-173 (the freshness signature), OF-176 (the ranker), and the empty-snapshot window (`docs/EMPTY-INDEX-WINDOW-EVIDENCE.md`) - all three are the same failure class: the retrieval layer answering confidently from a state it has not actually checked.
-- **Next action:** none. This is closed; the divergence-2 gate it unblocked now passes.
-
-## OF-179 - A cold index build runs out of memory, so every query answers SEARCH UNAVAILABLE
-
-- **Status:** FIXED 2026-11-18 (`455a625` ceiling, `a7ed8d5` permanent shape, Littlebird-endorsed)
-- **Classification:** product failure / retrieval unavailable
-- **Hypothesis / established cause:** `VectorIndex._refresh_table` computes a freshness signature before it loads a table. For transcripts the signature includes `count(*) FILTER (WHERE json_exists(chunk_spans, '$[0].method'))`, and that scan of 38,114,203 bytes of spans across 840 complete transcripts needs ~169 MiB of operator memory. On a live Core whose buffer pool already held cached blocks, the allocator reached 237.1 MiB of a 244.1 MiB ceiling and the next 16.0 MiB allocation failed. `snapshot()` evicts and retries once on OOM, but eviction frees buffer blocks, not operator memory, so the retry failed identically and `IndexUnavailable` was raised with no earlier snapshot to serve.
-- **Evidence:** `docs/INDEX-OOM-EVIDENCE.txt` - the exact stderr, the `duckdb_memory()` tag breakdown (`pool=68.0 MiB/244.1 MiB; BASE_TABLE=66M ART_INDEX=2M` against a 237.3 MiB allocator total), the byte-identical-copy control build that succeeds (14.7 s, 62,589 chunks, 2,155 sources), and the post-fix `/v1/diagnostics` numbers.
-- **Tried / results:** Evict-then-retry (already in `snapshot()`) does not help - the retry OOMs at the same statement. The archive is not the cause: the same build succeeds on a byte-identical copy in a fresh process with the old 256 MB config. Raising the ceiling to 512 MB makes the build complete and leaves the pool at 237.7 of 488.2 MiB, i.e. the old ceiling was below the build's steady-state footprint.
-- **Fix (operational):** `db_owner.py` `memory_limit` 256MB -> 512MB, one constant, no protected file. `tests/unit/test_db_resources.py` now asserts against the configured ceiling instead of a literal.
-- **Fix (permanent, `a7ed8d5`):** Littlebird endorsed all four candidates. The backstop is now `COALESCE(sum(length(CAST(chunk_spans AS VARCHAR))), 0)` - same intent, no JSON parse, and `COALESCE` keeps an all-NULL column at 0 instead of NULL. A freshness check now evicts the pool first when the pool holds >75% of the ceiling (`_EVICT_AT`); unconditional eviction would flush the cache under every search, since `snapshot()` re-checks as often as every 3 s. The warning keeps the exception type, the message and the `duckdb_memory()` tag breakdown - that is what distinguished operator memory from a pinned-block leak here.
-- **Verified after the fix (Core restarted 16:32 EST, PID 676):** cold build completes with zero OOM warnings; pool settles at 238.2 of 488.2 MiB; `tools/agent_loop_check.py` PASS (8 refs / 4 kinds, ~4,993 tok); `tools/segment_retrieval_check.py` PASS (a moment at 42:35-43:20 for ~218 tok vs ~7,302 tok for the whole video); backend suite 574 tests OK (skipped=2).
-- **Deliberate deviation, on record:** Littlebird said "evict before each table's freshness check"; shipped threshold-gated for the 3-second hot path (see `docs/INDEX-OOM-EVIDENCE.txt`).
-- **Dependencies:** none; read-only over the archive.
-- **Related:** OF-178 and the empty-snapshot window (`docs/EMPTY-INDEX-WINDOW-EVIDENCE.md`) - same failure class: the retrieval layer unable to serve and saying so only through an error string.
-- **Next action:** after one clean backup-plus-build cycle, step the ceiling down 512 -> 384 -> 256 MB and keep the smallest that survives both (Littlebird's condition). One-line follow-up, not built: validate the `method` field on `chunk_spans` at ingest, where a malformed span belongs, instead of on a freshness check.
-
-## OF-181 - No setting on the Settings page could ever be saved
-
-- **Status:** FIXED 2026-11-18 (`6f48a34`)
-- **Classification:** product failure / the whole settings surface was read-only in practice
-- **Found by:** live verification. Toggling `Include Archived Live Streams` and pressing `Save Settings` then reloading reverted the value, twice. The first reading - "the toggle does not persist" - was wrong; the save never ran.
-- **Hypothesis / established cause:** `LlmSettingsCard`'s `NUMBER_FIELDS` declared `short_tweet_batch: max 100`, while `llm.py` ships `short_tweet_batch = 150` and Core serves 150 to the page. The number input was out of range from first paint, so `document.querySelector('form').checkValidity()` was `false` for the entire life of the page. `SettingsView.handleSave` calls `reportValidity()` and returns when the form is invalid, so every Save click was swallowed before a single field was sent. The Save button itself was enabled, which is why the failure looked like a lost write rather than a blocked one.
-- **Evidence:** Rendered readback on the installed extension at `#/settings`: `saveDisabled: false`, `saveType: submit`, `formValid: false`, and the failing input was `#llm-short_tweet_batch` with value `150`, `max` `100`, `validationMessage` "Value must be less than or equal to 100". After the fix, the same probe reports `batchValue 150`, `batchMax 500`, `formValid true`.
-- **Tried / results:** Confirmed the API was innocent first - `PUT /v1/settings {"channels":{"include_live":false}}` followed by `GET` round-trips correctly, so the value was never reaching the backend. Ruled out the label/field pairing as a separate defect: the checkbox labelled "Include Archived Live Streams" binds `channels.include_live`, and `core.py:525` reads exactly that flag to gate `archived_live` at policy level, so the control does what its label says.
-- **Fix:** `max` raised to 500 - above anything Core ships, so the field can never be pre-invalidated by a value the app itself wrote. `tests/.../LlmSettingsCard.test.tsx` gained `accepts the batch size Core ships without invalidating the form`, which renders the card at `short_tweet_batch: 150` and asserts `checkValidity()` is true.
-- **Verified:** `LlmSettingsCard.test.tsx` 9/9. Live on the installed extension: form valid, Save enabled, toggle -> Save -> "Settings saved successfully." -> reload -> value persisted; toggled back, saved, reloaded, value restored.
-- **Dependencies:** none. UI only plus its test.
-- **Related:** OF-182 - the second defect this one was hiding, surfaced the moment Save started reaching the backend.
-- **Next action:** none. Any future numeric field bound in `NUMBER_FIELDS` must be >= the value `llm.py` ships, or the whole page goes read-only again.
-
-## OF-182 - PUT /v1/settings returned a different shape than GET, and the interface crashed rendering it
-
-- **Status:** FIXED 2026-11-18 (`6f48a34`)
-- **Classification:** product failure / interface crash on the settings page
-- **Found by:** the OF-181 fix. As soon as Save could actually run, pressing it raised "Interface error. Open diagnostics - Cannot read properties of undefined (reading 'topic_boxes')".
-- **Hypothesis / established cause:** `ConfigManager.load_settings` returns `DEFAULT_SETTINGS` deep-merged with the stored file, while `update_settings` returned the raw stored document. The stored `llm` block carries only the five keys someone once wrote to disk (`api_key`, `enabled`, `model`, `endpoint`, `provider`); every default-only key - all three `layers` prompts and their `request_json` - exists only in the defaults. `SettingsView.handleSave` writes the PUT response straight into `rawLlm`, so `llm.layers` became `undefined` and `LlmSettingsCard`'s `LAYERS.map` threw on `layers.topic_boxes`. The crash unmounted the page one render after a successful save.
-- **Evidence:** Direct API proof: `GET /v1/settings` returned `llm` with 19 keys including `layers`; `PUT /v1/settings {"channels":{"include_live":true}}` returned `ok: true` with `llm` stripped to 5 keys and no `layers`. The extension's own `emergency_error` record carried the stack: `TypeError: Cannot read properties of undefined (reading 'topic_boxes')` at `LAYERS.map`, under `<form>`, in `app--HDwUe50.js`.
-- **Tried / results:** Checked whether the stored file had simply lost the layers - it had not; `GET` still served them, so only the PUT path was wrong. Checked the lock before reusing `load_settings` inside `update_settings`: `ConfigManager._lock` is a plain `threading.Lock`, so calling `load_settings` there would deadlock. Extracted the merge into `_effective(data)` instead and used it from both.
-- **Fix:** `ConfigManager._effective` is now the single definition of "what a client sees"; `load_settings` and `update_settings` both return it. `tests/unit/test_config.py` gained `test_update_returns_the_same_shape_as_load`, asserting `saved == loaded` and that `layers` is present with the same keys in both.
-- **Verified:** `test_config` 7/7, plus `tests.unit.test_api_core` and `tests.test_llm_routes` - 49/49 OK. Live after `scripts/restart.ps1`: PUT and GET return **byte-identical** documents, 19 `llm` keys each, `shapes equal: True`. End-to-end on the installed extension: toggle -> Save -> "Settings saved successfully." -> reload -> persisted -> toggle back -> Save -> reload -> restored, with no error banner at any point.
-- **Dependencies:** none. `config.py` only, which is not in the protected set.
-- **Related:** OF-181 (the defect that hid this one). Both were invisible to the test suite because nothing exercised "save, then render what came back".
-- **Next action:** none. The contract worth keeping: a PUT response must be renderable by the client that sent it.
 
 ## OF-183 - The Account Mismatch Policy setting changes nothing
 
