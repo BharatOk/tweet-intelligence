@@ -64,7 +64,14 @@ export class OutboxQueue {
       };
 
       req.onsuccess = () => {
-        resolve(req.result);
+        const db = req.result;
+        // A stale connection handle causes "The database connection is closing"
+        // (InvalidStateError) on the next transaction (e.g. the ti_outbox_replay
+        // alarm or X recovery's replayAll). Drop the cached handle so getDB()
+        // transparently reopens on the next call.
+        db.onclose = () => { this.dbPromise = null; };
+        db.onversionchange = () => { db.close(); this.dbPromise = null; };
+        resolve(db);
       };
 
       req.onerror = () => {
@@ -74,6 +81,11 @@ export class OutboxQueue {
     });
 
     return this.dbPromise;
+  }
+
+  /** Discard a stale/closing connection handle so the next call reopens cleanly. */
+  resetConnection(): void {
+    this.dbPromise = null;
   }
 
   async add(

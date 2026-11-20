@@ -43,6 +43,13 @@ type XResumeCheckpoint = {run_id:string; captured_root_ids:string[]; seen_tweet_
 
 type ActiveXCollector = { windowId?: number; tabId?: number; detailTabId?: number; detailBusy?: boolean; sourceStarted?: boolean; expectedAccount?: string; cancelRequested: boolean; checkpoint?: XResumeCheckpoint; requestedRootIds?: Set<string>; paused?: boolean; stopAcknowledged?: boolean; offlineTabs?: Set<number>; networkHeartbeat?: ReturnType<typeof setInterval>; networkWrites?: Promise<void>; lastNetworkWaiting?: boolean; networkClosed?: boolean; focus?: XBackgroundFocus };
 const activeXCollectors = new Map<string, ActiveXCollector>();
+// In-memory durable claim for the RESUME_RUN window. A manual resume flips Core
+// to `running` at worker.ts:1366 but registers activeXCollectors only after two
+// awaits (:1368/:1369). recoverInterruptedXCollectors can fire inside that gap,
+// see status=running with no live collector, and (on a replayAll throw) call
+// pauseRun at :194 - the observed immediate re-pause. This set (mirrored by a
+// persisted x_resuming_<id> flag) makes recovery skip a run that is being resumed.
+const resumingXRuns = new Set<string>();
 
 // Pattern 3 (Littlebird, 2026-11-18): a run must never be described as stopped
 // unless the thing that was collecting it said it stopped. Three separate facts
@@ -153,6 +160,22 @@ export async function recordAcknowledgedXBatch(batch: Pick<OutboxBatch,'id'|'run
 }
 defaultOutbox.onCommitted = recordAcknowledgedXBatch;
 
+// Outbox replay can hit a stale IndexedDB handle ("The database connection is
+// closing"). Reset the handle and retry once before propagating, at both the
+// recovery and alarm call sites. Non-closing errors propagate unchanged.
+async function replayOutboxResilient(api: any): Promise<void> {
+  try {
+    await defaultOutbox.replayAll(api);
+  } catch (error: any) {
+    if (/closing/i.test(error?.message || '')) {
+      defaultOutbox.resetConnection();
+      await defaultOutbox.replayAll(api);
+      return;
+    }
+    throw error;
+  }
+}
+
 let recoveryInFlight: Promise<void> | undefined;
 export function recoverInterruptedXCollectors(api: any = defaultApiClient, resume: typeof collectXRun = collectXRun): Promise<void> {
   if(recoveryInFlight)return recoveryInFlight;
@@ -162,11 +185,15 @@ export function recoverInterruptedXCollectors(api: any = defaultApiClient, resum
     const runs=(status.data?.active_runs||[]).filter((r:any)=>r.source==='x' &&
       (r.status==='running'||r.status==='paused'));
     for(const candidate of runs){
-      if(activeXCollectors.has(candidate.run_id))continue;
+      if(activeXCollectors.has(candidate.run_id) || resumingXRuns.has(candidate.run_id))continue;
       try{
-        const ownership=await chrome.storage.local.get([`x_resume_${candidate.run_id}`,`x_owned_run_${candidate.run_id}`]);
+        const resumingKey=`x_resuming_${candidate.run_id}`;
+        const ownership=await chrome.storage.local.get([`x_resume_${candidate.run_id}`,`x_owned_run_${candidate.run_id}`,resumingKey]);
         // Other profiles share Core but not this profile's durable continuation.
         if(!ownership[`x_resume_${candidate.run_id}`]&&!ownership[`x_owned_run_${candidate.run_id}`])continue;
+        // Persisted claim with no live in-memory marker = stale (SW restarted
+        // mid-resume). Drop it so recovery can restart the collector below.
+        if(ownership[resumingKey])await chrome.storage.local.remove([resumingKey]);
         const cancelledKey=`x_focus_cancelled_${candidate.run_id}`;
         if((await chrome.storage.local.get([cancelledKey]))[cancelledKey]){
           const cancelled = await api.cancelRun(candidate.run_id);
@@ -177,7 +204,7 @@ export function recoverInterruptedXCollectors(api: any = defaultApiClient, resum
         }
         if(candidate.status==='paused' && !candidate.coverage?.collector_pause?.recovery_required)continue;
         // Replay unknown acknowledgements first; their root metadata advances the cursor.
-        await defaultOutbox.replayAll(api);
+        await replayOutboxResilient(api);
         if((await defaultOutbox.getAll()).some(b=>b.run_id===candidate.run_id))throw new Error('Pending X deliveries must commit or be repaired before continuation.');
         const key=`x_resume_${candidate.run_id}`;
         const checkpoint=(await chrome.storage.local.get([key]))[key];
@@ -672,7 +699,7 @@ if (typeof chrome !== 'undefined' && chrome.alarms?.onAlarm) {
         if (outboxCount > 0) {
           const health = await defaultApiClient.getHealth();
           if (health.ok) {
-            await defaultOutbox.replayAll(defaultApiClient);
+            await replayOutboxResilient(defaultApiClient);
           }
         }
       } else if (alarm.name === ALARM_SCHEDULE_CHECK || alarm.name === ALARM_PREFLIGHT_RETRY) {
@@ -757,6 +784,11 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
   const timelineCounts: Record<string, number> = {};
   const collector: ActiveXCollector = { cancelRequested: false, sourceStarted:Boolean(resume?.tab_id), checkpoint:resume, requestedRootIds:new Set(resume?.captured_root_ids || []) };
   activeXCollectors.set(runId, collector);
+  // The collector is now live; the resume claim is no longer needed. Recovery
+  // will skip via activeXCollectors.has() from here on.
+  if (resumingXRuns.delete(runId)) {
+    void chrome.storage.local.remove([`x_resuming_${runId}`]);
+  }
   await xRunJournal.append(runId, 'run_started', {
     detail: { resumed: Boolean(resume), continued_from_run_id: resume?.continued_from_run_id },
   });
@@ -1363,8 +1395,16 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
           const key=`x_resume_${runId}`;
           const checkpoint=(await chrome.storage.local.get([key]))[key] as XResumeCheckpoint | undefined;
           if (validXCheckpoint(checkpoint,runId)) {
+            // Claim before Core flips to `running` so recovery skips the run
+            // across the resume -> activeXCollectors registration gap.
+            resumingXRuns.add(runId);
+            await chrome.storage.local.set({[`x_resuming_${runId}`]:true});
             const response=await defaultApiClient.resumeRun(runId);
-            if (!response.ok) return response;
+            if (!response.ok) {
+              resumingXRuns.delete(runId);
+              await chrome.storage.local.remove([`x_resuming_${runId}`]);
+              return response;
+            }
             await chrome.storage.local.set({[`x_focus_cancelled_${runId}`]:false});
             await updateManualRunStatus('x',runId,'running');
             return collectXRun(runId,{...checkpoint,saved_count:Number(run.data.counts?.saved)||0});
