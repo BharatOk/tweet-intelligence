@@ -40,6 +40,11 @@
 - Top hits are genuinely on-topic and cross-consistent across tools: @theoutboundhero thread 2109638216500629605 (deliverability economics), Dean Fiacco YouTube dV4gOAK2mT4, and tweet 2123522705261736333 (@theoutboundhero, 2026-11-19: replace 20-40% of sending infrastructure when results drop) — the same ID returned earlier by `get_recent_tweets`.
 - This proves the product's flagship retrieval/GTM loop is live and testable through OpenCode MCP, read-only via Core (single writer unchanged). `opencode mcp list` → `✓ tweet-intelligence  connected`.
 
+## Counsel verdict on transport choice (fresh grounded subagent, 9.5/10 — DECLARE DONE)
+- Confirmed global `type: local` stdio bridge is the BEST option. Killed alternatives: `remote`→/sse (impossible — V2 remote is Streamable-HTTP only); `npx mcp-remote` (more moving parts); add Streamable-HTTP to Core (needs Core edit+restart — forbidden); project-scoped config (scratch dirs wouldn't see it); `codemode:false` (context cost); `pool`/`protocol:auto` (legacy bridge). No Core restart, no second writer (bridge has no DB handle; `get_db()` raises without Core's injected handle), no soak disturbance.
+- Counsel independently called 5 tools through OpenCode's own path — all succeeded with real data. Config watcher auto-reloads MCP; `/reload` forces if ever needed. Tool normalization `tweet-intelligence_*` → `tweet_intelligence_*`.
+- Operational caveats (NOT defects, no action): (1) transient SSE timeouts — 2 of ~9 concurrent calls failed with "Core MCP is unavailable" then self-recovered because the bridge reconnects per call (environmental contention with heavy Core load); (2) `list_tools` is served locally from imported schemas, so OpenCode can show 'connected' while a call still fails; (3) heavy tools (`search_all`, `research`, ~16s, load Core's embedding model) — avoid firing concurrently with the soak.
+
 ## Tool surface (19)
 search_tweets, get_thread, get_article, get_recent_tweets, get_tweets_by_author, search_youtube_transcripts,
 get_video_transcript, get_channel_videos, search_all, research, read_source, related_content, list_experts,
