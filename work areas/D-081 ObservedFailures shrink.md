@@ -11,7 +11,7 @@ Standing user directive D-081 (see `docs\DIRECTIVE-D-081-SHRINK-OBSERVED-FAILURE
 ## Structure (why the file is still large)
 
 Two distinct parts:
-1. **Compressed table, L1–L194** — 186 one-line rows. Status distribution: 104 `FIXED`, 82 `resolved (see git history)`, 9 `Merged`, 54 `PARTIAL`, 8 `OPEN`, 2 `DEFERRED`, 1 `INVALID`, plus fixed-with-commit variants. This part is already compact (~37 KB for all rows).
+1. **Compressed table, L1–L194** — 186 one-line rows. Exact Status-column distribution (verified 2026-11-20): **111 FIXED** (104 plain + 4 `FIXED (9d03cf3)` + `FIXED at the run finalizer` + `FIXED (e8b75a3)` + `FIXED (next_llm_job reordered)`), **10 Merged** (9 `Merged` + 1 `MERGED`), **54 PARTIAL**, **8 OPEN**, **2 DEFERRED**, **1 INVALID** — sums to 186. Correction: the "82 `resolved (see git history)`" figure is the *Next-action* text on FIXED rows, not a separate status; do not double-count it. No duplicate OF ids; 5 gaps in the 1–191 range (10/13/14/15/24) are historically merged/retired. This part is already compact (~37 KB for all rows).
 2. **Legacy detail block, L196–L877** — 684 lines / **86,602 bytes**, i.e. ~70% of the file, in 57 `## OF-XXX` detail sections. Cross-referenced every section against the table: **54 PARTIAL + 2 DEFERRED + 1 OPEN — ZERO already-closed rows.** So none of this block is "resolved detail already archived"; it is the honest open/partial record and must stay until each row is genuinely closed.
 
 Note: the row-attribution script shows `OF-191` as an 86,909-byte "block" only because it is the last table row and the whole detail block follows it. `OF-191` itself is a one-line OPEN row; it is not the cause.
