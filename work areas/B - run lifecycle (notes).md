@@ -20,7 +20,7 @@ The run half of the archive: scheduled, unattended X collection that tells the t
 - **NOTRUN - interruption mid-write, the rendering transition, the genuine >25-record gate and a production mid-write.**
 - **OPEN - resume/continuation still reads the checkpoint object, not the journal** (OF-106/OF-121).
 - **OPEN - a dead collector is only failed by the 35-minute watchdog**; no startup checkpoint probe.
-- **OPEN - permanently rejected outbox batches replay every 2 minutes forever.**
+- **PASS - permanently rejected outbox batches are terminalised, not replayed forever.** `extension/src/outbox.ts` `markRejected` sets `blocked = isPermanentRejection(error)`; `replayBatch` returns early for `blocked` batches unless `force` (manual retry only), and the periodic `ALARM_OUTBOX_REPLAY` alarm calls non-forced `replayAll`. Pinned by `extension/src/outbox.rejection.test.ts` ("preserves permanent rejection without further automatic posts, but permits manual recovery": 3 automatic `replayAll` calls -> `postBatches` called once; one forced call -> committed). The older "replay every 2 minutes forever" note was stale; corrected 2026-11-20 after read-only source/test audit.
 
 ## 4. Requirements, standards & constraints
 
@@ -64,7 +64,7 @@ The run half of the archive: scheduled, unattended X collection that tells the t
 2. **Genuine >25-record source and production mid-write gates.**
 3. **Move resume/continuation onto the journal** (OF-106/OF-121); checkpoint object only as fallback.
 4. **Checkpoint probe on worker startup** so a dead collector becomes `lost` in seconds, not 35 minutes.
-5. **Terminal-ise a permanently rejected outbox batch** instead of 2-minute infinite replay.
+5. ~~Terminal-ise a permanently rejected outbox batch~~ **DONE (verified 2026-11-20):** `blocked` quarantine + non-forced automatic replay + explicit-force manual recovery are implemented and test-pinned (see current state above). No further work.
 
 ## 8. User context & working style (area)
 
