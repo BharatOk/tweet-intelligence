@@ -159,6 +159,7 @@ def read_child():
         "activeRunId": thread.get("activeRunId"),
         "pendingRequestCount": thread.get("pendingRequestCount") or 0,
         "runCount": thread.get("runCount"),
+        "latestRunId": thread.get("latestRunId"),
         "model": thread.get("model"),
     }
 
@@ -265,11 +266,38 @@ def main():
             log(action="pass", branch="failed_recovery", **common)
             return 0
 
-        # 6. single-trigger guard
+        # 6. single-trigger guard / stale-await recovery (checkpoint-hijack class)
         if claim.get("awaitingCycle"):
-            journal("watchdog_pass", "guard_held", **common)
-            log(action="pass", branch="guard_held", **common)
-            return 0
+            def _ordinal(rid):
+                try:
+                    return int(str(rid).rsplit(":ordinal:", 1)[1])
+                except Exception:
+                    return -1
+
+            latest_ord = _ordinal(child.get("latestRunId"))
+            if latest_ord < 0:
+                latest_ord = int(child.get("runCount") or -1)
+            queued_ord = _ordinal(claim.get("queuedRunId"))  # None/crash-window -> -1
+
+            # Only hold if the dispatched run has not even been created/consumed.
+            # awaitingCycle=True proves step 1 never ran (no cycle_finished possible).
+            if latest_ord < 0 or latest_ord < queued_ord:
+                journal("watchdog_pass", "guard_held", **common)
+                log(action="pass", branch="guard_held", **common)
+                return 0
+
+            # Dispatched run WAS consumed but the guard stayed held (checkpoint hijack).
+            # Clear atomically, then fall through to 7/8 to re-dispatch in this same
+            # pass; branch 8 re-reads the claim = second single-flight layer.
+            claim["awaitingCycle"] = False
+            claim["currentRunId"] = None
+            claim["queuedRunId"] = None
+            claim["lastHeartbeatAt"] = iso(started)
+            claim["stateVersion"] = int(claim.get("stateVersion") or 0) + 1
+            atomic_write_json(CLAIM, claim)
+            journal("watchdog_pass", "stale_await_recovery", **common)
+            log(action="pass", branch="stale_await_recovery", **common)
+            # fall through -> idle gate (7) -> re-dispatch (8)
 
         # 7. idle gate
         if delta_min is None:
