@@ -116,6 +116,14 @@ If false, do this ONLY at the very END of the cycle, AFTER the D-072 `Fetch.disa
 
 Reversible: reverting commit `364c941` + rebuilding restores the old 10 s budget. No protected capture-file (`x.ts`) patch; D-072/D-073 stay ACTIVE; SAME child; 1000 stands; no data loss.
 
+## GLOBAL RELOAD SAFETY GATE — applies to ANY `chrome.runtime.reload()`, now and future (D-083 permanent process fix; counsel 9.6/10 >9.4, 2026-11-20)
+
+Root cause of the ord-100 `X_DISPATCH_INITIAL_SEND_FAILED` (D-083): a main-authorized SW reload was gated only on "end of cycle after SW detach", NOT on "no active run" — a continuously-coalescing collector was mid-dispatch, so the reload tore down the MV3 SW and invalidated the next batch send (`worker.ts:359-363`, `Extension context invalidated`, retryable=false). All receipts were upserts (zero data loss); the successor run re-registered cleanly from the committed cursor. Both reload flags are now consumed, so no staged reload remains — this gate is defense-in-depth for ANY reload staged later.
+
+**BEFORE any `chrome.runtime.reload()` in any cycle, regardless of which fix staged it:** `GET /v1/status` and inspect `active_runs` / `active_run`. If ANY X run is present with status `running`, `queued`, or `paused`, DO NOT reload. Instead journal ONE line `reload_deferred_active_run` = `run_id=<id>, run_status=<status>, staged_fix=<short>`; LEAVE the reload's done-flag FALSE (a missing/false flag is correct, not a failure); SKIP only that reload section for this cycle; continue the rest of the cycle normally (detector, D-072/D-073, monitoring, claim). Retry the reload in a later cycle when Core shows NO active X run. Do NOT fabricate a reload PASS, do NOT kill Brave/browser_harness/Core, do NOT cancel/finish/patch the active run to force a boundary.
+
+**Main-agent rule (matches the child gate):** main will NOT authorize or stage any reload unless Core `GET /v1/status` first shows no active X run, and will verify that status before staging future fixes. This is the permanent fix for the reload-invalidation class; it needs no reload itself.
+
 ## ONE-TIME DETAIL-MESSAGE ROUND-TRIP MEASUREMENT (read-only; counsel-cleared 9.5/10) — run once, then skip
 
 Bharat chose "fund read-only measurement first." PURPOSE: measure the two UNMEASURED internal `chrome.tabs.sendMessage` round-trips that dominate the detail-timeout class — `NAVIGATE_X_DETAIL` (10 s budget, `worker.ts:1687-1689`) and `EXTRACT_X_DETAIL` (40 s budget, `worker.ts:1707/1726/1750`). Prior diags measured PAGE LOAD (detail 77.7 s, main 35.9 s), NOT these message round-trips. MEASUREMENT ONLY — no patch, no Core/DB write, no protected-file change, no extra run beyond the normal cycle.
