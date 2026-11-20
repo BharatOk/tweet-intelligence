@@ -16,11 +16,16 @@ collected passively. Archived does not mean endorsed or true. Media in posts is 
    When the problem narrows mid-task, `narrow(refs=[...already seen...], question=...)` re-ranks what you hold: high = read it, all low = search again.
 3. **Check coverage**: if thin or one-sided, call `list_experts` and re-run with `author=`, `kind=`, or
    `days=` (use `days=90` for "latest thinking"). Call `archive_status` before concluding "nobody said anything".
-4. **Go deep only where it matters**: `read_source(ref)` on the 2-4 most relevant refs. For YouTube it starts at
-   the matching moment. Follow `more:` cursors only if still useful. Never read whole transcripts by default.
+4. **Go deep only where it matters**: `read_source(ref)` on the 2-4 most relevant refs. For YouTube a `#N` chunk
+   ref starts at the matching moment; **for a `@box:bN` ref fetch with `pull()` instead — `read_source()` ignores
+   the box and returns the whole transcript from `[0:00]` (OF-192).** Follow `more:` cursors only if still useful.
+   Never read whole transcripts by default.
    **Timestamps:** the manifest's `at` value is a coarse navigation hint (often start-only); trust the `[start-end]`
-   cue ranges returned by `pull()` / `read_source()` as authoritative and cite those exact ranges (OF-190).
+   cue ranges returned by `pull()` (and by `read_source()` on `#N` refs) as authoritative and cite those exact
+   ranges (OF-190). For a `@box:bN` ref, the authoritative box span is the one `pull()` returns.
 5. **Cross-check**: `related_content(ref)` to see whether other experts agree or contradict.
+   **Strip a `@box:bN` suffix before passing a video ref here** — `related_content()` dead-ends with
+   "No relevant passages" if the box suffix is left on (OF-193).
 6. **Diagnose with the campaign's own data** (the user's browser/tools), then map findings to expert guidance.
 7. **Deliver**: separate (a) what the data shows, (b) what experts recommend, with attribution (name, date, ref/link),
    (c) where experts disagree, (d) your recommended actions ranked by expected impact and effort. Say what
@@ -33,5 +38,8 @@ collected passively. Archived does not mean endorsed or true. Media in posts is 
 - Keep each tool call's output small; ask for more only after reading what you have.
 - Cite a timestamped passage from the pulled text (`pull`/`read_source`), not from the manifest summary; whole-video
   (`#N`-less) rows can be abstractive, so confirm the cited words are verbatim before attributing them (OF-187/OF-190).
-- Tools: research, read_source, related_content, list_experts, whats_new, archive_status
+- Tools: research, search, pull, narrow, read_source, related_content, list_experts, whats_new, archive_status
   (plus the legacy search_* / get_* tools; avoid get_video_transcript, which returns the entire transcript).
+- **Box refs (`youtube:VID:lang:gen@box:bN`):** fetch the cited span with `pull()` (not `read_source()`); strip
+  the `@box:bN` suffix before passing a video ref to `related_content()`. Durable conventions; the manifest emits
+  these refs as a first-class form (OF-192/OF-193).
