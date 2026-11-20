@@ -32,7 +32,9 @@ export const EMERGENCY_ERROR_STORAGE_KEY = 'emergency_error';
 export const LATEST_MANUAL_RUNS_STORAGE_KEY = 'latest_manual_source_runs';
 export const LAST_FAILED_X_RUN_STORAGE_KEY = 'last_failed_x_run';
 export const BACKEND_NATIVE_HOST_NAME = 'com.sharkoutbound.tweet_intelligence';
-// Detail extraction can spend 8s in account preflight plus 18s mounting a thread; keep 14s for live DOM scheduling.
+// Detail navigation/extraction can spend ~8s in account preflight plus ~18s mounting a thread;
+// a cold NAVIGATE_X_DETAIL round-trip was measured at 9,996ms (ord 74), right at the old 10s cap.
+// This single budget covers all detail message waits (NAVIGATE + EXTRACT + receiver registration).
 const X_DETAIL_RESPONSE_TIMEOUT_MS = 40_000;
 // Measured 2026-11-19: the poisoned detail permalink (2123542541257572775) reached readyState=complete
 // at ~77.7s, far beyond the old 30s online-time budget. Cover ~2.3x that worst case so slow detail
@@ -1726,7 +1728,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
           dispatchStage = 'navigate_detail';
           const navigation = await withTimeout<ExtensionResponse>(chrome.tabs.sendMessage(detailTabId, {
             type: 'NAVIGATE_X_DETAIL', payload: { run_id, tweet_id, status_url },
-          }), 10_000, 'The reusable X detail tab did not navigate within 10 seconds.', () => xCollectorPaused(collector), () => collector.cancelRequested);
+          }), X_DETAIL_RESPONSE_TIMEOUT_MS, 'The reusable X detail tab did not navigate within its online-time budget.', () => xCollectorPaused(collector), () => collector.cancelRequested);
           if (!navigation?.ok) {
             // A verified requested URL with no rendered cards uses the existing
             // single blank-shell reload; other navigation failures remain terminal.
