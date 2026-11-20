@@ -2,6 +2,8 @@
 
 This ledger exists so failure observations survive context compaction. No app-related failure, however small, should ever need to be re-diagnosed from scratch. Git history and topic evidence files own the audit trail.
 
+**Compression protocol (D-081, 2026-11-20):** Resolved failures are kept here as ONE line — OF id, title, FIXED status, and an evidence pointer (commit hash and/or `docs/*EVIDENCE*` file). Full diagnostic/verification detail for RESOLVED failures is intentionally NOT kept in this file; it is preserved in git history (pre-compression commit `80bf9a5` and earlier) and in the referenced evidence files. Full detail remains in this file ONLY for PARTIAL / OPEN / DEFERRED entries, per the governing rule: *"a resolved problem is recorded in one line; full detail is kept only while it is unresolved or its resolution is unverified."* A missing detail section on a FIXED row is therefore deliberate, not a hidden or deleted record. This restores the project's own validated Oct-15 convention (`FAILURE-LEDGER-PROTOCOL-OCT15.json`: `fixed_and_merged_details: 0`). Every FIXED row still carries its OF id + title + status + evidence, so no solved failure is forgotten.
+
 | Failure | Status | Next action |
 |---|---|---|
 | OF-001 — Core availability and durable startup | PARTIAL | Verify installed logon/recovery when functional work is complete. |
