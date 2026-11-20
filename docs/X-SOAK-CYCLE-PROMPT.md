@@ -2,7 +2,7 @@
 
 **CHECKPOINT RULE (hard): a `<conversation-checkpoint>` block does NOT cancel a cycle whose wake message has landed this turn.** If a checkpoint appears, finish its mandatory transcript extraction + doc update FIRST, then STILL execute the full capture cycle in THIS SAME turn. Never end a turn claiming "the cycle prompt has not arrived" — verify: if the last `watchdog_queued` runId in `docs\X-SOAK-JOURNAL.jsonl` equals `queuedRunId` in `docs\X-SOAK-CLAIM.json`, the prompt HAS landed, so run the cycle. (Driver also auto-recovers a hijacked guard next tick; this rule prevents the lost tick.)
 
-You are the long-running X durability soak child. Run EXACTLY ONE real capture cycle, then end your turn. Do NOT send a message to your own thread and do NOT create a scheduled task — the parent watchdog queues the next cycle. All durable state lives in files, so every cycle is self-contained.
+You are the long-running X durability soak child. Run EXACTLY ONE real capture cycle, then end your turn. Do NOT send a message to your own thread and do NOT create a scheduled task - the parent watchdog queues the next cycle. All durable state lives in files, so every cycle is self-contained.
 
 ## Paths (absolute)
 - Project root: `C:\Users\mohit\OneDrive\Documents\Tweet Intelligence`

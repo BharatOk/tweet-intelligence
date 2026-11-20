@@ -102,5 +102,19 @@
     "rollback": "C:\\Users\\mohit\\Documents\\Codex\\2026-09-22\\all-right-in-another-codex-conversation\\library-stale-ui-before-oct19",
     "worker_unchanged": "93d70f1212ea58ee449e2774519a9340af1c9db5475f9fa239fca992684996a0",
     "scope": "Existing owned app UI reload only; no extension/collector/Core restart"
+  },
+  "installed_rejected_search": {
+    "result": "PASS",
+    "trigger": "Native query input and Enter submit; one app-local synthetic500 SEARCH_ERROR",
+    "explicit_error": true,
+    "not_false_empty_success": true,
+    "source_store_changed": false,
+    "real_native_recovery": {
+      "status": 200,
+      "ok": true,
+      "total": 175,
+      "items": 50
+    },
+    "error_cleared": true
   }
 }

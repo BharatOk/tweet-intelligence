@@ -1,6 +1,24 @@
 # Tweet Intelligence - 23 Acceptance Gates Release Audit Report
 
+> **Current state (2026-11-20) — read this first.** This audit is a dated 2026-09-18
+> snapshot of the original release gates and is kept for history; it is NOT the
+> current acceptance status. The live, honest status is carried in the per-area
+> owning files under `work areas\` and the evidence docs they point to, plus
+> `ObservedFailures.md` (failure mechanics). Verified live on 2026-11-20:
+> all 20 MCP retrieval tools return cited, source-traceable answers on the real
+> archive; a real GTM question's every citation (ref, URL, author, date, number)
+> resolved to matching stored material; transcripts 848 complete / 0 without
+> embeddings; index 79,566 chunks. The X durability soak (D-067) is running and
+> self-managed (1,490 items / 167 new at ord 247; 833 new still needed), the
+> D-069 no-silent-skip detector is live and clean. Genuinely outstanding, all
+> outside the agent's authority or naturally deferred: disk margin (~1.65 GiB
+> free, Bharat-only), the AI/quota gate (self-resuming ~08:00Z; paid-model choice
+> Bharat-only), and two product-direction decisions (OF-183 account-mismatch
+> policy; D-063-protected retrieval fixes needing Littlebird). Do not read the
+> 2026-09-18 matrix below as "all gates currently pass."
+
 **Audit Timestamp:** 2026-09-18T14:31:14.068110+00:00
+**Current-state note added:** 2026-11-20
 **Environment:** Windows 11 Home 64-bit, Python 3.14.3
 
 ## Working Setup & Verification Commands

@@ -92,7 +92,7 @@ describe('X run background focus integration', () => {
         detach: vi.fn().mockResolvedValue(undefined),
         onDetach: { addListener: vi.fn(fn => { detachListener = fn; }), removeListener: vi.fn() },
       },
-      storage: { local: { get: vi.fn().mockResolvedValue({}), set: vi.fn().mockResolvedValue(undefined) } },
+      storage: { local: { get: vi.fn().mockResolvedValue({}), set: vi.fn().mockResolvedValue(undefined), remove: vi.fn().mockResolvedValue(undefined) } },
     };
     vi.stubGlobal('chrome', api);
     vi.spyOn(defaultApiClient, 'startRun').mockResolvedValue({ ok: true, data: { run_id: 'focus-run', status: 'running' } } as any);
@@ -1098,7 +1098,8 @@ describe('X runtime delivery after worker suspension',()=>{
     vi.stubGlobal('chrome',{runtime:{id:'extension'},
       tabs:{get:vi.fn(async()=>({id:42,windowId:scenario==='reused-window'?901:900,url:'https://x.com/i/timeline'}))},
       storage:{local:{get:vi.fn(async(keys:any)=>Object.fromEntries(keys.map((key:string)=>[key,values[key]]))),
-        set:vi.fn(async(value:any)=>{Object.assign(values,value);})},
+        set:vi.fn(async(value:any)=>{Object.assign(values,value);}),
+        remove:vi.fn(async(keys:any)=>{(Array.isArray(keys)?keys:[keys]).forEach((k:string)=>{delete values[k];});})},
         session:{get:vi.fn(async()=>({x_browser_session_id:scenario==='foreign-session'?'other':'current'}))}}});
     const add=vi.spyOn(defaultOutbox,'add').mockResolvedValue('retained-packet');
     const remove=vi.spyOn(defaultOutbox,'remove').mockResolvedValue();

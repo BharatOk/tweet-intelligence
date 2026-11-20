@@ -1,0 +1,291 @@
+[
+  {
+    "run_id": "run_20261119_054507_67975c",
+    "source": "x",
+    "trigger": "manual",
+    "relevant_date": "2026-11-19",
+    "status": "success",
+    "started_at": "2026-11-19T00:45:07.871691-05:00",
+    "finished_at": "2026-11-19T00:45:43.34533-05:00",
+    "coverage": {
+      "network_wait": {
+        "waiting": false,
+        "since": "2026-11-19T00:45:37.935104-05:00",
+        "last_seen": "2026-11-19T00:45:37.935104-05:00",
+        "paused_ms": 0
+      },
+      "x_batch_receipts": {
+        "5ff5dced0467c674775b0814ea00f807c1fbe97f8ee6fe579ec43b0d8a6734f0": {
+          "accepted": 3,
+          "saved": 3,
+          "updated": 0,
+          "run_id": "run_20261119_054507_67975c",
+          "timing_ms": {
+            "embedding": 151.7621999955736,
+            "database_lock_wait": 0.029100046958774328,
+            "record_writes": 257.9447999596596
+          }
+        },
+        "438b5ead07ddd577932ec8e43e0bb797447a7bc76f6a6064250805a4a857a1d3": {
+          "accepted": 4,
+          "saved": 4,
+          "updated": 0,
+          "run_id": "run_20261119_054507_67975c",
+          "timing_ms": {
+            "embedding": 100.95569997793064,
+            "database_lock_wait": 0.02529995981603861,
+            "record_writes": 227.81820001546293
+          }
+        },
+        "12877844586bbe29dfca2c451f2feddae852ba56bec06e469a4b2cdaa6af2f9d": {
+          "accepted": 1,
+          "saved": 1,
+          "updated": 0,
+          "run_id": "run_20261119_054507_67975c",
+          "timing_ms": {
+            "embedding": 115.19079998834059,
+            "database_lock_wait": 0.02370000584051013,
+            "record_writes": 50.34650000743568
+          }
+        }
+      }
+    },
+    "errors": [],
+    "counts": {
+      "saved": 8,
+      "failed": 0,
+      "timeline_items_examined": 4,
+      "records_processed": 8,
+      "updated": 0
+    },
+    "stop_reason": null,
+    "retry_after": null
+  },
+  {
+    "run_id": "run_20261119_054507_8af55a",
+    "source": "youtube",
+    "trigger": "manual",
+    "relevant_date": "2026-11-19",
+    "status": "partial",
+    "started_at": "2026-11-19T00:45:07.816145-05:00",
+    "finished_at": "2026-11-19T00:48:56.774192-05:00",
+    "coverage": {
+      "youtube_channels": {
+        "processed": [
+          "UCAr7M4Pz-c1WCpIz3YAJQeQ",
+          "UC2D2CMWXMOVWx7giW1n3LIg",
+          "UCgoHnHvO87agpiMN3gziT4w",
+          "UCpemlhj4JGC6X4BAsBWFd6g",
+          "UCjNrOMGm7_ODMMBS-71xBcA",
+          "UCVYV8I6I0gu-LupCZVjEuWg",
+          "UCHw2Es0h8FsZDdt7x4Ibxwg",
+          "UC6ef5yDFz7gm8rARwX3HaDw",
+          "UCqoyMlO44n1Q7kPoKafbXig",
+          "UC8XY6x6lftuFVel2oKPs3Hg",
+          "UC9E-b8Fz7JyPKjlKQlSQZdA",
+          "UCianSIoXHKGiYtg-mcdXmqg",
+          "UCSHZKyawb77ixDdsGog4iWA",
+          "UCCGG9j6abrpdKNgKlMBh6Ag",
+          "UC_qSyKExMf1DPr8CeMmaLxw",
+          "UCtxj6PpRTLW6WipKNHBaXOQ",
+          "UCMVj6aJIWiGMO4r5Ls6X0uw",
+          "UCNN9wM55yaNI-KEZCfh66_A"
+        ]
+      }
+    },
+    "errors": [
+      {
+        "source": "youtube",
+        "code": "DISCOVERY_PARTIAL",
+        "message": "Video type unknown: bOXXksb_5_Q",
+        "item_id": "UCHw2Es0h8FsZDdt7x4Ibxwg",
+        "resolved": false,
+        "action": "Check logs and retry",
+        "technical_context": "",
+        "retryable": false,
+        "first_seen_at": "2026-11-19T00:45:57.459575-05:00",
+        "last_seen_at": "2026-11-19T00:45:57.459575-05:00"
+      },
+      {
+        "source": "youtube",
+        "code": "YOUTUBE_CLASSIFICATION_UNKNOWN",
+        "message": "Video type is unverified; pending sources retained until Shorts/live policy can be enforced.",
+        "item_id": "UCjNrOMGm7_ODMMBS-71xBcA",
+        "resolved": false,
+        "action": "Check logs and retry",
+        "technical_context": "",
+        "retryable": false,
+        "first_seen_at": "2026-11-19T00:47:05.309589-05:00",
+        "last_seen_at": "2026-11-19T00:47:05.309589-05:00"
+      },
+      {
+        "source": "youtube",
+        "code": "YOUTUBE_CLASSIFICATION_UNKNOWN",
+        "message": "Video type is unverified; pending sources retained until Shorts/live policy can be enforced.",
+        "item_id": "UCHw2Es0h8FsZDdt7x4Ibxwg",
+        "resolved": false,
+        "action": "Check logs and retry",
+        "technical_context": "",
+        "retryable": false,
+        "first_seen_at": "2026-11-19T00:47:05.368624-05:00",
+        "last_seen_at": "2026-11-19T00:47:05.368624-05:00"
+      },
+      {
+        "source": "youtube",
+        "code": "YOUTUBE_CLASSIFICATION_UNKNOWN",
+        "message": "Video type is unverified; pending sources retained until Shorts/live policy can be enforced.",
+        "item_id": "UCqoyMlO44n1Q7kPoKafbXig",
+        "resolved": false,
+        "action": "Check logs and retry",
+        "technical_context": "",
+        "retryable": false,
+        "first_seen_at": "2026-11-19T00:47:05.41933-05:00",
+        "last_seen_at": "2026-11-19T00:47:05.41933-05:00"
+      },
+      {
+        "source": "youtube",
+        "code": "YOUTUBE_CLASSIFICATION_UNKNOWN",
+        "message": "Video type is unverified; pending sources retained until Shorts/live policy can be enforced.",
+        "item_id": "UC_qSyKExMf1DPr8CeMmaLxw",
+        "resolved": false,
+        "action": "Check logs and retry",
+        "technical_context": "",
+        "retryable": false,
+        "first_seen_at": "2026-11-19T00:47:05.534521-05:00",
+        "last_seen_at": "2026-11-19T00:47:05.534521-05:00"
+      },
+      {
+        "source": "youtube",
+        "code": "YOUTUBE_CLASSIFICATION_UNKNOWN",
+        "message": "Video type is unverified; pending sources retained until Shorts/live policy can be enforced.",
+        "item_id": "UCtxj6PpRTLW6WipKNHBaXOQ",
+        "resolved": false,
+        "action": "Check logs and retry",
+        "technical_context": "",
+        "retryable": false,
+        "first_seen_at": "2026-11-19T00:47:05.551173-05:00",
+        "last_seen_at": "2026-11-19T00:47:05.551173-05:00"
+      },
+      {
+        "source": "youtube",
+        "code": "YOUTUBE_CLASSIFICATION_UNKNOWN",
+        "message": "Video type is unverified; pending sources retained until Shorts/live policy can be enforced.",
+        "item_id": "UCMVj6aJIWiGMO4r5Ls6X0uw",
+        "resolved": false,
+        "action": "Check logs and retry",
+        "technical_context": "",
+        "retryable": false,
+        "first_seen_at": "2026-11-19T00:47:05.564867-05:00",
+        "last_seen_at": "2026-11-19T00:47:05.564867-05:00"
+      },
+      {
+        "source": "youtube",
+        "code": "YOUTUBE_CLASSIFICATION_UNKNOWN",
+        "message": "Video type is unverified; pending sources retained until Shorts/live policy can be enforced.",
+        "item_id": "UCNN9wM55yaNI-KEZCfh66_A",
+        "resolved": false,
+        "action": "Check logs and retry",
+        "technical_context": "",
+        "retryable": false,
+        "first_seen_at": "2026-11-19T00:47:05.582502-05:00",
+        "last_seen_at": "2026-11-19T00:47:05.582502-05:00"
+      },
+      {
+        "source": "youtube",
+        "code": "CAPTIONS_DISABLED",
+        "stage": "fetch_transcript",
+        "technical_context": "",
+        "message": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=F-p5Mlq6pMI! This is most likely caused by:\n\nSubtitles are disabled for this video\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+        "item_id": "F-p5Mlq6pMI",
+        "item_url": "https://www.youtube.com/watch?v=F-p5Mlq6pMI",
+        "retry_after": "2026-11-20T00:48:53.336196-05:00",
+        "retryable": true,
+        "resolved": false,
+        "action": "Check logs and retry",
+        "first_seen_at": "2026-11-19T00:48:53.350586-05:00",
+        "last_seen_at": "2026-11-19T00:48:53.350586-05:00"
+      },
+      {
+        "source": "youtube",
+        "code": "NO_MATCHING_LANGUAGE",
+        "stage": "fetch_transcript",
+        "technical_context": "",
+        "message": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=blFyqYF1LSI! This is most likely caused by:\n\nNo transcripts were found for any of the requested language codes: ['en']\n\nFor this video (blFyqYF1LSI) transcripts are available in the following languages:\n\n(MANUALLY CREATED)\nNone\n\n(GENERATED)\n - fr-FR (\"French (France) (auto-generated)\")[TRANSLATABLE]\n - pl (\"Polish (auto-generated)\")[TRANSLATABLE]\n - pt-BR (\"Portuguese (Brazil) (auto-generated)\")[TRANSLATABLE]\n\n(TRANSLATION LANGUAGES)\n - en (\"English\")\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+        "item_id": "blFyqYF1LSI",
+        "item_url": "https://www.youtube.com/watch?v=blFyqYF1LSI",
+        "retry_after": null,
+        "retryable": false,
+        "resolved": false,
+        "action": "Check logs and retry",
+        "first_seen_at": "2026-11-19T00:48:56.403048-05:00",
+        "last_seen_at": "2026-11-19T00:48:56.403048-05:00"
+      }
+    ],
+    "counts": {
+      "channels_synced": 18,
+      "transcripts_completed": 3,
+      "transcripts_failed": 2,
+      "gaps_detected": [],
+      "errors": [
+        {
+          "source": "youtube",
+          "code": "DISCOVERY_PARTIAL",
+          "message": "Video type unknown: bOXXksb_5_Q",
+          "item_id": "UCHw2Es0h8FsZDdt7x4Ibxwg",
+          "resolved": false
+        },
+        {
+          "source": "youtube",
+          "code": "YOUTUBE_CLASSIFICATION_UNKNOWN",
+          "message": "Video type is unverified; pending sources retained until Shorts/live policy can be enforced.",
+          "item_id": "UCjNrOMGm7_ODMMBS-71xBcA",
+          "resolved": false
+        },
+        {
+          "source": "youtube",
+          "code": "YOUTUBE_CLASSIFICATION_UNKNOWN",
+          "message": "Video type is unverified; pending sources retained until Shorts/live policy can be enforced.",
+          "item_id": "UCHw2Es0h8FsZDdt7x4Ibxwg",
+          "resolved": false
+        },
+        {
+          "source": "youtube",
+          "code": "YOUTUBE_CLASSIFICATION_UNKNOWN",
+          "message": "Video type is unverified; pending sources retained until Shorts/live policy can be enforced.",
+          "item_id": "UCqoyMlO44n1Q7kPoKafbXig",
+          "resolved": false
+        },
+        {
+          "source": "youtube",
+          "code": "YOUTUBE_CLASSIFICATION_UNKNOWN",
+          "message": "Video type is unverified; pending sources retained until Shorts/live policy can be enforced.",
+          "item_id": "UC_qSyKExMf1DPr8CeMmaLxw",
+          "resolved": false
+        },
+        {
+          "source": "youtube",
+          "code": "YOUTUBE_CLASSIFICATION_UNKNOWN",
+          "message": "Video type is unverified; pending sources retained until Shorts/live policy can be enforced.",
+          "item_id": "UCtxj6PpRTLW6WipKNHBaXOQ",
+          "resolved": false
+        },
+        {
+          "source": "youtube",
+          "code": "YOUTUBE_CLASSIFICATION_UNKNOWN",
+          "message": "Video type is unverified; pending sources retained until Shorts/live policy can be enforced.",
+          "item_id": "UCMVj6aJIWiGMO4r5Ls6X0uw",
+          "resolved": false
+        },
+        {
+          "source": "youtube",
+          "code": "YOUTUBE_CLASSIFICATION_UNKNOWN",
+          "message": "Video type is unverified; pending sources retained until Shorts/live policy can be enforced.",
+          "item_id": "UCNN9wM55yaNI-KEZCfh66_A",
+          "resolved": false
+        }
+      ]
+    },
+    "stop_reason": null,
+    "retry_after": null
+  }
+]

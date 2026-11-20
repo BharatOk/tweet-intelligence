@@ -4,12 +4,56 @@
  * channel rows with toggle, status, last-checked date, and soft removal confirmation.
  */
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Plus, Trash2, AlertCircle, RefreshCw } from 'lucide-react';
-import { ChannelItem, ChannelResolveResponse } from '../../api';
+import {
+  ChannelItem,
+  ChannelResolveResponse,
+  ChannelVideoItem,
+  ErrorLog,
+  defaultApiClient,
+} from '../../api';
 import { validateChannelInput, formatFriendlyDate } from '../state';
 import { ChannelAddModal } from './ChannelAddModal';
 import { useDialogFocus } from './useDialogFocus';
+
+interface ChannelVideoInfo {
+  items: ChannelVideoItem[];
+  total: number;
+  error?: string;
+}
+
+/** Display label for any observed transcript status; unknown values stay literal. */
+function transcriptStatusLabel(status: string): string {
+  const labels: Record<string, string> = {
+    complete: 'Stored',
+    pending: 'Queued - not yet stored',
+    fetching: 'Fetching - not yet stored',
+    partial: 'Partial transcript',
+    no_captions: 'No captions',
+    no_matching_language: 'No matching language',
+    captions_disabled: 'Captions disabled',
+    blocked: 'Blocked by YouTube',
+    unavailable: 'Video unavailable',
+    timeout: 'Fetch timed out',
+    failed: 'Fetch failed',
+    cancelled: 'Cancelled',
+  };
+  return labels[status.toLowerCase()] || status.replace(/_/g, ' ');
+}
+
+function summarizeVideos(info: ChannelVideoInfo | undefined) {
+  if (!info) return null;
+  let stored = 0;
+  let pending = 0;
+  let attention = 0;
+  for (const video of info.items) {
+    if (video.transcript_status === 'complete') stored += 1;
+    else if (video.transcript_status === 'pending' || video.transcript_status === 'fetching') pending += 1;
+    else attention += 1;
+  }
+  return { stored, pending, attention, total: info.total };
+}
 
 interface ChannelsTabProps {
   channels: ChannelItem[];
@@ -63,6 +107,85 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
   const [isRemoving, setIsRemoving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [togglingChannel, setTogglingChannel] = useState<string | null>(null);
+
+  // Video status and the error ledger are loaded from existing read-only Core
+  // endpoints. Neither writes to the DB, and neither is tied to the 5s channel
+  // poll - a full per-channel video list is fetched once per channel identity.
+  const channelsRef = useRef(channels);
+  channelsRef.current = channels;
+  const channelKey = channels.map(c => c.channel_id).join('|');
+  const [videoInfo, setVideoInfo] = useState<Record<string, ChannelVideoInfo>>({});
+  const [youtubeErrors, setYoutubeErrors] = useState<ErrorLog[]>([]);
+  const [youtubeErrorTotal, setYoutubeErrorTotal] = useState(0);
+  const [youtubeErrorHasMore, setYoutubeErrorHasMore] = useState(false);
+  const [errorsLoading, setErrorsLoading] = useState(false);
+  const [errorsError, setErrorsError] = useState<string | null>(null);
+
+  const loadVideos = async (channelId: string) => {
+    try {
+      const res = await defaultApiClient.getChannelVideos(channelId, 100);
+      if (res.ok && res.data) {
+        setVideoInfo(prev => ({ ...prev, [channelId]: { items: res.data!.items || [], total: res.data!.total } }));
+      } else {
+        setVideoInfo(prev => ({ ...prev, [channelId]: { items: [], total: 0, error: res.error?.message || 'Video status unavailable.' } }));
+      }
+    } catch (error: any) {
+      setVideoInfo(prev => ({ ...prev, [channelId]: { items: [], total: 0, error: error?.message || 'Video status unavailable.' } }));
+    }
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    const ids = channelsRef.current.map(c => c.channel_id).filter(id => !videoInfo[id]);
+    // These reads decode transcript artifacts and are slow under load; two at
+    // a time keeps Core responsive while counts appear progressively.
+    const load = async () => {
+      for (let i = 0; i < ids.length; i += 2) {
+        if (cancelled) return;
+        await Promise.all(ids.slice(i, i + 2).map(async id => {
+          try {
+            const res = await defaultApiClient.getChannelVideos(id, 100);
+            if (cancelled) return;
+            if (res.ok && res.data) {
+              setVideoInfo(prev => ({ ...prev, [id]: { items: res.data!.items || [], total: res.data!.total } }));
+            } else {
+              setVideoInfo(prev => ({ ...prev, [id]: { items: [], total: 0, error: res.error?.message || 'Video status unavailable.' } }));
+            }
+          } catch {
+            if (!cancelled) setVideoInfo(prev => ({ ...prev, [id]: { items: [], total: 0, error: 'Video status unavailable.' } }));
+          }
+        }));
+      }
+    };
+    void load();
+    return () => { cancelled = true; };
+    // Keyed on channel identity only: the 5s poll must not re-fetch every list.
+  }, [channelKey]);
+
+  const loadErrors = async () => {
+    setErrorsLoading(true);
+    try {
+      const res = await defaultApiClient.getYoutubeErrors(100);
+      if (res.ok && res.data) {
+        setYoutubeErrors(res.data.items || []);
+        setYoutubeErrorTotal(res.data.total);
+        setYoutubeErrorHasMore(res.data.has_more);
+        setErrorsError(null);
+      } else {
+        setYoutubeErrors([]);
+        setYoutubeErrorTotal(0);
+        setYoutubeErrorHasMore(false);
+        setErrorsError(res.error?.message || 'Could not read YouTube errors.');
+      }
+    } catch (error: any) {
+      setErrorsError(error?.message || 'Could not read YouTube errors.');
+    } finally {
+      setErrorsLoading(false);
+    }
+  };
+
+  useEffect(() => { void loadErrors(); }, []);
+
   const removalRef = useDialogFocus(!!channelToRemove, isRemoving, () => setChannelToRemove(null));
   const handleToggle = async (channel: ChannelItem) => {
     setActionError(null);
@@ -259,6 +382,76 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
                   <span>•</span>
                   <span>Checked: {formatFriendlyDate(c.last_checked_at)}</span>
                 </div>
+                {(() => {
+                  const info = videoInfo[c.channel_id];
+                  const summary = summarizeVideos(info);
+                  const failing = (info?.items || []).filter(v => !['complete', 'pending', 'fetching'].includes(v.transcript_status));
+                  const stale = (info?.items || []).filter(v => v.transcript_status === 'pending' && v.transcript_error);
+                  return (
+                    <>
+                      {summary && (
+                        <div style={{ display: 'flex', gap: '10px', fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px', flexWrap: 'wrap' }}>
+                          <span>Stored: {summary.stored} of {summary.total}</span>
+                          <span>Not yet stored: {summary.pending}</span>
+                          {summary.attention > 0 && <span style={{ color: '#F87171' }}>Needs attention: {summary.attention}</span>}
+                          <button type="button" className="btn btn-secondary" style={{ padding: '0 6px', fontSize: '10px' }}
+                            aria-label={`Refresh video status for ${c.title || c.name || c.channel_id}`}
+                            onClick={() => { void loadVideos(c.channel_id); }}>
+                            Refresh
+                          </button>
+                        </div>
+                      )}
+                      {info?.error && (
+                        <div role="alert" style={{ fontSize: '11px', color: '#F87171', marginTop: '4px' }}>
+                          {info.error}
+                          <button type="button" className="btn btn-secondary" style={{ marginLeft: '6px', fontSize: '10px' }}
+                            onClick={() => { void loadVideos(c.channel_id); }}>Retry</button>
+                        </div>
+                      )}
+                      {c.last_error && (
+                        <div role="alert" title={c.last_error}
+                          style={{ fontSize: '11px', color: '#F87171', marginTop: '4px', overflowWrap: 'anywhere' }}>
+                          <AlertCircle size={11} style={{ verticalAlign: 'middle', marginRight: '4px' }} />
+                          Channel: {c.last_error.length > 160 ? `${c.last_error.slice(0, 160)}…` : c.last_error}
+                        </div>
+                      )}
+                      {failing.length > 0 && (
+                        <details style={{ marginTop: '4px' }}>
+                          <summary style={{ fontSize: '11px', color: '#F87171', cursor: 'pointer' }}>
+                            {failing.length} video transcript error(s)
+                          </summary>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '4px' }}>
+                            {failing.map(v => (
+                              <div key={v.video_id} style={{ fontSize: '11px', color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>
+                                <strong>{v.title || v.video_id}</strong> — {transcriptStatusLabel(v.transcript_status)}
+                                {v.transcript_error && <div style={{ color: '#F87171' }}>{v.transcript_error}</div>}
+                                {(v.transcripts || []).map((track, i) => track.completion_error && (
+                                  <div key={i} style={{ color: '#F87171' }}>
+                                    Track {track.language || '?'}: {track.completion_error}
+                                  </div>
+                                ))}
+                              </div>
+                            ))}
+                          </div>
+                        </details>
+                      )}
+                      {stale.length > 0 && (
+                        <details style={{ marginTop: '4px' }}>
+                          <summary style={{ fontSize: '11px', color: 'var(--text-muted)', cursor: 'pointer' }}>
+                            {stale.length} pending video(s) with a last-attempt error
+                          </summary>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '4px' }}>
+                            {stale.map(v => (
+                              <div key={v.video_id} style={{ fontSize: '11px', color: 'var(--text-muted)', overflowWrap: 'anywhere' }}>
+                                <strong>{v.title || v.video_id}</strong> — Last attempt: {v.transcript_error}
+                              </div>
+                            ))}
+                          </div>
+                        </details>
+                      )}
+                    </>
+                  );
+                })()}
                 {onUpdateLanguages && <div style={{display:'flex',gap:'6px',flexWrap:'wrap',marginTop:'6px'}}>
                   <input aria-label={`Preferred languages for ${c.title || c.name}`} className="form-input" style={{maxWidth:'180px'}}
                     value={languageDrafts[c.channel_id] ?? c.preferred_languages.join(', ')}
@@ -309,6 +502,42 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
             </div>
           ))
         )}
+      </div>
+
+      {/* YouTube transcript errors: the recorded ledger (past) plus whatever
+          the pipeline records next (future). One generic surface - no error-code
+          special cases, so every future error becomes visible automatically. */}
+      <div className="ti-card" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <h3 style={{ fontSize: '13px', fontWeight: 600 }}>YouTube transcript errors</h3>
+          <button type="button" className="btn btn-secondary" disabled={errorsLoading} onClick={() => { void loadErrors(); }}>
+            {errorsLoading ? 'Refreshing…' : 'Refresh'}
+          </button>
+        </div>
+        <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+          {youtubeErrorTotal} recorded{youtubeErrorHasMore ? '+ showing most recent' : ''}
+          {youtubeErrors.length > 0 && ` · ${youtubeErrors.filter(e => !e.resolved).length} unresolved shown`}
+        </div>
+        {errorsError && <div role="alert" style={{ fontSize: '12px', color: '#F87171' }}>{errorsError}</div>}
+        {youtubeErrors.length === 0 && !errorsLoading && !errorsError && (
+          <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>No YouTube transcript errors recorded.</div>
+        )}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          {youtubeErrors.map((err, i) => (
+            <div key={`${err.code || 'ERR'}-${i}`} role="alert"
+              style={{ border: '1px solid var(--border-subtle)', borderRadius: '6px', padding: '7px 9px', fontSize: '12px', overflowWrap: 'anywhere' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#F87171', fontWeight: 600 }}>
+                <span>{err.code || 'ERROR'}</span>
+                <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 400 }}>
+                  {formatFriendlyDate(err.last_seen_at || err.first_seen_at || err.timestamp)}
+                </span>
+              </div>
+              <div style={{ color: 'var(--text-primary)' }}>{err.message}</div>
+              {err.action && <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Action: {err.action}</div>}
+              {err.item_url && <a href={err.item_url} target="_blank" rel="noreferrer" style={{ fontSize: '11px' }}>Open item</a>}
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Resolved Channel Preview Modal */}

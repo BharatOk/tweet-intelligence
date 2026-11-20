@@ -74,8 +74,10 @@ except (ImportError, ModuleNotFoundError):
 
 try:
     from backend.tweet_intelligence.search import resolve_author_filter, search_content
+    from backend.tweet_intelligence import author_display
 except (ImportError, ModuleNotFoundError):
     from tweet_intelligence.search import resolve_author_filter, search_content
+    from tweet_intelligence import author_display
 
 logger = logging.getLogger("tweet_intelligence.mcp_server")
 
@@ -188,7 +190,10 @@ def search_tweets(
 
     if res.get("ambiguous"):
         candidates = ", ".join(res.get("candidates", []))
-        return f"AMBIGUOUS_AUTHOR: Multiple authors matched '{author}'. Candidates: {candidates}. Please refine your search."
+        # OF-185 stage 1 (display-only): name each candidate's platform + live count.
+        _detail = author_display.describe_candidates(db, res.get("candidates", []))
+        _extra = f" These are separate author rows on different platforms: {_detail}." if _detail else ""
+        return f"AMBIGUOUS_AUTHOR: Multiple authors matched '{author}'. Candidates: {candidates}.{_extra} Please refine your search."
 
     items = res.get("items", [])
     total = res.get("total", 0)
@@ -428,7 +433,10 @@ def get_tweets_by_author(
     resolved = resolve_author_filter(db, author)
     if resolved.get("ambiguous"):
         candidates = ", ".join(resolved.get("candidates", []))
-        return f"AMBIGUOUS_AUTHOR: Multiple authors matched '{author}'. Candidates: {candidates}. Please refine your search."
+        # OF-185 stage 1 (display-only): name each candidate's platform + live count.
+        _detail = author_display.describe_candidates(db, resolved.get("candidates", []))
+        _extra = f" These are separate author rows on different platforms: {_detail}." if _detail else ""
+        return f"AMBIGUOUS_AUTHOR: Multiple authors matched '{author}'. Candidates: {candidates}.{_extra} Please refine your search."
 
     author_id = resolved.get("author_id")
     if not author_id:
@@ -519,7 +527,10 @@ def search_youtube_transcripts(
 
     if res.get("ambiguous"):
         candidates = ", ".join(res.get("candidates", []))
-        return f"AMBIGUOUS_AUTHOR: Multiple channels matched '{channel}'. Candidates: {candidates}. Please refine your search."
+        # OF-185 stage 1 (display-only): name each candidate's platform + live count.
+        _detail = author_display.describe_candidates(db, res.get("candidates", []))
+        _extra = f" These are separate author rows on different platforms: {_detail}." if _detail else ""
+        return f"AMBIGUOUS_AUTHOR: Multiple channels matched '{channel}'. Candidates: {candidates}.{_extra} Please refine your search."
 
     items = res.get("items", [])
     total = res.get("total", 0)
@@ -719,7 +730,10 @@ def search_all(
 
     if res.get("ambiguous"):
         candidates = ", ".join(res.get("candidates", []))
-        return f"AMBIGUOUS_AUTHOR: Multiple authors matched '{author}'. Candidates: {candidates}. Please refine your search."
+        # OF-185 stage 1 (display-only): name each candidate's platform + live count.
+        _detail = author_display.describe_candidates(db, res.get("candidates", []))
+        _extra = f" These are separate author rows on different platforms: {_detail}." if _detail else ""
+        return f"AMBIGUOUS_AUTHOR: Multiple authors matched '{author}'. Candidates: {candidates}.{_extra} Please refine your search."
 
     items = res.get("items", [])
     total = res.get("total", 0)

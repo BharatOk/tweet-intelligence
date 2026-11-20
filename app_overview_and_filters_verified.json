@@ -1,0 +1,45 @@
+{
+  "overview": {
+    "url": "chrome-extension://jfifbdkieikenoclifikagoibdekehpf/app.html#/overview",
+    "hash": "#/overview",
+    "hasXTwitter": true,
+    "hasYouTube": true,
+    "counters": {
+      "newSaved": "40",
+      "attentionNeeded": "14",
+      "pending": "0"
+    },
+    "nextDue": "Sep 19, 2026, 11:30 AM",
+    "bodySnippet": "TI\nTweet Intelligence\nCore Connected\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Sep 19, 2026, 11:30 AM\nAttention needed \u2014 14 items were not saved.\nLast attempted: Sep 18, 2026, 05:30 AM\nLast complete: Never\n40\nNew saved\n14\nNeed attention\n0\nPending\nRun now\nX (Twitter)\nREADY\nItems captured: 12\nCoverage: Never\nLast complete: Never\nYouTube Channels\nREADY\nItems captured: 25\nCoverage: Never\nLast complete: Never"
+  },
+  "filters": {
+    "All": {
+      "filter": "All",
+      "renderedCards": 0,
+      "labelCount": null,
+      "sampleTitles": []
+    },
+    "Tweet": {
+      "filter": "Tweet",
+      "renderedCards": 0,
+      "labelCount": null,
+      "sampleTitles": []
+    },
+    "Article": {
+      "filter": "Article",
+      "renderedCards": 0,
+      "labelCount": null,
+      "sampleTitles": []
+    },
+    "Video": {
+      "filter": "Video",
+      "renderedCards": 0,
+      "labelCount": null,
+      "sampleTitles": []
+    }
+  },
+  "snippets": {
+    "totalCards": 0,
+    "samples": []
+  }
+}

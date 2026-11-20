@@ -120,6 +120,24 @@ class ManifestTests(unittest.TestCase):
         self.assertIn("WEAK", weak.splitlines()[0])
         self.assertNotIn("WEAK", res.splitlines()[0])
 
+    def test_narrow_preserves_box_identity_and_still_pulls(self):
+        """OF-195: narrow() must re-rank a Topic Box without rewriting @box:bN to a
+        single best chunk, otherwise the non-contiguous ranges are lost and the
+        emitted ref can no longer be pulled as a whole box (old -> 'Bad ref')."""
+        refs = ["youtube:v1:en:False@box:b1", "tweet:1", "youtube:v2:en:False#0"]
+        counting = CountingDB(self.raw)
+        V._INDEXES[counting] = V.get_index(self.raw); Q._ENSURED.add(counting)
+        res = M.narrow(counting, refs, "domain warmup spf dkim", engine=self.eng)
+        box_lines = [l for l in res.splitlines() if "ref: " in l and "@box:b1" in l]
+        # The box ref is emitted intact, never as ai|...#N or a bare segment chunk.
+        self.assertEqual(len(box_lines), 1, res)
+        self.assertIn("ref: youtube:v1:en:False@box:b1", box_lines[0])
+        self.assertNotIn("ai|", box_lines[0])
+        # ...and the very ref narrow() emitted still expands to the whole box on pull.
+        emitted = box_lines[0].split("ref: ")[1].strip()
+        pulled = M.pull(self.db, [emitted], budget=8000)
+        self.assertIn("[", pulled)
+
     def test_stale_boxes_are_ignored_after_rechunk(self):
         self.db.execute("UPDATE transcripts SET chunk_spans = chunk_spans::VARCHAR::JSON WHERE video_id='v1'")  # same content keeps boxes valid
         self.assertIn("@box:", M.search(self.db, ["domain warmup spf dkim"], kind="youtube", engine=self.eng))

@@ -101,9 +101,28 @@ export interface ErrorLog {
   code?: string;
   message?: string;
   source?: string;
+  item_id?: string;
   item_url?: string;
+  action?: string;
+  retryable?: boolean;
   resolved?: boolean;
+  first_seen_at?: string;
+  last_seen_at?: string;
+  timestamp?: string;
   [key: string]: unknown;
+}
+
+/**
+ * A bounded, source-filtered page of /v1/errors. The backend has no source
+ * filter and its envelope `total` is all-sources, so totals here are counted
+ * from the matching items actually seen and never mislabel all-source totals
+ * as the source-specific count.
+ */
+export interface ErrorLogPage {
+  items: ErrorLog[];
+  total: number;
+  has_more: boolean;
+  source?: 'x' | 'youtube';
 }
 
 export interface ChannelItem {
@@ -116,7 +135,50 @@ export interface ChannelItem {
   enabled: boolean;
   preferred_languages: string[];
   last_checked_at: string | null;
-  status: 'active' | 'error' | 'paused' | 'idle';
+  status: 'active' | 'idle' | 'running' | 'partial' | 'failed' | 'needs_user' | 'error' | 'paused';
+  last_error?: string | null;
+  retry_after?: string | null;
+  last_attempt_at?: string | null;
+  last_full_success_at?: string | null;
+}
+
+export interface ChannelVideoTrack {
+  language?: string;
+  is_generated?: boolean;
+  content_sha256?: string;
+  fetched_at?: string;
+  source_cue_count?: number | null;
+  cue_count?: number;
+  last_cue_end_ms?: number | null;
+  content_state?: string;
+  completion_error?: string | null;
+  has_parent_text?: boolean;
+  parent_text_chars?: number;
+  has_cues?: boolean;
+  chunk_count?: number;
+  has_embeddings?: boolean;
+  embedding_count?: number;
+  embedding_dimensions?: number | null;
+  chunks_match_embeddings?: boolean;
+  model_name?: string | null;
+}
+
+export interface ChannelVideoItem {
+  video_id: string;
+  title: string;
+  url: string;
+  published_at: string | null;
+  transcript_status: string;
+  transcript_error: string | null;
+  transcripts?: ChannelVideoTrack[];
+}
+
+export interface ChannelVideosResponse {
+  channel_id: string;
+  items: ChannelVideoItem[];
+  total: number;
+  limit: number;
+  offset: number;
 }
 
 export interface ChannelResolveResponse {
@@ -606,6 +668,20 @@ export class ApiClient {
     });
   }
 
+  async getChannelVideos(
+    channelId: string,
+    limit: number = 100,
+    offset: number = 0
+  ): Promise<ApiResponse<ChannelVideosResponse>> {
+    // The videos endpoint decodes nested transcript artifacts. A large channel
+    // (~68 videos) took over 30s under soak load; shorter budgets produced a
+    // false "0 of 0". Give the heaviest decode room to finish.
+    return this.request<ChannelVideosResponse>(
+      `/v1/channels/${encodeURIComponent(channelId)}/videos?limit=${limit}&offset=${offset}`,
+      {}, 60000
+    );
+  }
+
   async search(params: SearchParams): Promise<ApiResponse<{ items: StoredItem[]; results?: StoredItem[]; total: number; degraded?: boolean }>> {
     return this.request<{ items: StoredItem[]; results?: StoredItem[]; total: number; degraded?: boolean }>('/v1/search', {
       method: 'POST',
@@ -656,6 +732,59 @@ export class ApiClient {
 
   async getErrors(limit: number = 20, offset: number = 0): Promise<ApiResponse<{ items: ErrorLog[]; total: number; has_more?: boolean }>> {
     return this.request<{ items: ErrorLog[]; total: number; has_more?: boolean }>(`/v1/errors?limit=${limit}&offset=${offset}`);
+  }
+
+  /**
+   * Bounded, source-filtered read of the error ledger. /v1/errors has no source
+   * filter and its envelope `total` is all-sources, so this pages forward until
+   * `cap` matching items are collected or the ledger is exhausted (or
+   * `maxPages` is reached), and computes the total from matches actually seen.
+   * One shared mechanism for every recorded error - past or future, any source -
+   * so no UI surface needs per-error-code special cases.
+   */
+  async getErrorLog(
+    source?: 'x' | 'youtube',
+    cap: number = 100,
+    maxPages: number = 20
+  ): Promise<ApiResponse<ErrorLogPage>> {
+    const matched: ErrorLog[] = [];
+    let offset = 0;
+    let pages = 0;
+    let exhausted = false;
+    while (matched.length < cap && pages < maxPages) {
+      const res = await this.request<{ items: ErrorLog[]; total: number; has_more: boolean }>(
+        `/v1/errors?limit=100&offset=${offset}`, {}, 30000
+      );
+      if (!res.ok || !res.data) {
+        return { ok: false, error: res.error };
+      }
+      const pageItems = res.data.items || [];
+      for (const item of pageItems) {
+        if (!source || item.source === source) {
+          matched.push(item);
+          if (matched.length >= cap) break;
+        }
+      }
+      pages += 1;
+      if (!res.data.has_more || pageItems.length === 0) {
+        exhausted = true;
+        break;
+      }
+      offset += 100;
+    }
+    return {
+      ok: true,
+      data: {
+        items: matched,
+        total: matched.length,
+        has_more: !exhausted && matched.length >= cap,
+        source,
+      },
+    };
+  }
+
+  async getYoutubeErrors(cap: number = 100): Promise<ApiResponse<ErrorLogPage>> {
+    return this.getErrorLog('youtube', cap);
   }
 
   async retryError(source: string, itemUrl?: string): Promise<ApiResponse<any>> {

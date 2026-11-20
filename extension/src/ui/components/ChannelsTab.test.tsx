@@ -1,9 +1,14 @@
 // @vitest-environment jsdom
 import React, {act} from 'react';
 import {createRoot, Root} from 'react-dom/client';
-import {afterEach, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, expect, it, vi} from 'vitest';
 import {ChannelsTab} from './ChannelsTab';
+import {defaultApiClient} from '../../api';
 
+beforeEach(()=>{
+  vi.spyOn(defaultApiClient,'getChannelVideos').mockResolvedValue({ok:true,data:{channel_id:'UC_test',items:[],total:0,limit:100,offset:0}} as any);
+  vi.spyOn(defaultApiClient,'getYoutubeErrors').mockResolvedValue({ok:true,data:{items:[],total:0,has_more:false,source:'youtube'}} as any);
+});
 let root: Root;
 let container: HTMLDivElement;
 async function render(save: ReturnType<typeof vi.fn>, toggle=vi.fn(), remove=vi.fn(), add=vi.fn()) {
@@ -23,7 +28,57 @@ async function saveDraft(value:string) {
   await act(async()=>container.querySelector<HTMLButtonElement>('[aria-label="Save languages for Test channel"]')!.click());
   return input;
 }
-afterEach(()=>{if(root)act(()=>root.unmount());container?.remove();});
+afterEach(()=>{if(root)act(()=>root.unmount());container?.remove();vi.restoreAllMocks();});
+
+async function renderWith(channel:any, videos:any[]=[], errors:any[]=[]) {
+  (defaultApiClient.getChannelVideos as any).mockResolvedValue({ok:true,data:{channel_id:channel.channel_id,items:videos,total:videos.length,limit:100,offset:0}});
+  (defaultApiClient.getYoutubeErrors as any).mockResolvedValue({ok:true,data:{items:errors,total:errors.length,has_more:false,source:'youtube'}});
+  container=document.createElement('div');document.body.append(container);
+  root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+  await act(async()=>root.render(<ChannelsTab
+    channels={[channel]}
+    isLoading={false} onResolveChannel={vi.fn()} onAddChannel={vi.fn()}
+    onToggleChannel={vi.fn()} onDeleteChannel={vi.fn()}/>));
+}
+
+it('derives stored / not-yet-stored / needs-attention counts from transcript status',async()=>{
+  await renderWith(
+    {channel_id:'UC_test',title:'Test channel',name:'Test channel',preferred_languages:['en'],enabled:true},
+    [
+      {video_id:'v1',title:'One',transcript_status:'complete',transcript_error:null},
+      {video_id:'v2',title:'Two',transcript_status:'pending',transcript_error:null},
+      {video_id:'v3',title:'Three',transcript_status:'captions_disabled',transcript_error:'no captions'},
+      {video_id:'v4',title:'Four',transcript_status:'failed',transcript_error:'boom'},
+    ]);
+  expect(container.textContent).toContain('Stored: 1 of 4');
+  expect(container.textContent).toContain('Not yet stored: 1');
+  expect(container.textContent).toContain('Needs attention: 2');
+  expect(container.textContent).toContain('2 video transcript error(s)');
+  expect(container.textContent).toContain('no captions');
+  expect(container.textContent).toContain('Captions disabled'); // generic label from status
+});
+
+it('labels a stale transcript_error on a pending video as last attempt, not a current failure',async()=>{
+  await renderWith(
+    {channel_id:'UC_test',title:'Test channel',name:'Test channel',preferred_languages:['en'],enabled:true},
+    [{video_id:'v1',title:'One',transcript_status:'pending',transcript_error:'stale network error'}]);
+  expect(container.textContent).toContain('Stored: 0 of 1');
+  expect(container.textContent).not.toContain('video transcript error(s)'); // not counted as failing
+  expect(container.textContent).toContain('last-attempt error');
+  expect(container.textContent).toContain('Last attempt: stale network error');
+});
+
+it('renders current channel last_error and generic ledger errors with no code special-casing',async()=>{
+  await renderWith(
+    {channel_id:'UC_test',title:'Test channel',name:'Test channel',preferred_languages:['en'],enabled:true,
+      last_error:'Video type is unverified'},
+    [],
+    [{code:'A_BRAND_NEW_FUTURE_CODE',message:'future failure text',source:'youtube',resolved:false,last_seen_at:'2026-11-20T00:00:00Z'}]);
+  expect(container.textContent).toContain('Channel: Video type is unverified');
+  expect(container.textContent).toContain('A_BRAND_NEW_FUTURE_CODE');
+  expect(container.textContent).toContain('future failure text');
+  expect(container.querySelectorAll('[role="alert"]').length).toBeGreaterThan(0);
+});
 it('saves ordered language codes and confirms persistence only after acceptance',async()=>{
   const save=vi.fn().mockResolvedValue(true);await render(save);
   await saveDraft('es, en, es');

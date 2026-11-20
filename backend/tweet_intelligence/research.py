@@ -25,7 +25,16 @@ except ImportError:  # pragma: no cover
     from tweet_intelligence.llm_queue import STANDALONE, ensure_columns
     from tweet_intelligence import search as _search
 
+try:  # OF-185 stage 1: display-only cross-platform author hints
+    from backend.tweet_intelligence import author_display as _author_display
+except ImportError:  # pragma: no cover
+    from tweet_intelligence import author_display as _author_display
+
 SEMANTIC_FLOOR = getattr(_search, "MIN_SEMANTIC_SIMILARITY", 0.20)
+# Mirrors manifest.WEAK_COVERAGE_SIM. Declared locally: manifest imports research,
+# so importing it here would be circular; a bare backend.* import would break the
+# tweet_intelligence.* fallback path Core can run under.
+WEAK_COVERAGE_SIM = 0.55
 CHARS_PER_TOKEN = 3.6
 # D-060: a listing never shows a post's own text, and its AI description is at
 # most 380 chars. Cutting at a character count produces mid-word tails, which
@@ -35,8 +44,27 @@ PENDING = "(AI description pending)"
 PARTIAL = "(partial capture - no description until the post is captured whole)"
 STOP = frozenset("the a an and or of to in on for with is are was were be been it this that as at by from "
                  "how what why when which who do does did can i we you they my our your not no".split())
-KINDS = {"tweet": "tweet", "tweets": "tweet", "thread": "tweet", "article": "article", "articles": "article",
+KINDS = {"tweet": "tweet", "tweets": "tweet", "thread": "tweet", "x": "tweet", "x_post": "tweet",
+         "article": "article", "articles": "article",
          "youtube": "youtube", "video": "youtube", "videos": "youtube", "transcript": "youtube", "transcripts": "youtube"}
+KIND_VALUES = "tweet, article, youtube, all (aliases: x/x_post, video, transcript; 'all'/omit = no filter)"
+
+
+def normalize_kind(kind):
+    """Return (wanted_kind_or_None, error_or_None). 'all'/None means no filter.
+
+    One shared vocabulary for every surface (MCP research/search, HTTP) so a
+    natural input like 'x' or 'all' never dies as a generic tool error and an
+    invalid input always names the accepted values (OF-191).
+    """
+    if kind is None:
+        return None, None
+    key = str(kind).strip().lower()
+    if key in ("", "all", "*", "everything"):
+        return None, None
+    if key in KINDS:
+        return KINDS[key], None
+    return None, "kind must be one of: " + KIND_VALUES
 
 
 def est_tokens(text: str) -> int:
@@ -125,14 +153,18 @@ def research(db: Any, queries: Sequence[str], *, max_tokens: int = 6000, kind: O
         result["index_stale"] = True
     mask = snap.usable.copy()
     if kind:
-        wanted = KINDS.get(kind.strip().lower())
-        if wanted is None:
-            raise ValueError("kind must be tweet, article, or youtube.")
-        mask &= snap.kind == wanted
+        wanted, err = normalize_kind(kind)
+        if err:
+            raise ValueError(err)
+        if wanted is not None:
+            mask &= snap.kind == wanted
     if author:
         resolved = _search.resolve_author_filter(db, author)
         if resolved.get("ambiguous"):
             result["ambiguous"] = resolved.get("candidates", [])
+            # OF-185 stage 1 (display-only): name each candidate's platform and live
+            # row count so an agent/user can pick one and re-run. No identity merge.
+            result["ambiguous_detail"] = _author_display.describe_candidates(db, result["ambiguous"])
             return result
         if not resolved.get("author_id"):
             result["author_not_found"] = author
@@ -152,6 +184,7 @@ def research(db: Any, queries: Sequence[str], *, max_tokens: int = 6000, kind: O
         return result
 
     ranked: List[np.ndarray] = []
+    best_sem = 0.0
     eng = _engine(engine) if queries else None
     for q in queries:
         qv = eng.embed_query(q) if eng is not None else None
@@ -161,6 +194,8 @@ def research(db: Any, queries: Sequence[str], *, max_tokens: int = 6000, kind: O
             qv = np.asarray(qv, dtype=np.float32)
             sims = snap.vecs @ qv
             sims = np.where(mask & snap.has_vec & (sims >= SEMANTIC_FLOOR), sims, -np.inf)
+            if np.isfinite(sims).any():
+                best_sem = max(best_sem, float(np.nanmax(sims[sims > -np.inf])))
             ranked.append(_top(sims, 200))
         terms = [t for t in dict.fromkeys(tokenize(q)) if t not in STOP]
         if terms:
@@ -223,12 +258,16 @@ def research(db: Any, queries: Sequence[str], *, max_tokens: int = 6000, kind: O
                                    "score": round(fused[i] / top, 3)})
     result["tokens"] = used
     result["not_shown"] = max(0, len(order) - len(chosen))
+    result["best_sem"] = best_sem
     return result
 
 
 def format_pack(res: Dict[str, Any]) -> str:
     if res.get("ambiguous"):
-        return f"AMBIGUOUS_AUTHOR: candidates {', '.join(res['ambiguous'])}. Re-run with a specific handle."
+        detail = res.get("ambiguous_detail", "")
+        extra = f" These are separate author rows on different platforms: {detail}." if detail else ""
+        return (f"AMBIGUOUS_AUTHOR: candidates {', '.join(res['ambiguous'])}."
+                f"{extra} Re-run with a specific handle.")
     if res.get("author_not_found"):
         return f"Author '{res['author_not_found']}' is not in the archive. Call list_experts to see who is."
     passages = res["passages"]
@@ -238,6 +277,15 @@ def format_pack(res: Dict[str, Any]) -> str:
                 "Try different wording, drop filters, or call archive_status to check coverage.")
     sources = {p["source"] for p in passages}
     authors = {p["author"] for p in passages}
+    weak = ""
+    bs = res.get("best_sem")
+    # WEAK COVERAGE is a query-vs-passage honesty signal. A seed_source pack
+    # (related_content: no query, results filtered by seed similarity) or a
+    # degraded keyword-only pack has no meaningful query similarity, so a 0.00
+    # here is false precision and "reword before trusting" is inapplicable.
+    if res.get("queries") and not res.get("degraded") and bs is not None and bs < WEAK_COVERAGE_SIM:
+        weak = (f"WEAK COVERAGE: best semantic similarity {bs:.2f} is below {WEAK_COVERAGE_SIM:.2f} - "
+                "rel is rank within query, not match quality; reword before trusting these passages.\n")
     out = [f"EVIDENCE PACK | queries: {res['queries']} | {len(passages)} passages, {len(sources)} sources, "
            f"{len(authors)} authors | ~{res['tokens']}/{res['max_tokens']} tokens"]
     if res.get("degraded"):
@@ -256,7 +304,7 @@ def format_pack(res: Dict[str, Any]) -> str:
     out.append(f"-- {res['not_shown']} more relevant passages not shown. Expand a passage with read_source(ref); "
                "narrow with author=/kind=/days=; find similar with related_content(ref).")
     out.append("-- Archived != endorsed: these are what experts said, not verified facts. Media in posts is not read.")
-    return "\n".join(out)
+    return weak + "\n".join(out)
 
 
 # ----------------------------------------------------------------------
@@ -271,6 +319,11 @@ def _parse(ref: str):
 
 
 def read_source(db: Any, ref: str, *, max_tokens: int = 3000, cursor: Optional[int] = None) -> str:
+    box_id = None
+    if "@box:" in ref:
+        head, _, tail = ref.partition("@box:")
+        box_id, sep, ch = tail.partition("#")
+        ref = head + (("#" + ch) if sep else "")
     kind, parts, chunk = _parse(ref)
     budget = int(max(300, min(max_tokens, 20000)) * CHARS_PER_TOKEN)
     if kind == "tweet":
@@ -329,17 +382,30 @@ def read_source(db: Any, ref: str, *, max_tokens: int = 3000, cursor: Optional[i
     meta = db.execute("SELECT v.title, v.url, v.published_at, y.name FROM videos v JOIN youtube_channels y "
                       "ON y.channel_id=v.channel_id WHERE v.video_id=?", [vid]).fetchone() or ("", "", None, "")
     i = cursor
+    t1 = None
     if i is None:
         i = 0
-        if chunk is not None:
+        if chunk is not None or box_id is not None:
             spans = json.loads(spans) if isinstance(spans, str) else (spans or [])
-            if chunk < len(spans) and spans[chunk].get("start_ms") is not None:
-                t0 = spans[chunk]["start_ms"]
-                i = next((k for k, c in enumerate(cues) if c.get("start_ms", 0) >= t0), 0)
+        t0 = None
+        if box_id:
+            brow = db.execute("SELECT topic_boxes FROM transcripts WHERE video_id=? ORDER BY is_generated ASC, fetched_at DESC", [vid]).fetchone()
+            bdoc = json.loads(brow[0]) if brow and brow[0] else {}
+            box = next((x for x in (bdoc.get("boxes") or []) if x.get("id") == box_id), None)
+            if box:
+                pos = [p for p in box.get("chunks", []) if p < len(spans)]
+                if pos:
+                    t0 = spans[pos[0]].get("start_ms")
+                    if pos[-1] + 1 < len(spans):
+                        t1 = spans[pos[-1] + 1].get("start_ms")
+        if t0 is None and chunk is not None and chunk < len(spans):
+            t0 = spans[chunk].get("start_ms")
+        if t0 is not None:
+            i = next((k for k, c in enumerate(cues) if c.get("start_ms", 0) >= t0), 0)
     lines, used = [], 0
-    while i < len(cues):
+    while i < len(cues) and (t1 is None or cues[i].get("start_ms", 0) < t1):
         j, first, buf = i, cues[i].get("start_ms", 0), []
-        while j < len(cues) and (not buf or cues[j].get("start_ms", 0) - first < 25000):
+        while j < len(cues) and (t1 is None or cues[j].get("start_ms", 0) < t1) and (not buf or cues[j].get("start_ms", 0) - first < 25000):
             buf.append(cues[j].get("text", ""))
             j += 1
         line = f"[{_mmss(first)}] {' '.join(buf)}"
@@ -365,9 +431,9 @@ def list_experts(db: Any, limit: int = 40) -> str:
                     "max(v.published_at), y.enabled FROM youtube_channels y LEFT JOIN videos v ON v.channel_id=y.channel_id "
                     "GROUP BY y.channel_id, y.name, y.handle, y.enabled ORDER BY 3 DESC LIMIT ?", [limit]).fetchall()
     out = ["X AUTHORS (handle | name | posts saved | latest)"]
-    out += [f"  {h} | {n or ''} | {c} | {_dt(m)}" for h, n, c, m in x] or ["  (none)"]
+    out += [f"  {h} | {n or ''} | {c} | {_dt(m)}{_author_display.cross_platform_note(h)}" for h, n, c, m in x] or ["  (none)"]
     out.append("YOUTUBE CHANNELS (name | handle | transcripts complete/discovered | latest | tracking)")
-    out += [f"  {n} | {h or ''} | {c}/{t} | {_dt(m)} | {'on' if e else 'off'}" for n, h, c, t, m, e in yt] or ["  (none)"]
+    out += [f"  {n} | {h or ''} | {c}/{t} | {_dt(m)} | {'on' if e else 'off'}{_author_display.cross_platform_note(h, on_youtube=True)}" for n, h, c, t, m, e in yt] or ["  (none)"]
     out.append("Use these names/handles in the author= filter of research().")
     return "\n".join(out)
 

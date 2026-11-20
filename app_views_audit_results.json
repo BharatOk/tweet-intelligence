@@ -1,0 +1,93 @@
+{
+  "TC-APP-01": {
+    "hash": "#/overview",
+    "counters": {
+      "newSaved": "40",
+      "attentionNeeded": "14",
+      "pending": "0"
+    },
+    "nextDue": "Sep 21, 2026, 02:00 AM",
+    "sourceCardsSnippet": [
+      "X (Twitter)\nRUNNING\nItems captured: 12\nCoverage: Never\nLast complete: Never",
+      "YouTube Channels\nRUNNING\nItems captured: 25\nCoverage: Never\nLast complete: Never"
+    ],
+    "hasXSource": true,
+    "hasYoutubeSource": true,
+    "fullTextSnippet": "TI\nTweet Intelligence\nCore Offline\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nERROR\nNext due: Sep 21, 2026, 02:00 AM\nBackend offline \u2014 Tweet Intelligence core is not reachable on 127.0.0.1:3010.\nLast attempted: Sep 17, 2026, 08:00 PM\nLast complete: Never\n40\nNew saved\n14\nNeed attention\n0\nPending\nRetry connection\nX (Twitter)\nRUNNING\nItems captured: 12\nCoverage: Never\nLast complete: Never\nYouTube"
+  },
+  "TC-APP-02_initial": {
+    "hash": "#/library",
+    "totalItemsLabel": "0",
+    "renderedCardCount": 0,
+    "cardDetailsSample": [],
+    "allCardsValidSnippet": true,
+    "badgesFound": [],
+    "filterButtons": [
+      "All",
+      "Tweet",
+      "Thread",
+      "Article",
+      "Video"
+    ],
+    "hasSearchInput": true
+  },
+  "TC-APP-02_filters": {
+    "Tweet": {
+      "kind": "Tweet",
+      "renderedCards": 0,
+      "labelCount": "0"
+    },
+    "Article": {
+      "kind": "Article",
+      "renderedCards": 0,
+      "labelCount": "0"
+    },
+    "Video": {
+      "kind": "Video",
+      "renderedCards": 0,
+      "labelCount": "0"
+    },
+    "All": {
+      "kind": "All",
+      "renderedCards": 0,
+      "labelCount": "0"
+    }
+  },
+  "TC-APP-02_search": {
+    "query": "cold",
+    "renderedCards": 0,
+    "labelCount": "0",
+    "snippets": []
+  },
+  "TC-APP-03": {
+    "hash": "#/channels",
+    "hasHeader": true,
+    "hasAddButton": true,
+    "hasHuberman": true,
+    "snippet": "TI\nTweet Intelligence\nCore Offline\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (3)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Sep 18, 2026, 03:15 PM\nIdle\nLex Fridman\n@lexfridman\n\u2022\nChecked: Sep 18, 2026, 10:35 PM\nIdle\nRick Astley\n@RickAstleyYT\n\u2022\nChecked: Sep 18, 2026, 10:38 PM\nIdle"
+  },
+  "TC-APP-04": {
+    "save_action": {
+      "error": "Minute input not found"
+    },
+    "persisted_minute_matched": false,
+    "target_minute": 45,
+    "persisted_value": 0,
+    "cleanly_reverted": true
+  },
+  "TC-APP-05": {
+    "diagnostics": {
+      "hash": "#/diagnostics",
+      "duckdbStatusSection": false,
+      "coreConnected": false,
+      "hasExportButton": true,
+      "exportBtnText": "Export diagnostics",
+      "textSnippet": "TI\nTweet Intelligence\nCore Offline\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nCore API (127.0.0.1:3010)\nOffline\nStart backend\nDuckDB Storage\nUnknown\ndata/tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nAll batches committed to core\nFree Disk Space\nN/A\nData dir: data/\nLast Verified Backup\nNever\nRecent Error Logs\nNo recent errors logg"
+    },
+    "export_click": true,
+    "post_export": {
+      "exportMessageSeen": true,
+      "bodySnippet": "TI\nTweet Intelligence\nCore Offline\nOverview\nChannels\nLibrary\nSettings\nDiagnostics\nSystem Diagnostics\nCheck Status\nExport diagnostics\nDiagnostics report downloaded successfully.\nCore API (127.0.0.1:3010)\nOffline\nStart backend\nDuckDB Storage\nUnknown\ndata/tweet_intelligence.duckdb\nIndexedDB Outbox Queue\n0 batches\nAll batches committed to core\nFree Disk Space\nN/A\nData dir: data/\nLast Verified Backup\nNever\nRecent Error Logs\nNo recent errors logged in runs.errors."
+    }
+  }
+}

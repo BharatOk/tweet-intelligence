@@ -67,6 +67,15 @@ async def research(questions: Union[List[str], str], max_tokens: int = 6000, kin
 
 
 @mcp.tool()
+async def list_boxes(video_id: str) -> str:
+    """List a YouTube video's saved Topic Boxes without needing a prior search() row. Returns each box's
+    ref (youtube:VID:lang:gen@box:bN), its AI-written description, and its exact timestamp ranges. Use when
+    you have a video id but no manifest row; then pull(refs=[...]) a box to read the verbatim transcript.
+    Box descriptions are AI summaries - always pull before quoting a speaker's words."""
+    return await asyncio.to_thread(lambda: M.list_boxes(get_db(), video_id))
+
+
+@mcp.tool()
 async def read_source(ref: str, max_tokens: int = 3000, cursor: Optional[int] = None) -> str:
     """Read the full text around a passage, within a token budget. ref comes from research()/related_content()
     (tweet:ID, thread:ID, article:ID, youtube:VIDEO_ID:lang:is_generated, optionally with #chunk to start at that
@@ -79,7 +88,7 @@ async def related_content(ref: str, max_tokens: int = 4000, per_author: int = 3)
     """Find saved material similar to a source you already found (another expert saying the same or contradicting
     thing, a related video segment). Excludes the source itself. ref as in read_source()."""
     def run():
-        src = ref.split("#")[0]
+        src = ref.split("#")[0].split("@")[0]
         return R.format_pack(R.research(get_db(), [], seed_source=src, max_tokens=max_tokens, per_author=per_author))
     return await asyncio.to_thread(run)
 

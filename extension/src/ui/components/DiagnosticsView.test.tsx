@@ -8,7 +8,7 @@ import { defaultOutbox } from '../../outbox';
 
 it('refreshes offline metrics when the parent Core connection recovers',async()=>{
   let online=false;
-  const api={getStatus:async()=>online?{ok:true,data:{db:{status:'connected'}}}:{ok:false},getErrors:async()=>({ok:true,data:{items:[]}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[]}})} as any;
+  const api={getStatus:async()=>online?{ok:true,data:{db:{status:'connected'}}}:{ok:false},getErrorLog:async()=>({ok:true,data:{items:[],total:0,has_more:false,source:'all'}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[]}})} as any;
   const container=document.createElement('div');const root=createRoot(container);
   (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
   try{
@@ -22,7 +22,7 @@ it('refreshes offline metrics when the parent Core connection recovers',async()=
 
 it('shows the latest completed Add-channel attempt instead of stale tracked success and keeps polling', async () => {
   const getDiagnostics=vi.fn(async()=>({ok:true,data:{active_runs:[],latest_runs:[{run_id:'new_add',source:'youtube',status:'failed'}]}}));
-  const api={getDiagnostics,getStatus:async()=>({ok:true,data:{}}),getErrors:async()=>({ok:true,data:{items:[]}}),
+  const api={getDiagnostics,getStatus:async()=>({ok:true,data:{}}),getErrorLog:async()=>({ok:true,data:{items:[],total:0,has_more:false,source:'all'}}),
     getRun:async(run_id:string)=>({ok:true,data:{run_id,status:run_id==='new_add'?'failed':'success',counts:{transcripts_failed:run_id==='new_add'?1:0}}})} as any;
   const container=document.createElement('div');const root=createRoot(container);
   (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
@@ -36,6 +36,31 @@ it('shows the latest completed Add-channel attempt instead of stale tracked succ
   }finally{act(()=>root.unmount());}
 });
 
+it('filters the error log by source and shows an honest recorded count', async () => {
+  const getErrorLog = vi.fn(async (source?: 'x'|'youtube') => ({
+    ok: true, data: { items: source === 'youtube'
+      ? [{ code: 'CAPTIONS_DISABLED', message: 'youtube failure', source: 'youtube', resolved: false }]
+      : [{ code: 'X_CAPTURE_FAILED', message: 'x failure', source: 'x', resolved: false }],
+      total: source === 'youtube' ? 1693 : 278, has_more: true, source },
+  }));
+  const api = { getStatus: async () => ({ ok: true, data: {} }),
+    getErrorLog, getDiagnostics: async () => ({ ok: true, data: { active_runs: [] } }) } as any;
+  const container = document.createElement('div'); const root = createRoot(container);
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  try {
+    await act(async () => root.render(<DiagnosticsView api={api} runs={{}} coreConnected={true} />));
+    expect(container.querySelector('[aria-label="Filter error logs by source"]')).not.toBeNull();
+    expect(container.textContent).toContain('278 recorded');   // 'all' initially -> 278
+    expect(container.textContent).toContain('x failure');
+    const youtube = [...container.querySelectorAll('button')].find(b => b.textContent === 'YouTube')!;
+    await act(async () => youtube.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(getErrorLog).toHaveBeenCalledWith('youtube');
+    expect(container.textContent).toContain('1693 recorded');
+    expect(container.textContent).toContain('youtube failure');
+    expect(container.textContent).toContain('showing most recent');
+  } finally { act(() => root.unmount()); }
+});
+
 it('keeps Stop available for an active paused run', () => {
   expect(mergeDiagnosticRunRows([{run_id:'held',source:'x',status:'paused'}] as any,{})).toEqual([{run_id:'held',source:'x',active:true}]);
   expect(mergeDiagnosticRunRows([],{x:{run_id:'old',status:'interrupted'}})[0].active).toBe(false);
@@ -46,7 +71,7 @@ it('serializes tracked receipt reads against the single storage owner', async ()
   let maximum = 0;
   const api = {
     getStatus: async () => ({ ok: true, data: {} }),
-    getErrors: async () => ({ ok: true, data: { items: [] } }),
+    getErrorLog: async () => ({ ok: true, data: { items: [], total: 0, has_more: false, source: 'all' } }),
     getDiagnostics: async () => ({ ok: true, data: { active_runs: [] } }),
     getRun: async (run_id: string) => {
       maximum = Math.max(maximum, ++pending);
@@ -71,7 +96,7 @@ it('refreshes shared connection and tracked receipts immediately after a verifie
   const onCoreReady = vi.fn(async () => {});
   const api = {
     getStatus: async () => online ? { ok: true, data: {} } : { ok: false },
-    getErrors: async () => ({ ok: true, data: { items: [] } }),
+    getErrorLog: async () => ({ ok: true, data: { items: [], total: 0, has_more: false, source: 'all' } }),
     getHealth: async () => ({ ok: online }),
     getDiagnostics: async () => ({ ok: true, data: { active_runs: [] } }),
     getRun: vi.fn(async () => online ? { ok: true, data: { run_id: 'tracked', status: 'interrupted', counts: {} } } : { ok: false, error: { message: 'offline' } }),
@@ -97,7 +122,7 @@ it('refreshes shared connection and tracked receipts immediately after a verifie
 
 it('uses real diagnostic metrics and does not report stale connected storage offline',async()=>{
  let online=true;
- const api={getStatus:async()=>online?{ok:true,data:{db:{status:'connected'}}}:{ok:false},getErrors:async()=>({ok:true,data:{items:[]}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[],disk_space:{free_bytes:1073741824,target_dir:'actual-data'},backup:{last_verified_at:'2026-10-11T00:00:00Z'}}})} as any;
+ const api={getStatus:async()=>online?{ok:true,data:{db:{status:'connected'}}}:{ok:false},getErrorLog:async()=>({ok:true,data:{items:[],total:0,has_more:false,source:'all'}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[],disk_space:{free_bytes:1073741824,target_dir:'actual-data'},backup:{last_verified_at:'2026-10-11T00:00:00Z'}}})} as any;
  const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
  try{
   await act(async()=>root.render(<DiagnosticsView api={api} runs={{}} coreConnected={true}/>));
@@ -111,7 +136,7 @@ it('keeps indexing failures visible and permits recovery without recollecting so
  const retryMissingEmbeddings=vi.fn().mockResolvedValueOnce({ok:true,data:{total_backfilled:0,errors:['Tweet 101: model unavailable']}})
    .mockResolvedValueOnce({ok:true,data:{total_backfilled:1,errors:[]}});
  const onCoreReady=vi.fn(async()=>{});
- const api={retryMissingEmbeddings,getStatus:async()=>({ok:true,data:{}}),getErrors:async()=>({ok:true,data:{items:[]}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[]}})} as any;
+ const api={retryMissingEmbeddings,getStatus:async()=>({ok:true,data:{}}),getErrorLog:async()=>({ok:true,data:{items:[],total:0,has_more:false,source:'all'}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[]}})} as any;
  const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
  try{
   await act(async()=>root.render(<DiagnosticsView api={api} runs={{}} onCoreReady={onCoreReady}/>));
@@ -123,7 +148,7 @@ it('keeps indexing failures visible and permits recovery without recollecting so
 });
 
 it('labels repaired historical errors as resolved without rewriting the partial run',async()=>{
- const api={getStatus:async()=>({ok:true,data:{}}),getErrors:async()=>({ok:true,data:{items:[]}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[],latest_runs:[{run_id:'repaired',source:'x',status:'partial'}]}}),getRun:async()=>({ok:true,data:{status:'partial',errors:[{message:'Semantic indexing unavailable',resolved:true}]}})} as any;
+ const api={getStatus:async()=>({ok:true,data:{}}),getErrorLog:async()=>({ok:true,data:{items:[],total:0,has_more:false,source:'all'}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[],latest_runs:[{run_id:'repaired',source:'x',status:'partial'}]}}),getRun:async()=>({ok:true,data:{status:'partial',errors:[{message:'Semantic indexing unavailable',resolved:true}]}})} as any;
  const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
  try{
   await act(async()=>root.render(<DiagnosticsView api={api} runs={{}}/>));
@@ -133,7 +158,7 @@ it('labels repaired historical errors as resolved without rewriting the partial 
 
 
 it('shows standalone maintenance failures even without a run error', async () => {
- const api={getStatus:async()=>({ok:true,data:{}}),getErrors:async()=>({ok:true,data:{items:[]}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[],recent_errors:{from_errors_log:['[DAILY_BACKUP_FAILED] disk full | action: Free disk space']}}})} as any;
+ const api={getStatus:async()=>({ok:true,data:{}}),getErrorLog:async()=>({ok:true,data:{items:[],total:0,has_more:false,source:'all'}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[],recent_errors:{from_errors_log:['[DAILY_BACKUP_FAILED] disk full | action: Free disk space']}}})} as any;
  const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
  try{
   await act(async()=>root.render(<DiagnosticsView api={api} runs={{}}/>));
@@ -146,7 +171,7 @@ it('shows changing local activity before item counts and never mixes another run
  let listener:(changes:any,area:string)=>void=()=>{};
  const activity={run_id:'live',stage:'Reading post',item_id:'101',updated_at:'2026-10-15T01:00:00Z'};
  vi.stubGlobal('chrome',{storage:{local:{get:async()=>({x_live_activity:activity})},onChanged:{addListener:(fn:any)=>{listener=fn;},removeListener:vi.fn()}}});
- const api={getStatus:async()=>({ok:true,data:{}}),getErrors:async()=>({ok:true,data:{items:[]}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[{run_id:'live',source:'x',status:'running'}]}}),getRun:async()=>({ok:true,data:{run_id:'live',status:'running',counts:{}}})} as any;
+ const api={getStatus:async()=>({ok:true,data:{}}),getErrorLog:async()=>({ok:true,data:{items:[],total:0,has_more:false,source:'all'}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[{run_id:'live',source:'x',status:'running'}]}}),getRun:async()=>({ok:true,data:{run_id:'live',status:'running',counts:{}}})} as any;
  const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
  try{
   await act(async()=>root.render(<DiagnosticsView api={api} runs={{}}/>));
@@ -160,7 +185,7 @@ it('shows changing local activity before item counts and never mixes another run
 
 it('retains Stop after a transient Diagnostics failure while showing unavailable receipts honestly',async()=>{
  let failed=false;
- const api={getStatus:async()=>({ok:true,data:{}}),getErrors:async()=>({ok:true,data:{items:[]}}),getDiagnostics:async()=>failed?{ok:false,error:{message:'Diagnostics temporarily busy'}}:{ok:true,data:{active_runs:[{run_id:'owned',source:'x',status:'running'}]}},getRun:async()=>failed?{ok:false,error:{message:'Receipt temporarily busy'}}:{ok:true,data:{run_id:'owned',source:'x',status:'running',counts:{saved:1}}}} as any;
+ const api={getStatus:async()=>({ok:true,data:{}}),getErrorLog:async()=>({ok:true,data:{items:[],total:0,has_more:false,source:'all'}}),getDiagnostics:async()=>failed?{ok:false,error:{message:'Diagnostics temporarily busy'}}:{ok:true,data:{active_runs:[{run_id:'owned',source:'x',status:'running'}]}},getRun:async()=>failed?{ok:false,error:{message:'Receipt temporarily busy'}}:{ok:true,data:{run_id:'owned',source:'x',status:'running',counts:{saved:1}}}} as any;
  const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
  try{
   await act(async()=>root.render(<DiagnosticsView api={api} runs={{x:{run_id:'owned',status:'running'}}}/>));
@@ -174,7 +199,7 @@ it('clears reconciled durable Stop feedback only after the actual Core cancellat
  let interrupted=false;
  vi.stubGlobal('chrome',{runtime:{sendMessage:(_:any,done:any)=>done({ok:false,error:{message:'Core unavailable'},data:{collector_stop_acknowledged:true,stop_intent_retained:true}})}});
  const row=()=>({run_id:'held',source:'x',status:interrupted?'interrupted':'paused',stop_reason:interrupted?'user_cancelled':null});
- const api={getStatus:async()=>({ok:true,data:{}}),getErrors:async()=>({ok:true,data:{items:[]}}),getDiagnostics:async()=>({ok:true,data:{active_runs:interrupted?[]:[row()],latest_runs:[row()]}}),getRun:async()=>({ok:true,data:row()})} as any;
+ const api={getStatus:async()=>({ok:true,data:{}}),getErrorLog:async()=>({ok:true,data:{items:[],total:0,has_more:false,source:'all'}}),getDiagnostics:async()=>({ok:true,data:{active_runs:interrupted?[]:[row()],latest_runs:[row()]}}),getRun:async()=>({ok:true,data:row()})} as any;
  const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
  try{
   await act(async()=>root.render(<DiagnosticsView api={api} runs={{x:{run_id:'held',status:'paused'}}}/>));
@@ -189,7 +214,7 @@ it('shows initial and changing browser emergency errors while Core is healthy',a
  let listener:(changes:any,area:string)=>void=()=>{};
  const remove=vi.fn();
  vi.stubGlobal('chrome',{storage:{local:{get:async()=>({emergency_error:{source:'worker',timestamp:'2026-10-15T20:00:00Z',message:'Active network report failed'}})},onChanged:{addListener:(fn:any)=>{listener=fn;},removeListener:remove}}});
- const api={getStatus:async()=>({ok:true,data:{}}),getErrors:async()=>({ok:true,data:{items:[]}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[]}})} as any;
+ const api={getStatus:async()=>({ok:true,data:{}}),getErrorLog:async()=>({ok:true,data:{items:[],total:0,has_more:false,source:'all'}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[]}})} as any;
  const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
  try{
   await act(async()=>root.render(<DiagnosticsView api={api} runs={{}}/>));
@@ -203,7 +228,7 @@ it('shows initial and changing browser emergency errors while Core is healthy',a
 
 it('separates a local outbox failure from successful status and error reads',async()=>{
  vi.mocked(defaultOutbox.count).mockRejectedValueOnce(new Error('IndexedDB unavailable'));
- const api={getStatus:async()=>({ok:true,data:{db:{status:'connected'}}}),getErrors:async()=>({ok:true,data:{items:[{code:'PRESERVED_ERROR',message:'Known acquisition failure'}]}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[]}})} as any;
+ const api={getStatus:async()=>({ok:true,data:{db:{status:'connected'}}}),getErrorLog:async()=>({ok:true,data:{items:[{code:'PRESERVED_ERROR',message:'Known acquisition failure'}],total:1,has_more:false,source:'all'}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[]}})} as any;
  const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
  try{
   await act(async()=>root.render(<DiagnosticsView api={api} runs={{}}/>));
@@ -215,7 +240,7 @@ it('separates a local outbox failure from successful status and error reads',asy
 });
 it('shows successful server reads while a local queue read is still pending',async()=>{
  let complete!:(count:number)=>void;vi.mocked(defaultOutbox.count).mockImplementationOnce(()=>new Promise(resolve=>{complete=resolve;}));
- const api={getStatus:async()=>({ok:true,data:{db:{status:'connected'}}}),getErrors:async()=>({ok:true,data:{items:[]}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[]}})} as any;
+ const api={getStatus:async()=>({ok:true,data:{db:{status:'connected'}}}),getErrorLog:async()=>({ok:true,data:{items:[],total:0,has_more:false,source:'all'}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[]}})} as any;
  const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
  try{
   await act(async()=>root.render(<DiagnosticsView api={api} runs={{}}/>));
@@ -224,7 +249,7 @@ it('shows successful server reads while a local queue read is still pending',asy
  }finally{await act(async()=>complete(0));act(()=>root.unmount());}
 });
 it('does not disguise an error-log read failure as an empty error log or lost connection',async()=>{
- let fail=true;const api={getStatus:async()=>({ok:true,data:{}}),getErrors:async()=>{if(fail)throw new Error('Error read unavailable');return {ok:true,data:{items:[]}};},getDiagnostics:async()=>({ok:true,data:{active_runs:[]}})} as any;
+ let fail=true;const api={getStatus:async()=>({ok:true,data:{}}),getErrorLog:async()=>{if(fail)throw new Error('Error read unavailable');return {ok:true,data:{items:[],total:0,has_more:false,source:'all'}};},getDiagnostics:async()=>({ok:true,data:{active_runs:[]}})} as any;
  const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
  try{
   await act(async()=>root.render(<DiagnosticsView api={api} runs={{}}/>));
@@ -237,7 +262,7 @@ it('does not disguise an error-log read failure as an empty error log or lost co
 it('rejects an older offline result after a newer connection check succeeds',async()=>{
  let oldDone!:(value:any)=>void;
  const getStatus=vi.fn().mockImplementationOnce(()=>new Promise(resolve=>{oldDone=resolve;})).mockResolvedValue({ok:true,data:{db:{status:'connected'}}});
- const api={getStatus,getErrors:async()=>({ok:true,data:{items:[]}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[]}})} as any;
+ const api={getStatus,getErrorLog:async()=>({ok:true,data:{items:[],total:0,has_more:false,source:'all'}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[]}})} as any;
  const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
  try{
   await act(async()=>root.render(<DiagnosticsView api={api} runs={{}} coreConnected={false}/>));
@@ -254,7 +279,7 @@ it('exports unknown local queue truthfully and clears only its recovered error',
  vi.stubGlobal('URL',class extends OriginalURL{static createObjectURL=vi.fn(()=> 'blob:diagnostics');static revokeObjectURL=vi.fn();});
  vi.stubGlobal('Blob',class{constructor(parts:any[]){report=JSON.parse(parts[0]);}});
  const click=vi.spyOn(HTMLAnchorElement.prototype,'click').mockImplementation(()=>{});
- const api={getStatus:async()=>({ok:true,data:{}}),getErrors:async()=>({ok:false,error:{message:'Error reader unavailable'}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[]}})} as any;
+ const api={getStatus:async()=>({ok:true,data:{}}),getErrorLog:async()=>({ok:false,error:{message:'Error reader unavailable'}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[]}})} as any;
  const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
  try{
   await act(async()=>root.render(<DiagnosticsView api={api} runs={{}}/>));
@@ -270,7 +295,7 @@ it('exports unknown local queue truthfully and clears only its recovered error',
 
 it.each(['running', 'paused'])('does not resurrect a superseded tracked %s run after an authoritative response', async (status) => {
  const getRun=vi.fn(async(run_id:string)=>({ok:true,data:{run_id,status:'failed',counts:{transcripts_failed:1}}}));
- const api={getStatus:async()=>({ok:true,data:{}}),getErrors:async()=>({ok:true,data:{items:[]}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[],latest_runs:[{run_id:'new_attempt',source:'youtube',status:'failed'}]}}),getRun} as any;
+ const api={getStatus:async()=>({ok:true,data:{}}),getErrorLog:async()=>({ok:true,data:{items:[],total:0,has_more:false,source:'all'}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[],latest_runs:[{run_id:'new_attempt',source:'youtube',status:'failed'}]}}),getRun} as any;
  const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
  try{
   await act(async()=>root.render(<DiagnosticsView api={api} runs={{youtube:{run_id:'old_tracked',status}}}/>));
@@ -283,7 +308,7 @@ it.each(['running', 'paused'])('does not resurrect a superseded tracked %s run a
 
 it('preserves a genuinely active older hold alongside a newer source receipt', async()=>{
  const held={run_id:'real_hold',source:'youtube',status:'paused'};
- const api={getStatus:async()=>({ok:true,data:{}}),getErrors:async()=>({ok:true,data:{items:[]}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[held],latest_runs:[{run_id:'new_attempt',source:'youtube',status:'failed'}]}}),getRun:async(run_id:string)=>({ok:true,data:run_id==='real_hold'?held:{run_id,status:'failed'}})} as any;
+ const api={getStatus:async()=>({ok:true,data:{}}),getErrorLog:async()=>({ok:true,data:{items:[],total:0,has_more:false,source:'all'}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[held],latest_runs:[{run_id:'new_attempt',source:'youtube',status:'failed'}]}}),getRun:async(run_id:string)=>({ok:true,data:run_id==='real_hold'?held:{run_id,status:'failed'}})} as any;
  const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
  try{
   await act(async()=>root.render(<DiagnosticsView api={api} runs={{youtube:{run_id:'real_hold',status:'paused'}}}/>));
@@ -294,7 +319,7 @@ it('preserves a genuinely active older hold alongside a newer source receipt', a
 
 it('does not restore a superseded cached run when the verified owner later becomes unreachable', async()=>{
  let unreachable=false;
- const api={getStatus:async()=>unreachable?{ok:false}:{ok:true,data:{}},getErrors:async()=>({ok:true,data:{items:[]}}),getDiagnostics:async()=>unreachable?{ok:false,error:{message:'connection lost'}}:{ok:true,data:{active_runs:[],latest_runs:[{run_id:'latest',source:'youtube',status:'failed'}]}},getRun:async(run_id:string)=>unreachable?{ok:false,error:{message:'connection lost'}}:{ok:true,data:{run_id,status:'failed'}}} as any;
+ const api={getStatus:async()=>unreachable?{ok:false}:{ok:true,data:{}},getErrorLog:async()=>({ok:true,data:{items:[],total:0,has_more:false,source:'all'}}),getDiagnostics:async()=>unreachable?{ok:false,error:{message:'connection lost'}}:{ok:true,data:{active_runs:[],latest_runs:[{run_id:'latest',source:'youtube',status:'failed'}]}},getRun:async(run_id:string)=>unreachable?{ok:false,error:{message:'connection lost'}}:{ok:true,data:{run_id,status:'failed'}}} as any;
  const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
  try{
   await act(async()=>root.render(<DiagnosticsView api={api} runs={{youtube:{run_id:'superseded',status:'running'}}}/>));

@@ -1,0 +1,2369 @@
+{
+  "before": {
+    "channels": {
+      "url": "chrome-extension://jfifbdkieikenoclifikagoibdekehpf/app.html#/channels",
+      "width": 976,
+      "targets": [
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Overview",
+          "width": 203.33334350585938,
+          "height": 38,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Channels",
+          "width": 203.33334350585938,
+          "height": 38,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Library",
+          "width": 203.33334350585938,
+          "height": 38,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Settings",
+          "width": 203.33334350585938,
+          "height": 38,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Diagnostics",
+          "width": 203.33334350585938,
+          "height": 38,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "text",
+          "name": "",
+          "width": 575.3333740234375,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Add",
+          "width": 72,
+          "height": 36,
+          "disabled": true
+        },
+        {
+          "tag": "INPUT",
+          "type": "text",
+          "name": "Preferred languages for Alex Berman",
+          "width": 180,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Save languages for Alex Berman",
+          "width": 127.60417175292969,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "name": "Toggle tracking for Alex Berman",
+          "width": 16,
+          "height": 16,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Remove Alex Berman",
+          "width": 32,
+          "height": 32,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "text",
+          "name": "Preferred languages for Andrew Huberman",
+          "width": 180,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Save languages for Andrew Huberman",
+          "width": 127.60417175292969,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "name": "Toggle tracking for Andrew Huberman",
+          "width": 16,
+          "height": 16,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Remove Andrew Huberman",
+          "width": 32,
+          "height": 32,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "text",
+          "name": "Preferred languages for Christian Bonnier",
+          "width": 180,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Save languages for Christian Bonnier",
+          "width": 127.60417175292969,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "name": "Toggle tracking for Christian Bonnier",
+          "width": 16,
+          "height": 16,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Remove Christian Bonnier",
+          "width": 32,
+          "height": 32,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "text",
+          "name": "Preferred languages for Christian Plascencia",
+          "width": 180,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Save languages for Christian Plascencia",
+          "width": 127.60417175292969,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "name": "Toggle tracking for Christian Plascencia",
+          "width": 16,
+          "height": 16,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Remove Christian Plascencia",
+          "width": 32,
+          "height": 32,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "text",
+          "name": "Preferred languages for Cody Schneider",
+          "width": 180,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Save languages for Cody Schneider",
+          "width": 127.60417175292969,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "name": "Toggle tracking for Cody Schneider",
+          "width": 16,
+          "height": 16,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Remove Cody Schneider",
+          "width": 32,
+          "height": 32,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "text",
+          "name": "Preferred languages for Dean Fiacco (Beanstalk Consulting)",
+          "width": 180,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Save languages for Dean Fiacco (Beanstalk Consulting)",
+          "width": 127.60417175292969,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "name": "Toggle tracking for Dean Fiacco (Beanstalk Consulting)",
+          "width": 16,
+          "height": 16,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Remove Dean Fiacco (Beanstalk Consulting)",
+          "width": 32,
+          "height": 32,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "text",
+          "name": "Preferred languages for EmailBison",
+          "width": 180,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Save languages for EmailBison",
+          "width": 127.60417175292969,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "name": "Toggle tracking for EmailBison",
+          "width": 16,
+          "height": 16,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Remove EmailBison",
+          "width": 32,
+          "height": 32,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "text",
+          "name": "Preferred languages for Eric Nowoslawski",
+          "width": 180,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Save languages for Eric Nowoslawski",
+          "width": 127.60417175292969,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "name": "Toggle tracking for Eric Nowoslawski",
+          "width": 16,
+          "height": 16,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Remove Eric Nowoslawski",
+          "width": 32,
+          "height": 32,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "text",
+          "name": "Preferred languages for Harshbir Singh",
+          "width": 180,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Save languages for Harshbir Singh",
+          "width": 127.60417175292969,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "name": "Toggle tracking for Harshbir Singh",
+          "width": 16,
+          "height": 16,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Remove Harshbir Singh",
+          "width": 32,
+          "height": 32,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "text",
+          "name": "Preferred languages for Jordan Crawford (Blueprint)",
+          "width": 180,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Save languages for Jordan Crawford (Blueprint)",
+          "width": 127.60417175292969,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "name": "Toggle tracking for Jordan Crawford (Blueprint)",
+          "width": 16,
+          "height": 16,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Remove Jordan Crawford (Blueprint)",
+          "width": 32,
+          "height": 32,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "text",
+          "name": "Preferred languages for Levi Munneke",
+          "width": 180,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Save languages for Levi Munneke",
+          "width": 127.60417175292969,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "name": "Toggle tracking for Levi Munneke",
+          "width": 16,
+          "height": 16,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Remove Levi Munneke",
+          "width": 32,
+          "height": 32,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "text",
+          "name": "Preferred languages for Lex Fridman",
+          "width": 180,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Save languages for Lex Fridman",
+          "width": 127.60417175292969,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "name": "Toggle tracking for Lex Fridman",
+          "width": 16,
+          "height": 16,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Remove Lex Fridman",
+          "width": 32,
+          "height": 32,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "text",
+          "name": "Preferred languages for Mitchell Keller",
+          "width": 180,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Save languages for Mitchell Keller",
+          "width": 127.60417175292969,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "name": "Toggle tracking for Mitchell Keller",
+          "width": 16,
+          "height": 16,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Remove Mitchell Keller",
+          "width": 32,
+          "height": 32,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "text",
+          "name": "Preferred languages for Nick Abraham",
+          "width": 180,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Save languages for Nick Abraham",
+          "width": 127.60417175292969,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "name": "Toggle tracking for Nick Abraham",
+          "width": 16,
+          "height": 16,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Remove Nick Abraham",
+          "width": 32,
+          "height": 32,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "text",
+          "name": "Preferred languages for Reply",
+          "width": 180,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Save languages for Reply",
+          "width": 127.60417175292969,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "name": "Toggle tracking for Reply",
+          "width": 16,
+          "height": 16,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Remove Reply",
+          "width": 32,
+          "height": 32,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "text",
+          "name": "Preferred languages for Rick Astley",
+          "width": 180,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Save languages for Rick Astley",
+          "width": 127.60417175292969,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "name": "Toggle tracking for Rick Astley",
+          "width": 16,
+          "height": 16,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Remove Rick Astley",
+          "width": 32,
+          "height": 32,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "text",
+          "name": "Preferred languages for Taylor Haren",
+          "width": 180,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Save languages for Taylor Haren",
+          "width": 127.60417175292969,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "name": "Toggle tracking for Taylor Haren",
+          "width": 16,
+          "height": 16,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Remove Taylor Haren",
+          "width": 32,
+          "height": 32,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "text",
+          "name": "Preferred languages for Woodpecker.co",
+          "width": 180,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Save languages for Woodpecker.co",
+          "width": 127.60417175292969,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "name": "Toggle tracking for Woodpecker.co",
+          "width": 16,
+          "height": 16,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Remove Woodpecker.co",
+          "width": 32,
+          "height": 32,
+          "disabled": false
+        }
+      ]
+    },
+    "library": {
+      "url": "chrome-extension://jfifbdkieikenoclifikagoibdekehpf/app.html#/library",
+      "width": 976,
+      "targets": [
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Overview",
+          "width": 203.33334350585938,
+          "height": 38,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Channels",
+          "width": 203.33334350585938,
+          "height": 38,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Library",
+          "width": 203.33334350585938,
+          "height": 38,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Settings",
+          "width": 203.33334350585938,
+          "height": 38,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Diagnostics",
+          "width": 203.33334350585938,
+          "height": 38,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "text",
+          "name": "",
+          "width": 603.96875,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "submit",
+          "name": "Search",
+          "width": 72.69792175292969,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "text",
+          "name": "Author handle, name, or alias",
+          "width": 222.8854217529297,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "INPUT",
+          "type": "number",
+          "name": "Published within the last days",
+          "width": 222.8854217529297,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "SELECT",
+          "type": "select-one",
+          "name": "Capture status",
+          "width": 222.89584350585938,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "All",
+          "width": 40.677085876464844,
+          "height": 30,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Tweet",
+          "width": 58.458335876464844,
+          "height": 30,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Thread",
+          "width": 65.34375,
+          "height": 30,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Article",
+          "width": 62.6875,
+          "height": 30,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Video",
+          "width": 57.79166793823242,
+          "height": 30,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Previous page",
+          "width": 84.25,
+          "height": 36,
+          "disabled": true
+        },
+        {
+          "tag": "BUTTON",
+          "type": "button",
+          "name": "Next page",
+          "width": 57.520835876464844,
+          "height": 36,
+          "disabled": false
+        }
+      ]
+    }
+  },
+  "desktop_library": {
+    "url": "chrome-extension://jfifbdkieikenoclifikagoibdekehpf/app.html#/library",
+    "width": 976,
+    "targets": [
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Overview",
+        "width": 203.33334350585938,
+        "height": 38,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Channels",
+        "width": 203.33334350585938,
+        "height": 38,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Library",
+        "width": 203.33334350585938,
+        "height": 38,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Settings",
+        "width": 203.33334350585938,
+        "height": 38,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Diagnostics",
+        "width": 203.33334350585938,
+        "height": 38,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "text",
+        "name": "",
+        "width": 603.96875,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "submit",
+        "name": "Search",
+        "width": 72.69792175292969,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "text",
+        "name": "Author handle, name, or alias",
+        "width": 222.8854217529297,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "number",
+        "name": "Published within the last days",
+        "width": 222.8854217529297,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "SELECT",
+        "type": "select-one",
+        "name": "Capture status",
+        "width": 222.89584350585938,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "All",
+        "width": 40.677085876464844,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Tweet",
+        "width": 58.458335876464844,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Thread",
+        "width": 65.34375,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Article",
+        "width": 62.6875,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Video",
+        "width": 57.79166793823242,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "DIV",
+        "name": "@theoutboundhero\nOct 12, 2026, 06:33 PM\n\nIf you're not growi",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@cbwritescopy\nOct 12, 2026, 06:29 PM\n\nYo this is insane\n\nCOM",
+        "width": 684.6666870117188,
+        "height": 111.66667175292969
+      },
+      {
+        "tag": "DIV",
+        "name": "@NickAbraham12\nOct 12, 2026, 05:10 PM\n\ndudes after getting n",
+        "width": 684.6666870117188,
+        "height": 111.66667175292969
+      },
+      {
+        "tag": "DIV",
+        "name": "@cbwritescopy\nOct 12, 2026, 04:33 PM\n\nIf I started a cold em",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@cbwritescopy\nOct 12, 2026, 03:30 PM\n\nPracticing a skill eve",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@theoutboundhero\nOct 12, 2026, 03:18 PM\n\nI have several thin",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@cbwritescopy\nOct 12, 2026, 03:13 PM\n\nSwitching up your work",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@troyaitken_\nOct 12, 2026, 03:07 PM\n\nmicro1 just committed $",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@NickAbraham12\nOct 12, 2026, 02:05 PM\n\nAlex Hormozi on using",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@Shaursbtw\nOct 12, 2026, 01:59 PM\n\nBeen interviewing devs fo",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@Lucahontaux\nOct 12, 2026, 01:39 PM\n\nHiggs, whop, listkit an",
+        "width": 684.6666870117188,
+        "height": 111.66667175292969
+      },
+      {
+        "tag": "DIV",
+        "name": "@DeanFiacco\nOct 12, 2026, 01:32 PM\n\nLINK TO VIDEO -\n\nCOMPLET",
+        "width": 684.6666870117188,
+        "height": 111.66667175292969
+      },
+      {
+        "tag": "DIV",
+        "name": "@DeanFiacco\nOct 12, 2026, 01:32 PM\n\n10 cold hacks that will ",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@coldemailchris\nOct 12, 2026, 01:04 PM\n\nPay attention to wha",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@MitchellKeller_\nOct 12, 2026, 01:00 PM\n\nIf you want to lear",
+        "width": 684.6666870117188,
+        "height": 111.66667175292969
+      },
+      {
+        "tag": "DIV",
+        "name": "@cbwritescopy\nOct 12, 2026, 12:54 PM\n\nTypical occurrence usi",
+        "width": 684.6666870117188,
+        "height": 111.66667175292969
+      },
+      {
+        "tag": "DIV",
+        "name": "@GadzhiIman\nOct 12, 2026, 12:52 PM\n\nTo the team at Higgsfiel",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@GadzhiIman\nOct 12, 2026, 12:52 PM\n\nIt\u2019s the start of a new ",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@GadzhiIman\nOct 12, 2026, 12:52 PM\n\nWhether you're selling c",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@GadzhiIman\nOct 12, 2026, 12:52 PM\n\nHiggsfield went from lau",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@GadzhiIman\nOct 12, 2026, 12:52 PM\n\nMy first business was a ",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@GadzhiIman\nOct 12, 2026, 12:52 PM\n\nI\u2019ve been keeping this a",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@Nickkonsta\nOct 12, 2026, 12:33 PM\n\nHiring signals are the e",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "Don't send another cold email without DOING THIS\nOct 12, 202",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@cbwritescopy\nOct 12, 2026, 11:35 AM\n\nMaybe my cold email co",
+        "width": 684.6666870117188,
+        "height": 111.66667175292969
+      },
+      {
+        "tag": "DIV",
+        "name": "@MitchellKeller_\nOct 12, 2026, 10:58 AM\n\nthe whole setup, ri",
+        "width": 684.6666870117188,
+        "height": 111.66667175292969
+      },
+      {
+        "tag": "DIV",
+        "name": "@andrehaykaljr\nOct 12, 2026, 10:19 AM\n\nListKit customer just",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "Your LinkedIn Connections Are an Untapped Goldmine\nOct 12, 2",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "Warm Leads Every Day: What an AI SDR Actually Delivered for ",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@NickAbraham12\nOct 12, 2026, 09:56 AM\n\nIf you just tell peop",
+        "width": 684.6666870117188,
+        "height": 111.66667175292969
+      },
+      {
+        "tag": "DIV",
+        "name": "@NickAbraham12\nOct 12, 2026, 09:56 AM\n\nIt reached 999 people",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@NickAbraham12\nOct 12, 2026, 09:56 AM\n\n5/ Exhibitor booths a",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@NickAbraham12\nOct 12, 2026, 09:56 AM\n\nIn its first week it ",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@NickAbraham12\nOct 12, 2026, 09:56 AM\n\nIt went to 1,255 peop",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@NickAbraham12\nOct 12, 2026, 09:56 AM\n\n4/ Logo pecan tins fo",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@NickAbraham12\nOct 12, 2026, 09:56 AM\n\n3/ Private jet charte",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@NickAbraham12\nOct 12, 2026, 09:56 AM\n\nIt went to 1,739 peop",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@NickAbraham12\nOct 12, 2026, 09:56 AM\n\n2/ Memoir books for g",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@NickAbraham12\nOct 12, 2026, 09:56 AM\n\nOver two weeks, this ",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@NickAbraham12\nOct 12, 2026, 09:56 AM\n\n1/ Playground equipme",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@NickAbraham12\nOct 12, 2026, 09:56 AM\n\nIn the last 3 weeks, ",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@MitchellKeller_\nOct 12, 2026, 09:55 AM\n\nWhen the people you",
+        "width": 684.6666870117188,
+        "height": 111.66667175292969
+      },
+      {
+        "tag": "DIV",
+        "name": "@MitchellKeller_\nOct 12, 2026, 09:34 AM\n\nHappy thanksgiving\n",
+        "width": 684.6666870117188,
+        "height": 111.66667175292969
+      },
+      {
+        "tag": "DIV",
+        "name": "@theoutboundhero\nOct 12, 2026, 09:32 AM\n\nYou probably alread",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@theoutboundhero\nOct 12, 2026, 09:32 AM\n\nThe vendors we use ",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@theoutboundhero\nOct 12, 2026, 09:32 AM\n\nWe average a 5% rep",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@theoutboundhero\nOct 12, 2026, 09:32 AM\n\nOur team tops up th",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@theoutboundhero\nOct 12, 2026, 09:32 AM\n\nThat cancel step is",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@theoutboundhero\nOct 12, 2026, 09:32 AM\n\nThe advanced versio",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "DIV",
+        "name": "@theoutboundhero\nOct 12, 2026, 09:32 AM\n\nBuild a baseline fo",
+        "width": 684.6666870117188,
+        "height": 131.1666717529297
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Previous page",
+        "width": 84.25,
+        "height": 36,
+        "disabled": true
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Next page",
+        "width": 57.520835876464844,
+        "height": 36,
+        "disabled": false
+      }
+    ],
+    "borders": [
+      {
+        "name": "",
+        "border": "rgb(156, 163, 175)",
+        "background": "rgb(11, 15, 25)",
+        "ratio": 7.542875169423079
+      },
+      {
+        "name": "Author handle, name, or alias",
+        "border": "rgb(156, 163, 175)",
+        "background": "rgb(11, 15, 25)",
+        "ratio": 7.542875169423079
+      },
+      {
+        "name": "Published within the last days",
+        "border": "rgb(156, 163, 175)",
+        "background": "rgb(11, 15, 25)",
+        "ratio": 7.542875169423079
+      },
+      {
+        "name": "Capture status",
+        "border": "rgb(156, 163, 175)",
+        "background": "rgb(11, 15, 25)",
+        "ratio": 7.542875169423079
+      }
+    ]
+  },
+  "scope": "Installed button/form/checkbox-label targets. Inline source/timestamp links and complete keyboard/screen-reader scopes remain separate.",
+  "desktop_channels": {
+    "url": "chrome-extension://jfifbdkieikenoclifikagoibdekehpf/app.html#/channels",
+    "width": 976,
+    "targets": [
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Overview",
+        "width": 203.33334350585938,
+        "height": 38,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Channels",
+        "width": 203.33334350585938,
+        "height": 38,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Library",
+        "width": 203.33334350585938,
+        "height": 38,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Settings",
+        "width": 203.33334350585938,
+        "height": 38,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Diagnostics",
+        "width": 203.33334350585938,
+        "height": 38,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "text",
+        "name": "",
+        "width": 576.6354370117188,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Add",
+        "width": 70.69792175292969,
+        "height": 36,
+        "disabled": true
+      },
+      {
+        "tag": "INPUT",
+        "type": "text",
+        "name": "Preferred languages for Alex Berman",
+        "width": 180,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Save languages for Alex Berman",
+        "width": 127.60417175292969,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "checkbox",
+        "name": "Toggle tracking for Alex Berman",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Remove Alex Berman",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "text",
+        "name": "Preferred languages for Andrew Huberman",
+        "width": 180,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Save languages for Andrew Huberman",
+        "width": 127.60417175292969,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "checkbox",
+        "name": "Toggle tracking for Andrew Huberman",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Remove Andrew Huberman",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "text",
+        "name": "Preferred languages for Christian Bonnier",
+        "width": 180,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Save languages for Christian Bonnier",
+        "width": 127.60417175292969,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "checkbox",
+        "name": "Toggle tracking for Christian Bonnier",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Remove Christian Bonnier",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "text",
+        "name": "Preferred languages for Christian Plascencia",
+        "width": 180,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Save languages for Christian Plascencia",
+        "width": 127.60417175292969,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "checkbox",
+        "name": "Toggle tracking for Christian Plascencia",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Remove Christian Plascencia",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "text",
+        "name": "Preferred languages for Cody Schneider",
+        "width": 180,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Save languages for Cody Schneider",
+        "width": 127.60417175292969,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "checkbox",
+        "name": "Toggle tracking for Cody Schneider",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Remove Cody Schneider",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "text",
+        "name": "Preferred languages for Dean Fiacco (Beanstalk Consulting)",
+        "width": 180,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Save languages for Dean Fiacco (Beanstalk Consulting)",
+        "width": 127.60417175292969,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "checkbox",
+        "name": "Toggle tracking for Dean Fiacco (Beanstalk Consulting)",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Remove Dean Fiacco (Beanstalk Consulting)",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "text",
+        "name": "Preferred languages for EmailBison",
+        "width": 180,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Save languages for EmailBison",
+        "width": 127.60417175292969,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "checkbox",
+        "name": "Toggle tracking for EmailBison",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Remove EmailBison",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "text",
+        "name": "Preferred languages for Eric Nowoslawski",
+        "width": 180,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Save languages for Eric Nowoslawski",
+        "width": 127.60417175292969,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "checkbox",
+        "name": "Toggle tracking for Eric Nowoslawski",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Remove Eric Nowoslawski",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "text",
+        "name": "Preferred languages for Harshbir Singh",
+        "width": 180,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Save languages for Harshbir Singh",
+        "width": 127.60417175292969,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "checkbox",
+        "name": "Toggle tracking for Harshbir Singh",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Remove Harshbir Singh",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "text",
+        "name": "Preferred languages for Jordan Crawford (Blueprint)",
+        "width": 180,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Save languages for Jordan Crawford (Blueprint)",
+        "width": 127.60417175292969,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "checkbox",
+        "name": "Toggle tracking for Jordan Crawford (Blueprint)",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Remove Jordan Crawford (Blueprint)",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "text",
+        "name": "Preferred languages for Levi Munneke",
+        "width": 180,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Save languages for Levi Munneke",
+        "width": 127.60417175292969,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "checkbox",
+        "name": "Toggle tracking for Levi Munneke",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Remove Levi Munneke",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "text",
+        "name": "Preferred languages for Lex Fridman",
+        "width": 180,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Save languages for Lex Fridman",
+        "width": 127.60417175292969,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "checkbox",
+        "name": "Toggle tracking for Lex Fridman",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Remove Lex Fridman",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "text",
+        "name": "Preferred languages for Mitchell Keller",
+        "width": 180,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Save languages for Mitchell Keller",
+        "width": 127.60417175292969,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "checkbox",
+        "name": "Toggle tracking for Mitchell Keller",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Remove Mitchell Keller",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "text",
+        "name": "Preferred languages for Nick Abraham",
+        "width": 180,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Save languages for Nick Abraham",
+        "width": 127.60417175292969,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "checkbox",
+        "name": "Toggle tracking for Nick Abraham",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Remove Nick Abraham",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "text",
+        "name": "Preferred languages for Reply",
+        "width": 180,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Save languages for Reply",
+        "width": 127.60417175292969,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "checkbox",
+        "name": "Toggle tracking for Reply",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Remove Reply",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "text",
+        "name": "Preferred languages for Rick Astley",
+        "width": 180,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Save languages for Rick Astley",
+        "width": 127.60417175292969,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "checkbox",
+        "name": "Toggle tracking for Rick Astley",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Remove Rick Astley",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "text",
+        "name": "Preferred languages for Taylor Haren",
+        "width": 180,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Save languages for Taylor Haren",
+        "width": 127.60417175292969,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "checkbox",
+        "name": "Toggle tracking for Taylor Haren",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Remove Taylor Haren",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "text",
+        "name": "Preferred languages for Woodpecker.co",
+        "width": 180,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Save languages for Woodpecker.co",
+        "width": 127.60417175292969,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "INPUT",
+        "type": "checkbox",
+        "name": "Toggle tracking for Woodpecker.co",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "name": "Remove Woodpecker.co",
+        "width": 36,
+        "height": 36,
+        "disabled": false
+      }
+    ]
+  },
+  "checkbox_baseline": {
+    "ok": true,
+    "data": [
+      {
+        "channel_id": "UCAr7M4Pz-c1WCpIz3YAJQeQ",
+        "author_id": "youtube:UCAr7M4Pz-c1WCpIz3YAJQeQ",
+        "handle": "@AlexBerman",
+        "name": "Alex Berman",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCAr7M4Pz-c1WCpIz3YAJQeQ",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "partial",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-12T18:43:03.778890-04:00",
+        "last_full_success_at": "2026-10-12T18:20:43.182573-04:00",
+        "last_checked_at": "2026-10-12T18:43:09.251085-04:00",
+        "last_error": "\nCould not retrieve a transcript for the video https://www.youtube.com/watch?v=Bv778_NK0d0! This is most likely caused by:\n\nYouTube is blocking requests from your IP. This usually is due to one of the following reasons:\n- You have done too many requests and your IP has been blocked by YouTube\n- You are doing requests from an IP belonging to a cloud provider (like AWS, Google Cloud Platform, Azure, etc.). Unfortunately, most IPs from cloud providers are blocked by YouTube.\n\nWays to work around this are explained in the \"Working around IP bans\" section of the README (https://github.com/jdepoix/youtube-transcript-api?tab=readme-ov-file#working-around-ip-bans-requestblocked-or-ipblocked-exception).\n\n\nIf you are sure that the described cause is not responsible for this error and that a transcript should be retrievable, please create an issue at https://github.com/jdepoix/youtube-transcript-api/issues. Please add which version of youtube_transcript_api you are using and provide the information needed to replicate the error. Also make sure that there are no open issues which already describe your problem!",
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Alex Berman"
+      },
+      {
+        "channel_id": "UC2D2CMWXMOVWx7giW1n3LIg",
+        "author_id": "youtube:UC2D2CMWXMOVWx7giW1n3LIg",
+        "handle": "@hubermanlab",
+        "name": "Andrew Huberman",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "idle",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-12T18:43:10.706863-04:00",
+        "last_full_success_at": "2026-10-12T18:44:54.120022-04:00",
+        "last_checked_at": "2026-10-12T18:43:17.313224-04:00",
+        "last_error": null,
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Andrew Huberman"
+      },
+      {
+        "channel_id": "UCgoHnHvO87agpiMN3gziT4w",
+        "author_id": "youtube:UCgoHnHvO87agpiMN3gziT4w",
+        "handle": "@Cbwritescopy",
+        "name": "Christian Bonnier",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCgoHnHvO87agpiMN3gziT4w",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "partial",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-12T18:43:18.756286-04:00",
+        "last_full_success_at": "2026-10-12T18:16:04.405401-04:00",
+        "last_checked_at": "2026-10-12T18:43:22.804071-04:00",
+        "last_error": "Transcript work remains pending.",
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Christian Bonnier"
+      },
+      {
+        "channel_id": "UCpemlhj4JGC6X4BAsBWFd6g",
+        "author_id": "youtube:UCpemlhj4JGC6X4BAsBWFd6g",
+        "handle": "@coldemailchris",
+        "name": "Christian Plascencia",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCpemlhj4JGC6X4BAsBWFd6g",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "partial",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-12T18:43:27.033092-04:00",
+        "last_full_success_at": "2026-10-12T18:14:24.808992-04:00",
+        "last_checked_at": "2026-10-12T18:14:24.617829-04:00",
+        "last_error": "Channel UCpemlhj4JGC6X4BAsBWFd6g feed sync failed: Channel page has no discovery data.",
+        "retry_attempts": 0,
+        "retry_after": "2026-10-12T18:44:27.048182-04:00",
+        "title": "Christian Plascencia"
+      },
+      {
+        "channel_id": "UCjNrOMGm7_ODMMBS-71xBcA",
+        "author_id": "youtube:UCjNrOMGm7_ODMMBS-71xBcA",
+        "handle": "@codyschneiderx",
+        "name": "Cody Schneider",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCjNrOMGm7_ODMMBS-71xBcA",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "partial",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-12T18:43:27.075098-04:00",
+        "last_full_success_at": "2026-10-12T18:16:21.276323-04:00",
+        "last_checked_at": "2026-10-12T18:43:31.539882-04:00",
+        "last_error": "Transcript work remains pending.",
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Cody Schneider"
+      },
+      {
+        "channel_id": "UCVYV8I6I0gu-LupCZVjEuWg",
+        "author_id": "youtube:UCVYV8I6I0gu-LupCZVjEuWg",
+        "handle": "@Dean_Fiacco",
+        "name": "Dean Fiacco (Beanstalk Consulting)",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCVYV8I6I0gu-LupCZVjEuWg",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "partial",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-12T18:43:32.257823-04:00",
+        "last_full_success_at": "2026-10-12T18:26:55.314882-04:00",
+        "last_checked_at": "2026-10-12T18:43:36.290546-04:00",
+        "last_error": "Transcript work remains pending.",
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Dean Fiacco (Beanstalk Consulting)"
+      },
+      {
+        "channel_id": "UCHw2Es0h8FsZDdt7x4Ibxwg",
+        "author_id": "youtube:UCHw2Es0h8FsZDdt7x4Ibxwg",
+        "handle": "@EmailBison",
+        "name": "EmailBison",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCHw2Es0h8FsZDdt7x4Ibxwg",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "partial",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-12T18:43:40.321681-04:00",
+        "last_full_success_at": "2026-10-12T18:32:21.524675-04:00",
+        "last_checked_at": "2026-10-12T18:32:21.260076-04:00",
+        "last_error": "Channel UCHw2Es0h8FsZDdt7x4Ibxwg feed sync failed: Channel page has no discovery data.",
+        "retry_attempts": 0,
+        "retry_after": "2026-10-12T18:44:40.332819-04:00",
+        "title": "EmailBison"
+      },
+      {
+        "channel_id": "UC6ef5yDFz7gm8rARwX3HaDw",
+        "author_id": "youtube:UC6ef5yDFz7gm8rARwX3HaDw",
+        "handle": "@ericnowoslawski",
+        "name": "Eric Nowoslawski",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC6ef5yDFz7gm8rARwX3HaDw",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "partial",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-12T18:43:40.362853-04:00",
+        "last_full_success_at": "2026-10-12T18:12:54.730950-04:00",
+        "last_checked_at": "2026-10-12T18:43:44.828163-04:00",
+        "last_error": "Transcript work remains pending.",
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Eric Nowoslawski"
+      },
+      {
+        "channel_id": "UC8XY6x6lftuFVel2oKPs3Hg",
+        "author_id": "youtube:UC8XY6x6lftuFVel2oKPs3Hg",
+        "handle": "@harshbiz",
+        "name": "Harshbir Singh",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC8XY6x6lftuFVel2oKPs3Hg",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "partial",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-12T18:43:45.744712-04:00",
+        "last_full_success_at": "2026-10-12T18:18:30.515601-04:00",
+        "last_checked_at": "2026-10-12T18:43:48.762573-04:00",
+        "last_error": "Transcript work remains pending.",
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Harshbir Singh"
+      },
+      {
+        "channel_id": "UC9E-b8Fz7JyPKjlKQlSQZdA",
+        "author_id": "youtube:UC9E-b8Fz7JyPKjlKQlSQZdA",
+        "handle": "@BlueprintGTM",
+        "name": "Jordan Crawford (Blueprint)",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC9E-b8Fz7JyPKjlKQlSQZdA",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "partial",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-12T18:43:48.949247-04:00",
+        "last_full_success_at": null,
+        "last_checked_at": "2026-10-12T18:43:53.074262-04:00",
+        "last_error": "Transcript work remains pending.",
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Jordan Crawford (Blueprint)"
+      },
+      {
+        "channel_id": "UCianSIoXHKGiYtg-mcdXmqg",
+        "author_id": "youtube:UCianSIoXHKGiYtg-mcdXmqg",
+        "handle": "@LeviMunnekeBusiness",
+        "name": "Levi Munneke",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCianSIoXHKGiYtg-mcdXmqg",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "partial",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-12T18:43:55.314270-04:00",
+        "last_full_success_at": "2026-10-12T18:16:03.516442-04:00",
+        "last_checked_at": "2026-10-12T18:43:59.676513-04:00",
+        "last_error": "Transcript work remains pending.",
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Levi Munneke"
+      },
+      {
+        "channel_id": "UCSHZKyawb77ixDdsGog4iWA",
+        "author_id": "youtube:UCSHZKyawb77ixDdsGog4iWA",
+        "handle": "@lexfridman",
+        "name": "Lex Fridman",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "partial",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-12T18:44:00.161671-04:00",
+        "last_full_success_at": "2026-10-11T03:42:25.195094-04:00",
+        "last_checked_at": "2026-10-12T18:44:03.775787-04:00",
+        "last_error": "Transcript work remains pending.",
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Lex Fridman"
+      },
+      {
+        "channel_id": "UCCGG9j6abrpdKNgKlMBh6Ag",
+        "author_id": "youtube:UCCGG9j6abrpdKNgKlMBh6Ag",
+        "handle": "@MitchellKeller_",
+        "name": "Mitchell Keller",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCCGG9j6abrpdKNgKlMBh6Ag",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "partial",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-12T18:44:04.629528-04:00",
+        "last_full_success_at": "2026-10-11T12:40:33.156228-04:00",
+        "last_checked_at": "2026-10-12T18:44:08.913254-04:00",
+        "last_error": "Transcript work remains pending.",
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Mitchell Keller"
+      },
+      {
+        "channel_id": "UC_qSyKExMf1DPr8CeMmaLxw",
+        "author_id": "youtube:UC_qSyKExMf1DPr8CeMmaLxw",
+        "handle": "@nickabraham12",
+        "name": "Nick Abraham",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC_qSyKExMf1DPr8CeMmaLxw",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "partial",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-12T18:44:09.701466-04:00",
+        "last_full_success_at": "2026-10-12T18:13:51.057663-04:00",
+        "last_checked_at": "2026-10-12T18:44:14.157658-04:00",
+        "last_error": "Transcript work remains pending.",
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Nick Abraham"
+      },
+      {
+        "channel_id": "UCtxj6PpRTLW6WipKNHBaXOQ",
+        "author_id": "youtube:UCtxj6PpRTLW6WipKNHBaXOQ",
+        "handle": "@ReplyappIopage",
+        "name": "Reply",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCtxj6PpRTLW6WipKNHBaXOQ",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "partial",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-12T18:44:16.476096-04:00",
+        "last_full_success_at": "2026-10-12T18:23:35.491444-04:00",
+        "last_checked_at": "2026-10-12T18:44:21.734352-04:00",
+        "last_error": "Transcript work remains pending.",
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Reply"
+      },
+      {
+        "channel_id": "UCuAXFkgsw1L7xaCfnd5JJOw",
+        "author_id": "youtube:UCuAXFkgsw1L7xaCfnd5JJOw",
+        "handle": "@RickAstleyYT",
+        "name": "Rick Astley",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCuAXFkgsw1L7xaCfnd5JJOw",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "partial",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-12T18:44:22.379814-04:00",
+        "last_full_success_at": "2026-10-12T11:43:31.913369-04:00",
+        "last_checked_at": "2026-10-12T18:44:26.755137-04:00",
+        "last_error": "Transcript work remains pending.",
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Rick Astley"
+      },
+      {
+        "channel_id": "UCMVj6aJIWiGMO4r5Ls6X0uw",
+        "author_id": "youtube:UCMVj6aJIWiGMO4r5Ls6X0uw",
+        "handle": "@TaylorAHaren",
+        "name": "Taylor Haren",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCMVj6aJIWiGMO4r5Ls6X0uw",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "partial",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-12T18:44:27.377296-04:00",
+        "last_full_success_at": "2026-10-12T18:14:55.435870-04:00",
+        "last_checked_at": "2026-10-12T18:44:31.845660-04:00",
+        "last_error": "Transcript work remains pending.",
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Taylor Haren"
+      },
+      {
+        "channel_id": "UCNN9wM55yaNI-KEZCfh66_A",
+        "author_id": "youtube:UCNN9wM55yaNI-KEZCfh66_A",
+        "handle": "@Woodpeckerco",
+        "name": "Woodpecker.co",
+        "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCNN9wM55yaNI-KEZCfh66_A",
+        "enabled": true,
+        "preferred_languages": [
+          "en"
+        ],
+        "include_shorts": true,
+        "include_live": true,
+        "include_archived_live": true,
+        "status": "partial",
+        "rss_etag": null,
+        "rss_last_modified": null,
+        "last_attempt_at": "2026-10-12T18:44:32.244120-04:00",
+        "last_full_success_at": "2026-10-12T18:20:52.962151-04:00",
+        "last_checked_at": "2026-10-12T18:44:37.459106-04:00",
+        "last_error": "Transcript work remains pending.",
+        "retry_attempts": 0,
+        "retry_after": null,
+        "title": "Woodpecker.co"
+      }
+    ]
+  },
+  "tool_correction": "Expected61 Channels targets was a test-inventory guess; actual count comes from DOM,18checkboxes confirmed. No product defect.",
+  "padded_label_before": {
+    "label": {
+      "x": 844,
+      "y": 301.8333435058594,
+      "width": 36,
+      "height": 36
+    },
+    "glyph": {
+      "x": 854,
+      "y": 311.8333435058594,
+      "width": 16,
+      "height": 16
+    }
+  },
+  "padding_disabled_channel": {
+    "channel_id": "UC2D2CMWXMOVWx7giW1n3LIg",
+    "author_id": "youtube:UC2D2CMWXMOVWx7giW1n3LIg",
+    "handle": "@hubermanlab",
+    "name": "Andrew Huberman",
+    "rss_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC2D2CMWXMOVWx7giW1n3LIg",
+    "enabled": false,
+    "preferred_languages": [
+      "en"
+    ],
+    "include_shorts": true,
+    "include_live": true,
+    "include_archived_live": true,
+    "status": "paused",
+    "rss_etag": null,
+    "rss_last_modified": null,
+    "last_attempt_at": "2026-10-12T18:43:10.706863-04:00",
+    "last_full_success_at": "2026-10-12T18:44:54.120022-04:00",
+    "last_checked_at": "2026-10-12T18:43:17.313224-04:00",
+    "last_error": null,
+    "retry_attempts": 0,
+    "retry_after": null,
+    "title": "Andrew Huberman"
+  },
+  "all_channel_fields_restored": true,
+  "active_runs": []
+}

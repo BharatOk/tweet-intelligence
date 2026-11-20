@@ -96,5 +96,10 @@
     "Stop",
     "direct DuckDB open",
     "backend/task mutation"
-  ]
+  ],
+  "extension_reload_before_run": {
+    "required_build_commit": "5cbbc4d",
+    "performed": false,
+    "live_acceptance": "NOTRUN; this run cannot verify the new build because reload was omitted"
+  }
 }

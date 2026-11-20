@@ -55,6 +55,9 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
   const [outboxCount, setOutboxCount] = useState<number | null>(null);
   const [outboxReadError, setOutboxReadError] = useState<string | null>(null);
   const [errorReadError, setErrorReadError] = useState<string | null>(null);
+  const [errorSource, setErrorSource] = useState<'all' | 'x' | 'youtube'>('all');
+  const [errorTotal, setErrorTotal] = useState(0);
+  const [errorHasMore, setErrorHasMore] = useState(false);
   const checkRequest = useRef(0);
   useEffect(() => () => { checkRequest.current++; }, []);
   const [recentErrors, setRecentErrors] = useState<any[]>([]);
@@ -209,20 +212,29 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
         setOutboxCount(null);
         setOutboxReadError('Local queued-delivery count unavailable.');
       });
-    const errorsCheck = Promise.resolve().then(() => api.getErrors(5)).then(result => {
+    const errorsCheck = Promise.resolve()
+      .then(() => api.getErrorLog(errorSource === 'all' ? undefined : errorSource))
+      .then(result => {
         if (!current()) return;
         if (result.ok && result.data) {
           setRecentErrors(result.data.items || []);
+          setErrorTotal(result.data.total);
+          setErrorHasMore(result.data.has_more);
           setErrorReadError(null);
-        } else setErrorReadError(result.error?.message || 'Could not read recent run errors.');
+        } else {
+          setRecentErrors([]);
+          setErrorTotal(0);
+          setErrorHasMore(false);
+          setErrorReadError(result.error?.message || 'Could not read recent run errors.');
+        }
       }).catch(() => { if (current()) setErrorReadError('Could not read recent run errors.'); });
     await Promise.all([statusCheck, errorsCheck]);
     if (current()) setIsChecking(false);
   };
 
   useEffect(() => {
-    runDiagnosticsCheck();
-  }, [coreConnected]);
+    void runDiagnosticsCheck();
+  }, [coreConnected, errorSource]);
 
   const handleStartBackend = async () => {
     setIsStartingBackend(true);
@@ -458,6 +470,23 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
       {/* Error Log Summary */}
       <div className="ti-card" style={{ gap: '10px' }}>
         <h3 style={{ fontSize: '14px', fontWeight: 600 }}>Recent Error Logs</h3>
+        <div role="group" aria-label="Filter error logs by source" style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+          {(['all', 'x', 'youtube'] as const).map(option => (
+            <button
+              key={option}
+              type="button"
+              className={`btn ${errorSource === option ? 'btn-primary' : 'btn-secondary'}`}
+              aria-pressed={errorSource === option}
+              disabled={isChecking}
+              onClick={() => setErrorSource(option)}
+            >
+              {option === 'all' ? 'All' : option === 'x' ? 'X' : 'YouTube'}
+            </button>
+          ))}
+          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+            {errorTotal} recorded{errorHasMore ? '+ showing most recent' : ''}
+          </span>
+        </div>
         {emergencyError && <div role="alert" style={{ fontSize: '12px', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
           <strong>Browser error ({emergencyError.source})</strong> · {formatErrorTimestamp(emergencyError.timestamp)}
           <div>{emergencyError.message}</div>

@@ -1,0 +1,43 @@
+{
+  "popup_audit_g09": {
+    "connectionPill": "Connected",
+    "headline": "",
+    "nextDue": "Sep 21, 2026, 02:00 AM",
+    "lastAttempted": "Sep 17, 2026, 08:00 PM",
+    "lastCompleted": null,
+    "newSaved": 41,
+    "xItemsCaptured": 13,
+    "ytItemsCaptured": 25,
+    "fullTextSnippet": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (3)\nERROR\nNext due: Sep 21, 2026, 02:00 AM\nAttention needed \u2014 14 items were not saved.\nLast attempted: Sep 17, 2026, 08:00 PM\nLast complete: Never\n41\nNew saved\n14\nNeed attention\n0\nPending\nRun now\nX (Twitter)\nREADY\nItems captured: 13\nCoverage: Never\nLast complete: Never\nYouTube Channels\nREADY\nItems captured: 25\nCoverage: Never\nLast complete: Never\nC"
+  },
+  "channels_display_g11": {
+    "headerCount": null,
+    "renderedCount": 0,
+    "channels": []
+  },
+  "validation_video_reject": {
+    "error": "input not found"
+  },
+  "validation_duplicate_reject": {
+    "error": "input not found"
+  },
+  "settings_save_toast": {
+    "hasSuccess": false,
+    "hasError": false,
+    "textSnippet": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (3)\nERROR\nNext due: Sep 21, 2026, 02:00 AM\nAttention needed \u2014 14 items were not saved.\nLast attempted: Sep 17, 2026, 08:00 PM\nLast complete: Never\n41\nNew saved\n14\nNeed attention\n0\nPending\nRun now\nX (Twitter)\nREADY\nItems captured: 13\nCoverage: Never\nL"
+  },
+  "settings_reloaded_g15": {
+    "max_posts_per_run": null,
+    "max_videos_per_channel": null
+  },
+  "diagnostics_metrics_g16": {
+    "hasConnectedCore": false,
+    "hasDuckDb": false,
+    "hasOutbox": false,
+    "hasDiskSpace": false
+  },
+  "diagnostics_export_g16": {
+    "hasDownloadedMsg": false,
+    "textSnippet": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (3)\nERROR\nNext due: Sep 21, 2026, 02:00 AM\nAttention needed \u2014 14 items were not saved.\nLast attempted: Sep 17, 2026, 08:00 PM\nLast complete: Never\n41\nNew saved\n14\nNeed attention\n0\nPending\nRun now\nX (Twitter)\nREADY\nItems captured: 13\nCoverage: Never\nL"
+  }
+}

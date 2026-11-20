@@ -1,0 +1,30 @@
+{
+  "overview": {
+    "url": "chrome-extension://jfifbdkieikenoclifikagoibdekehpf/popup.html",
+    "title": "Tweet Intelligence",
+    "bodyText": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (1)\nERROR\nNext due: Sep 19, 2026, 11:30 AM\nAttention needed \u2014 14 items were not saved.\nLast attempted: Sep 18, 2026, 05:30 AM\nLast complete: Never\n17\nNew saved\n14\nNeed attention\n0\nPending\nPause\nView progress\nX (Twitter)\nRUNNING\nItems captured: 12\nCoverage: Never\nLast complete: Never\nYouTube Channels\nREADY\nItems captured: 2\nCoverage: Never\nLast complete: Never\nCore active\u2022Refreshed: 08:05:04 AM\nOpen library \u2192",
+    "buttons": [
+      "Settings",
+      "Overview",
+      "Channels (1)",
+      "Pause",
+      "View progress",
+      "Open library \u2192"
+    ],
+    "tabs": [
+      {
+        "text": "Overview",
+        "selected": "true"
+      },
+      {
+        "text": "Channels (1)",
+        "selected": "false"
+      }
+    ]
+  },
+  "channels": {
+    "bodyText": "TI\nTweet Intelligence\nConnected\nOverview\nChannels (1)\nAdd YouTube Channel\nAdd\nTRACKED CHANNELS (1)\nAndrew Huberman\n@hubermanlab\n\u2022\nChecked: Sep 19, 2026, 12:45 AM\nIdle\nCore active\u2022Refreshed: 08:05:04 AM\nOpen library \u2192",
+    "channelElements": [],
+    "hasAddBtn": true
+  }
+}
