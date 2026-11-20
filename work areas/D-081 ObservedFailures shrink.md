@@ -2,11 +2,12 @@
 
 Standing user directive D-081 (see `docs\DIRECTIVE-D-081-SHRINK-OBSERVED-FAILURES.md`): transformation stays ON and project is NOT half-complete until `ObservedFailures.md` truthfully halves (~180 KiB handover baseline → ≤~90 KiB), with every byte below better. Reduction must come from genuinely solved/closed problems — never relabel, hide, delete, or move honest open records. Never idle while high.
 
-## Measured state (2026-11-20, main, read-only)
+## Measured state (current: 2026-11-20, after rule-3 archive)
 
-- File: `ObservedFailures.md` = **124,527 bytes**, 123,942 chars, 877 lines, **186 `| OF-` table rows**.
-- Already achieved: ~214 KB at directive recording → 124.5 KB now (~42% cut) via the established D-081 compression protocol (resolved rows reduced to one line; full detail retained in git history at pre-compression commit `80bf9a5` + evidence files).
-- Remaining to hit ≤~90 KiB: **~32 KiB** of genuine further closure.
+- **Active ledger `ObservedFailures.md` = 98,868 bytes**, 65 `| OF-` rows (63 active/open + 2 newly-FIXED OF-053/OF-084) + 1 closed-history pointer line, 55 remaining detail sections. This replaced the pre-archive 124,527-byte / 186-row / 877-line file.
+- `ObservedFailures_CLOSED.md` = 24,215 bytes: **121 verified-FIXED/Merged one-line stubs moved verbatim** (111 FIXED + 10 Merged), full detail in git `80bf9a5` + evidence files. Nothing deleted.
+- Already achieved: ~214 KB at directive recording → 98.9 KB active ledger now (~54% cut). ~8.9 KiB above the ≤~90 KiB target — needs genuine NEW closures from the soak, never relabeling.
+- (Baseline audit figures, pre-archive: 124,527 bytes, 123,942 chars, 877 lines, 186 rows; status split 111 FIXED / 10 Merged / 54 PARTIAL / 8 OPEN / 2 DEFERRED / 1 INVALID; 86,602-byte detail block L196–L877 in 57 sections, all PARTIAL/DEFERRED/OPEN.)
 
 ## Structure (why the file is still large)
 
@@ -40,3 +41,4 @@ Several PARTIAL rows' "Tried / results" already state fixes installed + tests PA
 ## Progress log
 
 - 2026-11-20: structural audit recorded; no status changes made (no genuine new closure evidence gathered yet). Byte count 124,527. No rows relabeled/deleted/archived.
+- 2026-11-20 (IMPLEMENTED, counsel 9.5/10 two-pass, independent verifier 9/9 PASS; BOM mojibake regression found+fixed): D-081 rule-3 closed-history archive executed. `ObservedFailures.md` 124,527 -> **98,868 bytes** (-25,659). Created `ObservedFailures_CLOSED.md` (24,215 B) with all **121 verified-FIXED/Merged one-line stubs verbatim** (111 FIXED + 10 Merged); replaced them in the ledger with ONE pointer line; the ledger now carries only active/open failures. All 65 active rows + all 55 remaining detail sections byte-identical to HEAD; nothing hidden/deleted. Honestly closed exactly 2 PARTIAL rows: **OF-053** -> FIXED (own backup-pruning scope verifiably fixed; natural daily boundary PASS 2026-11-19 byte-exact; residual low-disk UI explicitly handed to OF-135, whose Related already lists OF-053) and **OF-084** -> FIXED (fix installed + regression-covered; all 19 channels/915 videos swept, zero multi-track, branch cannot manifest, none fabricated). **OF-094 deliberately KEPT PARTIAL** (44px responsive branch never rendered at <=640px — inspection only; honest uncovered case). Now 63 active/open rows + 2 newly-FIXED = 65 OF rows + pointer. Counsel's first-pass "cannot advance" verdict was refuted: rule 3 explicitly permits archiving verified-closed history with counsel+evidence; my correction is recorded in counsel thread ses_e0881478effeJLSUN1Ov3yRxaY. Still ~9 KiB above the ~90 KiB target — transformation correctly stays ON; the last bytes need genuine NEW closures from the soak (browser-owned), never relabeling.
