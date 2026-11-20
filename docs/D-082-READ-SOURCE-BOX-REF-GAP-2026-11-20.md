@@ -1,6 +1,6 @@
-# D-082 citation-resolution sweep — `read_source(@box:bN)` silently ignores the box span (2026-11-20)
+# D-082 citation-resolution sweep — `@box:bN` refs ignored by `read_source` (OF-192) and `related_content` (OF-193) (2026-11-20)
 
-Purpose: read-only user-level test (D-082/D-059) of the citation-resolution path a real GTM agent uses: an evidence pack returns a `ref:`, and the agent expands it with `read_source()`. No protected code, DB, browser, Core or soak child touched. This documents a real, reproducible gap; it is NOT a fix and no method is committed.
+Purpose: read-only user-level test (D-082/D-059) of the citation-resolution paths a real GTM agent uses: an evidence pack returns a `ref:`, and the agent either expands it with `read_source()` or finds similar material with `related_content()`. No protected code, DB, browser, Core or soak child touched. This documents two real, reproducible gaps in the `@box` ref family; it is NOT a fix and no method is committed. Two honest symptom rows (OF-192, OF-193) share this one evidence home; they are distinct tools/loci/fixes — counsel 9.6/10 (see below).
 
 ## The finding (fresh raw output, same ref, this date)
 
@@ -32,9 +32,23 @@ Modest, not a silent-data-loss class: `pull()` is the documented authoritative f
 2. Make `read_source()` reject `@box` refs with a clear message directing the caller to `pull()` — cheap honesty fix, no behavior change to the documented ref forms;
 3. Document-only: add `@box` guidance to the `read_source()` docstring + the GTM playbook so agents always use `pull()` for box refs. Non-protected, zero code risk, relies on agent discipline.
 
+## `related_content(@box:bN)` -> "No relevant passages" dead end (OF-193)
+
+Same D-082 sweep, read-only live MCP calls, fresh raw output this date:
+
+- `related_content(ref="youtube:M-fEEXAhorc:en:True@box:b5", ...)` -> `No relevant passages for [] (index: 77620 chunks). Try different wording, drop filters, or call archive_status to check coverage.`
+- `related_content(ref="youtube:Bn88FvvflW8:en:True@box:b5", ...)` -> the same `No relevant passages for []` (two different videos — systematic, not a one-video coverage quirk).
+- Controls proving the tool itself works: `related_content(ref="tweet:2109370768479883351", ...)` -> `EVIDENCE PACK | 4 passages...`; `related_content(ref="youtube:Bn88FvvflW8:en:True#118", ...)` -> `EVIDENCE PACK | 12 passages...`. So `@box:bN` specifically fails while `#N` chunk refs and tweet refs succeed.
+
+**Root cause (installed source):** `mcp_research_tools.py:78-84` `related_content()` does `src = ref.split("#")[0]` — strips only `#chunk`, NOT `@box` — then passes `youtube:VID:lang:gen@box:bN` to `R.research(get_db(), [], seed_source=src, ...)`. `research()` cannot resolve a seed carrying `@box`, so no seed material is found, queries are empty, and `format_pack` reports "No relevant passages for []". This is a DIFFERENT locus from OF-192 (all in `research.py`), so OF-192's fix does NOT fix OF-193 — the decisive fact behind counsel's 9.6/10 rejection of folding.
+
+**Severity (honest):** modest, not silent data loss — `pull()` (the authoritative fetch path, which resolves `@box` via `manifest.py`) is unaffected, no content is dropped or wrong. Impact: an agent asking "what else in my archive said this?" about a cited Topic Box gets a dead end instead of related material.
+
+**Fix options (protected; for the batched D-063/Littlebird brainstorm, not committed):** (1) strip/resolve `@box:bN` in `related_content()` before passing `seed_source` (mirror `manifest.py:203-205` box resolution, or resolve the box to its `youtube:VID:lang:gen#idx` chunk seed); (2) make `related_content()` reject `@box` refs with a clear message directing the caller to strip the box or use `pull()`; (3) non-protected doc option — add `@box` guidance to the GTM playbook so agents strip box refs before `related_content()`.
+
 ## Cross-references
 
-- Ledger: filed as its own OPEN row **OF-192** (D-082 directive gap 8); full detail has its home here, the ledger row is one line — per the D-082 anti-drift invariant (a gap is not filed until its OF row exists and the directive cites its ID). Related but distinct: OF-186 (box enumeration / fetch-by-timestamp) and OF-190 (manifest vs pull timestamp granularity) — neither covers this `read_source` divergence; bidirectional links added in all three.
-- `docs/D-082-GAP-FIX-SPECS-2026-11-20.md` (the seven filed D-082 gaps and the batched brainstorm question).
+- Ledger: two honest symptom rows share this one evidence home — **OF-192** (read_source ignores @box, D-082 directive gap 8) and **OF-193** (related_content ignores @box, gap 9). Each ledger row is one line; full detail lives here, per the D-082 anti-drift invariant (a gap is not filed until its OF row exists and the directive cites its ID). They are deliberately NOT merged: different tool, symptom (context-flood vs dead-end), and fix locus — counsel 9.6/10. Related but distinct in the @box family: OF-186 (box enumeration / fetch-by-timestamp) and OF-190 (manifest vs pull timestamp granularity); bidirectional links added across all four.
+- `docs/D-082-GAP-FIX-SPECS-2026-11-20.md` (the seven originally filed D-082 gaps and the batched brainstorm question).
 - `docs/REPRO-OF-186-187-189-191-2026-11-20.md`, `docs/OF-185-CROSS-PLATFORM-AUTHOR-REPRO-2026-11-20.json` (sibling live repros).
 - `docs/D-082-GTM-AGENT-LOOP-PASS-2026-11-20.md` (positive product proof from the same sweep session).
