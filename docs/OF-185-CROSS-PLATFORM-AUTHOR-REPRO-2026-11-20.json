@@ -1,0 +1,41 @@
+{
+  "id": "OF-185-LIVE-REPRO-2026-11-20",
+  "created_utc": "2026-11-20T06:09:00Z",
+  "purpose": "Live read-only repro pack for OF-185 (no unified cross-platform author filter/identity). D-082 test-like-user; no protected/retrieval code changed.",
+  "question": "generic info@ support@ email address response rate cold outbound",
+  "method": "tweet-intelligence MCP list_experts + get_tweets_by_author + research(author=), all read-only",
+  "observations": [
+    {
+      "call": "list_experts()",
+      "exact_lines": [
+        "@ENowoslawski | Eric Nowoslawski | 32 | 2026-11-19",
+        "Eric Nowoslawski | @ericnowoslawski | 45/45 | 2026-09-16 | on"
+      ],
+      "meaning": "The SAME real person exists twice in the archive under two platform-specific handles; both are returned separately by the tool that is supposed to let a user pick an author."
+    },
+    {
+      "call": "get_tweets_by_author({author:'ENowoslawski'})",
+      "exact_line": "=== Tweets by Author 'ENowoslawski' (Found 32, showing 32, offset 0) ===",
+      "meaning": "X-only retrieval works; it cannot include the 45 saved YouTube transcripts for the same person."
+    },
+    {
+      "call": "research({questions:q, author:'@ENowoslawski'})",
+      "exact_header": "EVIDENCE PACK | queries: ['generic info@ support@ email address response rate cold outbound'] | 3 passages, 2 sources, 1 authors | ~381/2600 tokens",
+      "exact_first_source": "[1] X | @ENowoslawski | 2026-11-19 | rel 1.0",
+      "meaning": "Filtering by the X handle returns X material ONLY."
+    },
+    {
+      "call": "research({questions:q, author:'@ericnowoslawski'})",
+      "exact_header": "EVIDENCE PACK | queries: ['generic info@ support@ email address response rate cold outbound'] | 3 passages, 3 sources, 1 authors | ~485/2600 tokens",
+      "exact_first_source": "[1] YouTube | Eric Nowoslawski | 2026-10-15 | rel 1.0",
+      "meaning": "Filtering by the YouTube handle returns YouTube material ONLY."
+    },
+    {
+      "call": "research({questions:q, author:'Eric Nowoslawski'})",
+      "exact_response": "AMBIGUOUS_AUTHOR: candidates @ENowoslawski, @ericnowoslawski. Re-run with a specific handle.",
+      "meaning": "The user's natural query (the person's real name) is rejected; a single author= call can never return both platforms for one person."
+    }
+  ],
+  "conclusion": "OF-185 CONFIRMED live, not assumed. A user asking for everything by one named expert must make two separate author= calls and stitch results manually. Canonical-identity design remains OUTSIDE protected retrieval code (per D-063 brainstorm); this file is evidence only, no fix applied.",
+  "not_fixed": "Protected MCP/retrieval/manifest changes need counsel >9.4 AND Littlebird; not attempted."
+}
