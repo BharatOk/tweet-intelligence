@@ -1,4 +1,4 @@
-# Tweet Intelligence MCP in OpenCode — live registration & verification (2026-11-20)
+﻿# Tweet Intelligence MCP in OpenCode — live registration & verification (2026-11-20)
 
 ## What changed
 - Registered the Tweet Intelligence MCP as a **global** OpenCode server named `tweet-intelligence` in
@@ -33,6 +33,12 @@
   proving the cursor points at a genuinely captured item, not a stale/fabricated value.
 - This is a read-only verification through the product's own MCP surface; it does NOT touch the browser, the soak
   child, Core's write path, or any protected capture file. Nothing was mutated.
+
+## Flagship GTM loop exercised end-to-end (read-only, via `tools["tweet-intelligence"].research`)
+- `research(questions=["What concrete tactics do archived experts recommend to improve cold-email sender health and "
+  "deliverability when reply rates drop?"], max_tokens=2600, per_author=3, prefer_recent=true)` returned a real evidence pack: **17 passages, 16 sources, 11 authors, ~2563/2600 tokens**, with per-item refs, relevance scores, URLs and the honest "Archived != endorsed; media not read" caveat.
+- Top hits are genuinely on-topic and cross-consistent across tools: @theoutboundhero thread 2109638216500629605 (deliverability economics), Dean Fiacco YouTube dV4gOAK2mT4, and tweet 2123522705261736333 (@theoutboundhero, 2026-11-19: replace 20-40% of sending infrastructure when results drop) — the same ID returned earlier by `get_recent_tweets`.
+- This proves the product's flagship retrieval/GTM loop is live and testable through OpenCode MCP, read-only via Core (single writer unchanged). `opencode mcp list` → `✓ tweet-intelligence  connected`.
 
 ## Tool surface (19)
 search_tweets, get_thread, get_article, get_recent_tweets, get_tweets_by_author, search_youtube_transcripts,
