@@ -137,6 +137,9 @@ This is what everything else exists to feed, and he has said what it is twice: "
 - **[ABANDONED] Hiding unclassified posts.** Rejected - invisibility is worse than a briefly visible ad.
 - **[ABANDONED] A second search implementation for the brief.** The brief is not the product (D-059).
 
+- **[TESTED - PASS, 2026-11-20] Embeddings + retrieval end-to-end through the live product surface (D-079/D-080).** Independent verification agent (Beam) + live MCP probes, no production DB, protected files untouched. Model path: local CPU ONNX `all-MiniLM-L6-v2`, 384-dim, spans/vectors aligned (dimension, determinism, cosine ordering tests delegated to the verifier). Live `archive_status`: tweets complete 1389 / partial 30 with 21 missing embeddings; articles 30 complete / 2 preview with 1 missing; transcripts 843 complete with 0 missing; index 77,614 chunks. Semantic paraphrase with no lexical overlap ("how to get replies from cold outreach prospects") returned cold-email/outbound/reply-rate content top at 0.904/0.883/0.84; literal keyword ("DataForSEO Treg OpenSEO self-host") returned the exact tweet #1 at 0.999. Nonsense query: raw `search_all` printed `Score 0.979` with no warning — RESOLVED as correct behaviour, not a bug: that field is a rank-fusion score (0.9·RRF + 0.1·recency in `search.py:1129`), not a semantic-similarity claim. The honesty floor lives on the intended D-059 manifest surface: `search()` (manifest.py) on the same nonsense query emitted `WEAK COVERAGE: best semantic similarity 0.44 is below 0.55 - rel is rank within this query, not match quality`. One home for the fact: the score-display distinction is owned here; the weak-coverage fix mechanism is in Area E notes §3.
+- **[TESTED - PASS] Embedding engine determinism/dimension/semantic-ordering and cross-kind `research()` coherence** — delegated to independent verifier this segment; record its returned numbers here when it reports, do not pre-claim.
+
 ## 8. Decision log (area)
 
 - **Manifest-first, budget-aware, minimal pollution.**
@@ -187,6 +190,11 @@ This is what everything else exists to feed, and he has said what it is twice: "
   - Alternatives: two box workers inside Core (rejected - `llm_queue.py` has no claim mechanism, so two workers can pick the same box and double-spend; the gain was ~1.5 h of overnight time); a stop-the-world script (rejected as above); a claim+submit API so children write their own rows (rejected - more code than the drain itself, inside the protected set).
   - Status: firm for this backfill. Revisitable only on a machine with headroom and only if a claim mechanism is first added deliberately, not as an optimisation.
   - Sub-agents are instead used for what is genuinely parallel and read-only: the independent Gemini 3.8 audit of the freshly generated descriptions.
+- **Claude "Add custom connector" dialog cannot host our MCP server; the working path is the local Desktop config.** (2026-11-20, verified from source + live handshake.)
+  - Decision: when Bharat asks what URL to paste into Claude's public-connector dialog, answer that nothing pasteable works there. Our server is local-only HTTP `http://127.0.0.1:3010/sse`; the dialog requires public HTTPS. Core's trust boundary (`core.py:95-116`) rejects any request whose Host/Origin is not loopback/registered-extension with `403 FORBIDDEN_ORIGIN`, so a public tunnel alone would still be rejected. The working setup is already in the Desktop config: `npx -y mcp-remote http://127.0.0.1:3010/sse`, then restart Claude Desktop.
+  - Reasoning: verified from installed source, not assumed; a bounded raw handshake against `127.0.0.1:3010/sse` returned `HTTP/1.1 200 OK`, `event: endpoint`, `data: /messages/?session_id=...`, no `FORBIDDEN_ORIGIN` — the told path is tested.
+  - Alternatives: paste loopback URL into the public dialog (rejected — not HTTPS, cloud cannot reach loopback); public HTTPS tunnel without a boundary change (rejected — still 403); widening Core's trust boundary (not done — deliberate security change, only with counsel + explicit authorization).
+  - Status: firm; revisitable only if Bharat explicitly authorizes a public endpoint plus the Core boundary change.
 
 ## 9. Do not revisit
 

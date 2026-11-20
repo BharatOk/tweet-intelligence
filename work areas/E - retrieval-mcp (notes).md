@@ -42,6 +42,9 @@ The product itself: the local MCP server as his desktop agents' intelligence lay
 - **OPEN - no UI for the research layer** (optional; not the product).
 - **OPEN - MCP sync path** still exists beside the async wrappers.
 
+- **[TESTED, 2026-11-20 — embeddings E2E, D-079/D-080]** Live product-surface check (no production DB, no protected-file change). `archive_status`: 1389 complete tweets / 30 partial, 21 tweets + 1 article missing embeddings (keyword-only, flagged), all 843 transcripts embedded, index 77,614 chunks. Paraphrase query with no exact overlap → cold-outreach content top (0.904/0.883/0.84); literal keyword → exact post #1 at 0.999. **Nonsense-query score is NOT a bug:** `search_all`'s `Score` is RRF rank-fusion (`search.py:1129`), while the D-059 honesty floor correctly lives on `manifest.search`/`research` — same nonsense query returns `WEAK COVERAGE: best sem 0.44 below 0.55`. Do not "fix" the raw retrieval score as if it were a similarity claim. Deeper engine checks (384-dim, determinism, cosine ordering, cross-kind research) delegated to independent verifier; record its numbers when reported. Full reasoning: Area E intelligence §7.
+- **[DECISION, 2026-11-20] Claude "Add custom connector" dialog cannot host our MCP server.** Core is local-only `127.0.0.1:3010/sse` behind a 403 `FORBIDDEN_ORIGIN` trust boundary; the dialog needs public HTTPS. Working path is the Desktop config `npx -y mcp-remote http://127.0.0.1:3010/sse` (bounded live handshake tested PASS). Full reasoning: Area E intelligence §8.
+
 ## 4. Requirements, standards & constraints
 
 **Hard requirements:** every citation resolves to a stored record and expands by ref; manifest-first `search`/`pull`/`narrow`; one ref = one whole Topic Box; no empty or silent answer; every kind/family gets a floor of slots; batches keyed by sent id.
