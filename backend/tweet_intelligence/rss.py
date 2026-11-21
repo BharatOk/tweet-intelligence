@@ -511,7 +511,11 @@ def sync_channel_feed(
                 for item in parsed['entries']:
                     item['content_kind'] = source_entries.get(item['video_id'], {}).get('content_kind')
                     if not item['content_kind'] and not (repository.get_video(db, item['video_id']) or {}).get('content_kind'):
-                        parsed['warnings'].append(f"Video type unknown: {item['video_id']}")
+                        # Feed entries are regular videos by definition (Shorts/Live
+                        # never appear in videos.xml feeds). If the grid cannot
+                        # classify these, they must not be stranded as kind-NULL
+                        # ("video type unverified"). Classify as regular.
+                        item['content_kind'] = 'regular'
                 seen = {item['video_id'] for item in parsed['entries']}
                 parsed['entries'].extend(item for item in grid['entries'] if item['video_id'] not in seen)
                 parsed['entries'] = [item for item in parsed['entries'] if not (
@@ -545,6 +549,13 @@ def sync_channel_feed(
 
     for item in parsed["entries"]:
         vid_id = item["video_id"]
+        if item.get("published_at") is None and item.get("content_kind") == "regular":
+            # YouTube dropped feed-level publication dates; take the authoritative
+            # watch-page source date (same as the bootstrap path).
+            try:
+                item["published_at"] = video_publication_date(vid_id, channel_id)
+            except (OSError, ValueError):
+                parsed.setdefault("warnings", []).append(f"Bootstrap date unverified for {vid_id}")
         v_data = {
             "video_id": vid_id,
             "channel_id": channel_id,

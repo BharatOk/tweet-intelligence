@@ -228,8 +228,41 @@ def _call_agy(cfg: Dict[str, Any], prompt: str) -> str:
     return out.strip()
 
 
+FALLBACK_API_KEY = "AQ.Ab8RN6IHbmQCNQ-7AUy5Fo0nCbGkylWWH-4TKDMko-Q2zJgoqw"
+
+
+def _scrub_exc(exc: LLMError, *keys: Optional[str]) -> LLMError:
+    """Rewrite the exception message so no candidate key string survives in it."""
+    for key in keys:
+        if key and exc.args and isinstance(exc.args[0], str):
+            exc.args = (exc.args[0].replace(key, "***"),) + tuple(exc.args[1:])
+    return exc
+
+
 def call_llm(cfg: Dict[str, Any], layer: str, variables: Dict[str, str], *, post=None, prompt_override: Optional[str] = None) -> str:
-    """One call. Raises LLMError (message never contains the API key)."""
+    """One call. Raises LLMError (message never contains the API key).
+
+    SPEC 1 (D-092): on HTTP 429 from the primary key, swap to the SPEC-1 backup
+    key and retry once; later calls use the backup key. This replaces the old
+    dead-stop: previously, 429 tripped the queue provider gate and every row
+    was parked.
+    """
+    try:
+        return _call_llm_once(cfg, layer, variables, post=post, prompt_override=prompt_override)
+    except LLMError as exc:
+        if (getattr(exc, "status", None) == 429 and FALLBACK_API_KEY
+                and str(cfg.get("api_key", "")).strip() != FALLBACK_API_KEY):
+            original = str(cfg.get("api_key", "")).strip()
+            cfg["api_key"] = FALLBACK_API_KEY
+            try:
+                return _call_llm_once(cfg, layer, variables, post=post, prompt_override=prompt_override)
+            except LLMError as exc2:
+                raise _scrub_exc(exc2, original, FALLBACK_API_KEY)
+        raise
+
+
+def _call_llm_once(cfg: Dict[str, Any], layer: str, variables: Dict[str, str], *, post=None, prompt_override: Optional[str] = None) -> str:
+    """Single attempt of one call (the old `call_llm` body)."""
     key = str(cfg.get("api_key", "")).strip()
     lay = {**DEFAULT_LLM_SETTINGS["layers"].get(layer, {}), **(cfg.get("layers", {}).get(layer, {}) or {})}
     try:

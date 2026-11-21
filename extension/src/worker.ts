@@ -890,11 +890,31 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
       throw new Error('Resume tab does not belong to the selected X collection window.');
     }
     collector.sourceStarted = Boolean(restoredTab);
-    const collectionWindow = restoredTab ? {id:restoredTab.windowId} : await chrome.windows.getLastFocused({windowTypes:['normal']});
-    collector.windowId = collectionWindow.id;
+    let collectionWindow: { id: number; tabs?: Array<{ id?: number; windowId?: number; url?: string }> } | null = restoredTab ? {id:restoredTab.windowId} : null;
+    let lastFocusedError: Error | undefined;
+    if (!collectionWindow) {
+      try {
+        collectionWindow = await chrome.windows.getLastFocused({windowTypes:['normal']});
+      } catch (error: any) {
+        // No normal window (e.g. the laptop lid closed when the scheduled run fired).
+        lastFocusedError = error;
+      }
+    }
+    if (!collectionWindow) {
+      // Scheduled runs open their own window; manual runs keep the loud failure as before.
+      const run = await defaultApiClient.getRun(runId);
+      if (run.ok && run.data?.trigger === 'scheduled') {
+        collectionWindow = await chrome.windows.create({type:'normal', focused:true});
+      } else if (lastFocusedError) {
+        throw lastFocusedError;
+      }
+    }
+    collector.windowId = collectionWindow?.id;
     if (collector.windowId == null) throw new Error('No existing browser window is available for X collection.');
     await recordXActivity(runId, 'Opening notifications');
-    const targetTab = restoredTab || await chrome.tabs.create({url:'https://x.com/notifications',windowId:collector.windowId,active:false});
+    // A just-created scheduled window already owns its target tab; reuse it.
+    const createdTab = collectionWindow?.tabs?.[0];
+    const targetTab = restoredTab || createdTab || await chrome.tabs.create({url:'https://x.com/notifications',windowId:collector.windowId,active:false});
     if (targetTab?.id == null || collector.windowId == null) throw new Error('Could not open the X collection window.');
     const tabId = targetTab.id;
     collector.tabId = tabId;

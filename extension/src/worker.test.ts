@@ -476,6 +476,15 @@ describe('X run background focus integration', () => {
     expect(await handleMessage({type:'RUN_NOW',payload:{source:'x'}})).toMatchObject({ok:false,error:{message:'No current browser window'}});
     expect(api.windows.create).not.toHaveBeenCalled();expect(api.tabs.create).not.toHaveBeenCalled();
   });
+  it('creates a normal window for a scheduled run when no window is open and reuses its tab',async()=>{
+    api.windows.getLastFocused.mockRejectedValue(new Error('No current browser window'));
+    api.windows.create.mockResolvedValue({ id: 901, type: 'normal', focused: true, tabs: [{ id: 43, windowId: 901, url: 'https://x.com/notifications' }] });
+    vi.spyOn(defaultApiClient, 'getRun').mockResolvedValue({ ok: true, data: { source: 'x', status: 'running', trigger: 'scheduled' } } as any);
+    handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
+    await vi.waitFor(() => expect(api.storage.local.set).toHaveBeenCalledWith(expect.objectContaining({ 'x_resume_focus-run': expect.objectContaining({ window_id: 901 }) })));
+    expect(api.windows.create).toHaveBeenCalledWith(expect.objectContaining({ type: 'normal', focused: true }));
+    expect(api.tabs.create).not.toHaveBeenCalled();
+  });
   it.each(['failed','partial','interrupted'])('links explicit %s-run Retry to its committed cursor without replaying roots or recounting earlier saves',async(status)=>{
     const cp={run_id:'old',captured_root_ids:['101','102'],seen_tweet_ids:['101','102'],after_tweet_id:'102',saved_count:2};
     api.storage.local.get.mockImplementation(async(keys:any)=>keys=== 'latest_manual_source_runs'?{latest_manual_source_runs:{x:{run_id:'old'}}}:Array.isArray(keys)&&keys.includes('x_resume_old')?{x_resume_old:cp,x_owned_run_old:true}:{});
