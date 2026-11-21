@@ -951,7 +951,9 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     if (resume || !targetTab.url || !/\/(?:notifications|i\/timeline)(?:[/?#]|$)/.test(targetTab.url)) {
       await chrome.tabs.update(tabId, { url: 'https://x.com/notifications' });
     }
-    await Promise.race([waitForTabComplete(tabId, 60_000, collector), collector.focus.failure]);
+    // Main collector tab budget raised 60s -> 180s (recurring main-tab load failures, journal 2026-11-21);
+    // matches the detail-tab budget (X_DETAIL_TAB_LOAD_TIMEOUT_MS = 180_000).
+    await Promise.race([waitForTabComplete(tabId, 180_000, collector), collector.focus.failure]);
 
     if (collector.cancelRequested) {
       await markTerminal('interrupted');
