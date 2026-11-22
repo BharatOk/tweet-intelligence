@@ -33,6 +33,16 @@ it('never auto-resumes a manual pause and pauses rather than guessing a missing 
  values.x_owned_run_same=true;
  await recoverInterruptedXCollectors(api,resume);expect(api.pauseRun).toHaveBeenCalledWith('same');expect(resume).not.toHaveBeenCalled();expect(values.emergency_error.message).toContain('checkpoint is missing');
 });
+it('D-101: holds a Core progress-stall pause for the fixer instead of auto-resuming',async()=>{
+  values.x_resume_stalled={...checkpoint(),run_id:'stalled'};vi.stubGlobal('chrome',{storage:{local:storage}});
+  vi.spyOn(defaultOutbox,'replayAll').mockResolvedValue({replayed:0,failed:0});vi.spyOn(defaultOutbox,'getAll').mockResolvedValue([]);
+  const api={getStatus:vi.fn().mockResolvedValue({ok:true,data:{active_runs:[{run_id:'stalled',source:'x',status:'paused',coverage:{collector_pause:{since:'now',reason:'progress_stalled'}}}]}}),getRun:vi.fn(),pauseRun:vi.fn(),resumeRun:vi.fn()};
+  const resume=vi.fn();
+  await recoverInterruptedXCollectors(api,resume);
+  expect(resume).not.toHaveBeenCalled();
+  expect(api.getRun).not.toHaveBeenCalled();   // the sticky pause gate short-circuits before any resume path
+  expect(api.resumeRun).not.toHaveBeenCalled();
+});
 it('replays unknown-ACK cursor advancement only once and preserves all seen IDs/ownership',async()=>{
  values.x_resume_same={...checkpoint(),captured_root_ids:[],seen_tweet_ids:[],after_tweet_id:'',saved_count:0};vi.stubGlobal('chrome',{storage:{local:storage}});
  const batch={id:'durable',run_id:'same',root_ids:['101'],items:[{kind:'tweet',tweet_id:'101',content_state:'complete'},{kind:'tweet',tweet_id:'102',content_state:'complete'}]};

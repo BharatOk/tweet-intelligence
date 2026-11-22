@@ -2,6 +2,7 @@
 
 Owning file for Area C's live state and next actions. Definition: `work areas/C - core (intelligence).md`.
 Root: `project&session notes.md`. Evidence: `docs/CORE-*`, `docs/INDEX-OOM-EVIDENCE.txt`.
+- **D-092 (2026-11-20):** full LLM model-routing / fallback-key / opencode-backlog spec lives in `work areas\LLM architecture - model routing, fallback key & opencode backlog path (SPEC).md`. Core owns the provider config + `llm*.py` changes; quota 429 is NOT a hard gate — add fallback-key swap. Implementation pending counsel >9.4 + OF rows.
 
 ## 1. Project identity (area)
 

@@ -21,6 +21,7 @@ from pathlib import Path
 import re
 from time import perf_counter
 from urllib.parse import urlsplit
+from copy import deepcopy
 from typing import Any, Dict, List, Optional
 import uuid
 
@@ -442,14 +443,21 @@ def run_youtube_pipeline(
         max_videos_per_channel = _configured_max_videos_per_channel(config)
     channel_policy = config.load_settings().get("channels", {})
     bootstrap_days = int(channel_policy.get("auto_discovery_days", 7))
+    finalize_channels = []
     if channel_ids is not None:
         target_channels = []
         for cid in channel_ids:
             c = repository.get_channel(db, cid)
-            if c and c.get("enabled"):
+            if not c:
+                continue
+            finalize_channels.append(c)
+            if c.get("enabled"):
                 target_channels.append(c)
     else:
         target_channels = channels.list_channels(db, enabled_only=True)
+        # Keep disabled-channel status honest on full syncs (D-085/D-086): no
+        # transcript retries, but stale "pending work" messaging must be reconciled.
+        finalize_channels = channels.list_channels(db, enabled_only=False)
 
     feed_results = []
     gaps_detected: List[str] = []
@@ -544,16 +552,46 @@ def run_youtube_pipeline(
         if not archived_live_allowed(channel, channel_policy):
             excluded.append('archived_live')
         require_known_kind = len(excluded) > 1
-        if require_known_kind:
-            unknown = repository._execute(db,
-                "SELECT count(*) FROM videos WHERE transcript_status='pending' AND channel_id=? AND content_kind IS NULL " +
+        unknown_rows = repository._execute(db,
+            "SELECT video_id, channel_id, title, url, content_kind FROM videos "
+            "WHERE transcript_status='pending' AND channel_id=? AND content_kind IS NULL " +
+            ("AND video_id IN (" + ','.join('?' for _ in video_ids) + ") " if video_ids else ("AND FALSE " if video_ids == [] else "")) +
+            "ORDER BY " + priority + "published_at DESC, discovered_at DESC LIMIT ?",
+            [channel_id, *(video_ids or []), *discovered_ids, max_videos_per_channel]).fetchall()
+        classified_unknown = 0
+        for row in unknown_rows:
+            vid, cid, title, url, _kind = row[0], row[1], row[2], row[3], row[4]
+            classified = rss.fetch_video_content_kind(vid)
+            if classified:
+                repository.upsert_video(db, {
+                    'video_id': vid, 'channel_id': cid, 'title': title or vid, 'url': url,
+                    'transcript_status': 'pending', 'content_kind': classified,
+                })
+                classified_unknown += 1
+        # Policy-excluded pending rows are not actionable transcript work. Mark them
+        # terminally as unavailable with explicit policy reason so channel status
+        # reflects real work only (schema CHECK allows 'unavailable').
+        policy_excluded = [k for k in excluded if k != 'live_pending']
+        if policy_excluded:
+            repository._execute(
+                db,
+                "UPDATE videos SET transcript_status='unavailable', "
+                "transcript_error=CASE WHEN content_kind='short' THEN 'EXCLUDED_BY_POLICY: shorts disabled.' "
+                "WHEN content_kind='archived_live' THEN 'EXCLUDED_BY_POLICY: archived live disabled.' "
+                "ELSE 'EXCLUDED_BY_POLICY: channel policy.' END, retry_attempts=0, retry_after=NULL "
+                "WHERE transcript_status='pending' AND channel_id=? AND content_kind IN (" + ','.join('?' for _ in policy_excluded) + ") " +
                 ("AND video_id IN (" + ','.join('?' for _ in video_ids) + ")" if video_ids else ("AND FALSE" if video_ids == [] else "")),
-                [channel_id, *(video_ids or [])]).fetchone()[0]
-            if unknown:
-                source_warning(channel_id, 'YOUTUBE_CLASSIFICATION_UNKNOWN',
-                    'Video type is unverified; pending sources retained until Shorts/live policy can be enforced.')
-            else:
-                repository.resolve_matching_errors(db, item_id=channel_id, source='youtube', error_code='YOUTUBE_CLASSIFICATION_UNKNOWN')
+                [channel_id, *policy_excluded, *(video_ids or [])],
+            )
+        unknown = repository._execute(db,
+            "SELECT count(*) FROM videos WHERE transcript_status='pending' AND channel_id=? AND content_kind IS NULL " +
+            ("AND video_id IN (" + ','.join('?' for _ in video_ids) + ")" if video_ids else ("AND FALSE" if video_ids == [] else "")),
+            [channel_id, *(video_ids or [])]).fetchone()[0]
+        if require_known_kind and unknown:
+            source_warning(channel_id, 'YOUTUBE_CLASSIFICATION_UNKNOWN',
+                f'Video type is unverified for {unknown} pending source(s); retained until Shorts/live policy can be enforced.')
+        else:
+            repository.resolve_matching_errors(db, item_id=channel_id, source='youtube', error_code='YOUTUBE_CLASSIFICATION_UNKNOWN')
         res = repository._execute(
             db,
             "SELECT video_id, channel_id, title, url FROM videos "
@@ -565,6 +603,8 @@ def run_youtube_pipeline(
             [channel_id, *(video_ids or []), *excluded, *discovered_ids, max_videos_per_channel],
         )
         pending_videos.extend(res.fetchall())
+        if classified_unknown:
+            _log(f"[youtube] classified {classified_unknown} previously unknown-kind pending video(s) for channel {channel_id}.")
 
     cooldown = _youtube_cooldown(db)
     if pending_videos and cooldown:
@@ -826,9 +866,21 @@ def run_youtube_pipeline(
         stopped = bool(current_run and current_run.get('status') != 'running')
         synced = {result.get('channel_id') for result in feed_results}
         errors = [err for err in ((current_run or {}).get('errors') or []) if not err.get('resolved')] + indexing_errors
-        for channel in target_channels:
+        for channel in finalize_channels:
             cid = channel['channel_id']
             latest = repository.get_channel(db, cid) or {}
+            excluded = ['live_pending']
+            if not shorts_allowed(latest, channel_policy):
+                excluded.append('short')
+            if not archived_live_allowed(latest, channel_policy):
+                excluded.append('archived_live')
+            channel_requires_known_kind = len(excluded) > 1
+            if not channel_requires_known_kind:
+                # Policy allows all content kinds, so unknown-kind rows are not a
+                # classification blocker. Clear stale gate errors; actual pending/
+                # unsettled work is still reflected by channel status below.
+                repository.resolve_matching_errors(db, item_id=cid, source='youtube', error_code='YOUTUBE_CLASSIFICATION_UNKNOWN')
+                errors = [err for err in errors if not (err.get('code') == 'YOUTUBE_CLASSIFICATION_UNKNOWN' and err.get('item_id') == cid)]
             selected = [row[0] for row in pending_videos if row[1] == cid]
             unsettled = [vid for vid in selected if (repository.get_video(db, vid) or {}).get('transcript_status') != 'complete']
             channel_errors = [err for err in errors if err.get('item_id') == cid or err.get('item_id') in selected]
@@ -836,6 +888,13 @@ def run_youtube_pipeline(
             scope_success = cid in synced and not (stopped or unsettled or channel_errors or cooldown or deferred_live or cid in gaps_detected) and latest.get('enabled')
             full_success = scope_success and video_ids is None
             previous_warning = channel.get('last_error') if video_ids is not None else latest.get('last_error')
+            if not channel_requires_known_kind and previous_warning and (
+                'YOUTUBE_CLASSIFICATION_UNKNOWN' in str(previous_warning)
+                or 'Video type is unverified' in str(previous_warning)
+            ):
+                previous_warning = None
+                if 'YOUTUBE_CLASSIFICATION_UNKNOWN' in str(latest.get('last_error') or '') or 'Video type is unverified' in str(latest.get('last_error') or ''):
+                    latest['last_error'] = None
             status = 'paused' if stopped or not latest.get('enabled') else ('idle' if scope_success and (full_success or not previous_warning) else 'partial')
             if full_success:
                 repository._execute(db, "UPDATE youtube_channels SET status=?,last_full_success_at=?,last_error=NULL WHERE channel_id=?", [status,datetime.now(timezone.utc),cid])
@@ -843,8 +902,35 @@ def run_youtube_pipeline(
             elif scope_success:
                 # An exact-video retry proves only that item, not channel recovery.
                 repository._execute(db, "UPDATE youtube_channels SET status=?,last_error=? WHERE channel_id=?", [status,previous_warning,cid])
+                if previous_warning is None:
+                    repository._execute(db, "UPDATE youtube_channels SET last_error=NULL WHERE channel_id=?", [cid])
             else:
-                message = channel_errors[-1].get('message') if channel_errors else (latest.get('last_error') or ('Transcript work remains pending.' if unsettled or cooldown or deferred_live else None))
+                stale_classification = (not channel_requires_known_kind) and bool(latest.get('last_error')) and (
+                    'YOUTUBE_CLASSIFICATION_UNKNOWN' in str(latest.get('last_error'))
+                    or 'Video type is unverified' in str(latest.get('last_error'))
+                )
+                if stale_classification:
+                    latest['last_error'] = None
+                actionable_excluded = [k for k in excluded if k != 'live_pending']
+                if channel_requires_known_kind:
+                    action_sql = (
+                        "SELECT COUNT(*) FROM videos WHERE channel_id=? AND transcript_status='pending' "
+                        "AND (content_kind IS NULL OR content_kind NOT IN (" + ','.join('?' for _ in actionable_excluded) + "))"
+                    )
+                    action_params = [cid, *actionable_excluded]
+                else:
+                    action_sql = "SELECT COUNT(*) FROM videos WHERE channel_id=? AND transcript_status='pending'"
+                    action_params = [cid]
+                actionable_pending = repository._execute(db, action_sql, action_params).fetchone()[0]
+                if not latest.get('enabled'):
+                    status = 'paused'
+                    message = 'Channel disabled/paused; pending transcript residue is not being retried.' if actionable_pending else None
+                elif actionable_pending == 0 and not channel_errors and not cooldown and not deferred_live:
+                    message = None
+                    if cid in synced and not stopped:
+                        status = 'idle'
+                else:
+                    message = channel_errors[-1].get('message') if channel_errors else (latest.get('last_error') or ('Transcript work remains pending.' if actionable_pending or cooldown or deferred_live else None))
                 repository._execute(db, "UPDATE youtube_channels SET status=?,last_error=? WHERE channel_id=?", [status,message,cid])
 
     return {
@@ -1142,7 +1228,7 @@ def create_app(
                 last_yt_run = repository.get_last_completed_run(db, "youtube")
                 latest_x_attempt = repository.get_latest_run(db, 'x')
                 latest_yt_attempt = repository.get_latest_run(db, 'youtube')
-                repository.list_errors(db)
+                all_errors = repository.list_errors(db)
                 errors_read_ok = True
                 table_counts = repository.get_table_counts(db)
                 total_saved = repository.get_saved_source_count(db)
@@ -1151,6 +1237,7 @@ def create_app(
                 storage_ok = False
                 table_counts = {}
                 total_saved = None
+                all_errors = None
 
         source_states = {}
         source_errors = {}
@@ -1180,6 +1267,8 @@ def create_app(
         # browsable via /v1/errors and Diagnostics; counting it here alarmed on
         # months-old transient rows (OF-167). Unknown (None) when the error table
         # could not be read - a failed read must not fabricate "no attention".
+        ledger_unresolved_errors = None
+        ledger_error_count = None
         if errors_read_ok:
             seen_attention_ids: set = set()
             unresolved_errors = 0
@@ -1190,6 +1279,15 @@ def create_app(
                         continue
                     seen_attention_ids.add(key)
                     unresolved_errors += 1
+            try:
+                if all_errors is None:
+                    all_errors = repository.list_errors(db)
+                ledger_error_count = len(all_errors)
+                ledger_unresolved_errors = sum(1 for e in all_errors if not e.get("resolved", False))
+            except Exception:
+                logger.exception("Failed to compute ledger error counts for /v1/status")
+                ledger_unresolved_errors = None
+                ledger_error_count = None
 
         now_dt = datetime.now(timezone.utc)
         schedule_settings = settings.get('schedule') or {}
@@ -1268,6 +1366,13 @@ def create_app(
                     "new_saved": total_saved,
                     "need_attention": unresolved_errors,
                     "pending": 0,
+                },
+                "error_counts": {
+                    # Actionable now: unresolved errors on active/latest runs (drives "need attention").
+                    "actionable_unresolved": unresolved_errors,
+                    # Full historical run-error ledger (browsable via /v1/errors).
+                    "ledger_unresolved": ledger_unresolved_errors,
+                    "ledger_total": ledger_error_count,
                 },
                 "schedule": {
                     "daily_run_time": schedule_time_str,
@@ -1436,7 +1541,12 @@ def create_app(
             body = json.loads(raw_body.decode("utf-8"))
         except (ValueError, UnicodeError):
             return error_response(code="INVALID_JSON", message="Expected UTF-8 JSON.", status_code=400)
-        if not isinstance(body, dict) or body.get("code") not in ("X_CAPTURE_FAILED", "X_BATCH_QUEUED", "X_BATCH_REJECTED"):
+        allowed_codes = {
+            "X_CAPTURE_FAILED", "X_BATCH_QUEUED", "X_BATCH_REJECTED",
+            "X_SHOW_MORE_MISSED", "X_SHOW_THREAD_MISSED", "X_ARTICLE_EXPANSION_MISSED",
+            "X_CAPTURE_WEIRD_ISSUE",
+        }
+        if not isinstance(body, dict) or body.get("code") not in allowed_codes:
             return error_response(code="INVALID_CAPTURE_ERROR", message="Unsupported capture error.", status_code=400)
         message, item_id = body.get("message"), body.get("item_id")
         if not isinstance(message, str) or not message.strip() or len(message) > 4000 or (item_id is not None and (not isinstance(item_id, str) or not item_id.isdigit() or len(item_id) > 40)):
@@ -1444,6 +1554,12 @@ def create_app(
         error = {"source": "x", "code": body["code"], "message": message,
                  "stage": "capture", "timestamp": datetime.now(timezone.utc).isoformat(),
                  "resolved": False, "retryable": True, "action": "Review this capture failure and retry the X run."}
+        for key in ("url", "scroll_y"):
+            value = body.get(key)
+            if key == "scroll_y" and isinstance(value, (int, float)) and not isinstance(value, bool):
+                error[key] = int(value)
+            elif key == "url" and isinstance(value, str) and value.strip():
+                error[key] = value.strip()[:2000]
         if item_id is not None:
             error["item_id"] = item_id
         with db.transaction() if hasattr(db, "transaction") else nullcontext(db) as conn:
@@ -1671,6 +1787,12 @@ def create_app(
         """Retrieve recent tweet IDs for overlap checkpointing."""
         ids = repository.get_recent_tweet_ids(db, limit=limit)
         return success_response({"checkpoints": ids, "total": len(ids)})
+
+    @app.get("/v1/x/captured-ids")
+    def get_x_captured_ids_endpoint(db: Any = Depends(get_db)):
+        """Return all captured tweet IDs for cheap collector dedup (D-072a)."""
+        ids = repository.get_all_captured_tweet_ids(db)
+        return success_response({"ids": ids, "total": len(ids)})
 
     # ------------------------------------------------------------------
     # Batch Ingestion
@@ -2566,14 +2688,50 @@ def create_app(
         channel_ids = body.get("channel_ids") if isinstance(body, dict) else None
         timeout = body.get("timeout_per_video", 120) if isinstance(body, dict) else 120
         run_id = body.get("run_id") if isinstance(body, dict) else None
-
-        summary = await asyncio.to_thread(app.state.youtube_pipeline,
-            db,
-            run_id=run_id,
-            channel_ids=channel_ids,
-            timeout_per_video=timeout,
-            max_videos_per_channel=_configured_max_videos_per_channel(get_config()),
-        )
+        created_run = False
+        run_status = "success"
+        run_error = None
+        if not run_id:
+            run_req = scheduler.execute_manual_run(db=db, config=get_config(), source="youtube")
+            run_id = run_req["run_id"]
+            created_run = not run_req.get("coalesced", False)
+        try:
+            summary = await asyncio.to_thread(
+                app.state.youtube_pipeline,
+                db,
+                run_id=run_id,
+                channel_ids=channel_ids,
+                timeout_per_video=timeout,
+                max_videos_per_channel=_configured_max_videos_per_channel(get_config()),
+            )
+        except scheduler.RunShutdown:
+            raise
+        except Exception as exc:
+            if created_run:
+                run = repository.get_run(db, run_id) or {}
+                repository.finish_manual_youtube_run(
+                    db, run_id, status="failed", finished_at=datetime.now(timezone.utc),
+                    counts=run.get("counts") or {},
+                    error={"source":"youtube","code":"YOUTUBE_PIPELINE_FAILED","message":str(exc),"resolved":False},
+                )
+            raise
+        if created_run:
+            counts = {
+                "channels_synced": int((summary or {}).get("channels_synced", 0) or 0),
+                "transcripts_completed": int((summary or {}).get("transcripts_completed", 0) or 0),
+                "transcripts_failed": int((summary or {}).get("transcripts_failed", 0) or 0),
+                "gaps_detected": len((summary or {}).get("gaps_detected", []) or []),
+            }
+            failed = counts["transcripts_failed"]
+            completed = counts["transcripts_completed"]
+            if (summary or {}).get("errors"):
+                run_status = "partial" if completed > 0 else "failed"
+                run_error = {"source":"youtube","code":"YOUTUBE_SYNC_ERRORS","message":str((summary.get("errors") or ["sync errors"])[0])[:500],"resolved":False}
+            elif failed > 0 and completed > 0:
+                run_status = "partial"
+            repository.finish_manual_youtube_run(db, run_id, status=run_status, finished_at=datetime.now(timezone.utc), counts=counts, error=run_error)
+        if isinstance(summary, dict):
+            summary.setdefault("run_id", run_id)
         return success_response(summary)
 
     @app.get("/v1/videos/{video_id}")
@@ -2611,7 +2769,7 @@ def create_app(
 
         video_rows = db.execute(
             """
-            SELECT video_id, title, url, published_at, transcript_status, transcript_error
+            SELECT video_id, title, url, published_at, transcript_status, transcript_error, content_kind
             FROM videos
             WHERE channel_id = ?
             ORDER BY published_at DESC NULLS LAST, video_id ASC
@@ -2690,6 +2848,7 @@ def create_app(
                 "published_at": row[3],
                 "transcript_status": row[4],
                 "transcript_error": row[5],
+                "content_kind": row[6],
                 "transcripts": tracks_by_video[row[0]],
             }
             for row in video_rows
@@ -2856,11 +3015,35 @@ def create_app(
     # Settings and Backups
     # ------------------------------------------------------------------
 
+    _REDACTED_API_KEY = "***REDACTED***"
+
+    def _redact_settings_for_response(settings: Dict[str, Any]) -> Dict[str, Any]:
+        """Return a response-safe copy that never exposes the live LLM API key."""
+        redacted = deepcopy(settings)
+        llm_settings = redacted.get("llm")
+        if isinstance(llm_settings, dict) and "api_key" in llm_settings:
+            raw_key = llm_settings.get("api_key")
+            has_key = bool(str(raw_key).strip())
+            llm_settings["api_key"] = _REDACTED_API_KEY if has_key else ""
+            llm_settings["api_key_set"] = has_key
+        return redacted
+
+    def _sanitize_settings_update(updates: Dict[str, Any]) -> Dict[str, Any]:
+        """Drop redacted API key placeholders so PUT does not overwrite the stored secret."""
+        sanitized = deepcopy(updates)
+        llm_updates = sanitized.get("llm")
+        if isinstance(llm_updates, dict):
+            if llm_updates.get("api_key") == _REDACTED_API_KEY:
+                llm_updates.pop("api_key", None)
+            # api_key_set is response-only metadata; never persist it.
+            llm_updates.pop("api_key_set", None)
+        return sanitized
+
     @app.get("/v1/settings")
     def get_settings():
         """Retrieve current configuration settings."""
         cfg = get_config()
-        return success_response(cfg.load_settings())
+        return success_response(_redact_settings_for_response(cfg.load_settings()))
 
     @app.put("/v1/settings")
     async def update_settings(request: Request):
@@ -2883,15 +3066,16 @@ def create_app(
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
         cfg = get_config()
+        sanitized = _sanitize_settings_update(updates)
         try:
-            new_settings = cfg.update_settings(updates)
+            new_settings = cfg.update_settings(sanitized)
         except ValueError as exc:
             return error_response(
                 code="INVALID_SCHEDULE",
                 message=str(exc),
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
-        return success_response(new_settings)
+        return success_response(_redact_settings_for_response(new_settings))
 
     @app.post("/v1/backups")
     def trigger_backup(db: Any = Depends(get_db)):

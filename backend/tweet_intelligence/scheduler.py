@@ -666,6 +666,174 @@ def expire_overdue_x_runs(db: Any, now: Optional[datetime] = None) -> List[str]:
     return expired
 
 
+# D-101: a collector can stay alive (heartbeat renewing, Core status 'running')
+# while the content script is wedged on an expansion/detail read and emits no
+# explicit miss. Core observes committed batch counters, so it is the one place
+# that can deterministically detect that silent class of miss.
+X_PROGRESS_STALL_SECONDS = 180
+X_PROGRESS_STALL_CODE = 'X_COLLECTOR_PROGRESS_STALLED'
+
+
+def _parse_run_time(value: Any) -> datetime:
+    if isinstance(value, datetime):
+        parsed = value
+    else:
+        parsed = datetime.fromisoformat(str(value))
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed
+
+
+def _json_object(value: Any) -> Dict[str, Any]:
+    if isinstance(value, dict):
+        return value
+    if isinstance(value, str):
+        try:
+            parsed = json.loads(value)
+        except (ValueError, TypeError):
+            return {}
+        return parsed if isinstance(parsed, dict) else {}
+    return {}
+
+
+def detect_stalled_x_runs(db: Any, now: Optional[datetime] = None,
+                          stall_seconds: int = X_PROGRESS_STALL_SECONDS) -> List[str]:
+    """Notify + pause (never finish) an X collector that stops committing progress.
+
+    A progress signal is `counts.records_processed`, which Core advances on every
+    acknowledged batch. The observer state lives in `coverage.progress_watch`, so
+    detection survives Core restarts and cannot be reset by a liveness heartbeat.
+    On detection: append a structured error to the run (main + subagent notification
+    channel), then pause the SAME run with a sticky reason so a fix can be applied
+    and RESUME_RUN continues from the committed cursor. No item-zero restart.
+    """
+    now = now or datetime.now(timezone.utc)
+    flagged: List[str] = []
+    # Keep the shared DB lock to short reads/writes. Request paths deliberately
+    # hold that lock while testing responsiveness; a watchdog transaction spanning
+    # the whole scan would become a stall of its own.
+    # A run started less than the stall window ago cannot be stalled yet; excluding
+    # it avoids touching fresh runs (and their locks) on every watchdog tick.
+    rows = db.fetchall(
+        "SELECT run_id, started_at, coverage, counts FROM runs "
+        "WHERE source = 'x' AND status = 'running' AND started_at <= ?",
+        [now - timedelta(seconds=stall_seconds)],
+    )
+    for run_id, started_at, raw_coverage, raw_counts in rows:
+        coverage = _json_object(raw_coverage)
+        network = coverage.get('network_wait') or {}
+        if network.get('waiting') and network.get('last_seen'):
+            # A currently observed offline interval is not a silent stall.
+            if now - _parse_run_time(network['last_seen']) <= timedelta(seconds=90):
+                continue
+        counts = _json_object(raw_counts)
+        records = max(0, int(counts.get('records_processed', 0) or 0))
+        watch = dict(coverage.get('progress_watch') or {})
+        last_records = int(watch.get('records_processed', 0) or 0)
+
+        if records > last_records:
+            watch = {'records_processed': records, 'last_progress_at': now.isoformat(), 'stall_reported': False}
+        elif not watch:
+            # Anchor at the run's real start, not at this watchdog tick, so a
+            # slow first batch cannot buy extra silent time.
+            watch = {'records_processed': records,
+                     'last_progress_at': _parse_run_time(started_at or now).isoformat(),
+                     'stall_reported': False}
+        elif watch.get('stall_reported'):
+            continue  # One notification per stall episode; the run is paused already.
+
+        elapsed = now - _parse_run_time(watch['last_progress_at'])
+        if elapsed < timedelta(seconds=stall_seconds):
+            coverage['progress_watch'] = watch
+            with db.transaction():
+                repository.update_run_status(db, run_id, 'running', coverage=coverage)
+            continue
+
+        with db.transaction():
+            repository.append_run_error(db, run_id, {
+                'source': 'x', 'stage': 'capture', 'code': X_PROGRESS_STALL_CODE,
+                'message': (f'X collector made no committed progress for {int(elapsed.total_seconds())}s '
+                            f'(records_processed stayed at {records}); Core still reports this run as running. '
+                            'Paused for fix/resume: apply the collector fix, then Resume this same run from its committed cursor.'),
+                'action': 'Inspect the run-owned X tab for a stuck expansion/detail read, fix it, then Resume (never restart from item zero).',
+                'technical_context': json.dumps({'run_id': run_id, 'records_processed': records,
+                                                 'last_progress_at': watch['last_progress_at'],
+                                                 'elapsed_seconds': int(elapsed.total_seconds())}),
+                'retryable': True, 'resolved': False,
+                'first_seen_at': now.isoformat(), 'last_seen_at': now.isoformat(),
+            })
+            pause = dict(coverage.get('collector_pause') or {})
+            pause.update(since=now.isoformat(), reason='progress_stalled')
+            coverage['collector_pause'] = pause
+            watch['stall_reported'] = True
+            coverage['progress_watch'] = watch
+            # Deliberately no stop_reason/finished_at: this is a pause, not a stop.
+            repository.update_run_status(db, run_id, 'paused', coverage=coverage)
+        flagged.append(run_id)
+    return flagged
+
+
+def trace_missed_x_runs(
+    db: Any, config: Any, now: Optional[datetime] = None
+) -> List[Dict[str, Any]]:
+    """G6 trace: record scheduled X attempts consumed with no live run.
+
+    A scheduled attempt is consumed when settings x.last_automatic_date == today,
+    but no X run is active and no scheduled X run was created for the date. Each
+    trace row is appended to DATA_DIR/X-MISSED-RUN-TRACE.jsonl, deduped per date.
+    Returns the trace records produced this pass.
+    """
+    missed: List[Dict[str, Any]] = []
+    now = now or datetime.now(timezone.utc)
+    try:
+        settings = config.load_settings()
+        sched = settings.get("schedule", {}) or {}
+        if not sched.get("automatic_enabled", True):
+            return missed
+        tz_name = sched.get("timezone", "America/New_York")
+        today = get_today_date_in_tz(tz_name, now)
+        if not is_schedule_due(sched.get("x_time", "09:00"), tz_name, None, now):
+            return missed
+        last_date = settings.get("x", {}).get("last_automatic_date")
+        if last_date != today:
+            return missed  # Not yet consumed: the attempt can still run today.
+        if repository.get_active_run(db, "x"):
+            return missed  # A run is active; nothing missed.
+        scheduled_row = db.execute(
+            "SELECT run_id FROM runs WHERE source = 'x' AND trigger = 'scheduled' AND relevant_date = ? LIMIT 1",
+            [today],
+        ).fetchone()
+        if scheduled_row:
+            return missed  # A scheduled run exists for the date.
+
+        trace_row = {
+            "ts": now.isoformat(),
+            "source": "x",
+            "event": "X_MISSED_SCHEDULED_RUN",
+            "date": today,
+            "last_automatic_date": last_date,
+            "detail": "Scheduled X attempt consumed today, but no X run is active and none was created for the date (checked runs table).",
+        }
+        missed.append(trace_row)
+        trace_path = config.get_settings_path().parent / "X-MISSED-RUN-TRACE.jsonl"
+        try:
+            with open(trace_path, "r", encoding="utf-8-sig") as fh:
+                existing = [json.loads(line) for line in fh if line.strip()]
+        except (OSError, ValueError):
+            existing = []
+        if not any(
+            row.get("source") == "x" and row.get("date") == today for row in existing
+        ):
+            with open(trace_path, "a", encoding="utf-8", newline="\n") as fh:
+                fh.write(json.dumps(trace_row, ensure_ascii=False) + "\n")
+        logger.warning(
+            f"G6 trace: X_MISSED_SCHEDULED_RUN date={today} last_automatic_date={last_date}"
+        )
+    except Exception as exc:  # trace failure must never disturb the watchdog
+        logger.warning(f"G6 trace check failed: {exc}")
+    return missed
+
+
 class SchedulerManager:
     """Manages independent schedules, interruption recovery, and run auditing."""
 
@@ -800,6 +968,14 @@ class SchedulerManager:
                         expire_overdue_x_runs(self.db_owner)
                     except Exception:
                         logger.exception('X collector deadline check failed')
+                    try:
+                        detect_stalled_x_runs(self.db_owner)
+                    except Exception:
+                        logger.exception('X progress stall check failed')
+                    try:
+                        trace_missed_x_runs(self.db_owner, self.config)
+                    except Exception:
+                        logger.exception('G6 missed-run trace failed')
                     self._stop_event.wait(poll_interval_seconds)
 
             # YouTube work can block the scheduling loop; recovery must remain independent.

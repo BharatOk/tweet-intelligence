@@ -2,6 +2,7 @@
 
 Owning file for Area D's live state and next actions. Definition: `work areas/D - youtube (intelligence).md`.
 Root: `project&session notes.md`. Evidence: `docs/YOUTUBE-*`, `docs/ARCHIVE-PARENT-VECTOR-AUDIT-OCT18.json`.
+- **D-092 (2026-11-20):** a THIRD LLM layer (hydrogen-class) is required for non-short YouTube topic boxes only — one transcript per request, separate passes, topic boxes are YouTube-only. Remove topic-box logic from the description-writer layer. Full spec: `work areas\LLM architecture - model routing, fallback key & opencode backlog path (SPEC).md`. Pending counsel >9.4 + OF rows.
 
 ## 1. Project identity (area)
 
@@ -13,6 +14,8 @@ The second source: tracked YouTube channels transcribed into the same archive so
 **Implicit:** YouTube matters as retrieval, not as a library; he will never browse a channel list - he will ask a question; a missing caption is acceptable if stated; acquisition must not touch his browser.
 
 ## 3. Current state
+
+- **2026-11-21 (transcript window): G2 YouTube fix DONE** - `rss.py` classifies RSS entries `regular` when grid classification is empty, plus a watch-page `published_at` fallback; verified 15/15 feed videos get kind + date; lands on Core restart. Full: `work areas\2026-11-21 - gap sweep & current state (notes).md`.
 
 - **PASS - acquisition, archive and recovery implemented**; full parents/cues/chunks/vectors audited (`docs/ARCHIVE-PARENT-VECTOR-AUDIT-OCT18.json`).
 - **PASS - segment retrieval mechanism**: a timestamped moment costs ~218 tokens vs ~7,302 for the whole video (`tools/segment_retrieval_check.py`, PASS).

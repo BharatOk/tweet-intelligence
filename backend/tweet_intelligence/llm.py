@@ -297,8 +297,9 @@ def _call_llm_once(cfg: Dict[str, Any], layer: str, variables: Dict[str, str], *
             if not isinstance(gen_body, dict):
                 gen_body = body["generationConfig"] = {}
             gen_body["maxOutputTokens"] = ceiling
+        http_timeout = float(lay.get("timeout") or cfg.get("timeout") or 180)
         try:
-            resp = post(url, headers=headers, json=body, timeout=180)
+            resp = post(url, headers=headers, json=body, timeout=http_timeout)
         except Exception as exc:  # network, DNS, timeout
             raise LLMError(_scrub(f"{type(exc).__name__}: {exc}", key))
         if resp.status_code >= 400 and i + 1 < len(ladder) and _ceiling_rejected(resp):

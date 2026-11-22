@@ -97,6 +97,7 @@ describe('X run background focus integration', () => {
     vi.stubGlobal('chrome', api);
     vi.spyOn(defaultApiClient, 'startRun').mockResolvedValue({ ok: true, data: { run_id: 'focus-run', status: 'running' } } as any);
     vi.spyOn(defaultApiClient, 'getXCheckpoints').mockResolvedValue({ok:true,data:{checkpoints:[],total:0}});
+    vi.spyOn(defaultApiClient, 'getXCapturedIds').mockResolvedValue({ok:true,data:{ids:[],total:0}});
     vi.spyOn(defaultApiClient, 'getSettings').mockResolvedValue({ ok: true, data: { x: { expected_account: '@OverTimeBharat', max_posts_per_run: 220 } } } as any);
     vi.spyOn(defaultApiClient,'reportXCaptureError').mockResolvedValue({ok:true,data:{}});
     finish = vi.spyOn(defaultApiClient, 'finishXRun').mockResolvedValue({ ok: true, data: {status: 'success'} } as any);
@@ -329,14 +330,16 @@ describe('X run background focus integration', () => {
     expect(result).toMatchObject({ ok: false, data: { status: 'partial' }, error: { code: 'X_CAPTURE_PARTIAL' } });
   });
   it('dispatches stored checkpoint IDs rather than bypassing production stopping',async()=>{
+    vi.mocked(defaultApiClient.getXCapturedIds).mockResolvedValue({ok:true,data:{ids:['101'],total:1}} as any);
     vi.mocked(defaultApiClient.getXCheckpoints).mockResolvedValue({ok:true,data:{checkpoints:['101'],total:1}});
     await handleMessage({type:'RUN_NOW',payload:{source:'x'}});
     expect(api.tabs.sendMessage).toHaveBeenCalledWith(42,expect.objectContaining({type:'START_X_COLLECTION',payload:expect.objectContaining({knownCheckpointIds:['101']})}));
   });
   it('fails checkpoint lookup explicitly before opening collection windows',async()=>{
+    vi.mocked(defaultApiClient.getXCapturedIds).mockResolvedValue({ok:false,error:{code:'CORE_UNAVAILABLE',message:'Captured ID lookup unavailable'}} as any);
     vi.mocked(defaultApiClient.getXCheckpoints).mockResolvedValue({ok:false,error:{code:'CORE_UNAVAILABLE',message:'Checkpoint lookup unavailable'}});
     const result=await handleMessage({type:'RUN_NOW',payload:{source:'x'}});
-    expect(result).toMatchObject({ok:false,error:{message:'Checkpoint lookup unavailable'}});
+    expect(result).toMatchObject({ok:false,error:{message:'Captured ID lookup unavailable'}});
     expect(api.windows.create).not.toHaveBeenCalled();
   });
   it('holds a loading preflight before content dispatch without requiring a not-yet-mounted receiver',async()=>{
@@ -1054,6 +1057,61 @@ describe('X run background focus integration', () => {
     complete({ ok: false, totalFailed: 1, error: payload.message });
     await run;
     expect(await handleMessage({ type: 'X_CAPTURE_ERROR', payload })).toMatchObject({ ok: false, error: { code: 'RUN_CANCELLED' } });
+  });
+
+  it('retries a transient Core failure so every miss is still persisted (D-101)', async () => {
+    let complete: (value: any) => void = () => {};
+    api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) => message.type === 'START_X_COLLECTION'
+      ? new Promise(resolve => { complete = resolve; }) : { ok: true });
+    const report = vi.spyOn(defaultApiClient, 'reportXCaptureError')
+      .mockResolvedValueOnce({ ok: false, error: { code: 'TIMEOUT', message: 'transient' } } as any)
+      .mockResolvedValueOnce({ ok: false, error: { code: 'TIMEOUT', message: 'transient' } } as any)
+      .mockResolvedValueOnce({ ok: true, data: { recorded: true, duplicate: false } } as any);
+    const run = handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
+    await vi.waitFor(() => expect(api.tabs.sendMessage).toHaveBeenCalledWith(42, expect.objectContaining({ type: 'START_X_COLLECTION' })));
+    const payload = { run_id: 'focus-run', code: 'X_SHOW_THREAD_MISSED', message: 'thread expansion missed', item_id: '101', scroll_y: 215787, pause: false };
+    expect(await handleMessage({ type: 'X_CAPTURE_MISS', payload })).toMatchObject({ ok: true });
+    expect(report).toHaveBeenCalledTimes(3);
+    expect(report).toHaveBeenLastCalledWith('focus-run', { code: 'X_SHOW_THREAD_MISSED', message: 'thread expansion missed', item_id: '101', url: undefined, scroll_y: 215787 });
+    complete({ ok: false, totalFailed: 1, error: payload.message });
+    await run;
+  });
+
+  it('caches an emergency error only after miss persistence retries are exhausted (D-101)', async () => {
+    let complete: (value: any) => void = () => {};
+    api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) => message.type === 'START_X_COLLECTION'
+      ? new Promise(resolve => { complete = resolve; }) : { ok: true });
+    const report = vi.spyOn(defaultApiClient, 'reportXCaptureError').mockResolvedValue({ ok: false, error: { code: 'OFFLINE', message: 'Core down' } } as any);
+    const run = handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
+    await vi.waitFor(() => expect(api.tabs.sendMessage).toHaveBeenCalledWith(42, expect.objectContaining({ type: 'START_X_COLLECTION' })));
+    const payload = { run_id: 'focus-run', code: 'X_ARTICLE_EXPANSION_MISSED', message: 'article expansion missed', item_id: '101', pause: false };
+    expect(await handleMessage({ type: 'X_CAPTURE_MISS', payload })).toMatchObject({ ok: false });
+    expect(report).toHaveBeenCalledTimes(3);
+    expect(api.storage.local.set).toHaveBeenCalledWith(expect.objectContaining({ emergency_error: expect.objectContaining({ message: expect.stringContaining('capture miss') }) }));
+    complete({ ok: false, totalFailed: 1, error: payload.message });
+    await run;
+  });
+
+  it('pauses the live collector on a miss without stopping the run (D-101)', async () => {
+    let complete: (value: any) => void = () => {};
+    api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) => {
+      if (message.type === 'START_X_COLLECTION') return new Promise(resolve => { complete = resolve; });
+      if (message.type === 'SET_X_COLLECTION_PAUSED') return { ok: true, data: { paused: message.payload.paused } };
+      if (message.type === 'GET_X_ACCOUNT') return { ok: true, data: { loggedIn: true, handle: '@OverTimeBharat' } };
+      return { ok: true };
+    });
+    const pauseRun = vi.spyOn(defaultApiClient, 'pauseRun').mockResolvedValue({ ok: true, data: { run_id: 'focus-run', status: 'paused' } } as any);
+    vi.spyOn(defaultApiClient, 'resumeRun').mockResolvedValue({ ok: true, data: { run_id: 'focus-run', status: 'running' } } as any);
+    const run = handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
+    await vi.waitFor(() => expect(api.tabs.sendMessage).toHaveBeenCalledWith(42, expect.objectContaining({ type: 'START_X_COLLECTION' })));
+    const payload = { run_id: 'focus-run', code: 'X_CAPTURE_WEIRD_ISSUE', message: 'weird miss', item_id: '101', scroll_y: 999, pause: true };
+    expect(await handleMessage({ type: 'X_CAPTURE_MISS', payload })).toMatchObject({ ok: true });
+    expect(api.tabs.sendMessage).toHaveBeenCalledWith(42, expect.objectContaining({ type: 'SET_X_COLLECTION_PAUSED', payload: { run_id: 'focus-run', paused: true } }));
+    expect(pauseRun).toHaveBeenCalledWith('focus-run');
+    // Resume the same run; the collector continues instead of being torn down.
+    expect(await handleMessage({ type: 'RESUME_RUN', payload: { run_id: 'focus-run' } })).toMatchObject({ ok: true, data: { collector_pause_acknowledged: true } });
+    complete({ ok: true, totalSaved: 1, totalTimelineItems: 1 });
+    await run;
   });
 });
 

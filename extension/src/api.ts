@@ -515,7 +515,7 @@ export class ApiClient {
     return this.request(`/v1/runs/${encodeURIComponent(runId)}`);
   }
 
-  async reportXCaptureError(runId: string, error: { code: string; message: string; item_id?: string }): Promise<ApiResponse<any>> {
+  async reportXCaptureError(runId: string, error: { code: string; message: string; item_id?: string; url?: string; scroll_y?: number }): Promise<ApiResponse<any>> {
     return this.request(`/v1/runs/${encodeURIComponent(runId)}/capture-errors`, {
       method: 'POST', body: JSON.stringify(error),
     });
@@ -599,6 +599,10 @@ export class ApiClient {
 
   async getXCheckpoints(limit: number = 100): Promise<ApiResponse<{ checkpoints: string[]; total: number }>> {
     return this.request<{ checkpoints: string[]; total: number }>(`/v1/x/checkpoints?limit=${limit}`);
+  }
+
+  async getXCapturedIds(): Promise<ApiResponse<{ ids: string[]; total: number }>> {
+    return this.request<{ ids: string[]; total: number }>('/v1/x/captured-ids', {}, 30000);
   }
 
   async resolveChannel(input: string): Promise<ApiResponse<ChannelResolveResponse>> {

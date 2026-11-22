@@ -375,6 +375,17 @@ def get_recent_tweet_ids(db: Any, limit: int = 100) -> List[str]:
     return [str(r[0]) for r in rows if r and r[0]]
 
 
+def get_all_captured_tweet_ids(db: Any) -> List[str]:
+    """Return all tweet IDs already captured (any state) for cheap skip/dedup.
+
+    D-072a: the collector must know the full captured set so already-captured
+    cards are cheap skips that do not consume the run's genuinely-new budget.
+    """
+    res = _execute(db, "SELECT tweet_id FROM tweets WHERE tweet_id IS NOT NULL")
+    rows = res.fetchall()
+    return [str(r[0]) for r in rows if r and r[0]]
+
+
 # ----------------------------------------------------------------------
 # Threads
 # ----------------------------------------------------------------------
@@ -573,6 +584,7 @@ def upsert_channel(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
     last_attempt_at = data.get("last_attempt_at")
     last_full_success_at = data.get("last_full_success_at")
     last_checked_at = data.get("last_checked_at")
+    last_error_explicit = "last_error" in data
     last_error = data.get("last_error")
 
     query = """
@@ -598,7 +610,7 @@ def upsert_channel(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
       last_attempt_at = COALESCE(EXCLUDED.last_attempt_at, youtube_channels.last_attempt_at),
       last_full_success_at = COALESCE(EXCLUDED.last_full_success_at, youtube_channels.last_full_success_at),
       last_checked_at = COALESCE(EXCLUDED.last_checked_at, youtube_channels.last_checked_at),
-      last_error = COALESCE(EXCLUDED.last_error, youtube_channels.last_error);
+      last_error = CASE WHEN ? THEN EXCLUDED.last_error ELSE COALESCE(EXCLUDED.last_error, youtube_channels.last_error) END;
     """
     _execute(
         db,
@@ -621,6 +633,7 @@ def upsert_channel(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
             last_full_success_at,
             last_checked_at,
             last_error,
+            last_error_explicit,
         ],
     )
     return get_channel(db, channel_id)  # type: ignore

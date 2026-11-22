@@ -33,6 +33,8 @@ DEFAULT_SETTINGS: Dict[str, Any] = {
         "background_policy": "visible_on_demand",
         "last_automatic_date": None,
         "max_posts_per_run": 200,
+        "build_mode": True,
+        "build_target_items": 3000,
     },
     "youtube": {
         "last_automatic_date": None,

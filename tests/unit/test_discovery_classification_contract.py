@@ -81,6 +81,42 @@ class DiscoveryClassificationContract(unittest.TestCase):
         self.assertTrue(result['errors'])
         self.assertEqual(repository.get_channel(self.db, 'UC_test')['status'], 'partial')
 
+    def test_all_kinds_allowed_clears_stale_classification_unknown_without_blocking(self):
+        repository.upsert_video(self.db, {'video_id': 'unkok', 'channel_id': 'UC_test', 'title': 'Unknown kind allowed',
+            'url': 'https://www.youtube.com/watch?v=unkok'})
+        repository.upsert_channel(self.db, {
+            **(repository.get_channel(self.db, 'UC_test') or {}),
+            'channel_id': 'UC_test',
+            'include_shorts': True,
+            'include_live': True,
+            'include_archived_live': True,
+            'status': 'partial',
+            'last_error': 'YOUTUBE_CLASSIFICATION_UNKNOWN: Video type is unverified; pending sources retained until Shorts/live policy can be enforced.',
+        })
+        repository.create_run(self.db, run_id='stale-class', source='youtube', trigger='manual')
+        repository.append_run_error(self.db, 'stale-class', {
+            'source': 'youtube', 'code': 'YOUTUBE_CLASSIFICATION_UNKNOWN',
+            'message': 'Video type is unverified; pending sources retained until Shorts/live policy can be enforced.',
+            'item_id': 'UC_test', 'resolved': False,
+        })
+        config = Mock()
+        config.load_settings.return_value = {'channels': {'include_shorts': True, 'include_live': True, 'include_archived_live': True}}
+        feed = {'channel_id': 'UC_test', 'videos': [], 'gap_detected': False}
+        payload = dict(transcripts.build_transcript_payload('unkok', 'en', False,
+            [{'text': 'Unknown kind can be ingested when policy allows all kinds', 'start': 0, 'duration': 1}]), status='complete')
+        with patch.object(rss, 'sync_channel_feed', return_value=feed), patch.object(core.youtube_worker, 'fetch_video_transcript', return_value=payload) as fetch, patch.object(search, 'generate_content_embeddings', return_value=(
+                [[1.] + [0.] * 383], [{'text': payload['text'], 'start_char': 0, 'end_char': len(payload['text'])}], 'all-MiniLM-L6-v2')):
+            result = core.run_youtube_pipeline(self.db, run_id='stale-class', channel_ids=['UC_test'], config_manager=config, max_videos_per_channel=45)
+        fetch.assert_called_once()
+        self.assertEqual(repository.get_video(self.db, 'unkok')['transcript_status'], 'complete')
+        codes = [error['code'] for error in result['errors']]
+        self.assertNotIn('YOUTUBE_CLASSIFICATION_UNKNOWN', codes)
+        run_codes = {error['code']: error['resolved'] for error in repository.get_run(self.db, 'stale-class')['errors'] if error.get('item_id') == 'UC_test'}
+        self.assertTrue(run_codes.get('YOUTUBE_CLASSIFICATION_UNKNOWN', False))
+        channel = repository.get_channel(self.db, 'UC_test')
+        self.assertEqual(channel['status'], 'idle')
+        self.assertIsNone(channel.get('last_error'))
+
     def test_classification_recovery_clears_only_its_errors_without_refetching_completed_source(self):
         repository.upsert_video(self.db, {'video_id':'recover', 'channel_id':'UC_test', 'title':'Retained title',
             'url':'https://www.youtube.com/watch?v=recover'})

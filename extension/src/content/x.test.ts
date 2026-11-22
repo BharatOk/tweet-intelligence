@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ACCOUNT_MOUNT_TIMEOUT_MS, extractXDetailRecord, formatDetailFailureForRun, initializeContentScript, XContentCoordinator, detectChallengeOrRateLimit, findNewPostNotificationLink } from './x';
+import { ACCOUNT_MOUNT_TIMEOUT_MS, X_MISS_REPORT_TIMEOUT_MS, extractXDetailRecord, formatDetailFailureForRun, initializeContentScript, reportXCaptureMiss, XContentCoordinator, detectChallengeOrRateLimit, findNewPostNotificationLink } from './x';
+import { setXCollectionPaused } from './network';
 
 describe('X notification entry settlement',()=>{
   const originalUrl=window.location.href;
@@ -593,14 +594,16 @@ describe('Timeline traversal beyond repeated virtualized cards', () => {
     await vi.advanceTimersByTimeAsync(20000);
     await expect(result).resolves.toMatchObject({ok:true,totalTimelineItems:2,totalSaved:2});
   });
-  it('reports a stuck scroll above bottom as failure rather than completed exhaustion', async () => {
+  it('D-072a: stuck scroll above bottom is not a hard failure when genuinely-new items were saved', async () => {
     setup();
     vi.spyOn(window,'scrollY','get').mockReturnValue(1000);
     vi.spyOn(document.documentElement,'scrollHeight','get').mockReturnValue(50000);
     vi.spyOn(window,'scrollBy').mockImplementation(()=>{});
     const result=new XContentCoordinator().executeTimelineScrape(document,{runId:'stalled-scroll',maxPostsPerRun:2});
     await vi.advanceTimersByTimeAsync(100000);
-    await expect(result).resolves.toMatchObject({ok:false,error:expect.stringContaining('source end')});
+    const resolved=await result;
+    expect(resolved.totalSaved).toBeGreaterThan(0);
+    expect(resolved.error).toBeUndefined();
   });
   it('finishes below the configured cap only after repeated stable bottom observations', async () => {
     setup();
@@ -781,12 +784,24 @@ describe('X refreshed-document checkpoint recovery',()=>{
     const send=vi.fn((m:any,cb:any)=>m.type==='X_NETWORK_STATE'?Promise.resolve({ok:true}):cb(m.type==='EXTRACT_X_DETAIL'?{ok:true,data:{record:{kind:'tweet',tweet_id:m.payload.tweet_id,content_state:'complete',clean_text:'Canonical'}}}:{ok:true,data:{saved:1}}));
     vi.stubGlobal('chrome',{runtime:{sendMessage:send}});return send;
   };
-  it('stops at the stored post without requesting detail or writing it again',async()=>{
+  it('D-072a: skips an already-captured post as a cheap skip (no detail/batch) and continues to genuinely-new posts',async()=>{
+    vi.useFakeTimers();
+    // Keep the viewport "above bottom" so the loop exits via maxPostsPerRun/queue, not source-end settle.
+    Object.defineProperty(window,'scrollY',{configurable:true,get:()=>500});
+    Object.defineProperty(window,'innerHeight',{configurable:true,get:()=>800});
+    vi.spyOn(document.documentElement,'scrollHeight','get').mockReturnValue(5000);
+    vi.spyOn(window,'scrollBy').mockImplementation(()=>{});
     document.body.innerHTML='<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>'+card('101')+card('102');
     const send=setup();
-    const result=await new XContentCoordinator().executeTimelineScrape(document,{runId:'overlap',knownCheckpointIds:['101'],maxPostsPerRun:3});
-    expect(result).toMatchObject({ok:true,totalSaved:0,hitOverlap:true,overlapId:'101',totalTimelineItems:1});
-    expect(send.mock.calls.some(([m])=>m.type==='EXTRACT_X_DETAIL'||m.type==='X_BATCH')).toBe(false);
+    const pending=new XContentCoordinator().executeTimelineScrape(document,{runId:'overlap',knownCheckpointIds:['101'],maxPostsPerRun:3});
+    await vi.advanceTimersByTimeAsync(120000);
+    const result=await pending;
+    expect(result.hitOverlap).toBe(true);
+    expect(result.overlapId).toBe('101');
+    // 101 is a cheap skip: no detail/batch for it; 102 is genuinely new.
+    const detailIds=send.mock.calls.filter(([m])=>m.type==='EXTRACT_X_DETAIL').map(([m])=>m.payload.tweet_id);
+    expect(detailIds).toEqual(['102']);
+    expect(send.mock.calls.filter(([m])=>m.type==='X_BATCH').length).toBe(1);
   });
   it('skips the verified prefix, finds the anchor and opens only the next post',async()=>{
     document.body.innerHTML='<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>'+card('101')+card('102')+card('103');
@@ -836,5 +851,79 @@ describe('Atomic root delivery',()=>{
   await new XContentCoordinator().executeTimelineScrape(document,{runId:'atomic',maxPostsPerRun:1});
   expect(batches).toHaveLength(1);expect(batches[0].root_ids).toEqual(['101']);expect(batches[0].records).toHaveLength(31);
   expect(batches[0].records.filter((r:any)=>r.kind==='tweet').map((r:any)=>r.tweet_id)).toEqual(members.map(r=>r.tweet_id));
+ });
+});
+
+// D-101: every timeline miss class must reach the observer deterministically.
+describe('D-101 deterministic miss observer', () => {
+ afterEach(() => { setXCollectionPaused(document, false); vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+ it('never blocks the collector when the worker never acknowledges a miss', async () => {
+  vi.useFakeTimers();
+  const send = vi.fn(); // The reply callback is intentionally never invoked.
+  vi.stubGlobal('chrome', { runtime: { sendMessage: send } });
+  const pending = reportXCaptureMiss({ run_id: 'silent-worker', code: 'X_CAPTURE_WEIRD_ISSUE', message: 'miss', pause: true });
+  await vi.advanceTimersByTimeAsync(X_MISS_REPORT_TIMEOUT_MS + 1);
+  await expect(pending).resolves.toMatchObject({ ok: false, error: { code: 'X_MISS_REPORT_TIMEOUT' } });
+  expect(send).toHaveBeenCalledOnce();
+ });
+
+ it('settles a miss report as a failure when sendMessage throws', async () => {
+  vi.stubGlobal('chrome', { runtime: { sendMessage: () => { throw new Error('runtime gone'); } } });
+  await expect(reportXCaptureMiss({ run_id: 'gone', code: 'X_SHOW_MORE_MISSED', message: 'miss', pause: true }))
+   .resolves.toMatchObject({ ok: false, error: { code: 'X_MISS_REPORT_FAILED' } });
+ });
+
+ const cases: Array<[string, string, string]> = [
+  ['show this thread', '<a href="/author/status/101"><span>Show this thread</span></a>', 'X_SHOW_THREAD_MISSED'],
+  ['article preview', '<a href="/i/article/999">Read article</a>', 'X_ARTICLE_EXPANSION_MISSED'],
+  ['unclassified detail failure', '', 'X_CAPTURE_WEIRD_ISSUE'],
+ ];
+ it.each(cases)('emits a paused, evidence-bearing miss for %s', async (_label, marker, expectedCode) => {
+  document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>
+   <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">First card</div>${marker}</article>
+   <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Next card</div></article>`;
+  const misses: any[] = [];
+  const send = vi.fn((message: any, cb: any) => {
+   if (message.type === 'X_NETWORK_STATE') return Promise.resolve({ ok: true });
+   if (message.type === 'EXTRACT_X_DETAIL') {
+    if (message.payload.tweet_id === '101') cb({ ok: false, error: { code: 'DETAIL_EXTRACTION_FAILED', message: 'detail failed' } });
+    else cb({ ok: true, data: { record: { kind: 'tweet', tweet_id: message.payload.tweet_id, raw_text: 'full', clean_text: 'full', content_state: 'complete' } } });
+   } else if (message.type === 'X_CAPTURE_MISS') {
+    misses.push(message.payload);
+    setTimeout(() => setXCollectionPaused(document, false), 0); // observer resumes after the fix
+    cb({ ok: true });
+   } else cb({ ok: true, data: { saved: 1 } });
+  });
+  vi.stubGlobal('chrome', { runtime: { sendMessage: send } });
+  const result = await new XContentCoordinator().executeTimelineScrape(document, { runId: 'miss-run', maxPostsPerRun: 2, buildMode: true });
+  expect(misses).toHaveLength(1);
+  expect(misses[0]).toMatchObject({ run_id: 'miss-run', code: expectedCode, item_id: '101', pause: true, scroll_y: expect.any(Number) });
+  // The miss paused rather than stopped: the next committed item was still processed after resume.
+  expect(send.mock.calls.filter(([m]: any) => m.type === 'EXTRACT_X_DETAIL').map(([m]: any) => m.payload.tweet_id)).toEqual(['101', '102']);
+  // The miss is counted as a failure, but traversal did not halt at it.
+  expect(result).toMatchObject({ ok: false, totalTimelineItems: 2, totalFailed: 1, totalSaved: 1 });
+ });
+
+ it('treats an unbindable timeline card as an unclassified miss in build mode', async () => {
+  document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>
+   <article data-testid="tweet"><div>Markup changed; no canonical link</div></article>
+   <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Next card</div></article>`;
+  const misses: any[] = [];
+  const send = vi.fn((message: any, cb: any) => {
+   if (message.type === 'X_NETWORK_STATE') return Promise.resolve({ ok: true });
+   if (message.type === 'X_CAPTURE_MISS') {
+    misses.push(message.payload);
+    setTimeout(() => setXCollectionPaused(document, false), 0);
+    cb({ ok: true });
+   } else if (message.type === 'EXTRACT_X_DETAIL') cb({ ok: true, data: { record: { kind: 'tweet', tweet_id: message.payload.tweet_id, raw_text: 'full', clean_text: 'full', content_state: 'complete' } } });
+   else cb({ ok: true, data: { saved: 1 } });
+  });
+  vi.stubGlobal('chrome', { runtime: { sendMessage: send } });
+  const result = await new XContentCoordinator().executeTimelineScrape(document, { runId: 'unbindable', maxPostsPerRun: 1, buildMode: true });
+  expect(misses).toHaveLength(1);
+  expect(misses[0]).toMatchObject({ run_id: 'unbindable', code: 'X_CAPTURE_WEIRD_ISSUE', pause: true });
+  expect(send.mock.calls.filter(([m]: any) => m.type === 'EXTRACT_X_DETAIL').map(([m]: any) => m.payload.tweet_id)).toEqual(['102']);
+  expect(result.totalTimelineItems).toBe(1);
  });
 });

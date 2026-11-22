@@ -390,6 +390,57 @@ def parse_channel_videos_html(
     }
 
 
+def fetch_video_content_kind(video_id: str, timeout: int = 15) -> Optional[str]:
+    """Classify a YouTube video kind from its watch page.
+
+    Returns one of: short, live_pending, archived_live, regular, or None when
+    classification cannot be verified. This is conservative: unknown stays
+    unknown rather than guessing, so policy gates remain enforceable.
+    """
+    if not isinstance(video_id, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{11}", video_id):
+        return None
+    request = urllib.request.Request(
+        f"https://www.youtube.com/watch?v={video_id}",
+        headers={"User-Agent": "Mozilla/5.0"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            html = response.read().decode("utf-8", errors="replace")
+    except Exception:
+        return None
+
+    canonical = None
+    match = re.search(r'<link rel="canonical" href="([^"]+)"', html)
+    if match:
+        canonical = match.group(1)
+    if canonical and f"/shorts/{video_id}" in canonical:
+        return "short"
+    og = re.search(r'<meta property="og:url" content="([^"]+)"', html)
+    if og and f"/shorts/{video_id}" in og.group(1):
+        return "short"
+
+    player_match = re.search(r'(?:var\s+)?ytInitialPlayerResponse\s*=\s*', html)
+    if not player_match:
+        return None
+    try:
+        player = json.JSONDecoder().raw_decode(html[player_match.end():])[0]
+    except Exception:
+        return None
+    details = player.get("videoDetails", {}) if isinstance(player, dict) else {}
+    micro = player.get("microformat", {}).get("playerMicroformatRenderer", {}) if isinstance(player, dict) else {}
+    is_live_now = bool(details.get("isLive"))
+    is_live_content = bool(details.get("isLiveContent"))
+    live_broadcast = micro.get("liveBroadcastDetails") if isinstance(micro, dict) else None
+    if is_live_now:
+        return "live_pending"
+    if isinstance(live_broadcast, dict) and not live_broadcast.get("endTimestamp"):
+        # Upcoming/live broadcast without end timestamp is not a replay.
+        return "live_pending"
+    if is_live_content:
+        return "archived_live"
+    return "regular"
+
+
 def discover_channel_surfaces(channel: Dict[str, Any], known_video_ids: Set[str], max_videos: int) -> Dict[str, Any]:
     """Merge bounded grids without letting regular videos starve other kinds."""
     surfaces = ['videos']

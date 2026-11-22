@@ -1,0 +1,81 @@
+# Work Area: X Script Robustness and Reliability
+
+Owning file for the X capture script/observer robustness contract. Created 2026-11-21 from direct user directive. 
+Related: `work areas\A - X capture (notes).md` (capture fidelity/soak state), `work areas\A - X capture (intelligence).md`, `work areas\B - run lifecycle (notes).md`, `docs/X-SOAK-STATE.json`, `docs/X-SOAK-JOURNAL.jsonl`.
+
+## 0. D-101 — deterministic miss observer + pause/fix/resume (2026-11-22, VERBATIM, PERMANENT)
+
+**User verbatim:** "Just a little clarification about the XCapture miss. It has to be made sure deterministically that the observer (and delegate it to a sub-agent, a hy4 flash sub-agent). Don't do it yourself. You need to orchestrate sub-agent agents through the whole length of this project. So you and the sub-agents should figure out a deterministic way where the script keeps running, and the observer somehow keeps observing it, but in a deterministic way, where every time a truncated post expansion fails or every time a thread expansion fails, or every time a Xarticle expansion fails any weird thing, any kind of miss from my x timeline, you know, you and the subagent are notified, so the fix can be done into the script before the fix is applied and the script resumes from the same place. Do you understand now. please save all that i'm saying here permanently into the context document, so you never forget it"
+
+**Meaning (durable):**
+- The observer must be **deterministic**: every miss class — truncated post expansion (`Show more`/`...`), `Show this thread`, X article expansion, **and any weird/unclassified miss from his followed timeline** — must notify main + subagent without exception. No silent skips (ties to D-069).
+- The X script **keeps running** while the observer watches; on a miss → **pause (not stop)**, notify, let a subagent write the fix into the script, **then resume from the exact same item/scroll cursor**. Never restart from item zero.
+- **Orchestration rule (strengthens D-100):** use subagents (Hy4 flash) for this work — main must NOT implement the observer itself; main owns orchestration/integration/verification.
+- These are goal mechanics, not user-decision blockers (D-098). Never pause the goal over them.
+
+## 1. Standing directives & user standards (durable, verbatim-sourced 2026-11-21)
+
+**D-097 [x-script-robustness] (A/B, direct user directive, 2026-11-21).** This is a separate work area from soak-driving/cycle management.
+
+1. **No auto-waking driver.** "The x observer's job is not to set a driver that waits for new tweets to appear. Kill the auto-waking driver. that is not needed." The Windows Task Scheduler job `Tweet Intelligence Soak Driver` is **Disabled** (verified 2026-11-21). No T3/scheduled wake carrier should auto-wake a dead or observational X soak thread. Do not re-enable it.
+2. **Observer job = constant observation, not waiting.** "When it comes to the X observer, its whole job is that the content script should keep scrolling down and the X Script observation worker keeps observing constantly and notices any weird issues or post expansion misses anytime they appear so you can fix them. Multiple of them could appear over the course of the Thousand X items..." The observer proactively and deterministically detects capture misses/issues during scrolling; it does not wait for new tweets.
+3. **Volume target while project is being made: 3000 past items.** "when it comes to X I actually want 3000 items stored from the past into the database. Tweet exhaustion is not a problem because the content script should keep scrolling down and keep saving tweets from the past..." Current baseline is ~1497 X items / committed cursor `2123965280447594699` (live 2026-11-21). Target for this work area is **3000 total X items stored from the past** (not 2323/1000-new-soak framing while this directive is active). Progress evidence remains `items_saved > 0` + `/v1/status` `sources.x.items_count` and `/v1/x/checkpoints` advance.
+4. **Disable stop-at-last-saved during project build.** "and while the project is being made and not complete, the mechanism that stops the script when it encounters the last saved X item, that mechanism needs to be disabled for the time that the project is being made..." This extends/supersedes the temporary D-072 framing for the build phase: no-stop-at-last-captured while building; script keeps scrolling older. Re-enable only when project is complete and user wants normal incremental behavior.
+5. **Deterministic miss notification.** "the observer constantly and proactively observes the script using some kind of a way that deterministically 'notifies it and thus, you every time any post expansion"show more", or "...", thread expansion"show this thread or article expansion miss happens." Notification must be deterministic/high-confidence and actionable (item id/url, affordance type, scroll position/context, run id). No silent failures (reinforces D-069).
+6. **Pause, not stop, on weird issue; resume from last position.** "Whenever a weird issue happens the worker should pause the X script, it should not stop it. Once that issue is fixed the X script should then continue and start working from the last item and the last scroll place from timeline that it's left off from. Script should not start from the start." Pause preserves run state/checkpoint/scroll cursor/seen IDs; fix then resume same run/context. Zero item-zero restart.
+
+## 2. What "Done" looks like to him
+
+- No auto-waking soak driver exists/runs. No stale wake system contacts dead threads.
+- X content script can scroll deep into older timeline and store up to **3000 past X items** while project is being built, without stopping at last already-saved item.
+- An observer worker continuously watches capture and deterministically reports any missed `Show more`/`...`, `Show this thread`, or article expansion/open capture miss, with enough evidence to fix.
+- On any weird issue, capture **pauses** (state retained), issue is fixed, capture resumes from last item/scroll place - never from start.
+- Evidence is live: item count/checkpoints advance, pause/resume proof shows same logical position, miss notifications are recorded with ids and outcomes.
+
+## 3. Current state (2026-11-21)
+
+- **Auto-wake driver:** `Tweet Intelligence Soak Driver` Scheduled Task = **Disabled** (verified). `scripts/soak_driver.py` exists but task disabled; do not re-enable. T3 X-SOAK-WATCHDOG was previously disabled per docs; verify no other scheduled carrier before declaring clean.
+- **Soak threads:** both dead (`70170a13...`, `mcp:14d36f89...`); never contact.
+- **Live X:** `/v1/status` at 2026-11-21 showed `x_items=1497`, `active_run=null`, `status=error`, max checkpoint `2123965280447594699`, disk ~26.9GB free after restart. No active capture.
+- **Known capture defect:** D-072a - fresh run spends `maxPostsPerRun` budget re-reading already-captured cards because seen/captured sets are empty/default-limited; overlap stop removed by D-072 method but budget allocation still broken. Fix direction designed, not live-proven. Must be solved for 3000-item deep scroll.
+- **D-069:** detector design exists in notes; live proof on real run still needed.
+- **Main-tab load timeout:** prior 60s budget caused ~61s failures; raised to 180s in `extension/src/worker.ts` (`223d7e7` committed/pushed) but extension reload/live proof still needed.
+
+## 4. Problem landscape
+
+- **D-072a budget allocation (open, blocking deep capture).** Already-captured cards consume cap; run never reaches uncaptured older backlog. Need cheap-skip for already-captured IDs, count only genuinely-new IDs toward cap, seed full captured-id set (or equivalent durable set), re-base exhaustion on `sourceEndObserved + saved==0`.
+- **Stop-at-last-saved mechanism (open, must be disabled during build).** D-072 disabled overlap-stop via empty checkpoints in soak method; D-097 requires this disabled while project being made for 3000 past items. Implementation must be robust and reversible, not a fragile manual interception.
+- **Pause/resume from exact scroll/item (open).** Worker currently has checkpoints/cursor; pause-on-weird-issue and resume-from-last-scroll-place needs explicit state contract (run id, last processed item id, scroll/timeline cursor, seen IDs, pending detail tab state). Must not restart from item zero.
+- **Deterministic miss notification channel (open).** Need a deterministic signal from content script to observer/main (storage/event/log/endpoint) for missed affordances and weird issues. D-069 covers detection concept; D-097 requires deterministic notification and pause/fix/resume workflow.
+- **Observer ownership (open).** No auto-wake driver; observation should run as part of active capture session/worker with explicit lifecycle, not a scheduled "wait for new tweets" driver.
+
+## 5. Solutions / implementation direction
+
+- **[DESIGNED, NOT LIVE-PROVEN] D-072a fix in extension/content capture:** cheap-skip already-captured ids; only new ids count toward cap; seed full captured ids via `/v1/x/captured-ids` (Core endpoint added, live after restart) with checkpoint fallback; exhaustion only when `sourceEndObserved && saved==0`. Unit/build verified; needs extension reload + real run proof.
+- **[IMPLEMENTED, NEEDS LIVE PROOF] Main-tab 180s budget:** `extension/src/worker.ts` load timeout 60s->180s.
+- **[NEEDED] Pause/resume contract:** add explicit pause state in run/checkpoint (reason, last_tweet_id, scroll token/cursor, seen ids snapshot, detail-tab state), worker halts scroll/collection loop but keeps run resumable; resume endpoint/control continues same run. Avoid item-zero restart.
+- **[NEEDED] Deterministic miss event log:** emit structured event on missed show-more/thread/article expansion or weird issue; persist to run journal/outbox/Core endpoint for observer consumption; include evidence fields and dedupe key.
+- **[NEEDED] Build-mode no-stop-at-last-saved switch:** explicit config/flag for project-build deep backfill (disable stop-at-last-saved), default off after project complete. Must be visible in status/docs.
+
+## 6. Decisions / tradeoffs
+
+- **Auto-wake driver disabled, not replaced by equivalent hidden wake loop.** User explicitly killed it. Any future automation must be intentional, visible, and not "wait for new tweets".
+- **Pause != stop.** Stop/fail loses position; pause retains resumable state. This is a contract change, may require worker/content-script protocol work.
+- **3000 past items target during build** supersedes prior 1000-new-soak target for this work area while project incomplete; do not treat 2323 as completion.
+- **No dead-thread contact.** `70170a13...` and `mcp:14d36f89...` remain off-limits.
+
+## 7. Open loops / next actions
+
+1. **Prove/fix D-072a live** on a real deep-scroll run after extension reload; confirm saved>0 and checkpoint/items advance into uncaptured older backlog.
+2. **Implement pause-on-weird-issue + resume-from-last-position** protocol; add deterministic event/notification path; test with injected/found miss cases.
+3. **Disable stop-at-last-saved during build** via explicit build-mode flag/config and verify it does not regress normal incremental mode when turned off.
+4. **Run broad live verification** across X capture, observer events, pause/resume, YouTube, LLM queue, MCP/retrieval until no gaps remain.
+5. **Update docs/registers** as each item becomes proven; remove stale soak-cycle language.
+
+## 8. Evidence log
+
+- 2026-11-21: User directive recorded (this file created). `Tweet Intelligence Soak Driver` task verified `Disabled`. Dead soak threads confirmed dead; never contact.
+- 2026-11-21: D-072a code/build verified locally (extension tests/build/tsc pass; Core `/v1/x/captured-ids` live after restart) but no live run proof yet.
+- 2026-11-21: Main-tab load timeout raised 60s->180s (`extension/src/worker.ts`, commit `223d7e7` pushed) but extension reload/live proof pending.
+- 2026-11-22T00:59Z D-097 controlled live proof (Brave, existing profile, browser-use CLI attach verified; no reload/kill/concurrency): on active build-mode run `run_20261122_052809_34ca9b` (manual, 00:28:09-05:00) injected deterministic `X_CAPTURE_MISS` via extension messaging (`code=X_SHOW_MORE_MISSED`, item `2120592471969128460`, scroll_y `215787`, pause=true). Core recorded error (`recorded=true, duplicate=false`, run.errors includes X_SHOW_MORE_MISSED timestamp 05:52:50.840055Z). Run moved `running -> paused` with `collector_pause.since=2026-11-22T05:58:05.505573+00:00`; content-script checkpoint preserved same logical position (`last_item_id=2120591417735078091`, `after_tweet_id=2120592471969128460`, `saved_count=139`; scroll_y observed `216587` before pause, `10` after pause - scroll value drift noted, position anchors preserved). After explicit resume (`/v1/runs/{id}/resume` + content-script unpause), run returned `running` and advanced: `saved 139->142, upd 19, total 158->161`, X items `1622->1625` by 00:59:01 ET. Remaining for full D-097 closure: natural/unprompted miss observation during deep scroll, confirm scroll_y restoration semantics on resume, and continued advancement toward 3000.
+

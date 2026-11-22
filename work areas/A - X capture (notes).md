@@ -15,14 +15,14 @@
 6. **Capture fidelity (D-025/D-038/D-020).** Full authored text — long posts, threads, articles, quoted material — or an explicit marked gap. Never silent truncation. Failures loud.
 7. **Trust rule (2026-11-21, after the flat-archive incident).** Trust only `items_saved > 0` and live Core evidence (`/v1/status` → `sources.x.items_count`, `/v1/x/checkpoints` advancing above the committed cursor). A child's "advancing / N new posts detected" claim is **not** progress evidence.
 
-## 2. Current state — SOAK IS NOT RUNNING (verified live 2026-11-21)
+## 2. Current state (verified live 2026-11-22T13:30Z)
 
-- `/v1/status`: `sources.x.status=error`, `items_count=1497`, `active_run=null`; `/v1/x/checkpoints` max = `2123965280447594699` = the committed cursor → no capture in progress.
-- `docs/X-SOAK-STATE.json`: `items_count_now=1497`, `new_unique_count=174`, `committed_cursor=2123965280447594699`, `run_fails_total=34`.
-- **Both soak threads are dead and must never be contacted again:** `thread:...70170a13-d8ed-472f-b795-4cfe03de32c4` (killed by the user 2026-11-21 ~06:19Z) and `mcp:14d36f89-de98-43a8-b27b-e5bcf14a151a` (completed).
-- Windows task **`Tweet Intelligence Soak Driver` = Disabled** (it was firing stale wakes to the dead thread; verified via `schtasks /Query`). No other scheduled task targets a soak thread (full `schtasks` sweep).
-- **Restart is the user's decision.** Never auto-start, never "re-arm", never message a soak thread.
-- Archive is flat at **1,497 items / +174 new**; the gap to the 2,323 target is **826 items**.
+- `/v1/status`: `sources.x.status=idle`, `items_count=1752`, `active_run=null`; `/v1/x/checkpoints?limit=1` = `2124406901186441326`. Core restarted on fixed code (PID 17444, healthy).
+- Recent runs: `run_20261122_091731_5d202a` interrupted, `saved/total/receipts=null`; `run_20261122_090442_e0a509` interrupted, same null shape; `run_20261122_075152_7511ab` failed 30-min timeout, 51 receipts/detail-mount misses. **No clean D-097 live proof yet** (`saved>0` + status items_count + checkpoint advance in one verified run).
+- Extension dist markers present in `extension/worker.js`+`content_x.js`: `X_CAPTURE_MISS`, `X_CHECKPOINT_UPDATE`, `build_mode`, 180k main-tab budget. `npx vitest run extension/src/content/x.test.ts extension/src/worker.test.ts` = **180/180 pass**.
+- Browser-use: prior SW `Runtime.evaluate` timed out; watcher auto-clicks Allow. Per user directive, on timeout/issues always kill/reconnect browser-use daemon/session only (PID dead+port refused, remove stale runtime), then retry - no Brave/tab kill, no `--reload`, no concurrent invocations. Current pass: runtime cleaned; attach/reconnect in progress.
+- **Dead soak threads never contacted:** `70170a13-d8ed-472f-b795-4cfe03de32c4`, `mcp:14d36f89-de98-43a8-b27b-e5bcf14a151a`. `Tweet Intelligence Soak Driver` Disabled.
+- Build target **3000 past X items stored** while project incomplete; gap ~1248 from 1752.
 
 ## 3. Why the last soak was killed (the failure class to never repeat)
 

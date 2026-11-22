@@ -1,11 +1,11 @@
 {
   "currentRunId": null,
   "currentRunStartedAt": null,
-  "lastHeartbeatAt": "2026-11-20T23:36:24.536856Z",
-  "lastCycleFinishedAt": "2026-11-20T23:36:24.536856Z",
-  "awaitingCycle": false,
-  "queuedRunId": "run:thread:thread%3Adelegated-task%3Acommand%253Amcp%253A1d2ed0f1-4406-4902-84fe-09b1104e1499%253Adelegate-task%253A70170a13-d8ed-472f-b795-4cfe03de32c4:ordinal:248",
-  "stateVersion": 823,
-  "note": "Cycle finished (ordinal 248): COALESCING run run_20261120_230900_79254d still running with RECEIPT BURST (total 182->209->214->220->238->244->245->246, +64 - healthy D-072 deep-backfill, DEFINITIVELY NOT a stall; kept SAME run). NO new items (items 1490/new 167/cursor 2123903245789675848 unchanged) -> streak 10->11 (not clean zero-yield, zero 0). Wake verified (ordinal:248 == watchdog 23:33:10.399Z, awaiting=true v821). No checkpoint block. D-069 EVIDENCE_GATE PASS via run-owned-tab verifier (matched 8F31C23BADB4A81CB946F7187819AAD4 by run-id, detector fully live from ord243 harness install - ledger 19, candidates 1222, selftest PASS, no re-injection/repair). D-072 HEALTHY (PING 583ms, interception BEAC6A4C... installed+torn down, PROOF_OK). D-073: harness END popup_tabs_after=1 straggler -> verifier END sweep cleaned to POPUP_TABS_FINAL 0 (final invariant holds per last authoritative check). Disk ~1.68 GB (slight recovery) near 1.3 GiB escalation line - reported read-only for main. core_restart_window_observed=false. No Allow prompt. GLOBAL RELOAD SAFETY GATE: no staged reload. No resume/finish/cancel/reset/patch, run_fails 26. items 1490 (+167/1000), new 167, zero_yield 0, streak 11, detector EVIDENCE_GATE_PASS, 26 run fails. Watchdog owns next dispatch (ord 249).",
+  "lastHeartbeatAt": "2026-11-21T06:28:00.699016Z",
+  "lastCycleFinishedAt": "2026-11-21T06:10:14.012769Z",
+  "awaitingCycle": true,
+  "queuedRunId": "run:thread:thread%3Adelegated-task%3Acommand%253Amcp%253A1d2ed0f1-4406-4902-84fe-09b1104e1499%253Adelegate-task%253A70170a13-d8ed-472f-b795-4cfe03de32c4:ordinal:285",
+  "stateVersion": 922,
+  "note": "Cycle started (ordinal 282). WAKE VERIFIED: claim.queuedRunId (ordinal:282) == last watchdog_queued runId (ordinal:282, ts 06:13:10.116648Z); awaiting=true v916; fin 06:10:14Z -> fresh cycle. No checkpoint block. STATE items1497/new174/streak13/zero0/runfails33/cursor2123965280447594699. Core fresh 06:13Z items1497, active run run_20261121_054351_ae0771 still running (advancing - detector ledger 24 by ord281) -> RUN_NOW will COALESCE (no new run id expected). D-069 verifier pinned to run_20261121_054351_ae0771 (active/coalescing run) - correct; if a NEW run registers, REPIN. Harness DETECTOR_HOST_REESTABLISHED may be False on coalesce; step-5 run-owned-tab verifier authoritative. All one-time reload/diag flags consumed -> skip. GLOBAL RELOAD SAFETY GATE: active run present -> no reload. D-072/D-073 ACTIVE. Single browser stream, timeout>=900000ms, x.com/home untouched.",
   "quotaPausedUntil": null
 }

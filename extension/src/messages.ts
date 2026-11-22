@@ -26,6 +26,8 @@ export type ExtensionMessageType =
   | 'X_CHALLENGE'
   | 'X_NETWORK_STATE'
   | 'X_ACCOUNT_STATE'
+  | 'X_CAPTURE_MISS'
+  | 'X_CHECKPOINT_UPDATE'
   | 'X_STATUS';
 
 export const X_LIVE_ACTIVITY_STORAGE_KEY = 'x_live_activity';
@@ -49,6 +51,16 @@ export interface XChallengePayload {
   status: 'CHALLENGE_REQUIRED' | 'RATE_LIMITED';
   reason?: string;
   blocked_until?: number;
+}
+
+export interface XCaptureMissPayload {
+  run_id: string;
+  code: 'X_SHOW_MORE_MISSED' | 'X_SHOW_THREAD_MISSED' | 'X_ARTICLE_EXPANSION_MISSED' | 'X_CAPTURE_WEIRD_ISSUE';
+  message: string;
+  item_id?: string;
+  url?: string;
+  scroll_y?: number;
+  pause?: boolean;
 }
 
 export interface EmergencyErrorPayload {

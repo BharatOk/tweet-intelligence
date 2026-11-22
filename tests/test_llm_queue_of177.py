@@ -56,7 +56,7 @@ class GateTests(unittest.TestCase):
 
         worker = Q.QueueWorker(self.db, lambda: self._cfg(), self.dir, lambda: None, post)
         self.assertTrue(worker.step())
-        self.assertEqual(len(calls), 1, "one provider limit must cost one call, not one per row")
+        self.assertEqual(len(calls), 2, "one provider limit costs the rejected call plus one SPEC-1 retry on the backup key; the gate still trips once, and no row is parked")
 
         gate = Q.provider_gate()
         self.assertTrue(gate["paused"])
@@ -75,7 +75,7 @@ class GateTests(unittest.TestCase):
 
         # While the gate is open the worker does not reach the provider at all.
         self.assertFalse(worker.step())
-        self.assertEqual(len(calls), 1)
+        self.assertEqual(len(calls), 2)
 
     def test_the_gate_clears_after_one_successful_call(self):
         self.add_short_posts(1)

@@ -41,7 +41,7 @@ const X_DETAIL_RESPONSE_TIMEOUT_MS = 40_000;
 // loads finish; the main collector-tab load keeps its own 60s budget (measured ~36s).
 const X_DETAIL_TAB_LOAD_TIMEOUT_MS = 180_000;
 
-type XResumeCheckpoint = {run_id:string; captured_root_ids:string[]; seen_tweet_ids:string[]; after_tweet_id:string; saved_count:number; window_id?:number; tab_id?:number; detail_tab_id?:number; acknowledged_batch_ids?:string[]; continued_from_run_id?:string; prior_root_count?:number; retry_item_ids?:string[]; browser_session_id?:string};
+type XResumeCheckpoint = {run_id:string; captured_root_ids:string[]; seen_tweet_ids:string[]; after_tweet_id:string; saved_count:number; window_id?:number; tab_id?:number; detail_tab_id?:number; acknowledged_batch_ids?:string[]; continued_from_run_id?:string; prior_root_count?:number; retry_item_ids?:string[]; browser_session_id?:string; scroll_y?:number; last_item_id?:string; build_mode?:boolean};
 
 type ActiveXCollector = { windowId?: number; tabId?: number; detailTabId?: number; detailBusy?: boolean; sourceStarted?: boolean; expectedAccount?: string; cancelRequested: boolean; checkpoint?: XResumeCheckpoint; requestedRootIds?: Set<string>; paused?: boolean; stopAcknowledged?: boolean; offlineTabs?: Set<number>; networkHeartbeat?: ReturnType<typeof setInterval>; networkWrites?: Promise<void>; lastNetworkWaiting?: boolean; networkClosed?: boolean; focus?: XBackgroundFocus };
 const activeXCollectors = new Map<string, ActiveXCollector>();
@@ -149,7 +149,9 @@ export async function recordAcknowledgedXBatch(batch: Pick<OutboxBatch,'id'|'run
   const checkpoint = {...previous,captured_root_ids:roots,
     seen_tweet_ids:Array.from(new Set([...previous.seen_tweet_ids,...(completeBundle ? ids : [])])),after_tweet_id:roots.at(-1)||'',
     saved_count:previous.saved_count+(Number(receipt?.saved)||0),
-    acknowledged_batch_ids:[...(previous.acknowledged_batch_ids||[]),batch.id]};
+    acknowledged_batch_ids:[...(previous.acknowledged_batch_ids||[]),batch.id],
+    last_item_id: roots.at(-1) || previous.last_item_id,
+    scroll_y: typeof previous.scroll_y === 'number' ? previous.scroll_y : undefined};
   await chrome.storage.local.set({[key]:checkpoint});
   const collector=activeXCollectors.get(batch.run_id);if(collector)collector.checkpoint=checkpoint;
   // Pattern 1: `saved` means committed. This is the only place a batch becomes
@@ -853,13 +855,24 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
       if (collector.detailTabId != null) void chrome.tabs.remove(collector.detailTabId).catch(() => {});
     });
 
-    const checkpoints = await defaultApiClient.getXCheckpoints();
-    if (!checkpoints.ok || !checkpoints.data) {
-      throw new Error(checkpoints.error?.message || 'Could not read saved X checkpoints; collection was not started.');
+    // D-072a: seed the full captured id set so already-captured cards are cheap
+    // skips that do not consume the genuinely-new budget. Fall back to the
+    // recent checkpoint window only if the full set cannot be read.
+    const captured = await defaultApiClient.getXCapturedIds();
+    let knownCheckpointIds: string[] = [];
+    if (captured.ok && Array.isArray(captured.data?.ids)) {
+      knownCheckpointIds = captured.data!.ids.filter(id => !resume?.retry_item_ids?.includes(id));
+    } else {
+      const checkpoints = await defaultApiClient.getXCheckpoints();
+      if (!checkpoints.ok || !checkpoints.data) {
+        throw new Error(captured.error?.message || checkpoints.error?.message || 'Could not read saved X checkpoints; collection was not started.');
+      }
+      knownCheckpointIds = checkpoints.data.checkpoints.filter(id => !resume?.retry_item_ids?.includes(id));
     }
-    const knownCheckpointIds: string[] = checkpoints.data.checkpoints.filter(id => !resume?.retry_item_ids?.includes(id));
 
     let maxPostsPerRun = 200;
+    let buildMode = true;
+    let buildTargetItems = 3000;
     const settings = await defaultApiClient.getSettings();
     if (!settings.ok || !settings.data) {
       throw new Error('Could not read the configured X account; collection was not started.');
@@ -874,6 +887,14 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
       if (value != null && Number.isFinite(Number(value)) && Number(value) > 0) {
         maxPostsPerRun = Number(value);
       }
+      const bm = (settings.data as any).x?.build_mode;
+      if (typeof bm === 'boolean') buildMode = bm;
+      const bt = (settings.data as any).x?.build_target_items;
+      if (Number.isFinite(bt)) buildTargetItems = Math.min(10000, Math.max(1, Math.floor(bt)));
+    }
+    if (buildMode) {
+      // D-097: during project build, deep-scroll past items toward target; do not cap at normal run budget.
+      maxPostsPerRun = Math.max(maxPostsPerRun, buildTargetItems);
     }
 
     // Keep collection rendering independent of the user's minimized window and working tabs.
@@ -964,7 +985,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     await recordXActivity(runId, 'Reading followed posts');
     const message = {
       type: 'START_X_COLLECTION',
-      payload: { run_id: runId, knownCheckpointIds, max_posts_per_run: maxPostsPerRun, expected_account: collector.expectedAccount, ...(resume ? {resume:{seenTweetIds:resume.seen_tweet_ids,afterTweetId:resume.after_tweet_id,capturedCount:resume.captured_root_ids.length,savedCount:resume.saved_count}} : {}) },
+      payload: { run_id: runId, knownCheckpointIds, max_posts_per_run: maxPostsPerRun, build_mode: buildMode, expected_account: collector.expectedAccount, ...(resume ? {resume:{seenTweetIds:resume.seen_tweet_ids,afterTweetId:resume.after_tweet_id,capturedCount:resume.captured_root_ids.length,savedCount:resume.saved_count,scrollY:resume.scroll_y,lastItemId:resume.last_item_id}} : {}) },
     };
     if (resume && chrome.scripting?.executeScript) {
       try { await chrome.scripting.executeScript({target:{tabId},files:['content_x.js']}); }
@@ -1585,15 +1606,68 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
     }
 
     case 'X_CAPTURE_ERROR': {
-      const { run_id, code, message: errorMessage, item_id } = message.payload || {};
+      const { run_id, code, message: errorMessage, item_id, url, scroll_y } = message.payload || {};
       const collector = activeXCollectors.get(run_id);
       if (!collector || collector.cancelRequested) {
         return { ok: false, error: { code: 'RUN_CANCELLED', message: 'Capture error rejected because this collector is no longer active.' } };
       }
-      const result = await defaultApiClient.reportXCaptureError(run_id, { code, message: errorMessage, item_id });
+      const result = await defaultApiClient.reportXCaptureError(run_id, { code, message: errorMessage, item_id, url, scroll_y });
       if (!result.ok) await cacheEmergencyError({ source: 'worker', timestamp: new Date().toISOString(),
         message: `X run ${run_id}: ${errorMessage}. Core did not persist this capture error: ${result.error?.message || 'no acknowledgment'}` });
       return result;
+    }
+
+    case 'X_CAPTURE_MISS': {
+      const { run_id, code, message: errorMessage, item_id, url, scroll_y, pause } = message.payload || {};
+      const collector = activeXCollectors.get(run_id);
+      if (!collector || collector.cancelRequested) {
+        return { ok: false, error: { code: 'RUN_CANCELLED', message: 'Capture miss rejected because this collector is no longer active.' } };
+      }
+      if (collector.checkpoint && (typeof scroll_y === 'number' || item_id)) {
+        collector.checkpoint = { ...collector.checkpoint, scroll_y: typeof scroll_y === 'number' ? Math.max(0, Math.floor(scroll_y)) : collector.checkpoint.scroll_y, last_item_id: item_id || collector.checkpoint.last_item_id };
+        await chrome.storage.local.set({ [`x_resume_${run_id}`]: collector.checkpoint });
+      }
+      // D-101: the miss notification is the whole point of the observer. Retry a
+      // transient Core failure before falling back to the local emergency cache,
+      // otherwise a single timeout silently loses the only notification channel.
+      const errorPayload = { code, message: errorMessage, item_id, url, scroll_y };
+      let result = await defaultApiClient.reportXCaptureError(run_id, errorPayload);
+      for (let attempt = 1; !result.ok && attempt < 3; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 300 * attempt));
+        result = await defaultApiClient.reportXCaptureError(run_id, errorPayload);
+      }
+      if (!result.ok) await cacheEmergencyError({ source: 'worker', timestamp: new Date().toISOString(),
+        message: `X run ${run_id}: ${errorMessage}. Core did not persist this capture miss: ${result.error?.message || 'no acknowledgment'}` });
+      if (pause) {
+        try {
+          await setCollectorPaused(run_id, collector, true);
+          const paused = await defaultApiClient.pauseRun(run_id);
+          if (!paused.ok) {
+            await cacheEmergencyError({ source: 'worker', timestamp: new Date().toISOString(),
+              message: `X run ${run_id} paused locally after miss but Core pause was not acknowledged: ${paused.error?.message || 'no acknowledgment'}` });
+          }
+        } catch (error: any) {
+          await cacheEmergencyError({ source: 'worker', timestamp: new Date().toISOString(),
+            message: `X run ${run_id} miss pause failed: ${error?.message || String(error)}` });
+        }
+      }
+      return result;
+    }
+
+    case 'X_CHECKPOINT_UPDATE': {
+      const { run_id, scroll_y, last_item_id } = message.payload || {};
+      const collector = activeXCollectors.get(run_id);
+      if (!collector?.checkpoint || collector.cancelRequested) return { ok: false, error: { code: 'NO_CHECKPOINT', message: 'No active checkpoint.' } };
+      const nextScrollY = typeof scroll_y === 'number' ? Math.max(0, Math.floor(scroll_y)) : undefined;
+      const prevScrollY = typeof collector.checkpoint.scroll_y === 'number' ? collector.checkpoint.scroll_y : undefined;
+      const regressedNearTop = nextScrollY != null && prevScrollY != null && prevScrollY > 500 && nextScrollY < 100;
+      collector.checkpoint = {
+        ...collector.checkpoint,
+        scroll_y: regressedNearTop ? prevScrollY : (nextScrollY ?? prevScrollY),
+        last_item_id: last_item_id || collector.checkpoint.last_item_id,
+      };
+      await chrome.storage.local.set({ [`x_resume_${run_id}`]: collector.checkpoint });
+      return { ok: true, data: { run_id } };
     }
 
     case 'X_BATCH': {

@@ -249,6 +249,125 @@ def _mmss(ms: int) -> str:
     return f"{s // 3600}:{s % 3600 // 60:02d}:{s % 60:02d}" if s >= 3600 else f"{s // 60}:{s % 60:02d}"
 
 
+# ---------------- SPEC 2: description-writer 429 fallback (D-092) ----------------
+# Gemini 4 Hydrogen is the description writer's model. When its own quota is
+# exhausted (HTTP 429) a row's description is retried once with the SPEC-2
+# fallback model — and overriding cfg["model"] alone is NOT enough: Stage 1
+# baked the hydrogen model into the layer's endpoint, and _call_llm_once prefers
+# the layer's endpoint over the global one, so the fallback must set it too.
+# llm.py stays untouched; failing at the call site, not the row, is unchanged
+# (a fallback-exhausted 429 still reaches the same _fail paths as before).
+DESCRIPTION_WRITER_FALLBACK_MODEL = "gemini-3.8-flash"
+_DESCRIPTION_WRITER_FALLBACK_ENDPOINT = (
+    f"https://generativelanguage.googleapis.com/v1beta/models/{DESCRIPTION_WRITER_FALLBACK_MODEL}:generateContent"
+)
+
+
+def _call_description_writer(cfg: Dict[str, Any], layer: str, variables: Dict[str, str], *, post: Optional[Callable] = None) -> str:
+    """llm.call_llm for the description writers (detailed_description / detailed_batch).
+
+    On an HTTP 429 from the configured model, retry once with the SPEC-2 fallback
+    model on a shallow copy of cfg - model AND the layer's baked endpoint. Every
+    other outcome is the normal call_llm result/exception, so the caller's _fail
+    logic is unchanged.
+
+    AGY provider note: llm.call_llm routes provider=='agy' to _call_agy, which ignores
+    HTTP endpoint overrides. SPEC2 fallback still applies as a model-only retry; the
+    deterministic test covers this edge case.
+    """
+    original = str(cfg.get("api_key", "")).strip()
+    try:
+        return llm.call_llm(cfg, layer, variables, post=post)
+    except llm.LLMError as exc:
+        if getattr(exc, "status", None) != 429 or cfg.get("model") == DESCRIPTION_WRITER_FALLBACK_MODEL:
+            raise
+        fb_layers = {**cfg.get("layers", {}),
+                     layer: {**cfg.get("layers", {}).get(layer, {}),
+                             "endpoint": _DESCRIPTION_WRITER_FALLBACK_ENDPOINT}}
+        try:
+            return llm.call_llm({**cfg, "model": DESCRIPTION_WRITER_FALLBACK_MODEL, "layers": fb_layers},
+                                layer, variables, post=post)
+        except llm.LLMError as exc2:
+            raise llm._scrub_exc(exc2, original, llm.FALLBACK_API_KEY)
+
+
+def _topic_box_windows(total: int, window: int) -> list[tuple[int, int]]:
+    """Contiguous non-overlapping windows covering [0,total)."""
+    if total <= 0:
+        return []
+    window = max(20, int(window or 120))
+    if total <= window:
+        return [(0, total)]
+    out: list[tuple[int, int]] = []
+    i = 0
+    while i < total:
+        end = min(total, i + window)
+        if 0 < (total - end) < max(20, window // 4) and out:
+            prev_start, _ = out[-1]
+            out[-1] = (prev_start, total)
+            break
+        out.append((i, end))
+        if end == total:
+            break
+        i = end
+    return out
+
+
+def _merge_topic_boxes(cfg: Dict[str, Any], boxes: list[dict], chunk_count: int, video_title: str, channel: str, post: Optional[Callable] = None) -> list[dict]:
+    """Merge windowed topic boxes; fall back to deterministic merge on failure."""
+    if len(boxes) <= 40:
+        return llm.parse_topics(json.dumps({"topics": boxes}, ensure_ascii=False), chunk_count)
+    compact = []
+    for b in boxes:
+        chunks = sorted(set(int(c) for c in (b.get("chunks") or []) if isinstance(c, int) or str(c).isdigit()))
+        if not chunks:
+            continue
+        ranges = []
+        s = pprev = chunks[0]
+        for c in chunks[1:]:
+            if c == pprev + 1:
+                pprev = c
+            else:
+                ranges.append([s, pprev])
+                s = pprev = c
+        ranges.append([s, pprev])
+        compact.append({"id": b.get("id"), "description": str(b.get("description") or "")[:240], "chunk_ranges": ranges})
+    prompt = (
+        "You are merging topic boxes produced from consecutive windows of the same long video transcript.\n"
+        f"Video: {video_title} (channel: {channel})\n"
+        "Merge boxes that describe the same topic across windows. Keep distinct topics separate.\n"
+        "Return ONLY JSON: {\"topics\":[{\"id\":\"b1\",\"description\":\"...\",\"chunks\":[0,1,2]}...]}\n"
+        "Rules: every chunk number that appears in input must appear in at least one output topic; keep descriptions specific;\n"
+        "chunks must be integers in [0, chunk_count-1]; no markdown.\n"
+        f"chunk_count={chunk_count}\nINPUT_TOPICS:\n" + json.dumps(compact, ensure_ascii=False)
+    )
+    try:
+        out = llm.call_llm(cfg, "topic_boxes", {"video_title": video_title, "channel": channel, "chunks": ""}, post=post, prompt_override=prompt)
+        merged = llm.parse_topics(out, chunk_count)
+        if merged:
+            return merged
+    except Exception:
+        pass
+    seen: set[int] = set()
+    norm = []
+    for i, b in enumerate(boxes, start=1):
+        ch = []
+        for c in (b.get("chunks") or []):
+            try:
+                ci = int(c)
+            except Exception:
+                continue
+            if 0 <= ci < chunk_count:
+                ch.append(ci)
+                seen.add(ci)
+        if ch:
+            norm.append({"id": f"b{i}", "description": str(b.get("description") or "").strip()[:300] or f"Topic {i}", "chunks": sorted(set(ch))})
+    missing = [i for i in range(chunk_count) if i not in seen]
+    if missing:
+        norm.append({"id": f"b{len(norm)+1}", "description": "Uncategorized transcript segments", "chunks": missing})
+    return norm or [{"id": "b1", "description": "Transcript", "chunks": list(range(chunk_count))}]
+
+
 def process_box(db: Any, cfg: Dict[str, Any], key: Tuple[str, str, bool], data_dir: Any, post: Optional[Callable] = None, engine: Any = None) -> bool:
     vid, lang, gen = key
     where = "video_id=? AND language=? AND is_generated=?"
@@ -261,12 +380,39 @@ def process_box(db: Any, cfg: Dict[str, Any], key: Tuple[str, str, bool], data_d
     spans = json.loads(row[0]) if isinstance(row[0], str) else (row[0] or [])
     ref = f"youtube:{vid}:{lang}:{gen}"
     try:
-        lines = [f"[{i}] ({_mmss(s.get('start_ms', 0))}-{_mmss(s.get('end_ms', 0))}) {s.get('text', '')}" for i, s in enumerate(spans)]
-        chunks_text = "\n".join(lines)
-        if len(chunks_text) > int(cfg.get("max_input_chars") or 700000):
-            raise PermanentJobError("Transcript too long for a single topic pass (max_input_chars).")
-        out = llm.call_llm(cfg, "topic_boxes", {"video_title": row[2], "channel": row[3], "chunks": chunks_text}, post=post)
-        boxes = llm.parse_topics(out, len(spans))
+        max_chars = int(cfg.get("max_input_chars") or 700000)
+        window_size = max(40, int(cfg.get("box_chunk_window") or 120))
+        windows = _topic_box_windows(len(spans), window_size)
+        all_boxes: list[dict] = []
+        wi = 0
+        while wi < len(windows):
+            start, end = windows[wi]
+            local_spans = spans[start:end]
+            lines = [f"[{i}] ({_mmss(s.get('start_ms', 0))}-{_mmss(s.get('end_ms', 0))}) {s.get('text', '')}" for i, s in enumerate(local_spans)]
+            chunks_text = "\n".join(lines)
+            if len(chunks_text) > max_chars:
+                if len(local_spans) <= 20:
+                    raise PermanentJobError("Transcript window too long for a single topic pass (max_input_chars).")
+                mid = start + max(20, len(local_spans) // 2)
+                windows[wi:wi+1] = [(start, mid), (mid, end)]
+                continue
+            out = llm.call_llm(cfg, "topic_boxes", {"video_title": row[2], "channel": row[3], "chunks": chunks_text}, post=post)
+            local_boxes = llm.parse_topics(out, len(local_spans))
+            for b in local_boxes:
+                gchunks = []
+                for c in (b.get("chunks") or []):
+                    try:
+                        ci = int(c)
+                    except Exception:
+                        continue
+                    gi = start + ci
+                    if 0 <= gi < len(spans):
+                        gchunks.append(gi)
+                if gchunks:
+                    all_boxes.append({"id": b.get("id"), "description": b.get("description"), "chunks": sorted(set(gchunks))})
+            wi += 1
+        boxes = _merge_topic_boxes(cfg, all_boxes, len(spans), row[2], row[3], post=post)
+        boxes = llm.parse_topics(json.dumps({"topics": boxes}, ensure_ascii=False), len(spans))
         doc = {"version": 1, "model": cfg.get("model"), "built_at": _now().isoformat(), "chunk_count": len(spans), "boxes": boxes}
         embs, bspans = _embed_lines(engine, [(b["id"], b["description"]) for b in boxes])  # box descriptions are searchable too
         if embs is not None:
@@ -404,7 +550,7 @@ def process_long_batch(db: Any, cfg: Dict[str, Any], keys: list, data_dir: Any, 
         return 0
     ids = [r[0] for r in refs]
     try:
-        got = llm.parse_detailed_batch(llm.call_llm(cfg, "detailed_batch", {"items": "\n".join(items)}, post=post), ids)
+        got = llm.parse_detailed_batch(_call_description_writer(cfg, "detailed_batch", {"items": "\n".join(items)}, post=post), ids)
     except Exception as exc:
         log_error(data_dir, "detailed_batch", f"{len(ids)} items", str(exc), getattr(exc, "status", None))
         by_kind: Dict[str, list] = {}
@@ -443,7 +589,7 @@ def process_long(db: Any, cfg: Dict[str, Any], kind: str, key: str, data_dir: An
             row = db.execute("SELECT COALESCE(title,''), COALESCE(NULLIF(text,''), raw_text, '') FROM articles WHERE article_id=?", [key]).fetchone()
         if not row or not (row[1] or "").strip():
             return False
-        parsed = llm.parse_detailed(llm.call_llm(cfg, "detailed_description", {"kind": label, "title": row[0], "content": row[1][:60000]}, post=post))
+        parsed = llm.parse_detailed(_call_description_writer(cfg, "detailed_description", {"kind": label, "title": row[0], "content": row[1][:60000]}, post=post))
         _store_ai(db, table, where, [key], parsed["description"], parsed["facets"], engine, ", ai_class='keep'" if kind == "tweet" else "")
         clear_provider_gate()
         return True

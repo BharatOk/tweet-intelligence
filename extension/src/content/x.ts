@@ -15,7 +15,7 @@ import { bindXNetwork, waitForXNetwork, sleepXOnline, xOnlineNow, setXCollection
 import { extractTweet, handleShowMore, findShowMoreControl, normalizeHandle, ExtractedTweet } from './extract';
 import { extractArticle, ExtractedArticle } from './articles';
 import { buildObservedThread, mergeObservedOrder } from './threads';
-import { ExtensionResponse, XBatchPayload, XChallengePayload } from '../messages';
+import { ExtensionResponse, XBatchPayload, XCaptureMissPayload, XChallengePayload } from '../messages';
 
 export function formatDetailFailureForRun(error: any): string {
   const message = typeof error?.message === 'string' && error.message
@@ -411,8 +411,34 @@ export function createBatches<T>(items: T[], batchSize: number = 25): T[][] {
 }
 
 /**
- * Sends a batch of 1-25 records to the extension service worker via X_BATCH.
+ * A miss report must never block the collector: a lost worker reply resolves as a failure.
  */
+export const X_MISS_REPORT_TIMEOUT_MS = 8000;
+export async function reportXCaptureMiss(payload: XCaptureMissPayload): Promise<ExtensionResponse<any>> {
+  if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
+    return { ok: false, error: { code: 'NO_WORKER', message: 'Extension worker unavailable for miss report.' } };
+  }
+  return new Promise((resolve) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let settled = false;
+    const finish = (response: ExtensionResponse<any>) => {
+      if (settled) return;
+      settled = true;
+      if (timer !== undefined) clearTimeout(timer);
+      resolve(response);
+    };
+    timer = setTimeout(() => finish({ ok: false,
+      error: { code: 'X_MISS_REPORT_TIMEOUT', message: 'Miss report was not acknowledged by the observer in time.' } }), X_MISS_REPORT_TIMEOUT_MS);
+    try {
+      chrome.runtime.sendMessage({ type: 'X_CAPTURE_MISS', payload }, (response: ExtensionResponse<any>) => {
+        finish(response || { ok: false, error: { code: 'NO_WORKER_RESPONSE', message: 'Miss report not acknowledged.' } });
+      });
+    } catch (error: any) {
+      finish({ ok: false, error: { code: 'X_MISS_REPORT_FAILED', message: error?.message || 'Miss report could not be sent.' } });
+    }
+  });
+}
+
 export async function sendBatchToWorker(
   runId: string,
   records: any[],
@@ -707,7 +733,21 @@ export async function extractXDetailRecord(
     if (showMore) {
       const expansion = await handleShowMore(article, { cancelled });
       if (!await waitForXNetwork(doc, cancelled)) return { error: 'X collection stopped during detail extraction.' };
-      if (!expansion.expanded) return { error: `Tweet ${options.tweetId} still has truncated text after opening its detail page.` };
+      if (!expansion.expanded) {
+        await reportXCaptureMiss({
+          run_id: (doc.documentElement.getAttribute('data-ti-x-run-id') || ''),
+          code: 'X_SHOW_MORE_MISSED',
+          message: `Show more expansion missed on detail page for ${options.tweetId}; pausing for fix/resume.`,
+          item_id: options.tweetId,
+          url: doc.defaultView?.location?.href,
+          scroll_y: Math.round(doc.defaultView?.scrollY || 0),
+          pause: true,
+        });
+        setXCollectionPaused(doc, true);
+        await waitForXNetwork(doc, cancelled);
+        if (cancelled?.()) return { error: 'X collection stopped during detail extraction.' };
+        return { error: `Tweet ${options.tweetId} still has truncated text after opening its detail page.` };
+      }
     }
   }
 
@@ -1009,8 +1049,9 @@ export class XContentCoordinator {
       runId: string;
       knownCheckpointIds?: string[];
       maxPostsPerRun?: number;
+      buildMode?: boolean;
       expectedAccount?: string;
-      resume?: {seenTweetIds:string[];afterTweetId:string;capturedCount:number;savedCount:number};
+      resume?: {seenTweetIds:string[];afterTweetId:string;capturedCount:number;savedCount:number;scrollY?:number;lastItemId?:string};
       onBatchSaved?: (batch: any[]) => void;
     }
   ): Promise<{
@@ -1132,8 +1173,8 @@ export class XContentCoordinator {
     const seenTweetIds = new Set<string>(options.resume?.seenTweetIds || []);
     let firstBatchError: string | undefined;
     let errorReportingFailed = false;
-    const reportFailure = async (message: string, itemId?: string, code = 'X_CAPTURE_FAILED') => {
-      firstBatchError ||= message;
+    const reportFailure = async (message: string, itemId?: string, code = 'X_CAPTURE_FAILED', fatal = true) => {
+      if (fatal) firstBatchError ||= message;
       if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) return;
       const response = await new Promise<ExtensionResponse>((resolve) => {
         const timer = setTimeout(() => resolve({ ok: false }), 10000);
@@ -1148,15 +1189,22 @@ export class XContentCoordinator {
       });
       if (!response.ok) {
         errorReportingFailed = true;
-        firstBatchError += ' Capture error reporting was not acknowledged; stopping this run.';
+        firstBatchError = (firstBatchError ? firstBatchError + ' ' : '') + 'Capture error reporting was not acknowledged; stopping this run.';
       }
     };
     const maxPostsPerRun = options.maxPostsPerRun ?? 200;
+    const buildMode = options.buildMode === true;
     let overlapId: string | undefined;
     let settledBottomChecks = 0;
     let previousTimelineHeight = -1;
     let sourceEndObserved = false;
+    let lastScrollY = typeof options.resume?.scrollY === 'number' ? options.resume!.scrollY! : Math.round((doc.defaultView||window).scrollY||0);
+    let lastItemId = options.resume?.lastItemId || options.resume?.afterTweetId || '';
+    try { doc.documentElement.setAttribute('data-ti-x-scroll-y', String(Math.max(0, Math.floor(lastScrollY)))); } catch {}
     const maxScrolls = Math.max(60, maxPostsPerRun) + (options.resume?.seenTweetIds.length || 0); // Do not cap a 220-item run at 60 viewports.
+    if (lastScrollY > 0) {
+      try { (doc.defaultView || window).scrollTo({ top: lastScrollY, behavior: 'auto' }); } catch {}
+    }
 
     for (let scrollIdx = 0; scrollIdx < maxScrolls; scrollIdx++) {
       if (isCancelled()) break;
@@ -1202,6 +1250,7 @@ export class XContentCoordinator {
       if (newTweetEls.length > 0) {
         settledBottomChecks = 0;
         const newRecords: Array<{ kind: 'tweet' | 'thread' | 'article'; [key: string]: any }> = [];
+        lastScrollY = Math.round((doc.defaultView || window).scrollY || lastScrollY);
         const flushRecords = async (rootId: string) => {
           if (errorReportingFailed) return;
           // Canonical extraction can outlive an account/session transition.
@@ -1224,10 +1273,16 @@ export class XContentCoordinator {
             } else if (res.ok) {
               totalSaved += Number(res.data?.saved) || 0;
               options.onBatchSaved?.(batch);
+              if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+                try { const r: any = chrome.runtime.sendMessage({ type: 'X_CHECKPOINT_UPDATE', payload: { run_id: options.runId, scroll_y: Math.round((doc.defaultView||window).scrollY||lastScrollY), last_item_id: rootId || lastItemId } }); void Promise.resolve(r).catch(() => {}); } catch {}
+              }
             } else {
               totalFailed += batch.length;
               await reportFailure(res.error?.message || 'The extension worker rejected an X batch.', undefined, 'X_BATCH_REJECTED');
             }
+          }
+          if (!errorReportingFailed && typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+            try { const r: any = chrome.runtime.sendMessage({ type: 'X_CHECKPOINT_UPDATE', payload: { run_id: options.runId, scroll_y: Math.round((doc.defaultView||window).scrollY||lastScrollY), last_item_id: rootId || lastItemId } }); void Promise.resolve(r).catch(() => {}); } catch {}
           }
         };
 
@@ -1238,21 +1293,46 @@ export class XContentCoordinator {
           const extracted = extractTweet(tweetEl);
           if (!extracted) {
             totalFailed++;
-            await reportFailure('An X timeline card could not be bound to a canonical post. Markup may have changed.');
+            const missMessage = 'An X timeline card could not be bound to a canonical post. Markup may have changed.';
+            // D-101: an unbindable card is an unclassified timeline miss, never a silent skip.
+            // Build mode pauses for the fixer and keeps every cursor anchor for resume.
+            if (buildMode) {
+              await reportFailure(missMessage, undefined, 'X_CAPTURE_WEIRD_ISSUE', false);
+              await reportXCaptureMiss({
+                run_id: options.runId,
+                code: 'X_CAPTURE_WEIRD_ISSUE',
+                message: `${missMessage} Pausing for fix/resume; run continues from committed cursor after resume.`,
+                url: doc.defaultView?.location?.href,
+                scroll_y: lastScrollY,
+                pause: true,
+              });
+              setXCollectionPaused(doc, true);
+              await waitForXNetwork(doc, isCancelled);
+            } else {
+              await reportFailure(missMessage);
+            }
             continue;
           }
 
           if (seenTweetIds.has(extracted.tweet_id)) continue;
+          // D-072a: already-captured = cheap skip. Do not count toward the
+          // genuinely-new budget and do not stop the run; the captured region
+          // may sit above older uncaptured posts.
+          if (knownCheckpointSet.has(extracted.tweet_id)) {
+            hitOverlap = true;
+            overlapId ||= extracted.tweet_id;
+            seenTweetIds.add(extracted.tweet_id);
+            continue;
+          }
           if (totalCollected >= maxPostsPerRun) break;
           seenTweetIds.add(extracted.tweet_id);
           totalCollected++;
-
-          // Overlap check: Stop when reaching the tweet that was last stored in the database!
-          if (knownCheckpointSet.has(extracted.tweet_id)) {
-            hitOverlap = true;
-            overlapId = extracted.tweet_id;
-            break;
-          }
+          lastItemId = extracted.tweet_id;
+          lastScrollY = Math.round((doc.defaultView || window).scrollY || lastScrollY);
+          try {
+            doc.documentElement.setAttribute('data-ti-x-last-item', lastItemId);
+            doc.documentElement.setAttribute('data-ti-x-scroll-y', String(Math.max(0, Math.floor(lastScrollY))));
+          } catch {}
 
           // A. Detect detail work without navigating the timeline away from its scrolling document.
           // B. Identify thread intent without dispatching any tweet/status click in the timeline.
@@ -1269,7 +1349,25 @@ export class XContentCoordinator {
             if (isCancelled()) break;
             if (!detail.ok || !detail.record) {
               totalFailed++;
-              await reportFailure(detail.error || `Tweet ${extracted.tweet_id} detail extraction failed.`, extracted.tweet_id);
+              const missCode = showThreadBtn ? 'X_SHOW_THREAD_MISSED' : (tweetEl.querySelector(SELECTORS.articlePreview) ? 'X_ARTICLE_EXPANSION_MISSED' : 'X_CAPTURE_WEIRD_ISSUE');
+              const missMessage = detail.error || `Tweet ${extracted.tweet_id} detail extraction failed.`;
+              if (buildMode) {
+                await reportFailure(missMessage, extracted.tweet_id, missCode, false);
+                await reportXCaptureMiss({
+                  run_id: options.runId,
+                  code: missCode as any,
+                  message: `${missMessage} Pausing for fix/resume; run continues from committed cursor after resume.`,
+                  item_id: extracted.tweet_id,
+                  url: extracted.url,
+                  scroll_y: lastScrollY,
+                  pause: true,
+                });
+                setXCollectionPaused(doc, true);
+                await waitForXNetwork(doc, isCancelled);
+              } else {
+                await reportFailure(missMessage, extracted.tweet_id, missCode, true);
+              }
+              if (isCancelled()) break;
               continue;
             }
             if (detail.record.kind === 'thread' && Array.isArray(detail.record.members)) {
@@ -1287,7 +1385,16 @@ export class XContentCoordinator {
               });
               if (detail.record.coverage_state !== 'complete') {
                 totalFailed++;
-                await reportFailure(`Thread ${detail.record.thread_id} was retained with partial coverage: ${detail.record.coverage?.reason || 'source exhaustion was not verified'}.`, detail.record.thread_id);
+                const msg = `Thread ${detail.record.thread_id} was retained with partial coverage: ${detail.record.coverage?.reason || 'source exhaustion was not verified'}.`;
+                if (buildMode) {
+                  await reportFailure(msg, detail.record.thread_id, 'X_CAPTURE_WEIRD_ISSUE', false);
+                  await reportXCaptureMiss({ run_id: options.runId, code: 'X_CAPTURE_WEIRD_ISSUE', message: `${msg} Pausing for fix/resume.`, item_id: detail.record.thread_id, url: extracted.url, scroll_y: lastScrollY, pause: true });
+                  setXCollectionPaused(doc, true);
+                  await waitForXNetwork(doc, isCancelled);
+                  if (isCancelled()) break;
+                } else {
+                  await reportFailure(msg, detail.record.thread_id);
+                }
               }
             }
             if (detail.record.article) newRecords.push({ kind: 'article', ...detail.record.article });
@@ -1304,9 +1411,12 @@ export class XContentCoordinator {
 
         }
 
-      if (firstBatchError || hitOverlap || totalCollected >= maxPostsPerRun || totalQueued > 0) {
+      // D-072a: hitOverlap is not a terminal stop (captured cards are cheap skips).
+      // D-097 build mode: do not stop at last-saved/old-captured boundary; keep scrolling older until budget/cancel/error.
+      // Stop only on error, genuinely-new budget exhaustion, queued backlog, or cancel.
+      if (firstBatchError || totalCollected >= maxPostsPerRun || totalQueued > 0) {
         break;
-        }
+      }
       } else {
         // Seen cards above the bottom are not evidence of timeline exhaustion.
         const height = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
@@ -1316,8 +1426,14 @@ export class XContentCoordinator {
         previousTimelineHeight = height;
         // A settled empty shell is not proof that the source ever mounted.
         if (tweetEls.length > 0 && settledBottomChecks >= 4) {
-          sourceEndObserved = true;
-          break;
+          if (buildMode) {
+            // D-097: during build, do not stop at last-saved/old boundary; keep scrolling older.
+            // Feed exhaustion is not a problem; only stop if we made no progress for a long time.
+            if (settledBottomChecks >= 20) { sourceEndObserved = true; break; }
+          } else {
+            sourceEndObserved = true;
+            break;
+          }
         }
       }
 
@@ -1340,9 +1456,13 @@ export class XContentCoordinator {
       return cancelledResult();
     }
 
-    if (!hitOverlap && totalCollected < maxPostsPerRun && !sourceEndObserved && !firstBatchError) {
+    // D-072a: exhaustion is a defect only when the run observed no source end and
+    // saved nothing genuinely new. An overlap-only pass through captured cards is
+    // not progress evidence, but it is also not a hard failure when the source
+    // bottom was reached or the run was otherwise bounded.
+    if (!sourceEndObserved && totalCollected < maxPostsPerRun && !firstBatchError && totalQueued === 0 && totalSaved === 0) {
       totalFailed++;
-      await reportFailure('X timeline traversal ended before its source end could be verified. Retry; collection may be stalled.');
+      await reportFailure('X timeline traversal ended before its source end could be verified and saved no new items. Retry; collection may be stalled.');
     }
 
     const result = {
@@ -1458,8 +1578,9 @@ export function initializeContentScript(): XContentCoordinator {
         const runId = message.payload?.run_id || `run_${Date.now()}`;
         const knownCheckpointIds = message.payload?.knownCheckpointIds || [];
         const maxPostsPerRun = message.payload?.max_posts_per_run ?? message.payload?.maxPostsPerRun ?? 200;
+        const buildMode = message.payload?.build_mode === true;
         coordinator
-          .executeTimelineScrape(document, { runId, knownCheckpointIds, maxPostsPerRun, expectedAccount: message.payload?.expected_account, resume:message.payload?.resume })
+          .executeTimelineScrape(document, { runId, knownCheckpointIds, maxPostsPerRun, buildMode, expectedAccount: message.payload?.expected_account, resume:message.payload?.resume })
           .then((res) => sendResponse(res))
           .catch((err) => {
             coordinator.clearRun(runId);
@@ -1481,6 +1602,15 @@ export function initializeContentScript(): XContentCoordinator {
         }
         bindXNetwork(document, run_id);
         setXCollectionPaused(document, paused);
+        if (paused && typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+          try {
+            const liveScrollY = Math.round((document.defaultView||window).scrollY||0);
+            const trackedScrollY = Number(document.documentElement.getAttribute('data-ti-x-scroll-y') || '0');
+            const scroll_y = Math.max(0, Math.floor(liveScrollY), Number.isFinite(trackedScrollY) ? trackedScrollY : 0);
+            const r:any = chrome.runtime.sendMessage({ type: 'X_CHECKPOINT_UPDATE', payload: { run_id, scroll_y, last_item_id: document.documentElement.getAttribute('data-ti-x-last-item') || '' } });
+            void Promise.resolve(r).catch(()=>{});
+          } catch {}
+        }
         sendResponse({ok:true, data:{run_id, paused}});
         return false;
       }
