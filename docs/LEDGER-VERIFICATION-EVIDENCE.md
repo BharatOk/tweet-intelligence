@@ -248,3 +248,19 @@ D-082 requires testing the product as a user across workflows. Ran the flagship 
 ## Next
 
 Continue HTTP-verifiable rows (MCP tool surface, ranking monoculture, manifest honesty) during the drain; then embedding-class rows after the one production backfill-embeddings; browser-bound rows in the soak window; calendar rows across the recurrence window. Aggregate into the exit-plan §1 condition-3 evidence pack before asking Littlebird (exit condition 8). Do not claim exit until Littlebird confirms.
+
+## 2026-11-23 three-batch sweep — integration verdict (main)
+
+Three non-overlapping agents re-verified the frozen denominator (OF-001..OF-174) plus later rows. Reports: `docs/LEDGER-VERIFY-BATCH-1.md`, `-BATCH-2.md`, `-BATCH-3.md`. No status cell was mutated by the agents; this integration records the verdicts honestly.
+
+| Batch | Range | Newly verified gone | Still open (named test) | Already verified / not re-counted |
+|---|---|---|---|---|
+| 1 | OF-001..060 (47 frozen rows) | **1** — OF-060 (Oct live fault-injection + current source guard; evidence is dated, NOT a fresh 11-19 installed-build non-repro) | 17 | 29 (12 of them already inside the 41 — do NOT double-count) |
+| 2 | OF-061..130 (24 active rows) | **4** — OF-089, OF-090, OF-091, OF-106 (fresh deterministic mechanism tests re-run this session: cue-scan-once `find_calls==len(cues)`; staged-parent reuse; 25-record cap removed + 31-member atomic delivery) | 17 | 3 (OF-080/084/094) + 36 baseline-FIXED |
+| 3 | OF-131..202 (32 rows) | **0** — all in-denominator rows in this range are STILL_OPEN (browser/native/reboot/fault-injection bound); OF-201/202 already verified this session | 20 | 12 (all OF-186+, outside the 157-row denominator) |
+
+**Counting decision (D-098 agent-owns, stated openly):** the strict installed-build standard remains **41/157** — batch 1's OF-060 evidence is dated and batch 2's four closures are deterministic unit/mechanism tests, not fresh installed-build live non-repros, so none silently bumps that number. Separately and explicitly: **45/157 rows now have either a fresh installed-build non-repro (41) or a fresh deterministic mechanism test that directly refutes the failure (4: OF-089/090/091/106)**. Both figures are recorded; neither is inflated by the 29+3+12 already-verified rows. Condition 3 remains **NOT MET** on the strict standard (bar ~79).
+
+**Integrity fixes this session:** OF-201 added (missing status row), OF-195 collision disambiguated to OF-202 (D-104 umbrella), OF-196 collision disambiguated to OF-203 (G-M1 MCP exceptions). Ledger now 77 status rows, 0 blank, no duplicate headers.
+
+**Known non-verification defects surfaced (not relabeled):** OF-183 (Account Mismatch Policy setting has no consumers), OF-184 (`needs_explicit_resume` absent), OF-198 (opencode adapter unwired) — code inspection confirms these are unimplemented work, not verification gaps. OF-196's fallback credential is already documented in D-092; value never reproduced.
