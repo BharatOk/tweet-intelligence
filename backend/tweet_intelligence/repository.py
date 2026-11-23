@@ -691,8 +691,8 @@ def upsert_video(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
       content_kind = COALESCE(EXCLUDED.content_kind, videos.content_kind),
       duration_ms = COALESCE(EXCLUDED.duration_ms, videos.duration_ms),
       published_at = COALESCE(EXCLUDED.published_at, videos.published_at),
-      transcript_status = CASE WHEN videos.transcript_status = 'complete' AND EXCLUDED.transcript_status != 'complete' THEN videos.transcript_status ELSE EXCLUDED.transcript_status END,
-      transcript_error = CASE WHEN videos.transcript_status = 'complete' AND EXCLUDED.transcript_status != 'complete' THEN videos.transcript_error ELSE EXCLUDED.transcript_error END,
+      transcript_status = CASE WHEN videos.transcript_status IN ('complete','no_matching_language') AND EXCLUDED.transcript_status != 'complete' THEN videos.transcript_status ELSE EXCLUDED.transcript_status END,
+      transcript_error = CASE WHEN videos.transcript_status IN ('complete','no_matching_language') AND EXCLUDED.transcript_status != 'complete' THEN videos.transcript_error ELSE EXCLUDED.transcript_error END,
       last_attempt_at = COALESCE(EXCLUDED.last_attempt_at, videos.last_attempt_at),
       last_complete_at = COALESCE(EXCLUDED.last_complete_at, videos.last_complete_at);
     """

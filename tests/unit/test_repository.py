@@ -518,5 +518,104 @@ class TestRepository(unittest.TestCase):
         self.assertIsNotNone(get_video_by_url(self.owner, "https://youtube.com/watch?v=8888"))
 
 
+class TestUpsertVideoTerminalStatus(unittest.TestCase):
+    """Honest terminal statuses must survive RSS re-discovery (rss.py stamps 'pending').
+
+    The upsert_video CASE preserves both status AND transcript_error for a set
+    of terminal statuses, while a real 'complete' result still overwrites.
+    See work areas D notes (RECURRING NO_MATCHING_LANGUAGE RE-SELECTION) and
+    ObservedFailures OF-197.
+    """
+
+    def setUp(self):
+        self.temp_dir = Path(tempfile.mkdtemp(prefix="test_ti_repo_terminal_"))
+        self.db_path = self.temp_dir / "test.duckdb"
+        self.owner = DatabaseOwner(self.db_path)
+        self.owner.init_schema()
+
+    def tearDown(self):
+        self.owner.close()
+        shutil.rmtree(self.temp_dir, ignore_errors=True)
+
+    @staticmethod
+    def _video(status, error=None, video_id="vid_terminal"):
+        return {
+            "video_id": video_id,
+            "channel_id": "UC_TERMINAL",
+            "url": f"https://www.youtube.com/watch?v={video_id}",
+            "title": "Terminal status video",
+            "transcript_status": status,
+            "transcript_error": error,
+        }
+
+    def test_no_matching_language_preserved_with_error_on_rediscovery(self):
+        err = "NO_MATCHING_LANGUAGE: none of [en] found"
+        upsert_video(self.owner, self._video("no_matching_language", err))
+        # Simulate RSS re-discovery: incoming 'pending' must not flip the row.
+        row = upsert_video(self.owner, self._video("pending"))
+        self.assertEqual(row["transcript_status"], "no_matching_language")
+        self.assertEqual(row["transcript_error"], err)
+
+    def test_unavailable_and_captions_disabled_requeue_on_rediscovery(self):
+        # Narrow preservation set (counsel re-confirmed 9.4/10, 2026-11-23): only
+        # no_matching_language is genuinely terminal. `unavailable` (premiere) must flip
+        # back to pending on RSS rediscovery — that is the ONLY path by which a premiere
+        # that later becomes a real video is ever fetched (not retry-eligible per
+        # youtube_retries.py:11). `captions_disabled` is retry-eligible and also requeues
+        # here, matching pre-broad-set behavior. See test_youtube_discovery_failures.py.
+        for status, err in [
+            ("unavailable", "UNAVAILABLE: premiere not started"),
+            ("captions_disabled", "CAPTIONS_DISABLED: owner disabled captions"),
+        ]:
+            with self.subTest(status=status):
+                vid = "vid_" + status
+                upsert_video(self.owner, self._video(status, err, video_id=vid))
+                row = upsert_video(self.owner, self._video("pending", video_id=vid))
+                self.assertEqual(row["transcript_status"], "pending")
+                self.assertIsNone(row["transcript_error"])
+
+    def test_complete_overwrites_prior_pending(self):
+        upsert_video(self.owner, self._video("pending", "stale pending error"))
+        row = upsert_video(self.owner, self._video("complete", None))
+        self.assertEqual(row["transcript_status"], "complete")
+        self.assertIsNone(row["transcript_error"])
+
+    def test_incoming_complete_overwrites_preserved_terminal_row(self):
+        upsert_video(self.owner, self._video("no_matching_language", "NO_MATCHING_LANGUAGE: old"))
+        row = upsert_video(self.owner, self._video("complete", None))
+        self.assertEqual(row["transcript_status"], "complete")
+        self.assertIsNone(row["transcript_error"])
+
+    def test_prior_complete_still_preserved_on_rediscovery(self):
+        # Original non-downgrade rule must still hold under the narrowed CASE.
+        upsert_video(self.owner, self._video("complete", None))
+        row = upsert_video(self.owner, self._video("pending", "new noise"))
+        self.assertEqual(row["transcript_status"], "complete")
+        self.assertIsNone(row["transcript_error"])
+
+    def test_no_captions_is_not_preserved(self):
+        # no_captions is retryable and intentionally NOT in the protected set:
+        # re-discovery flips it back to pending (documented minor inconsistency).
+        upsert_video(self.owner, self._video("no_captions", "NO_CAPTIONS"))
+        row = upsert_video(self.owner, self._video("pending"))
+        self.assertEqual(row["transcript_status"], "pending")
+        self.assertIsNone(row["transcript_error"])
+
+    def test_direct_requeue_update_still_flips_to_pending(self):
+        # Explicit requeue (youtube_retries.py:97/99) and language-change reset
+        # (core.py:2798) use direct UPDATE ... SET pending: the upsert CASE must
+        # not block them.
+        upsert_video(self.owner, self._video("no_matching_language", "NO_MATCHING_LANGUAGE: locked"))
+        with self.owner.transaction() as conn:
+            conn.execute(
+                "UPDATE videos SET transcript_status='pending',transcript_error=NULL,"
+                "retry_attempts=0,retry_after=NULL WHERE video_id=?",
+                ["vid_terminal"],
+            )
+        row = get_video(self.owner, "vid_terminal")
+        self.assertEqual(row["transcript_status"], "pending")
+        self.assertIsNone(row["transcript_error"])
+
+
 if __name__ == "__main__":
     unittest.main()

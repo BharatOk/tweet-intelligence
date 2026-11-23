@@ -93,6 +93,41 @@ def error_response(
     return JSONResponse(status_code=status_code, content=encoded)
 
 
+# ----------------------------------------------------------------------
+# Read-only stale-error derivation (D-104 / OF-195)
+# ----------------------------------------------------------------------
+
+
+def _live_error_run_ids(active_runs=None, latest_by_source=None):
+    """Run ids whose errors are 'live' right now - derived, never written.
+
+    Mirrors /v1/status exactly: for each data source the active runs win; when
+    a source has none, that source's latest run is used. Sentinel
+    ``system:<facet>`` buckets are never active/latest, so they correctly land
+    outside this set. Pure derivation from rows already read from the DB.
+    """
+    latest_by_source = latest_by_source or {}
+    live = set()
+    for source in ("x", "youtube"):
+        src_active = [r for r in (active_runs or []) if r.get("source") in (source, "all")]
+        if src_active:
+            live.update(r.get("run_id") for r in src_active)
+        elif latest_by_source.get(source):
+            live.add(latest_by_source[source].get("run_id"))
+    return live
+
+
+def _error_is_stale(err, live_ids, fallback_run_id=None):
+    """Unresolved and not on an active/latest run = historical-but-unresolved.
+
+    ``live_ids=None`` means the derivation could not be completed; in that case
+    nothing is marked stale so a possibly-live defect is never hidden.
+    """
+    if not isinstance(err, dict) or err.get("resolved", False) or live_ids is None:
+        return False
+    return (err.get("run_id") or fallback_run_id) not in live_ids
+
+
 class _LocalOnlyMiddleware:
     """Keep HTTP and streaming transports within the local trust boundary."""
     def __init__(self, app):
@@ -1280,6 +1315,7 @@ def create_app(
         # months-old transient rows (OF-167). Unknown (None) when the error table
         # could not be read - a failed read must not fabricate "no attention".
         ledger_unresolved_errors = None
+        ledger_stale_errors = None
         ledger_error_count = None
         if errors_read_ok:
             seen_attention_ids: set = set()
@@ -1296,9 +1332,16 @@ def create_app(
                     all_errors = repository.list_errors(db)
                 ledger_error_count = len(all_errors)
                 ledger_unresolved_errors = sum(1 for e in all_errors if not e.get("resolved", False))
+                # Same active/latest set the actionable count above is built from.
+                live_ids = _live_error_run_ids(
+                    active_runs_list,
+                    {"x": latest_x_attempt, "youtube": latest_yt_attempt},
+                )
+                ledger_stale_errors = sum(1 for e in all_errors if _error_is_stale(e, live_ids))
             except Exception:
                 logger.exception("Failed to compute ledger error counts for /v1/status")
                 ledger_unresolved_errors = None
+                ledger_stale_errors = None
                 ledger_error_count = None
 
         now_dt = datetime.now(timezone.utc)
@@ -1384,6 +1427,9 @@ def create_app(
                     "actionable_unresolved": unresolved_errors,
                     # Full historical run-error ledger (browsable via /v1/errors).
                     "ledger_unresolved": ledger_unresolved_errors,
+                    # Unresolved rows outside the active/latest set: historical noise,
+                    # readable via the derived `stale` flag but never hidden.
+                    "ledger_stale": ledger_stale_errors,
                     "ledger_total": ledger_error_count,
                 },
                 "schedule": {
@@ -2928,8 +2974,29 @@ def create_app(
         run_id: Optional[str] = Query(None),
         db: Any = Depends(get_db),
     ):
-        """List errors with unresolved first, then older errors."""
+        """List errors with unresolved first, then older errors.
+
+        Each row carries a derived, read-only ``stale`` flag: unresolved and not
+        on an active/latest run. Nothing is written and no row is suppressed.
+        """
         all_errors = repository.list_errors(db, run_id=run_id)
+        # Derive the same active/latest run set /v1/status uses. Read-only; on
+        # failure mark nothing stale so a possibly-live defect is never hidden.
+        live_ids = None
+        try:
+            active_runs = repository.get_active_runs(db)
+            latest_by_source = {
+                "x": repository.get_latest_run(db, "x"),
+                "youtube": repository.get_latest_run(db, "youtube"),
+            }
+            live_ids = _live_error_run_ids(active_runs, latest_by_source)
+        except Exception:
+            logger.exception("Failed to derive live run ids for /v1/errors stale marking")
+
+        def is_stale(err):
+            # A run_id-filtered list carries no run_id on its rows; use the filter.
+            return _error_is_stale(err, live_ids, run_id)
+
         # Unresolved first, newest occurrence first; legacy unknown dates last.
         def error_sort_key(error):
             value = error.get('last_seen_at') or error.get('timestamp') or error.get('first_seen_at')
@@ -2946,7 +3013,15 @@ def create_app(
             key=error_sort_key,
         )
         total = len(sorted_errors)
-        items = sorted_errors[offset : offset + limit]
+        stale_total = sum(1 for e in sorted_errors if is_stale(e))
+        items = []
+        for err in sorted_errors[offset : offset + limit]:
+            item = dict(err) if isinstance(err, dict) else err
+            if isinstance(item, dict):
+                if run_id is not None:
+                    item.setdefault("run_id", run_id)
+                item["stale"] = is_stale(err)
+            items.append(item)
         has_more = (offset + limit) < total
 
         return success_response(
@@ -2955,6 +3030,7 @@ def create_app(
                 "limit": limit,
                 "offset": offset,
                 "total": total,
+                "stale_total": stale_total,
                 "has_more": has_more,
             }
         )

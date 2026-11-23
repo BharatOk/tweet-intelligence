@@ -175,6 +175,7 @@ async def errors(
     facet: Optional[str] = None,
     source: Optional[str] = None,
     limit: int = 50,
+    stale_only: bool = False,
 ) -> str:
     """List recorded errors across every facet (X, YouTube, LLM, storage, scheduler, MCP, Core, UI).
 
@@ -182,19 +183,50 @@ async def errors(
     session does not repeat a known failure blindly. Errors are deduplicated with
     first_seen_at/last_seen_at and occurrence context; resolved errors stay visible when
     unresolved_only is False. Facet filters by system facet (llm, scheduler, core, storage,
-    mcp, ui, ...); source filters by the exact error source field."""
+    mcp, ui, ...); source filters by the exact error source field. An unresolved error on
+    an old/terminal run is marked [stale] - historical-but-unresolved, not a live defect.
+    Stale rows are shown by default (readability, not suppression); stale_only=True narrows
+    to just those rows."""
     def run():
         try:
             from backend.tweet_intelligence import repository
         except ImportError:  # pragma: no cover
             from tweet_intelligence import repository
         limit_n = max(1, min(int(limit or 50), 200))
-        rows = repository.list_errors(get_db())
+        db = get_db()
+        rows = repository.list_errors(db)
+        # Derive the same active/latest run set /v1/status uses (read-only).
+        # Mirrors core._live_error_run_ids; None means "unknown" -> mark nothing
+        # stale so a possibly-live defect is never hidden.
+        live_ids = None
+        try:
+            active_runs = repository.get_active_runs(db)
+            latest_by_source = {
+                "x": repository.get_latest_run(db, "x"),
+                "youtube": repository.get_latest_run(db, "youtube"),
+            }
+            live_ids = set()
+            for src in ("x", "youtube"):
+                src_active = [r for r in active_runs if r.get("source") in (src, "all")]
+                if src_active:
+                    live_ids.update(r.get("run_id") for r in src_active)
+                elif latest_by_source.get(src):
+                    live_ids.add(latest_by_source[src].get("run_id"))
+        except Exception:
+            live_ids = None
+
+        def row_stale(e):
+            if not isinstance(e, dict) or e.get("resolved", False) or live_ids is None:
+                return False
+            return e.get("run_id") not in live_ids
+
         out = []
         for err in rows:
             if not isinstance(err, dict):
                 continue
             if unresolved_only and err.get("resolved"):
+                continue
+            if stale_only and not row_stale(err):
                 continue
             err_facet = str(err.get("facet") or "")
             err_source = str(err.get("source") or "")
@@ -207,16 +239,20 @@ async def errors(
                 break
         total = len(rows)
         unresolved = sum(1 for e in rows if isinstance(e, dict) and not e.get("resolved"))
+        stale_count = sum(1 for e in rows if row_stale(e))
         lines = [
-            f"Errors: {unresolved} unresolved / {total} total recorded.",
+            f"Errors: {unresolved} unresolved / {total} total recorded ({stale_count} stale).",
             f"Showing {len(out)} {'unresolved ' if unresolved_only else ''}error(s)"
             + (f" facet={facet}" if facet else "")
             + (f" source={source}" if source else "")
+            + (f" stale_only" if stale_only else "")
             + ".",
         ]
         for e in out:
             stamp = e.get("last_seen_at") or e.get("first_seen_at") or e.get("timestamp") or "unknown time"
             status = "resolved" if e.get("resolved") else "UNRESOLVED"
+            if row_stale(e):
+                status += " [stale]"
             ident = e.get("code") or "ERROR"
             where = e.get("facet") or e.get("source") or "unknown"
             msg = e.get("message") or ""

@@ -19,7 +19,7 @@ The destination: X itself
 - Handling posts behind sensitive-content walls, age gates, or login prompts that appear mid-run on an otherwise signed-in profile.
 - Deciding what happens to a capture when the signed-in profile's session expires partway through a run.
 - Accounting for X's virtualized timeline recycling DOM nodes while you read them, so text read is text actually bound to the post you think it is.
-- Anticipating the day X changes its card markup, and what the app should say versus silently mis-capture.
+- Anticipating the day X changes its card markup, and what the app should say versus silently mis-capture. **PARTIAL → mechanism landed 2026-11-23:** D-102 semantic/ARIA-first detection + volatile-class demotion and D-101 unbindable-card misses (`x.ts:1711-1731`, classified `X_CAPTURE_WEIRD_ISSUE`) cover markup drift with a loud signal instead of a quiet mis-capture; the broader live layout-change verification remains OPEN (see "Additional user requirement: X DOM durability" below). Retain that section's non-green status.
 - Deciding how polls, link cards, and "prompt expands" UI inside a post are represented in stored text, or consciously declared out of scope in the notes.
 - Handling emoji, unicode, RTL text, and multi-line posts through the full pipeline - DOM to message to Core to DuckDB to search results - without one layer mangling them.
 - Deciding what "capture" means for a post whose author you block or who blocks the account mid-run.
@@ -39,13 +39,13 @@ Runs, progress, and stopping
 - Designing what Run now shows within the first second of clicking, so it can never again look inert while it thinks.
 - Making every run a first-class thing with an identity: ID, start time, source, counters, errors, terminal state - visible later, not just during.
 - Deciding where run history lives in the app, since the user should be able to answer "what did last night's run actually do" without touching files.
-- Designing a stall definition: how long with zero progress before the run itself declares something wrong, and what it says.
+- Designing a stall definition: how long with zero progress before the run itself declares something wrong, and what it says. **SUPERSEDED 2026-11-23:** a save-based "no commit for N minutes" watchdog detector was ADVERSARIALLY REJECTED — fresh `network_wait.last_seen` is the legitimate skip-scroll heartbeat, and pausing on it re-breaks the collector (Area A notes §144, "A1"). The 0-save clean `success` was a source-end declaration bug, fixed in `x.ts:1906-1933`/`:1969-1977`; a genuinely frozen collector still goes stale and is caught by the existing watchdog. Do NOT re-implement the save-based detector.
 - Ensuring Stop is an acknowledged handshake, not a button that changes color while the collector keeps breathing.
 - Deciding what a run interrupted by a reboot shows the next day: running forever, failed, interrupted - and whether it's resumable.
-- Designing the failure path so one poisoned item cannot wedge the whole run, and the run reports the poison instead of swallowing it.
+- ✅ Designing the failure path so one poisoned item cannot wedge the whole run, and the run reports the poison instead of swallowing it. **RESOLVED 2026-11-23 (mechanism + 225 focused tests):** every miss class routes through `reportXCaptureMiss`/`reportFailure` with 3× Core retry + durable storage queues drained after MV3 restarts (`content/x.ts:497-521`, `:1414-1432`; `worker.ts:470-507`, `:1863-1923`); bounded zero-commit traversal ends as a classified failure, never clean success (`x.ts:1969-1977`). Residual MEDIUM: no natural/unprompted miss observed live (owner: capture/observer live verification).
 - Working out what the counters mean before displaying them: posts found, posts new, posts updated, failures - since 22 acknowledgments meaning 2 new posts must be explainable in the UI, not discovered in a ledger.
-- Deciding whether a failed capture is retried automatically within the same run, retried next run, or never retried without the user asking.
-- Designing what the user sees when a run completes but some items failed, so "done" can never masquerade as "all succeeded."
+- ✅ Deciding whether a failed capture is retried automatically within the same run, retried next run, or never retried without the user asking. **RESOLVED 2026-11-23:** explicit Retry continues the failed run's committed cursor via `retry_item_ids` (`worker.ts:1622-1665`), and transient Core delivery failures are retried 3× then queued for replay (`worker.ts:1874-1885`, `:1899-1909`, drains `:470-507`). No item-zero restart, no silent drop.
+- ✅ Designing what the user sees when a run completes but some items failed, so "done" can never masquerade as "all succeeded." **RESOLVED 2026-11-23:** worker `xFinalizationOutcome` maps `queued>0` or `failed>0` to `partial`/`failed` (`worker.ts:535-545`); content refuses clean success on zero new commits with a classified message (`x.ts:1969-1977`). Live proof: Run A `run_20261123_082733_ce7a3b` ended `failed` with `X_CAPTURE_WEIRD_ISSUE`, not clean success (Area A notes §164).
 
 Scheduling and the account
 
@@ -131,12 +131,14 @@ Testing without waste
 
 The user's actual goal
 
-- Designing every status label so green always means something he could bet outreach work on.
-- Deciding what the app tells him the moment it knows something failed, versus what it logs quietly, so silence is never ambiguity.
+- Designing every status label so green always means something he could bet outreach work on. **PARTIAL → capture layer green hardened 2026-11-23:** Core `sources.x.errors`, run finalization and the 0-commit guard no longer emit clean success for a stalled/empty run (`worker.ts:535-545`, `x.ts:1969-1977`); live 17:33Z showed `sources.x.errors=[]` with 2129 items and an actively saving run. Other status surfaces (LLM/YouTube) still carry real unresolved errors, so no whole-app green claim.
+- Deciding what the app tells him the moment it knows something failed, versus what it logs quietly, so silence is never ambiguity. **NEWLY URGENT 2026-11-23:** the single error channel is implemented (X miss/error 3× retry + durable queue; G-M1 MCP exceptions now recorded — G notes §11), but live 17:33Z still shows fresh `detailed_batch` LLM error (17:17:56Z), 3 unresolved YouTube errors, and D-081 lists OF-195 PARTIAL residuals; exit conditions 3 and 6 remain NOT MET (ledger 126,457 B / 0 closures this pass; X 2129/2323). Owner: area G + D-081 + LLM layer. Do not present a green build as closure.
 - Working out the first ten minutes after he opens the app cold: does it answer "is everything working and current?" faster than he can ask it.
 
 
 ## Recorded approaches and rationale (verbatim)
+
+- **2026-11-23 Area-A reconciliation (this pass):** superseded the open status of four concerns above — poisoned-item failure path (✅ mechanism + 225 tests); "done" vs partial run completion (✅ finalization + live Run A); failed-capture retry (✅ `retry_item_ids` + durable queues); X-markup drift (PARTIAL — mechanism landed, live layout-change proof still open per the durability section). Superseded the earlier stall-detector open path (A1 rejected, do not reimplement). Kept the last-saved-stop bypass OPEN: D-097 build mode now disables it while driving to 3000 past items, so the visible restoration list must survive to release. Newly urgent: silence-vs-ambiguity (fresh LLM error, 3 YouTube errors, D-081 ledger 126,457 B / 0 closures, conditions 3 & 6 NOT MET), plus two honest residuals from `work areas\X Script Robustness and Reliability.md` §0a — no natural live miss observed (MEDIUM) and per-skip visibility being aggregate/UI-local (LOW). Evidence: read-only Core GETs at 17:33:37Z plus code/test evidence cited inline; no file outside this doc's scope, run, or browser touched by this pass.
 
 - Run-stall concern approach: retain the existing 30-minute collector budget and independently fail overdue X runs after 35 minutes in Core, even while YouTube is busy. Reason: an extension-worker timer cannot recover its own lost worker, whereas Core can enforce the already-existing budget without a speculative heartbeat protocol. Two focused temporary-database tests pass; live verification and earlier no-progress detection remain open, so the concern has no green tick yet.
 

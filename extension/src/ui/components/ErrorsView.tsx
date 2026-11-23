@@ -168,9 +168,18 @@ export const ErrorsView: React.FC<ErrorsViewProps> = ({ api }) => {
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
                     <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-                      <span style={{ fontWeight: 700, color: err.resolved ? 'var(--text-muted)' : '#F87171' }}>
-                        {err.resolved ? 'Resolved' : 'Unresolved'}
-                      </span>
+                      {err.resolved ? (
+                        <span style={{ fontWeight: 700, color: 'var(--text-muted)' }}>Resolved</span>
+                      ) : err.stale ? (
+                        <span
+                          title="Unresolved, but not on an active or latest run — no live activity"
+                          style={{ fontWeight: 600, color: 'var(--text-muted)', border: '1px solid var(--border-subtle)', borderRadius: '4px', padding: '1px 6px' }}
+                        >
+                          Stale — no live activity
+                        </span>
+                      ) : (
+                        <span style={{ fontWeight: 700, color: '#F87171' }}>Unresolved</span>
+                      )}
                       <span style={{ fontFamily: 'var(--font-mono)' }}>{err.code || 'ERROR'}</span>
                       <span style={{ color: 'var(--text-secondary)' }}>facet: {f}</span>
                       {err.source && <span style={{ color: 'var(--text-muted)' }}>source: {String(err.source)}</span>}

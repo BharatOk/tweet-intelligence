@@ -307,3 +307,30 @@ Reviewed §18 + §18.6 design IMPLEMENTED verbatim. Scope strictly `extension/sr
 
 **Remaining gaps:** (i) LIVE proof still missing that a re-anchored build-mode run starts SAVING (x_items > 2104) before the effort bound — no X run/browser performed here (§18.5 open loop stands). (ii) `skipRegionKind` reflects the LAST settled-bottom pass, not an aggregate; if ranking mixes regions in one run the bound message reflects the final region. (iii) bounded pre-existing `network.test.ts` failure (above) is left for MAIN. (iv) live seed-completeness caveat (§16.3): if the captured-ID seed is empty/100-fallback, seen-but-not-captured is classified honestly but the "captured" message is not emitted.
 
+
+## 20. HISTORICAL vs ACTIVE audit of top unresolved error classes (2026-11-23 17:56-17:58Z, subagent, READ-ONLY)
+
+**Method (all evidence from read-only Core GETs; live DB never opened):**
+- Schema: `repository.list_errors` (`repository.py:1445`) flattens the `runs.errors` JSON arrays and attaches `run_id`. Each object carries `first_seen_at`, `last_seen_at`, optional legacy `timestamp`, `resolved`, `resolved_at`, `occurrences`. `/v1/errors` (`core.py:2924`) sorts unresolved first, then by `last_seen_at || timestamp || first_seen_at` desc - so the prompt's "top" counts (47/12/9/8/7/4) are just the recency-sorted **top-100 slice**, NOT class totals.
+- Paged ALL 2150 ledger rows via `GET /v1/errors?limit=100&offset=0..2100`, grouped by code, dated by `last_seen_at` with `timestamp`/`first_seen_at` fallback for legacy null-date rows. Query time **17:56Z**; "last hour" cutoff **16:56Z**.
+- Fix timeline (commits, local -0500 -> UTC +5h): liveness `076662d` 06:50Z; source-end `deb3aed` 07:22Z; durable error queue/retry `2400b95` 07:41Z; D-106 bounded retry `1fc30ab` 08:17Z; source-selection `8ebe7c1` 09:38Z.
+
+**Per-class date distribution (full-ledger unresolved, by last_seen_at day) + verdict:**
+
+| Class | Top-100 | Full ledger (total/unres) | Unresolved by day (UTC) | Verdict |
+|---|---|---|---|---|
+| MANUAL_RUN_FAILED | 47 | 191 / 179 | null-date 52; Oct13:1 Oct14:11 Oct15:10 Oct16:4 Oct19:1 Oct21:1 Nov13:1 Nov18:1 Nov19:33 Nov20:42 Nov21:5 Nov22:8 **Nov23:9** | **HISTORICAL with 1 fresh transient**: 8 of 9 today are 01:28-09:21Z pre-fix debug runs; the 9th is 17:25Z (last hour). See below. |
+| X_COLLECTOR_PROGRESS_STALLED | 12 | 12 / 12 | Nov22:7 Nov23:5 (01:53-06:14Z only) | **HISTORICAL** - every row predates liveness fix (06:50Z). Zero stalls in the ~11h since; active run's `coverage.progress_watch.stall_reported=false` despite a 13-min no-commit gap = suppression working. |
+| X_CAPTURE_FAILED | 9 | 102 / 101 | null-date 40; Oct13:1 Oct14:6 Oct15:10 Oct19:1 Oct21:2 Oct23:1 Oct24:1 Oct25:1 Nov12:1 Nov13:2 Nov14:1 Nov18:2 Nov19:20 Nov20:9 Nov22:2 **Nov23:1 @07:44Z** | **HISTORICAL** - sole today row is 07:44Z (pre-retry-fix 08:17Z), reload error. Nothing in last hour. |
+| X_CAPTURE_WEIRD_ISSUE | 8 | 8 / 8 | Nov22:6 Nov23:2 (@08:55Z, 09:21Z) | **HISTORICAL** - both today rows predate source-selection fix 09:38Z and are exactly the "already-captured backlog" ceiling failures that §18/8ebe7c1 removed. Nothing in last hour. |
+| NO_MATCHING_LANGUAGE | 7 | 45 / 35 | null-date 5; ~1/day Oct21-Nov21; **Nov23:4** (14:39Z x2, 17:07Z x2) | **PERSISTENT DATA CONDITION, not an X defect** - all `source=youtube`; the 2 last-hour rows are the SAME two videos (F-p5Mlq6pMI: only Korean generated transcript; blFyqYF1LSI: en translation only) re-selected in two runs. Correct `retryable:false` classification; set is not growing. |
+| X_COLLECTOR_LOST | 4 | 6 / 6 | Oct14:1 Nov15:1 Nov20:2 Nov21:1 Nov22:1 (@23:20Z) | **HISTORICAL** - 35-min deadline lapses; none today, none in last hour. |
+
+**The only 3 ledger writes in the last hour:** NO_MATCHING_LANGUAGE x2 @17:07Z (YouTube) + MANUAL_RUN_FAILED x1 @17:25Z (X). **No class is actively accruing now.** The current X run `run_20261123_173306_f13841` (started 17:33Z) is `running` with `errors: []`, a fresh network heartbeat (17:57:40Z) and `x_state=running`, `items_count=2129`.
+
+**The 17:25Z MANUAL_RUN_FAILED is NOT a regression:** run `run_20261123_171211_151cf8` ended `failed` but had already committed `saved=2` (loud failure, not the old false 0-commit success -> source-end fix held); it emitted no stall error (liveness fix held); bounded retry DID fire this time (§17 previously had it "not observed") and exhausted its designed 3 attempts; the trailing "Capture error reporting was not acknowledged" is the expected code path at `x.ts:1430` with a durable worker fallback (`worker.test.ts:1045`). Message text matches §15's known transient X reload error, not a deliberate block (§15: no X block proven). The next run 8 min later resumed and is saving. Verdict: transient, self-recovered, loud - no remaining systematic defect.
+
+**Resolve / stale mechanism (report only; nothing mass-resolved):** errors are resolved by explicit writes only - `resolve_matching_errors` (`repository.py:1294`, on successful item commit; deliberately skips `system:` sentinel rows to prevent mass-resolve), `resolve_system_errors` (`:1374`, one facet only), `resolve_committed_delivery` (`:1412`); `resolved_at` is stamped. `_merge_run_error` (`:956`) dedups and merges first/last_seen/occurrences. **No time-based auto-stale/expiry exists** - old unresolved rows persist and, because `/v1/errors` sorts unresolved-first, they keep occupying the "top unresolved" view. `/v1/status` shows `ledger_total=2150`, `ledger_unresolved=707`, but `actionable_unresolved=3` (source-level). Resolving the 707 would need an explicit UI/ops contract; per directive NOT done.
+
+**New defect:** none found - no ObservedFailures row filed.
+**Remaining gap / owner:** NO_MATCHING_LANGUAGE's recurring two videos are a YouTube-area data-availability question (English translation exists for blFyqYF1LSI but no `en` transcript matched) -> owner: YouTube/B area, not X. The historical 707 unresolved rows need a decision on a narrow resolve contract -> owner: MAIN (D-104/OF-195), not this area.

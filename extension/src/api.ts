@@ -110,6 +110,8 @@ export interface ErrorLog {
   action?: string;
   retryable?: boolean;
   resolved?: boolean;
+  /** Derived read-only flag: unresolved and not on an active/latest run. */
+  stale?: boolean;
   resolved_at?: string;
   first_seen_at?: string;
   last_seen_at?: string;
