@@ -1,0 +1,161 @@
+VIDEO: How I Get 8M+ Leads Using Claude Code (For Cold Email)
+VIDEO_ID: jlOjM7pQSEY
+TOPICS: 13
+Each topic: its description, then the FULL transcript text of every chunk it covers.
+==============================================================================
+
+### TOPIC 1: Taylor Haren claims one teammate uploaded about 8 million cold-email leads from a 16 GB MacBook Air using Claude Code with Fable 5.1, replacing $25,000 monthly lead data and processing with a $200 subscription.
+
+[chunk 0 (0:00-0:36)] Last week, just one person on my team uploaded around 8 million leads for our cold email campaigns. She did it on a 16 GB MacBook Air sitting on her desk without any of the software that most people use for lead generation. [music] So that means no clay, no Apollo, no tables, no row caps, no seat limits, literally just clawed code with Fable 5.1 running on her laptop. You see, we used to spend 25 grand a month just on lead data and the software to process it. [music] And now the processing side of that instead of costing 25 grand cost us a $200 a month claude code
+
+[chunk 1 (0:34-0:52)] subscription. So in this video I'll show you exactly how we are building lead list at scale what we [music] have had to replace to get there and how you can run a similar system for yourself. So before I show you what we run now you need to see what this used to require.
+
+[chunk 8 (2:36-2:55)] are actually able to do that on our side. So, the main thing I want you to take away is that you can process millions and millions of leads locally, even on your own computer. Because since we did that waterfall thing, it's got so simplified that right now we don't even use that cloud system anymore. And we run everything on our local MacBooks, which is pretty dope. And all you need
+
+------------------------------------------------------------------------------
+
+### TOPIC 2: The team outgrew a standard SaaS stack built on Clay due to per-row pricing, 50,000-row table caps, and seat limits, reaching about 17.3 million enrichments weekly as Clay's largest user.
+
+[chunk 2 (0:50-0:59)] You see the standard setup is a series of SAS stools stacked on top of each other. How most people do it these days is you get a subscription with Clay. You load it up inside of a bunch of tables
+
+[chunk 3 (0:58-1:30)] and on their new pricing, they're going to charge you for every single row that you're doing. And it gets really, really expensive if somehow you aren't grandfathered in to their previous pricing model. And Clay will come with row caps like so you can't have more than like 50,000 rows on a single table. So you have these table limits. Of course, you have like seat limits, things like that. And for most people, it's great. For us, Clay stopped working for us about a year ago. We just started hitting all the limitations that are put into place on there for us. In that model, the amount of work that you want to be able to do is capped by both you're willing to pay, not by how much
+
+[chunk 4 (1:28-1:38)] work you actually need to get done. And that setup broke for us because it was never built for our volume. We used to be the largest user of Clay. I was on a call with one of their higherups and he
+
+[chunk 5 (1:37-2:16)] just jokingly laughed when I told him how much volume we were putting through there. We were doing about 17.3 million enrichments every single week on their platform. And uh when I told that to this guy, he jokingly was like, "Wow, I I think you're using the platform more than literally anybody else." And so we used to be one of the largest users of Clay. And I do want to be extra extra clear. I think Clay is a great product and I genuinely do believe most people should be using it. This is just our experience. It just didn't work for [music] us anymore. And so we had to rebuild the whole thing to run locally using cloud code. Anyways, that brings us closer to today. So we rebuilt what Clay was doing for us. We rebuilt the whole thing using custom code. It was on
+
+------------------------------------------------------------------------------
+
+### TOPIC 3: They rebuilt enrichment as custom cloud code processing about 250,000 rows per second versus Clay's roughly 27 hours for 1 million leads, then simplified to running millions of leads locally on MacBooks.
+
+[chunk 5 (1:37-2:16)] just jokingly laughed when I told him how much volume we were putting through there. We were doing about 17.3 million enrichments every single week on their platform. And uh when I told that to this guy, he jokingly was like, "Wow, I I think you're using the platform more than literally anybody else." And so we used to be one of the largest users of Clay. And I do want to be extra extra clear. I think Clay is a great product and I genuinely do believe most people should be using it. This is just our experience. It just didn't work for [music] us anymore. And so we had to rebuild the whole thing to run locally using cloud code. Anyways, that brings us closer to today. So we rebuilt what Clay was doing for us. We rebuilt the whole thing using custom code. It was on
+
+[chunk 6 (2:14-2:28)] a cloud and that system waterfaller would enrich about a quarter of a million rows per second. And that's so fast it's genuinely unnecessary for most of what we do. But for comparison, Clay would take about 27 hours to process 1
+
+[chunk 7 (2:26-2:37)] million leads. While at a/4 million per second, we were or able to do it in, you know, [music] 4 to 5 seconds. Now, if a client needs their entire market pulled, cleaned, and ready to send in a day, we
+
+[chunk 8 (2:36-2:55)] are actually able to do that on our side. So, the main thing I want you to take away is that you can process millions and millions of leads locally, even on your own computer. Because since we did that waterfall thing, it's got so simplified that right now we don't even use that cloud system anymore. And we run everything on our local MacBooks, which is pretty dope. And all you need
+
+------------------------------------------------------------------------------
+
+### TOPIC 4: The first shareable Claude Code skill is language-only, interviewing users on target audience, list size, and requirements or ingesting campaign ideation docs to define ICP and TAM, then returning an adjustable provider plan.
+
+[chunk 9 (2:52-3:04)] is cloud code and a good data source. So, let me show you exactly what this looks like right now. You see, the whole thing is just two cloud codes, and we will give those to you. They'll be in
+
+[chunk 10 (3:02-3:13)] the description for you. And you just run one and then the other. And so, when you click that link, it'll bring you to this page. I'm going to update the copy here. So, it might be a little bit
+
+[chunk 11 (3:11-3:26)] different when you get this after we edit the video. But basically, it's two primary skills that are going to be popping in here. And the reason that it's two separate skills is because this first skill is very much it's just pure language. There's no code in it at all.
+
+[chunk 12 (3:25-4:05)] So, all it's going to do is tell your agent what our process is, which providers we used, and in what order we used them. So, the first thing it does is that it should interview you. It should ask you who you want to talk to, as in who you want to target, what size list you're trying to build, and what your requirements are. Then it comes back with a plan before it touches anything. You can tell it to use different providers or reorder the waterfall and it will be able to adjust everything. And so that first skill is very much to like prep the primary skill so that way it can fit for your systems, what your data providers are or things like that. And the second skill here is where I think most people building this type of system go wrong. You see the
+
+[chunk 15 (5:06-5:36)] to ingest a raw CSV file. It does dynamic API querying to search for the leads you ask for. It runs that through Waterfall Enrichment to find and verify the contact details and then connect to your CRM or your sequencer or whatever. Once again, that first skill should interview you enough to make it so it can kind of fit into what your ecosystem is. But maybe it's going to point out to you like, hey, you're actually missing this piece. What is your sequencer? you're missing um a data provider like blitz API or molt sets or whatever you're using. And so in that step, you're going to give it its context and the quality of the entire run is going
+
+[chunk 16 (5:35-6:11)] to be decided there. For example, what we do is we give every single client we onboard a campaign ideation doc. And during their onboarding process with us, they fill this all out and we're able to hop on a launch call with them. And so instead of answering the interview questions with our agent, we're able to just give them our client's campaign ideation docs and it's able to go through the entire thing because as you can see in here, we are figuring out like, hey, what is your ideal customer profile? And then we're also asking them like what are the soft requirements so we can actually define their total addressable market and then zone in on what their ideal customer profile is as well. So really, if you have an ICP doc, a positioning dock, or notes from past campaigns sitting in your business, you
+
+[chunk 17 (6:10-6:42)] can just link all that stuff directly as long as your agent can access it and you'll be able to pull everything through there. And so step two in there is the searching. It runs as a waterfall across all of our providers. And so for example, I was doing a test run yesterday with Moltets, which will be releasing any day now. I think we're on target to launching their campaigns in October 1st. If you don't know what Moltets is, it's a really good data provider from Adam Robinson. We helped him launch RBT about 3 years ago. It's now a $9.5 million company and our cold emails are responsible for 42% of their revenue. And so he's launching multits.
+
+------------------------------------------------------------------------------
+
+### TOPIC 5: The second skill is pure code that strips role-based addresses like info and sales, formats and deduplicates CSVs, avoiding row-by-row AI processing that would exhaust context windows at million-lead scale.
+
+[chunk 13 (4:03-4:31)] second skill is purely code. And so this one does a bunch of stuff for us. It uses code to strip out RO addresses like info sales at it formats everything's correctly. It'll dduplicate the list. And the thing is that alt has to be code. A lot of people will try to get their agents to try to like think through a CSV file. It's like no, you actually need to run code on the file so that you can get the exact outcomes that you want. Cuz having an AI read one row of data, make a decision, and then go to the next row and then do that a million
+
+[chunk 14 (4:29-5:08)] times over is horrible for your context windows. And that's exactly how we're able to generate and process millions of lead for so cheap. And so that's where the first skill being language based is really important because it tease up the actual code run to make sure that you shouldn't run into any issues. And so if you want these two skills yourself, the link here will be down in the description. And speaking of descriptions, if at any point in this video you want to see how we could set up our entire system for you and turn cold email into a reliable lead generation machine for your business, click the top link in the description to book an intro call with us. So now let me walk you through what actually happens when you run this entire skill from start to finish. And so it's going
+
+------------------------------------------------------------------------------
+
+### TOPIC 6: The workflow ingests raw CSVs, searches providers through APIs, uses a waterfall to find and validate emails below 2% bounce, and exports lists such as 380,000 sales leaders to a CRM or sequencer.
+
+[chunk 15 (5:06-5:36)] to ingest a raw CSV file. It does dynamic API querying to search for the leads you ask for. It runs that through Waterfall Enrichment to find and verify the contact details and then connect to your CRM or your sequencer or whatever. Once again, that first skill should interview you enough to make it so it can kind of fit into what your ecosystem is. But maybe it's going to point out to you like, hey, you're actually missing this piece. What is your sequencer? you're missing um a data provider like blitz API or molt sets or whatever you're using. And so in that step, you're going to give it its context and the quality of the entire run is going
+
+[chunk 17 (6:10-6:42)] can just link all that stuff directly as long as your agent can access it and you'll be able to pull everything through there. And so step two in there is the searching. It runs as a waterfall across all of our providers. And so for example, I was doing a test run yesterday with Moltets, which will be releasing any day now. I think we're on target to launching their campaigns in October 1st. If you don't know what Moltets is, it's a really good data provider from Adam Robinson. We helped him launch RBT about 3 years ago. It's now a $9.5 million company and our cold emails are responsible for 42% of their revenue. And so he's launching multits.
+
+[chunk 18 (6:41-6:51)] I wanted to test it out. What's great is that none of these are apps that you need to log into or click around. Your agent will know that they can access it through APIs. So you can just get a key
+
+[chunk 19 (6:50-7:27)] from each provider and then Claude calls them directly from your machine. And it's not like the skill itself is doing the searching either. It's just telling the agent which provider to hit first and then which one to come up after that and so on. And so the important parts to me in any waterfaller are very straightforward. You have searching, you have finding, and you have validating. Searching here means something like find me everybody who's a manager and above and marketing at XYZ types of companies. And there are obviously millions of combinations of potential search that you could do. A search could even be a Google scrape or something like that. And then after that, once you search for the person, then you need to find the person's contact details. And that's where you go into a waterfall because when you find that person's email, it's
+
+[chunk 20 (7:26-7:49)] probably going to not be their actual email or it's invalid or bad data. So you need to run it through a validator to validate that what you got is good. And so for example, this scale, it would go to molt sets. It would get an email. We'd go cool. Molt set says that's the email. Let's validate it real quick. And then if that comes back as valid, then great. We upload it into our sequencer. We get less than a 2% bounce rate. Everybody's happy. But if you go to molt sets and you go to validate, it's like, nope, incorrect. And you go, okay, cool.
+
+[chunk 21 (7:48-7:58)] I'm going to go to the next data provider. So maybe I go to Blitz, maybe I go to AI Arc or whatever, like you can build your waterfalls from there. And I built these skills so that way you can
+
+[chunk 22 (7:56-8:14)] modify and tailor it, no pun intended, but tailor it to your specific workflows. And so the skill should be able to make it so that you pick a search provider or you can do multiple search providers and you can have them go through all the results. Then you find it and then it just continues to water through everything. And if it's invalid, it'll go until it finds a valid
+
+[chunk 23 (8:13-8:51)] one. And so when you're done with that, you get something like this where we have a full list. And this is a specific list where you can say we specifically wanted a company whose headcount was over 250, but it had at least 70 people in their sales department. So we wanted people that of a certain large company and they had to have a minimum sales department size. And he was able to work through all of that stuff and give me final output files. And then boom, now I have 380,000 sales leaders that I can now email as well as the companies that qualify for that. I could take that list of companies and put it into any other search provider like Blitz or Prospio or, you know, there's millions of them out there. In fact, I heard Lead Magic just released a unlimited search API.
+
+[chunk 24 (8:50-8:57)] So, I'm going to be testing that out later today. And so, once you do that, step four is going to be like your export. And it's going to be like, where do you actually want to send this data?
+
+[chunk 25 (8:56-9:14)] Do you want to [music] upload it to your sequencer? Do you just need it in your CRM? Like, what's it look like? And so, it'll make sure to ask you where do you want everything to go when you're all done. And so, you just tell your agent, use this endpoint to upload my leads to XYZ campaign. And it does it with no technical know-how needed. And so for us, our export is a little bit more
+
+------------------------------------------------------------------------------
+
+### TOPIC 7: For their NDA-bound Halo enterprise sequencer, they splice lists into 5,000-row chunks and use a third browser-agent skill to upload overnight, while tools like Instantly or Smartlead use simple APIs.
+
+[chunk 26 (9:12-9:32)] awkward than yours would be because we're in a bit of a unique situation. We send our emails through an enterprise partner we call Halo. I can't name them because we have a very strong NDA with them, but that's because it's an enterprisegrade software. They're currently in the B2C space. They want to move into the B2B space, but they can't be publicly known for that yet. So, we've coded them in Halo. And so, we
+
+[chunk 27 (9:30-9:49)] have to do some super particular stuff like there that like we have to splice our lists into 5,000 chunks and we have to upload them manually into the Halo software. And so on our end, like we have a third skill that is useless to use, so we don't include it here. Um, that actually takes over one of our laptops, clicks through the UI with the browser agent, and uploads the files to
+
+[chunk 28 (9:47-10:06)] the sequencer overnight. But that's not something you need to worry about cuz if you're sending through something like instantly or smart lead, they have APIs to like make that super easy for you. Eventually, we'll have an API on the B2B platform that Halo is making for us, but it just isn't there yet. But also with this, you know, this isn't just cold email specific, right? the same list.
+
+------------------------------------------------------------------------------
+
+### TOPIC 8: The same lists can power LinkedIn outreach, calls, or ads, but Taylor stopped personalization after six months of tests showed no lift, citing RB2B campaigns generating hundreds of thousands monthly with no personalization.
+
+[chunk 28 (9:47-10:06)] the sequencer overnight. But that's not something you need to worry about cuz if you're sending through something like instantly or smart lead, they have APIs to like make that super easy for you. Eventually, we'll have an API on the B2B platform that Halo is making for us, but it just isn't there yet. But also with this, you know, this isn't just cold email specific, right? the same list.
+
+[chunk 29 (10:04-10:29)] You can do it for LinkedIn outreach, for calls, for LinkedIn ads where you can often use, you know, that profile URL just straight out of a search and just skip the waterfall enrichment completely. If you just need a list of LinkedIn profiles to target with LinkedIn ads, for example, you could also modify these skills. So like, hey, I want to do personalization on each. Cool. You can dispatch an a sub agent inside of the session and you can have it research line by line in order to add personalization. We do not do personalization anymore because the about six months ago it stopped being
+
+[chunk 30 (10:28-10:55)] effective and now if you personalize there's like no difference between if you personalize an email and if you don't and so then why pay more to get the same outcome and we still test it dayto-day and we still have seen that personalization is just a total waste of spend makes you feel good makes you feel fancy but at the end of the day dollars talk so for example the campaigns we've ran for RB2B which generated them hundreds of thousand dollars every single month are still some of the best campaigns we've ever ran and there was no personalization in them ever. The email was literally, "Here's what the
+
+[chunk 31 (10:53-11:07)] tool does. Do you want it?" Reply with yes. Cuz at the end of the day, a good offer is the only thing that matters. And believe me, we tried. There was nothing at all that we could do to further research and personalize an email for somebody that suddenly made them want to buy things more. The end of
+
+------------------------------------------------------------------------------
+
+### TOPIC 9: Taylor avoids lead scoring and ABM-style four-part sequences, instead emailing a client's total addressable market with one email every 30 to 60 days, unless intent data justifies more outreach.
+
+[chunk 32 (11:05-11:14)] the day, is your product good or not? The other thing we don't do is that we don't really score leads before we send to them, you know. And of course, you could do this if you're doing like more
+
+[chunk 33 (11:13-11:39)] targeted stuff. You can use this workflow to like the core framework here is here's how to use your local machine to actually be able to process lists for you in a way that like once again I try to make it so the skills you could take them you could modify them and put it into your workflow so it's actually like helpful to you and so I don't really see the point in scoring our personal take is let's just email a client's total addressable market with a single email every 30 60 days so we don't burn the market so we don't spam people too much and just make a bad name for our clients
+
+[chunk 34 (11:37-11:50)] and that means just one email not a four-part sequence because we're trying to get them by like right now right now this week and of course if you like have intent data that somebody's in the market today. Okay, maybe that justifies a four-part sequence, but once again, that's not exactly what we're doing.
+
+[chunk 35 (11:48-11:58)] We're not taking like an ABM approach. We just like to monetize the total addressable market and make millions of dollars instead of just trying to generate a really cool fancy campaign that makes us feel good. And so, the
+
+------------------------------------------------------------------------------
+
+### TOPIC 10: Taylor uses Claude Code broadly with an AI pool and CLI proxy rotating seven Fable subscriptions and four Codex accounts across about 6,000 agent sessions, totaling $29,000 in API-equivalent monthly usage.
+
+[chunk 36 (11:57-12:30)] last thing I'll leave you with is that this is a very, very small slice of what we do with Fable 5.6. And so, what I did, I started a session up and I was like, "Hey, can you help me understand everything I've done in the last month with all of my local coding sessions?" And so, you can see it on the screen real quick. You can pause to read all [music] of it if you want, but basically there's a ton of work that I do with these. In fact, I even created like an AI pool thing with this thing called a CLI proxy to make it so that I can actually rotate through. I' I've seven different Fable subscriptions right now and they just all rotate through. It
+
+[chunk 37 (12:28-12:47)] maximizes the one that's about to expire the soonest. And I have four codeex accounts so that way I can be able to go through stuff. I mean, you can see here, you know, I've started up something like what is it 6,000 agent sessions just running my company dayto-day. And so this is just a small preview of all the stuff that we're doing. And um I'm actually working on a scripting out a
+
+[chunk 38 (12:46-13:05)] video right now and putting my thoughts together on like what the exact system is that I'm using in order to have this type of output and get, you know, $28,000 of spend. In fact, let me show you that real quick. Yeah. So here you go. You can see basically if I were to pay via the API, I would normally spend 29 grand for how much usage I've done in the last 30 days, which is pretty wild
+
+------------------------------------------------------------------------------
+
+### TOPIC 11: Taylor found Claude's $200 plan gives 20x only on 5-hour usage with no weekly difference from $100, so he plans to switch to $100 plans and potentially halve his Claude bill.
+
+[chunk 39 (13:04-13:33)] when you think about it, cuz at the end of the day, it's just a bunch of subscriptions. And as a pro tip, um I just found this out the other day is that the you have the $200 plan and the $100 plan with Claude. I thought the $200 plan meant that you get 20x more usage, but that's not true. You only get a 20x multiplier on the 5h hour usage, which is pretty crazy. So I'm actually about to update all of my subscriptions. Since be $200 each, I'm just going to do the $100 plan cuz there's not a difference in weekly usage at all. And uh by the time I consume one of these
+
+[chunk 40 (13:31-13:39)] with the 5 hour usage, I'll be able to go to the next one. And so I'm pretty sure I could literally have my cloud bill like tomorrow and still get like the same inference usage out of it which
+
+------------------------------------------------------------------------------
+
+### TOPIC 12: Taylor is building a cloud engine so his team can queue multiple client lists from local agents for cloud processing, targeting roughly 500,000 rows per second with Fable 5.1 efficiencies.
+
+[chunk 41 (13:38-14:03)] will be pretty pretty sick. So I'm going to start making a few more things about that. I'm going to share like the AI pool thing and like what I've been able to do with it and so on. But like we use agent stuff like crazy. And then also down the road I'm also working on something right now where I'm actually building a cloud engine again. So that way um my team they can still use their local sessions but one of the bottlenecks that they're running into is that if we're processing multiple list for a client it's really hard to get those queued up properly. So, I'm creating a cloud session and so they can
+
+[chunk 42 (14:02-14:12)] use their local agents on their computer and they just cue things up in the cloud and then it'll process it at that half a million things per second and even then my agent said that we fable 5.1 found
+
+------------------------------------------------------------------------------
+
+### TOPIC 13: Taylor invites viewers to book an intro call for done-for-you cold email reaching 100% of a total addressable market every 30 to 60 days, and links the skills and a Fixer AI case study.
+
+[chunk 14 (4:29-5:08)] times over is horrible for your context windows. And that's exactly how we're able to generate and process millions of lead for so cheap. And so that's where the first skill being language based is really important because it tease up the actual code run to make sure that you shouldn't run into any issues. And so if you want these two skills yourself, the link here will be down in the description. And speaking of descriptions, if at any point in this video you want to see how we could set up our entire system for you and turn cold email into a reliable lead generation machine for your business, click the top link in the description to book an intro call with us. So now let me walk you through what actually happens when you run this entire skill from start to finish. And so it's going
+
+[chunk 43 (14:11-14:19)] some efficacies and it believes that we can actually get up to half a million in a second. So, who knows we'll be able to do that. That'll be pretty cool um if we can. So, make sure you know you're
+
+[chunk 44 (14:18-14:47)] following subscribed or whatever whenever we talk about this stuff. I just like talking about tech business, what we're actually doing day-to-day to actually like run a company like scale it grow it up um all of that kind of stuff. So, make sure you're following me wherever you like to follow me for that. And so to button all of this up, if you ever want us to run cold emails for your company, click the first link in the description and book an intro call with us. We will map out your total addressable market and show you exactly how we would reach 100% of it every 30 to 60 days and turn cold email into a money printing machine for you. So again, that's the first link in the
+
+[chunk 45 (14:45-14:59)] description. And the second link in the description should be all the skills that I talked about and I hope it serves you well. Lastly, if you want to see the results that this produces once it's running, watch this video next where I break down how we built the system for Fixer AI.
+
+------------------------------------------------------------------------------

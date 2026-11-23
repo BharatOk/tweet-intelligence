@@ -24,8 +24,14 @@ The current prompt is copied verbatim at the bottom of this file.
 | `4jG4kKFpo4I.txt` | 10,000 Cold Emails A Day Setup (Christian Plascencia) | 46 | 10 | 1 / 4.6 |
 | `laJNhfk5JWQ.txt` | Claude Code Runs My $200k/mo Business (Taylor Haren) | 42 | 15 | 1 / 2.8 |
 
-Each file lists every topic's one-line description, the chunk IDs assigned to it,
-and a coverage line confirming all chunks are assigned.
+Two files per video:
+- **`{id}.FULL.txt` — READ THIS ONE.** Each topic shows its one-line description
+  followed by the **full joined transcript text of every chunk it covers** (with
+  timestamps). This is what to judge — you can read what each box actually contains
+  without hunting chunk IDs.
+- `{id}.txt` — compact index: description + chunk IDs + counts (for reference).
+
+Both have 100% chunk coverage (0 missing).
 
 ## Note on the 638-chunk video
 
