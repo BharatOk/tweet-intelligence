@@ -397,6 +397,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           <div className="hero-metrics">
             <div className="hero-metric"><strong>{savedTotal.toLocaleString()}</strong><span>Saved items</span></div>
             <div className="hero-metric"><strong>{latestSourceTime(xSourceData.last_attempted_at, ytSourceData.last_attempted_at) ? shortDate(latestSourceTime(xSourceData.last_attempted_at, ytSourceData.last_attempted_at)) : '—'}</strong><span>Last attempt</span></div>
+            <div className="hero-metric"><strong>{latestSourceTime(xSourceData.last_completed_at, ytSourceData.last_completed_at) ? shortDate(latestSourceTime(xSourceData.last_completed_at, ytSourceData.last_completed_at)) : '—'}</strong><span>Last complete</span></div>
             <div className="hero-metric"><strong>{shortDate(status?.schedule?.next_due_time)}</strong><span>Next due</span></div>
             <button
               type="button"
@@ -564,7 +565,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           <CircleCheck size={15} style={{ color: mainState === 'idle' || mainState === 'running' ? GREEN : ORANGE }} />
           <span className="status-item-label">System</span>
           <strong>{mainState}</strong>
-          <small title={statusSentence}>{statusSentence}</small>
+          <small role="status" aria-live="polite" aria-atomic="true" title={statusSentence}>{statusSentence}</small>
         </div>
         <div className="status-item">
           <Layers size={15} style={{ color: PURPLE }} />
