@@ -149,6 +149,14 @@ Read `worker.ts` lines 1025-2251 in full (prior Beam agent only reached 1024) an
 
 Both are code-grounded. A1 was adversarially rejected by main; A2 is closed with the evidence above. Work-area doc chosen because root docs are at their caps (intel 54,905/55K; notes 24,584/25K).
 
+## 19. FINAL LIVE PROOF of source-selection fix 8ebe7c1 (2026-11-23, subagent ses_df88495d7ffeA3LbN1ByS6IE3z) — **PASS: real saves, x_items 2104→2107**
+
+- Run `run_20261123_113112_1e6fbb` (11:31:12→12:02:36Z, 31 min): `status=success`, `{saved:4, failed:0, updated:2, errors:[]}`. **x_items 2104→2107**; checkpoint advanced (new top IDs `2124804165658681651`, `2124799670186918008`). New generation marker `5huxr7`. Isolated `bu-xverify` daemon; one RUN_NOW retry:true from cursor; collector tab visible.
+- **Re-anchor confirmed:** started at feed TOP (scroll_y≈3.2k), NOT the old deep resume → saved within ~1 min. Two batches: `{accepted:5,saved:3,updated:2}` + `{accepted:1,saved:1}`. Cheap-skip of captured prefix, no re-save, no 24-check ceiling (effort bound = 30 min). No reload error (retry path still unit-only), no `STORAGE_BUSY`, no stalls (paused_ms=0, last_seen fresh). Truthful: clean `success` WITH real saves, no false 0-save success.
+- **Honest caveat:** only +3 NET new items in ~28 min. After initial top saves the feed entered a captured-dense region (at sy≈142k all 14 visible cards already in the 2107 captured set) → no further batches. D-067's 3000 target NOT materially advanced. The fix proves the collector CAN save from a fresh anchor but does not guarantee sustained yield in a ranked/recirculating feed. Source-diversity strategy remains open; D-106a profile-pivot stays gated OFF (no deliberate block proven).
+- A scheduled Core X run `run_20261123_120344_ebbb7b` started immediately after (12:03:44Z) — left running to harvest new arrivals.
+- No code changed; no commits; no UI/LLM/D-104 touched.
+
 ## 17. LIVE VERIFICATION of retry fix, resumed (2026-11-23, subagent ses_df88495d7ffeA3LbN1ByS6IE3z) — BUILD PASS / RETRY "NOT OBSERVED" / GOAL NOT ADVANCED
 
 - **Verdict:** build/deploy PASS; retry behavior itself INCONCLUSIVE (never triggered — no reload-error page appeared in either run despite scroll ~334k); goal (3000) NOT advanced. "Not observed", not broken. Unit tests (88/88) cover retry-click/resume/exhaustion.
