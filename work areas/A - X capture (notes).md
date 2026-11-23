@@ -149,6 +149,15 @@ Read `worker.ts` lines 1025-2251 in full (prior Beam agent only reached 1024) an
 
 Both are code-grounded. A1 was adversarially rejected by main; A2 is closed with the evidence above. Work-area doc chosen because root docs are at their caps (intel 54,905/55K; notes 24,584/25K).
 
+## 17. LIVE VERIFICATION of retry fix, resumed (2026-11-23, subagent ses_df88495d7ffeA3LbN1ByS6IE3z) — BUILD PASS / RETRY "NOT OBSERVED" / GOAL NOT ADVANCED
+
+- **Verdict:** build/deploy PASS; retry behavior itself INCONCLUSIVE (never triggered — no reload-error page appeared in either run despite scroll ~334k); goal (3000) NOT advanced. "Not observed", not broken. Unit tests (88/88) cover retry-click/resume/exhaustion.
+- Setup: extension reloaded, SW target changed, new content generation marker `fqgz5z` live in ISOLATED world (old `16omzcd` gone); collector tab visible/focused at `/i/timeline` throughout.
+- **Run A** `run_20261123_082733_ce7a3b` (08:27→08:55Z, 27.7 min): `running` throughout, last_seen 1-2s fresh, paused_ms=0, 0 errors. Stage 'Skipping already-captured posts' seen 224→714, skipped 40→530, scroll_y 15.5k→337k. No reload error (reloadErr=false, retryBtns=0 at every sample). Terminal: **`failed`** `{saved:0, failed:1, records_processed:0}` with `X_CAPTURE_WEIRD_ISSUE` ("stayed inside already-captured backlog after bounded skip-scroll ceiling, refusing clean success") + `MANUAL_RUN_FAILED`. **Loud classified failure, NOT clean 0-save success, no NOT_LOGGED_IN** — source-end fix still holds.
+- **Run B** `run_20261123_090017_3f37e4` (started 09:00:17Z, still running at 09:17:44Z): continued_from Run A (cursor chain preserved), same pattern, no reload error passed 272k, x_items 2104→2104 saved 0. Two transient 503 STORAGE_BUSY (expected, §12b). Left running deliberately.
+- Criteria: (a)(b) retry-click/survive = NOT EXERCISED; (c) x_items>2104 = NO (last_item_id unchanged `2118763194756010469`); (d) 3-retry exhaustion X_SOURCE_UNAVAILABLE = NOT EXERCISED; (e) D-106a pivot = NOT triggered; no false clean success = PASS.
+- **Real blocker remains source selection (§14/§16):** collector sits in captured-dense recent region, hits skip ceiling; uncaptured posts exist deeper/own-profile. This fix cannot advance yield by design. Browser used `bu-retry` daemon (isolated from bu-ui-design); no daemon/Brave kills; only own tabs closed.
+
 ## 15. WEB RESEARCH (2026-11-23, subagent ses_df895803bffexisO6XpHrWmsDE) + D-106a TRIGGER STATUS - **NO X DELIBERATE BLOCK; PIVOT NOT TRIGGERED**
 
 **Answer (D-106): NO documented X scroll-depth cap on the logged-in Home/Following or Notifications feed (9/10).** The 3,200-post / 800-mention caps are OFFICIAL only for the user's own PROFILE timeline and the API — not the feed. Official sources: `help.x.com/en/managing-your-account/understanding-the-notifications-timeline`, `/en/using-x/x-timeline`, `/en/resources/new-user-faq`, `docs.x.com/x-api/posts/timelines/migrate/standard-to-twitter-api-v2`, `docs.x.com/x-api/fundamentals/rate-limits`.
