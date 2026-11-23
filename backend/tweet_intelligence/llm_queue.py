@@ -316,7 +316,11 @@ def _topic_box_windows(total: int, window: int) -> list[tuple[int, int]]:
 def _merge_topic_boxes(cfg: Dict[str, Any], boxes: list[dict], chunk_count: int, video_title: str, channel: str, post: Optional[Callable] = None) -> list[dict]:
     """Merge windowed topic boxes; fall back to deterministic merge on failure."""
     if len(boxes) <= 40:
-        return llm.parse_topics(json.dumps({"topics": boxes}, ensure_ascii=False), chunk_count)
+        # `boxes` are already normalized with the `chunks` key and a coverage
+        # guarantee (from per-window parse_topics calls). Do NOT re-run
+        # llm.parse_topics here: it reads the model's `chunk_ids` key, so our
+        # `chunks` boxes get no ids -> "Topic response contained no usable topics".
+        return boxes
     compact = []
     for b in boxes:
         chunks = sorted(set(int(c) for c in (b.get("chunks") or []) if isinstance(c, int) or str(c).isdigit()))
