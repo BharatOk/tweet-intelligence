@@ -1113,6 +1113,44 @@ describe('X run background focus integration', () => {
     complete({ ok: true, totalSaved: 1, totalTimelineItems: 1 });
     await run;
   });
+
+  it('RESUME_RUN gives the live collector a fresh 30-minute online budget after a long pause (regression)', async () => {
+    vi.useFakeTimers();
+    api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) => {
+      if (message.type === 'START_X_COLLECTION') return new Promise(() => {});
+      if (message.type === 'SET_X_COLLECTION_PAUSED') return { ok: true, data: { paused: message.payload?.paused } };
+      if (message.type === 'GET_X_ACCOUNT') return { ok: true, data: { loggedIn: true, handle: '@OverTimeBharat' } };
+      return { ok: true, data: { stopped: true } };
+    });
+    vi.spyOn(defaultApiClient, 'pauseRun').mockResolvedValue({ ok: true, data: { run_id: 'focus-run', status: 'paused' } } as any);
+    const resumeRun = vi.spyOn(defaultApiClient, 'resumeRun').mockResolvedValue({ ok: true, data: { run_id: 'focus-run', status: 'running' } } as any);
+    vi.spyOn(defaultApiClient, 'cancelRun').mockResolvedValue({ ok: true, data: { source: 'x', status: 'interrupted' } } as any);
+    vi.spyOn(defaultApiClient, 'reportXNetwork').mockResolvedValue({ ok: true, data: {} } as any);
+    finish.mockClear();
+
+    const run = handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(api.tabs.sendMessage).toHaveBeenCalledWith(42, expect.objectContaining({ type: 'START_X_COLLECTION' }));
+
+    // Burn 28 of the 30 online minutes, then hold the run paused for 45 minutes.
+    // Paused time must never be charged to the budget.
+    await vi.advanceTimersByTimeAsync(28 * 60_000);
+    expect((await handleMessage({ type: 'PAUSE_RUN', payload: { run_id: 'focus-run' } })).ok).toBe(true);
+    await vi.advanceTimersByTimeAsync(45 * 60_000);
+    expect(finish).not.toHaveBeenCalled();
+
+    // Resume: a fresh 30-minute online budget discards the 28 pre-pause minutes.
+    expect((await handleMessage({ type: 'RESUME_RUN', payload: { run_id: 'focus-run' } })).ok).toBe(true);
+    expect(resumeRun).toHaveBeenCalledWith('focus-run');
+    await vi.advanceTimersByTimeAsync(29 * 60_000);
+    expect(finish).not.toHaveBeenCalled(); // would have timed out at +2min without the reset
+
+    // A genuinely stuck collector still fails after a full budget of real online work.
+    await vi.advanceTimersByTimeAsync(2 * 60_000);
+    await expect(run).resolves.toMatchObject({ ok: false, error: { message: expect.stringContaining('30 online minutes') } });
+    expect(finish).toHaveBeenCalledWith('focus-run', expect.objectContaining({ status: 'failed' }));
+    vi.useRealTimers();
+  });
 });
 
 describe('X durable delivery acknowledgment', () => {

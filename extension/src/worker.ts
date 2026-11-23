@@ -43,7 +43,7 @@ const X_DETAIL_TAB_LOAD_TIMEOUT_MS = 180_000;
 
 type XResumeCheckpoint = {run_id:string; captured_root_ids:string[]; seen_tweet_ids:string[]; after_tweet_id:string; saved_count:number; window_id?:number; tab_id?:number; detail_tab_id?:number; acknowledged_batch_ids?:string[]; continued_from_run_id?:string; prior_root_count?:number; retry_item_ids?:string[]; browser_session_id?:string; scroll_y?:number; last_item_id?:string; build_mode?:boolean};
 
-type ActiveXCollector = { windowId?: number; tabId?: number; detailTabId?: number; detailBusy?: boolean; sourceStarted?: boolean; expectedAccount?: string; cancelRequested: boolean; checkpoint?: XResumeCheckpoint; requestedRootIds?: Set<string>; paused?: boolean; stopAcknowledged?: boolean; offlineTabs?: Set<number>; networkHeartbeat?: ReturnType<typeof setInterval>; networkWrites?: Promise<void>; lastNetworkWaiting?: boolean; networkClosed?: boolean; focus?: XBackgroundFocus };
+type ActiveXCollector = { windowId?: number; tabId?: number; detailTabId?: number; detailBusy?: boolean; sourceStarted?: boolean; expectedAccount?: string; cancelRequested: boolean; checkpoint?: XResumeCheckpoint; requestedRootIds?: Set<string>; paused?: boolean; stopAcknowledged?: boolean; offlineTabs?: Set<number>; networkHeartbeat?: ReturnType<typeof setInterval>; networkWrites?: Promise<void>; lastNetworkWaiting?: boolean; networkClosed?: boolean; focus?: XBackgroundFocus; onlineBudgetGeneration?: number };
 const activeXCollectors = new Map<string, ActiveXCollector>();
 // In-memory durable claim for the RESUME_RUN window. A manual resume flips Core
 // to `running` at worker.ts:1366 but registers activeXCollectors only after two
@@ -232,13 +232,24 @@ export function recoverInterruptedXCollectors(api: any = defaultApiClient, resum
 
 
 export function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string,
-  paused: () => boolean = () => false, cancelled: () => boolean = () => false): Promise<T> {
+  paused: () => boolean = () => false, cancelled: () => boolean = () => false,
+  generation?: () => number): Promise<T> {
   return new Promise((resolve, reject) => {
     let previous = Date.now();
     let remaining = timeoutMs;
     let wasPaused = paused();
+    let lastGeneration = generation?.() ?? 0;
     const timer = setInterval(() => {
       const now = Date.now();
+      // A RESUME_RUN grants a fresh online-time budget. When the generation
+      // changes, discard everything the previous (pre-pause) segment charged:
+      // its elapsed time must not carry into the resumed segment.
+      const currentGeneration = generation?.() ?? 0;
+      if (currentGeneration !== lastGeneration) {
+        remaining = timeoutMs;
+        previous = now;
+        lastGeneration = currentGeneration;
+      }
       const isPaused = paused();
       if (!wasPaused && !isPaused) remaining -= now - previous;
       previous = now;
@@ -997,7 +1008,8 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
       collector.focus.failure,
       withTimeout(sendXCollectionMessageWithRecovery(chrome, tabId, message, () => collector.cancelRequested),
         30 * 60_000, 'X content script did not return a result within 30 online minutes.',
-        () => xCollectorPaused(collector), () => collector.cancelRequested),
+        () => xCollectorPaused(collector), () => collector.cancelRequested,
+        () => collector.onlineBudgetGeneration ?? 0),
     ]);
 
     if (collector.cancelRequested || result?.cancelled === true) {
@@ -1472,7 +1484,15 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
         }
         const response = await (paused ? defaultApiClient.pauseRun(runId) : defaultApiClient.resumeRun(runId));
         if (!response.ok) return response; // Keep collection safely held if persistence fails.
-        if (!paused) { await setCollectorPaused(runId, collector, false); persistXNetwork(runId, collector); }
+        if (!paused) {
+          await setCollectorPaused(runId, collector, false);
+          // The live collection's 30-minute withTimeout is still running from
+          // the original collectXRun. Give it a fresh online budget on Resume
+          // so pre-pause time (including a Core stall pause the worker was
+          // never told about) is not charged to the resumed segment.
+          collector.onlineBudgetGeneration = (collector.onlineBudgetGeneration ?? 0) + 1;
+          persistXNetwork(runId, collector);
+        }
         await updateManualRunStatus('x',runId,paused ? 'paused' : 'running');
         return {...response,data:{...response.data,collector_pause_acknowledged:true}};
       } catch (error:any) {
