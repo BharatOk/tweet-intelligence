@@ -48,6 +48,13 @@ def _parse_args(argv):
                 prompt = a
             i += 1
     if prompt is None:
+        # Core's _call_agy hands the prompt via stdin with --input-format text.
+        # Read it there so the real topic-box / description prompt is used.
+        try:
+            prompt = sys.stdin.read()
+        except Exception:
+            prompt = ""
+    if not prompt or not prompt.strip():
         prompt = "Say ok."
     return model, prompt
 

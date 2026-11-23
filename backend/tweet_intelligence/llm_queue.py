@@ -412,7 +412,20 @@ def process_box(db: Any, cfg: Dict[str, Any], key: Tuple[str, str, bool], data_d
                     all_boxes.append({"id": b.get("id"), "description": b.get("description"), "chunks": sorted(set(gchunks))})
             wi += 1
         boxes = _merge_topic_boxes(cfg, all_boxes, len(spans), row[2], row[3], post=post)
-        boxes = llm.parse_topics(json.dumps({"topics": boxes}, ensure_ascii=False), len(spans))
+        # _merge_topic_boxes already returns normalized boxes with `chunks` (and a
+        # coverage guarantee). Do NOT re-run llm.parse_topics here: that parser reads
+        # the model's `chunk_ids` key, so feeding it our `chunks` boxes drops every
+        # assignment and raises "no usable topics". Just enforce ids + coverage.
+        seen_final: set[int] = set()
+        for k, b in enumerate(boxes, 1):
+            ch = [int(c) for c in (b.get("chunks") or []) if isinstance(c, int) and 0 <= c < len(spans)]
+            b["chunks"] = sorted(set(ch))
+            b["id"] = f"b{k}"
+            seen_final.update(b["chunks"])
+        missing_final = [i for i in range(len(spans)) if i not in seen_final]
+        if missing_final:
+            boxes.append({"id": f"b{len(boxes)+1}", "description": "Unclassified: chunks the topic pass did not assign",
+                          "chunks": missing_final, "unclassified": True})
         doc = {"version": 1, "model": cfg.get("model"), "built_at": _now().isoformat(), "chunk_count": len(spans), "boxes": boxes}
         embs, bspans = _embed_lines(engine, [(b["id"], b["description"]) for b in boxes])  # box descriptions are searchable too
         if embs is not None:
