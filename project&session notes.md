@@ -13,7 +13,7 @@ Forward brief. Read with `project intelligence.md` (durable intent/decisions). T
 
 - **D-068 (no artificial constraints):** do heavy work; single default browser for X (one browser-use invocation at a time), all non-browser work fully parallel. Full reconciliation: `project intelligence.md` D-068.
 
-- **D-067 (X soak, durable):** 1000 genuinely-new unique items (target 2323) via monitorable child; real-time observer; resume from committed cursor, never item-zero. DONE = 4-way conjunction: volume/exhaustion+numbers, zero item-zero restarts, D-069 clean, evidence pack. Count STANDS (horizon extends); no scrape outside followed feed; fault-injection complements real classes only. Full: `project intelligence.md` D-067/D-069 + `work areas\A`.
+- **D-067 (X soak):** 1000 new unique items (target 2323), monitorable child, real-time observer, resume from cursor never item-zero. DONE = volume/exhaustion + zero item-zero restarts + D-069 clean + evidence pack. Full: `project intelligence.md` D-067/D-069 + `work areas\A`.
 
 - **D-074/075/076/078/079/080 (durable):** advance the whole project; never idle to await a long child; verify gated areas; no fake limits; sole creator AND tester, prove-don't-declare; full machine access, complete end-to-end needing zero correction. D-083 root-cause every anomaly; D-084/085/086/087 in docs + Area D. Full text: `project intelligence.md` D-074-D-087.
 
