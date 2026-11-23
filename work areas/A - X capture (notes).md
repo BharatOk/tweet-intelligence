@@ -176,3 +176,49 @@ Both are code-grounded. A1 was adversarially rejected by main; A2 is closed with
 6. Hidden-tab non-pagination explains fresh-tab 0-yield but the two past runs reported scrollY→272k, so the exact interaction of tab visibility with those runs is still unconfirmed.
 7. Browser tab `61434EEA...` was reloaded back to `/home`, so its deep scroll position was reset; content/state otherwise intact.
 
+## 16. READ-ONLY COUNTER RECONCILIATION — D-103 "73% skipped vs 5-8% captured" (2026-11-23, investigation subagent)
+
+**Bottom line:** The contradiction is **mostly a metric misinterpretation, not a proven silent-miss bug.** `skipped_count` does NOT mean "% of feed posts already captured." It means "distinct tweet IDs newly added to the in-run seen-set this segment" — a run-local accumulation ratio. The "~73%" is `495/679`, which mathematically equals `(seen − seed)/seen` with seed=184; it is not comparable to §14's 5-8% capture *density*. No code path lets an uncaptured ID enter the cheap-skip set. One loud-failure coverage gap and two low-severity residual paths documented below.
+
+### 16.1 Exact counter semantics (x.ts, file:line)
+- `seenTweetIds` = `new Set(options.resume?.seenTweetIds || [])` — **x.ts:1409**, seeded from the worker's resume `seen_tweet_ids` (worker.ts:1227).
+- `initialSeenCount = seenTweetIds.size` at run start — **x.ts:1410**.
+- `seen_count = seenTweetIds.size` — **x.ts:1460**.
+- `skipped_count = Math.max(0, seenTweetIds.size - initialSeenCount)` — **x.ts:1461**. This is the number of NEW unique IDs added to the set during THIS run segment. It grows from three adds: cheap-skip of a captured ID (**x.ts:1614**), a genuinely-new post before save (**x.ts:1619**), and thread-member nodes (**x.ts:1691**). Cards re-shown by X virtualization are filtered out at **x.ts:1511** and do NOT grow it.
+- Stage label written to `x_live_activity`: `"Skipping already-captured posts"` — **x.ts:1458**, throttled 2s (**x.ts:43**). The label and field name are **misleading**: the counter is not a cheap-skip-only count.
+
+### 16.2 The 73% arithmetic (dissolves the apparent contradiction)
+- Reported snapshots: seen 221→679, skipped 37→495. `221−37 = 184` and `679−495 = 184` → `initialSeenCount = 184` (the resume seed). Both counters grew in lockstep by 458 — exactly as `skipped = seen − 184` predicts.
+- `495/679 = 72.9%` therefore means "72.9% of the seen-set was accumulated during this run segment (only 184 came from the seed)" — **NOT** "72.9% of feed posts were already captured."
+- §14's 5-8% is `captured IDs ÷ visible feed IDs` (capture density at sy 30k/34k). Different numerator, different denominator → not comparable. The "contradiction" is largely an apples-to-oranges comparison.
+- Corroboration: Core run `run_20261123_073036_16940e` (GET /v1/runs/…) = status **failed**, `saved=0, failed=1, queued=0, timeline_items_examined=0`, final error `X page did not mount; X reports a reload error` (X_SOURCE_UNAVAILABLE). `timeline_items_examined=0` is consistent with all 458 new IDs being cheap-skips (cheap-skip does not increment `totalCollected`, x.ts:1610-1616) and zero genuine commits.
+
+### 16.3 Can an uncaptured post be wrongly cheap-skipped? NO (primary path)
+- Cheap-skip condition is only `knownCheckpointSet.has(id)` — **x.ts:1610-1616**.
+- `knownCheckpointSet = new Set(options.knownCheckpointIds)` — **x.ts:1408**.
+- Worker seeds it from `getXCapturedIds()` = **all 2104 captured IDs** (worker.ts:1097-1103), fallback `getXCheckpoints()` = **100 IDs** only if the 2104 fetch fails (worker.ts:1104-1110). Both sets verified live: captured-ids `total=2104/returned=2104`; checkpoints `total=100/returned=100`, and **all 100 checkpoints ⊂ captured set**. Worker also removes `retry_item_ids` from the skip set (worker.ts:1103,1109), so retry targets are deliberately NOT skipped.
+- Therefore an ID not in Core's captured set cannot be cheap-skipped. (Caveat: if Core's captured-ids contained false positives — IDs recorded but not actually stored — those would be wrongly skipped; not observable read-only.)
+
+### 16.4 Which explanation for 73% vs 5-8%? (ranked)
+1. **(metric misinterpretation — primary)** §16.2 above: different metric entirely.
+2. **(c) different feed region — secondary.** With `saved=0` and only the final reload-error failure, the 458 new IDs were effectively all cheap-skips → the collector was scrolling a captured-*dense* region (recent Sep-Nov 2026 backlog, where ~1100 of the 2104 captured IDs live), not the deep sy 30-34k regions §14 sampled (92-95% uncaptured). The run's resume cursor / early scroll position plausibly sat inside the captured backlog.
+3. **NOT (a) in-run dedup:** Set semantics at x.ts:1511 mean virtualization re-visits never grow the counter.
+4. **NOT (b) stale/wrong seed:** seed is freshly fetched 2104 captured IDs; the fallback-100 path would cause *under*-skipping (redundant re-capture attempts), never over-skipping or silent misses.
+5. **(d) actual silent-miss bug: not proven.** See §16.5.
+
+### 16.5 D-103 silent-miss paths found (severity)
+- **Loud-failure coverage gap (MEDIUM):** the collector can scroll a captured-dense region cheap-skipping hundreds of posts and commit zero new items. D-103's `BACKLOG_SKIP_CEILING=24` (x.ts:42) + no-commit check (x.ts:1788-1806) converts this into a CLASSIFIED failure (this run ended `failed`, did not falsely report success) — so it is **not silent**, but it captures nothing. §14 proves uncaptured posts are reachable via own-profile / date-scoped search; this is a **source-selection gap**, not data loss.
+- **In-run failed-detail re-visit (LOW-MEDIUM):** `seenTweetIds.add(extracted.tweet_id)` happens at x.ts:1619 BEFORE the save attempt. If detail extraction then fails in build mode (x.ts:1660-1675), that uncaptured ID stays in the in-memory set, so x.ts:1511 filters it out on re-visit and it is not retried within the same run. Mitigated by `reportXCaptureMiss` + pause + `retry_item_ids` on resume. Worker persists to `seen_tweet_ids` only on committed, complete bundles (worker.ts:147-150), so failed IDs are not poisoned into the durable seed.
+- **Fallback seed=100 (LOW):** if `getXCapturedIds()` fails, only 100 checkpoint IDs seed the skip set (the reliability-diagnosis GAP). Failure mode is wasted work re-attempting captured posts, **not** silent misses.
+
+### 16.6 Recommended minimal fix direction (no code changed here)
+1. Add a dedicated `cheap_skipped_count` incremented ONLY in the knownCheckpointSet branch (x.ts:1614), and split out `newly_captured_count`; rename `skipped_count` → `newly_seen_count` and change the stage label. Lowest effort, biggest reduction in future misdiagnosis.
+2. Redirect the collector source to own-profile Posts / date-scoped `from:OverTimeBharat since:/until: … f=live` search (§14) so it lands in uncaptured-dense regions instead of the captured backlog.
+3. Verify `retry_item_ids` always carries failed-detail IDs into the resume so they are re-attempted; optionally defer the x.ts:1619 seen-add until the batch is acknowledged.
+
+### 16.7 Unresolved — additional evidence needed
+- Raw `x_live_activity` snapshots (all fields + timestamps) live in **extension chrome.storage.local**, not exposed by Core (no `/v1/x/live-activity` endpoint, 404). Need them to confirm seed=184 and lockstep growth.
+- Collector tab's feed region at 07:30 (scrollY, For You vs Following, resume cursor) — not recoverable from Core GETs.
+- Whether `getXCapturedIds()` actually returned 2104 for this run or fell back to 100 (check Core request logs / run journal at 07:30).
+- No telemetry currently records *why* each ID was added to seenTweetIds; a per-add reason counter would settle the cheap-skip vs genuine-new split definitively.
+
