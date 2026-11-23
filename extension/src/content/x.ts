@@ -1004,6 +1004,7 @@ export class XContentCoordinator {
   private blockedUntil: number = 0;
   private activeRunId: string | null = null;
   private cancelledRunId: string | null = null;
+  private disposed: boolean = false;
 
   constructor(expectedAccount: string = EXPECTED_X_ACCOUNT) {
     this.expectedAccount = expectedAccount;
@@ -1026,6 +1027,19 @@ export class XContentCoordinator {
   clearRun(runId: string): void {
     if (this.activeRunId === runId) this.activeRunId = null;
     if (this.cancelledRunId === runId) this.cancelledRunId = null;
+  }
+
+  /**
+   * Retire this coordinator when a newer build of content_x.js is injected.
+   * Any in-flight run's `isCancelled()` closes over `this`, so the disposed
+   * flag makes its pending waits unwind instead of resuming against a stale
+   * closure. Existing listeners/timers belong to the old script and are
+   * released by initializeContentScript when it swaps the coordinator.
+   */
+  dispose(): void {
+    this.disposed = true;
+    this.activeRunId = null;
+    this.cancelledRunId = null;
   }
 
   async runPreflight(doc: Document = document, isCancelled: () => boolean = () => false): Promise<PreflightResult> {
@@ -1108,7 +1122,7 @@ export class XContentCoordinator {
     let totalQueued = 0;
     let hitOverlap = false;
     let totalCollected = options.resume?.capturedCount || 0;
-    const isCancelled = () => this.cancelledRunId === options.runId;
+    const isCancelled = () => this.disposed || this.cancelledRunId === options.runId;
     const cancelledResult = () => ({
       ok: false,
       totalSaved,
@@ -1513,12 +1527,87 @@ export class XContentCoordinator {
   }
 }
 
+/**
+ * Generation marker for the injected content script, derived from the runtime
+ * source of the collection functions. A rebuilt content_x.js produces a
+ * different marker even when it is injected into a tab that already ran an
+ * older build. initializeContentScript uses the marker to replace a stale
+ * coordinator (whose methods close over the OLD build's functions) instead of
+ * reusing it — the exact class of bug where a fixed requestXDetailRecord was
+ * on disk but never executed on RESUME_RUN. Same-build re-injections keep the
+ * marker and reuse the coordinator, so listeners/timers are not duplicated.
+ */
+function hashContentGeneration(parts: string[]): string {
+  let hash = 2166136261; // FNV-1a
+  const source = parts.join('\u0000');
+  for (let i = 0; i < source.length; i++) {
+    hash ^= source.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+export const CONTENT_SCRIPT_GENERATION = hashContentGeneration([
+  XContentCoordinator.toString(), // every coordinator method, in one fingerprint
+  initializeContentScript.toString(), // the whole message receiver
+  formatDetailFailureForRun.toString(),
+  detectLoggedInAccount.toString(),
+  verifyAccountPreflight.toString(),
+  detectChallengeOrRateLimit.toString(),
+  verifyPostsHeading.toString(),
+  findNewPostNotificationLink.toString(),
+  dispatchHumanClick.toString(),
+  navigateToTimelineFromNotifications.toString(),
+  navigateBackToTimeline.toString(),
+  recoverToTimeline.toString(),
+  createBatches.toString(),
+  reportXCaptureMiss.toString(),
+  sendBatchToWorker.toString(),
+  articleContainsExactStatusId.toString(),
+  canObserveXPage.toString(),
+  hiddenPageError.toString(),
+  pageReloadError.toString(),
+  navigateXDetail.toString(),
+  extractXDetailRecord.toString(),
+  hasVisibleProgressbar.toString(),
+  requestXDetailRecord.toString(),
+  collectTimelineTweets.toString(),
+  xOnlineNow.toString(),
+  bindXNetwork.toString(),
+  waitForXNetwork.toString(),
+  setXCollectionPaused.toString(),
+  sleepXOnline.toString(),
+  recoverXNetworkOperation.toString(),
+  extractTweet.toString(),
+  handleShowMore.toString(),
+  findShowMoreControl.toString(),
+  extractArticle.toString(),
+  buildObservedThread.toString(),
+  mergeObservedOrder.toString(),
+  assertSafeTarget.toString(),
+  isProhibitedElement.toString(),
+]);
+
 // Top-level initialization in browser content script context
 export function initializeContentScript(): XContentCoordinator {
   const pageWindow = typeof window !== 'undefined' ? window as any : undefined;
-  const existingCoordinator = pageWindow?.__tweetIntelligenceX;
-  const coordinator: XContentCoordinator = existingCoordinator || new XContentCoordinator();
-  if (pageWindow) pageWindow.__tweetIntelligenceX = coordinator;
+  const existingCoordinator: XContentCoordinator | undefined = pageWindow?.__tweetIntelligenceX;
+  const generationChanged = pageWindow?.__tweetIntelligenceXVersion !== CONTENT_SCRIPT_GENERATION;
+  let coordinator: XContentCoordinator;
+  if (existingCoordinator && !generationChanged) {
+    coordinator = existingCoordinator;
+  } else {
+    // A new build (or a first injection) must run with THIS script's closures.
+    // Retire the previous coordinator so its in-flight waits unwind.
+    if (existingCoordinator && typeof existingCoordinator.dispose === 'function') {
+      try { existingCoordinator.dispose(); } catch { /* Older build without dispose. */ }
+    }
+    coordinator = new XContentCoordinator();
+  }
+  if (pageWindow) {
+    pageWindow.__tweetIntelligenceX = coordinator;
+    pageWindow.__tweetIntelligenceXVersion = CONTENT_SCRIPT_GENERATION;
+  }
 
   if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
     const previousListener = pageWindow?.__tweetIntelligenceXMessageListener;

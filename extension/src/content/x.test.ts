@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ACCOUNT_MOUNT_TIMEOUT_MS, X_MISS_REPORT_TIMEOUT_MS, X_DETAIL_REQUEST_TIMEOUT_MS, extractXDetailRecord, formatDetailFailureForRun, initializeContentScript, reportXCaptureMiss, XContentCoordinator, detectChallengeOrRateLimit, findNewPostNotificationLink } from './x';
+import { ACCOUNT_MOUNT_TIMEOUT_MS, X_MISS_REPORT_TIMEOUT_MS, X_DETAIL_REQUEST_TIMEOUT_MS, CONTENT_SCRIPT_GENERATION, extractXDetailRecord, formatDetailFailureForRun, initializeContentScript, reportXCaptureMiss, XContentCoordinator, detectChallengeOrRateLimit, findNewPostNotificationLink } from './x';
 import { setXCollectionPaused } from './network';
 
 describe('X notification entry settlement',()=>{
@@ -66,6 +66,7 @@ describe('X content-script receiver recovery after extension reload', () => {
     const page = window as any;
     const priorCoordinator = page.__tweetIntelligenceX;
     const priorListener = page.__tweetIntelligenceXMessageListener;
+    const priorGeneration = page.__tweetIntelligenceXVersion;
     const priorChrome = (globalThis as any).chrome;
     const staleCoordinator = {
       executeTimelineScrape: vi.fn().mockResolvedValue({ ok: true, totalSaved: 1, totalFailed: 0 }),
@@ -82,6 +83,7 @@ describe('X content-script receiver recovery after extension reload', () => {
     };
     Object.defineProperty(page, '__tweetIntelligenceX', { configurable: true, writable: true, value: staleCoordinator });
     Object.defineProperty(page, '__tweetIntelligenceXMessageListener', { configurable: true, writable: true, value: vi.fn() });
+    Object.defineProperty(page, '__tweetIntelligenceXVersion', { configurable: true, writable: true, value: CONTENT_SCRIPT_GENERATION });
     vi.stubGlobal('chrome', { runtime: { id: 'test-extension-id', onMessage } });
 
     try {
@@ -102,6 +104,8 @@ describe('X content-script receiver recovery after extension reload', () => {
       else page.__tweetIntelligenceX = priorCoordinator;
       if (priorListener === undefined) delete page.__tweetIntelligenceXMessageListener;
       else page.__tweetIntelligenceXMessageListener = priorListener;
+      if (priorGeneration === undefined) delete page.__tweetIntelligenceXVersion;
+      else page.__tweetIntelligenceXVersion = priorGeneration;
       vi.unstubAllGlobals();
       if (priorChrome !== undefined) vi.stubGlobal('chrome', priorChrome);
     }
@@ -111,6 +115,7 @@ describe('X content-script receiver recovery after extension reload', () => {
     const page = window as any;
     const priorCoordinator = page.__tweetIntelligenceX;
     const priorListener = page.__tweetIntelligenceXMessageListener;
+    const priorGeneration = page.__tweetIntelligenceXVersion;
     const priorChrome = (globalThis as any).chrome;
     const staleCoordinator = {
       executeTimelineScrape: vi.fn().mockResolvedValue({ ok: true, totalSaved: 0, totalFailed: 0 }),
@@ -124,6 +129,7 @@ describe('X content-script receiver recovery after extension reload', () => {
     };
     Object.defineProperty(page, '__tweetIntelligenceX', { configurable: true, writable: true, value: staleCoordinator });
     Object.defineProperty(page, '__tweetIntelligenceXMessageListener', { configurable: true, writable: true, value: vi.fn() });
+    Object.defineProperty(page, '__tweetIntelligenceXVersion', { configurable: true, writable: true, value: CONTENT_SCRIPT_GENERATION });
     vi.stubGlobal('chrome', { runtime: { id: 'test-extension-id', onMessage } });
 
     try {
@@ -137,6 +143,123 @@ describe('X content-script receiver recovery after extension reload', () => {
       else page.__tweetIntelligenceX = priorCoordinator;
       if (priorListener === undefined) delete page.__tweetIntelligenceXMessageListener;
       else page.__tweetIntelligenceXMessageListener = priorListener;
+      if (priorGeneration === undefined) delete page.__tweetIntelligenceXVersion;
+      else page.__tweetIntelligenceXVersion = priorGeneration;
+      vi.unstubAllGlobals();
+      if (priorChrome !== undefined) vi.stubGlobal('chrome', priorChrome);
+    }
+  });
+
+  it('reuses the same coordinator on a same-generation re-injection without leaking listeners', () => {
+    const page = window as any;
+    const priorCoordinator = page.__tweetIntelligenceX;
+    const priorListener = page.__tweetIntelligenceXMessageListener;
+    const priorGeneration = page.__tweetIntelligenceXVersion;
+    const priorChrome = (globalThis as any).chrome;
+    const coordinator = {
+      executeTimelineScrape: vi.fn().mockResolvedValue({ ok: true }),
+      clearRun: vi.fn(),
+      stopRun: vi.fn(),
+      dispose: vi.fn(),
+    };
+    const activeListeners: Array<(message: any, sender: any, sendResponse: (response: any) => void) => void> = [];
+    const onMessage = {
+      addListener: vi.fn((listener) => activeListeners.push(listener)),
+      removeListener: vi.fn((listener) => {
+        const index = activeListeners.indexOf(listener);
+        if (index >= 0) activeListeners.splice(index, 1);
+      }),
+    };
+    Object.defineProperty(page, '__tweetIntelligenceX', { configurable: true, writable: true, value: coordinator });
+    Object.defineProperty(page, '__tweetIntelligenceXMessageListener', { configurable: true, writable: true, value: vi.fn() });
+    Object.defineProperty(page, '__tweetIntelligenceXVersion', { configurable: true, writable: true, value: CONTENT_SCRIPT_GENERATION });
+    vi.stubGlobal('chrome', { runtime: { id: 'test-extension-id', onMessage } });
+
+    try {
+      expect(initializeContentScript()).toBe(coordinator);
+      expect(initializeContentScript()).toBe(coordinator);
+      expect(coordinator.dispose).not.toHaveBeenCalled();
+      expect(onMessage.addListener).toHaveBeenCalledTimes(2);
+      expect(activeListeners).toHaveLength(1); // replace, never duplicate, the receiver.
+      expect(page.__tweetIntelligenceXVersion).toBe(CONTENT_SCRIPT_GENERATION);
+    } finally {
+      if (priorCoordinator === undefined) delete page.__tweetIntelligenceX;
+      else page.__tweetIntelligenceX = priorCoordinator;
+      if (priorListener === undefined) delete page.__tweetIntelligenceXMessageListener;
+      else page.__tweetIntelligenceXMessageListener = priorListener;
+      if (priorGeneration === undefined) delete page.__tweetIntelligenceXVersion;
+      else page.__tweetIntelligenceXVersion = priorGeneration;
+      vi.unstubAllGlobals();
+      if (priorChrome !== undefined) vi.stubGlobal('chrome', priorChrome);
+    }
+  });
+
+  it('replaces a stale-generation coordinator and executes the current 150s detail-timeout path', async () => {
+    vi.useFakeTimers();
+    const page = window as any;
+    const priorCoordinator = page.__tweetIntelligenceX;
+    const priorListener = page.__tweetIntelligenceXMessageListener;
+    const priorGeneration = page.__tweetIntelligenceXVersion;
+    const priorChrome = (globalThis as any).chrome;
+    const staleCoordinator = {
+      // The old build wedged forever on a detail read: no timeout, no miss.
+      executeTimelineScrape: vi.fn().mockResolvedValue({ ok: false, error: 'stale closure never times out' }),
+      clearRun: vi.fn(),
+      stopRun: vi.fn(),
+      dispose: vi.fn(),
+    };
+    const activeListeners: Array<(message: any, sender: any, sendResponse: (response: any) => void) => void> = [];
+    const onMessage = {
+      addListener: vi.fn((listener) => activeListeners.push(listener)),
+      removeListener: vi.fn(),
+    };
+    const misses: any[] = [];
+    const send = vi.fn((message: any, cb: any) => {
+      if (message.type === 'X_NETWORK_STATE') return Promise.resolve({ ok: true });
+      if (message.type === 'EXTRACT_X_DETAIL') {
+        if (message.payload.tweet_id === '101') return; // worker never replies: old closure wedged here
+        cb({ ok: true, data: { record: { kind: 'tweet', tweet_id: message.payload.tweet_id, raw_text: 'full', clean_text: 'full', content_state: 'complete' } } });
+      } else if (message.type === 'X_CAPTURE_MISS') {
+        misses.push(message.payload);
+        setTimeout(() => setXCollectionPaused(document, false), 0); // observer resumes after the fix
+        cb({ ok: true });
+      } else if (typeof cb === 'function') cb({ ok: true, data: { saved: 1 } });
+    });
+    Object.defineProperty(page, '__tweetIntelligenceX', { configurable: true, writable: true, value: staleCoordinator });
+    Object.defineProperty(page, '__tweetIntelligenceXMessageListener', { configurable: true, writable: true, value: vi.fn() });
+    Object.defineProperty(page, '__tweetIntelligenceXVersion', { configurable: true, writable: true, value: 'old-build-generation' });
+    vi.stubGlobal('chrome', { runtime: { id: 'test-extension-id', onMessage, sendMessage: send } });
+    document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>
+      <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">First card</div></article>
+      <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Next card</div></article>`;
+
+    try {
+      const fresh = initializeContentScript();
+      expect(fresh).toBeInstanceOf(XContentCoordinator);
+      expect(fresh).not.toBe(staleCoordinator);
+      expect(staleCoordinator.dispose).toHaveBeenCalledOnce();
+      expect(page.__tweetIntelligenceXVersion).toBe(CONTENT_SCRIPT_GENERATION);
+      expect(activeListeners).toHaveLength(1);
+
+      const response = vi.fn();
+      activeListeners[0]({ type: 'START_X_COLLECTION', payload: { run_id: 'stale-gen-run', build_mode: true, max_posts_per_run: 2 } }, { id: 'test-extension-id' }, response);
+      await vi.advanceTimersByTimeAsync(X_DETAIL_REQUEST_TIMEOUT_MS + 2000);
+      await vi.waitFor(() => expect(response).toHaveBeenCalled());
+      // The fresh coordinator ran THIS build's requestXDetailRecord: the hung
+      // detail read settled at 150 online seconds and emitted a paused miss.
+      expect(misses).toHaveLength(1);
+      expect(misses[0]).toMatchObject({ run_id: 'stale-gen-run', code: 'X_CAPTURE_WEIRD_ISSUE', item_id: '101', pause: true });
+      expect(String(misses[0].message)).toContain('X_DETAIL_REQUEST_TIMEOUT');
+      expect(send.mock.calls.filter(([m]: any) => m.type === 'EXTRACT_X_DETAIL').map(([m]: any) => m.payload.tweet_id)).toEqual(['101', '102']);
+    } finally {
+      setXCollectionPaused(document, false);
+      if (priorCoordinator === undefined) delete page.__tweetIntelligenceX;
+      else page.__tweetIntelligenceX = priorCoordinator;
+      if (priorListener === undefined) delete page.__tweetIntelligenceXMessageListener;
+      else page.__tweetIntelligenceXMessageListener = priorListener;
+      if (priorGeneration === undefined) delete page.__tweetIntelligenceXVersion;
+      else page.__tweetIntelligenceXVersion = priorGeneration;
+      vi.useRealTimers();
       vi.unstubAllGlobals();
       if (priorChrome !== undefined) vi.stubGlobal('chrome', priorChrome);
     }
