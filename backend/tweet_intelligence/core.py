@@ -111,8 +111,10 @@ def _live_error_run_ids(active_runs=None, latest_by_source=None):
     for source in ("x", "youtube"):
         src_active = [r for r in (active_runs or []) if r.get("source") in (source, "all")]
         if src_active:
-            live.update(r.get("run_id") for r in src_active)
-        elif latest_by_source.get(source):
+            # A malformed active run with no run_id must never enter the set:
+            # otherwise every row with a missing run_id looks falsely live.
+            live.update(r.get("run_id") for r in src_active if r.get("run_id") is not None)
+        elif latest_by_source.get(source) and latest_by_source[source].get("run_id") is not None:
             live.add(latest_by_source[source].get("run_id"))
     return live
 
@@ -122,10 +124,16 @@ def _error_is_stale(err, live_ids, fallback_run_id=None):
 
     ``live_ids=None`` means the derivation could not be completed; in that case
     nothing is marked stale so a possibly-live defect is never hidden.
+    Sentinel ``system:<facet>`` rows are never stale: a fresh facet failure
+    (e.g. an LLM rate-limit mid-run) is genuinely live but has no run linkage,
+    so calling it "Stale — no live activity" would be factually false (D-104).
     """
     if not isinstance(err, dict) or err.get("resolved", False) or live_ids is None:
         return False
-    return (err.get("run_id") or fallback_run_id) not in live_ids
+    run_id = err.get("run_id") or fallback_run_id
+    if isinstance(run_id, str) and run_id.startswith("system:"):
+        return False
+    return run_id not in live_ids
 
 
 class _LocalOnlyMiddleware:
@@ -1327,22 +1335,29 @@ def create_app(
                         continue
                     seen_attention_ids.add(key)
                     unresolved_errors += 1
+            # Honest whole-ledger counts do not depend on the live-id
+            # derivation. Keep them in their own block so a stale-derivation
+            # failure can null ONLY ledger_stale, never unrelated counts.
             try:
                 if all_errors is None:
                     all_errors = repository.list_errors(db)
                 ledger_error_count = len(all_errors)
                 ledger_unresolved_errors = sum(1 for e in all_errors if not e.get("resolved", False))
-                # Same active/latest set the actionable count above is built from.
-                live_ids = _live_error_run_ids(
-                    active_runs_list,
-                    {"x": latest_x_attempt, "youtube": latest_yt_attempt},
-                )
-                ledger_stale_errors = sum(1 for e in all_errors if _error_is_stale(e, live_ids))
             except Exception:
                 logger.exception("Failed to compute ledger error counts for /v1/status")
                 ledger_unresolved_errors = None
-                ledger_stale_errors = None
                 ledger_error_count = None
+            if all_errors is not None:
+                try:
+                    # Same active/latest set the actionable count above is built from.
+                    live_ids = _live_error_run_ids(
+                        active_runs_list,
+                        {"x": latest_x_attempt, "youtube": latest_yt_attempt},
+                    )
+                    ledger_stale_errors = sum(1 for e in all_errors if _error_is_stale(e, live_ids))
+                except Exception:
+                    logger.exception("Failed to derive live run ids for /v1/status stale marking")
+                    ledger_stale_errors = None
 
         now_dt = datetime.now(timezone.utc)
         schedule_settings = settings.get('schedule') or {}

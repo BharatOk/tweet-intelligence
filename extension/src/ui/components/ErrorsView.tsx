@@ -173,9 +173,9 @@ export const ErrorsView: React.FC<ErrorsViewProps> = ({ api }) => {
                       ) : err.stale ? (
                         <span
                           title="Unresolved, but not on an active or latest run — no live activity"
-                          style={{ fontWeight: 600, color: 'var(--text-muted)', border: '1px solid var(--border-subtle)', borderRadius: '4px', padding: '1px 6px' }}
+                          style={{ fontWeight: 600, color: '#FCD34D', backgroundColor: 'rgba(245, 158, 11, 0.1)', border: '1px solid #F59E0B', borderRadius: '4px', padding: '1px 6px' }}
                         >
-                          Stale — no live activity
+                          <span aria-hidden="true">⏳ </span>Stale — no live activity
                         </span>
                       ) : (
                         <span style={{ fontWeight: 700, color: '#F87171' }}>Unresolved</span>

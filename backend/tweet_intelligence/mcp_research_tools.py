@@ -209,8 +209,10 @@ async def errors(
             for src in ("x", "youtube"):
                 src_active = [r for r in active_runs if r.get("source") in (src, "all")]
                 if src_active:
-                    live_ids.update(r.get("run_id") for r in src_active)
-                elif latest_by_source.get(src):
+                    # Skip malformed runs with no run_id: they must not make
+                    # every missing-run_id row falsely live.
+                    live_ids.update(r.get("run_id") for r in src_active if r.get("run_id") is not None)
+                elif latest_by_source.get(src) and latest_by_source[src].get("run_id") is not None:
                     live_ids.add(latest_by_source[src].get("run_id"))
         except Exception:
             live_ids = None
@@ -218,7 +220,12 @@ async def errors(
         def row_stale(e):
             if not isinstance(e, dict) or e.get("resolved", False) or live_ids is None:
                 return False
-            return e.get("run_id") not in live_ids
+            run_id = e.get("run_id")
+            # A fresh system:<facet> failure is live but has no run linkage;
+            # labelling it "Stale — no live activity" would be false (D-104).
+            if isinstance(run_id, str) and run_id.startswith("system:"):
+                return False
+            return run_id not in live_ids
 
         out = []
         for err in rows:
