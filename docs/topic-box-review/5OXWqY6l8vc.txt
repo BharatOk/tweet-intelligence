@@ -1,0 +1,44 @@
+VIDEO: How To Bootstrap A New Company To $1M
+CHANNEL: Nick Abraham
+VIDEO_ID: 5OXWqY6l8vc
+CHUNKS: 46
+TOPICS: 11
+MODEL: opencode/big-pickle
+
+======================================================================
+
+[1] Nick Abraham says bootstrapping to $1M ARR across his agencies and SaaS companies is a proud milestone, but $1M does not mean financial freedom and under 3% of businesses reach it.
+    chunks (3): [0, 1, 2]
+
+[2] He recommends B2B offers charging at least $1,500 upfront with $6,000-$10,000 LTV, using implementation fees to bankroll delivery, break even on paid ads, pay sales commissions, and avoid huge low-ticket traffic needs.
+    chunks (7): [3, 4, 5, 6, 7, 8, 9]
+
+[3] He advises a productized, automation-heavy backend because simple scales and fancy fails, citing Hypertide's $1,500 implementation fee plus $100 per domain model, and stresses validating real product-market fit before scaling marketing.
+    chunks (5): [9, 10, 11, 12, 13]
+
+[4] He contrasts this with a $97-per-month month-to-month self-serve SaaS he ran, which struggled to reach $100,000 monthly or $500,000 total revenue due to high churn, low ticket size, and traffic replacement needs.
+    chunks (2): [14, 15]
+
+[5] He calculates $1M ARR at $1,500 monthly and $9,000 LTV needs 112 clients yearly, or 65-70 appointments monthly after disqualification and no-shows at 20% close over 12-14 months.
+    chunks (4): [16, 17, 18, 19]
+
+[6] He says early-stage founders should prioritize learning over profits, be willing to lose money or break even for the first six months, reinvest everything, and perfect delivery so customers consistently get promised results.
+    chunks (5): [19, 20, 21, 22, 23]
+
+[7] After breaking even on 5-10 customers and collecting customer success interviews for social proof, he says go-to-market requires a solid website and a decent LinkedIn presence.
+    chunks (3): [24, 25, 26]
+
+[8] He recommends a simple website with a bold claim, VSSL, testimonials, process overview, and booking calendar, plus an optimized LinkedIn company and personal profile, citing James Watson's hour-long optimization video.
+    chunks (3): [27, 28, 29]
+
+[9] He outlines a simple sales process using a Close.io CRM at $70-90 monthly, automated pre-call emails with social proof for two-day bookings, and post-call Close sequences to nurture prospects to contract.
+    chunks (3): [30, 31, 32]
+
+[10] He advises spending half the day on appointment setting, emailing 3,500 net new leads monthly (35-7,000 emails), pushing positives to CRM, calling and LinkedIn-following replies, using HeyReach avatars for invalids, and dialing non-repliers.
+    chunks (10): [32, 33, 34, 35, 36, 37, 38, 39, 40, 41]
+
+[11] He urges 3-4 hours daily outreach without full automation, noting cold email ops pain of scraping, validating, Scrubby 48-hour catchalls, repeating every 14 days, and promoting Leadbird DFY at leadbird.io/dfy.
+    chunks (5): [41, 42, 43, 44, 45]
+
+======================================================================
+COVERAGE: 46/46 chunks; missing=0

@@ -1,0 +1,56 @@
+VIDEO: Claude Code Runs My $200k/mo Business (Here's How)
+CHANNEL: Taylor Haren
+VIDEO_ID: laJNhfk5JWQ
+CHUNKS: 42
+TOPICS: 15
+MODEL: opencode/big-pickle
+
+======================================================================
+
+[1] He runs a $200k/month marketing agency with a tiny team because Claude Code and AI agents that talk to each other handle onboarding, angry clients, and automations, while he can't code and maintains the custom internal app by asking agents.
+    chunks (3): [0, 1, 4]
+
+[2] After moving from Cursor to Claude Code to Codex and Devin, he rejected gluing Zapier, Make, and SaaS tools because their agents use cheap marked-up models and can't reason over workflows like his own single integrated app, then automated onboarding first.
+    chunks (3): [1, 2, 3]
+
+[3] Because manually creating CRM records, Stripe subscriptions, Linear projects, onboarding docs, Slack invites, and Instantly accounts every signing took hours and produced inconsistent client experiences, he exported his n8n onboarding workflow as JSON into Claude Code's plan mode to rebuild it in his own app.
+    chunks (4): [3, 5, 6, 7]
+
+[4] Right after a sales call, reps enter a few client details and pre-onboarding generates the contract, billing, a campaign-ideation Google Doc used on the onboarding call, an onboarding form asking for the CRM admin, and a launch-call booking link for the team.
+    chunks (3): [8, 9, 10]
+
+[5] After Stripe invoices couldn't add the 3% credit-card fee or handle either/or logic, he prompted a custom billing portal letting clients choose monthly payment, three prepaid months at a discount, ACH, or card with the 3% fee, then polished it in a few prompt conversations.
+    chunks (4): [10, 11, 12, 13]
+
+[6] The moment a client signs, the workflow adds all contract data to Attio, creates the Stripe subscription and upfront payment, and sets up three Slack channels—an internal team channel, a client chat, and one for positive replies—plus Linear projects.
+    chunks (3): [13, 14, 15]
+
+[7] Inside Linear it creates an onboarding project lasting about a month, a cold-email infrastructure project whose automated research posts health updates every two hours, and a copywriting project that continually optimizes copy, alongside first and final draft docs, a do-not-contact sheet, sequencers, and Outbound analytics.
+    chunks (4): [15, 16, 17, 18]
+
+[8] For Instantly provisioning, browser agents could set up the workspace but not Stripe Checkout, so a human with the card completes that step, while Devin inspected the page, discovered a hidden front-end API, and built a plan to hit it instead of running browser sessions.
+    chunks (3): [18, 19, 20]
+
+[9] He plugs booking an intro call via the first link to scale viewers' outbound with his systems, AI, and data—citing tens of millions collected for Fixer AI, Our B2B, and Directive Consulting—and points to his next video on Claude Code writing cold-email copy.
+    chunks (3): [21, 40, 41]
+
+[10] Devin's new automations monitor background errors after he had an agent install Sentry everywhere; it traced an onboarding country-code fallback by querying his e-signature software with stored keys, then wrote PRs for that and a contract-signing bug when he said "fix it".
+    chunks (5): [22, 23, 24, 25, 26]
+
+[11] He starts "autofix PR" Devin sessions that loop through review-agent feedback until clean before merging, logs everything into Linear so agents can learn, and lets teammates @Devin in threads—like a sales rep changing contract expiry from 7 to 14 days—then merges code he never reads.
+    chunks (6): [27, 28, 29, 30, 31, 36]
+
+[12] His day-to-day coding runs mainly through Codex with 5.5, which he calls far better at coding and gives access to all repositories, while he opens Claude in a terminal only for design, having spent a weekend perfecting the onboarding workflow into a repeating, logged process.
+    chunks (3): [31, 32, 33]
+
+[13] Codex's new cloud features let him SSH into a Mac Mini running Open Claw and use the Codex mobile app to code from his phone, which drastically reduced his Devin usage to review only, with about $760 spent there this month.
+    chunks (3): [37, 38, 39]
+
+[14] He brainstorms feature ideas with Codex—checking whether Linear's new team documents have an API to integrate into team views (they don't, so he'll wait)—and plans a weekly Vercel Deep Sec pass auditing all his apps for security issues.
+    chunks (2): [34, 35]
+
+[15] He says Codex costs $200/month, Devin ran close to $700 last month when it was his main tool, and Devin now only reviews Codex PRs, keeping maintenance under $1,000/month while peers at the same revenue have 30 employees and he has hired only his fifth.
+    chunks (4): [36, 37, 39, 40]
+
+======================================================================
+COVERAGE: 42/42 chunks; missing=0

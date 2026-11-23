@@ -1,0 +1,41 @@
+VIDEO: 10,000 Cold Emails A Day Setup: From Zero To Sending In 14 M
+CHANNEL: Christian Plascencia
+VIDEO_ID: 4jG4kKFpo4I
+CHUNKS: 46
+TOPICS: 10
+MODEL: opencode/big-pickle
+
+======================================================================
+
+[1] The video promises a step-by-step 10-minute guide to sending 10,000 cold emails per day, covering secondary domains, inbox setup, sequencer, lead lists, messaging, campaigns, reply handling, and scaling.
+    chunks (2): [0, 44]
+
+[2] At one positive reply per 1,000 emails, 10,000 daily sends across 22 workdays yield about 220 replies, 55 meetings, 31 qualified meetings, and roughly six closed deals monthly at about $1,500 cost, giving very low CAC.
+    chunks (2): [1, 2]
+
+[3] For 10,000 daily sends you need 500 Google mailboxes, or 250 domains, or 167 domains using three mailboxes each; generate names with Claude, bulk-search 100 at a time on Porkbun, and buy cheap TLDs like .xyz or .info.
+    chunks (5): [3, 4, 5, 6, 7]
+
+[4] ScaleMail handles DNS, DMARC, and all inbox setup for your own domains (cheaper than buying from them, and .xyz/.info work well), then uploads accounts to Email Bison, an isolated-IP sequencer with a strong warm pool that supports 10,000 sends daily.
+    chunks (4): [7, 8, 9, 10]
+
+[5] Use Prospect.io for broad, high-quality B2B lists and Ocean.io for look-alike lists from a seed domain like owner.com; the example yields 19,000 US sales/marketing decision-makers at 50–200-person software firms, but 10,000 daily sends call for roughly 50,000 contacts.
+    chunks (8): [11, 12, 13, 14, 15, 16, 17, 23]
+
+[6] In Clay, run an AI qualification layer that classifies each company description (e.g., beauty e-commerce brands), then enrich and verify only contacts at qualified companies using email-finding waterfalls, skipping unqualified ones to save credits and normalizing company names.
+    chunks (5): [18, 19, 20, 21, 22]
+
+[7] The /messaging Claude Code skill asks for segment, headcount, job titles, and dream company, then writes cold emails leading with the 700,000-US-restaurants and Google Maps review-scraping angle for owner.com-style vertical SaaS; it outputs variants, follow-ups, and subject lines.
+    chunks (8): [23, 24, 25, 26, 27, 28, 29, 30]
+
+[8] Email Bison campaign setup: paste plain-text copy with UPPERCASE variables and spin-text variants, add 2–3-day 're:' follow-ups, schedule randomly on weekdays, disable open tracking and unsubscribes, keep auto-replies, cap sends and starts at 10,000 since first emails reply best, then launch and read dashboard stats.
+    chunks (10): [30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+
+[9] An n8n end-to-end inbox agent pulls replies from the master inbox, detects and scores positive ones, checks calendar availability, drafts a response with chosen slots, posts it to a dedicated Slack channel for SDR review or editing, then replies via the sequencer.
+    chunks (3): [40, 41, 42]
+
+[10] The close promotes the $247/month GTM Elites community with the exact reply agent, course, three weekly calls and coaching, plus pipeline.tech's done-for-you outbound service with free campaign applications, while noting the workflow is difficult and can be started at lower volume.
+    chunks (3): [43, 44, 45]
+
+======================================================================
+COVERAGE: 46/46 chunks; missing=0
