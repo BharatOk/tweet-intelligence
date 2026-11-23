@@ -1477,8 +1477,33 @@ export class XContentCoordinator {
             return anchor?.getAttribute('href')?.match(/\/status\/(\d+)/)?.[1] === extracted.tweet_id;
           }) as HTMLElement | null;
 
+          // A simple, complete single tweet is already fully visible in the timeline DOM.
+          // Extract it directly instead of paying for a new detail tab. The detail path
+          // stays reserved for the cases the timeline DOM cannot fully represent:
+          // truncated text, threads, XArticles, and embedded quoted posts (whose
+          // verification saves an extra related record and cannot be skipped safely).
+          const articlePreview = tweetEl.querySelector(SELECTORS.articlePreview);
+          const articleLink = tweetEl.querySelector('a[href*="/article/"], a[href*="/i/article/"]');
+          const quotedControl = Array.from(tweetEl.querySelectorAll('[role="link"]')).find(el =>
+            el.querySelector(SELECTORS.userName) && (el.querySelector(SELECTORS.tweetText) || el.querySelector(SELECTORS.articlePreview)));
+          const isQuotedThread = threadButtons.some(el => /^(show this thread|show thread)$/i.test((el.textContent || '').replace(/\s+/g, ' ').trim()) && Boolean(el.closest('[role="link"]')?.querySelector(SELECTORS.userName)));
+          const isTruncated = extracted.content_state === 'partial' || Boolean(findShowMoreControl(tweetEl)) ||
+            /(?:\u2026|\.\.\.)$/.test(extracted.raw_text.trim()) || tweetEl.getAttribute('data-truncated') === 'true';
+          const needsDetail = isTruncated || Boolean(showThreadBtn) || Boolean(articlePreview || articleLink) ||
+            isQuotedThread || Boolean(quotedControl);
+
+          if (!isCancelled() && !needsDetail) {
+            // Direct timeline extraction. The record shape matches the detail path's
+            // simple-tweet return exactly, so no field is lost to save capture time.
+            newRecords.push({ kind: 'tweet', ...extracted, content_state: 'complete', detail_checked_at: new Date().toISOString() });
+            if (!await waitForXNetwork(doc, isCancelled)) break;
+            await flushRecords(extracted.tweet_id);
+            if (totalQueued > 0) break;
+            continue;
+          }
+
           if (!isCancelled()) {
-            const detail = await requestXDetailRecord(doc, options.runId, extracted, Boolean(showThreadBtn), Boolean(tweetEl.querySelector(SELECTORS.articlePreview)), threadButtons.some(el => /^(show this thread|show thread)$/i.test((el.textContent || '').replace(/\s+/g, ' ').trim()) && Boolean(el.closest('[role="link"]')?.querySelector(SELECTORS.userName))));
+            const detail = await requestXDetailRecord(doc, options.runId, extracted, Boolean(showThreadBtn), Boolean(articlePreview), isQuotedThread);
             if (isCancelled()) break;
             if (!detail.ok || !detail.record) {
               totalFailed++;

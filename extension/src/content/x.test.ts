@@ -231,8 +231,8 @@ describe('X content-script receiver recovery after extension reload', () => {
     Object.defineProperty(page, '__tweetIntelligenceXVersion', { configurable: true, writable: true, value: 'old-build-generation' });
     vi.stubGlobal('chrome', { runtime: { id: 'test-extension-id', onMessage, sendMessage: send } });
     document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>
-      <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">First card</div></article>
-      <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Next card</div></article>`;
+      <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">First card</div><button type="button">Show more</button></article>
+      <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Next card</div><button type="button">Show more</button></article>`;
 
     try {
       const fresh = initializeContentScript();
@@ -557,7 +557,7 @@ describe('X own-profile identity fallback', () => {
 describe('X progressive delivery and pending records', () => {
   it('refuses delivery when the account changes while canonical detail is being read',async()=>{
     document.body.innerHTML=`<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>
-      <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Root</div></article>`;
+      <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Root</div><button type="button">Show more</button></article>`;
     const send=vi.fn((message,callback)=>{
       if(message.type==='X_NETWORK_STATE')return Promise.resolve({ok:true});
       if(message.type==='EXTRACT_X_DETAIL'){
@@ -575,8 +575,8 @@ describe('X progressive delivery and pending records', () => {
   afterEach(() => vi.unstubAllGlobals());
   it.each(['Unexpanded Show more', 'Unexpanded Show this thread', 'Article body missing', 'Detail page did not mount'])('halts after %s without opening the next card', async (failure) => {
     document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>
-      <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">First card</div></article>
-      <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Next card</div></article>`;
+      <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">First card</div><button type="button">Show more</button></article>
+      <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Next card</div><button type="button">Show more</button></article>`;
     const send = vi.fn((message, callback) => message.type === 'X_NETWORK_STATE' ? Promise.resolve({ok:true}) : message.type === 'EXTRACT_X_DETAIL'
       ? callback({ ok: false, error: { code: 'DETAIL_EXTRACTION_FAILED', message: failure } })
       : callback({ ok: true }));
@@ -588,7 +588,7 @@ describe('X progressive delivery and pending records', () => {
     expect(send.mock.calls.filter(([m]) => m.type === 'X_BATCH')).toHaveLength(0);
   });
   it('reports a partial thread immediately and retains the later queue cause', async () => {
-    document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2><article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Root</div></article>`;
+    document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2><article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Root</div><button type="button">Show more</button></article>`;
     const reports: any[] = [];
     const send = vi.fn((message, callback) => {
       if (message.type === 'X_NETWORK_STATE') return Promise.resolve({ok:true});
@@ -903,7 +903,7 @@ describe('Thread control inside a nested quote',()=>{
 
 describe('X refreshed-document checkpoint recovery',()=>{
   afterEach(()=>{vi.useRealTimers();vi.restoreAllMocks();vi.unstubAllGlobals();vi.unstubAllEnvs();});
-  const card=(id:string)=>`<article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/${id}"></a><div data-testid="tweetText">Post ${id}</div></article>`;
+  const card=(id:string)=>`<article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/${id}"></a><div data-testid="tweetText">Post ${id}</div><button type="button">Show more</button></article>`;
   const setup=()=>{
     const send=vi.fn((m:any,cb:any)=>m.type==='X_NETWORK_STATE'?Promise.resolve({ok:true}):cb(m.type==='EXTRACT_X_DETAIL'?{ok:true,data:{record:{kind:'tweet',tweet_id:m.payload.tweet_id,content_state:'complete',clean_text:'Canonical'}}}:{ok:true,data:{saved:1}}));
     vi.stubGlobal('chrome',{runtime:{sendMessage:send}});return send;
@@ -963,7 +963,7 @@ describe('X refreshed-document checkpoint recovery',()=>{
 describe('Atomic root delivery',()=>{
  afterEach(()=>vi.unstubAllGlobals());
  it('keeps a root and more than25 descendants in one acknowledged delivery',async()=>{
-  document.body.innerHTML='<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2><article data-testid="tweet"><div data-testid="User-Name">Author @a</div><a href="/a/status/101"></a><div data-testid="tweetText">Root</div></article>';
+  document.body.innerHTML='<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2><article data-testid="tweet"><div data-testid="User-Name">Author @a</div><a href="/a/status/101"></a><div data-testid="tweetText">Root</div><button type="button">Show more</button></article>';
   const batches:any[]=[];
   const members=Array.from({length:30},(_,i)=>({tweet_id:String(101+i),clean_text:`full member ${i}`,raw_text:`full member ${i}`,content_state:'complete',detail_checked_at:'2026-10-13T00:00:00Z'}));
   vi.stubGlobal('chrome',{runtime:{sendMessage:(m:any,cb:any)=>{
@@ -1005,8 +1005,8 @@ describe('D-101 deterministic miss observer', () => {
  ];
  it.each(cases)('emits a paused, evidence-bearing miss for %s', async (_label, marker, expectedCode) => {
   document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>
-   <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">First card</div>${marker}</article>
-   <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Next card</div></article>`;
+   <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">First card</div><button type="button">Show more</button>${marker}</article>
+   <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Next card</div><button type="button">Show more</button></article>`;
   const misses: any[] = [];
   const send = vi.fn((message: any, cb: any) => {
    if (message.type === 'X_NETWORK_STATE') return Promise.resolve({ ok: true });
@@ -1032,7 +1032,7 @@ describe('D-101 deterministic miss observer', () => {
  it('treats an unbindable timeline card as an unclassified miss in build mode', async () => {
   document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>
    <article data-testid="tweet"><div>Markup changed; no canonical link</div></article>
-   <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Next card</div></article>`;
+   <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Next card</div><button type="button">Show more</button></article>`;
   const misses: any[] = [];
   const send = vi.fn((message: any, cb: any) => {
    if (message.type === 'X_NETWORK_STATE') return Promise.resolve({ ok: true });
@@ -1057,8 +1057,8 @@ describe('D-101 deterministic miss observer', () => {
  it('D-083: a detail read whose worker never replies settles at the online-time budget, emits a paused miss, and does not wedge the collector', async () => {
   vi.useFakeTimers();
   document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>
-   <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">First card</div></article>
-   <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Next card</div></article>`;
+   <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">First card</div><button type="button">Show more</button></article>
+   <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Next card</div><button type="button">Show more</button></article>`;
   const misses: any[] = [];
   const send = vi.fn((message: any, cb: any) => {
    if (message.type === 'X_NETWORK_STATE') return Promise.resolve({ ok: true });
@@ -1107,8 +1107,8 @@ describe('D-083 X batch acknowledgement deadline', () => {
  it('emits a paused D-101 miss for a never-acknowledged batch and keeps collecting', async () => {
   vi.useFakeTimers();
   document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>
-   <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">First card</div></article>
-   <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Next card</div></article>`;
+   <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">First card</div><button type="button">Show more</button></article>
+   <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Next card</div><button type="button">Show more</button></article>`;
   const misses: any[] = [];
   let batchCalls = 0;
   const send = vi.fn((message: any, cb: any) => {
@@ -1170,7 +1170,7 @@ describe('orphaned pause watchdog (worker restart)', () => {
  it('surfaces X_COLLECTOR_PAUSE_STALLED as a fatal Core miss instead of hanging', async () => {
   vi.useFakeTimers();
   document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>
-   <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">First card</div></article>`;
+   <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">First card</div><button type="button">Show more</button></article>`;
   const misses: any[] = [];
   const errors: any[] = [];
   const send = vi.fn((message: any, cb: any) => {
@@ -1222,5 +1222,54 @@ describe('orphaned pause watchdog (worker restart)', () => {
    payload: expect.objectContaining({ run_id: 'restarted-worker', code: 'X_BATCH_ACK_TIMEOUT' }),
    reason: 'X_MISS_REPORT_TIMEOUT',
   })]);
+ });
+});
+
+// Capture-speed optimization: a fully-visible simple tweet is read straight from
+// the timeline DOM; the (slow) detail tab is reserved for the cases the timeline
+// DOM cannot fully represent.
+describe('timeline-direct capture speed path', () => {
+ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+ const okCapture = (batches?: any[]) => vi.fn((message: any, cb: any) => {
+  if (message.type === 'X_NETWORK_STATE') return Promise.resolve({ ok: true });
+  if (message.type === 'EXTRACT_X_DETAIL') cb({ ok: true, data: { record: { kind: 'tweet', tweet_id: message.payload.tweet_id, content_state: 'complete' } } });
+  else if (message.type === 'X_BATCH') { batches?.push(message.payload); cb({ ok: true, data: { saved: message.payload.records.length } }); }
+  else cb({ ok: true });
+ });
+
+ it('extracts a complete single tweet from the timeline with no EXTRACT_X_DETAIL message', async () => {
+  document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>
+    <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/777"><time datetime="2026-11-22T10:00:00.000Z"></time></a><div data-testid="tweetText">A complete standalone post, fully visible on the timeline.</div></article>`;
+  const batches: any[] = [];
+  const send = okCapture(batches);
+  vi.stubGlobal('chrome', { runtime: { sendMessage: send } });
+  const result = await new XContentCoordinator().executeTimelineScrape(document, { runId: 'direct-simple', maxPostsPerRun: 1 });
+  expect(send.mock.calls.filter(([m]: any) => m.type === 'EXTRACT_X_DETAIL')).toHaveLength(0);
+  expect(result).toMatchObject({ ok: true, totalSaved: 1, totalTimelineItems: 1 });
+  expect(batches).toHaveLength(1);
+  expect(batches[0].records).toHaveLength(1);
+  expect(batches[0].records[0]).toMatchObject({
+   kind: 'tweet',
+   tweet_id: '777',
+   content_state: 'complete',
+   raw_text: 'A complete standalone post, fully visible on the timeline.',
+   detail_checked_at: expect.any(String),
+  });
+ });
+
+ it('still dispatches EXTRACT_X_DETAIL for truncated, thread, article and quoted-post tweets', async () => {
+  const header = '<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>';
+  const card = (id: string, marker: string) => `<article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/${id}"><time datetime="2026-11-22T10:00:00.000Z"></time></a><div data-testid="tweetText">Post ${id}</div>${marker}</article>`;
+  document.body.innerHTML = header
+   + card('801', '<button type="button">Show more</button>')
+   + card('802', '<a href="/author/status/802"><span>Show this thread</span></a>')
+   + card('803', '<a href="/i/article/999">Read article</a>')
+   + card('804', '<div role="link"><div data-testid="User-Name">Quote @q</div><div data-testid="tweetText">Quoted prose</div></div>');
+  const send = okCapture();
+  vi.stubGlobal('chrome', { runtime: { sendMessage: send } });
+  const result = await new XContentCoordinator().executeTimelineScrape(document, { runId: 'detail-cases', maxPostsPerRun: 4 });
+  expect(send.mock.calls.filter(([m]: any) => m.type === 'EXTRACT_X_DETAIL').map(([m]: any) => m.payload.tweet_id)).toEqual(['801', '802', '803', '804']);
+  expect(result).toMatchObject({ ok: true, totalSaved: 4, totalTimelineItems: 4 });
  });
 });
