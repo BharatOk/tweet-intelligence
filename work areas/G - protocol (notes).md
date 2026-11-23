@@ -46,11 +46,18 @@ How the work is governed and verified: the failure ledger, the evidence bar, bro
 4. **Reliable capture mechanism** — investigate whether a universal hook exists (central error recorder consumed by every subsystem); if not, design/implement a much better one. Every catch/retry/terminal path should record a structured, deduplicated error with source, code, message, first_seen/last_seen, resolved state.
 5. **Durable + honest** — errors are surfaced as-is, never relabeled/hidden/deleted (ties to D-081 ledger honesty); green builds/test passes are not proof of health.
 
-## 4ab. D-100 clarification - "Big Pickle" preferred for MAIN project work (2026-11-23, user-verbatim, PERMANENT)
+## 4ab. D-100 clarification - MAIN project work model preference order (2026-11-23, user-verbatim, PERMANENT, SUPERSEDES earlier Big-Pickle-first)
 
-**User (prompt 440, verbatim):** "give different parts of the projects to parallel subagents and cordinate them. Act as an orchestrator and planner for the full length of this project. parallel agents means the project can finish faster. always pick 'Big pickle' agents for main project wokr"
+**Original (prompt 440, verbatim):** "give different parts of the projects to parallel subagents and cordinate them. Act as an orchestrator and planner for the full length of this project. parallel agents means the project can finish faster. always pick 'Big pickle' agents for main project wokr"
 
-**Standing rule:** For MAIN project work (implementation, orchestration of non-overlapping subagents, backlog/drain work), the user prefers **Big Pickle** agents. This refines D-100's earlier "Hy4 flash preferred" default: Big Pickle is now the named default for main work (user's word outranks, D-064). Other models the user named were task-specific: Hy4 flash for browser-use CLI diagnosis/verification (earlier ask), Iceman for counsel/subagents, Beam for the full user-prompt sweep (2026-11-23). When a specific model is unavailable at spawn time (e.g. quota/harness error), fall back to another available family and record it — do not stall (D-098/D-099/D-105). This is a preference, not a hard exclusivity: availability and task-fit still govern.
+**LATEST user correction (verbatim, 2026-11-23, SUPERSEDES prompt 440):** "Change the big pickle to 'Hy4 Flash' for main project work, then 'Big Pickle' as fallback if usage runs out on hy4, and then 'Iceman Free' as the 2nd fallback"
+
+**Standing rule (current, user's word outranks — D-064):** For MAIN project work (implementation, orchestration of non-overlapping subagents, backlog/drain work), spawn subagents in this strict preference order:
+1. **Hy4 Flash** (`opencode/hy4-flash-free`) — primary for main project work.
+2. **Big Pickle** (`opencode/big-pickle`) — 1st fallback if Hy4 Flash usage runs out.
+3. **Iceman Free** (`opencode/iceman-free`) — 2nd fallback.
+
+This supersedes the earlier prompt-440 "always pick Big Pickle" wording and D-100's older defaults. Other models the user named were task-specific and remain valid for those tasks: Beam for the full user-prompt sweep (2026-11-23). When a model is unavailable at spawn time (quota/harness error), move down the fallback chain and record it — do not stall (D-098/D-099/D-105). Preference, not hard exclusivity: availability and task-fit still govern.
 
 ## 4aa. D-105 - REPORTING GAPS MANDATES IMMEDIATE ADVANCEMENT (2026-11-23, user-verbatim, PERMANENT)
 
