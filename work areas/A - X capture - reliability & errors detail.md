@@ -273,3 +273,30 @@ No occurrence after 19:20:49Z. 2 of 8 carry the exact `closed_response_channel` 
 - Changed: this file only (new §21). No ObservedFailures.md row (no proven new defect). No code touched.
 - Remaining gap (owner MAIN/X — optional hardening, NOT a blocker): consider extending `sendXCollectionMessageWithRecovery`'s recovery (`worker.ts:501-518`) to treat `closed_response_channel` like the detail path does (`worker.ts:2243-2259`: wait for replacement doc → re-inject → retry_send), or finalize cleanly from the committed cursor when the port closes on the final response. Do not implement from this investigation; main owns protected changes.
 
+
+## 22. TRIAGE: DB_COMMIT_FAILED / X_BATCH_QUEUED / MANUAL_RUN_FAILED on run_20261123_192426_66bf82 (2026-11-23 19:5xZ, read-only triage subagent)
+
+**VERDICT: (a) BENIGN HANDLED PARTIAL - the queued batch was retained in the durable outbox and replayed + committed ~90s later; no silent loss, no new defect.** D-106 applied (checked run outcome, full-ledger history and current state before calling it). **No ObservedFailures.md row filed; no code, Core, browser or run touched.**
+
+### 22.1 Exact sequence (file:line)
+- `worker.ts:2087` `case 'X_BATCH'`; `:2093` the complete 3-record batch is written to the durable IndexedDB outbox (`defaultOutbox.add`) BEFORE any Core call (reserve `:2086`, release `:2166`; journal `batch_reserved`/`batch_retained`/`batch_submitted` at `:2088`/`:2102`/`:2131`).
+- `worker.ts:2132` `postBatches` -> Core `POST /v1/x/batches`. `core.py:1947` `batch_key = sha256(sorted records)`; receipt written inside the transaction at `:2119-2120`; `:2124` `resolve_committed_delivery`; `:2125` `COMMIT`. On failure `:2128-2130` `ROLLBACK` + re-raise, then `:2134-2152` logs a retryable `DB_COMMIT_FAILED` and returns HTTP 500 WITHOUT ACK. Cause this run: `Out of Memory Error: Allocation failure` (transient; `/v1/status` now shows 15.4GB free, ingestion not paused).
+- `worker.ts:2149-2157` batch stays in outbox (`markRejected` with retryable error -> `outbox.ts:188-195` keeps `blocked=false`), journal `batch_failed` cause `DB_COMMIT_FAILED`, returns `X_BATCH_QUEUED` (`:2154`/`:2163`). `worker.ts:1381-1390` the collector's partial finish sends `finishXRun(status:'partial', counts:{saved:1, failed:0, queued_at_finish:3}, error:<string>)` and marks terminal `partial`.
+- `core.py:1753-1760` a string error payload on a manual run defaults the ledger code to `MANUAL_RUN_FAILED` - the 3 coexisting codes are ONE event seen from 3 layers (DB commit failure, worker batch-queue, run finish), not 3 separate failures.
+- `outbox.ts:237-242` on replay, `postBatches` success -> `onCommitted` FIRST (`worker.ts:257-282`: advances durable `x_resume_<id>` checkpoint + `batch_committed` journal, deduped by `acknowledged_batch_ids`) THEN `:242` `remove(batchId)`; if `onCommitted` throws, the retryable catch (`:245-251`) keeps the batch. Core `:1956-1969`/`:2013-2019` returns `{replayed:true}` from the stored receipt, so a lost ACK cannot double-insert.
+- `repository.py:1412-1446` `resolve_committed_delivery` marks delivery codes + matching `MANUAL_RUN_FAILED` resolved ONLY when a committed receipt's `accepted` sum (3) >= `queued_at_finish` (3). Errors cannot be marked resolved without an actual commit.
+
+### 22.2 Run evidence (GET /v1/runs/run_20261123_192426_66bf82)
+- status `partial`; stop_reason = "...Core did not acknowledge storage: Database commit failed: Out of Memory Error: Allocation failure"; counts saved=1, failed=0, queued_at_finish=3, updated=2, records_processed=3. **saved=1 confirmed.**
+- One receipt key `377e6871e32a...` accepted=3, saved=1, updated=2, plus `delivery_replayed_receipts:[377e6871e32a...]` - the queued batch was committed via replay inside this run.
+- All 3 errors resolved at 19:26:53Z (~90s after finish 19:25:22Z); DB_COMMIT_FAILED / X_BATCH_QUEUED retryable=true, MANUAL_RUN_FAILED retryable=false.
+- Progression 2143 (prior run) -> 2144 (this run, net +1) -> **2145** now (`/v1/status sources.x.items_count=2145`); `pending_outbox_count=0`, `actionable_unresolved=0`; next run `run_20261123_194823_3e8472` resumed from the committed cursor, receipt saved=1, `errors:[]`.
+
+### 22.3 History (full /v1/errors ledger, 2162 rows paged limit=100)
+- DB_COMMIT_FAILED 20: Sep19 14, Oct12 5, Nov23 1 (this one, resolved). X_BATCH_QUEUED 16: Oct7-22 14, Nov21 1, Nov23 1 (resolved), 7 legacy null-date rows. MANUAL_RUN_FAILED 195: long-standing (57 null-date + Oct13-Nov23), Nov23 14 of which this run's is resolved.
+- All 3 are pre-existing classes, not new; the 2026-11-23 instance here is resolved in each case. No class actively accruing (current `unresolved_error_count=0`).
+
+### 22.4 Docs changed / remaining gap
+- Changed: this file only (new §22). No ObservedFailures row (no proven new defect). No code/browser/run/Core-write.
+- Remaining gap (owner MAIN/X, optional hardening, NOT a blocker): the OOM was transient and the outbox/replay held correctly. If DB_COMMIT_FAILED recurs under load, consider bounding outbox growth / alerting on repeated per-run commit failures; no correctness change required. The 14 unresolved Sep19 + 5 Oct12 DB_COMMIT_FAILED rows are historical ledger noise (a resolve-contract decision belongs to MAIN/D-104, not this area).
+
