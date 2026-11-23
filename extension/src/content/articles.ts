@@ -26,12 +26,73 @@ export interface ExtractedArticle {
 }
 
 /**
+ * Detects whether a list item is ordered, preferring the stable structural
+ * signal (<ol> ancestor) over X's volatile generated class (D-102 last resort).
+ */
+function isOrderedListItem(node: Element): boolean {
+  const list = node.closest('ol, ul, [role="list"]');
+  if (list) return list.tagName.toLowerCase() === 'ol';
+  // LAST RESORT: only consulted when no list ancestor exists. ARIA has no
+  // distinct "ordered list" role, so a class is the only remaining signal.
+  const cls = typeof node.className === 'string' ? node.className : '';
+  return cls.includes('longform-ordered-list-item');
+}
+
+/**
+ * Classifies an article block using signals ranked by durability (D-102):
+ *   1. semantic HTML tags   (p / h1 / h2 / h3 / blockquote)
+ *   2. ARIA roles + aria-level (role=heading/blockquote/listitem)
+ *   3. X's volatile generated CSS classes — LAST RESORT only.
+ * Stable signals are returned immediately, so a volatile class can never
+ * override a semantic tag or ARIA role that contradicts it.
+ */
+function detectBlockType(node: Element): Pick<ArticleBlock, 'block_type' | 'ordered'> {
+  const tag = node.tagName.toLowerCase();
+
+  // 1) Semantic tags — most stable, least prone to X markup changes.
+  if (tag === 'p' || tag === 'h1' || tag === 'h2' || tag === 'h3' || tag === 'blockquote') {
+    return { block_type: tag };
+  }
+
+  // 2) ARIA roles — stable, author-supplied accessibility signals.
+  const role = (node.getAttribute('role') || '').toLowerCase();
+  if (role === 'heading') {
+    const level = (node.getAttribute('aria-level') || '').trim();
+    if (level === '1') return { block_type: 'h1' };
+    if (level === '3') return { block_type: 'h3' };
+    return { block_type: 'h2' }; // heading with missing/unknown level defaults to h2
+  }
+  if (role === 'blockquote') return { block_type: 'blockquote' };
+  if (role === 'listitem' || tag === 'li' || !!node.closest('ol, ul, [role="list"]')) {
+    return { block_type: 'li', ordered: isOrderedListItem(node) };
+  }
+
+  // 3) LAST RESORT — X's volatile generated classes. These rename often; they
+  //    are used only when no stable semantic/ARIA/list signal was found, and
+  //    they are never allowed to override the signals above.
+  const cls = typeof node.className === 'string' ? node.className : '';
+  if (cls.includes('longform-header-one')) return { block_type: 'h1' };
+  if (cls.includes('longform-header-two')) return { block_type: 'h2' };
+  if (cls.includes('longform-header-three')) return { block_type: 'h3' };
+  if (cls.includes('longform-blockquote')) return { block_type: 'blockquote' };
+  if (/longform-(un)?ordered-list-item/.test(cls)) {
+    return { block_type: 'li', ordered: cls.includes('longform-ordered-list-item') };
+  }
+
+  return { block_type: 'p' };
+}
+
+/**
  * Parses structured blocks (paragraphs, headings, blockquotes) from a container.
  */
 export function parseArticleBlocks(bodyEl: Element): ArticleBlock[] {
   const blocks: ArticleBlock[] = [];
   const draftBlocks = bodyEl.querySelectorAll('[data-block="true"]');
-  const candidateNodes = draftBlocks.length ? draftBlocks : bodyEl.querySelectorAll('p, h1, h2, h3, blockquote');
+  // Fallback query also includes ARIA-role blocks and list items so the
+  // semantic/ARIA paths work even when X drops the data-block attribute.
+  const candidateNodes = draftBlocks.length
+    ? draftBlocks
+    : bodyEl.querySelectorAll('p, h1, h2, h3, blockquote, li, [role="heading"], [role="blockquote"], [role="listitem"]');
 
   candidateNodes.forEach((node, idx) => {
     const code = node.querySelector('pre code');
@@ -43,24 +104,12 @@ export function parseArticleBlocks(bodyEl: Element): ArticleBlock[] {
       mediaDescriptions.length ? mediaDescriptions.join('\n') : node.textContent))?.trim() || '';
     if (!text) return;
 
-    let block_type: ArticleBlock['block_type'] = 'p';
-    const tag = node.tagName.toLowerCase();
-    if (tag === 'p') block_type = 'p';
-    else if (tag === 'h1') block_type = 'h1';
-    else if (tag === 'h2') block_type = 'h2';
-    else if (tag === 'h3') block_type = 'h3';
-    else if (tag === 'blockquote') block_type = 'blockquote';
-    if (node.classList.contains('longform-header-one')) block_type = 'h1';
-    else if (node.classList.contains('longform-header-two')) block_type = 'h2';
-    else if (node.classList.contains('longform-header-three')) block_type = 'h3';
-    else if (node.classList.contains('longform-blockquote')) block_type = 'blockquote';
-    else if (/longform-(un)?ordered-list-item/.test(node.className)) block_type = 'li';
-
+    const detected = detectBlockType(node);
     blocks.push({
       id: `block_${idx}`,
-      block_type,
+      block_type: detected.block_type,
       content: text,
-      ...(block_type === 'li' ? { ordered: node.classList.contains('longform-ordered-list-item') } : {}),
+      ...(detected.block_type === 'li' ? { ordered: detected.ordered ?? false } : {}),
     });
   });
 

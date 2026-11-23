@@ -745,9 +745,11 @@ def detect_stalled_x_runs(db: Any, now: Optional[datetime] = None,
     for run_id, started_at, raw_coverage, raw_counts in rows:
         coverage = _json_object(raw_coverage)
         network = coverage.get('network_wait') or {}
-        if network.get('waiting') and network.get('last_seen'):
-            # A currently observed offline interval is not a silent stall.
-            if now - _parse_run_time(network['last_seen']) <= timedelta(seconds=90):
+        last_seen = network.get('last_seen')
+        if last_seen:
+            if now - _parse_run_time(last_seen) <= timedelta(seconds=90):
+                # Fresh network/content heartbeat: collector is alive (waiting or
+                # actively scrolling/skipping). Not a silent stall.
                 continue
         counts = _json_object(raw_counts)
         records = max(0, int(counts.get('records_processed', 0) or 0))

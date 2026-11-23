@@ -770,7 +770,7 @@ describe('Timeline traversal beyond repeated virtualized cards', () => {
     vi.spyOn(window,'scrollBy').mockImplementation(()=>{});
     const pending=new XContentCoordinator().executeTimelineScrape(document,{runId:'empty-bottom',maxPostsPerRun:2});
     await vi.advanceTimersByTimeAsync(100000);
-    await expect(pending).resolves.toMatchObject({ok:false,totalSaved:0,totalTimelineItems:0,error:expect.stringContaining('source end')});
+    await expect(pending).resolves.toMatchObject({ok:false,totalSaved:0,totalTimelineItems:0,error:expect.stringContaining('mounted no tweet cards')});
   });
 });
 
@@ -1177,6 +1177,21 @@ describe('D-083 X batch acknowledgement deadline', () => {
   expect(send.mock.calls.filter(([m]: any) => m.type === 'X_BATCH')).toHaveLength(2);
   expect(result).toMatchObject({ ok: false, totalTimelineItems: 2, totalFailed: 1, totalSaved: 1 });
  });
+
+  it('wall-clock cap breaks a stranded paused batch wait when xOnlineNow is frozen', async () => {
+   vi.useFakeTimers();
+   bindXNetwork(document);
+   setXCollectionPaused(document, true);
+   const send = vi.fn((message: any, cb: any) => {
+    if (message.type === 'X_NETWORK_STATE') return Promise.resolve({ ok: true });
+    if (message.type === 'X_BATCH') return; // worker never replies
+    if (typeof cb === 'function') cb({ ok: true });
+   });
+   vi.stubGlobal('chrome', { runtime: { sendMessage: send } });
+   const pending = sendBatchToWorker('stranded-batch', [{ tweet_id: '101' }], ['101'], document);
+   await vi.advanceTimersByTimeAsync(X_BATCH_ACK_TIMEOUT_MS + X_PAUSE_RECOVERY_TIMEOUT_MS + 16_000);
+   await expect(pending).resolves.toMatchObject({ ok: false, error: { code: 'X_BATCH_ACK_TIMEOUT' } });
+  });
 });
 
 // ROOT CAUSE: an MV3 restart between the miss report and the unpause left the

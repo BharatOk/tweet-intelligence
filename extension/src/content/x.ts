@@ -11,7 +11,7 @@
  */
 
 import { SELECTORS, assertSafeTarget, isProhibitedElement } from './selectors';
-import { bindXNetwork, waitForXNetwork, sleepXOnline, xOnlineNow, setXCollectionPaused, recoverXNetworkOperation, xNetworkStalled, consumeXNetworkStall } from './network';
+import { bindXNetwork, waitForXNetwork, sleepXOnline, xOnlineNow, setXCollectionPaused, recoverXNetworkOperation, xNetworkStalled, consumeXNetworkStall, X_PAUSE_RECOVERY_TIMEOUT_MS } from './network';
 import { extractTweet, handleShowMore, findShowMoreControl, normalizeHandle, ExtractedTweet } from './extract';
 import { extractArticle, ExtractedArticle } from './articles';
 import { buildObservedThread, mergeObservedOrder } from './threads';
@@ -545,12 +545,16 @@ export async function sendBatchToWorker(
         resolve(response);
       };
       // Online time, like requestXDetailRecord: an outage or a deliberate pause
-      // freezes the deadline instead of raising a false miss. While the run is
-      // live it always advances, so this promise is guaranteed to settle within
-      // the budget even if the service worker never calls the reply callback.
+      // freezes the deadline instead of raising a false miss. A wall-clock cap
+      // covers the stranded-pause case where waitForXNetwork is not in this
+      // call stack: if the worker restarts mid-pause, xOnlineNow stays frozen
+      // and the online deadline never fires. The cap is generous enough to let
+      // a legitimate pause be recovered by waitForXNetwork (120s) plus the
+      // full online budget.
       const expiresAt = xOnlineNow(doc) + X_BATCH_ACK_TIMEOUT_MS;
+      const wallExpiresAt = Date.now() + X_BATCH_ACK_TIMEOUT_MS + X_PAUSE_RECOVERY_TIMEOUT_MS + 15_000;
       const deadline = setInterval(() => {
-        if (xOnlineNow(doc) >= expiresAt) finish({ ok: false,
+        if (xNetworkStalled(doc) || Date.now() >= wallExpiresAt || xOnlineNow(doc) >= expiresAt) finish({ ok: false,
           error: { code: 'X_BATCH_ACK_TIMEOUT', message: `X batch of ${records.length} record(s) for run ${runId} was not acknowledged within ${X_BATCH_ACK_TIMEOUT_MS / 1000} online seconds [batch_code=X_BATCH_ACK_TIMEOUT]` } });
       }, 250);
       try {
@@ -987,11 +991,13 @@ async function requestXDetailRecord(
     };
     // Online time, matching the worker's budgets and the rest of this content
     // script: an outage or a deliberate pause freezes the deadline instead of
-    // raising a false miss. While the run is live it always advances, so this
-    // promise is guaranteed to settle within the budget.
+    // raising a false miss. A wall-clock cap covers the stranded-pause case
+    // (worker restarted mid-pause, xOnlineNow frozen, no waitForXNetwork in
+    // this stack) so the run fails loudly instead of wedging forever.
     const expiresAt = xOnlineNow(doc) + X_DETAIL_REQUEST_TIMEOUT_MS;
+    const wallExpiresAt = Date.now() + X_DETAIL_REQUEST_TIMEOUT_MS + X_PAUSE_RECOVERY_TIMEOUT_MS + 15_000;
     const deadline = setInterval(() => {
-      if (xOnlineNow(doc) >= expiresAt) finish({ ok: false,
+      if (xNetworkStalled(doc) || Date.now() >= wallExpiresAt || xOnlineNow(doc) >= expiresAt) finish({ ok: false,
         error: `Temporary X detail read for ${tweet.tweet_id} did not return within ${X_DETAIL_REQUEST_TIMEOUT_MS / 1000} online seconds [detail_code=X_DETAIL_REQUEST_TIMEOUT]` });
     }, 250);
     try {
@@ -1638,6 +1644,11 @@ export class XContentCoordinator {
 
 
         }
+        // Liveness heartbeat: skipping already-captured cards produces no
+        // batch commits. Keep Core watchdog informed the collector is alive.
+        if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+          try { const r: any = chrome.runtime.sendMessage({ type: 'X_CHECKPOINT_UPDATE', payload: { run_id: options.runId, scroll_y: Math.round((doc.defaultView||window).scrollY||lastScrollY), last_item_id: lastItemId } }); void Promise.resolve(r).catch(() => {}); } catch {}
+        }
 
       // D-072a: hitOverlap is not a terminal stop (captured cards are cheap skips).
       // D-097 build mode: do not stop at last-saved/old-captured boundary; keep scrolling older until budget/cancel/error.
@@ -1653,15 +1664,37 @@ export class XContentCoordinator {
           ? settledBottomChecks + 1 : 0;
         previousTimelineHeight = height;
         // A settled empty shell is not proof that the source ever mounted.
-        if (tweetEls.length > 0 && settledBottomChecks >= 4) {
-          if (buildMode) {
-            // D-097: during build, do not stop at last-saved/old boundary; keep scrolling older.
-            // Feed exhaustion is not a problem; only stop if we made no progress for a long time.
-            if (settledBottomChecks >= 20) { sourceEndObserved = true; break; }
-          } else {
-            sourceEndObserved = true;
+        // But scrolling forever with zero bound tweets is also not progress:
+        // it burns the Core watchdog budget and produces a silent stall.
+        // After a bounded settle window, fail loudly so the run can be
+        // resumed from its committed cursor once the page/source recovers.
+        if (settledBottomChecks >= 4) {
+          if (tweetEls.length === 0 && settledBottomChecks >= 8) {
+            totalFailed++;
+            await reportFailure(
+              'X timeline mounted no tweet cards after repeated bottom-settled scrolls; refusing to scroll indefinitely with zero progress.',
+              undefined,
+              'X_CAPTURE_WEIRD_ISSUE',
+              true
+            );
             break;
           }
+          if (tweetEls.length > 0) {
+            if (buildMode) {
+              // D-097: during build, do not stop at last-saved/old boundary; keep scrolling older.
+              // Feed exhaustion is not a problem; only stop if we made no progress for a long time.
+              if (settledBottomChecks >= 20) { sourceEndObserved = true; break; }
+            } else {
+              sourceEndObserved = true;
+              break;
+            }
+          }
+        }
+        // Liveness: skip-scrolling through already-captured/seen cards produces
+        // no batch commits, but the collector is alive. Report checkpoint so
+        // Core watchdog doesn't pause it as stalled.
+        if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+          try { const r: any = chrome.runtime.sendMessage({ type: 'X_CHECKPOINT_UPDATE', payload: { run_id: options.runId, scroll_y: Math.round((doc.defaultView||window).scrollY||lastScrollY), last_item_id: lastItemId } }); void Promise.resolve(r).catch(() => {}); } catch {}
         }
       }
 

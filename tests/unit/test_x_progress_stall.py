@@ -7,6 +7,7 @@ advancing, so the observer must watch committed progress counters in Core.
 """
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+import json
 import tempfile
 import threading
 import time
@@ -117,6 +118,20 @@ class TestXProgressStall(unittest.TestCase):
         for run_id, status in (('paused-x', 'paused'), ('done-x', 'success'), ('youtube-running', 'running')):
             self.assertEqual(repository.get_run(self.owner, run_id)['status'], status)
             self.assertEqual(repository.get_run(self.owner, run_id)['errors'], [])
+
+    def test_fresh_network_last_seen_counts_as_liveness_even_when_not_waiting(self):
+        self._run('heartbeat-alive')
+        self._watch('heartbeat-alive', 3, 10)
+        with self.owner.transaction() as db:
+            db.execute(
+                "UPDATE runs SET coverage=? WHERE run_id=?",
+                [json.dumps({'network_wait': {'waiting': False, 'last_seen': (self.now - timedelta(seconds=30)).isoformat()},
+                              'progress_watch': {'records_processed': 3, 'last_progress_at': (self.now - timedelta(seconds=300)).isoformat(), 'stall_reported': False}}),
+                 'heartbeat-alive'],
+            )
+        self.assertEqual(scheduler.detect_stalled_x_runs(self.owner, now=self.now), [])
+        run = repository.get_run(self.owner, 'heartbeat-alive')
+        self.assertEqual(run['status'], 'running')
 
     def test_background_watchdog_runs_the_progress_detector(self):
         self._run('loop-stall')

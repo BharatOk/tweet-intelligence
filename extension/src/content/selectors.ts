@@ -1,20 +1,24 @@
 /**
  * DOM selectors and safety constraints for Twitter / X content scripts.
+ *
+ * D-102 note (2026-11-23): dead/unused keys were removed so they cannot mislead
+ * future edits. Their live equivalents are inline literals in production and
+ * must be updated there:
+ *   - notification -> x.ts (findNewPostNotificationLink, notification-card selector)
+ *   - quoteTweet   -> extract.ts ('[data-testid="quoteTweet"]' literals)
+ *   - threadLink / userAvatar / metrics.bookmark -> no live production usage.
  */
 
 export const SELECTORS = {
-  notification: 'article[data-testid="notification"]',
   tweet: 'article[data-testid="tweet"]',
   tweetText: '[data-testid="tweetText"]',
   showMore: '[data-testid="tweet-text-show-more-link"]',
-  threadLink: 'a[href*="/status/"][role="link"], a.thread-link',
   articleCard: '[data-testid="card.wrapper"], [data-testid="card.layoutLarge.detail"], [data-testid="article-card"]',
   articlePreview: '[data-testid="article-cover-image"], a[href*="/article/"]:not([href*="/media/"])',
   articleRoot: '[data-testid="twitterArticleReadView"], article[data-testid="article"], [data-testid="article-container"], .x-article-root',
   articleTitle: '[data-testid="twitter-article-title"], [data-testid="article-title"], .article-title, h1',
   articleBody: '[data-testid="longformRichTextComponent"], [data-testid="article-body"], .article-content',
   userName: '[data-testid="User-Name"]',
-  userAvatar: '[data-testid="Tweet-User-Avatar"], img[src*="profile_images"]',
   // Stable testid first; ARIA label is an independent signal that survives a
   // testid rename (live X switcher exposes aria-label="Account menu").
   accountSwitcher: '[data-testid="SideNav_AccountSwitcher_Button"], button[aria-label="Account menu" i]',
@@ -24,13 +28,11 @@ export const SELECTORS = {
   profileLink: '[data-testid="AppTabBar_Profile_Link"], a[aria-label="Profile" i][href^="/"], a[aria-label="Profile" i][href^="http"]',
   postsHeading: '[data-testid="TopNavBar"] h2[role="heading"], h2[role="heading"], div[role="heading"]',
   timestamp: 'time',
-  quoteTweet: '[data-testid="quoteTweet"]',
   media: '[data-testid="tweetPhoto"] img, video',
   metrics: {
     like: '[data-testid="like"], [data-testid="unlike"]',
     reply: '[data-testid="reply"]',
     retweet: '[data-testid="retweet"], [data-testid="unretweet"]',
-    bookmark: '[data-testid="bookmark"], [data-testid="removeBookmark"]',
   },
   challenge: [
     '[data-testid="challenge"]',

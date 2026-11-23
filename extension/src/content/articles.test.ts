@@ -318,3 +318,57 @@ it('preserves timeline-only quoted thread intent when the quoted post also conta
  await vi.advanceTimersByTimeAsync(20000);
  expect((await pending).record.quoted_detail).toMatchObject({expect_thread:true,expect_article:true});
 });
+
+// ── D-102: durable, semantic/ARIA-first article block detection ──────────────
+it('detects headings from semantic tags without relying on volatile classes', () => {
+  const body = document.createElement('div');
+  body.innerHTML = '<h1>One</h1><h2>Two</h2><h3>Three</h3><p>Para</p><blockquote>Quote</blockquote>';
+  expect(parseArticleBlocks(body).map(b => b.block_type)).toEqual(['h1', 'h2', 'h3', 'p', 'blockquote']);
+});
+
+it('detects ARIA role=heading (aria-level) and role=blockquote', () => {
+  const body = document.createElement('div');
+  body.innerHTML = [
+    '<div data-block="true" role="heading" aria-level="1"><span data-text="true">H1</span></div>',
+    '<div data-block="true" role="heading" aria-level="2"><span data-text="true">H2</span></div>',
+    '<div data-block="true" role="heading" aria-level="3"><span data-text="true">H3</span></div>',
+    '<div data-block="true" role="blockquote"><span data-text="true">Quote</span></div>',
+  ].join('');
+  expect(parseArticleBlocks(body).map(b => b.block_type)).toEqual(['h1', 'h2', 'h3', 'blockquote']);
+});
+
+it('detects list items via role/tag and identifies ordered lists via an <ol> parent', () => {
+  const body = document.createElement('div');
+  body.innerHTML = [
+    '<ol><li data-block="true"><span data-text="true">First</span></li></ol>',
+    '<ul><li data-block="true"><span data-text="true">Bullet</span></li></ul>',
+    '<div data-block="true" role="listitem"><span data-text="true">Role item</span></div>',
+  ].join('');
+  const blocks = parseArticleBlocks(body);
+  expect(blocks.map(b => b.block_type)).toEqual(['li', 'li', 'li']);
+  expect(blocks.map(b => b.ordered)).toEqual([true, false, false]);
+});
+
+it('uses volatile classes only as a last-resort fallback and never lets them override stable signals', () => {
+  const body = document.createElement('div');
+  body.innerHTML = [
+    '<div data-block="true" class="longform-header-two">Only a volatile class</div>', // fallback -> h2
+    '<h2 data-block="true" class="longform-header-one">Semantic tag wins</h2>',        // tag beats class
+    '<div data-block="true" role="blockquote" class="longform-header-three">ARIA wins</div>', // role beats class
+  ].join('');
+  expect(parseArticleBlocks(body).map(b => b.block_type)).toEqual(['h2', 'h2', 'blockquote']);
+});
+
+it('still falls back to volatile list classes when X renders items as plain divs', () => {
+  const body = document.createElement('div');
+  body.innerHTML = '<div data-block="true" class="longform-ordered-list-item"><span data-text="true">X div item</span></div>';
+  const [block] = parseArticleBlocks(body);
+  expect(block.block_type).toBe('li');
+  expect(block.ordered).toBe(true);
+});
+
+it('captures ARIA-only blocks via the fallback query when data-block is absent', () => {
+  const body = document.createElement('div');
+  body.innerHTML = '<div role="heading" aria-level="2">Heading</div><div role="listitem">Item</div>';
+  expect(parseArticleBlocks(body).map(b => b.block_type)).toEqual(['h2', 'li']);
+});

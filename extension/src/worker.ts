@@ -345,9 +345,10 @@ async function waitForTabComplete(tabId: number, timeoutMs: number, collector?: 
   } finally { cleanup(); }
 }
 
-function persistXNetwork(runId: string, collector: ActiveXCollector): void {
+function persistXNetwork(runId: string, collector: ActiveXCollector, force = false): void {
   if (collector.networkClosed) return;
   const waiting = xNetworkPaused(collector);
+  if (!force && !waiting && collector.lastNetworkWaiting === waiting) return;
   collector.lastNetworkWaiting = waiting;
   const previous = collector.networkWrites || Promise.resolve();
   collector.networkWrites = previous.then(async () => {
@@ -520,7 +521,6 @@ async function drainPendingXFinalResultsNow(api: any): Promise<void> {
   if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
   const stored = await chrome.storage.local.get([X_PENDING_FINAL_RESULTS_KEY]);
   const queue: any[] = Array.isArray(stored?.[X_PENDING_FINAL_RESULTS_KEY]) ? stored[X_PENDING_FINAL_RESULTS_KEY] : [];
-  if (!queue.length) return;
   const remaining: any[] = [];
   for (const entry of queue) {
     const runId = entry?.run_id;
@@ -577,6 +577,54 @@ async function drainPendingXFinalResultsNow(api: any): Promise<void> {
     }
   }
   await chrome.storage.local.set({ [X_PENDING_FINAL_RESULTS_KEY]: remaining });
+
+  // D-101/OF-184 safety net: if Core watchdog paused an X run as progress_stalled
+  // but the content script froze before writing a durable final result, there is
+  // nothing to replay. Finalize terminal-partial from Core's committed counts so
+  // the run does not sit paused forever; it can be resumed from its cursor.
+  if (typeof api?.getStatus === 'function') try {
+    const statusRes = await api.getStatus();
+    const activeRuns: any[] = Array.isArray(statusRes?.data?.active_runs) ? statusRes.data.active_runs : [];
+    const stalledXRuns = activeRuns.filter(r => r?.source === 'x' && r?.status === 'paused' && r?.run_id && !activeXCollectors.has(r.run_id) && !resumingXRuns.has(r.run_id));
+    for (const ar of stalledXRuns) {
+      const runId = String(ar.run_id);
+      if (remaining.some(e => e?.run_id === runId)) continue; // already queued/handled
+      let runDetail: any;
+      try { runDetail = await api.getRun(runId); } catch { continue; }
+      if (!runDetail?.ok) continue;
+      const rd = runDetail.data;
+      if (rd?.status !== 'paused') continue;
+      if (rd?.coverage?.collector_pause?.reason !== 'progress_stalled') continue;
+      const counts = rd?.counts || {};
+      const saved = Math.max(0, Number(counts.saved) || 0);
+      const failed = Math.max(0, Number(counts.failed) || 0);
+      const updated = Math.max(0, Number(counts.updated) || 0);
+      const body = {
+        status: (saved > 0 || updated > 0) ? 'partial' : 'failed',
+        counts: { saved, failed, queued_at_finish: 0 },
+        error: 'X collector stalled with no durable final result (content script froze before finalization). Finalized from committed cursor; resume to continue.',
+      };
+      let finish = await api.finishXRun(runId, body);
+      if (!finish.ok && finish.error?.code === 'RUN_NOT_ACTIVE') {
+        const released = await api.resumeRun(runId);
+        if (released.ok) finish = await api.finishXRun(runId, body);
+      }
+      if (!finish.ok && finish.error?.code !== 'RUN_ALREADY_FINISHED' && !finish.data?.idempotent) {
+        await cacheEmergencyError({ source: 'worker', timestamp: new Date().toISOString(),
+          message: `X run ${runId}: stalled-no-final-result synthesis failed: ${finish.error?.message || 'no acknowledgment'}` });
+        continue;
+      }
+      const persisted = finish.data?.status;
+      const terminalStatus = persisted === 'completed' || persisted === 'partial' || persisted === 'failed' ? persisted : body.status;
+      await xRunJournal.append(runId, 'run_finished', { detail: {
+        status: terminalStatus, saved, failed, queued_at_finish: 0, recovered_after_stall_no_final_result: true,
+      } });
+      await updateManualRunStatus('x', runId, terminalStatus, body.error);
+    }
+  } catch (error: any) {
+    await cacheEmergencyError({ source: 'worker', timestamp: new Date().toISOString(),
+      message: `X stalled-no-final-result sweep failed: ${error?.message || String(error)}` });
+  }
 }
 
 /** Clears the durable copy once a live collectXRun has received the same result. */
@@ -965,7 +1013,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     await updateManualRunStatus('x', runId, status, error);
   };
   collector.networkHeartbeat = setInterval(() => {
-    if (!collector.paused) persistXNetwork(runId, collector);
+    if (!collector.paused) persistXNetwork(runId, collector, xNetworkPaused(collector));
   }, 15_000);
   try {
     if (typeof chrome === 'undefined' || !chrome.tabs) {
@@ -1841,6 +1889,7 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
         last_item_id: last_item_id || collector.checkpoint.last_item_id,
       };
       await chrome.storage.local.set({ [`x_resume_${run_id}`]: collector.checkpoint });
+      persistXNetwork(run_id, collector, true);
       return { ok: true, data: { run_id } };
     }
 
