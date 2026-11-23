@@ -66,6 +66,16 @@ How the work is governed and verified: the failure ledger, the evidence bar, bro
 - **Scope boundary (HARD):** this is **build-mode backfill only**. It is NOT a general per-profile-scraping feature, and it is NOT required for / does NOT go into the actual extension. The live extension keeps its normal followed-timeline behavior.
 - **Open dependency:** need the list of accounts with notifications ON. How to obtain that list (X settings UI vs data file) is an open loop — see `work areas\A - X capture (notes).md`.
 
+## 4ae. D-108 - NEVER IDLE / NEVER WAIT ON A FEW SUBAGENTS; ALWAYS REVEAL GAPS + ORCHESTRATE WIDE (2026-11-23, user-verbatim, PERMANENT, HARD, WHOLE PROJECT)
+
+**User (verbatim):** "I don't understand why you repeatedly pausing for just subagent. you are just waiting for one sub-agent repeatedly as if you're pretending that there's just one little area of the project that needs work... there are lots and lots of still open gaps and loops across this entire project. So why are you just waiting for one sub-agent? You have to plan and orchestrate. You have to find and reveal gaps. From now, please before you pause for any or two, any low number of sub-agents, you have to actively work to reveal any gaps. Do whatever you can to reveal gaps and then orchestrate. You cannot just sit idly by and pretend that the one or two sub-agents that are running is all that is left... please save all this permanently so I never have to tell you this again."
+
+**Rule (HARD, enforced also in `C:\Users\mohit\.config\opencode\AGENTS.md` §8 which is loaded every session):**
+1. Running subagents are NEVER a reason to idle. 1-2 running agents = dispatch MORE across non-overlapping areas, not "report and wait".
+2. Before EVERY user-facing status message, in that SAME turn: (a) run a fresh gap-revelation sweep (grep/read work-area docs for STILL OPEN / NOTRUN / UNRESOLVED / PARTIAL / open loop), and (b) have subagents actively running across MULTIPLE areas or main actively closing gaps. A status report without this is a violation.
+3. Own integration + verification; every reported gap must have an active owner (D-105). Never report then pause.
+4. This repeats D-074 (advance in parallel), D-075 (no idle on long child), D-100 (orchestrator-first), D-105 (reporting gaps mandates advancement) — now made explicit and always-loaded.
+
 ## 4ad. D-107 - BUILD MODE = ACTIVE DRIVING, NO SCHEDULE-WAITING, NO "BLOCKER" FRAMING (2026-11-23, user-verbatim, PERMANENT, WHOLE PROJECT)
 
 **User (verbatim):** "1. About your honest caveat: I'm sure there's probably not a blocker in your language there. Super confusing. I've been very clear that the timeline just keeps scrolling deep, so I don't know what you're saying there. 2. About the X run: Never wait for a scheduled X run to do anything. You are in build mode. The scheduled X runs are for when this is built. You must not wait for any time-bound dependency while you're in build mode. I think I've told this time-bound dependency thing earlier, so I don't know why you're not respecting it."
