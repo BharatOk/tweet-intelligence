@@ -170,6 +170,18 @@ def log_error(
         except Exception:
             db_success = False
 
+    # D-104: no silent failure. If the run append failed or there is no run_id,
+    # mirror into the universal sentinel ledger so /v1/errors, the UI errors
+    # screen, and MCP errors() can see it. Never double-record a successful
+    # run-scoped append (that is already visible via list_errors).
+    if not db_success and db is not None:
+        try:
+            facet = str(normalized.get("source") or "core")
+            repository.record_error(db, dict(normalized), facet=facet)
+            db_success = True
+        except Exception:
+            db_success = False
+
     if not db_success:
         log_path = Path(errors_log_path)
         try:

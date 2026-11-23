@@ -963,15 +963,66 @@ def _merge_run_error(errors: List[Dict[str, Any]], error: Dict[str, Any]) -> Non
         "retryable": bool(error.get("retryable", False)), "resolved": bool(error.get("resolved", False)),
         "first_seen_at": error.get("first_seen_at") or error.get("timestamp") or now,
         "last_seen_at": error.get("last_seen_at") or error.get("timestamp") or now,
+        "occurrences": max(1, int(error.get("occurrences", 1) or 1)),
     }
     identity = ("source", "code", "message", "item_id", "item_key", "item_kind", "stage")
     for previous in errors:
         if not previous.get("resolved") and all(previous.get(key) == normalized.get(key) for key in identity):
             first = previous.get("first_seen_at") or normalized["first_seen_at"]
+            occurrences = max(1, int(previous.get("occurrences", 1) or 1)) + max(1, int(normalized.get("occurrences", 1) or 1))
             previous.update(normalized)
             previous["first_seen_at"] = first
+            previous["occurrences"] = occurrences
             return
     errors.append(normalized)
+
+
+SYSTEM_ERROR_PREFIX = "system:"
+
+
+def system_run_id(facet: str) -> str:
+    """Stable runs-table bucket id for one facet's universal error ledger."""
+    safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in str(facet)).strip("_") or "core"
+    return f"{SYSTEM_ERROR_PREFIX}{safe}"
+
+
+def record_error(db: Any, error_obj: Dict[str, Any], facet: Optional[str] = None) -> str:
+    """Record a facet error in the universal ``runs.errors`` ledger.
+
+    A single sentinel run per facet (``system:<facet>``) holds errors that have
+    no real run to attach to — LLM, scheduler, storage, MCP, UI, Core fallback.
+    Reusing the existing store means ``list_errors``/``/v1/errors`` see every
+    error with no endpoint or schema change, and ``_merge_run_error`` supplies
+    the same 7-field dedup, first/last_seen and resolved state as run errors.
+
+    Every caller must pass a distinct ``facet`` (or a ``system:<facet>`` source)
+    so a new subsystem never silently lands in another facet's bucket. The
+    original code/message/action/context/retryable fields are preserved; only
+    ``source`` is namespaced and ``facet`` is added. Nothing is deleted or
+    relabelled. Returns the sentinel run_id so callers can verify the write.
+    """
+    raw_source = str(error_obj.get("source") or "")
+    if raw_source.startswith(SYSTEM_ERROR_PREFIX):
+        resolved_facet = raw_source.split(":", 1)[1] or "core"
+    else:
+        resolved_facet = str(facet or raw_source or "core")
+    run_id = system_run_id(resolved_facet)
+    normalized = dict(error_obj)
+    normalized["source"] = f"{SYSTEM_ERROR_PREFIX}{resolved_facet}"
+    normalized["facet"] = resolved_facet
+
+    with db.transaction() if hasattr(db, "transaction") else nullcontext(db) as conn:
+        # A plain INSERT ... DO NOTHING keeps prior errors intact on re-entry.
+        _execute(
+            conn,
+            "INSERT INTO runs (run_id, source, trigger, status, started_at, finished_at, "
+            "coverage, errors, counts, stop_reason, retry_after) "
+            "VALUES (?, 'all', 'manual', 'failed', ?, NULL, '{}', '[]', '{}', NULL, NULL) "
+            "ON CONFLICT (run_id) DO NOTHING",
+            [run_id, datetime.now(timezone.utc)],
+        )
+        append_run_error(conn, run_id, normalized)
+    return run_id
 
 
 def append_run_error(db: Any, run_id: str, error_obj: Dict[str, Any]) -> None:
@@ -1207,7 +1258,11 @@ def get_active_runs(db: Any) -> List[Dict[str, Any]]:
 
 
 def get_latest_run(db: Any, source: str) -> Optional[Dict[str, Any]]:
-    res = _execute(db, "SELECT * FROM runs WHERE source IN (?, 'all') ORDER BY started_at DESC LIMIT 1", [source])
+    res = _execute(
+        db,
+        "SELECT * FROM runs WHERE source IN (?, 'all') AND run_id NOT LIKE ? ORDER BY started_at DESC LIMIT 1",
+        [source, f"{SYSTEM_ERROR_PREFIX}%"],
+    )
     return _row_to_dict(res, res.fetchone())
 
 
@@ -1265,6 +1320,10 @@ def resolve_matching_errors(
 
         resolved_count = 0
         for r_id, raw_errors in rows:
+            # Sentinel runs hold system/facet errors, not item-recovery errors.
+            # A source-only resolve must never mass-resolve them (D-104).
+            if str(r_id).startswith(SYSTEM_ERROR_PREFIX):
+                continue
             if not raw_errors:
                 continue
             try:
@@ -1275,6 +1334,8 @@ def resolve_matching_errors(
             modified = False
             for err in err_list:
                 if not isinstance(err, dict):
+                    continue
+                if err.get("system_error") or str(err.get("source", "")).startswith(SYSTEM_ERROR_PREFIX):
                     continue
                 if err.get("resolved", False):
                     continue
@@ -1307,6 +1368,44 @@ def resolve_matching_errors(
             if modified:
                 _execute(db, "UPDATE runs SET errors = ? WHERE run_id = ?", [json.dumps(err_list), r_id])
 
+        return resolved_count
+
+
+def resolve_system_errors(db: Any, facet: str, codes: Optional[List[str]] = None) -> int:
+    """Resolve unresolved errors in one system sentinel run (system:<facet>).
+
+    Narrow by design: only the named sentinel run is touched, never real run
+    errors, and never other facets. This avoids the mass-resolve risk that
+    D-104 guards against in resolve_matching_errors. Returns resolved count.
+    """
+    run_id = system_run_id(facet)
+    now_iso = datetime.now(timezone.utc).isoformat()
+    with db.transaction() if hasattr(db, "transaction") else nullcontext(db) as conn:
+        row = _fetchone(conn, "SELECT errors FROM runs WHERE run_id = ?", [run_id])
+        if not row or not row[0]:
+            return 0
+        raw_errors = row[0]
+        try:
+            err_list = json.loads(raw_errors) if isinstance(raw_errors, str) else list(raw_errors)
+        except Exception:
+            return 0
+        modified = False
+        resolved_count = 0
+        for err in err_list:
+            if not isinstance(err, dict):
+                continue
+            if err.get("resolved", False):
+                continue
+            if str(err.get("source", "")).startswith(SYSTEM_ERROR_PREFIX) is False and not err.get("system_error"):
+                continue
+            if codes and err.get("code") not in codes:
+                continue
+            err["resolved"] = True
+            err["resolved_at"] = now_iso
+            modified = True
+            resolved_count += 1
+        if modified:
+            _execute(conn, "UPDATE runs SET errors = ? WHERE run_id = ?", [json.dumps(err_list), run_id])
         return resolved_count
 
 
@@ -1365,6 +1464,16 @@ def list_errors(db: Any, run_id: Optional[str] = None) -> List[Dict[str, Any]]:
                 if isinstance(err, dict):
                     err_copy = dict(err)
                     err_copy.setdefault("run_id", r_id)
+                    source = str(err_copy.get("source") or "")
+                    if str(r_id).startswith(SYSTEM_ERROR_PREFIX) or source.startswith(SYSTEM_ERROR_PREFIX):
+                        # Universal ledger: tag the facet so the single errors
+                        # screen can filter any present or future subsystem.
+                        err_copy.setdefault("system_error", True)
+                        err_copy.setdefault(
+                            "facet",
+                            source.split(":", 1)[1] if source.startswith(SYSTEM_ERROR_PREFIX)
+                            else str(r_id).split(":", 1)[1],
+                        )
                     all_errors.append(err_copy)
                 else:
                     all_errors.append({"run_id": r_id, "error": err})

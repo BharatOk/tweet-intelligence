@@ -27,6 +27,8 @@ How the work is governed and verified: the failure ledger, the evidence bar, bro
 
 ## 4b-findings (2026-11-23, D-104 investigation, evidence-backed)
 
+**2026-11-23 transcript reconciliation (unverified by this doc pass):** D-104 counsel subagent failed (opencode free-tier quota); impl `ses_df9429f74ffem31I7aXW53RExD` and backfill `ses_df9429f71ffeDPBoYP2NGJQsW0` later failed "Model unavailable: opencode/hy4-flash-free". Working tree has uncommitted D-104 code (core/repo/scheduler/mcp_research_tools/api/app/ErrorsView/test_d104_universal_errors.py + `work areas/D-104 counsel substitute (adversarial self-review).md`) - **not verified, not committed; protected-file gate still applies**. User correction (2026-11-23, verbatim intent): opencode quota not exhausted for BigPickle/IcemanFree; different issue - resume backfill, do not restart; find real cause and keep moving. Backfill subagent was contacted with this correction before model-unavailable failure.
+
 **Central store EXISTS but is not universal.** `core.log_error()` → `runs.errors` (DB) + `data/errors.log` fallback; `repository._merge_run_error()` dedups on 7-field identity with first/last_seen/resolved; `/v1/errors` reads only `runs.errors` (live total 2122, unresolved 680). It genuinely carries BOTH X and YouTube (area-H correction stands — do not re-report as X-only).
 
 **Silos / gaps (ranked):** G1 LLM errors live in `llm_errors.jsonl`, only in `/v1/llm/errors` — never in `/v1/errors`, UI, or MCP (live 503s invisible centrally). G2 NO MCP error tool — 20 tools, none expose current errors; `archive_status` shows counts only. G3 scheduler/backup/watchdog errors are logger-only (`scheduler.py:930,940,969,974,978,990,1024`). G4 `run_id=None` errors downgrade to plain-text `errors.log`, never enter `/v1/errors`; `core.py:170,184` double-swallow. G5 disk/staging failures return HTTP envelopes only. G6 no dedicated single UI errors screen — split across Diagnostics (capped 100 of 2122), Channels, Overview, one overwritten emergency slot, native-host files. G7 UI cap/no resolved-count display (known counsel-9.6 residual in area H — do not re-litigate). G8 silent `except: pass` (`llm_queue.py:353`, mcp tools, core, diagnostics). G9 browser errors single slot; X page JS errors beyond one 429 marker uncaptured. G10 `ObservedFailures.md` manual only (by design).
@@ -44,7 +46,13 @@ How the work is governed and verified: the failure ledger, the evidence bar, bro
 4. **Reliable capture mechanism** — investigate whether a universal hook exists (central error recorder consumed by every subsystem); if not, design/implement a much better one. Every catch/retry/terminal path should record a structured, deduplicated error with source, code, message, first_seen/last_seen, resolved state.
 5. **Durable + honest** — errors are surfaced as-is, never relabeled/hidden/deleted (ties to D-081 ledger honesty); green builds/test passes are not proof of health.
 
-## 4a. D-100 STRENGTHENED (2026-11-22, PERMANENT, user-verbatim) — orchestrator-first, whole project
+## 4aa. D-105 - REPORTING GAPS MANDATES IMMEDIATE ADVANCEMENT (2026-11-23, user-verbatim, PERMANENT)
+
+User: "you're reporting to me there's still a lot of gaps and open loops remaining. But you're not advancing them to move the project forward. I shouldn't have to tell you this man... Whenever you tell me that there are gaps any gaps remaining more open loops you must actively orchestrate to advance the project, instead of pausing, because I do not understand what you're waiting for. I mean the other sub-agents can or you can run while the X capture is happening. Do you understand"
+
+**Standing rule (PERMANENT):** The moment I report ANY gap or open loop to the user, I MUST in the same breath be actively orchestrating subagents to advance it. NEVER report gaps as a static status and end the turn / wait. There is no "waiting" state to hand back — other subagents (or main) can always work in parallel on non-overlapping areas while X capture or any long-running task is happening. Concretely: every gap listed = a subagent launched on it (or main actively working it) before or with the report. If a gap cannot be advanced for a genuinely external reason, say exactly why AND show what parallel work IS advancing. Pausing after a gaps-list is a violation of D-105/D-100/D-098/D-099. "I'll report when it lands" is not acceptable as a reason to idle — keep other lines moving.
+
+## 4a. D-100 STRENGTHENED (2026-11-22, PERMANENT, user-verbatim) - orchestrator-first, whole project
 
 User: "throughout the entirety of this project you have to prioritize use of sub-agents; you have to divide up work and you have to act as a planner and orchestrator. And so this project can advance faster."
 

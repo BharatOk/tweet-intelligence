@@ -143,17 +143,35 @@ def _now() -> datetime:
 
 
 # ---------------- error log (tail shown in the UI) ----------------
-def log_error(data_dir: Any, layer: str, ref: str, message: str, status: Optional[int] = None) -> None:
+def log_error(data_dir: Any, layer: str, ref: str, message: str, status: Optional[int] = None, db: Any = None) -> None:
+    now = _now().isoformat()
     try:
         path = Path(data_dir) / ERROR_LOG
         path.parent.mkdir(parents=True, exist_ok=True)
-        line = json.dumps({"at": _now().isoformat(), "layer": layer, "ref": ref, "status": status,
+        line = json.dumps({"at": now, "layer": layer, "ref": ref, "status": status,
                            "message": message[:500]}, ensure_ascii=False)
         lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
         lines = (lines + [line])[-300:]
         path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     except OSError:
         logger.exception("Could not write LLM error log")
+    # D-104: mirror to the universal error ledger so /v1/errors, the UI errors
+    # screen, and MCP errors() see LLM failures without reading llm_errors.jsonl.
+    if db is not None:
+        try:
+            from . import repository as _repository
+        except ImportError:  # pragma: no cover
+            from backend.tweet_intelligence import repository as _repository
+        try:
+            _repository.record_error(db, {
+                "source": "llm", "code": f"LLM_{str(layer).upper()}_FAILED",
+                "message": str(message)[:500],
+                "action": "Check LLM settings/provider and retry the affected layer.",
+                "technical_context": json.dumps({"layer": layer, "ref": ref, "status": status}, ensure_ascii=False),
+                "retryable": True, "item_id": str(ref), "stage": str(layer),
+            }, facet="llm")
+        except Exception:
+            logger.debug("Could not persist LLM error to universal ledger", exc_info=True)
 
 
 def tail_errors(data_dir: Any, limit: int = 50) -> List[Dict[str, Any]]:
@@ -350,8 +368,8 @@ def _merge_topic_boxes(cfg: Dict[str, Any], boxes: list[dict], chunk_count: int,
         merged = llm.parse_topics(out, chunk_count)
         if merged:
             return merged
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Topic-box merge failed for %s; falling back to deterministic normalization: %s", video_title, exc)
     seen: set[int] = set()
     norm = []
     for i, b in enumerate(boxes, start=1):
@@ -442,7 +460,7 @@ def process_box(db: Any, cfg: Dict[str, Any], key: Tuple[str, str, bool], data_d
             clear_provider_gate()
         return bool(done)  # empty => chunks changed mid-pass; boxes discarded, will be rebuilt
     except Exception as exc:
-        log_error(data_dir, "topic_boxes", ref, str(exc), getattr(exc, "status", None))
+        log_error(data_dir, "topic_boxes", ref, str(exc), getattr(exc, "status", None), db=db)
         _fail(db, "transcripts", where, [vid, lang, gen], "box", cfg, exc)
         return False
 
@@ -471,7 +489,7 @@ def process_short_batch(db: Any, cfg: Dict[str, Any], rows: list, data_dir: Any,
         posts = "\n".join(json.dumps({"id": i, "text": t}, ensure_ascii=False) for i, t in rows)
         got = llm.parse_short_batch(llm.call_llm(cfg, "short_tweet", {"posts": posts}, post=post), set(ids))
     except Exception as exc:
-        log_error(data_dir, "short_tweet", f"{len(ids)} posts", str(exc), getattr(exc, "status", None))
+        log_error(data_dir, "short_tweet", f"{len(ids)} posts", str(exc), getattr(exc, "status", None), db=db)
         _fail_many(db, "tweets", "tweet_id", ids, "ai", cfg, exc)
         return 0
     done = 0
@@ -569,7 +587,7 @@ def process_long_batch(db: Any, cfg: Dict[str, Any], keys: list, data_dir: Any, 
     try:
         got = llm.parse_detailed_batch(_call_description_writer(cfg, "detailed_batch", {"items": "\n".join(items)}, post=post), ids)
     except Exception as exc:
-        log_error(data_dir, "detailed_batch", f"{len(ids)} items", str(exc), getattr(exc, "status", None))
+        log_error(data_dir, "detailed_batch", f"{len(ids)} items", str(exc), getattr(exc, "status", None), db=db)
         by_kind: Dict[str, list] = {}
         for _, kind, key in refs:
             by_kind.setdefault(kind, []).append(key)
@@ -611,7 +629,7 @@ def process_long(db: Any, cfg: Dict[str, Any], kind: str, key: str, data_dir: An
         clear_provider_gate()
         return True
     except Exception as exc:
-        log_error(data_dir, "detailed_description", f"{kind}:{key}", str(exc), getattr(exc, "status", None))
+        log_error(data_dir, "detailed_description", f"{kind}:{key}", str(exc), getattr(exc, "status", None), db=db)
         _fail(db, table, where, [key], "ai", cfg, exc)
         return False
 

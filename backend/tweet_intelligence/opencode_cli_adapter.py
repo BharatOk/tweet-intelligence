@@ -82,6 +82,43 @@ def _extract_text(stdout):
     return "\n".join(texts).strip()
 
 
+def _extract_error(stdout, stderr):
+    """Pull the most actionable error out of opencode --format json output."""
+    msgs = []
+    for raw in ((stdout or "") + "\n" + (stderr or "")).splitlines():
+        raw = raw.strip()
+        if not raw:
+            continue
+        try:
+            d = json.loads(raw)
+        except ValueError:
+            continue
+        # stream event: {"type":"error","error":{...}} or {"type":"error",...}
+        if d.get("type") == "error":
+            e = d.get("error") if isinstance(d.get("error"), dict) else d
+            if isinstance(e, dict):
+                msg = e.get("message") or e.get("name") or "opencode error"
+                status = e.get("status")
+                retry = e.get("retryAfterMs")
+                extra = []
+                if status is not None:
+                    extra.append(f"status={status}")
+                if retry is not None:
+                    extra.append(f"retryAfterMs={retry}")
+                body = ((e.get("response") or {}).get("body") or "")
+                if body and body not in str(msg):
+                    extra.append(f"body={str(body)[:200]}")
+                msgs.append(str(msg) + (f" ({', '.join(extra)})" if extra else ""))
+    if msgs:
+        # keep first and last if different - first often has root cause
+        uniq = []
+        for m in msgs:
+            if m not in uniq:
+                uniq.append(m)
+        return " | ".join(uniq[:2])[:500]
+    return ((stderr or stdout or "")[:500]).strip()
+
+
 def _clean(text):
     """Return the first valid JSON value in text, or text unchanged if none."""
     s = (text or "").strip()
@@ -172,7 +209,7 @@ def main():
                 # (3) first-JSON extraction + topic normalization.
                 print(json.dumps({"status": "SUCCESS", "response": _normalize_topics(_clean(text), prompt)}))
                 return
-            err = (r.stderr or r.stdout or "")[:400]
+            err = _extract_error(r.stdout, r.stderr) or f"rc={r.returncode}: no text output"
         except Exception as e:  # transport/timeout
             err = f"{type(e).__name__}: {e}"
         if attempt < 2:

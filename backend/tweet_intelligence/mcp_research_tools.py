@@ -167,3 +167,69 @@ async def narrow(refs: List[str], question: str) -> str:
     sub-question, in manifest style, without searching the archive. High scores = the answer is probably already in hand
     (pull those rows, near-zero cost). All low = proof a fresh search() is needed."""
     return await asyncio.to_thread(lambda: M.narrow(get_db(), refs, question))
+
+
+@mcp.tool()
+async def errors(
+    unresolved_only: bool = True,
+    facet: Optional[str] = None,
+    source: Optional[str] = None,
+    limit: int = 50,
+) -> str:
+    """List recorded errors across every facet (X, YouTube, LLM, storage, scheduler, MCP, Core, UI).
+
+    Use this before retrying or diagnosing: silent failures are surfaced here so a future
+    session does not repeat a known failure blindly. Errors are deduplicated with
+    first_seen_at/last_seen_at and occurrence context; resolved errors stay visible when
+    unresolved_only is False. Facet filters by system facet (llm, scheduler, core, storage,
+    mcp, ui, ...); source filters by the exact error source field."""
+    def run():
+        try:
+            from backend.tweet_intelligence import repository
+        except ImportError:  # pragma: no cover
+            from tweet_intelligence import repository
+        limit_n = max(1, min(int(limit or 50), 200))
+        rows = repository.list_errors(get_db())
+        out = []
+        for err in rows:
+            if not isinstance(err, dict):
+                continue
+            if unresolved_only and err.get("resolved"):
+                continue
+            err_facet = str(err.get("facet") or "")
+            err_source = str(err.get("source") or "")
+            if facet and err_facet.lower() != str(facet).lower():
+                continue
+            if source and err_source.lower() != str(source).lower():
+                continue
+            out.append(err)
+            if len(out) >= limit_n:
+                break
+        total = len(rows)
+        unresolved = sum(1 for e in rows if isinstance(e, dict) and not e.get("resolved"))
+        lines = [
+            f"Errors: {unresolved} unresolved / {total} total recorded.",
+            f"Showing {len(out)} {'unresolved ' if unresolved_only else ''}error(s)"
+            + (f" facet={facet}" if facet else "")
+            + (f" source={source}" if source else "")
+            + ".",
+        ]
+        for e in out:
+            stamp = e.get("last_seen_at") or e.get("first_seen_at") or e.get("timestamp") or "unknown time"
+            status = "resolved" if e.get("resolved") else "UNRESOLVED"
+            ident = e.get("code") or "ERROR"
+            where = e.get("facet") or e.get("source") or "unknown"
+            msg = e.get("message") or ""
+            action = e.get("action") or ""
+            item = e.get("item_id") or e.get("item_url") or e.get("run_id") or ""
+            line = f"- [{status}] [{where}] {ident}: {msg}"
+            if item:
+                line += f" (item={item})"
+            line += f" (last={stamp})"
+            if action:
+                line += f" action={action}"
+            lines.append(line)
+        if not out:
+            lines.append("No matching errors.")
+        return "\n".join(lines)
+    return await asyncio.to_thread(run)

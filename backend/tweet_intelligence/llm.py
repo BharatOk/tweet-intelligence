@@ -434,15 +434,16 @@ def _facets(obj: Dict[str, Any]) -> Dict[str, list]:
 def parse_short_batch(text: str, ids: list) -> Dict[str, Dict[str, Any]]:
     """-> {id: {verdict, description, facets}} for the requested ids only. Invalid/missing ids are simply absent."""
     data = _strip_json(text)
-    rows = data.get("results") if isinstance(data, dict) else data
+    rows = _rows_from(data, "results", "items", "posts", "output")
     if not isinstance(rows, list):
         raise LLMError("Response has no 'results' list.")
+    wanted = set(ids)
     out = {}
     for r in rows:
         if not isinstance(r, dict):
             continue
         pid, verdict, desc = str(r.get("id", "")), str(r.get("verdict", "")).strip().lower(), str(r.get("description", "")).strip()
-        if pid in ids and pid not in out and verdict in VERDICTS and desc:
+        if pid in wanted and pid not in out and verdict in VERDICTS and desc:
             out[pid] = {"verdict": verdict, "description": desc[:700 if verdict == "keep" else 300], "facets": _facets(r) if verdict == "keep" else {}}
     if not out:
         raise LLMError("Response contained no valid verdicts for the requested posts.")
@@ -456,6 +457,45 @@ def parse_detailed(text: str) -> Dict[str, Any]:
     return {"description": str(data["description"]).strip()[:1500], "facets": _facets(data)}
 
 
+def _rows_from(data: Any, *keys: str) -> Any:
+    """Accept a list, or a dict containing a list under a common key."""
+    if isinstance(data, list):
+        return data
+    if isinstance(data, dict):
+        for k in keys:
+            v = data.get(k)
+            if isinstance(v, list):
+                return v
+        # last resort: first list-of-dicts value
+        for v in data.values():
+            if isinstance(v, list) and v and isinstance(v[0], dict):
+                return v
+        # dict keyed by id -> synthesize rows, preserving the key as id
+        vals = [v for v in data.values() if isinstance(v, dict)]
+        if vals and any(k in v for v in vals for k in ("description", "summary", "text", "content", "topics", "problems")):
+            rows = []
+            for k, v in data.items():
+                if isinstance(v, dict):
+                    row = dict(v)
+                    row.setdefault("id", str(k))
+                    rows.append(row)
+            return rows
+    return None
+
+
+def _desc_text(r: Dict[str, Any]) -> str:
+    for k in ("description", "summary", "text", "content", "desc", "body"):
+        v = r.get(k)
+        if isinstance(v, str) and v.strip():
+            return v.strip()
+        if isinstance(v, dict):
+            for kk in ("description", "summary", "text", "content"):
+                vv = v.get(kk)
+                if isinstance(vv, str) and vv.strip():
+                    return vv.strip()
+    return ""
+
+
 def parse_detailed_batch(text: str, ids: list) -> Dict[str, Dict[str, Any]]:
     """-> {id: {description, facets}} for the requested ids only.
 
@@ -464,18 +504,34 @@ def parse_detailed_batch(text: str, ids: list) -> Dict[str, Dict[str, Any]]:
     is applied to the wrong row.
     """
     data = _strip_json(text)
-    rows = data.get("results") if isinstance(data, dict) else data
+    rows = _rows_from(data, "results", "result", "items", "descriptions", "output", "responses")
     if not isinstance(rows, list):
-        raise LLMError("Response has no 'results' list.")
-    wanted, out = set(ids), {}
+        raise LLMError(f"Response has no 'results' list (keys={list(data.keys())[:12] if isinstance(data, dict) else type(data).__name__}).")
+    wanted = set(ids)
+    # allow unambiguous suffix match (model dropped kind prefix) without mis-attribution
+    suffix_map: Dict[str, str] = {}
+    for wid in wanted:
+        suf = wid.split(":", 1)[1] if ":" in wid else wid
+        suffix_map[suf] = wid if suf not in suffix_map else ""
+    out: Dict[str, Dict[str, Any]] = {}
     for r in rows:
         if not isinstance(r, dict):
             continue
-        pid, desc = str(r.get("id", "")), str(r.get("description", "")).strip()
-        if pid in wanted and pid not in out and desc:
+        pid = str(r.get("id") or r.get("item_id") or r.get("key") or "").strip()
+        desc = _desc_text(r)
+        if not pid or not desc:
+            continue
+        if pid not in wanted:
+            suf = pid.split(":", 1)[1] if ":" in pid else pid
+            mapped = suffix_map.get(suf, "")
+            if mapped:
+                pid = mapped
+        if pid in wanted and pid not in out:
             out[pid] = {"description": desc[:1500], "facets": _facets(r)}
     if not out:
-        raise LLMError("Response contained no valid descriptions for the requested items.")
+        sample_ids = [str(r.get("id") or r.get("item_id") or r.get("key") or "")[:60] for r in rows[:5] if isinstance(r, dict)]
+        sample_keys = [list(r.keys())[:8] for r in rows[:3] if isinstance(r, dict)]
+        raise LLMError(f"Response contained no valid descriptions for the requested items (got_ids={sample_ids}, keys={sample_keys}).")
     return out
 
 

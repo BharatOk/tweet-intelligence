@@ -16,6 +16,7 @@ import {
   Settings as SettingsIcon,
   Activity,
   EyeOff,
+  AlertTriangle,
 } from 'lucide-react';
 import { defaultApiClient, ChannelResolveResponse } from '../api';
 import { useShellController } from './shell';
@@ -26,13 +27,14 @@ import { LibraryView } from './components/LibraryView';
 import { RejectedView } from './components/RejectedView';
 import { SettingsView } from './components/SettingsView';
 import { DiagnosticsView } from './components/DiagnosticsView';
+import { ErrorsView } from './components/ErrorsView';
 import './styles.css';
 
 const LATEST_MANUAL_RUNS_STORAGE_KEY = 'latest_manual_source_runs';
 
-type AppRoute = 'overview' | 'channels' | 'library' | 'rejected' | 'settings' | 'diagnostics';
+type AppRoute = 'overview' | 'channels' | 'library' | 'rejected' | 'settings' | 'diagnostics' | 'errors';
 
-const ROUTES: AppRoute[] = ['overview', 'channels', 'library', 'rejected', 'settings', 'diagnostics'];
+const ROUTES: AppRoute[] = ['overview', 'channels', 'library', 'rejected', 'settings', 'diagnostics', 'errors'];
 
 export const FullApp: React.FC = () => {
   const [currentRoute, setCurrentRoute] = useState<AppRoute>('overview');
@@ -116,6 +118,7 @@ export const FullApp: React.FC = () => {
     { route: 'rejected', label: 'Rejected', icon: <EyeOff size={18} /> },
     { route: 'settings', label: 'Settings', icon: <SettingsIcon size={18} /> },
     { route: 'diagnostics', label: 'Diagnostics', icon: <Activity size={18} /> },
+    { route: 'errors', label: 'Errors', icon: <AlertTriangle size={18} /> },
   ];
 
   return (
@@ -197,6 +200,9 @@ export const FullApp: React.FC = () => {
 
         {currentRoute === 'diagnostics' && (
           <DiagnosticsView api={defaultApiClient} runs={latestRuns} onCoreReady={shell.fetchStatus} coreConnected={shell.coreReady} />
+        )}
+        {currentRoute === 'errors' && (
+          <ErrorsView api={defaultApiClient} />
         )}
       </main>
     </div>

@@ -38,6 +38,29 @@ except ImportError:
 logger = logging.getLogger("tweet_intelligence.scheduler")
 
 
+def _record_scheduler_error(db: Any, code: str, message: str, *,
+                            exc: Optional[BaseException] = None,
+                            action: str = "Check Diagnostics; the scheduler will retry on its next cycle.",
+                            **extra: Any) -> None:
+    """Mirror a logger-only scheduler failure into the universal error ledger.
+
+    Never allowed to break the scheduler itself: if the ledger write fails, the
+    original log line still survives and the next identical failure is deduped.
+    """
+    try:
+        if db is None:
+            return
+        error = {
+            "source": "scheduler", "code": code, "message": message,
+            "action": action, "technical_context": repr(exc) if exc is not None else "",
+            "retryable": True,
+        }
+        error.update(extra)
+        repository.record_error(db, error, facet="scheduler")
+    except Exception:
+        logger.debug("Could not persist scheduler error '%s' to the universal ledger", code)
+
+
 # ----------------------------------------------------------------------
 # Exceptions
 # ----------------------------------------------------------------------
@@ -928,6 +951,8 @@ class SchedulerManager:
             return None
         except Exception as exc:
             logger.error(f"Failed to prepare YouTube automatic attempt: {exc}")
+            _record_scheduler_error(target_db, "SCHEDULE_PREP_FAILED",
+                                    f"Failed to prepare YouTube automatic attempt: {exc}", exc=exc)
             return None
 
         logger.info(f"Triggering scheduled YouTube attempt with run_id {run_id}")
@@ -938,6 +963,9 @@ class SchedulerManager:
             return run_id
         except Exception as exc:
             logger.error(f"YouTube scheduled pipeline execution error: {exc}")
+            _record_scheduler_error(target_db, "YOUTUBE_SCHEDULED_RUN_FAILED",
+                                    f"YouTube scheduled pipeline execution error: {exc}", exc=exc,
+                                    item_id=run_id, item_kind="run")
             with target_db.transaction():
                 run = repository.get_run(target_db, run_id) or {}
                 if run.get("status") == "running":
@@ -966,16 +994,22 @@ class SchedulerManager:
                 while not self._stop_event.is_set():
                     try:
                         expire_overdue_x_runs(self.db_owner)
-                    except Exception:
+                    except Exception as exc:
                         logger.exception('X collector deadline check failed')
+                        _record_scheduler_error(self.db_owner, 'X_DEADLINE_CHECK_FAILED',
+                                                'X collector deadline check failed', exc=exc)
                     try:
                         detect_stalled_x_runs(self.db_owner)
-                    except Exception:
+                    except Exception as exc:
                         logger.exception('X progress stall check failed')
+                        _record_scheduler_error(self.db_owner, 'X_STALL_CHECK_FAILED',
+                                                'X progress stall check failed', exc=exc)
                     try:
                         trace_missed_x_runs(self.db_owner, self.config)
-                    except Exception:
+                    except Exception as exc:
                         logger.exception('G6 missed-run trace failed')
+                        _record_scheduler_error(self.db_owner, 'X_MISSED_RUN_TRACE_FAILED',
+                                                'G6 missed-run trace failed', exc=exc)
                     self._stop_event.wait(poll_interval_seconds)
 
             # YouTube work can block the scheduling loop; recovery must remain independent.
@@ -987,8 +1021,10 @@ class SchedulerManager:
                     while not self._stop_event.is_set():
                         try:
                             backup_func()
-                        except Exception:
+                        except Exception as exc:
                             logger.exception('Daily backup failed; retrying after15minutes')
+                            _record_scheduler_error(self.db_owner, 'BACKUP_FAILED',
+                                                    'Daily backup failed; retrying after 15 minutes', exc=exc)
                         self._stop_event.wait(15 * 60)
                 self._backup_thread = threading.Thread(target=_backup_loop, name='TweetIntelligence-Backup', daemon=True)
                 self._backup_thread.start()

@@ -92,6 +92,8 @@ Related: `work areas\A - X capture (notes).md` (capture fidelity/soak state), `w
 5. **Update docs/registers** as each item becomes proven; remove stale soak-cycle language.
 
 ## 8. Evidence log
+- 2026-11-23 transcript reconciliation (unverified by this doc pass): x_items 2104, `run_20261123_014743_3cc63e` paused `X_COLLECTOR_PROGRESS_STALLED` saved=164/upd 13, no durable final result written by frozen content; `43ded77` finalization fix in dist not live-reloaded/verified. D-102/D-103 standards saved; DOM audit + finalization committed; target remains 3000 past X items.
+
 
 - 2026-11-21: User directive recorded (this file created). `Tweet Intelligence Soak Driver` task verified `Disabled`. Dead soak threads confirmed dead; never contact.
 - 2026-11-21: D-072a code/build verified locally (extension tests/build/tsc pass; Core `/v1/x/captured-ids` live after restart) but no live run proof yet.

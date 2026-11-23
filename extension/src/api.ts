@@ -101,14 +101,20 @@ export interface ErrorLog {
   code?: string;
   message?: string;
   source?: string;
+  facet?: string;
+  system_error?: boolean;
   item_id?: string;
   item_url?: string;
+  run_id?: string;
+  stage?: string;
   action?: string;
   retryable?: boolean;
   resolved?: boolean;
+  resolved_at?: string;
   first_seen_at?: string;
   last_seen_at?: string;
   timestamp?: string;
+  technical_context?: string;
   [key: string]: unknown;
 }
 
@@ -122,7 +128,9 @@ export interface ErrorLogPage {
   items: ErrorLog[];
   total: number;
   has_more: boolean;
-  source?: 'x' | 'youtube';
+  source?: string;
+  facet?: string;
+  unresolved_only?: boolean;
 }
 
 export interface ChannelItem {
@@ -747,14 +755,17 @@ export class ApiClient {
    * so no UI surface needs per-error-code special cases.
    */
   async getErrorLog(
-    source?: 'x' | 'youtube',
+    source?: string,
     cap: number = 100,
-    maxPages: number = 20
+    maxPages: number = 20,
+    opts?: { facet?: string; unresolvedOnly?: boolean }
   ): Promise<ApiResponse<ErrorLogPage>> {
     const matched: ErrorLog[] = [];
     let offset = 0;
     let pages = 0;
     let exhausted = false;
+    const facet = opts?.facet;
+    const unresolvedOnly = opts?.unresolvedOnly === true;
     while (matched.length < cap && pages < maxPages) {
       const res = await this.request<{ items: ErrorLog[]; total: number; has_more: boolean }>(
         `/v1/errors?limit=100&offset=${offset}`, {}, 30000
@@ -764,10 +775,14 @@ export class ApiClient {
       }
       const pageItems = res.data.items || [];
       for (const item of pageItems) {
-        if (!source || item.source === source) {
-          matched.push(item);
-          if (matched.length >= cap) break;
+        if (source && item.source !== source) continue;
+        if (facet) {
+          const itemFacet = String(item.facet || (String(item.source || '').startsWith('system:') ? String(item.source).split(':')[1] : item.source) || '');
+          if (itemFacet.toLowerCase() !== facet.toLowerCase()) continue;
         }
+        if (unresolvedOnly && item.resolved) continue;
+        matched.push(item);
+        if (matched.length >= cap) break;
       }
       pages += 1;
       if (!res.data.has_more || pageItems.length === 0) {
@@ -783,6 +798,8 @@ export class ApiClient {
         total: matched.length,
         has_more: !exhausted && matched.length >= cap,
         source,
+        facet,
+        unresolved_only: unresolvedOnly,
       },
     };
   }
