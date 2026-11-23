@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ACCOUNT_MOUNT_TIMEOUT_MS, X_MISS_REPORT_TIMEOUT_MS, extractXDetailRecord, formatDetailFailureForRun, initializeContentScript, reportXCaptureMiss, XContentCoordinator, detectChallengeOrRateLimit, findNewPostNotificationLink } from './x';
+import { ACCOUNT_MOUNT_TIMEOUT_MS, X_MISS_REPORT_TIMEOUT_MS, X_DETAIL_REQUEST_TIMEOUT_MS, extractXDetailRecord, formatDetailFailureForRun, initializeContentScript, reportXCaptureMiss, XContentCoordinator, detectChallengeOrRateLimit, findNewPostNotificationLink } from './x';
 import { setXCollectionPaused } from './network';
 
 describe('X notification entry settlement',()=>{
@@ -925,5 +925,37 @@ describe('D-101 deterministic miss observer', () => {
   expect(misses[0]).toMatchObject({ run_id: 'unbindable', code: 'X_CAPTURE_WEIRD_ISSUE', pause: true });
   expect(send.mock.calls.filter(([m]: any) => m.type === 'EXTRACT_X_DETAIL').map(([m]: any) => m.payload.tweet_id)).toEqual(['102']);
   expect(result.totalTimelineItems).toBe(1);
+ });
+
+ // D-083: the exact silent-wedge class behind X_COLLECTOR_PROGRESS_STALLED. With
+ // no reply from the worker, the old unbounded await froze the whole collector
+ // and emitted nothing; Core's 180s watchdog was the only detector.
+ it('D-083: a detail read whose worker never replies settles at the online-time budget, emits a paused miss, and does not wedge the collector', async () => {
+  vi.useFakeTimers();
+  document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>
+   <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">First card</div></article>
+   <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Next card</div></article>`;
+  const misses: any[] = [];
+  const send = vi.fn((message: any, cb: any) => {
+   if (message.type === 'X_NETWORK_STATE') return Promise.resolve({ ok: true });
+   if (message.type === 'EXTRACT_X_DETAIL') {
+    if (message.payload.tweet_id === '101') return; // worker never calls the reply callback
+    cb({ ok: true, data: { record: { kind: 'tweet', tweet_id: message.payload.tweet_id, raw_text: 'full', clean_text: 'full', content_state: 'complete' } } });
+   } else if (message.type === 'X_CAPTURE_MISS') {
+    misses.push(message.payload);
+    setTimeout(() => setXCollectionPaused(document, false), 0); // observer resumes after the fix
+    cb({ ok: true });
+   } else if (typeof cb === 'function') cb({ ok: true, data: { saved: 1 } });
+  });
+  vi.stubGlobal('chrome', { runtime: { sendMessage: send } });
+  const scrape = new XContentCoordinator().executeTimelineScrape(document, { runId: 'hung-detail', maxPostsPerRun: 2, buildMode: true });
+  await vi.advanceTimersByTimeAsync(X_DETAIL_REQUEST_TIMEOUT_MS + 1000);
+  const result = await scrape;
+  expect(misses).toHaveLength(1);
+  expect(misses[0]).toMatchObject({ run_id: 'hung-detail', code: 'X_CAPTURE_WEIRD_ISSUE', item_id: '101', pause: true });
+  expect(String(misses[0].message)).toContain('X_DETAIL_REQUEST_TIMEOUT');
+  // The stuck item did not consume the rest of the run: 102 was still processed.
+  expect(send.mock.calls.filter(([m]: any) => m.type === 'EXTRACT_X_DETAIL').map(([m]: any) => m.payload.tweet_id)).toEqual(['101', '102']);
+  expect(result).toMatchObject({ ok: false, totalTimelineItems: 2, totalFailed: 1, totalSaved: 1 });
  });
 });

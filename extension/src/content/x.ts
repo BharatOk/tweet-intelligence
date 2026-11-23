@@ -414,6 +414,18 @@ export function createBatches<T>(items: T[], batchSize: number = 25): T[][] {
  * A miss report must never block the collector: a lost worker reply resolves as a failure.
  */
 export const X_MISS_REPORT_TIMEOUT_MS = 8000;
+
+/**
+ * D-083: a temporary detail read must never own the whole timeline loop.
+ * The worker's detail budget is ONLINE time and can be frozen by its paused
+ * predicate (collector.paused / offline tabs / navigator.onLine) or stretched by
+ * recursive thread-member verification, so the worker is not a bounded reply
+ * source. The content side therefore carries its own online-time deadline that
+ * always settles while the collector is actually running, and routes the stall
+ * through the D-101 miss channel instead of freezing silently (Core's 180s
+ * progress watchdog was the only detector before this).
+ */
+export const X_DETAIL_REQUEST_TIMEOUT_MS = 150_000;
 export async function reportXCaptureMiss(payload: XCaptureMissPayload): Promise<ExtensionResponse<any>> {
   if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
     return { ok: false, error: { code: 'NO_WORKER', message: 'Extension worker unavailable for miss report.' } };
@@ -846,6 +858,7 @@ function hasVisibleProgressbar(doc: Document, requestedPost?: Element, sourceBou
 }
 
 async function requestXDetailRecord(
+  doc: Document,
   runId: string,
   tweet: ExtractedTweet,
   expectThread: boolean,
@@ -856,15 +869,35 @@ async function requestXDetailRecord(
     return { ok: false, error: 'Extension worker is unavailable for temporary X detail extraction.' };
   }
   return new Promise((resolve) => {
-    chrome.runtime.sendMessage({
-      type: 'EXTRACT_X_DETAIL',
-      payload: { run_id: runId, tweet_id: tweet.tweet_id, status_url: tweet.url, expect_thread: expectThread, expect_article: expectArticle, expect_quoted_thread: expectQuotedThread },
-    }, (response: any) => {
-      const lastError = chrome.runtime.lastError;
-      if (lastError) return resolve({ ok: false, error: lastError.message || 'Temporary X detail extraction failed.' });
-      if (response?.ok && response.data?.record) return resolve({ ok: true, record: response.data.record });
-      resolve({ ok: false, error: formatDetailFailureForRun(response?.error) });
-    });
+    let settled = false;
+    const finish = (value: { ok: boolean; record?: any; error?: string }) => {
+      if (settled) return;
+      settled = true;
+      clearInterval(deadline);
+      resolve(value);
+    };
+    // Online time, matching the worker's budgets and the rest of this content
+    // script: an outage or a deliberate pause freezes the deadline instead of
+    // raising a false miss. While the run is live it always advances, so this
+    // promise is guaranteed to settle within the budget.
+    const expiresAt = xOnlineNow(doc) + X_DETAIL_REQUEST_TIMEOUT_MS;
+    const deadline = setInterval(() => {
+      if (xOnlineNow(doc) >= expiresAt) finish({ ok: false,
+        error: `Temporary X detail read for ${tweet.tweet_id} did not return within ${X_DETAIL_REQUEST_TIMEOUT_MS / 1000} online seconds [detail_code=X_DETAIL_REQUEST_TIMEOUT]` });
+    }, 250);
+    try {
+      chrome.runtime.sendMessage({
+        type: 'EXTRACT_X_DETAIL',
+        payload: { run_id: runId, tweet_id: tweet.tweet_id, status_url: tweet.url, expect_thread: expectThread, expect_article: expectArticle, expect_quoted_thread: expectQuotedThread },
+      }, (response: any) => {
+        const lastError = chrome.runtime.lastError;
+        if (lastError) return finish({ ok: false, error: lastError.message || 'Temporary X detail extraction failed.' });
+        if (response?.ok && response.data?.record) return finish({ ok: true, record: response.data.record });
+        finish({ ok: false, error: formatDetailFailureForRun(response?.error) });
+      });
+    } catch (error: any) {
+      finish({ ok: false, error: error?.message || 'Temporary X detail extraction could not be dispatched.' });
+    }
   });
 }
 
@@ -1345,7 +1378,7 @@ export class XContentCoordinator {
           }) as HTMLElement | null;
 
           if (!isCancelled()) {
-            const detail = await requestXDetailRecord(options.runId, extracted, Boolean(showThreadBtn), Boolean(tweetEl.querySelector(SELECTORS.articlePreview)), threadButtons.some(el => /^(show this thread|show thread)$/i.test((el.textContent || '').replace(/\s+/g, ' ').trim()) && Boolean(el.closest('[role="link"]')?.querySelector(SELECTORS.userName))));
+            const detail = await requestXDetailRecord(doc, options.runId, extracted, Boolean(showThreadBtn), Boolean(tweetEl.querySelector(SELECTORS.articlePreview)), threadButtons.some(el => /^(show this thread|show thread)$/i.test((el.textContent || '').replace(/\s+/g, ' ').trim()) && Boolean(el.closest('[role="link"]')?.querySelector(SELECTORS.userName))));
             if (isCancelled()) break;
             if (!detail.ok || !detail.record) {
               totalFailed++;
