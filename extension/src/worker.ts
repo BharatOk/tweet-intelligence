@@ -20,7 +20,7 @@ import { defaultOutbox, OutboxBatch, isPermanentRejection } from './outbox';
 import { ExtensionMessage, ExtensionResponse, EmergencyErrorPayload, X_LIVE_ACTIVITY_STORAGE_KEY, X_PENDING_CAPTURE_MISSES_KEY, X_PENDING_FINAL_RESULTS_KEY } from './messages';
 import { DetailDispatchError, detailDispatchFailure, normalizeDetailExtractionResponse } from './detailResponse';
 import { XBackgroundFocus } from './xBackgroundFocus';
-import { JournalWriter, openJournalStore } from './runJournal';
+import { JournalWriter, openJournalStore, type RunJournalState } from './runJournal';
 
 // Pattern 1 (Area A.1): the journal is the durable record of what a run actually
 // did - committed batches, typed failures, stop acknowledgement, terminal state.
@@ -117,6 +117,124 @@ function validXCheckpoint(value: any, runId: string): value is XResumeCheckpoint
   if (![...value.captured_root_ids,...value.seen_tweet_ids].every(id => typeof id === 'string' && /^\d+$/.test(id))) return false;
   return value.captured_root_ids.length === 0 ? value.after_tweet_id === '' :
     value.after_tweet_id === value.captured_root_ids.at(-1) && value.seen_tweet_ids.includes(value.after_tweet_id);
+}
+
+// OF-106/OF-121 (Area B, journal-resume). The durable journal is the record of
+// what was actually committed/saved/failed; the `x_resume_<id>` object is the
+// ONLY place the DOM/navigation/session seed lives (scroll_y, tab/window ids,
+// browser_session_id, after_tweet_id cursor). Resume must MERGE the two, never
+// swap them: a straight journal swap drops the navigation seed and re-scrapes
+// the verified prefix (D-020/D-022).
+export type ResumeDivergence = {
+  saved?: { journal: number; checkpoint: number };
+  /** Committed roots the checkpoint claims that the journal cannot corroborate. */
+  committed?: { checkpoint_only: string[] };
+};
+
+export type ResumeMerge = {
+  checkpoint: XResumeCheckpoint | undefined;
+  source: 'journal+storage' | 'journal' | 'storage' | 'none';
+  journalSaved: number;
+  journalCommittedIds: string[];
+  journalFailedIds: string[];
+  divergence?: ResumeDivergence;
+};
+
+const EMPTY_RESUME = (runId: string): XResumeCheckpoint => ({
+  run_id: runId, captured_root_ids: [], seen_tweet_ids: [], after_tweet_id: '', saved_count: 0,
+});
+
+/**
+ * Pure merge of journal facts into a storage checkpoint.
+ * `state === undefined` (replay unavailable, or a journal with no committed /
+ * saved / failed facts) returns the checkpoint UNCHANGED - the storage + Core
+ * fallback, with no regression. The journal never supplies a navigation seed,
+ * so committed ids are added to the skip set and the cursor is left untouched.
+ */
+export function mergeResumeFacts(
+  runId: string,
+  base: XResumeCheckpoint | undefined,
+  state: RunJournalState | undefined,
+): ResumeMerge {
+  const committed = state?.committed_ids ?? [];
+  const failed = state?.failed_ids ?? [];
+  const saved = state && Number.isFinite(state.saved) ? state.saved : 0;
+  const hasFacts = Boolean(state) && (saved > 0 || (state?.failed ?? 0) > 0 || committed.length > 0 || failed.length > 0);
+
+  if (!state || !hasFacts) {
+    return {
+      checkpoint: base,
+      source: base ? 'storage' : 'none',
+      journalSaved: saved,
+      journalCommittedIds: committed,
+      journalFailedIds: failed,
+    };
+  }
+
+  const committedSet = new Set(committed);
+  const checkpointOnlyRoots = (base?.captured_root_ids ?? []).filter(id => !committedSet.has(id));
+  const divergence: ResumeDivergence = {};
+  if (base && base.saved_count !== saved) divergence.saved = { journal: saved, checkpoint: base.saved_count };
+  if (checkpointOnlyRoots.length) divergence.committed = { checkpoint_only: checkpointOnlyRoots };
+
+  // Start from storage so every DOM/navigation/session/cursor field survives.
+  const merged: XResumeCheckpoint = base ? { ...base } : EMPTY_RESUME(runId);
+  // The journal is authoritative for committed facts, but never let it undercut
+  // a higher Core/checkpoint count: an incomplete journal (JournalWriter
+  // swallows failed writes) would otherwise lose committed progress. When the
+  // journal is AHEAD - the stale-checkpoint case this fix targets - its higher
+  // count wins. Either way the gap is surfaced as a divergence, never resolved
+  // silently.
+  merged.saved_count = Math.max(saved, base?.saved_count ?? 0);
+  // Committed ids are the skip set: union them in so a stale checkpoint can
+  // never re-scrape a prefix the journal already committed. The cursor
+  // (captured_root_ids / after_tweet_id) is deliberately left at the storage
+  // value - that is the navigation seed; advancing it here would replay or skip
+  // a prefix (D-020).
+  merged.seen_tweet_ids = Array.from(new Set([...(base?.seen_tweet_ids ?? []), ...committed]));
+  // Failed ids are retry ids (the same shape the RUN_NOW retry path already
+  // uses at worker.ts retry_item_ids), so a durable failure is retried, never
+  // silently counted as saved (D-103: no missed items).
+  merged.retry_item_ids = Array.from(new Set([...(base?.retry_item_ids ?? []), ...failed]));
+
+  return {
+    checkpoint: merged,
+    source: base ? 'journal+storage' : 'journal',
+    journalSaved: saved,
+    journalCommittedIds: committed,
+    journalFailedIds: failed,
+    ...(Object.keys(divergence).length ? { divergence } : {}),
+  };
+}
+
+export type JournalReplay = (runId: string) => Promise<RunJournalState | undefined>;
+
+const replayFromJournal: JournalReplay = (runId) =>
+  xRunJournal.replay(runId).catch(() => undefined);
+
+/**
+ * I/O wrapper: replay the journal with a bounded wait (D-097 liveness - a hung
+ * IndexedDB read must not wedge resume), then merge. A disagreement is surfaced
+ * to the D-104 universal error channel; it is never silently resolved.
+ */
+export async function loadResumeWithJournal(
+  runId: string,
+  base: XResumeCheckpoint | undefined,
+  replay: JournalReplay = replayFromJournal,
+): Promise<ResumeMerge> {
+  let state: RunJournalState | undefined;
+  try {
+    state = await withTimeout(replay(runId), 8000, 'X journal replay timed out').catch(() => undefined);
+  } catch { state = undefined; }
+  const merged = mergeResumeFacts(runId, base, state);
+  if (merged.divergence) {
+    await cacheEmergencyError({
+      source: 'worker',
+      message: `X resume divergence for run ${runId}: ${JSON.stringify(merged.divergence)}`,
+      timestamp: new Date().toISOString(),
+    });
+  }
+  return merged;
 }
 
 async function closeCancelledXTabs(runId: string): Promise<void> {
@@ -217,13 +335,18 @@ export function recoverInterruptedXCollectors(api: any = defaultApiClient, resum
         if((await defaultOutbox.getAll()).some(b=>b.run_id===candidate.run_id))throw new Error('Pending X deliveries must commit or be repaired before continuation.');
         const key=`x_resume_${candidate.run_id}`;
         const checkpoint=(await chrome.storage.local.get([key]))[key];
+        // Automatic recovery still requires a verified cursor: never guess one
+        // from the journal alone (the journal has no navigation seed). The
+        // journal MERGE below only corrects the committed/count facts on top of
+        // this storage checkpoint (OF-106/OF-121).
         if(!validXCheckpoint(checkpoint,candidate.run_id))throw new Error('X continuation checkpoint is missing or invalid; the verified prefix was not replayed.');
         const run=await api.getRun(candidate.run_id);if(!run.ok)throw new Error(run.error?.message||'Core could not verify this run.');
         if(run.data?.status==='paused'){
           if(!run.data.coverage?.collector_pause?.recovery_required)continue;
           const response=await api.resumeRun(candidate.run_id,true);if(!response.ok)throw new Error(response.error?.message||'Recovery resume was not acknowledged.');
         }else if(run.data?.status!=='running')continue;
-        void resume(candidate.run_id,{...checkpoint,saved_count:Number(run.data.counts?.saved)||0}).then(result=>{
+        const merged=await loadResumeWithJournal(candidate.run_id,{...checkpoint,saved_count:Number(run.data.counts?.saved)||0});
+        void resume(candidate.run_id,merged.checkpoint!).then(result=>{
           if(!result.ok)return cacheEmergencyError({source:'worker',message:result.error?.message||'X continuation failed.',timestamp:new Date().toISOString()});
         }).catch(error=>cacheEmergencyError({source:'worker',message:error.message,timestamp:new Date().toISOString()}));
       }catch(error:any){
@@ -1064,7 +1187,8 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
         if(!row.ok)throw new Error(row.error?.message||'Could not verify the existing X run.');
         if(row.data?.status==='paused')return {ok:true,data:{run_id:runId,status:'paused',coalesced:true}};
         if(row.data?.status!=='running')throw new Error('A terminal X run cannot be restarted from its beginning.');
-        resume={...previous,saved_count:Number(row.data.counts?.saved)||0};
+        const merged=await loadResumeWithJournal(runId,{...previous,saved_count:Number(row.data.counts?.saved)||0});
+        resume=merged.checkpoint!;
         collector.sourceStarted=resume.tab_id!=null;
         collector.checkpoint=resume;collector.requestedRootIds=new Set(resume.captured_root_ids);
       }
@@ -1699,7 +1823,8 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
             }
             await chrome.storage.local.set({[`x_focus_cancelled_${runId}`]:false});
             await updateManualRunStatus('x',runId,'running');
-            return collectXRun(runId,{...checkpoint,saved_count:Number(run.data.counts?.saved)||0});
+            const merged=await loadResumeWithJournal(runId,{...checkpoint,saved_count:Number(run.data.counts?.saved)||0});
+            return collectXRun(runId,merged.checkpoint!);
           }
         }
       }
