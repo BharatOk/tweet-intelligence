@@ -15,7 +15,7 @@ import { bindXNetwork, waitForXNetwork, sleepXOnline, xOnlineNow, setXCollection
 import { extractTweet, handleShowMore, findShowMoreControl, normalizeHandle, ExtractedTweet } from './extract';
 import { extractArticle, ExtractedArticle } from './articles';
 import { buildObservedThread, mergeObservedOrder } from './threads';
-import { ExtensionResponse, XBatchPayload, XCaptureMissPayload, XChallengePayload, XPendingFinalResult, X_PENDING_CAPTURE_MISSES_KEY, X_PENDING_FINAL_RESULTS_KEY } from '../messages';
+import { ExtensionResponse, XBatchPayload, XCaptureMissPayload, XChallengePayload, XPendingFinalResult, X_LIVE_ACTIVITY_STORAGE_KEY, X_PENDING_CAPTURE_MISSES_KEY, X_PENDING_FINAL_RESULTS_KEY } from '../messages';
 
 export function formatDetailFailureForRun(error: any): string {
   const message = typeof error?.message === 'string' && error.message
@@ -30,6 +30,17 @@ export const EXPECTED_X_ACCOUNT = '@OverTimeBharat';
 export const RATE_LIMIT_GUARD_DURATION_MS = 60 * 60 * 1000; // 1 hour bounded guard
 export const ACCOUNT_MOUNT_TIMEOUT_MS = 30_000;
 const ACCOUNT_MOUNT_POLL_INTERVAL_MS = 500;
+
+/**
+ * D-097/D-103: a settled bottom reached while the collector is still
+ * cheap-skipping the already-captured backlog is NOT source exhaustion
+ * (D-096: the followed feed is effectively non-exhaustible). Suppress
+ * sourceEndObserved in that case and keep scrolling, bounded by this ceiling so
+ * the loop cannot run forever. If the ceiling is hit with zero genuinely-new
+ * commits, end as a CLASSIFIED failure/miss, never a clean success.
+ */
+const BACKLOG_SKIP_CEILING = 24; // settled-bottom checks AFTER the 20-check source-end window (~29s at 1.2s/scroll)
+const LIVE_SKIP_STAGE_MIN_INTERVAL_MS = 2_000; // throttle stage writes so skip-scroll does not spam storage
 
 export interface PreflightResult {
   ok: boolean;
@@ -1257,7 +1268,8 @@ export class XContentCoordinator {
     doc.documentElement.setAttribute('data-ti-x-run-id', options.runId);
     bindXNetwork(doc, options.runId);
     this.cancelledRunId = null;
-    let totalSaved = options.resume?.savedCount || 0;
+    const initialSavedCount = options.resume?.savedCount || 0;
+    let totalSaved = initialSavedCount;
     let totalFailed = 0;
     let totalQueued = 0;
     let hitOverlap = false;
@@ -1358,6 +1370,7 @@ export class XContentCoordinator {
     // 4. Continuous Scrolling, Thread/Article Extraction & Overlap Checkpoint Loop
     const knownCheckpointSet = new Set(options.knownCheckpointIds || []);
     const seenTweetIds = new Set<string>(options.resume?.seenTweetIds || []);
+    const initialSeenCount = seenTweetIds.size;
     let firstBatchError: string | undefined;
     let errorReportingFailed = false;
     const reportFailure = async (message: string, itemId?: string, code = 'X_CAPTURE_FAILED', fatal = true) => {
@@ -1387,6 +1400,33 @@ export class XContentCoordinator {
     let sourceEndObserved = false;
     let lastScrollY = typeof options.resume?.scrollY === 'number' ? options.resume!.scrollY! : Math.round((doc.defaultView||window).scrollY||0);
     let lastItemId = options.resume?.lastItemId || options.resume?.afterTweetId || '';
+    let backlogSkipChecks = 0;
+    let lastLiveSkipStageAt = 0;
+    /**
+     * D-097 gap #2: make skip-scrolling observable. The three X_CHECKPOINT_UPDATE
+     * heartbeats only refresh the scroll cursor; x_live_activity.stage stayed
+     * frozen at "Reading followed posts" for the whole 27-min run. Write the
+     * stage directly (content scripts have storage access here), throttled so a
+     * long skip-scroll cannot spam storage.
+     */
+    const writeSkipLiveStage = () => {
+      if (typeof chrome === 'undefined' || !chrome.storage?.local?.set) return;
+      const now = xOnlineNow(doc);
+      if (now - lastLiveSkipStageAt < LIVE_SKIP_STAGE_MIN_INTERVAL_MS) return;
+      lastLiveSkipStageAt = now;
+      try {
+        void Promise.resolve(chrome.storage.local.set({
+          [X_LIVE_ACTIVITY_STORAGE_KEY]: {
+            run_id: options.runId,
+            stage: 'Skipping already-captured posts',
+            ...(lastItemId ? { item_id: lastItemId } : {}),
+            seen_count: seenTweetIds.size,
+            skipped_count: Math.max(0, seenTweetIds.size - initialSeenCount),
+            updated_at: new Date().toISOString(),
+          },
+        })).catch(() => {});
+      } catch {}
+    };
     try { doc.documentElement.setAttribute('data-ti-x-scroll-y', String(Math.max(0, Math.floor(lastScrollY)))); } catch {}
     const maxScrolls = Math.max(60, maxPostsPerRun) + (options.resume?.seenTweetIds.length || 0); // Do not cap a 220-item run at 60 viewports.
     if (lastScrollY > 0) {
@@ -1436,6 +1476,10 @@ export class XContentCoordinator {
 
       if (newTweetEls.length > 0) {
         settledBottomChecks = 0;
+        // D-097: any genuinely-new (unseen) card means we are not in the
+        // settled-backlog state; reset the bounded skip ceiling too.
+        backlogSkipChecks = 0;
+        let skippedCapturedThisPass = false;
         const newRecords: Array<{ kind: 'tweet' | 'thread' | 'article'; [key: string]: any }> = [];
         lastScrollY = Math.round((doc.defaultView || window).scrollY || lastScrollY);
         const flushRecords = async (rootId: string) => {
@@ -1531,6 +1575,7 @@ export class XContentCoordinator {
             hitOverlap = true;
             overlapId ||= extracted.tweet_id;
             seenTweetIds.add(extracted.tweet_id);
+            skippedCapturedThisPass = true;
             continue;
           }
           if (totalCollected >= maxPostsPerRun) break;
@@ -1649,6 +1694,9 @@ export class XContentCoordinator {
         if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
           try { const r: any = chrome.runtime.sendMessage({ type: 'X_CHECKPOINT_UPDATE', payload: { run_id: options.runId, scroll_y: Math.round((doc.defaultView||window).scrollY||lastScrollY), last_item_id: lastItemId } }); void Promise.resolve(r).catch(() => {}); } catch {}
         }
+        // D-097 gap #2: surface the skip-scroll stage so monitoring can tell
+        // "alive, skipping captured backlog" from "stuck".
+        if (skippedCapturedThisPass && totalSaved - initialSavedCount === 0) writeSkipLiveStage();
 
       // D-072a: hitOverlap is not a terminal stop (captured cards are cheap skips).
       // D-097 build mode: do not stop at last-saved/old-captured boundary; keep scrolling older until budget/cancel/error.
@@ -1680,13 +1728,49 @@ export class XContentCoordinator {
             break;
           }
           if (tweetEls.length > 0) {
-            if (buildMode) {
-              // D-097: during build, do not stop at last-saved/old boundary; keep scrolling older.
-              // Feed exhaustion is not a problem; only stop if we made no progress for a long time.
-              if (settledBottomChecks >= 20) { sourceEndObserved = true; break; }
-            } else {
+            if (!buildMode) {
               sourceEndObserved = true;
               break;
+            }
+            // D-097 root fix: a settled bottom reached while the visible cards
+            // are dominated by already-known/seen IDs is the captured backlog,
+            // not source exhaustion (D-096: followed feed is non-exhaustible).
+            // Suppress sourceEndObserved and keep scrolling, bounded, so the
+            // run can still reach uncaptured older posts.
+            if (settledBottomChecks < 20) {
+              backlogSkipChecks = 0;
+            } else {
+              const visibleIds = tweetEls
+                .map((el) => extractTweet(el)?.tweet_id)
+                .filter((id): id is string => typeof id === 'string' && id.length > 0);
+              // In this branch every extractable card is already in seenTweetIds
+              // (newTweetEls is empty). cheap-skip captured IDs land there too,
+              // so "known OR seen" is the robust overlap signal even when the
+              // checkpoint set was not seeded.
+              const knownOrSeen = visibleIds.filter(
+                (id) => knownCheckpointSet.has(id) || seenTweetIds.has(id)
+              ).length;
+              const overlapDominated = visibleIds.length > 0 &&
+                knownOrSeen >= Math.ceil(visibleIds.length / 2);
+              if (overlapDominated && totalSaved - initialSavedCount === 0) {
+                backlogSkipChecks++;
+                if (backlogSkipChecks > BACKLOG_SKIP_CEILING) {
+                  // D-103: a hard ceiling with zero genuinely-new commits must
+                  // surface as a classified failure/miss, never a clean success.
+                  totalFailed++;
+                  await reportFailure(
+                    'X collector stayed inside the already-captured backlog after a bounded skip-scroll ceiling and committed no new items; refusing to report clean success.',
+                    undefined,
+                    'X_CAPTURE_WEIRD_ISSUE',
+                    true
+                  );
+                  break; // sourceEndObserved stays false -> classified failure downstream
+                }
+                // otherwise keep scrolling; liveness stage written below
+              } else {
+                sourceEndObserved = true;
+                break;
+              }
             }
           }
         }
@@ -1696,6 +1780,8 @@ export class XContentCoordinator {
         if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
           try { const r: any = chrome.runtime.sendMessage({ type: 'X_CHECKPOINT_UPDATE', payload: { run_id: options.runId, scroll_y: Math.round((doc.defaultView||window).scrollY||lastScrollY), last_item_id: lastItemId } }); void Promise.resolve(r).catch(() => {}); } catch {}
         }
+        // D-097 gap #2: keep x_live_activity.stage meaningful during skip-scroll.
+        if (tweetEls.length > 0 && totalSaved - initialSavedCount === 0) writeSkipLiveStage();
       }
 
       if (isCancelled()) break;

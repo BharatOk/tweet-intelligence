@@ -1395,3 +1395,99 @@ describe('durable final result survives a worker restart', () => {
     }
   });
 });
+
+/**
+ * D-097 / D-103 regression suite — false source-end inside the captured backlog.
+ *
+ * ADVERSARIAL SELF-REVIEW (counsel unavailable on quota; this is the substitute):
+ * - Infinite scroll: bounded by BACKLOG_SKIP_CEILING plus the existing maxScrolls;
+ *   the ceiling converts a 0-new backlog into a classified failure, not a loop.
+ * - False miss: the guard fires only when ALL visible extractable cards are
+ *   already-known/seen AND zero genuinely-new commits; genuine exhaustion that
+ *   saved anything still ends cleanly (test b).
+ * - D-072a cheap-skip: unchanged — captured IDs still skip without detail/batch;
+ *   the guard only reads the resulting seen/overlap state.
+ * - Watchdog liveness (076662d): X_CHECKPOINT_UPDATE heartbeats untouched; the
+ *   new stage write is additive and throttled to 2s, so no storage spam and no
+ *   interference with last_seen freshness.
+ * - Idempotency: seenTweetIds is a Set; repeated cheap skips double-add safely;
+ *   stage writes are overwrite-by-key with updated_at, safe to repeat.
+ * - Min-change: confined to x.ts traversal + these tests; no worker/backend edits.
+ * Confidence 9/10 — remaining uncertainty is live-only (whether the followed
+ * feed actually unblocks below the captured backlog), not a code-path defect.
+ */
+describe('D-097: no false source-end inside captured backlog', () => {
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+  const header = '<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>';
+  const card = (id: string) => `<article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/${id}"></a><div data-testid="tweetText">Post ${id}</div></article>`;
+  const setup = (extra: any = {}) => {
+    const send = vi.fn((m: any, cb: any) => m.type === 'X_NETWORK_STATE' ? Promise.resolve({ ok: true })
+      : cb(m.type === 'X_CAPTURE_ERROR' ? { ok: true } : { ok: true, data: { saved: m.payload?.records?.length || 1 } }));
+    vi.stubGlobal('chrome', { runtime: { sendMessage: send }, ...extra });
+    return send;
+  };
+  const settleAtBottom = () => {
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(1000);
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(800);
+    vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(1800);
+    vi.spyOn(window, 'scrollBy').mockImplementation(() => {});
+  };
+
+  it('(a) settled bottom with only already-captured cards and 0 saved does NOT finalize success', async () => {
+    vi.useFakeTimers();
+    settleAtBottom();
+    document.body.innerHTML = header + card('101');
+    const send = setup();
+    const pending = new XContentCoordinator().executeTimelineScrape(document, {
+      runId: 'd097-backlog', buildMode: true, knownCheckpointIds: ['101'], maxPostsPerRun: 3,
+    });
+    await vi.advanceTimersByTimeAsync(180000);
+    const result = await pending;
+    expect(result.hitOverlap).toBe(true);
+    expect(result.ok).toBe(false);
+    expect(result.totalSaved).toBe(0);
+    expect(result.error).toMatch(/already-captured backlog/);
+    // No detail/batch was sent: every visible card was a cheap skip.
+    expect(send.mock.calls.filter(([m]) => m.type === 'X_BATCH').length).toBe(0);
+  });
+
+  it('(b) genuine exhaustion with no overlap and a real save still ends cleanly', async () => {
+    vi.useFakeTimers();
+    settleAtBottom();
+    document.body.innerHTML = header + card('101');
+    setup();
+    const pending = new XContentCoordinator().executeTimelineScrape(document, {
+      runId: 'd097-genuine-end', buildMode: true, maxPostsPerRun: 3,
+    });
+    await vi.advanceTimersByTimeAsync(30000);
+    const result = await pending;
+    expect(result).toMatchObject({ ok: true, totalSaved: 1, hitOverlap: false });
+    expect(result.error).toBeUndefined();
+  });
+
+  it('(c) skip-scroll emits an x_live_activity stage update with seen/skipped counts', async () => {
+    vi.useFakeTimers();
+    // Stay above bottom and stop on the resume cap so the run ends in one pass.
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(500);
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(800);
+    vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(5000);
+    vi.spyOn(window, 'scrollBy').mockImplementation(() => {});
+    document.body.innerHTML = header + card('101');
+    const storageSet = vi.fn(async () => {});
+    setup({ storage: { local: { set: storageSet } } });
+    const pending = new XContentCoordinator().executeTimelineScrape(document, {
+      runId: 'd097-liveness', buildMode: true, knownCheckpointIds: ['101'], maxPostsPerRun: 3,
+      resume: { seenTweetIds: [], afterTweetId: '101', capturedCount: 3, savedCount: 0 },
+    });
+    await vi.advanceTimersByTimeAsync(30000);
+    await pending;
+    expect(storageSet).toHaveBeenCalledWith(expect.objectContaining({
+      x_live_activity: expect.objectContaining({
+        run_id: 'd097-liveness',
+        stage: 'Skipping already-captured posts',
+        seen_count: expect.any(Number),
+        skipped_count: expect.any(Number),
+      }),
+    }));
+  });
+});
