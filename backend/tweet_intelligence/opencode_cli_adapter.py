@@ -1,22 +1,30 @@
 #!/usr/bin/env python3
-"""Stage 2 adapter (D-092): drive the `opencode.cmd` CLI for the backlog phase.
+"""Stage 2 adapter (D-092): drive the `opencode.cmd` CLI as the `agy` binary.
 
-Replaces the `agy` binary path (`backend/tweet_intelligence/llm.py` `_call_agy` contract):
-accepts the same argv shape (`--model <id> [--input-format text --output-format json]`),
-runs `opencode.cmd run --format json --model <id> <prompt>`, and emits the same
-envelope the queue expects: `{"status":"SUCCESS","response":...}` or a non-SUCCESS status.
+Durable replacement for the Antigravity CLI path (`llm.py::_call_agy` contract):
+accepts the same argv (`--model <id> [--input-format text --output-format json]`),
+runs `opencode.cmd run --format json --model <id> <@promptfile>`, and emits the
+envelope the queue expects: {"status":"SUCCESS","response":...} or an ERROR status.
 
-Scope note (counseled): this is a separate *unprotected* wrapper file (no llm*.py edits).
-Quota for backlog models (classifier=opencode/iceman-free, hydrogen=opencode/big-pickle)
-was verified live with the transport probe; end-to-end LLM generation via the free models
-was still quota-limited at the time of writing - treat the first real generation as the
-validation point, not assume it works from this probe alone.
+Invoked through the COMMITTED wrapper `scripts/agy_adapter.cmd` (Windows cannot
+exec a .py directly as argv[0] -> WinError 193). All hardening lives HERE so it
+holds regardless of wrapper:
+  1. encoding=replace on stdin/stdout/stderr + prompt file (kills lone surrogates
+     coming from stored DB text) - the .cmd also sets
+     PYTHONIOENCODING=utf-8:replace as a belt-and-braces measure.
+  2. SUCCESS response is the FIRST valid JSON value in the model output; models
+     like big-pickle narrate before the JSON ("I'll read the prompt file...").
+  3. topic-box replies: coerce string chunk_ids to ints and remap global->local
+     indices so llm.parse_topics can use them.
+  4. up to 3 attempts on empty/transient replies (never hammer further).
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
+import time
 
 
 def _parse_args(argv):
@@ -37,7 +45,7 @@ def _parse_args(argv):
             elif a == "--output-format" and i + 1 < len(argv):
                 i += 2
             elif a == "--input" and i + 1 < len(argv):
-                prompt = open(argv[i + 1], encoding="utf-8").read()
+                prompt = open(argv[i + 1], encoding="utf-8", errors="replace").read()
                 i += 2
             else:
                 i += 1
@@ -49,7 +57,6 @@ def _parse_args(argv):
             i += 1
     if prompt is None:
         # Core's _call_agy hands the prompt via stdin with --input-format text.
-        # Read it there so the real topic-box / description prompt is used.
         try:
             prompt = sys.stdin.read()
         except Exception:
@@ -75,30 +82,103 @@ def _extract_text(stdout):
     return "\n".join(texts).strip()
 
 
+def _clean(text):
+    """Return the first valid JSON value in text, or text unchanged if none."""
+    s = (text or "").strip()
+    if not s:
+        return s
+    s = re.sub(r"^```(?:json)?\s*|\s*```$", "", s)
+    dec = json.JSONDecoder()
+    for start, ch in enumerate(s):
+        if ch not in "{[":
+            continue
+        try:
+            obj, end = dec.raw_decode(s[start:])
+            return s[start:start + end].strip()
+        except ValueError:
+            continue
+    return text.strip()
+
+
+def _normalize_topics(cleaned: str, prompt: str) -> str:
+    """Harden topic-box replies: coerce string chunk_ids and remap global->local."""
+    try:
+        data = json.loads(cleaned)
+    except ValueError:
+        return cleaned
+    if not (isinstance(data, dict) and isinstance(data.get("topics"), list)):
+        return cleaned
+    idx = [int(m.group(1)) for m in re.finditer(r"^\[(\d+)\]", prompt, re.M)]
+    n = max(idx) + 1 if idx else None
+    changed = False
+    for t in data["topics"]:
+        if not isinstance(t, dict):
+            continue
+        cids = t.get("chunk_ids")
+        if not isinstance(cids, list):
+            continue
+        fixed = []
+        for c in cids:
+            if isinstance(c, bool):
+                continue
+            if isinstance(c, int):
+                fixed.append(c)
+            elif isinstance(c, str) and c.strip().lstrip("-").isdigit():
+                fixed.append(int(c.strip()))
+            else:
+                fixed.append(c)
+        ints = [c for c in fixed if isinstance(c, int)]
+        if n and ints and all(isinstance(c, int) and c >= n for c in fixed):
+            fixed = [c % n if isinstance(c, int) else c for c in fixed]
+        if fixed != cids:
+            t["chunk_ids"] = fixed
+            changed = True
+    return json.dumps(data, ensure_ascii=False) if changed else cleaned
+
+
 def main():
+    # (1) Encoding hardening: stored text can carry lone surrogates; never let a
+    # decode/encode error abort an otherwise good reply.
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
     model, prompt = _parse_args(sys.argv[1:])
+    # (2) Structured layers all say "Return ONLY JSON"; reinforce it because
+    # big-pickle otherwise prepends "I'll read the prompt file..." narration.
+    if "Return ONLY JSON" in prompt:
+        prompt += ("\n\nOUTPUT RULES: Return ONLY the raw JSON object. No preamble, no narration, "
+                   "no mention of files or tools, no explanation, no markdown fences. "
+                   "Your entire response must begin with { and end with }.")
     opencode = os.path.join(os.environ.get("APPDATA", ""), "npm", "opencode.cmd")
     workdir = tempfile.mkdtemp(prefix="ti_oc_")
-    # opencode.cmd accepts `run --format json --model <id> <prompt>`; write prompt
-    # to a file to avoid argv-length limits.
     pf = os.path.join(workdir, "prompt.txt")
-    with open(pf, "w", encoding="utf-8") as f:
+    with open(pf, "w", encoding="utf-8", errors="replace") as f:
         f.write(prompt)
-    try:
-        r = subprocess.run(
-            [opencode, "run", "--format", "json", "--model", model, f"@{pf}"],
-            cwd=workdir, capture_output=True, text=True, timeout=600,
-        )
-    except Exception as e:  # transport/timeout
-        print(json.dumps({"status": "ERROR", "error": f"{type(e).__name__}: {e}"}))
-        sys.exit(1)
-    text = _extract_text(r.stdout)
-    if r.returncode == 0 and text:
-        print(json.dumps({"status": "SUCCESS", "response": text}))
-    else:
-        err = (r.stderr or "")[:400]
-        print(json.dumps({"status": "ERROR", "error": f"rc={r.returncode}: {err}"}))
-        sys.exit(1)
+    err = ""
+    last_rc = -1
+    # (4) Retry empty/transient replies, at most 3 attempts total.
+    for attempt in range(3):
+        try:
+            r = subprocess.run(
+                [opencode, "run", "--format", "json", "--model", model, f"@{pf}"],
+                cwd=workdir, capture_output=True, text=True,
+                encoding="utf-8", errors="replace", timeout=600,
+            )
+            last_rc = r.returncode
+            text = _extract_text(r.stdout)
+            if r.returncode == 0 and text:
+                # (3) first-JSON extraction + topic normalization.
+                print(json.dumps({"status": "SUCCESS", "response": _normalize_topics(_clean(text), prompt)}))
+                return
+            err = (r.stderr or r.stdout or "")[:400]
+        except Exception as e:  # transport/timeout
+            err = f"{type(e).__name__}: {e}"
+        if attempt < 2:
+            time.sleep(2 + 3 * attempt)
+    print(json.dumps({"status": "ERROR", "error": f"rc={last_rc}: {err}"}))
+    sys.exit(1)
 
 
 if __name__ == "__main__":
