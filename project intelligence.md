@@ -1,6 +1,6 @@
 ﻿# Tweet Intelligence - Project Intelligence
 
-Orientation: durable record of what Bharat wants, why the system is shaped this way, and rules that must never regress. This root file carries global registers, product definition and work-area index; per-area detail lives in `work areas\`. Failure mechanics: `ObservedFailures.md`; protocol: `docs\WORKING-PROTOCOL.md`; proposed concerns: `considerations.md`.
+Orientation: durable record of what Bharat wants and rules that must never regress. Root carries global registers + work-area index; per-area detail in `work areas\`. Failures: `ObservedFailures.md`; protocol: `docs\WORKING-PROTOCOL.md`.
 
 **Reading rule (D-049):** these documents stay at the bird's-eye view. If a paragraph would only make sense while staring at a single ledger row, it belongs in the ledger. The failure ledger is a symptom list, never a work plan.
 
