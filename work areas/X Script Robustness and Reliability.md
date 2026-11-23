@@ -19,6 +19,17 @@ Related: `work areas\A - X capture (notes).md` (capture fidelity/soak state), `w
 
 **Standard:** beyond durability (D-102) and miss-notification (D-101), the X script must be **deterministic about completeness** — it must never silently drop an X item. Any item that cannot be captured/verified must produce a detectable, surfaced signal (never a quiet skip). This applies to `extension/src/content/*` and the capture/ingest path. Combined with D-101/D-102: durable selectors + every miss surfaced + no item silently lost.
 
+## 0b-open (2026-11-23) — D-102 implementation status + residual gaps (live sweep)
+
+**Directive (verbatim, prompt 6716):** "using a sub-agent actually do a deep investigation with the current X timeline DOM, and compare that with our content script and standards to see all the gaps that can be uncovered... how many gaps can be fixed." Also prompt 6216: X script must become "permanently durable for years to come."
+
+**Status:** standard saved (§0b); deep DOM-investigation subagent ran (`ses_df96a33feffeuknQ0jZALpEn2x`). FIXED + committed `43ded77`: ARIA fallbacks for account detection (`selectors.ts`, `x.ts`), Show-more `data-testid` (`extract.ts`), metric `aria-label` (`extract.ts`), plus D-103 no-silent-miss surfacing. Verified present in code 2026-11-23.
+
+**OPEN LOOPS (were undocumented — now tracked):**
+1. **D-102 residual article-selector volatility** — `articles.ts:53-57` still relies on transient CSS classes (`longform-header-one/two/three`, `longform-blockquote`, `longform-(un)ordered-list-item`) for block-type detection; plus suspected dead selectors in `selectors.ts`. Left open by the DOM-audit subagent "no live Article page to fix safely." → subagent `ses_df8db8840ffeuAla3sdnWKhgX0` assigned 2026-11-23 to convert to semantic/ARIA detection + tests. Close when it reports.
+2. **Live Article-page DOM not inspected** — no `x.com/.../articles/...` page was available during the audit, so selector durability on real Article markup is unverified. Needs a real Article page when available.
+3. **D-103 residual (separate, non-durability)** — `knownCheckpointSet` cheap-skip can't be Core-verified from content; intentional dedup skips emit no visibility signal; `.catch(()=>{})` on diagnostics/checkpoint sends. Ranked LOW/MEDIUM by audit; not item loss.
+
 ## 0b. D-102 — Content-script durability standard (2026-11-23, VERBATIM intent, PERMANENT)
 
 **User:** "The content script should be carefully thought about and created in a way that it detects, it intelligently detects from elements that are least prone to breakage and 2nd, least prone to future X code changes. So we want the content script to work perfectly ... potentially for years to come."
