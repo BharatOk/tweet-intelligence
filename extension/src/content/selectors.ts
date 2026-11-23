@@ -15,8 +15,13 @@ export const SELECTORS = {
   articleBody: '[data-testid="longformRichTextComponent"], [data-testid="article-body"], .article-content',
   userName: '[data-testid="User-Name"]',
   userAvatar: '[data-testid="Tweet-User-Avatar"], img[src*="profile_images"]',
-  accountSwitcher: '[data-testid="SideNav_AccountSwitcher_Button"]',
-  profileLink: '[data-testid="AppTabBar_Profile_Link"]',
+  // Stable testid first; ARIA label is an independent signal that survives a
+  // testid rename (live X switcher exposes aria-label="Account menu").
+  accountSwitcher: '[data-testid="SideNav_AccountSwitcher_Button"], button[aria-label="Account menu" i]',
+  // The own-profile href is the canonical identity signal. Live X gives the
+  // link aria-label="Profile" and href="/OverTimeBharat"; keep both paths so a
+  // single selector rename cannot make preflight declare NOT_LOGGED_IN.
+  profileLink: '[data-testid="AppTabBar_Profile_Link"], a[aria-label="Profile" i][href^="/"], a[aria-label="Profile" i][href^="http"]',
   postsHeading: '[data-testid="TopNavBar"] h2[role="heading"], h2[role="heading"], div[role="heading"]',
   timestamp: 'time',
   quoteTweet: '[data-testid="quoteTweet"]',

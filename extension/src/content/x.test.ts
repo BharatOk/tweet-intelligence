@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ACCOUNT_MOUNT_TIMEOUT_MS, X_MISS_REPORT_TIMEOUT_MS, X_DETAIL_REQUEST_TIMEOUT_MS, X_BATCH_ACK_TIMEOUT_MS, CONTENT_SCRIPT_GENERATION, extractXDetailRecord, formatDetailFailureForRun, initializeContentScript, reportXCaptureMiss, sendBatchToWorker, XContentCoordinator, detectChallengeOrRateLimit, findNewPostNotificationLink } from './x';
+import { ACCOUNT_MOUNT_TIMEOUT_MS, X_MISS_REPORT_TIMEOUT_MS, X_DETAIL_REQUEST_TIMEOUT_MS, X_BATCH_ACK_TIMEOUT_MS, CONTENT_SCRIPT_GENERATION, extractXDetailRecord, formatDetailFailureForRun, initializeContentScript, reportXCaptureMiss, sendBatchToWorker, XContentCoordinator, detectChallengeOrRateLimit, findNewPostNotificationLink, collectTimelineTweets } from './x';
 import { setXCollectionPaused, waitForXNetwork, xNetworkStalled, consumeXNetworkStall, bindXNetwork, xOnlineNow, X_PAUSE_RECOVERY_TIMEOUT_MS } from './network';
-import { X_PENDING_CAPTURE_MISSES_KEY } from '../messages';
+import { X_PENDING_CAPTURE_MISSES_KEY, X_PENDING_FINAL_RESULTS_KEY } from '../messages';
 
 describe('X notification entry settlement',()=>{
   const originalUrl=window.location.href;
@@ -552,6 +552,16 @@ describe('X own-profile identity fallback', () => {
     doc.querySelector('a')!.setAttribute('href','/OtherAccount');
     await expect(new XContentCoordinator().runPreflight(doc)).resolves.toMatchObject({ok:false,status:'WRONG_ACCOUNT'});
   });
+  it('resolves identity from ARIA-only navigation when both testids change', async () => {
+    const doc = document.implementation.createHTMLDocument('X');
+    doc.body.innerHTML = '<button aria-label="Account menu"></button><a aria-label="Profile" href="/OverTimeBharat"></a>';
+    await expect(new XContentCoordinator().runPreflight(doc)).resolves.toMatchObject({ok:true,currentHandle:'@OverTimeBharat'});
+  });
+  it('accepts an absolute canonical profile URL', async () => {
+    const doc = document.implementation.createHTMLDocument('X');
+    doc.body.innerHTML = '<button aria-label="Account menu"></button><a aria-label="Profile" href="https://x.com/OverTimeBharat"></a>';
+    await expect(new XContentCoordinator().runPreflight(doc)).resolves.toMatchObject({ok:true,currentHandle:'@OverTimeBharat'});
+  });
 });
 
 describe('X progressive delivery and pending records', () => {
@@ -829,6 +839,25 @@ it('reports a stalled thread loader explicitly instead of accepting a one-post p
   } finally { vi.useRealTimers(); vi.restoreAllMocks(); }
 });
 
+describe('D-103: no silent skips', () => {
+  it('surfaces an unbindable timeline card as a miss, with its status href', async () => {
+    document.body.innerHTML = `<article data-testid="tweet"><div data-testid="User-Name">A @a</div><a href="/a/status/404"><time></time></a><div data-testid="tweetText">Bindable</div></article><article data-testid="tweet"><div data-testid="tweetText">Unbindable card</div></article>`;
+    const seen: any[] = [];
+    const result = await collectTimelineTweets(document, [], 200, miss => seen.push(miss));
+    expect(result.records).toHaveLength(1);
+    expect(result.misses).toEqual([{ code: 'X_CAPTURE_WEIRD_ISSUE',
+      message: 'A timeline card could not be bound to a canonical post; markup may have changed.' }]);
+    expect(seen).toEqual(result.misses);
+  });
+  it('records no misses for a fully bindable timeline', async () => {
+    document.body.innerHTML = `<article data-testid="tweet"><div data-testid="User-Name">A @a</div><a href="/a/status/101"><time></time></a><div data-testid="tweetText">Complete</div></article>`;
+    const seen: any[] = [];
+    const result = await collectTimelineTweets(document, [], 200, miss => seen.push(miss));
+    expect(result.misses).toEqual([]);
+    expect(seen).toEqual([]);
+  });
+});
+
 describe('Authored chain end before a third-party reply tree', () => {
   function post(id: string, handle: string) {
     return `<article data-testid="tweet"><div data-testid="User-Name">${handle} @${handle}</div><a href="/${handle}/status/${id}"><time datetime="2026-10-10T00:00:00Z"></time></a><div data-testid="tweetText">Full ${id}</div></article>`;
@@ -859,6 +888,17 @@ describe('Authored chain end before a third-party reply tree', () => {
       const pending = extractXDetailRecord(document, {tweetId:'101',expectThread:true});
       await vi.advanceTimersByTimeAsync(30000);
       expect((await pending).record).toMatchObject({tweet_ids:['101','102'],coverage:{source_end_observed:false}});
+    } finally {vi.useRealTimers();vi.restoreAllMocks();}
+  });
+  it('keeps an unbindable thread card in coverage so the partial miss is actionable', async () => {
+    vi.useFakeTimers();
+    document.body.innerHTML = '<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button>' + post('101','a') + '<article data-testid="tweet"><div data-testid="tweetText">Unbindable card markup</div></article>' + post('102','a');
+    vi.spyOn(window,'scrollBy').mockImplementation(() => {});
+    try {
+      const pending = extractXDetailRecord(document, {tweetId:'101',expectThread:true});
+      await vi.advanceTimersByTimeAsync(30000);
+      const record = (await pending).record;
+      expect(record.coverage).toMatchObject({parsed_every_card:false,unparsed_cards:[{text:'Unbindable card markup'}]});
     } finally {vi.useRealTimers();vi.restoreAllMocks();}
   });
 
@@ -1272,4 +1312,71 @@ describe('timeline-direct capture speed path', () => {
   expect(send.mock.calls.filter(([m]: any) => m.type === 'EXTRACT_X_DETAIL').map(([m]: any) => m.payload.tweet_id)).toEqual(['801', '802', '803', '804']);
   expect(result).toMatchObject({ ok: true, totalSaved: 4, totalTimelineItems: 4 });
  });
+});
+
+// Durable finalization (7th silent-stall attempt): the result must be written
+// to storage BEFORE sendResponse, because an MV3 restart can destroy the reply
+// channel and the collectXRun invocation together.
+describe('durable final result survives a worker restart', () => {
+  const originalUrl = window.location.href;
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    window.history.replaceState({}, '', originalUrl);
+  });
+
+  it('records the finished scrape before replying, and skips cancellations owned by CANCEL_RUN', async () => {
+    const page = window as any;
+    const priorCoordinator = page.__tweetIntelligenceX;
+    const priorListener = page.__tweetIntelligenceXMessageListener;
+    const priorGeneration = page.__tweetIntelligenceXVersion;
+    const priorChrome = (globalThis as any).chrome;
+    const stored: any = {};
+    const storage = {
+      get: vi.fn(async (keys: any) => Object.fromEntries(keys.map((key: string) => [key, stored[key]]))),
+      set: vi.fn(async (values: any) => Object.assign(stored, values)),
+    };
+    const finalResult = { ok: true, totalSaved: 4, totalFailed: 0, totalQueued: 0, totalTimelineItems: 6 };
+    const coordinator = {
+      executeTimelineScrape: vi.fn()
+        .mockResolvedValueOnce(finalResult)
+        .mockResolvedValueOnce({ ...finalResult, cancelled: true, error: 'X collection stopped by user.' }),
+      clearRun: vi.fn(),
+      stopRun: vi.fn(),
+    };
+    const listeners: Array<(message: any, sender: any, sendResponse: (r: any) => void) => void> = [];
+    const onMessage = { addListener: vi.fn((l) => listeners.push(l)), removeListener: vi.fn() };
+    Object.defineProperty(page, '__tweetIntelligenceX', { configurable: true, writable: true, value: coordinator });
+    Object.defineProperty(page, '__tweetIntelligenceXMessageListener', { configurable: true, writable: true, value: vi.fn() });
+    Object.defineProperty(page, '__tweetIntelligenceXVersion', { configurable: true, writable: true, value: CONTENT_SCRIPT_GENERATION });
+    vi.stubGlobal('chrome', { runtime: { id: 'test-extension-id', onMessage }, storage: { local: storage } });
+
+    try {
+      initializeContentScript();
+      const reply = vi.fn();
+      listeners[0]({ type: 'START_X_COLLECTION', payload: { run_id: 'durable-finish' } }, { id: 'test-extension-id' }, reply);
+      await vi.waitFor(() => expect(reply).toHaveBeenCalledWith(finalResult));
+      // The storage write is issued before the reply callback is invoked.
+      expect(storage.set.mock.invocationCallOrder[0]).toBeLessThan(reply.mock.invocationCallOrder[0]);
+      expect(stored[X_PENDING_FINAL_RESULTS_KEY]).toEqual([expect.objectContaining({
+        run_id: 'durable-finish',
+        result: expect.objectContaining({ ok: true, totalSaved: 4, totalTimelineItems: 6 }),
+      })]);
+
+      const cancelReply = vi.fn();
+      listeners[0]({ type: 'START_X_COLLECTION', payload: { run_id: 'cancelled-run' } }, { id: 'test-extension-id' }, cancelReply);
+      await vi.waitFor(() => expect(cancelReply).toHaveBeenCalled());
+      expect(stored[X_PENDING_FINAL_RESULTS_KEY]).toHaveLength(1); // cancellation not persisted
+      expect(stored[X_PENDING_FINAL_RESULTS_KEY][0].run_id).toBe('durable-finish');
+    } finally {
+      if (priorCoordinator === undefined) delete page.__tweetIntelligenceX;
+      else page.__tweetIntelligenceX = priorCoordinator;
+      if (priorListener === undefined) delete page.__tweetIntelligenceXMessageListener;
+      else page.__tweetIntelligenceXMessageListener = priorListener;
+      if (priorGeneration === undefined) delete page.__tweetIntelligenceXVersion;
+      else page.__tweetIntelligenceXVersion = priorGeneration;
+      vi.unstubAllGlobals();
+      if (priorChrome !== undefined) vi.stubGlobal('chrome', priorChrome);
+    }
+  });
 });

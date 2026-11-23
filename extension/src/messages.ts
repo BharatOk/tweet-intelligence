@@ -33,6 +33,25 @@ export type ExtensionMessageType =
 export const X_LIVE_ACTIVITY_STORAGE_KEY = 'x_live_activity';
 /** Misses whose sendMessage died in an MV3 restart; the worker drains this on next contact. */
 export const X_PENDING_CAPTURE_MISSES_KEY = 'x_pending_capture_misses';
+/**
+ * A finished scrape whose reply channel died in an MV3 restart. The content
+ * script writes its final result here BEFORE sendResponse, so a worker that
+ * restarts between "scrape finished" and "finishXRun" can still terminalise
+ * the Core run on its next startup instead of leaving it running forever.
+ */
+export const X_PENDING_FINAL_RESULTS_KEY = 'x_pending_final_results';
+export interface XPendingFinalResult {
+  run_id: string;
+  result: {
+    ok: boolean;
+    totalSaved: number;
+    totalFailed: number;
+    totalQueued: number;
+    totalTimelineItems?: number;
+    error?: string;
+  };
+  recorded_at: string;
+}
 export interface XLiveActivity {run_id: string; stage: string; item_id?: string; updated_at: string}
 
 export interface XBatchPayload {

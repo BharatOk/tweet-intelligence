@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { extractTweet, handleShowMore } from './extract';
+import { extractTweet, handleShowMore, findShowMoreControl } from './extract';
 
 describe('canonical parent identity and text', () => {
   it('binds parent date/URL rather than quote/media and preserves Unicode/newlines', () => {
@@ -102,6 +102,27 @@ describe('user-facing Show more controls', () => {
     post.querySelectorAll('button,span').forEach(el => el.addEventListener('click', click));
     await expect(handleShowMore(post)).resolves.toEqual({ expanded: false, content_state: 'complete' });
     expect(click).not.toHaveBeenCalled();
+  });
+});
+
+describe('identifier-independent detail affordances', () => {
+  it('reads accessible metric labels when metric testids are renamed', () => {
+    document.body.innerHTML = `<article><div data-testid="User-Name">Author @author</div><a href="/author/status/101"><time datetime="2026-10-06T14:02:02Z"></time></a><div data-testid="tweetText">Body</div><button aria-label="31 Likes. Like"></button><button aria-label="5 Replies. Reply"></button><button aria-label="1 repost. Repost"></button><div role="link"><div data-testid="User-Name">Quote @q</div><button aria-label="999 Likes. Like"></button></div></article>`;
+    expect(extractTweet(document.querySelector('article')!)).toMatchObject({ likes: 31, replies: 5, reposts: 1 });
+  });
+  it('expands through the stable show-more testid even when its label changes', async () => {
+    document.body.innerHTML = `<article><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Short preview</div><button class="new-class" data-testid="tweet-text-show-more-link">Expand</button></article>`;
+    const post = document.querySelector('article')!;
+    expect(findShowMoreControl(post)).toBe(post.querySelector('button'));
+    post.querySelector('button')!.addEventListener('click', () => {
+      post.querySelector('[data-testid="tweetText"]')!.textContent = 'The complete expanded post arrived from the identifier-backed control.';
+      post.querySelector('button')!.remove();
+    });
+    await expect(handleShowMore(post)).resolves.toEqual({ expanded: true, content_state: 'complete' });
+  });
+  it('ignores a hidden identifier-backed show-more control', () => {
+    document.body.innerHTML = `<article><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">Complete</div><button hidden data-testid="tweet-text-show-more-link">Show more</button></article>`;
+    expect(findShowMoreControl(document.querySelector('article')!)).toBeNull();
   });
 });
 

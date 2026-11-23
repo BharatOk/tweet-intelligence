@@ -1,9 +1,10 @@
-import {beforeEach,afterEach,it,expect,vi} from 'vitest';
-import {runPreflightCheck,recoverInterruptedXCollectors,recordAcknowledgedXBatch} from './worker';
+import {beforeEach,afterEach,describe,it,expect,vi} from 'vitest';
+import {runPreflightCheck,recoverInterruptedXCollectors,recordAcknowledgedXBatch,drainPendingXFinalResults,xRunJournal,LATEST_MANUAL_RUNS_STORAGE_KEY} from './worker';
 import {defaultOutbox} from './outbox';
+import {X_PENDING_FINAL_RESULTS_KEY} from './messages';
 
 let values:any;let storage:any;
-beforeEach(()=>{values={};storage={get:vi.fn(async(keys:any)=>Object.fromEntries(keys.map((key:string)=>[key,values[key]]))),set:vi.fn(async(v:any)=>Object.assign(values,v))};});
+beforeEach(()=>{values={};storage={get:vi.fn(async(keys:any)=>Object.fromEntries((Array.isArray(keys)?keys:[keys]).map((key:string)=>[key,values[key]]))),set:vi.fn(async(v:any)=>Object.assign(values,v))};});
 afterEach(()=>{vi.restoreAllMocks();vi.unstubAllGlobals();});
 it('automatically starts an absent Core and verifies health before allowing collection',async()=>{
  const api={getHealth:vi.fn().mockResolvedValueOnce({ok:false}).mockResolvedValue({ok:true})};
@@ -99,4 +100,73 @@ it('leaves a finished run and a run with a live collector untouched',async()=>{
  await reconcileLostXRuns();
  expect(values[LATEST_MANUAL_RUNS_STORAGE_KEY].x.status).toBe('completed');
  expect(local.set).not.toHaveBeenCalled();
+});
+
+// The 7th silent-stall attempt: the content scrape finished (clearRun ran) but
+// the MV3 worker restarted before collectXRun could call finishXRun, so Core sat
+// `running` until the D-101 watchdog paused it. The durable final result must
+// still terminalize the run on the next worker startup.
+describe('durable finalization across MV3 worker restart',()=>{
+  beforeEach(()=>{vi.spyOn(defaultOutbox,'replayAll').mockResolvedValue({replayed:0,failed:0} as any);});
+  const finalResult=(run_id:string,result:any)=>({run_id,result,recorded_at:'2026-11-23T00:00:00Z'});
+
+  it('finalizes a finished scrape from storage so the run never sits running',async()=>{
+    vi.stubGlobal('chrome',{storage:{local:storage}});
+    values[LATEST_MANUAL_RUNS_STORAGE_KEY]={x:{run_id:'restarted',status:'running',updated_at:1}};
+    values[X_PENDING_FINAL_RESULTS_KEY]=[finalResult('restarted',{ok:true,totalSaved:5,totalFailed:0,totalQueued:0,totalTimelineItems:8})];
+    const finish=vi.fn().mockResolvedValue({ok:true,data:{status:'success'}});
+    const api={getRun:vi.fn().mockResolvedValue({ok:true,data:{source:'x',status:'running',counts:{saved:5}}}),finishXRun:finish,resumeRun:vi.fn()};
+    await drainPendingXFinalResults(api);
+    expect(finish).toHaveBeenCalledExactlyOnceWith('restarted',{status:'completed',counts:{saved:5,failed:0,queued_at_finish:0}});
+    expect(values[X_PENDING_FINAL_RESULTS_KEY]).toEqual([]);
+    expect(values[LATEST_MANUAL_RUNS_STORAGE_KEY].x.status).toBe('completed');
+    const events=await xRunJournal.read('restarted');
+    expect(events.some(e=>e.type==='run_finished'&&(e.detail as any)?.recovered_after_worker_restart===true)).toBe(true);
+  });
+
+  it('releases a D-101 progress-stall pause only to record the terminal result',async()=>{
+    vi.stubGlobal('chrome',{storage:{local:storage}});
+    values[LATEST_MANUAL_RUNS_STORAGE_KEY]={x:{run_id:'stalled-fin',status:'paused',updated_at:1}};
+    values[X_PENDING_FINAL_RESULTS_KEY]=[finalResult('stalled-fin',{ok:false,totalSaved:3,totalFailed:1,totalQueued:0,error:'a stranded miss'})];
+    const finish=vi.fn()
+      .mockResolvedValueOnce({ok:false,error:{code:'RUN_NOT_ACTIVE',message:"Run 'stalled-fin' is not active (status 'paused')."}})
+      .mockResolvedValueOnce({ok:true,data:{status:'partial'}});
+    const api={getRun:vi.fn().mockResolvedValue({ok:true,data:{source:'x',status:'paused',coverage:{collector_pause:{reason:'progress_stalled'}}}}),finishXRun:finish,resumeRun:vi.fn().mockResolvedValue({ok:true})};
+    await drainPendingXFinalResults(api);
+    expect(api.resumeRun).toHaveBeenCalledExactlyOnceWith('stalled-fin');
+    expect(finish).toHaveBeenCalledTimes(2);
+    expect(values[X_PENDING_FINAL_RESULTS_KEY]).toEqual([]);
+    expect(values[LATEST_MANUAL_RUNS_STORAGE_KEY].x.status).toBe('partial');
+  });
+
+  it('never auto-releases a user or fixer pause',async()=>{
+    vi.stubGlobal('chrome',{storage:{local:storage}});
+    values[X_PENDING_FINAL_RESULTS_KEY]=[finalResult('user-paused',{ok:true,totalSaved:1,totalFailed:0,totalQueued:0})];
+    const finish=vi.fn();
+    const api={getRun:vi.fn().mockResolvedValue({ok:true,data:{source:'x',status:'paused',coverage:{collector_pause:{since:'now'}}}}),finishXRun:finish,resumeRun:vi.fn()};
+    await drainPendingXFinalResults(api);
+    expect(finish).not.toHaveBeenCalled();
+    expect(api.resumeRun).not.toHaveBeenCalled();
+    expect(values[X_PENDING_FINAL_RESULTS_KEY]).toHaveLength(1);
+  });
+
+  it('retains a final result when Core cannot persist it so a later drain retries',async()=>{
+    vi.stubGlobal('chrome',{storage:{local:storage}});
+    values[X_PENDING_FINAL_RESULTS_KEY]=[finalResult('core-down',{ok:true,totalSaved:2,totalFailed:0,totalQueued:0})];
+    const api={getRun:vi.fn().mockResolvedValue({ok:true,data:{source:'x',status:'running'}}),finishXRun:vi.fn().mockResolvedValue({ok:false,error:{code:'CORE_UNAVAILABLE',message:'offline'}}),resumeRun:vi.fn()};
+    await drainPendingXFinalResults(api);
+    expect(values[X_PENDING_FINAL_RESULTS_KEY]).toHaveLength(1);
+    expect(values.emergency_error.message).toContain('could not finalize');
+  });
+
+  it('does not start a duplicate collector for a run whose final result is pending',async()=>{
+    vi.stubGlobal('chrome',{storage:{local:storage}});
+    values.x_resume_finished={...checkpoint(),run_id:'finished'};
+    values[X_PENDING_FINAL_RESULTS_KEY]=[finalResult('finished',{ok:true,totalSaved:1,totalFailed:0,totalQueued:0})];
+    const api={getStatus:vi.fn().mockResolvedValue({ok:true,data:{active_runs:[{run_id:'finished',source:'x',status:'running'}]}}),getRun:vi.fn(),pauseRun:vi.fn(),resumeRun:vi.fn()};
+    const resume=vi.fn();
+    await recoverInterruptedXCollectors(api,resume);
+    expect(resume).not.toHaveBeenCalled();
+    expect(api.getRun).not.toHaveBeenCalled();
+  });
 });

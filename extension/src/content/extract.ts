@@ -5,19 +5,32 @@
 import { SELECTORS, assertSafeTarget } from './selectors';
 import { waitForXNetwork, sleepXOnline, xOnlineNow } from './network';
 
-/** Match the user's expansion label, scoped to this post rather than its quote. */
+/** Match the expansion affordance, scoped to this post rather than its quote. */
 export function findShowMoreControl(tweetEl: Element): Element | null {
+  const isUsable = (target: Element): boolean => {
+    if (target !== tweetEl && !tweetEl.contains(target)) return false;
+    if (target.closest('[hidden],[aria-hidden="true"]')) return false;
+    const style = tweetEl.ownerDocument.defaultView?.getComputedStyle(target);
+    if (style?.display === 'none' || style?.visibility === 'hidden') return false;
+    const quote = target.closest('[data-testid="quoteTweet"],[role="link"]');
+    if (quote && quote !== tweetEl && quote.querySelector(SELECTORS.userName)) return false;
+    return true;
+  };
+
+  // Independent fallback 1: the stable implementation identifier. Live X has
+  // shipped this testid before; when present it is stronger than visible text.
+  for (const el of Array.from(tweetEl.querySelectorAll(SELECTORS.showMore))) {
+    const target = el.closest('button,a,[role="button"]') || el;
+    if (isUsable(target)) return target;
+  }
+
+  // Independent fallback 2: the visible label. Survives identifier renames and
+  // volatile CSS classes (the only signal live X reliably exposes today).
   for (const label of Array.from(tweetEl.querySelectorAll('button,a,[role="button"],span'))) {
     if (!/^show more$/i.test((label.textContent || '').replace(/\s+/g, ' ').trim())) continue;
-    const target = label.closest('button,a,[role="button"]') || label;
-    if (target !== tweetEl && !tweetEl.contains(target)) continue;
-    if (target.closest('[hidden],[aria-hidden="true"]')) continue;
-    const style = tweetEl.ownerDocument.defaultView?.getComputedStyle(target);
-    if (style?.display === 'none' || style?.visibility === 'hidden') continue;
-    const quote = target.closest('[data-testid="quoteTweet"],[role="link"]');
-    if (quote && quote !== tweetEl && quote.querySelector(SELECTORS.userName)) continue;
     if (label.closest(SELECTORS.tweetText) && !label.closest('button,a,[role="button"]')) continue;
-    return target;
+    const target = label.closest('button,a,[role="button"]') || label;
+    if (isUsable(target)) return target;
   }
   return null;
 }
@@ -150,10 +163,19 @@ export function extractTweet(tweetEl: Element): ExtractedTweet | null {
     Array.from(tweetEl.querySelectorAll('time')).find(t => !t.closest('[data-testid="quoteTweet"], [role="link"]'));
   const timestamp = timeEl?.getAttribute('datetime') || null;
 
-  // Metrics
-  const likeEl = tweetEl.querySelector(SELECTORS.metrics.like);
-  const replyEl = tweetEl.querySelector(SELECTORS.metrics.reply);
-  const retweetEl = tweetEl.querySelector(SELECTORS.metrics.retweet);
+  // Metrics: stable testid first, then the accessible name X renders on the
+  // same controls ("31 Likes. Like", "5 Replies. Reply", "1 repost. Repost").
+  // The label path is independent of implementation identifiers, so a testid
+  // rename degrades to a correct count instead of silently zeroing every value.
+  const metricEl = (selector: string, labelPattern: RegExp): Element | undefined => {
+    const byTestId = tweetEl.querySelector(selector);
+    if (byTestId) return byTestId;
+    return Array.from(tweetEl.querySelectorAll('button,[role="button"]')).find(el =>
+      isOwnPostElement(el, tweetEl) && labelPattern.test(el.getAttribute('aria-label') || ''));
+  };
+  const likeEl = metricEl(SELECTORS.metrics.like, /\d[\d,.]*[KMB]?\s+likes?\b/i);
+  const replyEl = metricEl(SELECTORS.metrics.reply, /\d[\d,.]*[KMB]?\s+repl(?:y|ies)\b/i);
+  const retweetEl = metricEl(SELECTORS.metrics.retweet, /\d[\d,.]*[KMB]?\s+reposts?\b/i);
 
   const likes = parseMetricNumber(likeEl?.getAttribute('aria-label') || likeEl?.textContent);
   const replies = parseMetricNumber(replyEl?.getAttribute('aria-label') || replyEl?.textContent);

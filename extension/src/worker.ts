@@ -17,7 +17,7 @@ import {
 } from './alarms';
 import { defaultApiClient, ApiClient } from './api';
 import { defaultOutbox, OutboxBatch, isPermanentRejection } from './outbox';
-import { ExtensionMessage, ExtensionResponse, EmergencyErrorPayload, X_LIVE_ACTIVITY_STORAGE_KEY, X_PENDING_CAPTURE_MISSES_KEY } from './messages';
+import { ExtensionMessage, ExtensionResponse, EmergencyErrorPayload, X_LIVE_ACTIVITY_STORAGE_KEY, X_PENDING_CAPTURE_MISSES_KEY, X_PENDING_FINAL_RESULTS_KEY } from './messages';
 import { DetailDispatchError, detailDispatchFailure, normalizeDetailExtractionResponse } from './detailResponse';
 import { XBackgroundFocus } from './xBackgroundFocus';
 import { JournalWriter, openJournalStore } from './runJournal';
@@ -195,6 +195,11 @@ export function recoverInterruptedXCollectors(api: any = defaultApiClient, resum
         const ownership=await chrome.storage.local.get([`x_resume_${candidate.run_id}`,`x_owned_run_${candidate.run_id}`,resumingKey]);
         // Other profiles share Core but not this profile's durable continuation.
         if(!ownership[`x_resume_${candidate.run_id}`]&&!ownership[`x_owned_run_${candidate.run_id}`])continue;
+        // A durable final result means the scrape already finished. Starting a
+        // new collection here would duplicate it; drainPendingXFinalResults
+        // owns terminalizing this run instead.
+        const finals = await chrome.storage.local.get([X_PENDING_FINAL_RESULTS_KEY]);
+        if((finals[X_PENDING_FINAL_RESULTS_KEY] || []).some((entry:any)=>entry?.run_id===candidate.run_id))continue;
         // Persisted claim with no live in-memory marker = stale (SW restarted
         // mid-resume). Drop it so recovery can restart the collector below.
         if(ownership[resumingKey])await chrome.storage.local.remove([resumingKey]);
@@ -483,6 +488,104 @@ async function drainPendingXMissesNow(api: any): Promise<void> {
     }
   }
   await chrome.storage.local.set({ [X_PENDING_CAPTURE_MISSES_KEY]: remaining });
+}
+
+/**
+ * A finished scrape whose sendResponse died with an MV3 restart has no live
+ * collectXRun left to call finishXRun. Its durable result is replayed here - at
+ * startup and on each status poll - so Core reaches a terminal state without
+ * depending on an in-memory promise. Entries stay queued until Core accepts the
+ * terminal result, so a transient Core failure cannot lose the finalization.
+ */
+let pendingFinalResultDrainInFlight: Promise<void> | undefined;
+export function drainPendingXFinalResults(api: any = defaultApiClient): Promise<void> {
+  if (pendingFinalResultDrainInFlight) return pendingFinalResultDrainInFlight;
+  pendingFinalResultDrainInFlight = drainPendingXFinalResultsNow(api).finally(() => { pendingFinalResultDrainInFlight = undefined; });
+  return pendingFinalResultDrainInFlight;
+}
+
+function xFinalizationOutcome(result: any): {status: 'completed' | 'partial' | 'failed'; error?: string; saved: number; failed: number; queued: number} {
+  const saved = Math.max(0, Number(result?.totalSaved) || 0);
+  const failed = Math.max(0, Number(result?.totalFailed) || 0);
+  const queued = Math.max(0, Number(result?.totalQueued) || 0);
+  const error = typeof result?.error === 'string' && result.error
+    ? result.error
+    : 'X collection ended while the extension worker restarted; the run is being finalized from its committed cursor.';
+  if (queued > 0 || (failed > 0 && saved > 0)) return {status: 'partial', error, saved, failed, queued};
+  if (result?.ok !== true || failed > 0) return {status: 'failed', error, saved, failed, queued};
+  return {status: 'completed', saved, failed, queued};
+}
+
+async function drainPendingXFinalResultsNow(api: any): Promise<void> {
+  if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
+  const stored = await chrome.storage.local.get([X_PENDING_FINAL_RESULTS_KEY]);
+  const queue: any[] = Array.isArray(stored?.[X_PENDING_FINAL_RESULTS_KEY]) ? stored[X_PENDING_FINAL_RESULTS_KEY] : [];
+  if (!queue.length) return;
+  const remaining: any[] = [];
+  for (const entry of queue) {
+    const runId = entry?.run_id;
+    if (typeof runId !== 'string' || !entry?.result || typeof entry.result.ok !== 'boolean') continue;
+    // A live collector (or a claimed resume) will finalize this run itself. Do
+    // not race it: both paths finishing the same Core run is at best redundant
+    // and at worst finalizes a fresh attempt with a stale result.
+    if (activeXCollectors.has(runId) || resumingXRuns.has(runId)) { remaining.push(entry); continue; }
+    try {
+      const run = await api.getRun(runId);
+      if (!run.ok) { remaining.push(entry); continue; }
+      const status = run.data?.status;
+      if (status !== 'running' && status !== 'paused') continue; // Already terminal.
+      if (status === 'paused' && run.data?.coverage?.collector_pause?.reason !== 'progress_stalled') {
+        // A user/fixer pause is sticky (D-101/OF-184): never auto-release it.
+        remaining.push(entry);
+        continue;
+      }
+      // The scrape may have committed a late batch just as the reply channel died.
+      await replayOutboxResilient(api);
+      const outcome = xFinalizationOutcome(entry.result);
+      const body = { status: outcome.status,
+        counts: { saved: outcome.saved, failed: outcome.failed, queued_at_finish: outcome.queued },
+        ...(outcome.error ? { error: outcome.error } : {}) };
+      let finish = await api.finishXRun(runId, body);
+      if (!finish.ok && finish.error?.code === 'RUN_NOT_ACTIVE' && status === 'paused') {
+        // Core's finish endpoint only accepts `running`; the D-101 watchdog
+        // paused this run AFTER the scrape finished, so releasing that system
+        // pause is required to record the terminal result. The durable result
+        // proves there is nothing left to collect.
+        const released = await api.resumeRun(runId);
+        if (released.ok) finish = await api.finishXRun(runId, body);
+      }
+      if (!finish.ok && finish.error?.code !== 'RUN_ALREADY_FINISHED' && !finish.data?.idempotent) {
+        remaining.push(entry);
+        await cacheEmergencyError({ source: 'worker', timestamp: new Date().toISOString(),
+          message: `X run ${runId}: could not finalize after worker restart: ${finish.error?.message || 'no acknowledgment'}` });
+        continue;
+      }
+      // Core may downgrade `completed` to `partial` when unresolved errors exist
+      // (including the D-101 stall error that caused this pause). Trust Core's
+      // persisted status so the local pointer never claims a cleaner outcome.
+      const persisted = finish.data?.status;
+      const terminalStatus = persisted === 'completed' || persisted === 'partial' || persisted === 'failed' ? persisted : outcome.status;
+      await xRunJournal.append(runId, 'run_finished', { detail: {
+        status: terminalStatus, saved: outcome.saved, failed: outcome.failed,
+        queued_at_finish: outcome.queued, recovered_after_worker_restart: true,
+      } });
+      await updateManualRunStatus('x', runId, terminalStatus, outcome.error);
+    } catch (error: any) {
+      remaining.push(entry);
+      await cacheEmergencyError({ source: 'worker', timestamp: new Date().toISOString(),
+        message: `X run ${runId}: durable finalization failed: ${error?.message || String(error)}` });
+    }
+  }
+  await chrome.storage.local.set({ [X_PENDING_FINAL_RESULTS_KEY]: remaining });
+}
+
+/** Clears the durable copy once a live collectXRun has received the same result. */
+async function clearPendingXFinalResult(runId: string): Promise<void> {
+  if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
+  const stored = await chrome.storage.local.get([X_PENDING_FINAL_RESULTS_KEY]);
+  const queue: any[] = Array.isArray(stored?.[X_PENDING_FINAL_RESULTS_KEY]) ? stored[X_PENDING_FINAL_RESULTS_KEY] : [];
+  const remaining = queue.filter(entry => entry?.run_id !== runId);
+  if (remaining.length !== queue.length) await chrome.storage.local.set({ [X_PENDING_FINAL_RESULTS_KEY]: remaining });
 }
 
 export async function cacheEmergencyError(error: EmergencyErrorPayload): Promise<void> {
@@ -786,6 +889,9 @@ if (typeof chrome !== 'undefined' && chrome.alarms?.onAlarm) {
           }
         }
       } else if (alarm.name === ALARM_STATUS_POLL) {
+        // Finalize any scrape whose reply died with a worker restart before
+        // considering recovery/re-collection of still-running runs.
+        await drainPendingXFinalResults();
         await recoverInterruptedXCollectors();
         // Background cache update
         const status = await defaultApiClient.getStatus();
@@ -1054,6 +1160,11 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
         () => xCollectorPaused(collector), () => collector.cancelRequested,
         () => collector.onlineBudgetGeneration ?? 0),
     ]);
+
+    // A live collector received the result: its durable copy is no longer
+    // needed. Clearing it prevents a later startup drain from finalizing this
+    // same run twice. Any cancel path is owned by CANCEL_RUN, not the drain.
+    void clearPendingXFinalResult(runId).catch(() => {});
 
     if (collector.cancelRequested || result?.cancelled === true) {
       await markTerminal('interrupted');
@@ -2080,6 +2191,12 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
 
 // Module evaluation also covers service-worker resurrection without browser startup.
 if (typeof chrome !== 'undefined' && chrome.runtime?.id && chrome.storage?.local) {
-  void drainPendingXMisses().catch(error => cacheEmergencyError({source:'worker',message:error.message,timestamp:new Date().toISOString()}));
-  void recoverInterruptedXCollectors().catch(error => cacheEmergencyError({source:'worker',message:error.message,timestamp:new Date().toISOString()}));
+  // Startup order matters: finalize scrapes that already finished (their reply
+  // channel died with the previous worker) BEFORE recovery can decide a run is
+  // merely interrupted and start collecting it a second time.
+  void (async () => {
+    await drainPendingXMisses().catch(error => cacheEmergencyError({source:'worker',message:error.message,timestamp:new Date().toISOString()}));
+    await drainPendingXFinalResults().catch(error => cacheEmergencyError({source:'worker',message:error.message,timestamp:new Date().toISOString()}));
+    await recoverInterruptedXCollectors().catch(error => cacheEmergencyError({source:'worker',message:error.message,timestamp:new Date().toISOString()}));
+  })();
 }

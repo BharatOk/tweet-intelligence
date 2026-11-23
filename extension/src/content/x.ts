@@ -15,7 +15,7 @@ import { bindXNetwork, waitForXNetwork, sleepXOnline, xOnlineNow, setXCollection
 import { extractTweet, handleShowMore, findShowMoreControl, normalizeHandle, ExtractedTweet } from './extract';
 import { extractArticle, ExtractedArticle } from './articles';
 import { buildObservedThread, mergeObservedOrder } from './threads';
-import { ExtensionResponse, XBatchPayload, XCaptureMissPayload, XChallengePayload, X_PENDING_CAPTURE_MISSES_KEY } from '../messages';
+import { ExtensionResponse, XBatchPayload, XCaptureMissPayload, XChallengePayload, XPendingFinalResult, X_PENDING_CAPTURE_MISSES_KEY, X_PENDING_FINAL_RESULTS_KEY } from '../messages';
 
 export function formatDetailFailureForRun(error: any): string {
   const message = typeof error?.message === 'string' && error.message
@@ -45,11 +45,20 @@ export interface ChallengeDetectionResult {
   blockedUntil?: number;
 }
 
+export interface XTimelineMiss {
+  code: 'X_CAPTURE_WEIRD_ISSUE' | 'X_SHOW_MORE_MISSED';
+  message: string;
+  item_id?: string;
+  href?: string;
+}
+
 export interface TimelineCollectionResult {
   records: Array<{ kind: 'tweet' | 'thread' | 'article'; [key: string]: any }>;
   hitOverlap: boolean;
   overlapId?: string;
   totalCollected: number;
+  /** D-103: every dropped card or failed expansion is returned here, never quiet. */
+  misses: XTimelineMiss[];
 }
 
 /**
@@ -78,8 +87,11 @@ export function detectLoggedInAccount(root: Document | Element): { loggedIn: boo
 
   // The own-profile navigation link is already identity-bearing while X's
   // account switcher is still rendering its text (also in compact layouts).
-  const profileHref = root.querySelector(SELECTORS.profileLink)?.getAttribute('href');
-  const profileHandle = profileHref?.match(/^\/([A-Za-z0-9_]{1,15})\/?$/)?.[1];
+  const profileHref = root.querySelector(SELECTORS.profileLink)?.getAttribute('href') || '';
+  // X normally uses a relative permalink, but accept an absolute canonical URL
+  // too so a markup change cannot silently erase the identity signal.
+  const profileHandle = profileHref.match(/^\/([A-Za-z0-9_]{1,15})\/?$/)?.[1] ||
+    profileHref.match(/^https?:\/\/(?:www\.)?(?:x|twitter)\.com\/([A-Za-z0-9_]{1,15})\/?$/)?.[1];
   if (profileHandle) return { loggedIn: true, handle: `@${profileHandle}` };
 
   return { loggedIn: true };
@@ -484,6 +496,39 @@ export async function reportXCaptureMiss(payload: XCaptureMissPayload): Promise<
   });
 }
 
+/**
+ * Durable run finalization. The final scrape result normally travels back on the
+ * in-flight START_X_COLLECTION sendResponse promise inside collectXRun. An MV3
+ * service-worker restart destroys that promise AND the collectXRun invocation,
+ * so finishXRun is never called and Core keeps the run `running` until the D-101
+ * watchdog pauses it. Writing the outcome here first means the next worker can
+ * terminalise the run from storage even when no reply channel survived.
+ * Cancellations are deliberately excluded: CANCEL_RUN owns that terminal state.
+ */
+export async function rememberXFinalResult(runId: string, result: any): Promise<void> {
+  if (!runId || !result || result.cancelled === true) return;
+  if (typeof chrome === 'undefined' || !chrome.storage?.local?.set) return;
+  try {
+    const stored = await chrome.storage.local.get?.([X_PENDING_FINAL_RESULTS_KEY]);
+    const queue: XPendingFinalResult[] = Array.isArray(stored?.[X_PENDING_FINAL_RESULTS_KEY]) ? stored[X_PENDING_FINAL_RESULTS_KEY] : [];
+    const entry: XPendingFinalResult = {
+      run_id: runId,
+      result: {
+        ok: result.ok === true,
+        totalSaved: Math.max(0, Number(result.totalSaved) || 0),
+        totalFailed: Math.max(0, Number(result.totalFailed) || 0),
+        totalQueued: Math.max(0, Number(result.totalQueued) || 0),
+        ...(Number.isFinite(result.totalTimelineItems) ? { totalTimelineItems: result.totalTimelineItems } : {}),
+        ...(typeof result.error === 'string' ? { error: result.error } : {}),
+      },
+      recorded_at: new Date().toISOString(),
+    };
+    // One entry per run, newest last, bounded like the miss queue.
+    const pending = [...queue.filter(item => item?.run_id !== runId), entry].slice(-20);
+    await chrome.storage.local.set({ [X_PENDING_FINAL_RESULTS_KEY]: pending });
+  } catch { /* Best effort: the live reply still carries the result when the worker survives. */ }
+}
+
 export async function sendBatchToWorker(
   runId: string,
   records: any[],
@@ -622,6 +667,15 @@ export async function extractXDetailRecord(
     let sourceEnd = false;
     let unresolved = false;
     let contextBoundaryId: string | undefined;
+    // D-103: a card that cannot be bound is a dropped X item. Keep its identity
+    // in coverage so the partial-coverage miss is actionable, not just a count.
+    const unparsedCards = new Map<string, { href?: string; text?: string }>();
+    const noteUnparsed = (card: Element) => {
+      const href = card.querySelector('a[href*="/status/"]')?.getAttribute('href') || undefined;
+      const text = (card.querySelector(SELECTORS.tweetText)?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+      const key = href || text || 'unidentified';
+      if (!unparsedCards.has(key)) unparsedCards.set(key, { ...(href ? { href } : {}), ...(text ? { text } : {}) });
+    };
     const win = doc.defaultView;
     // If traversal reaches bottom late, finish its already-started settlement.
     // Any new content/loading resets bottomChecks and ends this bounded grace.
@@ -651,11 +705,11 @@ export async function extractXDetailRecord(
           }
           continue;
         }
-        if (!before || !before.author_handle) { parsedEveryCard = false; continue; }
+        if (!before || !before.author_handle) { noteUnparsed(article); parsedEveryCard = false; continue; }
         if (findShowMoreControl(article)) await handleShowMore(article, { cancelled });
         if (!await waitForXNetwork(doc, cancelled)) return { error: 'X collection stopped during detail extraction.' };
         const item = extractTweet(article);
-        if (!item || item.tweet_id !== before.tweet_id) { parsedEveryCard = false; continue; }
+        if (!item || item.tweet_id !== before.tweet_id) { noteUnparsed(article); parsedEveryCard = false; continue; }
         observed.set(item.tweet_id, { ...item, article_preview_detected: Boolean(article.querySelector(SELECTORS.articlePreview)),
           quoted_thread_detected: (item.tweet_id === options.tweetId && options.expectQuotedThread === true) ||
             Array.from(article.querySelectorAll('[role="link"]')).some(el => el.querySelector(SELECTORS.userName) &&
@@ -710,7 +764,8 @@ export async function extractXDetailRecord(
       return extractXDetailRecord(doc, {...options, expectThread:false, expectQuotedThread:true});
     }
     record.coverage = { ...record.coverage, ...{ bottom_checks: bottomChecks, unresolved_continuation: unresolved,
-      consistent_order: consistentOrder, parsed_every_card: parsedEveryCard, verification_revision: 2, context_boundary_tweet_id: contextBoundaryId || null } };
+      consistent_order: consistentOrder, parsed_every_card: parsedEveryCard, verification_revision: 2, context_boundary_tweet_id: contextBoundaryId || null,
+      unparsed_cards: Array.from(unparsedCards.values()) } };
     return { record };
   }
   let stablePasses = 0;
@@ -962,10 +1017,13 @@ async function requestXDetailRecord(
 export async function collectTimelineTweets(
   root: Document | Element,
   knownCheckpointIds: string[] = [],
-  maxPostsPerRun: number = 200
+  maxPostsPerRun: number = 200,
+  onMiss?: (miss: XTimelineMiss) => void
 ): Promise<TimelineCollectionResult> {
   const tweetEls = Array.from(root.querySelectorAll(SELECTORS.tweet));
   const records: Array<{ kind: 'tweet' | 'thread' | 'article'; [key: string]: any }> = [];
+  const misses: XTimelineMiss[] = [];
+  const noteMiss = (miss: XTimelineMiss) => { misses.push(miss); onMiss?.(miss); };
   let hitOverlap = false;
   let overlapId: string | undefined;
 
@@ -977,7 +1035,13 @@ export async function collectTimelineTweets(
 
     // 1. Extract tweet metadata
     const extracted = extractTweet(tweetEl);
-    if (!extracted) continue;
+    if (!extracted) {
+      const href = tweetEl.querySelector('a[href*="/status/"]')?.getAttribute('href') || undefined;
+      noteMiss({ code: 'X_CAPTURE_WEIRD_ISSUE',
+        message: 'A timeline card could not be bound to a canonical post; markup may have changed.',
+        ...(href ? { href } : {}) });
+      continue;
+    }
 
     // 2. Overlap Checkpoint Check: Stop immediately on known ID!
     if (knownCheckpointIds.includes(extracted.tweet_id)) {
@@ -1003,9 +1067,14 @@ export async function collectTimelineTweets(
           extracted.raw_text = reExtracted.raw_text;
           extracted.clean_text = reExtracted.clean_text;
           extracted.content_state = 'complete';
+        } else {
+          noteMiss({ code: 'X_SHOW_MORE_MISSED', item_id: extracted.tweet_id,
+            message: `Tweet ${extracted.tweet_id} expanded but could not be re-bound after expansion.` });
         }
       } else {
         extracted.content_state = 'partial';
+        noteMiss({ code: 'X_SHOW_MORE_MISSED', item_id: extracted.tweet_id,
+          message: `Show more expansion failed on tweet ${extracted.tweet_id}; content remains partial.` });
       }
     }
 
@@ -1047,6 +1116,7 @@ export async function collectTimelineTweets(
     hitOverlap,
     overlapId,
     totalCollected: records.length,
+    misses,
   };
 }
 
@@ -1830,16 +1900,24 @@ export function initializeContentScript(): XContentCoordinator {
         const buildMode = message.payload?.build_mode === true;
         coordinator
           .executeTimelineScrape(document, { runId, knownCheckpointIds, maxPostsPerRun, buildMode, expectedAccount: message.payload?.expected_account, resume:message.payload?.resume })
-          .then((res) => sendResponse(res))
-          .catch((err) => {
+          .then(async (res) => {
+            // Persist BEFORE replying: if the MV3 worker dies in this gap, the
+            // result still exists for the next worker to finalize from storage.
+            await rememberXFinalResult(runId, res);
+            sendResponse(res);
+          })
+          .catch(async (err) => {
             coordinator.clearRun(runId);
-            sendResponse({
+            const failure = {
               ok: false,
               totalSaved: 0,
               totalFailed: 0,
+              totalQueued: 0,
               hitOverlap: false,
               error: err?.message || 'Scrape execution failed',
-            });
+            };
+            await rememberXFinalResult(runId, failure);
+            sendResponse(failure);
           });
         return true; // Keep message channel open for async response
       }

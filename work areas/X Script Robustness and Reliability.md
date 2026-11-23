@@ -13,6 +13,25 @@ Related: `work areas\A - X capture (notes).md` (capture fidelity/soak state), `w
 - **Orchestration rule (strengthens D-100):** use subagents (Hy4 flash) for this work — main must NOT implement the observer itself; main owns orchestration/integration/verification.
 - These are goal mechanics, not user-decision blockers (D-098). Never pause the goal over them.
 
+## 0c. D-103 — X script must be deterministic about NOT MISSING ITEMS (2026-11-23, VERBATIM intent, PERMANENT)
+
+**User:** "our X script aside from being durable and long standing, should also be as deterministic as possible into not accidentally missing any X items at all because if it does it would be a silent failure and nobody would know about it here. This is what I am worried about."
+
+**Standard:** beyond durability (D-102) and miss-notification (D-101), the X script must be **deterministic about completeness** — it must never silently drop an X item. Any item that cannot be captured/verified must produce a detectable, surfaced signal (never a quiet skip). This applies to `extension/src/content/*` and the capture/ingest path. Combined with D-101/D-102: durable selectors + every miss surfaced + no item silently lost.
+
+## 0b. D-102 — Content-script durability standard (2026-11-23, VERBATIM intent, PERMANENT)
+
+**User:** "The content script should be carefully thought about and created in a way that it detects, it intelligently detects from elements that are least prone to breakage and 2nd, least prone to future X code changes. So we want the content script to work perfectly ... potentially for years to come."
+
+**Standing standard for this project (apply to every content-script change and review):**
+1. **Selector/detection resilience is a first-class requirement**, not an afterthought. Prefer elements and signals **least prone to breakage** and **least prone to future X code changes**.
+   - Rank detection sources by stability: semantic/stable attributes (e.g. `data-testid`, ARIA roles, canonical link structure, tweet-id in permalink URLs) > textual content > positional/DOM-depth/order assumptions > transient CSS classes.
+   - Prefer multiple independent fallback signals for any critical detection; degrade gracefully rather than hard-fail when one selector changes.
+   - Avoid depending on X's volatile generated class names, deep DOM nesting, or exact element order.
+2. **Built to last years**: every new selector/detection path must be judged by "will this still work after X changes its markup?" — choose the option that survives the most future change.
+3. **Enforce via review + tests**: this standard applies to `extension/src/content/*` (x.ts, extract.ts, selectors.ts, threads.ts, articles.ts, network.ts) and its tests. Any gap found against it is legitimate work.
+4. **Deep DOM investigation is sanctioned**: compare the live X timeline DOM against the script and this standard; fix every gap that can be fixed safely.
+
 ## 1. Standing directives & user standards (durable, verbatim-sourced 2026-11-21)
 
 **D-097 [x-script-robustness] (A/B, direct user directive, 2026-11-21).** This is a separate work area from soak-driving/cycle management.
