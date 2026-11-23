@@ -50,6 +50,8 @@ Forward brief. Read with `project intelligence.md` (durable intent/decisions). T
 
 - ****G3 scheduled-X-window fallback (2026-11-21, historical):** implemented in worker.ts (creates normal window for scheduled runs, reuses tab); built + 651 tests passed then. SUPERSEDED for use: do NOT wait for scheduled X runs (project NOT over). Detail: work areas\A - X capture (notes).md + ObservedFailures.md.
 
+- **D-109 [command-watchdog-timer] (PERMANENT, 2026-11-23, user-verbatim):** for EVERY command I wait on, arm a bounded watchdog timer that wakes me to check for a hang — a background completion notification is not enough. Full rule `AGENTS.md` §9; project intelligence D-109; G intelligence §D-109.
+
 ## Goals Register
 
 **Explicit:** complete the project end to end without routine stops (D-003/D-035); transform the codebase so the ledger collapses because failures stop happening (D-048); preserve all useful behavior (D-038); keep the documents goal-level and per-area (D-004/D-049); keep working (D-041/D-043); the product is the local MCP intelligence layer (D-059).
