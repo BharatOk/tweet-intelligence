@@ -78,3 +78,16 @@ Endpoints called - ALL READ-ONLY: `GET /openapi.json`, `GET /v1/settings`, `GET 
 **Why keep it:** removing it requires a NEW destructive maintenance endpoint in protected `core.py` (D-054/D-063 counsel gate) or a direct live-DB write (forbidden by D-028 — Core sole owner). The row has no text and no embeddings, so it never returns citable content and cannot pollute retrieval results. It is honestly flagged in `archive_status()` as an article without embeddings. Adding a delete capability to production for one harmless row creates more risk than it removes.
 
 **Decision (D-098 — agent owns operations):** ACCEPT as a known cosmetic artifact. Do NOT build a delete endpoint for it. If a future maintenance tool legitimately needs row deletion, design it once for the general case with counsel — never a one-off for this ID. Revisit only if it starts affecting retrieval or counts.
+
+### EVIDENCE 2026-11-23 ~20:2xZ — LLM 429 is external; no alternate provider/model works
+
+Original settings: `llm.provider=agy`, `llm.model=opencode/iceman-free`. `/v1/llm/test` → `success=false, status=429`, message `Antigravity: rc=1: Free usage limit reached ... retryAfterMs≈18,488,000` (~5.1 h). `provider_gate.paused=true` with explicit `until`.
+
+**Alternatives tested (settings-only, reversible, no protected code):**
+- `provider=http, model=gemini-4-hydrogen` → 503 "model currently experiencing high demand"
+- `provider=http, model=gemini-3.1-flash-lite` → 503 same
+- `provider=http, model=gemini-3.8-flash` → 503 same
+
+**All reverted to the original `agy` / `opencode/iceman-free`; live re-GET confirms provider=agy, model=opencode/iceman-free.** Gate still paused on the real 429.
+
+**Conclusion:** the 32 gate-held jobs are blocked by an external provider quota, not a project defect. Do NOT retry alternate providers in a loop; do NOT unpark (clearing the gate would just re-hit the 429). Product remains functional (keyword search + existing descriptions). Re-check only after the explicit `retryAfter` window, and never wait on that clock during build (D-107).
