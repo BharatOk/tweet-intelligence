@@ -457,19 +457,34 @@ export async function startBackendThroughNativeHost(
  * reply channel. Startup replay is the only reliable point that both has Core
  * access and knows the worker is back; entries that still fail stay queued for
  * the next contact instead of being silently discarded.
+ *
+ * D-103/D-104: capture errors use the same durability pattern. Both are the
+ * observer's only notification channel, so neither may vanish because a single
+ * Core call failed or the worker was replaced between detection and delivery.
  */
+export const X_PENDING_CAPTURE_ERRORS_KEY = 'x_pending_capture_errors';
+
 let pendingMissDrainInFlight: Promise<void> | undefined;
-/** One drain at a time; startup and run activation can fire together. */
+let pendingCaptureErrorDrainInFlight: Promise<void> | undefined;
+/** One drain per queue at a time; startup and run activation can fire together. */
 export function drainPendingXMisses(api: any = defaultApiClient): Promise<void> {
   if (pendingMissDrainInFlight) return pendingMissDrainInFlight;
-  pendingMissDrainInFlight = drainPendingXMissesNow(api).finally(() => { pendingMissDrainInFlight = undefined; });
+  pendingMissDrainInFlight = drainPendingXReports(api, X_PENDING_CAPTURE_MISSES_KEY, 'miss')
+    .finally(() => { pendingMissDrainInFlight = undefined; });
   return pendingMissDrainInFlight;
 }
 
-async function drainPendingXMissesNow(api: any): Promise<void> {
+export function drainPendingXCaptureErrors(api: any = defaultApiClient): Promise<void> {
+  if (pendingCaptureErrorDrainInFlight) return pendingCaptureErrorDrainInFlight;
+  pendingCaptureErrorDrainInFlight = drainPendingXReports(api, X_PENDING_CAPTURE_ERRORS_KEY, 'capture error')
+    .finally(() => { pendingCaptureErrorDrainInFlight = undefined; });
+  return pendingCaptureErrorDrainInFlight;
+}
+
+async function drainPendingXReports(api: any, key: string, label: string): Promise<void> {
   if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
-  const stored = await chrome.storage.local.get([X_PENDING_CAPTURE_MISSES_KEY]);
-  const queue: any[] = Array.isArray(stored?.[X_PENDING_CAPTURE_MISSES_KEY]) ? stored[X_PENDING_CAPTURE_MISSES_KEY] : [];
+  const stored = await chrome.storage.local.get([key]);
+  const queue: any[] = Array.isArray(stored?.[key]) ? stored[key] : [];
   if (!queue.length) return;
   const remaining: any[] = [];
   for (const entry of queue) {
@@ -480,15 +495,27 @@ async function drainPendingXMissesNow(api: any): Promise<void> {
         code: payload.code, message: payload.message, item_id: payload.item_id,
         url: payload.url, scroll_y: payload.scroll_y,
       });
-      if (!result?.ok) throw new Error(result?.error?.message || 'Core did not acknowledge the pending miss');
+      if (!result?.ok) throw new Error(result?.error?.message || `Core did not acknowledge the pending ${label}`);
     } catch (error: any) {
       remaining.push(entry);
       await cacheEmergencyError({ source: 'worker',
-        message: `X run ${payload.run_id}: stranded miss ${payload.code} still not persisted: ${error?.message || String(error)}`,
+        message: `X run ${payload.run_id}: stranded ${label} ${payload.code} still not persisted: ${error?.message || String(error)}`,
         timestamp: new Date().toISOString() });
     }
   }
-  await chrome.storage.local.set({ [X_PENDING_CAPTURE_MISSES_KEY]: remaining });
+  await chrome.storage.local.set({ [key]: remaining });
+}
+
+/** Retain an observer error before giving up on it, capped like the miss queue. */
+async function queuePendingXCaptureError(key: string, payload: any): Promise<void> {
+  if (typeof chrome === 'undefined' || !chrome.storage?.local?.set) return;
+  try {
+    const stored = await chrome.storage.local.get([key]);
+    const existing = stored?.[key];
+    const queue = Array.isArray(existing) ? existing.slice(-19) : [];
+    queue.push({ payload, recorded_at: new Date().toISOString() });
+    await chrome.storage.local.set({ [key]: queue });
+  } catch { /* The emergency cache remains the last-resort visible channel. */ }
 }
 
 /**
@@ -940,6 +967,7 @@ if (typeof chrome !== 'undefined' && chrome.alarms?.onAlarm) {
         // Finalize any scrape whose reply died with a worker restart before
         // considering recovery/re-collection of still-running runs.
         await drainPendingXFinalResults();
+        await drainPendingXCaptureErrors();
         await recoverInterruptedXCollectors();
         // Background cache update
         const status = await defaultApiClient.getStatus();
@@ -995,6 +1023,9 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
   // The worker is live again: report any miss a dead worker stranded in storage.
   void drainPendingXMisses().catch(error => cacheEmergencyError({ source: 'worker',
     message: `X run ${runId}: pending miss drain failed: ${error?.message || String(error)}`,
+    timestamp: new Date().toISOString() }));
+  void drainPendingXCaptureErrors().catch(error => cacheEmergencyError({ source: 'worker',
+    message: `X run ${runId}: pending capture-error drain failed: ${error?.message || String(error)}`,
     timestamp: new Date().toISOString() }));
   // The collector is now live; the resume claim is no longer needed. Recovery
   // will skip via activeXCollectors.has() from here on.
@@ -1445,16 +1476,18 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
     const collector = activeXCollectors.get(runId);
     let windowId = collector?.windowId;
     let tabIds = message.type === 'X_BATCH' ? [collector?.tabId] : [collector?.tabId, collector?.detailTabId];
-    if (!collector && message.type === 'X_BATCH') {
+    if (!collector && (message.type === 'X_BATCH' || message.type === 'X_CAPTURE_ERROR')) {
       // A pending source can outlive worker suspension. Authenticate its target
-      // before retaining it; the existing handler still verifies the full cursor.
+      // before retaining it. For a batch the handler still verifies the full
+      // cursor; for an error with no collector the handler durably queues it
+      // instead of dropping the only copy (D-103/D-104, NEW-GAP A2).
       const stored = await chrome.storage.local.get([`x_owned_run_${runId}`, `x_resume_${runId}`]);
       const checkpoint = stored[`x_resume_${runId}`];
       const session = await chrome.storage.session?.get('x_browser_session_id');
       if (stored[`x_owned_run_${runId}`] !== true || !checkpoint?.browser_session_id ||
           checkpoint.browser_session_id !== session?.x_browser_session_id) return rejected;
       windowId = checkpoint.window_id;
-      tabIds = [checkpoint.tab_id];
+      tabIds = message.type === 'X_BATCH' ? [checkpoint.tab_id] : [checkpoint.tab_id, checkpoint.detail_tab_id];
     }
     if (windowId == null || sender.tab.windowId !== windowId || !tabIds.includes(sender.tab.id)) return rejected;
     const current = await chrome.tabs.get(sender.tab.id).catch(() => null);
@@ -1829,13 +1862,27 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
 
     case 'X_CAPTURE_ERROR': {
       const { run_id, code, message: errorMessage, item_id, url, scroll_y } = message.payload || {};
+      const errorPayload = { code, message: errorMessage, item_id, url, scroll_y };
       const collector = activeXCollectors.get(run_id);
       if (!collector || collector.cancelRequested) {
+        // No live collector (MV3 restart / post-teardown gap): do not drop the
+        // only copy. The next startup, status poll, or collector activation
+        // replays it to Core's run.errors - the same path stranded misses use.
+        await queuePendingXCaptureError(X_PENDING_CAPTURE_ERRORS_KEY, { run_id, ...errorPayload });
         return { ok: false, error: { code: 'RUN_CANCELLED', message: 'Capture error rejected because this collector is no longer active.' } };
       }
-      const result = await defaultApiClient.reportXCaptureError(run_id, { code, message: errorMessage, item_id, url, scroll_y });
-      if (!result.ok) await cacheEmergencyError({ source: 'worker', timestamp: new Date().toISOString(),
-        message: `X run ${run_id}: ${errorMessage}. Core did not persist this capture error: ${result.error?.message || 'no acknowledgment'}` });
+      // D-103/D-104: mirror X_CAPTURE_MISS - retry a transient Core failure
+      // before the local emergency cache, which is not in /v1/errors.
+      let result = await defaultApiClient.reportXCaptureError(run_id, errorPayload);
+      for (let attempt = 1; !result.ok && attempt < 3; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 300 * attempt));
+        result = await defaultApiClient.reportXCaptureError(run_id, errorPayload);
+      }
+      if (!result.ok) {
+        await queuePendingXCaptureError(X_PENDING_CAPTURE_ERRORS_KEY, { run_id, ...errorPayload });
+        await cacheEmergencyError({ source: 'worker', timestamp: new Date().toISOString(),
+          message: `X run ${run_id}: ${errorMessage}. Core did not persist this capture error: ${result.error?.message || 'no acknowledgment'}` });
+      }
       return result;
     }
 
@@ -2245,6 +2292,7 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.id && chrome.storage?.local
   // merely interrupted and start collecting it a second time.
   void (async () => {
     await drainPendingXMisses().catch(error => cacheEmergencyError({source:'worker',message:error.message,timestamp:new Date().toISOString()}));
+    await drainPendingXCaptureErrors().catch(error => cacheEmergencyError({source:'worker',message:error.message,timestamp:new Date().toISOString()}));
     await drainPendingXFinalResults().catch(error => cacheEmergencyError({source:'worker',message:error.message,timestamp:new Date().toISOString()}));
     await recoverInterruptedXCollectors().catch(error => cacheEmergencyError({source:'worker',message:error.message,timestamp:new Date().toISOString()}));
   })();

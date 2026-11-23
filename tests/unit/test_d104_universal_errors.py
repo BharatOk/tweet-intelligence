@@ -1,3 +1,4 @@
+import asyncio
 import unittest
 from datetime import datetime, timezone
 from unittest.mock import patch
@@ -122,6 +123,88 @@ class D104UniversalErrors(unittest.TestCase):
             self.assertTrue(by_facet['llm']['resolved'])
             self.assertFalse(by_facet['scheduler']['resolved'])
         finally:
+            db.close()
+
+
+    def test_mcp_tool_error_string_reaches_system_mcp_ledger_and_dedups(self):
+        from backend.tweet_intelligence import mcp_server
+        db = DatabaseOwner(':memory:')
+        db.init_schema()
+        previous = mcp_server._ACTIVE_DB
+        try:
+            mcp_server.set_active_db(db)
+            with patch.object(mcp_server, 'search_content', side_effect=RuntimeError('search backend down')):
+                first = mcp_server.search_tweets('q')
+                second = mcp_server.search_tweets('q')
+            # The caller's documented string contract is unchanged.
+            self.assertEqual(first, 'Error executing search_tweets: search backend down')
+            self.assertEqual(second, first)
+            errors = repository.list_errors(db)
+            self.assertEqual(len(errors), 1)
+            err = errors[0]
+            self.assertEqual(err['run_id'], 'system:mcp')
+            self.assertEqual(err['facet'], 'mcp')
+            self.assertEqual(err['source'], 'system:mcp')
+            self.assertEqual(err['code'], 'MCP_TOOL_FAILED')
+            self.assertFalse(err['resolved'])
+            self.assertGreaterEqual(int(err.get('occurrences', 1)), 2)
+            self.assertIn('search backend down', str(err.get('technical_context', '')))
+        finally:
+            mcp_server.set_active_db(previous)
+            db.close()
+
+    def test_async_mcp_tool_guard_records_raise_without_changing_the_exception(self):
+        from backend.tweet_intelligence import mcp_server
+        db = DatabaseOwner(':memory:')
+        db.init_schema()
+        previous = mcp_server._ACTIVE_DB
+        registered = []
+        try:
+            mcp_server.set_active_db(db)
+            with patch.object(mcp_server.mcp, 'tool', return_value=lambda fn: registered.append(fn)):
+                @mcp_server.mcp_tool_with_error_ledger()
+                async def boom_tool():
+                    raise RuntimeError('boom in async tool')
+
+            self.assertEqual(len(registered), 1)
+            with self.assertRaisesRegex(RuntimeError, 'boom in async tool'):
+                asyncio.run(registered[0]())
+            errors = repository.list_errors(db)
+            self.assertEqual(len(errors), 1)
+            self.assertEqual(errors[0]['facet'], 'mcp')
+            self.assertEqual(errors[0]['code'], 'MCP_TOOL_FAILED')
+            self.assertIn('boom_tool', errors[0]['message'])
+        finally:
+            mcp_server.set_active_db(previous)
+            db.close()
+
+    def test_threaded_mcp_tool_guard_records_raise_without_changing_the_exception(self):
+        from backend.tweet_intelligence import mcp_server
+        db = DatabaseOwner(':memory:')
+        db.init_schema()
+        previous = mcp_server._ACTIVE_DB
+        registered = []
+        try:
+            mcp_server.set_active_db(db)
+
+            def boom_tool():
+                raise RuntimeError('boom in threaded tool')
+
+            with patch.object(mcp_server.mcp, 'tool', return_value=lambda fn: registered.append(fn)):
+                direct = mcp_server._threaded_tool(boom_tool)
+
+            self.assertEqual(len(registered), 1)
+            with self.assertRaisesRegex(RuntimeError, 'boom in threaded tool'):
+                asyncio.run(registered[0]())
+            # Direct sync callers keep the original contract (no ledger side effect).
+            with self.assertRaisesRegex(RuntimeError, 'boom in threaded tool'):
+                direct()
+            errors = repository.list_errors(db)
+            self.assertEqual(len(errors), 1)
+            self.assertEqual(errors[0]['facet'], 'mcp')
+            self.assertEqual(errors[0]['code'], 'MCP_TOOL_FAILED')
+        finally:
+            mcp_server.set_active_db(previous)
             db.close()
 
 

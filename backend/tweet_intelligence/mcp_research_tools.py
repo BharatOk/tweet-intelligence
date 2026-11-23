@@ -14,11 +14,11 @@ from typing import List, Optional, Union
 WARM_DELAY_SECONDS = 20
 
 try:
-    from backend.tweet_intelligence.mcp_server import mcp, get_db
+    from backend.tweet_intelligence.mcp_server import get_db, mcp_tool_with_error_ledger as mcp_tool
     from backend.tweet_intelligence import research as R
     from backend.tweet_intelligence import manifest as M
 except ImportError:  # pragma: no cover
-    from tweet_intelligence.mcp_server import mcp, get_db
+    from tweet_intelligence.mcp_server import get_db, mcp_tool_with_error_ledger as mcp_tool
     from tweet_intelligence import research as R
     from tweet_intelligence import manifest as M
 
@@ -42,7 +42,7 @@ def warm_index(db) -> None:
     threading.Thread(target=_run, name="TI-IndexWarm", daemon=True).start()
 
 
-@mcp.tool()
+@mcp_tool()
 async def research(questions: Union[List[str], str], max_tokens: int = 6000, kind: Optional[str] = None,
                    author: Optional[str] = None, days: Optional[int] = None, per_author: int = 4,
                    prefer_recent: bool = True) -> str:
@@ -66,7 +66,7 @@ async def research(questions: Union[List[str], str], max_tokens: int = 6000, kin
     return await asyncio.to_thread(run)
 
 
-@mcp.tool()
+@mcp_tool()
 async def list_boxes(video_id: str) -> str:
     """List a YouTube video's saved Topic Boxes without needing a prior search() row. Returns each box's
     ref (youtube:VID:lang:gen@box:bN), its AI-written description, and its exact timestamp ranges. Use when
@@ -75,7 +75,7 @@ async def list_boxes(video_id: str) -> str:
     return await asyncio.to_thread(lambda: M.list_boxes(get_db(), video_id))
 
 
-@mcp.tool()
+@mcp_tool()
 async def read_source(ref: str, max_tokens: int = 3000, cursor: Optional[int] = None) -> str:
     """Read the full text around a passage, within a token budget. ref comes from research()/related_content()
     (tweet:ID, thread:ID, article:ID, youtube:VIDEO_ID:lang:is_generated, optionally with #chunk to start at that
@@ -83,7 +83,7 @@ async def read_source(ref: str, max_tokens: int = 3000, cursor: Optional[int] = 
     return await asyncio.to_thread(lambda: R.read_source(get_db(), ref, max_tokens=max_tokens, cursor=cursor))
 
 
-@mcp.tool()
+@mcp_tool()
 async def related_content(ref: str, max_tokens: int = 4000, per_author: int = 3) -> str:
     """Find saved material similar to a source you already found (another expert saying the same or contradicting
     thing, a related video segment). Excludes the source itself. ref as in read_source()."""
@@ -93,20 +93,20 @@ async def related_content(ref: str, max_tokens: int = 4000, per_author: int = 3)
     return await asyncio.to_thread(run)
 
 
-@mcp.tool()
+@mcp_tool()
 async def list_experts(limit: int = 40) -> str:
     """List the X authors and YouTube channels in the archive with counts and latest dates. Use it to pick author=
     filters for research() and to see whose thinking is (not) represented."""
     return await asyncio.to_thread(lambda: R.list_experts(get_db(), limit))
 
 
-@mcp.tool()
+@mcp_tool()
 async def whats_new(days: int = 7, max_tokens: int = 3000) -> str:
     """Digest of long-form posts, articles and videos added in the last N days, one line each with refs."""
     return await asyncio.to_thread(lambda: R.whats_new(get_db(), days, max_tokens))
 
 
-@mcp.tool()
+@mcp_tool()
 async def daily_brief(hours: int = 24) -> str:
     """The morning pass over the niche: what actually arrived in the last N hours, grouped and every item cited by
     ref, plus an honest list of anything stored but not complete. Use it to orient before asking specific questions;
@@ -125,7 +125,7 @@ async def daily_brief(hours: int = 24) -> str:
     return await asyncio.to_thread(_brief)
 
 
-@mcp.tool()
+@mcp_tool()
 async def archive_status() -> str:
     """Coverage and data-quality report: counts, non-complete items, missing embeddings, transcript failure
     reasons, index size. Check this when a search returns little, before concluding the experts said nothing."""
@@ -135,7 +135,7 @@ async def archive_status() -> str:
 # ----------------------------------------------------------------------
 # Manifest-first protocol: search -> choose -> pull -> narrow
 # ----------------------------------------------------------------------
-@mcp.tool()
+@mcp_tool()
 async def search(queries: Union[List[str], str], rows_per_query: int = 8, kind: Optional[str] = None,
                  author: Optional[str] = None, days: Optional[int] = None, prefer_recent: bool = True) -> str:
     """Step 1 of search -> choose -> pull -> narrow. Returns one labeled MANIFEST per query (a table of contents),
@@ -151,7 +151,7 @@ async def search(queries: Union[List[str], str], rows_per_query: int = 8, kind: 
                                                     days=days, prefer_recent=prefer_recent))
 
 
-@mcp.tool()
+@mcp_tool()
 async def pull(refs: List[str], budget: int = 8000) -> str:
     """Step 3: get the exact content for MANY chosen refs in ONE call, within one total token budget (default 8000).
     Refs come from search() rows: tweet:ID, thread:ID, article:ID, youtube:VID:lang:gen@box:bN (a Topic Box: its chunks
@@ -161,7 +161,7 @@ async def pull(refs: List[str], budget: int = 8000) -> str:
     return await asyncio.to_thread(lambda: M.pull(get_db(), refs, budget=budget))
 
 
-@mcp.tool()
+@mcp_tool()
 async def narrow(refs: List[str], question: str) -> str:
     """Step 4, mid-task course-correct: re-rank material you ALREADY have (refs from earlier manifests/pulls) against a new
     sub-question, in manifest style, without searching the archive. High scores = the answer is probably already in hand
@@ -169,7 +169,7 @@ async def narrow(refs: List[str], question: str) -> str:
     return await asyncio.to_thread(lambda: M.narrow(get_db(), refs, question))
 
 
-@mcp.tool()
+@mcp_tool()
 async def errors(
     unresolved_only: bool = True,
     facet: Optional[str] = None,

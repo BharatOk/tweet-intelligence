@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { handleMessage, sendXCollectionMessageWithRecovery, drainPendingXMisses } from './worker';
+import { handleMessage, sendXCollectionMessageWithRecovery, drainPendingXMisses, drainPendingXCaptureErrors, X_PENDING_CAPTURE_ERRORS_KEY } from './worker';
 import { defaultApiClient } from './api';
 import { defaultOutbox } from './outbox';
 import { X_PENDING_CAPTURE_MISSES_KEY } from './messages';
@@ -1046,7 +1046,9 @@ describe('X run background focus integration', () => {
     let complete: (value: any) => void = () => {};
     api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) => message.type === 'START_X_COLLECTION'
       ? new Promise(resolve => { complete = resolve; }) : { ok: true });
-    const report = vi.spyOn(defaultApiClient, 'reportXCaptureError').mockResolvedValueOnce({ ok: true }).mockResolvedValueOnce({ ok: false, error: { code: 'OFFLINE', message: 'Core unavailable' } });
+    const report = vi.spyOn(defaultApiClient, 'reportXCaptureError')
+      .mockResolvedValueOnce({ ok: true })
+      .mockResolvedValue({ ok: false, error: { code: 'OFFLINE', message: 'Core unavailable' } });
     const run = handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
     await vi.waitFor(() => expect(api.tabs.sendMessage).toHaveBeenCalledWith(42, expect.objectContaining({ type: 'START_X_COLLECTION' })));
     const payload = { run_id: 'focus-run', code: 'X_CAPTURE_FAILED', message: 'Thread source end not verified', item_id: '101' };
@@ -1054,10 +1056,41 @@ describe('X run background focus integration', () => {
     expect(finish).not.toHaveBeenCalled();
     expect(report).toHaveBeenCalledWith('focus-run', { code: payload.code, message: payload.message, item_id: '101' });
     expect(await handleMessage({ type: 'X_CAPTURE_ERROR', payload })).toMatchObject({ ok: false });
+    expect(report).toHaveBeenCalledTimes(4); // 1 acknowledged + 3 attempts before fallback
+    expect(api.storage.local.set).toHaveBeenCalledWith(expect.objectContaining({ [X_PENDING_CAPTURE_ERRORS_KEY]: expect.arrayContaining([
+      expect.objectContaining({ payload: expect.objectContaining({ run_id: 'focus-run', code: payload.code }) }),
+    ]) }));
     expect(api.storage.local.set).toHaveBeenCalledWith(expect.objectContaining({ emergency_error: expect.objectContaining({ message: expect.stringContaining('Core did not persist') }) }));
     complete({ ok: false, totalFailed: 1, error: payload.message });
     await run;
     expect(await handleMessage({ type: 'X_CAPTURE_ERROR', payload })).toMatchObject({ ok: false, error: { code: 'RUN_CANCELLED' } });
+  });
+
+  it('retries a transient Core failure for X_CAPTURE_ERROR before falling back (A2/D-103)', async () => {
+    let complete: (value: any) => void = () => {};
+    api.tabs.sendMessage.mockImplementation(async (_id: number, message: any) => message.type === 'START_X_COLLECTION'
+      ? new Promise(resolve => { complete = resolve; }) : { ok: true });
+    const report = vi.spyOn(defaultApiClient, 'reportXCaptureError')
+      .mockResolvedValueOnce({ ok: false, error: { code: 'TIMEOUT', message: 'transient' } } as any)
+      .mockResolvedValueOnce({ ok: true, data: { recorded: true, duplicate: false } } as any);
+    const run = handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
+    await vi.waitFor(() => expect(api.tabs.sendMessage).toHaveBeenCalledWith(42, expect.objectContaining({ type: 'START_X_COLLECTION' })));
+    const payload = { run_id: 'focus-run', code: 'X_CAPTURE_FAILED', message: 'Thread source end not verified', item_id: '101' };
+    expect(await handleMessage({ type: 'X_CAPTURE_ERROR', payload })).toMatchObject({ ok: true });
+    expect(report).toHaveBeenCalledTimes(2);
+    expect(api.storage.local.set).not.toHaveBeenCalledWith(expect.objectContaining({ [X_PENDING_CAPTURE_ERRORS_KEY]: expect.anything() }));
+    expect(api.storage.local.set).not.toHaveBeenCalledWith(expect.objectContaining({ emergency_error: expect.objectContaining({ message: expect.stringContaining('Core did not persist this capture error') }) }));
+    complete({ ok: true, totalSaved: 1, totalTimelineItems: 1 });
+    await run;
+  });
+
+  it('retains a capture error when the worker restart left no live collector (A2/D-104)', async () => {
+    const payload = { run_id: 'gone-run', code: 'X_CAPTURE_FAILED', message: 'observer error after restart', item_id: '101' };
+    expect(await handleMessage({ type: 'X_CAPTURE_ERROR', payload })).toMatchObject({ ok: false, error: { code: 'RUN_CANCELLED' } });
+    expect(defaultApiClient.reportXCaptureError).not.toHaveBeenCalled();
+    expect(api.storage.local.set).toHaveBeenCalledWith(expect.objectContaining({ [X_PENDING_CAPTURE_ERRORS_KEY]: [
+      expect.objectContaining({ payload: expect.objectContaining({ run_id: 'gone-run', code: payload.code, message: payload.message }) }),
+    ] }));
   });
 
   it('retries a transient Core failure so every miss is still persisted (D-101)', async () => {
@@ -1226,6 +1259,26 @@ describe('X runtime delivery after worker suspension',()=>{
       expect(add).not.toHaveBeenCalled();expect(post).not.toHaveBeenCalled();expect(remove).not.toHaveBeenCalled();
     }
   });
+
+  it('queues a browser-origin capture error when only a retained owned source survives a restart (A2)', async () => {
+    const checkpoint={run_id:'stranded',captured_root_ids:[],seen_tweet_ids:[],after_tweet_id:'',saved_count:0,
+      window_id:900,tab_id:42,browser_session_id:'current'};
+    const values:Record<string,any>={x_resume_stranded:checkpoint,x_owned_run_stranded:true};
+    vi.stubGlobal('chrome',{runtime:{id:'extension'},
+      tabs:{get:vi.fn(async()=>({id:42,windowId:900,url:'https://x.com/i/timeline'}))},
+      storage:{local:{get:vi.fn(async(keys:any)=>Object.fromEntries(keys.map((key:string)=>[key,values[key]]))),
+        set:vi.fn(async(value:any)=>{Object.assign(values,value);}),remove:vi.fn()},
+        session:{get:vi.fn(async()=>({x_browser_session_id:'current'}))}}});
+    const report=vi.spyOn(defaultApiClient,'reportXCaptureError').mockResolvedValue({ok:true,data:{}});
+    const sender={id:'extension',frameId:0,url:'https://x.com/i/timeline',tab:{id:42,windowId:900,url:'https://x.com/i/timeline'}};
+    const result=await handleMessage({type:'X_CAPTURE_ERROR',payload:{run_id:'stranded',code:'X_CAPTURE_FAILED',
+      message:'error after worker restart'}},sender);
+    expect(result).toMatchObject({ok:false,error:{code:'RUN_CANCELLED'}});
+    expect(report).not.toHaveBeenCalled();
+    expect(values[X_PENDING_CAPTURE_ERRORS_KEY]).toEqual([
+      expect.objectContaining({payload:expect.objectContaining({run_id:'stranded',message:'error after worker restart'})}),
+    ]);
+  });
 });
 
 // A miss stranded by an MV3 restart must reach Core on the worker's next contact.
@@ -1258,6 +1311,41 @@ describe('stranded X miss drain', () => {
   vi.stubGlobal('chrome', { storage: { local: storage } });
   const report = vi.fn();
   await drainPendingXMisses({ reportXCaptureError: report });
+  expect(report).not.toHaveBeenCalled();
+  expect(storage.set).not.toHaveBeenCalled();
+ });
+});
+
+// A capture error stranded by an MV3 restart must reach Core on the next contact.
+describe('stranded X capture error drain (A2/D-104)', () => {
+ afterEach(() => vi.unstubAllGlobals());
+
+ it('forwards queued errors to Core and keeps only the ones Core did not acknowledge', async () => {
+  const stored: any = { [X_PENDING_CAPTURE_ERRORS_KEY]: [
+   { payload: { run_id: 'r1', code: 'X_CAPTURE_FAILED', message: 'first', item_id: '101' } },
+   { payload: { run_id: 'r2', code: 'X_CAPTURE_FAILED', message: 'second' } },
+  ] };
+  const storage = {
+   get: vi.fn(async (keys: any) => Object.fromEntries(keys.map((key: string) => [key, stored[key]]))),
+   set: vi.fn(async (values: any) => Object.assign(stored, values)),
+  };
+  vi.stubGlobal('chrome', { storage: { local: storage } });
+  const report = vi.fn()
+   .mockResolvedValueOnce({ ok: true })
+   .mockResolvedValueOnce({ ok: false, error: { message: 'busy' } });
+  await drainPendingXCaptureErrors({ reportXCaptureError: report });
+  expect(report).toHaveBeenCalledTimes(2);
+  expect(report).toHaveBeenCalledWith('r1', expect.objectContaining({ code: 'X_CAPTURE_FAILED', message: 'first' }));
+  expect(stored[X_PENDING_CAPTURE_ERRORS_KEY]).toEqual([
+   expect.objectContaining({ payload: expect.objectContaining({ run_id: 'r2' }) }),
+  ]);
+ });
+
+ it('is a no-op when no errors are queued', async () => {
+  const storage = { get: vi.fn(async () => ({})), set: vi.fn(async () => {}) };
+  vi.stubGlobal('chrome', { storage: { local: storage } });
+  const report = vi.fn();
+  await drainPendingXCaptureErrors({ reportXCaptureError: report });
   expect(report).not.toHaveBeenCalled();
   expect(storage.set).not.toHaveBeenCalled();
  });

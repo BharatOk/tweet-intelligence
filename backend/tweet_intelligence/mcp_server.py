@@ -74,10 +74,10 @@ except (ImportError, ModuleNotFoundError):
 
 try:
     from backend.tweet_intelligence.search import resolve_author_filter, search_content
-    from backend.tweet_intelligence import author_display
+    from backend.tweet_intelligence import author_display, repository
 except (ImportError, ModuleNotFoundError):
     from tweet_intelligence.search import resolve_author_filter, search_content
-    from tweet_intelligence import author_display
+    from tweet_intelligence import author_display, repository
 
 logger = logging.getLogger("tweet_intelligence.mcp_server")
 
@@ -151,11 +151,65 @@ def _format_item(item: Dict[str, Any]) -> str:
     return header + "\n" + "\n".join(body_lines)
 
 
+def record_mcp_tool_exception(tool_name: str, exc: BaseException) -> None:
+    """D-104: mirror an MCP tool failure into the universal ``system:mcp`` ledger.
+
+    This lives at the tool boundary, not in the tool's own return path, so every
+    documented return shape stays exactly as it was. The message is stable per
+    (tool, exception type) so ``repository.record_error`` dedups repeats into
+    occurrences; volatile detail goes in technical_context. Ledger errors are
+    swallowed - losing a diagnostic must never change what the caller sees.
+    """
+    if _ACTIVE_DB is None:
+        return
+    try:
+        repository.record_error(_ACTIVE_DB, {
+            'source': 'system:mcp',
+            'facet': 'mcp',
+            'code': 'MCP_TOOL_FAILED',
+            'message': f"MCP tool '{tool_name}' raised {type(exc).__name__}",
+            'action': 'Inspect /v1/errors (facet=mcp), fix the underlying failure, then retry the tool.',
+            'technical_context': f"{type(exc).__name__}: {exc}",
+            'retryable': True,
+            'resolved': False,
+        }, facet='mcp')
+    except Exception as ledger_error:  # pragma: no cover - safety net
+        logger.warning("Could not record MCP tool failure in the ledger: %s", ledger_error)
+
+
+def mcp_tool_with_error_ledger():
+    """Register an async MCP tool whose exceptions also reach the D-104 ledger."""
+    def decorator(fn):
+        @wraps(fn)
+        async def guarded(*args, **kwargs):
+            try:
+                return await fn(*args, **kwargs)
+            except Exception as exc:
+                # Off the event loop: a busy archive must not stall Core while
+                # recording, and the original exception is always re-raised.
+                try:
+                    await asyncio.to_thread(record_mcp_tool_exception, fn.__name__, exc)
+                except Exception:  # pragma: no cover - never mask the tool error
+                    pass
+                raise
+        mcp.tool()(guarded)
+        return guarded
+    return decorator
+
+
 def _threaded_tool(fn):
     """Keep synchronous Python callers while dispatching MCP off the event loop."""
     @wraps(fn)
+    def guarded(*args, **kwargs):
+        try:
+            return fn(*args, **kwargs)
+        except Exception as exc:
+            record_mcp_tool_exception(fn.__name__, exc)
+            raise
+
+    @wraps(fn)
     async def dispatch(*args, **kwargs):
-        return await asyncio.to_thread(fn, *args, **kwargs)
+        return await asyncio.to_thread(guarded, *args, **kwargs)
     mcp.tool()(dispatch)
     return fn
 
@@ -186,6 +240,7 @@ def search_tweets(
             offset=offset,
         )
     except Exception as exc:
+        record_mcp_tool_exception('search_tweets', exc)
         return f"Error executing search_tweets: {exc}"
 
     if res.get("ambiguous"):
@@ -523,6 +578,7 @@ def search_youtube_transcripts(
             offset=offset,
         )
     except Exception as exc:
+        record_mcp_tool_exception('search_youtube_transcripts', exc)
         return f"Error executing search_youtube_transcripts: {exc}"
 
     if res.get("ambiguous"):
@@ -726,6 +782,7 @@ def search_all(
             offset=offset,
         )
     except Exception as exc:
+        record_mcp_tool_exception('search_all', exc)
         return f"Error executing search_all: {exc}"
 
     if res.get("ambiguous"):

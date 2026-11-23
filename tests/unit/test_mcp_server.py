@@ -262,10 +262,11 @@ class TestMCPServerSSE(unittest.TestCase):
             "search",
             "pull",
             "narrow",
+            "errors",
         ]
         for t in expected_tools:
             self.assertIn(t, tool_names, f"Tool '{t}' must be registered on MCPServer")
-        self.assertEqual(len(tool_names), 20)
+        self.assertEqual(len(tool_names), 21)
 
     # -----------------------------------------------------------------
     # Gate 20 Tests: All 9 Tools
@@ -608,7 +609,7 @@ class TestMCPServerSSE(unittest.TestCase):
                     await session.initialize()
                     tools_result = await session.list_tools()
                     tool_names = [t.name for t in tools_result.tools]
-                    self.assertEqual(len(tool_names), 20)
+                    self.assertEqual(len(tool_names), 21)
                     self.assertIn("search_tweets", tool_names)
                     self.assertIn("get_thread", tool_names)
 
