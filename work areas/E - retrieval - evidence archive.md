@@ -70,3 +70,11 @@ Exact 26 tweets WITHOUT embeddings (all `content_state=complete`, `ai_status=NUL
 Exact 1 article WITHOUT embeddings: `test_art_123`, url `https://x.com/i/article/test_art_123`, title "test article fallback url", empty text/raw_text, no author, `content_state=complete`, `ai_status=NULL`, collected 2026-09-18 - a test fixture that leaked into production data; live GET confirms present.
 
 Endpoints called - ALL READ-ONLY: `GET /openapi.json`, `GET /v1/settings`, `GET /v1/status`, `GET /v1/diagnostics`, `GET /v1/llm/status` (x3), `GET /v1/tweets/{id}` (x2), `GET /v1/articles/test_art_123`, MCP `archive_status()`. NOT called: `/v1/llm/requeue`, `/v1/llm/unpark`, `/v1/maintenance/backfill-embeddings`, `/v1/topic-boxes/rebuild`, `/v1/errors/retry`. No protected file edited (`llm*.py`, `mcp*.py` untouched) - no counsel/OF row required. 30 partial tweet / 2 preview article IDs available in temp probe output `probe2.py` if needed.
+
+### DECISION 2026-11-23 — `test_art_123` production fixture: ACCEPT, do not add a delete endpoint
+
+**Live fact:** `GET /v1/articles/test_art_123` returns a row collected 2026-09-18, title "test article fallback url", author_id null, raw_text "", text "", blocks [], embeddings null, content_state "complete". It is a leaked test fixture.
+
+**Why keep it:** removing it requires a NEW destructive maintenance endpoint in protected `core.py` (D-054/D-063 counsel gate) or a direct live-DB write (forbidden by D-028 — Core sole owner). The row has no text and no embeddings, so it never returns citable content and cannot pollute retrieval results. It is honestly flagged in `archive_status()` as an article without embeddings. Adding a delete capability to production for one harmless row creates more risk than it removes.
+
+**Decision (D-098 — agent owns operations):** ACCEPT as a known cosmetic artifact. Do NOT build a delete endpoint for it. If a future maintenance tool legitimately needs row deletion, design it once for the general case with counsel — never a one-off for this ID. Revisit only if it starts affecting retrieval or counts.
