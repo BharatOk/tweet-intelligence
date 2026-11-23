@@ -81,6 +81,15 @@ He reads X himself as a spot-check and compares against the archive ("if I see t
 - **captured-ID seeding = fully wired, NOT a shortfall.** `/v1/x/checkpoints` total=100 is just page limit (core.py:1796); real full set is `/v1/x/captured-ids` (2104 IDs live, core.py:1803-1807 → repository.py:378-386). Worker seeds knownCheckpointIds from it first (worker.ts:1066-1079), passes at :1196; x.ts:1530-1535 cheap-skips. Cheap-skip cannot skip a genuinely-new item (new ID absent from set). Residual risk: if captured-ids call fails/times out, fallback seeds only 100 IDs → ~2004 treated as new, wasting budget (not skipping new items). Fix proposal: retryable abort or higher timeout instead of silent degrade.
 - **D-072a not exercised end-to-end** (read-only constraint): verified by code + live endpoint only.
 
+## 12c. LIVE VERIFICATION of deb3aed source-end fix (2026-11-23, subagent ses_df8b71bb2ffev3eyEL2Lck6a08)
+
+Run `run_20261123_073036_16940e`, fresh build marker `1swmnrr`, reloaded from committed cursor. **VERDICT: PASS for the bug fix, but goal (3000) still not reached.**
+- Original defect did NOT recur: run ended as a loud classified `failed` (`X page did not mount; X reports a reload error.`) with errors, NOT a clean 0-save `success`; did not hang. Source-end fix works.
+- New skip-stage observability proven live: `x_live_activity` = 'Skipping already-captured posts' with seen 221→679, skipped 37→495, updated throughout. Previously froze at 'Reading followed posts'.
+- x_items stayed 2104, saved 0, records_processed 0 — no new items captured. The specific ceiling→'already-captured backlog' error was NOT exercised (X's own reload-error page ended the run at ~13.5 min first); ceiling path still live-unverified.
+- **REAL BLOCKER surfaced:** collector scrolled the already-captured backlog (scrollY→272k) and X rendered its OWN 'Something went wrong / lost connection / Retry' page (`pageReloadError()` x.ts:610-616). At x.ts:1208-1210 this returns immediate fatal `NOT_LOGGED_IN` — NO recovery (no click-Retry-and-resume). This is why deep-scroll never reaches new posts. Counsel (`ses_df89eb445ffejb3atA29YlT89Q`) assessing fix options A-D. Do not implement until counsel returns.
+- Noted: X reload-error may be rate-limit/page-crash from deep scroll; two stale timeline tabs + x_state=error left from run. New content generation marker `1swmnrr` current.
+
 ## 12. D-097 BLOCKER (2026-11-23) - source-end false exhaustion, 0-commit success
 
 Definitive read-only monitor (`run_20261123_063149_11a5a7`, log `...\Temp\opencode\x_capture_proof.log`): a 27-min deep-scroll run finalized `status=success` with `{saved:0, records_processed:0, timeline_items_examined:0}`, zero errors. x_items 2104→2104, checkpoint unchanged. `x_live_activity.stage` froze at "Reading followed posts" 4s after start. Resume state: scroll_y=388341, captured_root_ids≈97 unchanged, seen_tweet_ids 184→200, after_tweet_id=2118763194756010469.
