@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ACCOUNT_MOUNT_TIMEOUT_MS, X_MISS_REPORT_TIMEOUT_MS, X_DETAIL_REQUEST_TIMEOUT_MS, CONTENT_SCRIPT_GENERATION, extractXDetailRecord, formatDetailFailureForRun, initializeContentScript, reportXCaptureMiss, XContentCoordinator, detectChallengeOrRateLimit, findNewPostNotificationLink } from './x';
+import { ACCOUNT_MOUNT_TIMEOUT_MS, X_MISS_REPORT_TIMEOUT_MS, X_DETAIL_REQUEST_TIMEOUT_MS, X_BATCH_ACK_TIMEOUT_MS, CONTENT_SCRIPT_GENERATION, extractXDetailRecord, formatDetailFailureForRun, initializeContentScript, reportXCaptureMiss, sendBatchToWorker, XContentCoordinator, detectChallengeOrRateLimit, findNewPostNotificationLink } from './x';
 import { setXCollectionPaused } from './network';
 
 describe('X notification entry settlement',()=>{
@@ -1079,6 +1079,61 @@ describe('D-101 deterministic miss observer', () => {
   expect(String(misses[0].message)).toContain('X_DETAIL_REQUEST_TIMEOUT');
   // The stuck item did not consume the rest of the run: 102 was still processed.
   expect(send.mock.calls.filter(([m]: any) => m.type === 'EXTRACT_X_DETAIL').map(([m]: any) => m.payload.tweet_id)).toEqual(['101', '102']);
+  expect(result).toMatchObject({ ok: false, totalTimelineItems: 2, totalFailed: 1, totalSaved: 1 });
+ });
+});
+
+// D-083 systemic variant: X_BATCH acknowledgement was the last unbounded
+// content→worker wait. A service-worker restart mid-batch left the reply
+// callback unfired and froze the collector until Core's watchdog alone noticed.
+describe('D-083 X batch acknowledgement deadline', () => {
+ afterEach(() => { setXCollectionPaused(document, false); vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+ it('settles at the online-time deadline with X_BATCH_ACK_TIMEOUT when the worker never replies', async () => {
+  vi.useFakeTimers();
+  const send = vi.fn((message: any, cb: any) => {
+   if (message.type === 'X_NETWORK_STATE') return Promise.resolve({ ok: true });
+   if (message.type === 'X_BATCH') return; // worker never calls the reply callback
+   if (typeof cb === 'function') cb({ ok: true });
+  });
+  vi.stubGlobal('chrome', { runtime: { sendMessage: send } });
+  const pending = sendBatchToWorker('hung-batch-unit', [{ tweet_id: '101' }], ['101'], document);
+  await vi.advanceTimersByTimeAsync(X_BATCH_ACK_TIMEOUT_MS + 1000);
+  await expect(pending).resolves.toMatchObject({ ok: false, error: { code: 'X_BATCH_ACK_TIMEOUT' } });
+  expect(send.mock.calls.filter(([m]: any) => m.type === 'X_BATCH')).toHaveLength(1);
+ });
+
+ it('emits a paused D-101 miss for a never-acknowledged batch and keeps collecting', async () => {
+  vi.useFakeTimers();
+  document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>
+   <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">First card</div></article>
+   <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/102"></a><div data-testid="tweetText">Next card</div></article>`;
+  const misses: any[] = [];
+  let batchCalls = 0;
+  const send = vi.fn((message: any, cb: any) => {
+   if (message.type === 'X_NETWORK_STATE') return Promise.resolve({ ok: true });
+   if (message.type === 'EXTRACT_X_DETAIL') cb({ ok: true, data: { record: { kind: 'tweet', tweet_id: message.payload.tweet_id, raw_text: 'full', clean_text: 'full', content_state: 'complete' } } });
+   else if (message.type === 'X_BATCH') {
+    batchCalls++;
+    if (batchCalls === 1) return; // the first batch is never acknowledged
+    cb({ ok: true, data: { saved: message.payload.records.length } });
+   } else if (message.type === 'X_CAPTURE_MISS') {
+    misses.push(message.payload);
+    setTimeout(() => setXCollectionPaused(document, false), 0); // observer resumes after the fix
+    cb({ ok: true });
+   } else if (message.type === 'X_CAPTURE_ERROR') cb({ ok: true });
+   else if (typeof cb === 'function') cb({ ok: true });
+  });
+  vi.stubGlobal('chrome', { runtime: { sendMessage: send } });
+  const scrape = new XContentCoordinator().executeTimelineScrape(document, { runId: 'hung-batch', maxPostsPerRun: 2, buildMode: true });
+  await vi.advanceTimersByTimeAsync(X_BATCH_ACK_TIMEOUT_MS + 1000);
+  const result = await scrape;
+  expect(misses).toHaveLength(1);
+  expect(misses[0]).toMatchObject({ run_id: 'hung-batch', code: 'X_BATCH_ACK_TIMEOUT', item_id: '101', pause: true, scroll_y: expect.any(Number) });
+  expect(String(misses[0].message)).toContain('X_BATCH_ACK_TIMEOUT');
+  // The stuck batch did not consume the rest of the run: 102 was still collected and committed.
+  expect(send.mock.calls.filter(([m]: any) => m.type === 'EXTRACT_X_DETAIL').map(([m]: any) => m.payload.tweet_id)).toEqual(['101', '102']);
+  expect(send.mock.calls.filter(([m]: any) => m.type === 'X_BATCH')).toHaveLength(2);
   expect(result).toMatchObject({ ok: false, totalTimelineItems: 2, totalFailed: 1, totalSaved: 1 });
  });
 });

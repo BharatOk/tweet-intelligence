@@ -426,6 +426,18 @@ export const X_MISS_REPORT_TIMEOUT_MS = 8000;
  * progress watchdog was the only detector before this).
  */
 export const X_DETAIL_REQUEST_TIMEOUT_MS = 150_000;
+
+/**
+ * The last unbounded content→worker wait in the main capture path was the X_BATCH
+ * acknowledgement. An MV3 service-worker restart mid-batch leaves the reply
+ * callback unfired, so `await sendBatchToWorker` in flushRecords wedged the whole
+ * timeline loop before the next detail request (the exact silent-stall symptom
+ * detected only by Core's 180s progress watchdog). Use the same online-time
+ * clock as the detail deadline, kept under that watchdog, so the wait always
+ * settles while the collector is live and routes through the D-101 miss channel.
+ */
+export const X_BATCH_ACK_TIMEOUT_MS = 120_000;
+
 export async function reportXCaptureMiss(payload: XCaptureMissPayload): Promise<ExtensionResponse<any>> {
   if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
     return { ok: false, error: { code: 'NO_WORKER', message: 'Extension worker unavailable for miss report.' } };
@@ -454,22 +466,43 @@ export async function reportXCaptureMiss(payload: XCaptureMissPayload): Promise<
 export async function sendBatchToWorker(
   runId: string,
   records: any[],
-  rootIds: string[] = []
+  rootIds: string[] = [],
+  doc: Document = document
 ): Promise<ExtensionResponse<any>> {
   if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
     return new Promise((resolve) => {
-      chrome.runtime.sendMessage(
-        {
-          type: 'X_BATCH',
-          payload: { run_id: runId, records, root_ids:rootIds },
-        },
-        (response: ExtensionResponse<any>) => {
-          resolve(response || {
-            ok: false,
-            error: { code: 'NO_WORKER_RESPONSE', message: 'The extension worker did not acknowledge the X batch.' },
-          });
-        }
-      );
+      let settled = false;
+      const finish = (response: ExtensionResponse<any>) => {
+        if (settled) return;
+        settled = true;
+        clearInterval(deadline);
+        resolve(response);
+      };
+      // Online time, like requestXDetailRecord: an outage or a deliberate pause
+      // freezes the deadline instead of raising a false miss. While the run is
+      // live it always advances, so this promise is guaranteed to settle within
+      // the budget even if the service worker never calls the reply callback.
+      const expiresAt = xOnlineNow(doc) + X_BATCH_ACK_TIMEOUT_MS;
+      const deadline = setInterval(() => {
+        if (xOnlineNow(doc) >= expiresAt) finish({ ok: false,
+          error: { code: 'X_BATCH_ACK_TIMEOUT', message: `X batch of ${records.length} record(s) for run ${runId} was not acknowledged within ${X_BATCH_ACK_TIMEOUT_MS / 1000} online seconds [batch_code=X_BATCH_ACK_TIMEOUT]` } });
+      }, 250);
+      try {
+        chrome.runtime.sendMessage(
+          {
+            type: 'X_BATCH',
+            payload: { run_id: runId, records, root_ids:rootIds },
+          },
+          (response: ExtensionResponse<any>) => {
+            finish(response || {
+              ok: false,
+              error: { code: 'NO_WORKER_RESPONSE', message: 'The extension worker did not acknowledge the X batch.' },
+            });
+          }
+        );
+      } catch (error: any) {
+        finish({ ok: false, error: { code: 'X_BATCH_SEND_FAILED', message: error?.message || 'The X batch could not be dispatched.' } });
+      }
     });
   }
   // Standalone/test fallback
@@ -1313,7 +1346,7 @@ export class XContentCoordinator {
           for (const batch of [newRecords.splice(0)]) {
             if (!batch.length) continue;
             if (isCancelled()) break;
-            const res = await sendBatchToWorker(options.runId, batch, [rootId]);
+            const res = await sendBatchToWorker(options.runId, batch, [rootId], doc);
             if (res.data?.queued) {
               totalQueued += batch.length;
               await reportFailure(res.error?.message || 'X records are queued; Core has not acknowledged their storage.', undefined, 'X_BATCH_QUEUED');
@@ -1322,6 +1355,28 @@ export class XContentCoordinator {
               options.onBatchSaved?.(batch);
               if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
                 try { const r: any = chrome.runtime.sendMessage({ type: 'X_CHECKPOINT_UPDATE', payload: { run_id: options.runId, scroll_y: Math.round((doc.defaultView||window).scrollY||lastScrollY), last_item_id: rootId || lastItemId } }); void Promise.resolve(r).catch(() => {}); } catch {}
+              }
+            } else if (res.error?.code === 'X_BATCH_ACK_TIMEOUT') {
+              // D-101: a batch whose acknowledgement never arrived is a miss,
+              // never a silent wedge. Pause for fix/resume exactly like a detail
+              // timeout; the run continues from the last committed cursor.
+              totalFailed += batch.length;
+              const batchTimeoutMessage = res.error?.message || 'The extension worker did not acknowledge an X batch.';
+              if (buildMode) {
+                await reportFailure(batchTimeoutMessage, rootId, 'X_BATCH_ACK_TIMEOUT', false);
+                await reportXCaptureMiss({
+                  run_id: options.runId,
+                  code: 'X_BATCH_ACK_TIMEOUT',
+                  message: `${batchTimeoutMessage} Pausing for fix/resume; run continues from committed cursor after resume.`,
+                  item_id: rootId,
+                  url: doc.defaultView?.location?.href,
+                  scroll_y: Math.round((doc.defaultView || window).scrollY || lastScrollY),
+                  pause: true,
+                });
+                setXCollectionPaused(doc, true);
+                await waitForXNetwork(doc, isCancelled);
+              } else {
+                await reportFailure(batchTimeoutMessage, rootId, 'X_BATCH_ACK_TIMEOUT', true);
               }
             } else {
               totalFailed += batch.length;

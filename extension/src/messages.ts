@@ -55,7 +55,7 @@ export interface XChallengePayload {
 
 export interface XCaptureMissPayload {
   run_id: string;
-  code: 'X_SHOW_MORE_MISSED' | 'X_SHOW_THREAD_MISSED' | 'X_ARTICLE_EXPANSION_MISSED' | 'X_CAPTURE_WEIRD_ISSUE';
+  code: 'X_SHOW_MORE_MISSED' | 'X_SHOW_THREAD_MISSED' | 'X_ARTICLE_EXPANSION_MISSED' | 'X_CAPTURE_WEIRD_ISSUE' | 'X_BATCH_ACK_TIMEOUT';
   message: string;
   item_id?: string;
   url?: string;
