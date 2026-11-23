@@ -372,3 +372,46 @@ it('captures ARIA-only blocks via the fallback query when data-block is absent',
   body.innerHTML = '<div role="heading" aria-level="2">Heading</div><div role="listitem">Item</div>';
   expect(parseArticleBlocks(body).map(b => b.block_type)).toEqual(['h2', 'li']);
 });
+
+// ── D-102 FINAL gaps: stable-first preview text + always-on semantic fallback ─
+it('reads preview text from a stable data-testid before the volatile class', () => {
+  const card = document.createElement('div');
+  card.setAttribute('data-testid', 'card.wrapper');
+  card.innerHTML =
+    '<span data-testid="article-title">A title</span>' +
+    '<span data-testid="article-preview-desc">Stable preview text</span>' +
+    '<span class="article-preview-desc">Volatile preview text</span>';
+  const article = extractArticle(card)!;
+  expect(article.content_state).toBe('preview');
+  expect(article.content_text).toBe('Stable preview text');
+});
+
+it('falls back to the volatile .article-preview-desc class when no stable signal exists', () => {
+  const card = document.createElement('div');
+  card.setAttribute('data-testid', 'card.wrapper');
+  card.innerHTML =
+    '<span class="article-title">A title</span>' +
+    '<span class="article-preview-desc">Legacy preview text</span>';
+  expect(extractArticle(card)!.content_text).toBe('Legacy preview text');
+});
+
+it('falls back to semantic structure (dir=auto line-clamp) on real captured card markup', () => {
+  document.body.innerHTML = '<a data-testid="AppTabBar_Profile_Link" href="/OverTimeBharat"></a>' + quotedPreview;
+  const article = extractArticle(document)!;
+  expect(article.content_state).toBe('preview');
+  expect(article.content_text).toContain('We built a self-compounding outbound engine');
+});
+
+it('still captures semantic blocks lacking data-block when other blocks are marked', () => {
+  const body = document.createElement('div');
+  body.innerHTML = [
+    '<div data-block="true"><span data-text="true">Marked paragraph</span></div>',
+    '<h2>Unmarked semantic heading</h2>',
+    '<blockquote>Unmarked semantic quote</blockquote>',
+  ].join('');
+  expect(parseArticleBlocks(body).map(b => [b.block_type, b.content])).toEqual([
+    ['p', 'Marked paragraph'],
+    ['h2', 'Unmarked semantic heading'],
+    ['blockquote', 'Unmarked semantic quote'],
+  ]);
+});

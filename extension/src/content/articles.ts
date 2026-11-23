@@ -84,15 +84,32 @@ function detectBlockType(node: Element): Pick<ArticleBlock, 'block_type' | 'orde
 
 /**
  * Parses structured blocks (paragraphs, headings, blockquotes) from a container.
+ *
+ * D-102 candidate selection, ranked by durability:
+ *   1. `[data-block="true"]` — X's own block marker on longform/DraftEditor
+ *      articles. A data attribute is far more durable than a generated CSS
+ *      class, and on captured live articles it marks EVERY authored block
+ *      (including semantic h2/li/blockquote), so it stays the primary set.
+ *   2. Semantic / ARIA blocks (`p, h1, h2, h3, blockquote, li` plus the
+ *      `heading`/`blockquote`/`listitem` roles) are ALWAYS unioned in — never
+ *      only when zero marked blocks exist. X can add a block type that uses
+ *      plain semantic tags without the marker; gating the fallback on "no
+ *      marked blocks" would silently drop those blocks (a D-103 miss).
+ * The union is de-duplicated by node identity, and semantic descendants of a
+ * marked wrapper are skipped so one authored block never yields two records.
+ * Block-TYPE detection itself is unchanged (semantic tag > ARIA > class).
  */
 export function parseArticleBlocks(bodyEl: Element): ArticleBlock[] {
   const blocks: ArticleBlock[] = [];
-  const draftBlocks = bodyEl.querySelectorAll('[data-block="true"]');
-  // Fallback query also includes ARIA-role blocks and list items so the
-  // semantic/ARIA paths work even when X drops the data-block attribute.
-  const candidateNodes = draftBlocks.length
-    ? draftBlocks
-    : bodyEl.querySelectorAll('p, h1, h2, h3, blockquote, li, [role="heading"], [role="blockquote"], [role="listitem"]');
+  const markedBlocks = Array.from(bodyEl.querySelectorAll('[data-block="true"]'));
+  const markedSet = new Set<Element>(markedBlocks);
+  const semanticBlocks = Array.from(
+    bodyEl.querySelectorAll('p, h1, h2, h3, blockquote, li, [role="heading"], [role="blockquote"], [role="listitem"]')
+  ).filter(node => !markedSet.has(node) && !markedBlocks.some(m => m.contains(node)));
+  // Preserve authored document order when the two sources are interleaved.
+  const candidateNodes = [...markedBlocks, ...semanticBlocks].sort((a, b) =>
+    a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
+  );
 
   candidateNodes.forEach((node, idx) => {
     const code = node.querySelector('pre code');
@@ -114,6 +131,43 @@ export function parseArticleBlocks(bodyEl: Element): ArticleBlock[] {
   });
 
   return blocks;
+}
+
+/**
+ * Locates the article preview (timeline card) description text.
+ *
+ * D-102 ranking, most durable first:
+ *   1. data-testid — stable author-supplied hooks; a descriptive-name match
+ *      lets a future X testid rename still land here.
+ *   2. ARIA — role=paragraph / an element labelled as the description.
+ *   3. Semantic structure — X marks authored text blocks with dir="auto"; the
+ *      card body is the line-clamped block (the title is not), which survives
+ *      arbitrary generated-class renames.
+ *   4. LAST RESORT — X's volatile `.article-preview-desc` class, kept only for
+ *      legacy/fixture markup; a volatile class can never override a signal
+ *      from tiers 1-3.
+ */
+function findPreviewDescription(container: Element | Document): Element | null {
+  // 1) Stable data-testid hooks (if X exposes one for the preview body).
+  const byTestId = Array.from(container.querySelectorAll('[data-testid]')).find(el =>
+    /article.{0,24}(desc|description|preview|excerpt|body)|card.{0,24}(desc|description|text)/i.test(
+      el.getAttribute('data-testid') || ''
+    )
+  );
+  if (byTestId) return byTestId;
+
+  // 2) ARIA signals.
+  const byAria = container.querySelector('[role="paragraph"], [aria-label*="description" i]');
+  if (byAria) return byAria;
+
+  // 3) Structural signal: authored text blocks carry dir="auto"; the preview
+  //    body is line-clamped, which distinguishes it from the card title.
+  const byStructure = Array.from(container.querySelectorAll('[dir="auto"]'))
+    .find(el => (el.getAttribute('style') || '').includes('line-clamp'));
+  if (byStructure) return byStructure;
+
+  // 4) LAST RESORT — volatile generated class.
+  return container.querySelector('.article-preview-desc');
 }
 
 /**
@@ -193,8 +247,8 @@ export function extractArticle(
     };
   }
 
-  // Preview card only
-  const previewDescEl = container.querySelector('.article-preview-desc');
+  // Preview card only — D-102 stable-first description lookup (see helper).
+  const previewDescEl = findPreviewDescription(container);
   const previewText = previewDescEl?.textContent?.trim() || title;
 
   return {
