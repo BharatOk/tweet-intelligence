@@ -98,8 +98,8 @@ He never worries about it. That is the whole standard, and it is measured by wha
   - Status: firm.
 - **Disk cleanup is cache-only and autonomous.**
   - Reasoning: his directive is to clear verified reclaimable caches and keep going, not to stop and ask. Collected data is never a candidate.
-  - Alternatives: ask him (rejected - he explicitly said not to); delete old backups (rejected - data loss).
-  - Status: firm (D-042).
+  - Alternatives: ask him (rejected - he explicitly said not to); delete old backups (originally rejected - data loss). **AMENDED 2026-11-23 (user-verbatim):** "Any old backup ... if you think that they can't be possibly needed in the future for anything at all, then please delete them." So deletion of backups that cannot possibly be needed is now allowed; collected live data and evidence-referenced backups are still never candidates. Applied same day: deleted the interrupted `.tmp_backup_20261123_050235_646312` + 3 unreferenced old backups (Nov 19 003428 / Nov 21 081429 / Nov 22 051247) = ~2.38 GB; KEPT the newest verified backup (Nov 23 051237, receipt resolves) + 2 evidence-cited backups (Nov 18 233004, Nov 19 050155). Detail: `work areas\F - operations (notes).md`.
+  - Status: firm (D-042), amended 2026-11-23.
 - **RAM last, and never at the cost of the product.**
   - Reasoning: his own ordering; a leaner process that retrieves worse is a net loss.
   - Alternatives: aggressive model unloading / prepacking / checkpoint shortcuts (rejected - closed paths).

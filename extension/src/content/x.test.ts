@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ACCOUNT_MOUNT_TIMEOUT_MS, X_MISS_REPORT_TIMEOUT_MS, X_DETAIL_REQUEST_TIMEOUT_MS, X_BATCH_ACK_TIMEOUT_MS, CONTENT_SCRIPT_GENERATION, extractXDetailRecord, formatDetailFailureForRun, initializeContentScript, reportXCaptureMiss, sendBatchToWorker, XContentCoordinator, detectChallengeOrRateLimit, findNewPostNotificationLink, collectTimelineTweets } from './x';
+import { ACCOUNT_MOUNT_TIMEOUT_MS, X_MISS_REPORT_TIMEOUT_MS, X_DETAIL_REQUEST_TIMEOUT_MS, X_BATCH_ACK_TIMEOUT_MS, CONTENT_SCRIPT_GENERATION, X_RELOAD_RECOVERY_MAX_ATTEMPTS, X_SOURCE_UNAVAILABLE_ACTION, extractXDetailRecord, formatDetailFailureForRun, initializeContentScript, reportXCaptureMiss, sendBatchToWorker, XContentCoordinator, detectChallengeOrRateLimit, findNewPostNotificationLink, findXReloadRetryControl, pageReloadError, collectTimelineTweets } from './x';
 import { setXCollectionPaused, waitForXNetwork, xNetworkStalled, consumeXNetworkStall, bindXNetwork, xOnlineNow, X_PAUSE_RECOVERY_TIMEOUT_MS } from './network';
 import { X_PENDING_CAPTURE_MISSES_KEY, X_PENDING_FINAL_RESULTS_KEY } from '../messages';
 
@@ -1489,5 +1489,139 @@ describe('D-097: no false source-end inside captured backlog', () => {
         skipped_count: expect.any(Number),
       }),
     }));
+  });
+});
+
+/**
+ * D-106: bounded retry recovery for X's own "Something went wrong / Retry" page.
+ *
+ * ADVERSARIAL SELF-REVIEW (counsel substitute): confidence 8.5/10.
+ * - Infinite loop: the per-run counter increments once per Retry click and hard
+ *   caps at 3; recovery lives in the loop, never in preflight. Fail-closed after
+ *   cap. Residual: a doc that oscillates error/healthy on every scroll can spend
+ *   all 3 attempts across separate episodes, then classify - intended bound.
+ * - Stale doc: control.isConnected is checked before click, doc.isConnected is
+ *   checked each poll, and a replaced document is rebound via defaultView.
+ *   Residual: a full browser reload destroys the content script entirely; that
+ *   case falls to the worker watchdog/resume, not this in-page recovery.
+ * - Budget burn: online clock is paused (setXCollectionPaused) across the whole
+ *   remount wait; wall-clock Date.now() drives the bound. Asserted via the
+ *   data-ti-paused attribute at click time in tests (a)/(b). Residual: the
+ *   post-remount preflight uses online time, so a slow mount can still spend
+ *   some budget - bounded by ACCOUNT_MOUNT_TIMEOUT_MS and only 3 attempts.
+ * - False success: exhausted retries set firstBatchError + totalFailed and send
+ *   X_CAPTURE_ERROR code X_SOURCE_UNAVAILABLE; ok can never be true. The
+ *   deb3aed backlog ceiling and 076662d heartbeats are untouched; heartbeats are
+ *   emitted during recovery so the 90s watchdog cannot misfire.
+ */
+describe('D-106: bounded reload-error recovery', () => {
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+  const header = '<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>';
+  const card = (id: string) => `<article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/${id}"></a><div data-testid="tweetText">Post ${id}</div></article>`;
+  const errorPage = '<div data-testid="primaryColumn"><div>Something went wrong</div><button>Retry</button></div>';
+
+  const setupSend = () => {
+    const send = vi.fn((m: any, cb?: any) => {
+      if (m.type === 'X_NETWORK_STATE') return Promise.resolve({ ok: true });
+      const result = m.type === 'EXTRACT_X_DETAIL'
+        ? { ok: true, data: { record: { kind: 'tweet', tweet_id: m.payload.tweet_id, content_state: 'complete', clean_text: 'Canonical' } } }
+        : { ok: true, data: { saved: 1 } };
+      if (typeof cb === 'function') cb(result);
+      return Promise.resolve(result);
+    });
+    vi.stubGlobal('chrome', { runtime: { sendMessage: send } });
+    return send;
+  };
+
+  it('(a) reload page with a Retry control: clicked, document remounts, collection continues within 3 attempts', async () => {
+    vi.useFakeTimers();
+    document.body.innerHTML = header + card('101');
+    let retryClicks = 0;
+    let pausedAtClick: string | null = null;
+    vi.spyOn(window, 'scrollBy').mockImplementation(() => {
+      document.body.innerHTML = errorPage;
+      expect(pageReloadError(document)).toBe('X page did not mount; X reports a reload error.');
+      const control = findXReloadRetryControl(document);
+      expect(control).toBeTruthy();
+      control!.addEventListener('click', () => {
+        retryClicks++;
+        pausedAtClick = document.documentElement.getAttribute('data-ti-paused');
+        // Simulate X remounting its rendered timeline in the same document.
+        document.body.innerHTML = header + card('102');
+      });
+    });
+    const send = setupSend();
+    const pending = new XContentCoordinator().executeTimelineScrape(document, { runId: 'retry-ok', maxPostsPerRun: 2 });
+    await vi.advanceTimersByTimeAsync(120_000);
+    const result = await pending;
+
+    expect(retryClicks).toBe(1);
+    expect(pausedAtClick).toBe('true'); // online-time budget frozen during the retry wait
+    expect(document.documentElement.getAttribute('data-ti-paused')).toBe('false');
+    expect(result).toMatchObject({ ok: true, totalSaved: 2, totalTimelineItems: 2 });
+    const batchIds = send.mock.calls.filter(([m]: any[]) => m.type === 'X_BATCH')
+      .flatMap(([m]: any[]) => m.payload.records.map((r: any) => r.tweet_id));
+    expect(batchIds).toEqual(['101', '102']);
+    expect(send.mock.calls.some(([m]: any[]) => m.type === 'X_CAPTURE_ERROR')).toBe(false);
+  });
+
+  it('(b) 3 identical reload errors: classified X_SOURCE_UNAVAILABLE failure with web-research action, never clean success', async () => {
+    vi.useFakeTimers();
+    document.body.innerHTML = header + card('101');
+    let retryClicks = 0;
+    let pausedAtClick: string | null = null;
+    vi.spyOn(window, 'scrollBy').mockImplementation(() => {
+      document.body.innerHTML = errorPage;
+      findXReloadRetryControl(document)!.addEventListener('click', () => {
+        retryClicks++;
+        pausedAtClick = document.documentElement.getAttribute('data-ti-paused');
+        // Retry fails: X keeps showing the identical error page.
+      });
+    });
+    const send = setupSend();
+    const pending = new XContentCoordinator().executeTimelineScrape(document, { runId: 'retry-exhaust', maxPostsPerRun: 2 });
+    await vi.advanceTimersByTimeAsync(40_000);
+    const result = await pending;
+
+    expect(retryClicks).toBe(X_RELOAD_RECOVERY_MAX_ATTEMPTS);
+    expect(pausedAtClick).toBe('true');
+    expect(document.documentElement.getAttribute('data-ti-paused')).toBe('false');
+    expect(result.ok).toBe(false);
+    expect(result.totalFailed).toBeGreaterThan(0);
+    expect(result.error).toContain('X reports a reload error');
+    expect(result.error).toContain('web-research');
+    expect(result.error).not.toContain('NOT_LOGGED_IN');
+    const errors = send.mock.calls.filter(([m]: any[]) => m.type === 'X_CAPTURE_ERROR');
+    expect(errors.length).toBeGreaterThan(0);
+    expect(errors[errors.length - 1][0].payload.code).toBe('X_SOURCE_UNAVAILABLE');
+    expect(errors[errors.length - 1][0].payload.message).toContain(X_SOURCE_UNAVAILABLE_ACTION);
+  });
+
+  it('(c) retry resumes the same run from the captured set: no item-zero, no double count', async () => {
+    vi.useFakeTimers();
+    document.body.innerHTML = header + card('101'); // already captured
+    let retryClicks = 0;
+    vi.spyOn(window, 'scrollBy').mockImplementation(() => {
+      document.body.innerHTML = errorPage;
+      findXReloadRetryControl(document)!.addEventListener('click', () => {
+        retryClicks++;
+        document.body.innerHTML = header + card('101') + card('102');
+      });
+    });
+    const send = setupSend();
+    const pending = new XContentCoordinator().executeTimelineScrape(document, {
+      runId: 'retry-resume', maxPostsPerRun: 2, knownCheckpointIds: ['101'],
+      resume: { seenTweetIds: ['101'], afterTweetId: '101', capturedCount: 1, savedCount: 1 },
+    });
+    await vi.advanceTimersByTimeAsync(120_000);
+    const result = await pending;
+
+    expect(retryClicks).toBe(1);
+    // 101 is already in the captured set: never re-opened, never double-counted.
+    const batchIds = send.mock.calls.filter(([m]: any[]) => m.type === 'X_BATCH')
+      .flatMap(([m]: any[]) => m.payload.records.map((r: any) => r.tweet_id));
+    expect(batchIds).toEqual(['102']);
+    expect(result).toMatchObject({ ok: true, totalSaved: 2, totalTimelineItems: 2 });
   });
 });

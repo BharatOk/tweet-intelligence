@@ -42,9 +42,22 @@ const ACCOUNT_MOUNT_POLL_INTERVAL_MS = 500;
 const BACKLOG_SKIP_CEILING = 24; // settled-bottom checks AFTER the 20-check source-end window (~29s at 1.2s/scroll)
 const LIVE_SKIP_STAGE_MIN_INTERVAL_MS = 2_000; // throttle stage writes so skip-scroll does not spam storage
 
+/**
+ * D-106: X's own "Something went wrong / Retry" page is a temporary source
+ * error until repeated identical failure proves otherwise. Recovery is bounded
+ * to 3 attempts PER RUN and lives in the traversal loop, never in preflight
+ * (preflight runs on every scroll and would loop). A failed recovery is a
+ * CLASSIFIED, resumable X_SOURCE_UNAVAILABLE failure, never a clean success
+ * and never a misclassified NOT_LOGGED_IN logout.
+ */
+export const X_RELOAD_RECOVERY_MAX_ATTEMPTS = 3;
+const X_RELOAD_REMOUNT_TIMEOUT_MS = 8_000; // wall-clock bound per Retry click; online budget is paused while waiting
+const X_RELOAD_POLL_INTERVAL_MS = 200;
+export const X_SOURCE_UNAVAILABLE_ACTION = 'ACTION (D-106): web-research whether X limits deep-scroll on the followed timeline before treating this as a deliberate block; this run is resumable from its committed cursor.';
+
 export interface PreflightResult {
   ok: boolean;
-  status: 'READY' | 'WRONG_ACCOUNT' | 'NOT_LOGGED_IN';
+  status: 'READY' | 'WRONG_ACCOUNT' | 'NOT_LOGGED_IN' | 'SOURCE_UNAVAILABLE';
   currentHandle?: string;
   error?: string;
 }
@@ -607,10 +620,21 @@ function hiddenPageError(doc: Document): string {
     ready: doc.readyState, path: win?.location.pathname, cards: doc.querySelectorAll(SELECTORS.tweet).length})}`;
 }
 
-function pageReloadError(doc: Document): string | undefined {
+/**
+ * D-106/D-102: the visible, plain-text X Retry/Refresh control. Returning the
+ * element (not just a boolean) lets the loop click a stable, identified control
+ * instead of a guessed coordinate or a stale document reference.
+ */
+export function findXReloadRetryControl(doc: Document): HTMLElement | null {
   const primary = doc.querySelector('[data-testid="primaryColumn"]') || doc.body;
-  const retry = Array.from(primary.querySelectorAll('button,a,[role="button"]')).some(el =>
-    !el.closest(SELECTORS.tweet) && /^(retry|refresh)$/i.test((el.textContent || '').trim()));
+  return (Array.from(primary.querySelectorAll('button,a,[role="button"]')).find(el =>
+    !el.closest(SELECTORS.tweet) && /^(retry|refresh)$/i.test((el.textContent || '').trim()))
+  ) as HTMLElement | null ?? null;
+}
+
+export function pageReloadError(doc: Document): string | undefined {
+  const primary = doc.querySelector('[data-testid="primaryColumn"]') || doc.body;
+  const retry = findXReloadRetryControl(doc);
   const error = Array.from(primary.querySelectorAll('span,p,div,h1,h2,[role="heading"]')).some(el =>
     !el.closest(SELECTORS.tweet) && /^(?:something went wrong(?:[.,]\s*.*)?|looks like you lost your connection\.\s*please check it and try again\.)$/i.test((el.textContent || '').replace(/\s+/g, ' ').trim()));
   return retry && error ? 'X page did not mount; X reports a reload error.' : undefined;
@@ -1207,7 +1231,9 @@ export class XContentCoordinator {
 
       if (pageReloadError(doc) && !await waitForXNetwork(doc, isCancelled)) return { ok: false, status: 'READY', error: 'X collection stopped while waiting for network.' };
       const reloadError = pageReloadError(doc);
-      if (reloadError) return { ok: false, status: 'NOT_LOGGED_IN', error: reloadError };
+      // D-106: a reload error is NOT logout. Surface it as a resumable source
+      // state; the traversal loop owns the bounded click-Retry recovery.
+      if (reloadError) return { ok: false, status: 'SOURCE_UNAVAILABLE', error: reloadError };
 
       const preflight = verifyAccountPreflight(doc, this.expectedAccount);
       if (preflight.status !== 'NOT_LOGGED_IN' || isCancelled() || xOnlineNow(doc) >= deadline) {
@@ -1294,6 +1320,17 @@ export class XContentCoordinator {
     }
     if (!preflight.ok) {
       this.clearRun(options.runId);
+      if (preflight.status === 'SOURCE_UNAVAILABLE') {
+        // D-106: even before traversal, a reload error is a resumable source
+        // state, not a logout. Report the classified code + web-research action.
+        const message = `${preflight.error || 'X source unavailable.'} ${X_SOURCE_UNAVAILABLE_ACTION}`;
+        if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+          try { void Promise.resolve(chrome.runtime.sendMessage({ type: 'X_CAPTURE_ERROR', payload: {
+            run_id: options.runId, code: 'X_SOURCE_UNAVAILABLE', message,
+          } })).catch(() => {}); } catch {}
+        }
+        return { ok: false, totalSaved: 0, totalFailed: 1, totalQueued: 0, hitOverlap: false, error: message };
+      }
       return { ok: false, totalSaved: 0, totalFailed: 0, totalQueued: 0, hitOverlap: false, error: preflight.error };
     }
 
@@ -1402,6 +1439,72 @@ export class XContentCoordinator {
     let lastItemId = options.resume?.lastItemId || options.resume?.afterTweetId || '';
     let backlogSkipChecks = 0;
     let lastLiveSkipStageAt = 0;
+
+    /**
+     * D-106 bounded recovery for X's own reload-error page. Scoped to this run's
+     * traversal loop; never called from preflight. Capture state is untouched,
+     * so the same run resumes from its captured set with no item-zero/recount.
+     */
+    let reloadRecoveryAttempts = 0;
+    let lastReloadError: string | undefined;
+    const reloadHeartbeat = () => {
+      // 076662d: keep the Core watchdog's last_seen fresh through the wait.
+      if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) return;
+      try { const r: any = chrome.runtime.sendMessage({ type: 'X_CHECKPOINT_UPDATE', payload: {
+        run_id: options.runId, last_item_id: lastItemId,
+      } }); void Promise.resolve(r).catch(() => {}); } catch {}
+    };
+    const recoverReloadError = async (errorMessage: string): Promise<'recovered' | 'exhausted' | 'cancelled'> => {
+      if (isCancelled()) return 'cancelled';
+      if (lastReloadError !== errorMessage) { lastReloadError = errorMessage; reloadRecoveryAttempts = 0; }
+      while (reloadRecoveryAttempts < X_RELOAD_RECOVERY_MAX_ATTEMPTS) {
+        if (isCancelled()) return 'cancelled';
+        reloadRecoveryAttempts++;
+        reloadHeartbeat();
+        const control = findXReloadRetryControl(doc);
+        if (!control || !control.isConnected) return 'exhausted';
+        const pausedDoc = doc;
+        let mounted = false;
+        // (f) freeze the online-time budget for the whole remount wait; the
+        // wall-clock poll below uses Date.now(), never xOnlineNow/sleepXOnline.
+        setXCollectionPaused(pausedDoc, true);
+        try {
+          assertSafeTarget(control); // D-102: stable, visible-text, safe control
+          control.click();
+          const wallDeadline = Date.now() + X_RELOAD_REMOUNT_TIMEOUT_MS;
+          while (Date.now() < wallDeadline && !isCancelled()) {
+            // (c) clicking Retry can remount the document: never act on a stale doc.
+            if (!doc.isConnected) {
+              const fresh = doc.defaultView?.document;
+              if (fresh && fresh !== doc && fresh.isConnected) {
+                doc = fresh;
+                bindXNetwork(doc, options.runId);
+                try { doc.documentElement.setAttribute('data-ti-x-run-id', options.runId); } catch {}
+              }
+            }
+            if (doc.isConnected && !pageReloadError(doc) && doc.querySelectorAll(SELECTORS.tweet).length > 0) {
+              mounted = true;
+              break;
+            }
+            await new Promise((r) => setTimeout(r, X_RELOAD_POLL_INTERVAL_MS));
+          }
+        } finally {
+          setXCollectionPaused(pausedDoc, false);
+        }
+        if (isCancelled()) return 'cancelled';
+        reloadHeartbeat();
+        if (!mounted || !doc.isConnected || pageReloadError(doc) || doc.querySelectorAll(SELECTORS.tweet).length === 0) continue;
+        if (!await waitForXNetwork(doc, isCancelled)) return 'cancelled';
+        // (d) account preflight + Posts heading must both pass before continuing.
+        if (!verifyPostsHeading(doc)) continue;
+        const rechecked = await this.runPreflight(doc, isCancelled);
+        reloadHeartbeat();
+        if (isCancelled()) return 'cancelled';
+        if (rechecked.ok && rechecked.status !== 'SOURCE_UNAVAILABLE') return 'recovered';
+      }
+      return 'exhausted';
+    };
+
     /**
      * D-097 gap #2: make skip-scrolling observable. The three X_CHECKPOINT_UPDATE
      * heartbeats only refresh the scroll cursor; x_live_activity.stage stayed
@@ -1438,6 +1541,25 @@ export class XContentCoordinator {
       if (firstBatchError) break;
       if (!await waitForXNetwork(doc, isCancelled)) break;
       if (!canObserveXPage(doc)) { totalFailed++; await reportFailure(hiddenPageError(doc)); break; }
+      // D-106: X's own reload page is a temporary source error until 3 identical
+      // retries fail. Detect it HERE, at the top of the traversal loop, never in
+      // preflight (which is called every scroll and would loop forever). On
+      // exhaustion this is a classified, resumable failure, never clean success.
+      const reloadError = pageReloadError(doc);
+      if (reloadError) {
+        const recovery = await recoverReloadError(reloadError);
+        if (recovery === 'cancelled') break;
+        if (recovery === 'exhausted') {
+          totalFailed++;
+          const sourceMessage = `${reloadError} Bounded retry recovery failed after ${X_RELOAD_RECOVERY_MAX_ATTEMPTS} attempts. ${X_SOURCE_UNAVAILABLE_ACTION}`;
+          await reportFailure(sourceMessage, undefined, 'X_SOURCE_UNAVAILABLE', true);
+          break;
+        }
+        // 'recovered': the Retry control was clicked, the document rebounded,
+        // account preflight and the Posts heading were re-verified. Fall through
+        // to this SAME iteration; seenTweetIds/knownCheckpointSet are intact, so
+        // already-captured items are cheap-skipped with no item-zero or recount.
+      }
       // Guard: Strictly ensure browser is on /i/timeline with 'Posts' heading (D-139)
       const currentWin = doc.defaultView || (typeof window !== 'undefined' ? window : null);
       if (
@@ -1459,10 +1581,25 @@ export class XContentCoordinator {
         }
       }
 
-      const preflight = await this.runPreflight(doc, isCancelled);
+      let preflight = await this.runPreflight(doc, isCancelled);
+      // D-106: an error page that reappeared between top-of-loop detection and
+      // preflight takes the same bounded path; never a misclassified logout.
+      if (preflight.status === 'SOURCE_UNAVAILABLE') {
+        const recovered = await recoverReloadError(preflight.error || 'X reload error before preflight.');
+        if (recovered === 'cancelled') break;
+        if (recovered === 'recovered') preflight = await this.runPreflight(doc, isCancelled);
+      }
       if (!preflight.ok) {
-        await reportFailure(preflight.error || 'X account preflight failed.');
+        const sourceUnavailable = preflight.status === 'SOURCE_UNAVAILABLE';
         totalFailed++;
+        await reportFailure(
+          sourceUnavailable
+            ? `${preflight.error || 'X source unavailable.'} ${X_SOURCE_UNAVAILABLE_ACTION}`
+            : (preflight.error || 'X account preflight failed.'),
+          undefined,
+          sourceUnavailable ? 'X_SOURCE_UNAVAILABLE' : 'X_CAPTURE_FAILED',
+          true
+        );
         break;
       }
 
@@ -1486,11 +1623,26 @@ export class XContentCoordinator {
           if (errorReportingFailed) return;
           // Canonical extraction can outlive an account/session transition.
           // Revalidate the owning timeline before handing any source to storage.
-          const deliveryAccount = await this.runPreflight(doc, isCancelled);
+          let deliveryAccount = await this.runPreflight(doc, isCancelled);
           if (isCancelled()) return;
+          // D-106: a reload error surfaced while re-validating the owner must
+          // take the same bounded recovery path, not a misclassified logout.
+          if (deliveryAccount.status === 'SOURCE_UNAVAILABLE') {
+            const recovered = await recoverReloadError(deliveryAccount.error || 'X reload error before delivery.');
+            if (recovered === 'cancelled') return;
+            if (recovered === 'recovered') deliveryAccount = await this.runPreflight(doc, isCancelled);
+          }
           if (!deliveryAccount.ok) {
+            const sourceUnavailable = deliveryAccount.status === 'SOURCE_UNAVAILABLE';
             totalFailed++;
-            await reportFailure(deliveryAccount.error || 'X account changed before capture delivery.', rootId);
+            await reportFailure(
+              sourceUnavailable
+                ? `${deliveryAccount.error || 'X source unavailable.'} ${X_SOURCE_UNAVAILABLE_ACTION}`
+                : (deliveryAccount.error || 'X account changed before capture delivery.'),
+              rootId,
+              sourceUnavailable ? 'X_SOURCE_UNAVAILABLE' : 'X_CAPTURE_FAILED',
+              true
+            );
             return;
           }
           // One root and its descendants commit atomically; HTTP staging bounds transport.
@@ -1881,6 +2033,7 @@ export const CONTENT_SCRIPT_GENERATION = hashContentGeneration([
   canObserveXPage.toString(),
   hiddenPageError.toString(),
   pageReloadError.toString(),
+  findXReloadRetryControl.toString(),
   navigateXDetail.toString(),
   extractXDetailRecord.toString(),
   hasVisibleProgressbar.toString(),
