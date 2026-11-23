@@ -1,6 +1,6 @@
 ﻿# Tweet Intelligence - Project & Session Notes
 
-Forward brief. Read this together with `project intelligence.md` (the durable record of intent, design rules and decisions). This root file carries the snapshot, the goals register, the task list, the work-area index, the do-not-revisit register and his working style. Per-area state and next actions live in `work areas\` - one `(notes)` file per area, paired with an `(intelligence)` file. Failure mechanics live in `ObservedFailures.md`; protocol mechanics in `docs\WORKING-PROTOCOL.md`; proposed concerns in `considerations.md`.
+Forward brief. Read with `project intelligence.md` (durable intent/decisions). This root file carries snapshot, goals, tasks, work-area index, do-not-revisit, working style. Per-area state in `work areas\` (`(notes)` + `(intelligence)` pairs). Failures: `ObservedFailures.md`; protocol: `docs\WORKING-PROTOCOL.md`.
 
 **Rule (D-049):** no whackamole. If a task line here starts naming individual failure IDs and their internals, it is in the wrong file. Keep the bird's-eye view of Bharat's actual goals.
 
