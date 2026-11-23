@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { handleMessage, sendXCollectionMessageWithRecovery } from './worker';
+import { handleMessage, sendXCollectionMessageWithRecovery, drainPendingXMisses } from './worker';
 import { defaultApiClient } from './api';
 import { defaultOutbox } from './outbox';
+import { X_PENDING_CAPTURE_MISSES_KEY } from './messages';
 
 describe('X content-script dispatch recovery', () => {
   it.each([undefined, null, {}, {ok:'false'}, {ok:false}])('rejects a missing or malformed collection response without a duplicate dispatch (%j)', async response => {
@@ -1225,4 +1226,39 @@ describe('X runtime delivery after worker suspension',()=>{
       expect(add).not.toHaveBeenCalled();expect(post).not.toHaveBeenCalled();expect(remove).not.toHaveBeenCalled();
     }
   });
+});
+
+// A miss stranded by an MV3 restart must reach Core on the worker's next contact.
+describe('stranded X miss drain', () => {
+ afterEach(() => vi.unstubAllGlobals());
+
+ it('forwards queued misses to Core and keeps only the ones Core did not acknowledge', async () => {
+  const stored: any = { [X_PENDING_CAPTURE_MISSES_KEY]: [
+   { payload: { run_id: 'r1', code: 'X_BATCH_ACK_TIMEOUT', message: 'first' } },
+   { payload: { run_id: 'r2', code: 'X_CAPTURE_WEIRD_ISSUE', message: 'second' } },
+  ] };
+  const storage = {
+   get: vi.fn(async (keys: any) => Object.fromEntries(keys.map((key: string) => [key, stored[key]]))),
+   set: vi.fn(async (values: any) => Object.assign(stored, values)),
+  };
+  vi.stubGlobal('chrome', { storage: { local: storage } });
+  const report = vi.fn()
+   .mockResolvedValueOnce({ ok: true })
+   .mockResolvedValueOnce({ ok: false, error: { message: 'busy' } });
+  await drainPendingXMisses({ reportXCaptureError: report });
+  expect(report).toHaveBeenCalledTimes(2);
+  expect(report).toHaveBeenCalledWith('r1', expect.objectContaining({ code: 'X_BATCH_ACK_TIMEOUT', message: 'first' }));
+  expect(stored[X_PENDING_CAPTURE_MISSES_KEY]).toEqual([
+   expect.objectContaining({ payload: expect.objectContaining({ run_id: 'r2' }) }),
+  ]);
+ });
+
+ it('is a no-op when no misses are queued', async () => {
+  const storage = { get: vi.fn(async () => ({})), set: vi.fn(async () => {}) };
+  vi.stubGlobal('chrome', { storage: { local: storage } });
+  const report = vi.fn();
+  await drainPendingXMisses({ reportXCaptureError: report });
+  expect(report).not.toHaveBeenCalled();
+  expect(storage.set).not.toHaveBeenCalled();
+ });
 });

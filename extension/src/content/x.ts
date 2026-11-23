@@ -11,11 +11,11 @@
  */
 
 import { SELECTORS, assertSafeTarget, isProhibitedElement } from './selectors';
-import { bindXNetwork, waitForXNetwork, sleepXOnline, xOnlineNow, setXCollectionPaused, recoverXNetworkOperation } from './network';
+import { bindXNetwork, waitForXNetwork, sleepXOnline, xOnlineNow, setXCollectionPaused, recoverXNetworkOperation, xNetworkStalled, consumeXNetworkStall } from './network';
 import { extractTweet, handleShowMore, findShowMoreControl, normalizeHandle, ExtractedTweet } from './extract';
 import { extractArticle, ExtractedArticle } from './articles';
 import { buildObservedThread, mergeObservedOrder } from './threads';
-import { ExtensionResponse, XBatchPayload, XCaptureMissPayload, XChallengePayload } from '../messages';
+import { ExtensionResponse, XBatchPayload, XCaptureMissPayload, XChallengePayload, X_PENDING_CAPTURE_MISSES_KEY } from '../messages';
 
 export function formatDetailFailureForRun(error: any): string {
   const message = typeof error?.message === 'string' && error.message
@@ -438,8 +438,28 @@ export const X_DETAIL_REQUEST_TIMEOUT_MS = 150_000;
  */
 export const X_BATCH_ACK_TIMEOUT_MS = 120_000;
 
+/**
+ * A miss that cannot reach the observer is written to extension storage rather
+ * than dropped. MV3 service-worker restarts kill the reply channel and replace
+ * the in-memory collector, so neither a retry nor the worker's in-memory state
+ * can be trusted here. The worker drains this queue on its next startup and
+ * reports every entry to Core's run.errors.
+ */
+export function rememberUnsentMiss(payload: XCaptureMissPayload, reason: string): void {
+  if (typeof chrome === 'undefined' || !chrome.storage?.local?.set) return;
+  void Promise.resolve(chrome.storage.local.get?.([X_PENDING_CAPTURE_MISSES_KEY]))
+    .then((stored: any) => {
+      const existing = stored?.[X_PENDING_CAPTURE_MISSES_KEY];
+      const queue = Array.isArray(existing) ? existing.slice(-19) : [];
+      queue.push({ payload, reason, recorded_at: new Date().toISOString() });
+      return chrome.storage.local.set({ [X_PENDING_CAPTURE_MISSES_KEY]: queue });
+    })
+    .catch(() => {});
+}
+
 export async function reportXCaptureMiss(payload: XCaptureMissPayload): Promise<ExtensionResponse<any>> {
   if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
+    rememberUnsentMiss(payload, 'NO_WORKER');
     return { ok: false, error: { code: 'NO_WORKER', message: 'Extension worker unavailable for miss report.' } };
   }
   return new Promise((resolve) => {
@@ -449,6 +469,7 @@ export async function reportXCaptureMiss(payload: XCaptureMissPayload): Promise<
       if (settled) return;
       settled = true;
       if (timer !== undefined) clearTimeout(timer);
+      if (!response.ok) rememberUnsentMiss(payload, response.error?.code || 'MISS_REPORT_FAILED');
       resolve(response);
     };
     timer = setTimeout(() => finish({ ok: false,
@@ -1112,7 +1133,17 @@ export class XContentCoordinator {
         }
         if (doc === document && /^(?:www\.)?x\.com$/.test(location.hostname) && typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
           try {
-            const reported = await chrome.runtime.sendMessage({ type: 'X_ACCOUNT_STATE', payload: { handle: preflight.currentHandle || null } });
+            // MV3 restarts can leave this fire-and-forget observation unanswered.
+            // Never let account bookkeeping own the collector's only reply channel.
+            const reported = await new Promise<any>((resolve) => {
+              let done = false;
+              const settle = (value: any) => { if (!done) { done = true; clearTimeout(timer); resolve(value); } };
+              const timer = setTimeout(() => settle(undefined), 8000);
+              try {
+                Promise.resolve(chrome.runtime.sendMessage({ type: 'X_ACCOUNT_STATE', payload: { handle: preflight.currentHandle || null } }))
+                  .then(settle, () => settle(undefined));
+              } catch { settle(undefined); }
+            });
             if (reported?.ok === false) console.warn('Tweet Intelligence account observation was not persisted:', reported.error?.message);
           } catch (error) { console.warn('Tweet Intelligence account observation could not reach the worker:', error); }
         }
@@ -1287,7 +1318,7 @@ export class XContentCoordinator {
     }
 
     for (let scrollIdx = 0; scrollIdx < maxScrolls; scrollIdx++) {
-      if (isCancelled()) break;
+      if (isCancelled() || xNetworkStalled(doc)) break;
       if (firstBatchError) break;
       if (!await waitForXNetwork(doc, isCancelled)) break;
       if (!canObserveXPage(doc)) { totalFailed++; await reportFailure(hiddenPageError(doc)); break; }
@@ -1390,7 +1421,7 @@ export class XContentCoordinator {
 
 
         for (const tweetEl of newTweetEls) {
-          if (isCancelled() || firstBatchError) break;
+          if (isCancelled() || firstBatchError || xNetworkStalled(doc)) break;
           if (!await waitForXNetwork(doc, isCancelled)) break;
           const extracted = extractTweet(tweetEl);
           if (!extracted) {
@@ -1567,6 +1598,19 @@ export class XContentCoordinator {
       await reportFailure('X timeline traversal ended before its source end could be verified and saved no new items. Retry; collection may be stalled.');
     }
 
+    // A stranded pause expired without an unpause: the run must end as a loud,
+    // classified miss in Core, never as a silent watchdog-only stall.
+    const pauseStall = consumeXNetworkStall(doc);
+    if (pauseStall && !isCancelled()) {
+      totalFailed++;
+      const stallMessage = `${pauseStall} Pausing for fix/resume; run continues from committed cursor after resume.`;
+      // A generic "traversal ended" error may already be recorded because the
+      // stranded pause produced no saves. The orphaned pause is the real cause.
+      if (!firstBatchError || firstBatchError.startsWith('X timeline traversal ended before'))
+        firstBatchError = stallMessage;
+      await reportFailure(stallMessage, undefined, 'X_COLLECTOR_PAUSE_STALLED', true);
+    }
+
     const result = {
       ok: totalFailed === 0 && totalQueued === 0,
       totalSaved,
@@ -1617,6 +1661,7 @@ export const CONTENT_SCRIPT_GENERATION = hashContentGeneration([
   recoverToTimeline.toString(),
   createBatches.toString(),
   reportXCaptureMiss.toString(),
+  rememberUnsentMiss.toString(),
   sendBatchToWorker.toString(),
   articleContainsExactStatusId.toString(),
   canObserveXPage.toString(),
@@ -1630,6 +1675,8 @@ export const CONTENT_SCRIPT_GENERATION = hashContentGeneration([
   xOnlineNow.toString(),
   bindXNetwork.toString(),
   waitForXNetwork.toString(),
+  xNetworkStalled.toString(),
+  consumeXNetworkStall.toString(),
   setXCollectionPaused.toString(),
   sleepXOnline.toString(),
   recoverXNetworkOperation.toString(),

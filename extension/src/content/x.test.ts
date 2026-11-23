@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ACCOUNT_MOUNT_TIMEOUT_MS, X_MISS_REPORT_TIMEOUT_MS, X_DETAIL_REQUEST_TIMEOUT_MS, X_BATCH_ACK_TIMEOUT_MS, CONTENT_SCRIPT_GENERATION, extractXDetailRecord, formatDetailFailureForRun, initializeContentScript, reportXCaptureMiss, sendBatchToWorker, XContentCoordinator, detectChallengeOrRateLimit, findNewPostNotificationLink } from './x';
-import { setXCollectionPaused } from './network';
+import { setXCollectionPaused, waitForXNetwork, xNetworkStalled, consumeXNetworkStall, bindXNetwork, xOnlineNow, X_PAUSE_RECOVERY_TIMEOUT_MS } from './network';
+import { X_PENDING_CAPTURE_MISSES_KEY } from '../messages';
 
 describe('X notification entry settlement',()=>{
   const originalUrl=window.location.href;
@@ -1135,5 +1136,91 @@ describe('D-083 X batch acknowledgement deadline', () => {
   expect(send.mock.calls.filter(([m]: any) => m.type === 'EXTRACT_X_DETAIL').map(([m]: any) => m.payload.tweet_id)).toEqual(['101', '102']);
   expect(send.mock.calls.filter(([m]: any) => m.type === 'X_BATCH')).toHaveLength(2);
   expect(result).toMatchObject({ ok: false, totalTimelineItems: 2, totalFailed: 1, totalSaved: 1 });
+ });
+});
+
+// ROOT CAUSE: an MV3 restart between the miss report and the unpause left the
+// content script paused forever inside an unbounded waitForXNetwork loop.
+describe('orphaned pause watchdog (worker restart)', () => {
+ afterEach(() => { setXCollectionPaused(document, false); vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+ it('auto-releases a stuck pause on wall-clock time while the online clock stays frozen', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('chrome', { runtime: { sendMessage: vi.fn((m: any) => m.type === 'X_NETWORK_STATE' ? Promise.resolve({ ok: true }) : Promise.resolve({ ok: true })) } });
+  bindXNetwork(document);
+  const before = xOnlineNow(document);
+  setXCollectionPaused(document, true);
+  let settled: boolean | undefined;
+  const waiting = waitForXNetwork(document).then(value => { settled = value; return value; });
+  await vi.advanceTimersByTimeAsync(X_PAUSE_RECOVERY_TIMEOUT_MS - 1000);
+  expect(settled).toBeUndefined();
+  expect(document.documentElement.getAttribute('data-ti-paused')).toBe('true');
+  expect(xNetworkStalled(document)).toBe(false);
+  await vi.advanceTimersByTimeAsync(1200);
+  expect(await waiting).toBe(false);
+  expect(document.documentElement.getAttribute('data-ti-paused')).toBe('false');
+  expect(xNetworkStalled(document)).toBe(true);
+  // The stall reason is one-shot and reaches the caller that classifies the miss.
+  expect(String(consumeXNetworkStall(document))).toContain('without an unpause');
+  expect(consumeXNetworkStall(document)).toBeUndefined();
+  // xOnlineNow never advanced by the 120s of pause time (no false miss clock).
+  expect(xOnlineNow(document) - before).toBeLessThan(1000);
+ });
+
+ it('surfaces X_COLLECTOR_PAUSE_STALLED as a fatal Core miss instead of hanging', async () => {
+  vi.useFakeTimers();
+  document.body.innerHTML = `<button data-testid="SideNav_AccountSwitcher_Button">@OverTimeBharat</button><h2 role="heading">Posts</h2>
+   <article data-testid="tweet"><div data-testid="User-Name">Author @author</div><a href="/author/status/101"></a><div data-testid="tweetText">First card</div></article>`;
+  const misses: any[] = [];
+  const errors: any[] = [];
+  const send = vi.fn((message: any, cb: any) => {
+   if (message.type === 'X_NETWORK_STATE') return Promise.resolve({ ok: true });
+   if (message.type === 'EXTRACT_X_DETAIL') { cb({ ok: false, error: { code: 'DETAIL_EXTRACTION_FAILED', message: 'detail failed' } }); return; }
+   if (message.type === 'X_CAPTURE_MISS') { misses.push(message.payload); return; } // dead worker: no reply, no unpause
+   if (message.type === 'X_CAPTURE_ERROR') { errors.push(message.payload); cb({ ok: true }); return; }
+   if (typeof cb === 'function') cb({ ok: true, data: { saved: 1 } });
+  });
+  vi.stubGlobal('chrome', { runtime: { sendMessage: send } });
+  const scrape = new XContentCoordinator().executeTimelineScrape(document, { runId: 'orphan-pause', maxPostsPerRun: 2, buildMode: true });
+  await vi.advanceTimersByTimeAsync(X_MISS_REPORT_TIMEOUT_MS + X_PAUSE_RECOVERY_TIMEOUT_MS + 5000);
+  const result = await scrape;
+  expect(misses).toHaveLength(1);
+  expect(errors.some(e => e.code === 'X_COLLECTOR_PAUSE_STALLED')).toBe(true);
+  expect(result.ok).toBe(false);
+  expect(String(result.error)).toContain('paused');
+ });
+
+ it('does not false-fire during a genuine offline outage, only during a stranded pause', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('navigator', { onLine: false });
+  vi.stubGlobal('chrome', { runtime: { sendMessage: vi.fn(() => Promise.resolve({ ok: true })) } });
+  bindXNetwork(document);
+  let settled: boolean | undefined;
+  const waiting = waitForXNetwork(document).then(value => { settled = value; return value; });
+  await vi.advanceTimersByTimeAsync(X_PAUSE_RECOVERY_TIMEOUT_MS + 10_000);
+  expect(settled).toBeUndefined();
+  expect(xNetworkStalled(document)).toBe(false); // an outage is not a miss
+  vi.stubGlobal('navigator', { onLine: true });
+  document.defaultView?.dispatchEvent(new Event('online'));
+  await vi.advanceTimersByTimeAsync(400);
+  expect(await waiting).toBe(true);
+  expect(xNetworkStalled(document)).toBe(false);
+ });
+
+ it('records a miss whose report died with the worker for the next worker to drain', async () => {
+  vi.useFakeTimers();
+  const stored: any = {};
+  const storage = {
+   get: vi.fn(async (keys: any) => Object.fromEntries(keys.map((key: string) => [key, stored[key]]))),
+   set: vi.fn(async (values: any) => Object.assign(stored, values)),
+  };
+  vi.stubGlobal('chrome', { runtime: { sendMessage: vi.fn() }, storage: { local: storage } });
+  const pending = reportXCaptureMiss({ run_id: 'restarted-worker', code: 'X_BATCH_ACK_TIMEOUT', message: 'stranded', pause: true });
+  await vi.advanceTimersByTimeAsync(X_MISS_REPORT_TIMEOUT_MS + 1);
+  await pending;
+  expect(stored[X_PENDING_CAPTURE_MISSES_KEY]).toEqual([expect.objectContaining({
+   payload: expect.objectContaining({ run_id: 'restarted-worker', code: 'X_BATCH_ACK_TIMEOUT' }),
+   reason: 'X_MISS_REPORT_TIMEOUT',
+  })]);
  });
 });

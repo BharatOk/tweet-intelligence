@@ -31,6 +31,8 @@ export type ExtensionMessageType =
   | 'X_STATUS';
 
 export const X_LIVE_ACTIVITY_STORAGE_KEY = 'x_live_activity';
+/** Misses whose sendMessage died in an MV3 restart; the worker drains this on next contact. */
+export const X_PENDING_CAPTURE_MISSES_KEY = 'x_pending_capture_misses';
 export interface XLiveActivity {run_id: string; stage: string; item_id?: string; updated_at: string}
 
 export interface XBatchPayload {

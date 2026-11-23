@@ -1,7 +1,19 @@
 /** Online-time budgets: an outage pauses observation, never establishes source end. */
 import { assertSafeTarget } from './selectors';
 
-type NetworkState = { runId?: string; offlineAt?: number; pausedMs: number; recover: boolean; revision: number; paused?: boolean; holdAt?: number; heldMs?: number };
+type NetworkState = { runId?: string; offlineAt?: number; pausedMs: number; recover: boolean; revision: number; paused?: boolean; pausedAt?: number; pauseStalled?: string; holdAt?: number; heldMs?: number };
+
+/**
+ * A locally held pause is a wait for the observer to unpause this document.
+ * An MV3 worker restart between the miss report and the unpause leaves nobody
+ * who can release it, so the old unbounded `waitForXNetwork` loop wedged the
+ * collector with no notification. This is WALL-CLOCK time on purpose: the
+ * online clock freezes while paused, so an xOnlineNow-based deadline could
+ * never expire here. A genuine `navigator.onLine === false` outage stays
+ * unbounded (and is reported through X_NETWORK_STATE) so outages never
+ * masquerade as capture misses.
+ */
+export const X_PAUSE_RECOVERY_TIMEOUT_MS = 120_000;
 const states = new WeakMap<Document, NetworkState>();
 
 export function bindXNetwork(doc: Document, runId?: string): void {
@@ -62,9 +74,25 @@ export async function recoverXNetworkOperation<T>(doc: Document, operation: () =
 /** Pause only collection work, preserving the document and its traversal state. */
 export function setXCollectionPaused(doc: Document, paused: boolean): void {
   bindXNetwork(doc);
-  states.get(doc)!.paused = paused;
+  const state = states.get(doc)!;
+  state.paused = paused;
+  state.pausedAt = paused ? Date.now() : undefined;
+  if (!paused) state.pauseStalled = undefined;
   doc.documentElement.setAttribute('data-ti-paused', String(paused));
   xOnlineNow(doc);
+}
+
+/** Non-consuming check used by the scrape loop to unwind a stranded pause. */
+export function xNetworkStalled(doc: Document): boolean {
+  return Boolean(states.get(doc)?.pauseStalled);
+}
+
+/** Consume the one-shot reason so the run reports the stall exactly once. */
+export function consumeXNetworkStall(doc: Document): string | undefined {
+  const state = states.get(doc);
+  const reason = state?.pauseStalled;
+  if (state && reason) state.pauseStalled = undefined;
+  return reason;
 }
 
 export function xOnlineNow(doc: Document): number {
@@ -84,6 +112,17 @@ export async function waitForXNetwork(doc: Document, cancelled: () => boolean = 
   bindXNetwork(doc);
   while (doc.defaultView?.navigator.onLine === false || states.get(doc)!.paused) {
     if (cancelled()) return false;
+    const state = states.get(doc)!;
+    // An unpause never arrived (worker restarted / observer lost the run).
+    // Release the local gate so every caller unwinds instead of freezing.
+    if (state.paused) {
+      state.pausedAt ??= Date.now();
+      if (Date.now() - state.pausedAt >= X_PAUSE_RECOVERY_TIMEOUT_MS) {
+        setXCollectionPaused(doc, false);
+        state.pauseStalled = `X collection stayed paused for ${X_PAUSE_RECOVERY_TIMEOUT_MS / 1000}s without an unpause; the observer may have restarted.`;
+        return false;
+      }
+    }
     await new Promise(resolve => setTimeout(resolve, 200));
   }
   if (cancelled()) return false;

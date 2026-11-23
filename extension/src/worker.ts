@@ -17,7 +17,7 @@ import {
 } from './alarms';
 import { defaultApiClient, ApiClient } from './api';
 import { defaultOutbox, OutboxBatch, isPermanentRejection } from './outbox';
-import { ExtensionMessage, ExtensionResponse, EmergencyErrorPayload, X_LIVE_ACTIVITY_STORAGE_KEY } from './messages';
+import { ExtensionMessage, ExtensionResponse, EmergencyErrorPayload, X_LIVE_ACTIVITY_STORAGE_KEY, X_PENDING_CAPTURE_MISSES_KEY } from './messages';
 import { DetailDispatchError, detailDispatchFailure, normalizeDetailExtractionResponse } from './detailResponse';
 import { XBackgroundFocus } from './xBackgroundFocus';
 import { JournalWriter, openJournalStore } from './runJournal';
@@ -446,6 +446,45 @@ export async function startBackendThroughNativeHost(
   });
 }
 
+/**
+ * A content script writes a miss here when the MV3 worker restart killed its
+ * reply channel. Startup replay is the only reliable point that both has Core
+ * access and knows the worker is back; entries that still fail stay queued for
+ * the next contact instead of being silently discarded.
+ */
+let pendingMissDrainInFlight: Promise<void> | undefined;
+/** One drain at a time; startup and run activation can fire together. */
+export function drainPendingXMisses(api: any = defaultApiClient): Promise<void> {
+  if (pendingMissDrainInFlight) return pendingMissDrainInFlight;
+  pendingMissDrainInFlight = drainPendingXMissesNow(api).finally(() => { pendingMissDrainInFlight = undefined; });
+  return pendingMissDrainInFlight;
+}
+
+async function drainPendingXMissesNow(api: any): Promise<void> {
+  if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
+  const stored = await chrome.storage.local.get([X_PENDING_CAPTURE_MISSES_KEY]);
+  const queue: any[] = Array.isArray(stored?.[X_PENDING_CAPTURE_MISSES_KEY]) ? stored[X_PENDING_CAPTURE_MISSES_KEY] : [];
+  if (!queue.length) return;
+  const remaining: any[] = [];
+  for (const entry of queue) {
+    const payload = entry?.payload;
+    if (!payload?.run_id || !payload?.code || typeof payload?.message !== 'string') continue;
+    try {
+      const result = await api.reportXCaptureError(payload.run_id, {
+        code: payload.code, message: payload.message, item_id: payload.item_id,
+        url: payload.url, scroll_y: payload.scroll_y,
+      });
+      if (!result?.ok) throw new Error(result?.error?.message || 'Core did not acknowledge the pending miss');
+    } catch (error: any) {
+      remaining.push(entry);
+      await cacheEmergencyError({ source: 'worker',
+        message: `X run ${payload.run_id}: stranded miss ${payload.code} still not persisted: ${error?.message || String(error)}`,
+        timestamp: new Date().toISOString() });
+    }
+  }
+  await chrome.storage.local.set({ [X_PENDING_CAPTURE_MISSES_KEY]: remaining });
+}
+
 export async function cacheEmergencyError(error: EmergencyErrorPayload): Promise<void> {
   if (typeof chrome !== 'undefined' && chrome.storage?.local) {
     await chrome.storage.local.set({ [EMERGENCY_ERROR_STORAGE_KEY]: error });
@@ -799,6 +838,10 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
   const timelineCounts: Record<string, number> = {};
   const collector: ActiveXCollector = { cancelRequested: false, sourceStarted:Boolean(resume?.tab_id), checkpoint:resume, requestedRootIds:new Set(resume?.captured_root_ids || []) };
   activeXCollectors.set(runId, collector);
+  // The worker is live again: report any miss a dead worker stranded in storage.
+  void drainPendingXMisses().catch(error => cacheEmergencyError({ source: 'worker',
+    message: `X run ${runId}: pending miss drain failed: ${error?.message || String(error)}`,
+    timestamp: new Date().toISOString() }));
   // The collector is now live; the resume claim is no longer needed. Recovery
   // will skip via activeXCollectors.has() from here on.
   if (resumingXRuns.delete(runId)) {
@@ -2037,5 +2080,6 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
 
 // Module evaluation also covers service-worker resurrection without browser startup.
 if (typeof chrome !== 'undefined' && chrome.runtime?.id && chrome.storage?.local) {
+  void drainPendingXMisses().catch(error => cacheEmergencyError({source:'worker',message:error.message,timestamp:new Date().toISOString()}));
   void recoverInterruptedXCollectors().catch(error => cacheEmergencyError({source:'worker',message:error.message,timestamp:new Date().toISOString()}));
 }
