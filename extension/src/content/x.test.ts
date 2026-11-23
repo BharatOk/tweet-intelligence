@@ -1397,24 +1397,35 @@ describe('durable final result survives a worker restart', () => {
 });
 
 /**
- * D-097 / D-103 regression suite — false source-end inside the captured backlog.
+ * §18 X source-selection + §18.6 truthfulness regression suite (was D-097/D-103).
  *
- * ADVERSARIAL SELF-REVIEW (counsel unavailable on quota; this is the substitute):
- * - Infinite scroll: bounded by BACKLOG_SKIP_CEILING plus the existing maxScrolls;
- *   the ceiling converts a 0-new backlog into a classified failure, not a loop.
- * - False miss: the guard fires only when ALL visible extractable cards are
- *   already-known/seen AND zero genuinely-new commits; genuine exhaustion that
- *   saved anything still ends cleanly (test b).
- * - D-072a cheap-skip: unchanged — captured IDs still skip without detail/batch;
- *   the guard only reads the resulting seen/overlap state.
- * - Watchdog liveness (076662d): X_CHECKPOINT_UPDATE heartbeats untouched; the
- *   new stage write is additive and throttled to 2s, so no storage spam and no
- *   interference with last_seen freshness.
- * - Idempotency: seenTweetIds is a Set; repeated cheap skips double-add safely;
- *   stage writes are overwrite-by-key with updated_at, safe to repeat.
- * - Min-change: confined to x.ts traversal + these tests; no worker/backend edits.
- * Confidence 9/10 — remaining uncertainty is live-only (whether the followed
- * feed actually unblocks below the captured backlog), not a code-path defect.
+ * ADVERSARIAL SELF-REVIEW (counsel substitute — quota unavailable):
+ * - Infinite scroll: the fixed 24-check ceiling is gone in build mode; skipping
+ *   is bounded only by maxScrolls (~3224 in build mode) and the 30-min online
+ *   budget. The loop-end guard converts a zero-new bound into a classified
+ *   failure, so it cannot spin forever nor end as a clean success.
+ * - Budget burn: a re-anchored build run re-traverses a growing captured prefix
+ *   (cheap skips, no batch), but each pass is bounded and re-saves nothing — the
+ *   cost is scroll time only, and uncaptured posts are reached well before the
+ *   bound (§14: ~5-8% captured at feed depth).
+ * - False success: BOTH skip classes keep sourceEndObserved=false; the guard
+ *   uses the saved-count DELTA, so a resumed run with savedCount>0 and zero new
+ *   still fails loudly. Genuine exhaustion with a real save still ends cleanly
+ *   (test b).
+ * - Truthfulness (§18.6): captured membership uses knownCheckpointSet ONLY;
+ *   seen-but-uncaptured gets its own classified message and is never labelled
+ *   "already-captured backlog" (test e).
+ * - Double-save of captured IDs: cheap-skip (D-072a) still filters known IDs
+ *   before any extraction/batch; re-anchor changes only the scroll offset, not
+ *   the identity set — verified in test d (only the uncaptured ID reaches X_BATCH).
+ * - Liveness (076662d) / retry (D-106): X_CHECKPOINT_UPDATE heartbeats,
+ *   writeSkipLiveStage and all reload-recovery paths are untouched; their suites
+ *   (c, D-106 a/b/c) are kept green. The 1734/1806 seen-adds are deliberately
+ *   NOT deferred (§18.6).
+ * - Idempotency: region classification is reset on any new card and only read
+ *   by the zero-new guard; overwrite-by-key stage writes stay safe to repeat.
+ * Confidence 8.5/10 — remaining uncertainty is live-only (feed ranking may not
+ * always expose uncaptured posts early enough), not a code-path defect.
  */
 describe('D-097: no false source-end inside captured backlog', () => {
   afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
@@ -1433,20 +1444,28 @@ describe('D-097: no false source-end inside captured backlog', () => {
     vi.spyOn(window, 'scrollBy').mockImplementation(() => {});
   };
 
-  it('(a) settled bottom with only already-captured cards and 0 saved does NOT finalize success', async () => {
+  it('(a) build-mode re-anchor + effort bound: captured-only settled bottom fails loudly at the bound, not at 24 checks', async () => {
     vi.useFakeTimers();
     settleAtBottom();
     document.body.innerHTML = header + card('101');
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     const send = setup();
     const pending = new XContentCoordinator().executeTimelineScrape(document, {
       runId: 'd097-backlog', buildMode: true, knownCheckpointIds: ['101'], maxPostsPerRun: 3,
+      resume: { seenTweetIds: [], afterTweetId: '101', capturedCount: 2, savedCount: 0, scrollY: 30000 },
     });
-    await vi.advanceTimersByTimeAsync(180000);
+    await vi.advanceTimersByTimeAsync(240000);
     const result = await pending;
+    // §18: build mode ignores the stale scroll offset (data-cursor semantics).
+    expect(scrollTo).not.toHaveBeenCalledWith(expect.objectContaining({ top: 30000 }));
     expect(result.hitOverlap).toBe(true);
     expect(result.ok).toBe(false);
     expect(result.totalSaved).toBe(0);
+    // Failure happens at the effort bound with the captured-backlog classification.
     expect(result.error).toMatch(/already-captured backlog/);
+    expect(result.error).toMatch(/effort bound/);
+    const errors = send.mock.calls.filter(([m]) => m.type === 'X_CAPTURE_ERROR');
+    expect(errors.some(([m]) => m.payload?.code === 'X_CAPTURE_WEIRD_ISSUE')).toBe(true);
     // No detail/batch was sent: every visible card was a cheap skip.
     expect(send.mock.calls.filter(([m]) => m.type === 'X_BATCH').length).toBe(0);
   });
@@ -1489,6 +1508,79 @@ describe('D-097: no false source-end inside captured backlog', () => {
         skipped_count: expect.any(Number),
       }),
     }));
+  });
+
+  it('(d) re-anchor reaches an uncaptured post: captured prefix is cheap-skipped, the new post is SAVED', async () => {
+    vi.useFakeTimers();
+    settleAtBottom();
+    // 900/901 are in the captured set; 902 is genuinely uncaptured.
+    document.body.innerHTML = header + card('900') + card('901') + card('902');
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const send = setup();
+    const pending = new XContentCoordinator().executeTimelineScrape(document, {
+      runId: 'x-reanchor-save', buildMode: true, knownCheckpointIds: ['900', '901'], maxPostsPerRun: 3,
+      resume: { seenTweetIds: [], afterTweetId: '900', capturedCount: 2, savedCount: 0, scrollY: 30000 },
+    });
+    await vi.advanceTimersByTimeAsync(30000);
+    const result = await pending;
+    expect(scrollTo).not.toHaveBeenCalledWith(expect.objectContaining({ top: 30000 }));
+    expect(result).toMatchObject({ ok: true, hitOverlap: true, totalSaved: 1 });
+    // Only the uncaptured 902 reaches a batch; the captured prefix is cheap-skipped.
+    const batchIds = send.mock.calls.filter(([m]) => m.type === 'X_BATCH')
+      .flatMap(([m]) => m.payload.records.map((r: any) => r.tweet_id));
+    expect(batchIds).toEqual(['902']);
+    expect(send.mock.calls.filter(([m]) => m.type === 'EXTRACT_X_DETAIL').length).toBe(0);
+  });
+
+  it('(e) seen-but-uncaptured + zero commits fails with a DISTINCT classified message, never "captured backlog"', async () => {
+    vi.useFakeTimers();
+    settleAtBottom();
+    document.body.innerHTML = header + card('501'); // seen, but NOT in the captured set
+    const send = setup();
+    const pending = new XContentCoordinator().executeTimelineScrape(document, {
+      runId: 'x-seen-uncaptured', buildMode: true, knownCheckpointIds: [], maxPostsPerRun: 3,
+      resume: { seenTweetIds: ['501'], afterTweetId: '501', capturedCount: 0, savedCount: 0 },
+    });
+    await vi.advanceTimersByTimeAsync(240000);
+    const result = await pending;
+    expect(result.ok).toBe(false);
+    expect(result.error).toBeDefined();
+    expect(result.error).not.toMatch(/already-captured backlog/i);
+    expect(result.error).toMatch(/seen-but-uncaptured/);
+    const errors = send.mock.calls.filter(([m]) => m.type === 'X_CAPTURE_ERROR');
+    expect(errors.some(([m]) => m.payload?.code === 'X_CAPTURE_WEIRD_ISSUE')).toBe(true);
+  });
+
+  it('(f) resumed run with savedCount>0 and zero new commits still FAILS loudly at the bound (delta guard)', async () => {
+    vi.useFakeTimers();
+    settleAtBottom();
+    document.body.innerHTML = header + card('601');
+    const send = setup();
+    const pending = new XContentCoordinator().executeTimelineScrape(document, {
+      runId: 'x-delta-zero', buildMode: true, knownCheckpointIds: ['601'], maxPostsPerRun: 3,
+      resume: { seenTweetIds: [], afterTweetId: '601', capturedCount: 2, savedCount: 7 },
+    });
+    await vi.advanceTimersByTimeAsync(240000);
+    const result = await pending;
+    expect(result.ok).toBe(false);
+    expect(result.totalSaved).toBe(7); // resume seed preserved, not overwritten
+    expect(result.error).toMatch(/already-captured backlog/);
+    expect(send.mock.calls.some(([m]) => m.type === 'X_CAPTURE_ERROR')).toBe(true);
+  });
+
+  it('(g) non-build mode still seeks the resume scroll offset (unchanged)', async () => {
+    vi.useFakeTimers();
+    settleAtBottom();
+    document.body.innerHTML = header + card('701');
+    setup();
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const pending = new XContentCoordinator().executeTimelineScrape(document, {
+      runId: 'nonbuild-scroll', knownCheckpointIds: ['701'], maxPostsPerRun: 3,
+      resume: { seenTweetIds: [], afterTweetId: '701', capturedCount: 2, savedCount: 0, scrollY: 12345 },
+    });
+    await vi.advanceTimersByTimeAsync(30000);
+    await pending;
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 12345 }));
   });
 });
 

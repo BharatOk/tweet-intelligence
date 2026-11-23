@@ -32,14 +32,15 @@ export const ACCOUNT_MOUNT_TIMEOUT_MS = 30_000;
 const ACCOUNT_MOUNT_POLL_INTERVAL_MS = 500;
 
 /**
- * D-097/D-103: a settled bottom reached while the collector is still
- * cheap-skipping the already-captured backlog is NOT source exhaustion
- * (D-096: the followed feed is effectively non-exhaustible). Suppress
- * sourceEndObserved in that case and keep scrolling, bounded by this ceiling so
- * the loop cannot run forever. If the ceiling is hit with zero genuinely-new
- * commits, end as a CLASSIFIED failure/miss, never a clean success.
+ * D-097/D-103/§18: a settled bottom reached while the collector is still
+ * cheap-skipping already-seen/captured cards is NOT source exhaustion
+ * (D-096: the followed feed is effectively non-exhaustible). In build mode
+ * suppress sourceEndObserved and keep scrolling until the existing hard effort
+ * bound (maxScrolls / the 30-minute online budget), then fail LOUDLY with a
+ * classified, region-specific message when zero genuinely-new items committed.
+ * Never a clean success. (§18: the old fixed 24-check ceiling fired inside a
+ * captured-dense prefix before uncaptured posts could be reached.)
  */
-const BACKLOG_SKIP_CEILING = 24; // settled-bottom checks AFTER the 20-check source-end window (~29s at 1.2s/scroll)
 const LIVE_SKIP_STAGE_MIN_INTERVAL_MS = 2_000; // throttle stage writes so skip-scroll does not spam storage
 
 /**
@@ -1437,7 +1438,9 @@ export class XContentCoordinator {
     let sourceEndObserved = false;
     let lastScrollY = typeof options.resume?.scrollY === 'number' ? options.resume!.scrollY! : Math.round((doc.defaultView||window).scrollY||0);
     let lastItemId = options.resume?.lastItemId || options.resume?.afterTweetId || '';
-    let backlogSkipChecks = 0;
+    // §18.6: which region dominated the last settled-bottom skip pass, used only
+    // to pick the distinct classified message at the effort bound.
+    let skipRegionKind: 'captured' | 'seen-uncaptured' | undefined;
     let lastLiveSkipStageAt = 0;
 
     /**
@@ -1532,7 +1535,16 @@ export class XContentCoordinator {
     };
     try { doc.documentElement.setAttribute('data-ti-x-scroll-y', String(Math.max(0, Math.floor(lastScrollY)))); } catch {}
     const maxScrolls = Math.max(60, maxPostsPerRun) + (options.resume?.seenTweetIds.length || 0); // Do not cap a 220-item run at 60 viewports.
-    if (lastScrollY > 0) {
+    // §18 build-mode re-anchor: resume.scrollY is a historical scroll OFFSET,
+    // not a data cursor. The capture/identity cursor (capturedCount,
+    // afterTweetId/lastItemId, savedCount, seenTweetIds, knownCheckpointSet) is
+    // fully intact and cheap-skip still applies — this is NOT item-zero and no
+    // item is re-saved. Seeking the stale offset drops the collector into a
+    // captured-dense recent region where it cheap-skips toward the bound without
+    // ever reaching uncaptured older posts. Start from the live feed top
+    // (data-cursor semantics) in build mode; non-build mode keeps the original
+    // scroll-offset seek unchanged.
+    if (lastScrollY > 0 && !buildMode) {
       try { (doc.defaultView || window).scrollTo({ top: lastScrollY, behavior: 'auto' }); } catch {}
     }
 
@@ -1613,9 +1625,10 @@ export class XContentCoordinator {
 
       if (newTweetEls.length > 0) {
         settledBottomChecks = 0;
-        // D-097: any genuinely-new (unseen) card means we are not in the
-        // settled-backlog state; reset the bounded skip ceiling too.
-        backlogSkipChecks = 0;
+        // §18: a genuinely-new (unseen) card means we are not in a skipped
+        // region; clear any prior classification so a later zero-new bound is
+        // not mislabeled from a stale settled-bottom pass.
+        skipRegionKind = undefined;
         let skippedCapturedThisPass = false;
         const newRecords: Array<{ kind: 'tweet' | 'thread' | 'article'; [key: string]: any }> = [];
         lastScrollY = Math.round((doc.defaultView || window).scrollY || lastScrollY);
@@ -1884,45 +1897,39 @@ export class XContentCoordinator {
               sourceEndObserved = true;
               break;
             }
-            // D-097 root fix: a settled bottom reached while the visible cards
-            // are dominated by already-known/seen IDs is the captured backlog,
-            // not source exhaustion (D-096: followed feed is non-exhaustible).
-            // Suppress sourceEndObserved and keep scrolling, bounded, so the
-            // run can still reach uncaptured older posts.
-            if (settledBottomChecks < 20) {
-              backlogSkipChecks = 0;
+            // D-097 + §18.6: a settled bottom reached while the visible cards
+            // are dominated by already-seen IDs is NOT source exhaustion
+            // (D-096: the followed feed is non-exhaustible). Suppress
+            // sourceEndObserved and keep skipping to the existing hard effort
+            // bound (maxScrolls / 30-min budget); the loop-end guard fails loudly
+            // there with a region-specific, classified message — never success.
+            const visibleIds = tweetEls
+              .map((el) => extractTweet(el)?.tweet_id)
+              .filter((id): id is string => typeof id === 'string' && id.length > 0);
+            // §18.6 truthfulness: captured-set membership ONLY. seenTweetIds
+            // also holds new-but-unsaved and thread IDs, and in this else-branch
+            // EVERY extractable card is already seen — OR-ing it makes the old
+            // "captured-dominated" test tautological and mislabels failed saves
+            // as "already-captured backlog".
+            const capturedIds = visibleIds.filter(
+              (id) => knownCheckpointSet.has(id)
+            ).length;
+            const capturedDominated = visibleIds.length > 0 &&
+              capturedIds >= Math.ceil(visibleIds.length / 2);
+            const zeroNewCommits = totalSaved - initialSavedCount === 0;
+            if (zeroNewCommits && visibleIds.length > 0) {
+              // Distinct classification drives the bound-time message:
+              //  - captured-dominated: genuine "already-captured backlog";
+              //  - seen-but-not-captured: inspect X_BATCH/extraction, NEVER
+              //    label it a captured backlog and NEVER declare clean success.
+              skipRegionKind = capturedDominated ? 'captured' : 'seen-uncaptured';
+              // keep scrolling to the effort bound; sourceEndObserved stays
+              // false in BOTH cases (D-096); liveness stage written below
             } else {
-              const visibleIds = tweetEls
-                .map((el) => extractTweet(el)?.tweet_id)
-                .filter((id): id is string => typeof id === 'string' && id.length > 0);
-              // In this branch every extractable card is already in seenTweetIds
-              // (newTweetEls is empty). cheap-skip captured IDs land there too,
-              // so "known OR seen" is the robust overlap signal even when the
-              // checkpoint set was not seeded.
-              const knownOrSeen = visibleIds.filter(
-                (id) => knownCheckpointSet.has(id) || seenTweetIds.has(id)
-              ).length;
-              const overlapDominated = visibleIds.length > 0 &&
-                knownOrSeen >= Math.ceil(visibleIds.length / 2);
-              if (overlapDominated && totalSaved - initialSavedCount === 0) {
-                backlogSkipChecks++;
-                if (backlogSkipChecks > BACKLOG_SKIP_CEILING) {
-                  // D-103: a hard ceiling with zero genuinely-new commits must
-                  // surface as a classified failure/miss, never a clean success.
-                  totalFailed++;
-                  await reportFailure(
-                    'X collector stayed inside the already-captured backlog after a bounded skip-scroll ceiling and committed no new items; refusing to report clean success.',
-                    undefined,
-                    'X_CAPTURE_WEIRD_ISSUE',
-                    true
-                  );
-                  break; // sourceEndObserved stays false -> classified failure downstream
-                }
-                // otherwise keep scrolling; liveness stage written below
-              } else {
-                sourceEndObserved = true;
-                break;
-              }
+              // A genuine new commit happened, or no card could be extracted:
+              // preserve the old clean settled-end behaviour unchanged.
+              sourceEndObserved = true;
+              break;
             }
           }
         }
@@ -1955,13 +1962,18 @@ export class XContentCoordinator {
       return cancelledResult();
     }
 
-    // D-072a: exhaustion is a defect only when the run observed no source end and
-    // saved nothing genuinely new. An overlap-only pass through captured cards is
-    // not progress evidence, but it is also not a hard failure when the source
-    // bottom was reached or the run was otherwise bounded.
-    if (!sourceEndObserved && totalCollected < maxPostsPerRun && !firstBatchError && totalQueued === 0 && totalSaved === 0) {
+    // D-072a/D-103/§18: exhaustion is a defect only when the run observed no
+    // source end and committed nothing genuinely new. Use the DELTA against the
+    // resume seed: a resumed run with savedCount>0 and zero new commits must
+    // still fail loudly at the bound, not slip through on totalSaved>0.
+    if (!sourceEndObserved && totalCollected < maxPostsPerRun && !firstBatchError && totalQueued === 0 && totalSaved - initialSavedCount === 0) {
       totalFailed++;
-      await reportFailure('X timeline traversal ended before its source end could be verified and saved no new items. Retry; collection may be stalled.');
+      const boundMessage = skipRegionKind === 'seen-uncaptured'
+        ? 'X collector reached its effort bound with no new items committed while traversing seen-but-uncaptured posts (not in the captured set; inspect X_BATCH/extraction). Refusing clean success.'
+        : skipRegionKind === 'captured'
+          ? 'X collector stayed inside the already-captured backlog until its effort bound and committed no new items; refusing to report clean success.'
+          : 'X timeline traversal ended before its source end could be verified and saved no new items. Retry; collection may be stalled.';
+      await reportFailure(boundMessage, undefined, skipRegionKind ? 'X_CAPTURE_WEIRD_ISSUE' : 'X_CAPTURE_FAILED', true);
     }
 
     // A stranded pause expired without an unpause: the run must end as a loud,
