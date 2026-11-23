@@ -66,6 +66,15 @@ How the work is governed and verified: the failure ledger, the evidence bar, bro
 - **Scope boundary (HARD):** this is **build-mode backfill only**. It is NOT a general per-profile-scraping feature, and it is NOT required for / does NOT go into the actual extension. The live extension keeps its normal followed-timeline behavior.
 - **Open dependency:** need the list of accounts with notifications ON. How to obtain that list (X settings UI vs data file) is an open loop — see `work areas\A - X capture (notes).md`.
 
+## 4ad. D-107 - BUILD MODE = ACTIVE DRIVING, NO SCHEDULE-WAITING, NO "BLOCKER" FRAMING (2026-11-23, user-verbatim, PERMANENT, WHOLE PROJECT)
+
+**User (verbatim):** "1. About your honest caveat: I'm sure there's probably not a blocker in your language there. Super confusing. I've been very clear that the timeline just keeps scrolling deep, so I don't know what you're saying there. 2. About the X run: Never wait for a scheduled X run to do anything. You are in build mode. The scheduled X runs are for when this is built. You must not wait for any time-bound dependency while you're in build mode. I think I've told this time-bound dependency thing earlier, so I don't know why you're not respecting it."
+
+**Standing rules:**
+1. **In BUILD MODE, never wait for a scheduled run or any time-bound dependency.** Scheduled X runs are for AFTER the product is built, not during build. Drive capture/runs ACTIVELY and directly (manual RUN_NOW from cursor), no "let the scheduled run handle it", no "waiting to see if the scheduled run progresses." This restates/strengthens D-071 (no time-bound dependencies) and D-065 (captures triggered directly). A scheduled run firing on its own is NOT a plan and its result is NOT progress to wait for.
+2. **Do not invent a "blocker" in language.** The followed timeline "just keeps scrolling deep" — that's the user's established reality (D-096 feed-not-exhaustible). "Captured-dense region", "sustained yield caveat", "source-diversity strategy" or similar hedges that imply a cap/exhaustion are FORBIDDEN framing. Low yield in a run is just that run's result — keep driving the next run from the committed cursor; never present a transient yield dip as a limit/block. Report facts (saved count, x_items delta) without eliding them into a blocker narrative.
+3. This applies to the WHOLE project: never substitute a scheduled/time-bound mechanism for active build-mode work, and never narrate a normal deep-scroll into a blocker.
+
 ## 4ab. D-100 clarification - MAIN project work model preference order (2026-11-23, user-verbatim, PERMANENT, SUPERSEDES earlier Big-Pickle-first)
 
 **Original (prompt 440, verbatim):** "give different parts of the projects to parallel subagents and cordinate them. Act as an orchestrator and planner for the full length of this project. parallel agents means the project can finish faster. always pick 'Big pickle' agents for main project wokr"
