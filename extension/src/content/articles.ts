@@ -108,7 +108,9 @@ export function parseArticleBlocks(bodyEl: Element): ArticleBlock[] {
   ).filter(node => !markedSet.has(node) && !markedBlocks.some(m => m.contains(node)));
   // Preserve authored document order when the two sources are interleaved.
   const candidateNodes = [...markedBlocks, ...semanticBlocks].sort((a, b) =>
-    a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
+    // 4 === Node.DOCUMENT_POSITION_FOLLOWING; use the numeric constant so this
+    // also works in Node-env (non-DOM) test runners where `Node` is undefined.
+    a.compareDocumentPosition(b) & 4 ? -1 : 1
   );
 
   candidateNodes.forEach((node, idx) => {

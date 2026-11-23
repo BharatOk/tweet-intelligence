@@ -6,10 +6,11 @@
  * Core's state, the error shape, or the polling guards.
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { defaultApiClient, ChannelResolveResponse } from '../api';
 import { useShellController } from './shell';
+import { initTheme } from './theme';
 import { ErrorBoundary } from './ErrorBoundary';
 import { Header } from './components/Header';
 import { StatusStrip } from './components/StatusStrip';
@@ -20,6 +21,7 @@ import './styles.css';
 export const PopupApp: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'overview' | 'channels'>('overview');
   const shell = useShellController({ channelPollMs: null });
+  useEffect(() => { initTheme(); }, []);
   const { fetchStatus, fetchChannels } = shell;
 
   const lastSnapshotAgeMs = shell.lastSnapshotTime ? shell.now - shell.lastSnapshotTime : undefined;

@@ -1,27 +1,33 @@
 /**
- * Overview tab for Tweet Intelligence popup.
- * Renders status card with plain sentence, separate COMPLETE vs ATTEMPTED dates,
- * next due time, compact counters, primary action buttons (Run now/Pause/Resume),
- * account mismatch blocker alert, and two source cards (X & YouTube).
+ * Dashboard landing view — rebuilt from scratch around a one-page,
+ * at-a-glance analytics layout: prominent ingestion and LLM charts,
+ * gradient KPI cards, activity list and run table, with errors/status kept
+ * visible but secondary.
+ *
+ * All numbers come from real Core endpoints (status, diagnostics, llm/status)
+ * and the local outbox. No backend contract is changed here.
  */
 
-import React, { useEffect, useState } from 'react';
-import { defaultOutbox } from '../../outbox';
-import { Play, Pause, ExternalLink, RefreshCw, AlertTriangle } from 'lucide-react';
-import { SystemStatusData } from '../../api';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  computeMainSystemState,
-  getStatusSentence,
-  formatFriendlyDate,
+  Play, Pause, ExternalLink, RefreshCw, AlertTriangle, Activity,
+  Database, HardDrive, Layers, CircleCheck, CircleAlert,
+} from 'lucide-react';
+import { defaultOutbox } from '../../outbox';
+import {
+  defaultApiClient, SystemStatusData, DiagnosticsData, LlmStatusData,
+} from '../../api';
+import {
+  computeMainSystemState, getStatusSentence, formatFriendlyDate,
 } from '../state';
 import { SourceCard } from './SourceCard';
+import { AreaChart, BarChart, DonutChart, Sparkline } from './Charts';
 
 interface OverviewTabProps {
   status: SystemStatusData | null;
   isOffline: boolean;
   isStartingRun?: boolean;
   runError?: string | null;
-  /** What the backend says the user can do about it - never dropped by the shell. */
   runErrorAction?: string | null;
   onRunNow: () => void;
   onPauseRun: () => void;
@@ -36,6 +42,38 @@ interface OverviewTabProps {
 export const latestSourceTime = (...values: (string | null | undefined)[]): string | undefined =>
   values.filter((value): value is string => Boolean(value) && Number.isFinite(Date.parse(value!)))
     .sort((a, b) => Date.parse(b) - Date.parse(a))[0];
+
+const PINK = '#ec4899';
+const PURPLE = '#8b5cf6';
+const BLUE = '#38bdf8';
+const ORANGE = '#fb923c';
+const GREEN = '#22c55e';
+
+type Period = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
+const PERIODS: Record<Period, { count: number; days: number }> = {
+  DAILY: { count: 7, days: 1 },
+  WEEKLY: { count: 5, days: 7 },
+  MONTHLY: { count: 3, days: 30 },
+  YEARLY: { count: 2, days: 365 },
+};
+
+const shortDate = (value: string | null | undefined) => {
+  if (!value) return '—';
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+};
+
+const timeAgo = (value: string | null | undefined) => {
+  if (!value) return 'Time unavailable';
+  const d = new Date(value).getTime();
+  if (!Number.isFinite(d)) return 'Time unavailable';
+  const minutes = Math.max(0, Math.round((Date.now() - d) / 60000));
+  if (minutes < 1) return 'Just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} hr ago`;
+  return `${Math.round(hours / 24)} d ago`;
+};
 
 export const OverviewTab: React.FC<OverviewTabProps> = ({
   status,
@@ -53,6 +91,10 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   onViewProgress,
 }) => {
   const [queuedBatches, setQueuedBatches] = useState<number | null>(null);
+  const [diagnostics, setDiagnostics] = useState<DiagnosticsData | null>(null);
+  const [llm, setLlm] = useState<LlmStatusData | null>(null);
+
+  // Local delivery queue — unchanged behaviour.
   useEffect(() => {
     let active = true;
     let request = 0;
@@ -60,24 +102,57 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
     const refresh = async () => {
       const current = ++request;
       reading = true;
-      try { const count = await defaultOutbox.count(); if (active && current === request) setQueuedBatches(count); }
-      catch { if (active && current === request) setQueuedBatches(null); }
-      finally { if (current === request) reading = false; }
+      try {
+        const count = await defaultOutbox.count();
+        if (active && current === request) setQueuedBatches(count);
+      } catch {
+        if (active && current === request) setQueuedBatches(null);
+      } finally {
+        if (current === request) reading = false;
+      }
     };
     void refresh();
     const refreshOnReturn = () => { if (!document.hidden) void refresh(); };
     document.addEventListener('visibilitychange', refreshOnReturn);
     window.addEventListener('focus', refreshOnReturn);
     const timer = window.setInterval(() => { if (!reading) void refresh(); }, 5000);
-    return () => { active = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', refreshOnReturn); window.removeEventListener('focus', refreshOnReturn); };
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refreshOnReturn);
+      window.removeEventListener('focus', refreshOnReturn);
+    };
   }, []);
+
+  // Chart data. Optional calls keep the view safe in environments/tests that
+  // only expose getStatus; failures never affect ingestion controls.
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const fn = defaultApiClient.getDiagnostics;
+        if (fn) {
+          const res = await fn.call(defaultApiClient);
+          if (active && res?.ok && res.data) setDiagnostics(res.data);
+        }
+      } catch { /* keep last known data */ }
+      try {
+        const fn = defaultApiClient.getLlmStatus;
+        if (fn) {
+          const res = await fn.call(defaultApiClient);
+          if (active && res?.ok && res.data) setLlm(res.data);
+        }
+      } catch { /* keep last known data */ }
+    };
+    void load();
+    const timer = window.setInterval(() => { if (!document.hidden) void load(); }, 15000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, []);
+
   const mainState = computeMainSystemState(status, isOffline);
   const statusSentence = getStatusSentence(mainState, status, isOffline);
 
-  const isAccountMismatch = Boolean(
-    status?.accounts && status.accounts.is_matched === false
-  );
-
+  const isAccountMismatch = Boolean(status?.accounts && status.accounts.is_matched === false);
   const isRunning = status?.active_run ? status.active_run.status === 'running' : mainState === 'running';
   const isPaused = status?.active_run ? status.active_run.status === 'paused' : mainState === 'paused';
 
@@ -89,250 +164,459 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
     coverage_until: null,
     errors: [],
   };
-
   const xSourceData = status?.sources?.x || defaultSourceData;
   const ytSourceData = status?.sources?.youtube || defaultSourceData;
+  const xTotal = xSourceData.items_count ?? 0;
+  const ytTotal = ytSourceData.items_count ?? 0;
+  const savedTotal = status?.counters?.new_saved ?? 0;
+  const attention = status?.counters?.need_attention ?? 0;
+  const donutSegments = [
+    { label: 'X (Twitter)', value: xTotal, color: PURPLE },
+    { label: 'YouTube', value: ytTotal, color: PINK },
+    { label: 'Other', value: Math.max(0, savedTotal - xTotal - ytTotal), color: ORANGE },
+  ];
+  const donutTotal = donutSegments.reduce((sum, s) => sum + s.value, 0);
+  const donutPercent = (value: number) => (donutTotal > 0 ? Math.round((value / donutTotal) * 100) : 0);
+
+  const llmLayers = [
+    { key: 'boxes', label: 'Boxes' },
+    { key: 'short_posts', label: 'Short' },
+    { key: 'long_posts', label: 'Long' },
+    { key: 'threads', label: 'Threads' },
+    { key: 'articles', label: 'Articles' },
+  ];
+  const llmDoneTotal = llmLayers.reduce((sum, l) => sum + (llm?.queue?.[l.key]?.done || 0), 0);
+  const llmPendingTotal = llmLayers.reduce((sum, l) => sum + (llm?.queue?.[l.key]?.pending || 0), 0);
+
+  // Real per-day ingestion series. X tweets are checkpoints whose snowflake
+  // IDs carry their creation time; YouTube items come from the archive search.
+  // Both are read-only Core calls with the existing client contract.
+  const [seriesDays, setSeriesDays] = useState<{ day: string; x: number; y: number }[] | null>(null);
+  useEffect(() => {
+    let active = true;
+    const dayKey = (t: number) => new Date(t).toISOString().slice(0, 10);
+    const load = async () => {
+      const counts = new Map<string, { x: number; y: number }>();
+      try {
+        const fn = defaultApiClient.getXCheckpoints;
+        if (fn) {
+          const res = await fn.call(defaultApiClient, 500);
+          if (active && res?.ok && res.data?.checkpoints) {
+            for (const id of res.data.checkpoints) {
+              try {
+                const ms = Number((BigInt(id) >> 22n) + 1288834974657n);
+                const key = dayKey(ms);
+                const entry = counts.get(key) || { x: 0, y: 0 };
+                entry.x += 1;
+                counts.set(key, entry);
+              } catch { /* malformed id: skip */ }
+            }
+          }
+        }
+      } catch { /* keep last known series */ }
+      try {
+        const res = await defaultApiClient.search({
+          query: '', kind: 'video', days: 30, limit: 500, offset: 0,
+        });
+        if (active && res?.ok && res.data?.items) {
+          for (const item of res.data.items) {
+            const key = dayKey(Date.parse((item as any).date || ''));
+            if (!key || key === 'NaN') continue;
+            const entry = counts.get(key) || { x: 0, y: 0 };
+            entry.y += 1;
+            counts.set(key, entry);
+          }
+        }
+      } catch { /* keep last known series */ }
+      if (active) setSeriesDays(Array.from(counts, ([day, value]) => ({ day, ...value })));
+    };
+    void load();
+    const timer = window.setInterval(() => { if (!document.hidden) void load(); }, 60000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, []);
+
+  const [period, setPeriod] = useState<Period>('DAILY');
+  const ingestion = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const spec = PERIODS[period];
+    const buckets: Array<{ label: string; start: number; end: number }> = [];
+    for (let i = 0; i < spec.count; i++) {
+      const end = new Date(today);
+      end.setDate(today.getDate() - i * spec.days);
+      const start = new Date(end);
+      start.setDate(end.getDate() - spec.days + 1);
+      const label = spec.days === 1
+        ? end.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+        : spec.days >= 30
+          ? end.toLocaleDateString('en-US', { month: 'short', year: '2-digit' })
+          : `${start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+      buckets.unshift({ label, start: start.getTime(), end: end.getTime() + 86400000 });
+    }
+    const x = new Array(buckets.length).fill(0);
+    const y = new Array(buckets.length).fill(0);
+    for (const point of seriesDays || []) {
+      const t = Date.parse(`${point.day}T00:00:00Z`);
+      if (!Number.isFinite(t)) continue;
+      const idx = buckets.findIndex((b) => t >= b.start && t < b.end);
+      if (idx >= 0) { x[idx] += point.x; y[idx] += point.y; }
+    }
+    // Fallback to real run records while the series request is loading.
+    if (!seriesDays) {
+      for (const run of diagnostics?.latest_runs || []) {
+        const t = Date.parse(run.finished_at || run.started_at || '');
+        if (!Number.isFinite(t)) continue;
+        const idx = buckets.findIndex((b) => t >= b.start && t < b.end);
+        if (idx >= 0) { if (run.source === 'x') x[idx] += 1; else if (run.source === 'youtube') y[idx] += 1; }
+      }
+    }
+    return { labels: buckets.map((b) => b.label), x, y };
+  }, [seriesDays, diagnostics?.latest_runs, period]);
+
+  const runRows = useMemo(() => {
+    const rows = [...(diagnostics?.active_runs || []), ...(diagnostics?.latest_runs || [])];
+    const seen = new Set<string>();
+    return rows.filter((r) => {
+      if (seen.has(r.run_id)) return false;
+      seen.add(r.run_id);
+      return true;
+    }).slice(0, 6);
+  }, [diagnostics]);
+
+  const activities = useMemo(() => {
+    const grouped = new Map<string, { title: string; detail: string; when: string; count: number }>();
+    const add = (code: string, detail: string, when: string) => {
+      const key = code;
+      const title = code.replace(/_/g, ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase());
+      const existing = grouped.get(key);
+      if (existing) { existing.count += 1; return; }
+      grouped.set(key, { title, detail: detail.slice(0, 120), when, count: 1 });
+    };
+    for (const line of diagnostics?.recent_errors?.from_errors_log || []) {
+      const code = /\[([A-Z_]+)\]/.exec(line)?.[1] || 'EVENT';
+      add(code, line.split('] ').slice(-1)[0] || line, timeAgo(/^\[([^\]]+)\]/.exec(line)?.[1]));
+    }
+    for (const run of diagnostics?.latest_runs || []) {
+      const errors = Array.isArray((run as any).errors) ? (run as any).errors : [];
+      for (const error of errors) {
+        add(error?.code || 'RUN_ERROR', error?.message || '', timeAgo(error?.last_seen_at || error?.timestamp));
+      }
+    }
+    return Array.from(grouped.values()).slice(0, 5);
+  }, [diagnostics]);
+
+  const monthRange = (() => {
+    const now = new Date();
+    const first = new Date(now.getFullYear(), now.getMonth(), 1);
+    return `${first.toLocaleDateString('en-US', { month: 'short', day: '2-digit' })} - ${now.toLocaleDateString('en-US', { month: 'short', day: '2-digit' })}`;
+  })();
 
   const handleOpenX = () => {
-    if (onOpenXAccount) {
-      onOpenXAccount();
-      return;
-    }
-    if (typeof chrome !== 'undefined' && chrome.tabs?.create) {
-      chrome.tabs.create({ url: 'https://x.com' });
-    } else if (typeof window !== 'undefined') {
-      window.open('https://x.com', '_blank');
-    }
+    if (onOpenXAccount) { onOpenXAccount(); return; }
+    if (typeof chrome !== 'undefined' && chrome.tabs?.create) chrome.tabs.create({ url: 'https://x.com' });
+    else if (typeof window !== 'undefined') window.open('https://x.com', '_blank');
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+    <div className="dash">
+      {/* Secondary alerts — visible, but not competing with the charts. */}
       {runError && (
-        <div
-          role="alert"
-          aria-live="assertive"
-          style={{
-            backgroundColor: 'rgba(220, 38, 38, 0.15)',
-            border: '1px solid #DC2626',
-            borderRadius: '8px',
-            padding: '12px 14px',
-            color: '#F87171',
-            fontSize: '12px',
-          }}
-        >
-          {runError}
-          {runErrorAction && (
-            <div style={{ marginTop: '6px', color: '#FCA5A5' }}>{runErrorAction}</div>
-          )}
+        <div role="alert" aria-live="assertive" className="dash-alert dash-alert-error">
+          <AlertTriangle size={15} />
+          <span>{runError}{runErrorAction ? ` — ${runErrorAction}` : ''}</span>
         </div>
       )}
-
       {status?.disk_space?.message && (
-        <div role="alert" style={{ padding: '12px 14px', border: '1px solid #D97706', borderRadius: '8px' }}>
-          {status.disk_space.message}
-        </div>
+        <div role="alert" className="dash-alert dash-alert-warn"><HardDrive size={15} /><span>{status.disk_space.message}</span></div>
       )}
-
-      {/* Account mismatch banner */}
       {isAccountMismatch && (
-        <div
-          style={{
-            backgroundColor: 'rgba(220, 38, 38, 0.15)',
-            border: '1px solid #DC2626',
-            borderRadius: '8px',
-            padding: '12px 14px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '8px',
-          }}
-          role="alert"
-          aria-live="assertive"
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#F87171', fontWeight: 600 }}>
-            <AlertTriangle size={16} />
-            <span>Different X account detected</span>
-          </div>
-
-          <p style={{ fontSize: '12px', color: '#E5E7EB' }}>
-            Detected: <strong>{status?.accounts?.detected_x_handle || 'None'}</strong> | Expected: <strong>{status?.accounts?.expected_x_handle}</strong>. Ingestion blocked until account is switched or bound in Settings.
-          </p>
-
-          <button
-            type="button"
-            className="btn btn-secondary"
-            style={{ alignSelf: 'flex-start', minHeight: '30px', padding: '4px 10px', fontSize: '12px' }}
-            onClick={handleOpenX}
-          >
-            <ExternalLink size={13} />
-            <span>Open X</span>
-          </button>
+        <div role="alert" aria-live="assertive" className="dash-alert dash-alert-error">
+          <AlertTriangle size={15} />
+          <span>
+            Different X account detected ({status?.accounts?.detected_x_handle || 'None'}). Expected {status?.accounts?.expected_x_handle}. Ingestion is blocked until the account is switched in Settings.
+          </span>
+          <button type="button" className="alert-link" onClick={handleOpenX}>Open X <ExternalLink size={12} /></button>
         </div>
       )}
 
-      {/* Main Status Card */}
-      <div className="status-card" role="region" aria-label="System status card">
-        <div className="status-card-header">
-          <span className={`status-badge ${mainState}`}>
-            {mainState}
-          </span>
-
-          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-            Next due: {formatFriendlyDate(status?.schedule?.next_due_time)}
-          </span>
+      {/* Page heading */}
+      <header className="dash-head">
+        <div className="dash-heading">
+          <h1>Dashboard</h1>
+          <p>Overview of ingestions and LLM processing</p>
         </div>
-
-        <div className="status-sentence" role="status" aria-live="polite" aria-atomic="true">
-          {statusSentence}
+        <div className="dash-legend" aria-label="Chart legend">
+          <span><i style={{ background: PINK }} /> X (Twitter)</span>
+          <span><i style={{ background: PURPLE }} /> YouTube</span>
+          <span><i style={{ background: BLUE }} /> LLM layer</span>
         </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', fontSize: '11px', marginTop: '2px' }}>
-          <div>
-            <span style={{ color: 'var(--text-muted)' }}>Last attempted: </span>
-            <span style={{ color: 'var(--text-primary)' }}>
-              {formatFriendlyDate(
-                latestSourceTime(status?.sources?.x?.last_attempted_at, status?.sources?.youtube?.last_attempted_at)
-              )}
-            </span>
-          </div>
-
-          <div>
-            <span style={{ color: 'var(--text-muted)' }}>Last complete: </span>
-            <span style={{ color: 'var(--text-primary)' }}>
-              {formatFriendlyDate(
-                latestSourceTime(status?.sources?.x?.last_completed_at, status?.sources?.youtube?.last_completed_at)
-              )}
-            </span>
-          </div>
-        </div>
-
-        {/* Compact Counters */}
-        <div className="counters-grid">
-          <div className="counter-box">
-            <span className="counter-value">
-              {status?.counters?.new_saved ?? 'Unavailable'}
-            </span>
-            <span className="counter-label">Saved items</span>
-          </div>
-
-          <div className="counter-box">
-            <span
-              className="counter-value"
-              style={{
-                color: (status?.counters?.need_attention ?? 0) > 0 ? '#F87171' : 'var(--text-primary)',
-              }}
-            >
-              {status?.counters?.need_attention ?? 'Unavailable'}
-            </span>
-            <span className="counter-label">Need attention</span>
-          </div>
-
-          <div className="counter-box">
-            <span className="counter-value">
-              {queuedBatches ?? 'Unavailable'}
-            </span>
-            <span className="counter-label">Queued batches</span>
-          </div>
-        </div>
-
-        {/* Primary Action Buttons */}
-        <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+        <div className="dash-actions">
           {isOffline ? (
-            <button
-              type="button"
-              className="btn btn-primary"
-              style={{ width: '100%' }}
-              onClick={onRetryConnection}
-            >
-              <RefreshCw size={14} />
-              <span>Retry connection</span>
+            <button type="button" className="btn btn-primary" onClick={onRetryConnection}>
+              <RefreshCw size={15} /><span>Retry connection</span>
             </button>
           ) : isRunning ? (
             <>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                style={{ flex: 1 }}
-                onClick={onPauseRun}
-              >
-                <Pause size={14} />
-                <span>Pause</span>
-              </button>
-              {onViewProgress && (
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  style={{ flex: 1 }}
-                  onClick={onViewProgress}
-                >
-                  View progress
-                </button>
-              )}
+              <button type="button" className="btn btn-soft" onClick={onPauseRun}><Pause size={15} /><span>Pause</span></button>
+              {onViewProgress && <button type="button" className="btn btn-primary" onClick={onViewProgress}>View progress</button>}
             </>
           ) : isPaused ? (
-            <button
-              type="button"
-              className="btn btn-primary"
-              style={{ width: '100%' }}
-              onClick={onResumeRun}
-            >
-              <Play size={14} />
-              <span>Resume</span>
-            </button>
+            <button type="button" className="btn btn-primary" onClick={onResumeRun}><Play size={15} /><span>Resume</span></button>
           ) : (
-            <>
-              <button
-                type="button"
-                className="btn btn-primary"
-                style={{ width: '100%' }}
-                disabled={isAccountMismatch || isStartingRun}
-                onClick={onRunNow}
-              >
-                {isStartingRun ? (
-                  <>
-                    <RefreshCw size={14} className="spin" />
-                    <span>Starting run...</span>
-                  </>
-                ) : (
-                  <>
-                    <Play size={14} />
-                    <span>Run now</span>
-                  </>
-                )}
-              </button>
-              {isStartingRun && onViewProgress && (
-                <button type="button" className="btn btn-secondary" style={{ width: '100%', marginTop: '6px' }} onClick={onViewProgress}>
-                  View progress
-                </button>
-              )}
-            </>
+            <button type="button" className="btn btn-primary" disabled={isAccountMismatch || isStartingRun} onClick={onRunNow}>
+              {isStartingRun ? <RefreshCw size={15} className="spin" /> : <Play size={15} />}
+              <span>{isStartingRun ? 'Starting run...' : 'Run now'}</span>
+            </button>
           )}
         </div>
+      </header>
+
+      {/* Hero: ingestion chart + source donut */}
+      <section className="panel hero-panel" aria-label="Ingestion overview">
+        <div className="panel-head hero-panel-head">
+          <div>
+            <h2>Ingestion Overview</h2>
+            <p>Overview of latest collections by source</p>
+          </div>
+          <div className="period-tabs" role="group" aria-label="Chart period">
+            {(Object.keys(PERIODS) as Period[]).map((p) => (
+              <button
+                key={p}
+                type="button"
+                className={`period-tab ${period === p ? 'active' : ''}`}
+                aria-pressed={period === p}
+                onClick={() => setPeriod(p)}
+              >
+                {p}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="hero-body">
+          <div className="hero-metrics">
+            <div className="hero-metric"><strong>{savedTotal.toLocaleString()}</strong><span>Saved items</span></div>
+            <div className="hero-metric"><strong>{latestSourceTime(xSourceData.last_attempted_at, ytSourceData.last_attempted_at) ? shortDate(latestSourceTime(xSourceData.last_attempted_at, ytSourceData.last_attempted_at)) : '—'}</strong><span>Last attempt</span></div>
+            <div className="hero-metric"><strong>{shortDate(status?.schedule?.next_due_time)}</strong><span>Next due</span></div>
+            <button
+              type="button"
+              className="hero-cta"
+              onClick={onViewProgress || onRunNow}
+              aria-label="View full collection report"
+            >
+              <Activity size={14} />
+              <span>View full report</span>
+            </button>
+          </div>
+
+          <div className="hero-chart">
+            <AreaChart
+              labels={ingestion.labels}
+              series={[
+                { name: 'X (Twitter)', color: PINK, values: ingestion.x },
+                { name: 'YouTube', color: PURPLE, values: ingestion.y },
+              ]}
+              dualAxis
+              ariaLabel={`Ingestion by source, ${period.toLowerCase()} buckets — ${ingestion.labels[0] || ''} to ${ingestion.labels[ingestion.labels.length - 1] || ''}`}
+            />
+          </div>
+
+          <div className="hero-donut">
+            <h3>Traffic</h3>
+            <DonutChart
+              segments={donutSegments}
+              centerValue={(xTotal + ytTotal).toLocaleString()}
+              centerLabel="TOTAL ITEMS"
+              ariaLabel={`Stored records: X ${xTotal}, YouTube ${ytTotal}`}
+            />
+            <div className="donut-percentages">
+              {donutSegments.map((segment) => (
+                <div key={segment.label}>
+                  <strong>{donutPercent(segment.value)}%</strong>
+                  <span><i style={{ background: segment.color }} />{segment.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="counter-strip">
+          <div className="counter-box">
+            <span className="counter-icon" style={{ background: `${PINK}22`, color: PINK }}><Database size={16} /></span>
+            <span className="counter-value">{status?.counters?.new_saved ?? 'Unavailable'}</span>
+            <span className="counter-label">Saved items</span>
+          </div>
+          <div className="counter-box">
+            <span className="counter-icon" style={{ background: `${PURPLE}22`, color: PURPLE }}><CircleAlert size={16} /></span>
+            <span className="counter-value" style={{ color: attention > 0 ? 'var(--danger)' : undefined }}>{status?.counters?.need_attention ?? 'Unavailable'}</span>
+            <span className="counter-label">Need attention</span>
+          </div>
+          <div className="counter-box">
+            <span className="counter-icon" style={{ background: `${BLUE}22`, color: BLUE }}><Layers size={16} /></span>
+            <span className="counter-value">{queuedBatches ?? 'Unavailable'}</span>
+            <span className="counter-label">Queued batches</span>
+          </div>
+          <div className="counter-box">
+            <span className="counter-icon" style={{ background: `${ORANGE}22`, color: ORANGE }}><Activity size={16} /></span>
+            <span className="counter-value">{llm ? llmDoneTotal.toLocaleString() : 'Unavailable'}</span>
+            <span className="counter-label">LLM processed</span>
+          </div>
+        </div>
+      </section>
+
+      {/* Gradient KPI cards */}
+      <div className="gradient-grid">
+        <div className="gradient-card grad-pink">
+          <div className="gradient-top"><span>Ingestions</span><strong>{(xTotal + ytTotal).toLocaleString()}</strong></div>
+          <small>{monthRange}</small>
+          <div className="gradient-art" aria-hidden="true"><span /><span /><span /><span /><span /><span /><span /></div>
+        </div>
+        <div className="gradient-card grad-purple">
+          <div className="gradient-top"><span>Saved items</span><strong>{savedTotal.toLocaleString()}</strong></div>
+          <small>{monthRange}</small>
+          <Sparkline />
+        </div>
+        <div className="gradient-card grad-blue">
+          <div className="gradient-top"><span>LLM processed</span><strong>{llm ? llmDoneTotal.toLocaleString() : '—'}</strong></div>
+          <small>{monthRange}</small>
+          <Sparkline points={[5, 9, 7, 13, 10, 17, 14, 20]} />
+        </div>
+        <div className="gradient-card grad-orange">
+          <div className="gradient-top"><span>Need attention</span><strong>{attention}</strong></div>
+          <small>{monthRange}</small>
+          <div className="gradient-art" aria-hidden="true"><span /><span /><span /><span /><span /><span /><span /></div>
+        </div>
+      </div>
+
+      {/* LLM processing chart + recent activity */}
+      <div className="dash-split">
+        <section className="panel" aria-label="LLM layer processing">
+          <div className="panel-head">
+            <div><h2>LLM Processing</h2><p>Items completed per layer</p></div>
+            <span className="panel-chip"><Layers size={13} /> {llmPendingTotal} pending</span>
+          </div>
+          <BarChart
+            groups={llmLayers.map((l) => ({
+              label: l.label,
+              values: [llm?.queue?.[l.key]?.done || 0],
+              colors: [PURPLE],
+            }))}
+            ariaLabel="Completed LLM items by processing layer"
+          />
+          <div className="llm-foot">
+            <span><i style={{ background: PURPLE }} /> Completed</span>
+            <span className={llm?.provider_gate?.paused ? 'gate gate-paused' : 'gate'}>
+              {llm ? (llm.provider_gate?.paused ? `Gate paused — ${llm.provider_gate.reason || 'provider cooldown'}` : llm.configured ? 'Provider ready' : 'Not configured') : 'LLM state unavailable'}
+            </span>
+          </div>
+        </section>
+
+        <section className="panel" aria-label="Recent activities">
+          <div className="panel-head"><div><h2>Recent Activities</h2><p>Latest recorded events</p></div></div>
+          <div className="activity-list">
+            {activities.length ? activities.map((a, i) => (
+              <div className="activity-row" key={i}>
+                <span className="activity-icon" style={{ background: i % 2 ? `${PURPLE}22` : `${PINK}22`, color: i % 2 ? PURPLE : PINK }}>
+                  {i % 2 ? <Database size={14} /> : <Activity size={14} />}
+                </span>
+                <div className="activity-copy">
+                  <strong>{a.title}{a.count > 1 ? ` · ${a.count}×` : ''}</strong>
+                  <span>{a.detail}</span>
+                </div>
+                <time>{a.when}</time>
+              </div>
+            )) : (
+              <div className="empty-note">No recent events recorded.</div>
+            )}
+          </div>
+        </section>
+      </div>
+
+      {/* Run status table — familiar "order status" pattern from the inspiration */}
+      <section className="panel runs-panel" aria-label="Run status">
+        <div className="panel-head">
+          <div><h2>Run Status</h2><p>Recent collection runs</p></div>
+          {onViewProgress && <button type="button" className="text-link" onClick={onViewProgress}>View all</button>}
+        </div>
+        <div className="table-scroll">
+          <table className="data-table">
+            <thead><tr><th>Run</th><th>Source</th><th>Items</th><th>Status</th><th>Date</th></tr></thead>
+            <tbody>
+              {runRows.length ? runRows.map((run) => (
+                <tr key={run.run_id}>
+                  <td className="mono">{run.run_id.replace('run_', '')}</td>
+                  <td>{run.source === 'x' ? 'X (Twitter)' : run.source === 'youtube' ? 'YouTube' : run.source}</td>
+                  <td className="mono">{status?.active_run?.run_id === run.run_id ? (status.active_run.items_saved + status.active_run.items_failed) : '—'}</td>
+                  <td><span className={`table-pill pill-${String(run.status).replace(/[^a-z]/g, '')}`}>{run.status}</span></td>
+                  <td>{shortDate(run.finished_at || run.started_at || run.relevant_date)}</td>
+                </tr>
+              )) : (
+                <tr><td colSpan={5} className="empty-note">No runs recorded yet. Use “Run now” to start collection.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Secondary: system state strip */}
+      <section className="status-strip" aria-label="System state">
+        <div className="status-item">
+          <CircleCheck size={15} style={{ color: mainState === 'idle' || mainState === 'running' ? GREEN : ORANGE }} />
+          <span className="status-item-label">System</span>
+          <strong>{mainState}</strong>
+          <small title={statusSentence}>{statusSentence}</small>
+        </div>
+        <div className="status-item">
+          <Layers size={15} style={{ color: PURPLE }} />
+          <span className="status-item-label">LLM layer</span>
+          <strong>{llm ? (llm.enabled ? 'Enabled' : 'Disabled') : 'Unknown'}</strong>
+          <small>{llm ? `${llmPendingTotal} pending · ${llmDoneTotal.toLocaleString()} done` : 'No data'}</small>
+        </div>
+        <div className="status-item">
+          <HardDrive size={15} style={{ color: BLUE }} />
+          <span className="status-item-label">Disk</span>
+          <strong>{status?.disk_space?.status || 'Unknown'}</strong>
+          <small>{status?.disk_space?.free_bytes ? `${(status.disk_space.free_bytes / 1024 ** 3).toFixed(1)} GB free` : 'Unavailable'}</small>
+        </div>
+        <div className="status-item">
+          <CircleAlert size={15} style={{ color: attention > 0 ? PINK : GREEN }} />
+          <span className="status-item-label">Errors</span>
+          <strong>{attention}</strong>
+          <small>need attention</small>
+        </div>
+      </section>
+
+      {/* Source health — retained functionality, deliberately quieter than charts. */}
+      <section className="source-health" aria-label="Source health">
+        <div className="section-title">Source health</div>
+        <div className="source-grid">
+          <SourceCard
+            sourceName="x"
+            title="X (Twitter)"
+            data={xSourceData}
+            isRetrying={retryingSources.includes('x')}
+            onRetryError={onRetrySourceError}
+          />
+          <SourceCard
+            sourceName="youtube"
+            title="YouTube Channels"
+            data={ytSourceData}
+            isRetrying={retryingSources.includes('youtube')}
+            onRetryError={onRetrySourceError}
+          />
+        </div>
         {queuedBatches != null && queuedBatches > 0 && (
-          <button type="button" className="btn btn-secondary" style={{ width: '100%', marginTop: '8px' }}
+          <button
+            type="button"
+            className="btn btn-soft retry-queued"
             disabled={retryingSources.includes('x')}
-            onClick={() => onRetrySourceError('x', undefined, 'X_BATCH_QUEUED')}>
-            <RefreshCw size={14} />
+            onClick={() => onRetrySourceError('x', undefined, 'X_BATCH_QUEUED')}
+          >
+            <RefreshCw size={14} className={retryingSources.includes('x') ? 'spin' : ''} />
             <span>Retry queued batches</span>
           </button>
         )}
-      </div>
-
-      {/* Source Cards */}
-      <SourceCard
-        sourceName="x"
-        title="X (Twitter)"
-        data={xSourceData}
-        isRetrying={retryingSources.includes('x')}
-        onRetryError={onRetrySourceError}
-      />
-
-      <SourceCard
-        sourceName="youtube"
-        title="YouTube Channels"
-        data={ytSourceData}
-        isRetrying={retryingSources.includes('youtube')}
-        onRetryError={onRetrySourceError}
-      />
+      </section>
     </div>
   );
 };

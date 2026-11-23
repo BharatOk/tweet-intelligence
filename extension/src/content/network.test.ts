@@ -146,7 +146,9 @@ it('pause retains the document, counts overlapping offline time once and resumes
   const pending=sleepXOnline(doc,1000).then(()=>{done=true;});
   await vi.advanceTimersByTimeAsync(200);
   setXCollectionPaused(doc,true);
-  await vi.advanceTimersByTimeAsync(600_000);
+  // Stay under X_PAUSE_RECOVERY_TIMEOUT_MS (120s): the watchdog auto-unpauses
+  // at 120s, which would defeat this test's "overlapping offline time" intent.
+  await vi.advanceTimersByTimeAsync(100_000);
   setOnline(false);
   setXCollectionPaused(doc,false);
   await vi.advanceTimersByTimeAsync(600_000);

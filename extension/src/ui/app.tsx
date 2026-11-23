@@ -17,9 +17,15 @@ import {
   Activity,
   EyeOff,
   AlertTriangle,
+  Menu,
+  Play,
+  Layers,
+  ExternalLink,
 } from 'lucide-react';
 import { defaultApiClient, ChannelResolveResponse } from '../api';
 import { useShellController } from './shell';
+import { initTheme } from './theme';
+import { ThemeToggle } from './components/ThemeToggle';
 import { ErrorBoundary } from './ErrorBoundary';
 import { OverviewTab } from './components/OverviewTab';
 import { ChannelsTab } from './components/ChannelsTab';
@@ -39,6 +45,9 @@ const ROUTES: AppRoute[] = ['overview', 'channels', 'library', 'rejected', 'sett
 export const FullApp: React.FC = () => {
   const [currentRoute, setCurrentRoute] = useState<AppRoute>('overview');
   const [latestRuns, setLatestRuns] = useState<Record<string, { run_id: string; status?: string }>>({});
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+
+  useEffect(() => { initTheme(); }, []);
 
   // Channel polling follows the visible tab; the popup polls always.
   const shell = useShellController({ channelPollMs: currentRoute === 'channels' ? 5000 : null });
@@ -122,23 +131,18 @@ export const FullApp: React.FC = () => {
   ];
 
   return (
-    <div className="app-container">
+    <div className={`app-container ${sidebarOpen ? '' : 'sidebar-collapsed'}`}>
       <aside className="app-sidebar" role="navigation" aria-label="Main Navigation">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '12px 10px', marginBottom: '8px' }}>
-          <div className="ti-badge">TI</div>
-          <span style={{ fontSize: '15px', fontWeight: 700, letterSpacing: '0.3px', color: 'var(--text-primary)' }}>
-            Tweet Intelligence
-          </span>
-        </div>
-
-        <div style={{ padding: '0 10px 14px 10px' }}>
-          <div className="connection-pill" role="status" aria-live="polite" aria-atomic="true" style={{ width: '100%', justifyContent: 'center' }}>
-            <span className={`connection-dot ${shell.connectionState}`} />
-            <span>{shell.connectionState === 'connected' ? 'Core Connected' : shell.connectionState === 'stale' ? 'Core Stale' : 'Core Offline'}</span>
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true">TI</span>
+          <div>
+            <div className="brand-name">Tweet Intelligence</div>
+            <div className="brand-sub">Collection &amp; library</div>
           </div>
         </div>
 
-        {navItems.map(item => (
+        <div className="sidebar-section">Workspace</div>
+        {navItems.slice(0, 4).map(item => (
           <button
             key={item.route}
             type="button"
@@ -152,9 +156,72 @@ export const FullApp: React.FC = () => {
             <span>{item.label}</span>
           </button>
         ))}
+
+        <div className="sidebar-section">Quick actions</div>
+        <button type="button" className="app-nav-item" aria-label="Run collection" title="Start a collection run" onClick={() => void shell.handleRunNow()}>
+          <Play size={18} /><span>Run collection</span>
+        </button>
+        <button type="button" className="app-nav-item" aria-label="Core health" title="Open Core health diagnostics" onClick={() => navigateTo('diagnostics')}>
+          <Activity size={18} /><span>Core health</span>
+        </button>
+        <button type="button" className="app-nav-item" aria-label="LLM settings" title="Open LLM processing settings" onClick={() => navigateTo('settings')}>
+          <Layers size={18} /><span>LLM settings</span>
+        </button>
+        <button type="button" className="app-nav-item" aria-label="Open X" title="Open X account" onClick={() => {
+          if (typeof chrome !== 'undefined' && chrome.tabs?.create) chrome.tabs.create({ url: 'https://x.com' });
+          else if (typeof window !== 'undefined') window.open('https://x.com', '_blank');
+        }}>
+          <ExternalLink size={18} /><span>Open X</span>
+        </button>
+
+        <div className="sidebar-section">System</div>
+        {navItems.slice(4).map(item => (
+          <button
+            key={item.route}
+            type="button"
+            className={`app-nav-item ${currentRoute === item.route ? 'active' : ''}`}
+            aria-label={item.label}
+            title={item.label}
+            aria-current={currentRoute === item.route ? 'page' : undefined}
+            onClick={() => navigateTo(item.route)}
+          >
+            {item.icon}
+            <span>{item.label}</span>
+          </button>
+        ))}
+
+        <div className="sidebar-foot">
+          <div className="connection-pill" role="status" aria-live="polite" aria-atomic="true" style={{ width: '100%', justifyContent: 'center' }}>
+            <span className={`connection-dot ${shell.connectionState}`} />
+            <span>{shell.connectionState === 'connected' ? 'Core Connected' : shell.connectionState === 'stale' ? 'Core Stale' : 'Core Offline'}</span>
+          </div>
+          <ThemeToggle />
+        </div>
       </aside>
 
       <main className="app-main" role="main">
+        <div className="app-topbar">
+          <div className="topbar-left">
+            <button
+              type="button"
+              className="hamburger"
+              aria-label="Toggle sidebar"
+              onClick={() => setSidebarOpen((open) => !open)}
+            >
+              <Menu size={17} />
+            </button>
+            <div className="topbar-crumb">Pages / <strong>{navItems.find(item => item.route === currentRoute)?.label}</strong></div>
+          </div>
+          <div className="topbar-right">
+            <ThemeToggle />
+            <div className="connection-pill" role="status" aria-live="polite">
+              <span className={`connection-dot ${shell.connectionState}`} />
+              <span>{shell.connectionState === 'connected' ? 'Connected' : shell.connectionState === 'stale' ? 'Stale' : 'Offline'}</span>
+            </div>
+            <span className="top-avatar" aria-hidden="true">BH</span>
+          </div>
+        </div>
+
         {currentRoute === 'overview' && (
           <OverviewTab
             status={shell.status}

@@ -6,6 +6,7 @@
 import React from 'react';
 import { Settings } from 'lucide-react';
 import { ConnectionState } from '../state';
+import { ThemeToggle } from './ThemeToggle';
 
 interface HeaderProps {
   connectionState: ConnectionState;
@@ -52,6 +53,7 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       <div className="ti-header-right">
+        <ThemeToggle compact />
         <div
           className="connection-pill"
           role="status"
