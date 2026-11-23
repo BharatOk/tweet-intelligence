@@ -170,6 +170,25 @@ He speaks in standards ("does this replace me opening X?", "this one visible bug
 - Confirmed open gaps still live (match D-097/D-101/D-102/D-103/D-104/D-105): X capture stalled at 2104; D-104 residual (browser/X facet not injected into /v1/errors; no prod-DB synthetic proof; no API route for sentinel resolve); D-105 reporting-gaps mandate still requires active subagent orchestration in same breath.
 - No code/browser/runtime touched by this sweep; context docs only.
 
+## Code-level gaps (2026-11-23 code-aware sweep, round 2, read-only)
+
+Additional findings from reading x.ts (full), worker.ts (partial 1-1024):
+- x.ts:1070-1073 `collectTimelineTweets`: when `records.length >= maxPostsPerRun`, sets `hitOverlap=true` and breaks — conflates "max reached" with "overlap checkpoint" (D-072a semantic gap; caller must distinguish).
+- x.ts:756 sourceEnd requires `bottomChecks>=3 && observed.has(tweetId)`; if thread never settles, sourceEnd stays false and coverage marks unresolved — okay but no explicit miss reported for that case (D-103 gap: silent no-miss when thread stalls at bottom).
+- worker.ts: drainPendingXFinalResults synthesizes terminal-partial for progress_stalled runs from committed counts — good, but only runs when `api.getStatus()` lists them; if Core drops them from active_runs, they never finalize (gap).
+- worker.ts: recoverInterruptedXCollectors skips runs with `collector_pause.recovery_required` false — matches D-101 sticky pause; okay.
+- Live Core: X paused 2104 (X_COLLECTOR_PROGRESS_STALLED), YouTube error LLM_DETAILED_BATCH_FAILED, errors ledger 2133.
+
+## Code-level gaps (2026-11-23 code-aware sweep, read-only)
+
+Observed from reading extension/src/content/{articles,selectors,extract,x}.ts:
+- articles.ts:197 `.article-preview-desc` volatile class (D-102 gap — should add stable fallback).
+- articles.ts:90 `querySelectorAll('[data-block="true"]')` — depends on X's data-block attr (volatile; fallback query exists but only when zero matches).
+- extract.ts:29 `label.textContent` "show more" text match — volatile text (acceptable fallback per D-102 but no ARIA/testid fallback beyond showMore).
+- x.ts detectLoggedInAccount fallback to nav userName regex — okay.
+- selectors.ts PROHIBITED_SELECTORS includes volatile aria-label substring matches (D-102 last-resort, acceptable).
+- Live Core confirms X paused at 2104, YouTube error LLM_DETAILED_BATCH_FAILED, errors ledger 2133.
+
 ## 10. What "Done" looks like to him & how things are supposed to work
 
 He never watches this work; he only sees its absence of noise. The ledger is near-empty and what remains is an honest NOTRUN with a named reason. Failures stop accruing because the code stopped generating them, not because rows were closed. Nothing tells him a comfortable lie and nothing asks him to re-approve settled work. No session stops to ask him a question Littlebird can answer, and none spends his time re-deriving what the documents hold. When he looks, the record of what was tried, proven and left open is short enough to read and specific enough to trust. Failures to him: a green build presented as a fix, a test suite presented as live proof, a ledger ground row by row for months while the underlying code stays the same.
