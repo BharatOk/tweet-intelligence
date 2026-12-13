@@ -1,0 +1,53 @@
+name: x-cloud-collector
+
+# Tier 1: poll FxEmbed for watchlist handles every 15 minutes and publish the
+# rolling feed to the orphan branch `cloud-x-feed` (feed.json only). The code
+# branch history is never polluted. Core PULLS this feed over HTTPS; no X
+# cookies exist in the cloud and nothing inbound reaches Core.
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: x-cloud-collector
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out code branch (watchlist + collector)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch existing feed from orphan branch (if any)
+        run: |
+          if git fetch origin cloud-x-feed; then
+            git show FETCH_HEAD:feed.json > feed.json || true
+          fi
+
+      - name: Run cloud collector
+        run: |
+          python3 scripts/x_cloud_collector.py \
+            --watchlist config/x_watchlist.json \
+            --output feed.json \
+            --max-enrich 200
+
+      - name: Publish feed.json to orphan branch cloud-x-feed
+        run: |
+          cp feed.json "$RUNNER_TEMP/feed.json"
+          git checkout --orphan cloud-x-feed
+          git rm -rf . --quiet || true
+          cp "$RUNNER_TEMP/feed.json" feed.json
+          git add feed.json
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "cloud x feed $(date -u +%FT%TZ)"
+          git push -f origin cloud-x-feed

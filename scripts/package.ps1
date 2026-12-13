@@ -56,7 +56,10 @@ if ($Manifest.manifest_version -ne 3) {
 Write-Host "[PASS] Manifest V3 confirmed" -ForegroundColor Green
 
 # Check Permissions
-$RequiredPerms = @("storage", "alarms", "scripting", "notifications", "nativeMessaging", "tabs", "debugger")
+# "cookies" is required by the Tier 2 zero-DOM collector (Wave 3B) to read the
+# x.com ct0/twid session cookies in the service worker. Values are never
+# logged, stored, or transmitted anywhere except back to x.com as headers.
+$RequiredPerms = @("storage", "alarms", "scripting", "notifications", "nativeMessaging", "tabs", "debugger", "cookies")
 foreach ($perm in $RequiredPerms) {
     if ($Manifest.permissions -notcontains $perm) {
         Write-Host "[FAIL] Missing required permission: $perm" -ForegroundColor Red
@@ -66,7 +69,7 @@ foreach ($perm in $RequiredPerms) {
 Write-Host "[PASS] Required permissions present: $($RequiredPerms -join ', ')" -ForegroundColor Green
 
 # Security: Check Prohibited Permissions
-$ProhibitedPerms = @("cookies", "webRequest", "<all_urls>")
+$ProhibitedPerms = @("webRequest", "<all_urls>")
 foreach ($badPerm in $ProhibitedPerms) {
     if ($Manifest.permissions -contains $badPerm -or $Manifest.host_permissions -contains $badPerm) {
         Write-Host "[FAIL] Prohibited permission found: $badPerm" -ForegroundColor Red

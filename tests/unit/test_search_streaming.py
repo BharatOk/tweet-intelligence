@@ -232,12 +232,13 @@ class TestSearchStreaming(unittest.TestCase):
         self.assertEqual(actual['total'], 17)
         # The nested vector column is never projected, so the allocation that used
         # to fail cannot happen: there is no oversized first attempt to recover from.
+        # Wave 3A: with indexed scores the projection is one streaming scan
+        # (iter_rows fetchmany bounds live rows); the old 8-row OR-clause batches
+        # measured 4.57s vs 0.08s single-scan on the live archive shape.
         self.assertTrue(transcript_sql)
         self.assertFalse([sql for sql in transcript_sql if 'embeddings' in sql])
-        self.assertEqual(len(batches), 5)
-        keys_read = {key for batch in batches for key in zip(*[iter(batch)] * 3)}
-        self.assertEqual(keys_read, {(f'video-{index:02}', language, False)
-                                     for index in range(17) for language in ('en', 'hi')})
+        self.assertEqual(len(transcript_sql), 1)
+        self.assertEqual(batches, [])
 
     def test_transcript_track_keeps_its_own_semantic_score_and_span(self):
         from backend.tweet_intelligence import channels, repository, transcripts

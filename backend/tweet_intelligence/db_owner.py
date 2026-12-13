@@ -198,12 +198,14 @@ class DatabaseOwner:
                     )
 
         # Ensure parent directory exists for file-backed database
-        # 512MB, not 256MB: the archive-wide index build reads the transcripts
-        # chunk_spans JSON column (38MB of spans) and its operator memory plus a
-        # partly-full pool exceeded 244MB on 2026-11-18, so every cold build
-        # failed with "failed to allocate data of size 16.0 MiB (237.3/244.1
-        # MiB used)" and search answered SEARCH UNAVAILABLE. Evidence:
-        # docs/INDEX-OOM-EVIDENCE.txt.
+        # 512MB restored (Wave 3A step-down measured and rejected): at 256MB
+        # live youtube/all search OOMs ("failed to allocate 16.0 MiB
+        # (232.2/244.1 MiB used)", 2026-12-13); at 384MB concurrent X+YouTube
+        # batch commits OOM ("366.1/366.2 MiB used") because BASE_TABLE cache
+        # grows to ~345MB of the 366MiB pool, leaving <20MB working headroom.
+        # 512MB is the proven-stable level at this archive size (2026-11-18
+        # cold-build OOM history: docs/INDEX-OOM-EVIDENCE.txt). The Wave 3A
+        # RAM win comes from float16 vectors + interned tokens instead.
         self._connection_config = {'memory_limit': '512MB', 'threads': 2, 'max_temp_directory_size': '256MB'}
         if self._canonical_path != ":memory:":
             self.db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -360,6 +362,28 @@ class DatabaseOwner:
                 # reads below; at the floor, freeing nothing is the normal case.
                 logger.warning("evict could not free the pool (%s -> %s): %s", before, after,
                                str(failure)[:200] if failure else "blocks still pinned")
+
+    def release_cached_blocks_if_full(self, threshold: float = 0.75) -> bool:
+        """Evict cached blocks only when the pool is crowding the ceiling.
+
+        Safe to call after heavy ingest/sync batches: below the threshold it is
+        a single pragma read and a no-op; at/above it, eviction returns unused
+        blocks to DuckDB so the next archive-wide read has headroom. Returns
+        True when an eviction ran. Never raises for a measurement failure.
+        """
+        try:
+            with self._lock:
+                if self._conn is None:
+                    return False
+                used_s, limit_s = self._conn.execute(
+                    "SELECT memory_usage, memory_limit FROM pragma_database_size()").fetchone()
+            used, limit = _pool_bytes(used_s), _pool_bytes(limit_s)
+        except Exception:
+            return False
+        if not used or not limit or used < limit * threshold:
+            return False
+        self.release_cached_blocks()
+        return True
 
     def _write_snapshot(self, backup_path: Path, temp_backup_file: Path, timestamp: str) -> Dict[str, int]:
         """Write one complete, consistent snapshot into ``temp_backup_file``.

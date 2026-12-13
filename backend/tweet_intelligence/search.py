@@ -617,6 +617,9 @@ def search_content(
 
     exact_phrase = (query or "").strip().lower()
     phrase_regex = re.compile(r"(?<!\w)" + re.escape(exact_phrase) + r"(?!\w)", re.IGNORECASE)
+    # Case-insensitive substring search for snippet positioning: same first
+    # occurrence as lower().find(...) without copying/lowering the whole text.
+    phrase_substring_re = re.compile(re.escape(exact_phrase), re.IGNORECASE) if exact_phrase else None
     query_words = [w.lower() for w in re.findall(r"\b\w+\b", query or "") if len(w) >= 2]
     if not query_words and exact_phrase:
         query_words = [exact_phrase]
@@ -668,8 +671,6 @@ def search_content(
                 logger.debug('Error computing cosine similarity for item %s: %s', key, exc)
         search_txt = item.pop("search_text", "")
         if search_txt and exact_phrase:
-            exact_count = len(phrase_regex.findall(search_txt)) if exact_phrase else 0
-
             counts: Dict[str, int] = {}
             if word_union is not None:
                 for match in word_union.finditer(search_txt):
@@ -679,6 +680,11 @@ def search_content(
             # as the per-word scan did.
             word_hits = sum(1 for w in query_words if counts.get(w))
             total_occurrences = sum(counts.get(w, 0) for w in query_words)
+            # Exact-phrase occurrences imply every query word is present, so the
+            # phrase pass only runs when the union pass found them all. The count
+            # itself is unchanged (same regex over the same text).
+            exact_count = (len(phrase_regex.findall(search_txt))
+                           if all(counts.get(w) for w in unique_words) else 0)
 
             if exact_count > 0:
                 tier = 1
@@ -688,7 +694,8 @@ def search_content(
                 keyword_scored_items.append((key, tier, 0, word_hits, total_occurrences, item.get("date")))
 
         parent = item.get("clean_text") or item.get("raw_text") or ""
-        match_pos = parent.lower().find(exact_phrase) if exact_phrase else -1
+        _m = phrase_substring_re.search(parent) if phrase_substring_re is not None else None
+        match_pos = _m.start() if _m else -1
         item['keyword_snippet'] = (
             parent[max(0, match_pos - 40):match_pos + len(exact_phrase) + 80]
             if match_pos != -1 else parent[:200]
@@ -964,8 +971,15 @@ def search_content(
         yt_scores = indexed_scores or {}
         # Keep normal batched reads fast, but fully collect each bounded batch
         # before yielding: a failed fetch must not be scored twice on recovery.
+        # With indexed scores the chunk_spans column is already NULLed, so one
+        # streaming scan replaces ~110 eight-row OR-clause probes (measured
+        # 4.57s batched vs 0.08s single-scan on the live archive shape). The
+        # batched path remains the fallback when the index is unavailable.
         keys = db.execute("SELECT video_id, language, is_generated FROM transcripts").fetchall()
         def transcript_rows():
+            if indexed_scores is not None:
+                yield from iter_rows(sql)
+                return
             read_tracks_individually = False
             for start in range(0, len(keys), 8):
                 batch = keys[start:start + 8]

@@ -418,6 +418,21 @@ async def lifespan(app: FastAPI):
         app.state.scheduler.start_background_runner(app.state.youtube_pipeline, backup_func=daily_backup)
 
     app.state.shutdown_event.clear()
+    # Tier 1 cloud X sync: pull-only background loop (never blocks startup;
+    # offline/feed failures are contained inside x_cloud_sync).
+    if getattr(app.state, "owns_db", False) and app.state.db is not None:
+        try:
+            try:
+                from backend.tweet_intelligence import x_cloud_sync
+            except ImportError:
+                from tweet_intelligence import x_cloud_sync
+            x_cloud_sync.start_background_sync(
+                app.state.db,
+                settings_provider=lambda: app.state.config.load_settings(),
+                shutdown_event=app.state.shutdown_event,
+            )
+        except Exception:
+            logger.exception("Cloud X sync loop failed to start")
     if getattr(app.state, "owns_db", False) and app.state.db is not None:
         _start_index_warm(app)
     try:
@@ -1896,6 +1911,58 @@ def create_app(
         ids = repository.get_all_captured_tweet_ids(db)
         return success_response({"ids": ids, "total": len(ids)})
 
+    @app.get("/v1/x/watchlist")
+    def get_x_watchlist_endpoint():
+        """Merged cloud-collector watchlist (config + locally persisted handles)."""
+        try:
+            from backend.tweet_intelligence import x_cloud_sync
+        except ImportError:
+            from tweet_intelligence import x_cloud_sync
+        handles = x_cloud_sync.load_watchlist()
+        return success_response({"handles": handles, "total": len(handles)})
+
+    @app.post("/v1/x/watchlist")
+    async def update_x_watchlist_endpoint(request: Request):
+        """Persist additional watchlist handles to data/x_watchlist.json; returns merged list."""
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        handles = body.get("handles") if isinstance(body, dict) else None
+        if not isinstance(handles, list):
+            return error_response(code="INVALID_HANDLES", message="Body must be {\"handles\": [...]}.",
+                                  status_code=status.HTTP_400_BAD_REQUEST)
+        try:
+            from backend.tweet_intelligence import x_cloud_sync
+        except ImportError:
+            from tweet_intelligence import x_cloud_sync
+        merged = await run_in_threadpool(x_cloud_sync.save_watchlist, handles)
+        return success_response({"handles": merged, "total": len(merged)})
+
+    @app.post("/v1/x/sync-cloud")
+    async def sync_x_cloud_endpoint(request: Request, db: Any = Depends(get_db)):
+        """Pull the Tier 1 cloud feed and ingest tweets Core does not already have.
+
+        Optional body: {"feed_path": "..."} (local deterministic proof) or
+        {"feed_url": "..."} (override). Defaults to the cloud-x-feed branch.
+        """
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        if not isinstance(body, dict):
+            body = {}
+        try:
+            from backend.tweet_intelligence import x_cloud_sync
+        except ImportError:
+            from tweet_intelligence import x_cloud_sync
+        stats = await run_in_threadpool(
+            x_cloud_sync.sync_cloud_feed, db,
+            feed_url=body.get("feed_url") or None,
+            feed_path=body.get("feed_path") or None,
+        )
+        return success_response(stats)
+
     # ------------------------------------------------------------------
     # Batch Ingestion
     # ------------------------------------------------------------------
@@ -2179,6 +2246,15 @@ def create_app(
                 action="Retain batch in outbox and retry.",
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
+
+        # Post-commit pool hygiene: return unused cached blocks when the pool
+        # is crowding its ceiling (no-op below threshold, outside any txn).
+        _release_full = getattr(db, "release_cached_blocks_if_full", None)
+        if callable(_release_full):
+            try:
+                _release_full()
+            except Exception:
+                pass
 
         # Acknowledgement returned ONLY after successful DB commit
         return success_response(

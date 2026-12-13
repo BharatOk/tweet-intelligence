@@ -20,6 +20,7 @@ import { defaultOutbox, OutboxBatch, isPermanentRejection } from './outbox';
 import { ExtensionMessage, ExtensionResponse, EmergencyErrorPayload, X_LIVE_ACTIVITY_STORAGE_KEY, X_PENDING_CAPTURE_MISSES_KEY, X_PENDING_FINAL_RESULTS_KEY } from './messages';
 import { DetailDispatchError, detailDispatchFailure, normalizeDetailExtractionResponse } from './detailResponse';
 import { XBackgroundFocus } from './xBackgroundFocus';
+import { collectXViaDeviceFollow } from './xApiCollector';
 import { JournalWriter, openJournalStore, type RunJournalState } from './runJournal';
 
 // Pattern 1 (Area A.1): the journal is the durable record of what a run actually
@@ -1265,6 +1266,50 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
       maxPostsPerRun = Math.max(maxPostsPerRun, buildTargetItems);
     }
 
+    // Tier 2 zero-DOM API collector (Wave 3B): when identity is positively
+    // verified (twid uid <-> device_follow self), collect without opening any
+    // tab or attaching the debugger. Any doubt returns undefined and the
+    // existing Dual-DOM path below runs untouched.
+    let apiResult: any;
+    try {
+      if (!collector.checkpoint) {
+        collector.checkpoint = {...EMPTY_RESUME(runId), browser_session_id: browserSessionId};
+      }
+      await chrome.storage.local.set({[`x_resume_${runId}`]: collector.checkpoint});
+      apiResult = await collectXViaDeviceFollow(
+        {
+          runId,
+          expectedAccount: collector.expectedAccount as string,
+          knownCheckpointIds,
+          retryItemIds: resume?.retry_item_ids,
+          maxPostsPerRun,
+        },
+        {
+          chromeApi: chrome,
+          dispatchBatch: async (records: any[], rootIds: string[]) => {
+            const res = await handleMessage({ type: 'X_BATCH', payload: { run_id: runId, records, root_ids: rootIds } } as any);
+            if (res.ok) return { ok: true, saved: Number((res.data as any)?.saved) || records.length };
+            if ((res.data as any)?.queued) return { ok: false, queued: true };
+            return { ok: false, rejected: true };
+          },
+          isCancelled: () => collector.cancelRequested,
+          waitWhilePaused: () => waitForCollectorResume(collector),
+          onDetectedAccount: (screenName) => {
+            void defaultApiClient.putSettings({ x: { detected_account: '@' + screenName } } as any).catch(() => {});
+          },
+          onWatchlistHandles: (handles) => {
+            void defaultApiClient.postXWatchlist(handles).catch(() => {});
+          },
+        },
+      );
+    } catch {
+      apiResult = undefined;
+    }
+    let result: any;
+    if (apiResult) {
+      result = apiResult;
+    } else {
+
     // Keep collection rendering independent of the user's minimized window and working tabs.
     await waitForCollectorResume(collector);
     let restoredTab;
@@ -1361,13 +1406,14 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     }
     await waitForCollectorResume(collector);
     collector.sourceStarted = true;
-    const result = await Promise.race([
+    result = await Promise.race([
       collector.focus.failure,
       withTimeout(sendXCollectionMessageWithRecovery(chrome, tabId, message, () => collector.cancelRequested),
         30 * 60_000, 'X content script did not return a result within 30 online minutes.',
         () => xCollectorPaused(collector), () => collector.cancelRequested,
         () => collector.onlineBudgetGeneration ?? 0),
     ]);
+    }
 
     // A live collector received the result: its durable copy is no longer
     // needed. Clearing it prevents a later startup drain from finalizing this

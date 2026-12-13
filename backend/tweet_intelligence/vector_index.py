@@ -7,7 +7,9 @@ and its text in RAM as float32 and refreshes incrementally.
 
 Read-only: it never writes to DuckDB and never changes stored data. Core
 remains the sole database owner; this runs inside Core's process.
-Memory: ~1.5 KB per chunk for vectors plus the chunk text (100k chunks ~ 250 MB).
+Memory: vectors are stored as float16 (~0.75 KB per chunk; the mat-vec casts
+to float32 on the fly in NumPy, scores stay within ~1e-3 of the float32
+reference — pinned by tests) plus chunk text and interned token sets.
 """
 from __future__ import annotations
 
@@ -15,6 +17,7 @@ import json
 import logging
 import math
 import re
+import sys
 import threading
 import time
 import weakref
@@ -34,6 +37,16 @@ TRANSCRIPT_RANGE_ROWS = 64  # rowid window: a whole table of vectors cannot fit 
 
 def tokenize(text: str) -> List[str]:
     return [w for w in _WORD.findall((text or "").lower()) if len(w) >= 2]
+
+
+def _interned_tokens(text: str) -> frozenset:
+    """Token set with strings interned process-wide.
+
+    Every chunk otherwise allocates its own copies of the same words; interning
+    makes each distinct token one shared object, cutting the per-chunk string
+    duplication across ~90k chunks. Membership semantics are unchanged.
+    """
+    return frozenset(map(sys.intern, tokenize(text)))
 
 
 def to_ts(value: Any) -> float:
@@ -102,7 +115,7 @@ class Snapshot:
             mats.append(entry["vecs"])
             self.by_source[source] = list(range(start, len(chunks)))
         self.chunks = chunks
-        self.vecs = np.vstack(mats).astype(np.float32) if mats else np.zeros((0, DIM), np.float32)
+        self.vecs = np.vstack(mats).astype(np.float16) if mats else np.zeros((0, DIM), np.float16)
         self.kind = np.array([c.kind for c in chunks], dtype=object)
         self.author_id = np.array([c.author_id for c in chunks], dtype=object)
         self.date = np.array([c.date for c in chunks], dtype=np.float64)
@@ -516,11 +529,11 @@ class VectorIndex:
             c = Chunk()
             c.source, c.idx, c.kind, c.text = f"ai|{parent}", i, kind, str(spans[i].get("text", ""))
             c.start_ms = c.end_ms = -1
-            c.tokens = frozenset(tokenize(c.text))
+            c.tokens = _interned_tokens(c.text)
             c.author_id, c.author, c.url, c.title, c.date, c.state, c.thread = author_id, author, url or "", title, date, "complete", None
             c.parent, c.ai, c.box = parent, True, spans[i].get("box")
             chunks.append(c)
-        out[f"ai|{parent}"] = {"chunks": chunks, "vecs": arr[:n] / norms}
+        out[f"ai|{parent}"] = {"chunks": chunks, "vecs": (arr[:n] / norms).astype(np.float16)}
 
     @staticmethod
     def _entry(source, kind, author_id, author, url, title, date, state, thread, fallback, embs, spans_raw):
@@ -555,11 +568,11 @@ class VectorIndex:
             chunks = [c]
             vecs = np.zeros((1, DIM), np.float32)
         for c in chunks:
-            c.tokens = frozenset(tokenize(c.text))
+            c.tokens = _interned_tokens(c.text)
             c.author_id, c.author, c.url, c.title = author_id, author, url or "", title
             c.date, c.state, c.thread = date, state or "complete", thread
             c.parent, c.ai, c.box = None, False, None
-        return {"chunks": chunks, "vecs": vecs if vecs is not None else np.zeros((0, DIM), np.float32)}
+        return {"chunks": chunks, "vecs": vecs.astype(np.float16) if vecs is not None else np.zeros((0, DIM), np.float16)}
 
 
 _INDEXES: "weakref.WeakKeyDictionary[Any, VectorIndex]" = weakref.WeakKeyDictionary()

@@ -615,6 +615,13 @@ export class ApiClient {
     return this.request<{ ids: string[]; total: number }>('/v1/x/captured-ids', {}, 30000);
   }
 
+  async postXWatchlist(handles: string[]): Promise<ApiResponse<{ handles: string[]; total: number }>> {
+    return this.request<{ handles: string[]; total: number }>('/v1/x/watchlist', {
+      method: 'POST',
+      body: JSON.stringify({ handles }),
+    });
+  }
+
   async resolveChannel(input: string): Promise<ApiResponse<ChannelResolveResponse>> {
     return this.request<ChannelResolveResponse>('/v1/channels/resolve', {
       method: 'POST',
