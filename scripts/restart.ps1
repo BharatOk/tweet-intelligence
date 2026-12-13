@@ -13,7 +13,9 @@
 [CmdletBinding()]
 param (
     [int]$Port = 3010,
-    [int]$TimeoutSeconds = 120
+    [int]$TimeoutSeconds = 120,
+    [switch]$GoEngine,
+    [switch]$LegacyPython
 )
 
 $ErrorActionPreference = "Stop"
@@ -28,7 +30,19 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
-Start-ScheduledTask -TaskName $Contract.TaskName
+if (-not $LegacyPython) {
+    $GoExe = Join-Path $ProjectRoot 'bin\ti-core.exe'
+    if (-not (Test-Path -LiteralPath $GoExe)) {
+        Write-Host "[FAIL] Go engine not found: $GoExe" -ForegroundColor Red
+        exit 1
+    }
+    $LogDir = Join-Path $env:LOCALAPPDATA 'TweetIntelligence'
+    New-Item -ItemType Directory -Path $LogDir -Force | Out-Null
+    $GoProc = Start-Process -FilePath $GoExe -ArgumentList ("serve --port $Port --idle-timeout 60s --data-dir `"$($Contract.DataDir)`"") -WorkingDirectory $ProjectRoot -WindowStyle Hidden -RedirectStandardOutput (Join-Path $LogDir 'ti-core.stdout.log') -RedirectStandardError (Join-Path $LogDir 'ti-core.stderr.log') -PassThru
+    Write-Host "[STARTING] Go engine (PID $($GoProc.Id)) on port $Port."
+} else {
+    Start-ScheduledTask -TaskName $Contract.TaskName
+}
 
 $Deadline = (Get-Date).AddSeconds($TimeoutSeconds)
 while ((Get-Date) -lt $Deadline) {

@@ -7,3 +7,7 @@ data/backups/
 data/tmp/
 data/staging/
 data/*.jsonl
+bin/
+dist/
+scratch/
+data/

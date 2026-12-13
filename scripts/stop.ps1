@@ -49,6 +49,15 @@ function Test-TweetIntelligenceCoreProcess {
 
     if (-not $ProcessInfo.ExecutablePath -or -not $ProcessInfo.CommandLine) { return $false }
 
+    $ExpectedGoExe = Join-Path $PSScriptRoot '..\bin\ti-core.exe'
+    if (Test-Path -LiteralPath $ExpectedGoExe -PathType Leaf) {
+        $ResolvedGoExe = (Resolve-Path -LiteralPath $ExpectedGoExe).Path
+        if ([string]::Equals($ProcessInfo.ExecutablePath, $ResolvedGoExe, [StringComparison]::OrdinalIgnoreCase) -and
+            $ProcessInfo.CommandLine -match ('(?i)\bserve\b.*--port\s+' + [regex]::Escape([string]$Port) + '\b')) {
+            return $true
+        }
+    }
+
     $VenvConfigPath = Join-Path $PSScriptRoot '..\.venv\pyvenv.cfg'
     $BaseHome = $null
     if (Test-Path -LiteralPath $VenvConfigPath -PathType Leaf) {

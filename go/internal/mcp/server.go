@@ -1,0 +1,532 @@
+package mcp
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"strings"
+	"sync"
+
+	"tweet-intelligence/internal/search"
+)
+
+const ProtocolVersion = "2024-11-05"
+
+type Server struct {
+	eng        *search.Engine
+	mu         sync.Mutex
+	sessions   map[string]chan []byte
+	onActivity func(delta int)
+}
+
+func NewServer(eng *search.Engine, onActivity func(int)) *Server {
+	return &Server{
+		eng:        eng,
+		sessions:   make(map[string]chan []byte),
+		onActivity: onActivity,
+	}
+}
+
+type ToolDef struct {
+	Name        string         `json:"name"`
+	Description string         `json:"description"`
+	InputSchema map[string]any `json:"inputSchema"`
+}
+
+func (s *Server) ToolDefs() []ToolDef {
+	return []ToolDef{
+		{
+			Name:        "search",
+			Description: "Manifest-first search returning labeled manifests (no passage text). Follow with pull(refs=[...]).",
+			InputSchema: objSchema(map[string]any{
+				"queries":        map[string]any{"anyOf": []any{strSchema(), strArrSchema()}},
+				"rows_per_query": intSchema(8),
+				"kind":           strSchema(),
+				"author":         strSchema(),
+				"days":           intSchema(0),
+				"prefer_recent":  boolSchema(true),
+			}, "queries"),
+		},
+		{
+			Name:        "pull",
+			Description: "Fetch verbatim content for selected refs within one total token budget.",
+			InputSchema: objSchema(map[string]any{
+				"refs":   strArrSchema(),
+				"budget": intSchema(8000),
+			}, "refs"),
+		},
+		{
+			Name:        "narrow",
+			Description: "Re-rank refs already in hand against a new sub-question locally.",
+			InputSchema: objSchema(map[string]any{
+				"refs":     strArrSchema(),
+				"question": strSchema(),
+			}, "refs", "question"),
+		},
+		{
+			Name:        "list_boxes",
+			Description: "List saved Topic Boxes for a YouTube video.",
+			InputSchema: objSchema(map[string]any{"video_id": strSchema()}, "video_id"),
+		},
+		{
+			Name:        "research",
+			Description: "Return a compact, token-budgeted evidence pack across saved X posts, Articles, and YouTube transcripts.",
+			InputSchema: objSchema(map[string]any{
+				"questions":     map[string]any{"anyOf": []any{strSchema(), strArrSchema()}},
+				"max_tokens":    intSchema(6000),
+				"kind":          strSchema(),
+				"author":        strSchema(),
+				"days":          intSchema(0),
+				"per_author":    intSchema(4),
+				"prefer_recent": boolSchema(true),
+			}, "questions"),
+		},
+		{
+			Name:        "read_source",
+			Description: "Read full or windowed text around a ref with optional cursor pagination.",
+			InputSchema: objSchema(map[string]any{
+				"ref":        strSchema(),
+				"max_tokens": intSchema(3000),
+				"cursor":     intSchema(0),
+			}, "ref"),
+		},
+		{
+			Name:        "related_content",
+			Description: "Find archive material semantically similar to a ref, excluding that source.",
+			InputSchema: objSchema(map[string]any{
+				"ref":        strSchema(),
+				"max_tokens": intSchema(4000),
+				"per_author": intSchema(3),
+			}, "ref"),
+		},
+		{
+			Name:        "list_experts",
+			Description: "List X authors and YouTube channels with counts and latest dates.",
+			InputSchema: objSchema(map[string]any{"limit": intSchema(40)}),
+		},
+		{
+			Name:        "whats_new",
+			Description: "Digest of posts, articles, and videos added in the last N days.",
+			InputSchema: objSchema(map[string]any{"days": intSchema(7), "max_tokens": intSchema(3000)}),
+		},
+		{
+			Name:        "daily_brief",
+			Description: "Daily morning brief of niche arrivals grouped by format with citations.",
+			InputSchema: objSchema(map[string]any{"hours": intSchema(24)}),
+		},
+		{
+			Name:        "archive_status",
+			Description: "Coverage and data-quality report: counts, missing embeddings, date range, index size.",
+			InputSchema: objSchema(map[string]any{}),
+		},
+		{
+			Name:        "errors",
+			Description: "List recorded errors across facets/sources including stale indicators.",
+			InputSchema: objSchema(map[string]any{
+				"unresolved_only": boolSchema(true),
+				"facet":           strSchema(),
+				"source":          strSchema(),
+				"limit":           intSchema(50),
+				"stale_only":      boolSchema(false),
+			}),
+		},
+		{
+			Name:        "search_tweets",
+			Description: "Legacy hybrid search over X tweets.",
+			InputSchema: objSchema(map[string]any{
+				"query": strSchema(), "author": strSchema(), "days": intSchema(0),
+				"historical": boolSchema(false), "limit": intSchema(50), "offset": intSchema(0),
+			}, "query"),
+		},
+		{
+			Name:        "get_thread",
+			Description: "Retrieve full X thread by thread_id or root tweet_id.",
+			InputSchema: objSchema(map[string]any{"thread_id": strSchema()}, "thread_id"),
+		},
+		{
+			Name:        "get_article",
+			Description: "Retrieve stored X article by article_id or url.",
+			InputSchema: objSchema(map[string]any{"article_id": strSchema()}, "article_id"),
+		},
+		{
+			Name:        "get_recent_tweets",
+			Description: "List most recent stored tweets.",
+			InputSchema: objSchema(map[string]any{"limit": intSchema(20), "hours": intSchema(0)}),
+		},
+		{
+			Name:        "get_tweets_by_author",
+			Description: "List tweets saved for a specific X author handle or author_id.",
+			InputSchema: objSchema(map[string]any{"author": strSchema(), "limit": intSchema(25)}, "author"),
+		},
+		{
+			Name:        "search_youtube_transcripts",
+			Description: "Hybrid search over YouTube transcripts.",
+			InputSchema: objSchema(map[string]any{
+				"query": strSchema(), "author": strSchema(), "days": intSchema(0),
+				"limit": intSchema(20), "offset": intSchema(0),
+			}, "query"),
+		},
+		{
+			Name:        "get_video_transcript",
+			Description: "Retrieve transcript for a YouTube video_id.",
+			InputSchema: objSchema(map[string]any{"video_id": strSchema(), "max_tokens": intSchema(3000)}, "video_id"),
+		},
+		{
+			Name:        "get_channel_videos",
+			Description: "List videos discovered for a YouTube channel_id.",
+			InputSchema: objSchema(map[string]any{"channel_id": strSchema(), "limit": intSchema(20)}, "channel_id"),
+		},
+		{
+			Name:        "search_all",
+			Description: "Unified hybrid search across tweets, articles, and YouTube transcripts.",
+			InputSchema: objSchema(map[string]any{
+				"query": strSchema(), "kind": strSchema(), "author": strSchema(),
+				"days": intSchema(0), "limit": intSchema(30), "offset": intSchema(0),
+			}, "query"),
+		},
+	}
+}
+
+func objSchema(props map[string]any, req ...string) map[string]any {
+	m := map[string]any{"type": "object", "properties": props}
+	if len(req) > 0 {
+		m["required"] = req
+	}
+	return m
+}
+func strSchema() map[string]any          { return map[string]any{"type": "string"} }
+func intSchema(def int) map[string]any   { return map[string]any{"type": "integer", "default": def} }
+func boolSchema(def bool) map[string]any { return map[string]any{"type": "boolean", "default": def} }
+func strArrSchema() map[string]any {
+	return map[string]any{"type": "array", "items": map[string]any{"type": "string"}}
+}
+
+type rpcReq struct {
+	JSONRPC string          `json:"jsonrpc"`
+	ID      json.RawMessage `json:"id,omitempty"`
+	Method  string          `json:"method"`
+	Params  json.RawMessage `json:"params,omitempty"`
+}
+
+func (s *Server) HandleJSONRPC(raw []byte) ([]byte, bool) {
+	var req rpcReq
+	if err := json.Unmarshal(raw, &req); err != nil {
+		b, _ := json.Marshal(map[string]any{
+			"jsonrpc": "2.0", "id": nil,
+			"error": map[string]any{"code": -32700, "message": "Parse error: " + err.Error()},
+		})
+		return b, true
+	}
+	if len(req.ID) == 0 || string(req.ID) == "null" {
+		// Notification
+		return nil, false
+	}
+	reply := func(result any) ([]byte, bool) {
+		b, _ := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": req.ID, "result": result})
+		return b, true
+	}
+	replyErr := func(code int, msg string) ([]byte, bool) {
+		b, _ := json.Marshal(map[string]any{
+			"jsonrpc": "2.0", "id": req.ID,
+			"error": map[string]any{"code": code, "message": msg},
+		})
+		return b, true
+	}
+
+	switch req.Method {
+	case "initialize":
+		return reply(map[string]any{
+			"protocolVersion": ProtocolVersion,
+			"capabilities":    map[string]any{"tools": map[string]any{"listChanged": false}},
+			"serverInfo":      map[string]any{"name": "Tweet Intelligence", "version": "2.0.0-go"},
+		})
+	case "ping":
+		return reply(map[string]any{})
+	case "tools/list":
+		return reply(map[string]any{"tools": s.ToolDefs()})
+	case "tools/call":
+		var call struct {
+			Name      string         `json:"name"`
+			Arguments map[string]any `json:"arguments"`
+		}
+		if err := json.Unmarshal(req.Params, &call); err != nil {
+			return replyErr(-32602, "Invalid params: "+err.Error())
+		}
+		txt, isErr := s.callTool(call.Name, call.Arguments)
+		return reply(map[string]any{
+			"content": []map[string]any{{"type": "text", "text": txt}},
+			"isError": isErr,
+		})
+	default:
+		return replyErr(-32601, "Method not found: "+req.Method)
+	}
+}
+
+func (s *Server) callTool(name string, args map[string]any) (string, bool) {
+	if args == nil {
+		args = map[string]any{}
+	}
+	switch name {
+	case "search":
+		qs := asStringSlice(args["queries"])
+		if len(qs) == 0 {
+			if q := asString(args["query"]); q != "" {
+				qs = []string{q}
+			}
+		}
+		aw := s.eng.LoadAuthorWeights()
+		out, err := s.eng.ManifestSearch(search.ManifestParams{
+			Queries:       qs,
+			RowsPerQuery:  asInt(args["rows_per_query"], 8),
+			Kind:          asString(args["kind"]),
+			Author:        asString(args["author"]),
+			Days:          asInt(args["days"], 0),
+			PreferRecent:  asBool(args["prefer_recent"], true),
+			AuthorWeights: aw,
+		})
+		if err != nil {
+			return err.Error(), true
+		}
+		return out, false
+
+	case "pull":
+		out, err := s.eng.Pull(asStringSlice(args["refs"]), asInt(args["budget"], 8000))
+		if err != nil {
+			return err.Error(), true
+		}
+		return out, false
+
+	case "narrow":
+		out, err := s.eng.Narrow(asStringSlice(args["refs"]), asString(args["question"]))
+		if err != nil {
+			return err.Error(), true
+		}
+		return out, false
+
+	case "list_boxes":
+		return s.eng.ListBoxes(asString(args["video_id"])), false
+
+	case "research":
+		qs := asStringSlice(args["questions"])
+		aw := s.eng.LoadAuthorWeights()
+		res, err := s.eng.Research(search.ResearchParams{
+			Queries:       qs,
+			MaxTokens:     asInt(args["max_tokens"], 6000),
+			Kind:          asString(args["kind"]),
+			Author:        asString(args["author"]),
+			Days:          asInt(args["days"], 0),
+			PerAuthor:     asInt(args["per_author"], 4),
+			PreferRecent:  asBool(args["prefer_recent"], true),
+			AuthorWeights: aw,
+		})
+		if err != nil {
+			return err.Error(), true
+		}
+		return search.FormatPack(res), false
+
+	case "read_source":
+		var cursorPtr *int
+		if _, ok := args["cursor"]; ok && args["cursor"] != nil {
+			c := asInt(args["cursor"], 0)
+			cursorPtr = &c
+		}
+		out, err := s.eng.ReadSource(asString(args["ref"]), asInt(args["max_tokens"], 3000), cursorPtr)
+		if err != nil {
+			return err.Error(), true
+		}
+		return out, false
+
+	case "related_content":
+		ref := asString(args["ref"])
+		src := strings.SplitN(strings.SplitN(ref, "#", 2)[0], "@", 2)[0]
+		res, err := s.eng.Research(search.ResearchParams{
+			MaxTokens:  asInt(args["max_tokens"], 4000),
+			PerAuthor:  asInt(args["per_author"], 3),
+			SeedSource: src,
+		})
+		if err != nil {
+			return err.Error(), true
+		}
+		return search.FormatPack(res), false
+
+	case "list_experts", "list_authors":
+		return s.eng.ListExperts(asInt(args["limit"], 40)), false
+
+	case "list_channels":
+		return s.eng.ListExperts(asInt(args["limit"], 40)), false
+
+	case "whats_new":
+		return s.eng.WhatsNew(asInt(args["days"], 7), asInt(args["max_tokens"], 3000)), false
+
+	case "daily_brief":
+		return s.eng.DailyBrief(asInt(args["hours"], 24)), false
+
+	case "archive_status", "get_status":
+		return s.eng.ArchiveStatus(), false
+
+	case "errors":
+		return s.eng.ErrorsText(
+			asBool(args["unresolved_only"], true),
+			asString(args["facet"]),
+			asString(args["source"]),
+			asInt(args["limit"], 50),
+			asBool(args["stale_only"], false),
+		), false
+
+	case "search_tweets":
+		return s.legacySearch(asString(args["query"]), "tweet", asString(args["author"]), asInt(args["days"], 0),
+			asBool(args["historical"], false), asInt(args["limit"], 50), asInt(args["offset"], 0), "search_tweets")
+
+	case "search_youtube_transcripts", "search_youtube":
+		return s.legacySearch(asString(args["query"]), "youtube", asString(args["author"]), asInt(args["days"], 0),
+			asBool(args["historical"], false), asInt(args["limit"], 20), asInt(args["offset"], 0), name)
+
+	case "search_all":
+		return s.legacySearch(asString(args["query"]), asString(args["kind"]), asString(args["author"]), asInt(args["days"], 0),
+			asBool(args["historical"], false), asInt(args["limit"], 30), asInt(args["offset"], 0), "search_all")
+
+	case "get_thread":
+		return s.eng.GetThreadText(asString(args["thread_id"])), false
+
+	case "get_article":
+		return s.eng.GetArticleText(asString(args["article_id"])), false
+
+	case "get_tweet":
+		out, err := s.eng.ReadSource("tweet:"+asString(args["tweet_id"]), 3000, nil)
+		if err != nil {
+			return err.Error(), true
+		}
+		return out, false
+
+	case "get_recent_tweets":
+		return s.eng.GetRecentTweetsText(asInt(args["limit"], 20), asInt(args["hours"], 0)), false
+
+	case "get_tweets_by_author":
+		return s.legacySearch("", "tweet", asString(args["author"]), 0, false, asInt(args["limit"], 25), 0, "get_tweets_by_author")
+
+	case "get_video_transcript", "get_transcript":
+		out, err := s.eng.ReadSource("youtube:"+asString(args["video_id"]), asInt(args["max_tokens"], 3000), nil)
+		if err != nil {
+			return err.Error(), true
+		}
+		return out, false
+
+	case "get_channel_videos":
+		return s.eng.GetChannelVideosText(asString(args["channel_id"]), asInt(args["limit"], 20)), false
+
+	default:
+		return fmt.Sprintf("Unknown tool: %s", name), true
+	}
+}
+
+func (s *Server) legacySearch(query, kind, author string, days int, hist bool, limit, offset int, label string) (string, bool) {
+	res, err := s.eng.SearchContent(search.SearchParams{
+		Query:         query,
+		Kind:          kind,
+		Author:        author,
+		Days:          days,
+		Historical:    hist,
+		Limit:         limit,
+		Offset:        offset,
+		AuthorWeights: s.eng.LoadAuthorWeights(),
+	})
+	if err != nil {
+		return fmt.Sprintf("Error executing %s: %v", label, err), true
+	}
+	if res.Ambiguous {
+		return fmt.Sprintf("AMBIGUOUS_AUTHOR: Multiple authors matched '%s'. Candidates: %s. Please refine your search.",
+			author, strings.Join(res.Candidates, ", ")), false
+	}
+	if len(res.Items) == 0 {
+		return fmt.Sprintf("No results found for '%s' (total: %d).", query, res.Total), false
+	}
+	out := []string{fmt.Sprintf("=== %s results for '%s' (Found %d, showing %d, offset %d) ===",
+		label, query, res.Total, len(res.Items), offset), ""}
+	if res.Degraded {
+		out = append(out, "[DEGRADED MODE: Semantic model unavailable, using keyword retrieval only]")
+	}
+	for _, it := range res.Items {
+		out = append(out, search.FormatLegacySearchItem(it), "---")
+	}
+	return strings.Join(out, "\n"), false
+}
+
+// ServeStdio runs MCP JSON-RPC 2.0 over stdin/stdout with zero background idle threads.
+func (s *Server) ServeStdio(ctx context.Context) error {
+	scanner := bufio.NewScanner(os.Stdin)
+	scanner.Buffer(make([]byte, 64*1024), 4*1024*1024)
+	w := bufio.NewWriter(os.Stdout)
+	for scanner.Scan() {
+		select {
+		case <-ctx.Done():
+			return nil
+		default:
+		}
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" {
+			continue
+		}
+		resp, hasResp := s.HandleJSONRPC([]byte(line))
+		if hasResp {
+			_, _ = w.Write(resp)
+			_ = w.WriteByte('\n')
+			_ = w.Flush()
+		}
+	}
+	return scanner.Err()
+}
+
+func asString(v any) string {
+	if v == nil {
+		return ""
+	}
+	s, ok := v.(string)
+	if ok {
+		return s
+	}
+	return fmt.Sprint(v)
+}
+
+func asStringSlice(v any) []string {
+	if v == nil {
+		return nil
+	}
+	switch t := v.(type) {
+	case string:
+		if strings.TrimSpace(t) != "" {
+			return []string{t}
+		}
+	case []string:
+		return t
+	case []any:
+		out := make([]string, 0, len(t))
+		for _, item := range t {
+			if s := strings.TrimSpace(asString(item)); s != "" {
+				out = append(out, s)
+			}
+		}
+		return out
+	}
+	return nil
+}
+
+func asInt(v any, def int) int {
+	switch t := v.(type) {
+	case float64:
+		return int(t)
+	case int:
+		return t
+	case int64:
+		return int(t)
+	}
+	return def
+}
+
+func asBool(v any, def bool) bool {
+	if b, ok := v.(bool); ok {
+		return b
+	}
+	return def
+}

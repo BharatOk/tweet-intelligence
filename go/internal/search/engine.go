@@ -1,0 +1,1267 @@
+package search
+
+import (
+	"compress/zlib"
+	"encoding/json"
+	"fmt"
+	"io"
+	"math"
+	"os"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"runtime/debug"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+	"unicode"
+
+	"tweet-intelligence/internal/embed"
+	"tweet-intelligence/internal/sqlite"
+	"tweet-intelligence/internal/vectors"
+)
+
+const (
+	SemanticFloor = 0.20
+	WeakCovSim    = 0.55
+	WeakFamilyRel = 0.35
+	CharsPerToken = 3.6
+	DescMax       = 380
+	NeighborMS    = 120_000
+	DefaultFeed   = "https://raw.githubusercontent.com/BharatOk/tweet-intelligence/cloud-x-feed/feed.json"
+)
+
+var stopWords = map[string]bool{
+	"the": true, "a": true, "an": true, "and": true, "or": true, "of": true, "to": true, "in": true,
+	"on": true, "for": true, "with": true, "is": true, "are": true, "was": true, "were": true, "be": true,
+	"been": true, "it": true, "this": true, "that": true, "as": true, "at": true, "by": true, "from": true,
+	"how": true, "what": true, "why": true, "when": true, "which": true, "who": true, "do": true, "does": true,
+	"did": true, "can": true, "i": true, "we": true, "you": true, "they": true, "my": true, "our": true,
+	"your": true, "not": true, "no": true,
+}
+
+var clusterFiller = func() map[string]bool {
+	m := make(map[string]bool, 220)
+	for k := range stopWords {
+		m[k] = true
+	}
+	words := strings.Fields(
+		"about above across after again against all almost alone already also although always among another any anyone " +
+			"anything around away back based because become been before being below between beyond both came cannot come " +
+			"could doing done down during each either else enough even ever every everyone everything far few find first " +
+			"five four get gets getting give given goes going good got great had has have having hello here hers herself " +
+			"high him himself his however into itself just keep keeps kind know knows large last later least less let like " +
+			"likely little long look looking looks lots made make makes making many maybe mean means might more most mostly " +
+			"much must myself near need needs never next nice none nothing now off often okay once one ones only onto " +
+			"other others otherwise ought over own part parts per perhaps please possible put quite rather really right " +
+			"said same say saying says see seem seems seen set several she should show showed showing shows side since " +
+			"small some someone something sometimes soon sort still such sure take takes taking talk talking tell tells " +
+			"ten than thank thanks their theirs them themselves then there these they thing things think thinking third " +
+			"this those though thought three through thus till time times today together too took toward towards true try " +
+			"trying turn two under unless until upon use used uses using usually various very want wants way ways well " +
+			"went were whatever when where whether which while who whoever whom whose why will within without won work " +
+			"working works would yeah yes yet zero",
+	)
+	for _, w := range words {
+		m[w] = true
+	}
+	return m
+}()
+
+// Engine bundles read/write SQLite store, local INT8 MiniLM embedder, and IVF16 index.
+type Engine struct {
+	DB           *sqlite.DB
+	MLM          *embed.MiniLM8
+	IVF          *vectors.IVF16
+	DataDir      string
+	SettingsPath string
+	WatchlistDir string
+
+	cacheMu sync.Mutex
+	cache   map[string]*manifestCacheItem
+	order   []string
+}
+
+type manifestCacheItem struct {
+	Ref       string
+	Kind      string
+	Author    string
+	Date      string
+	Title     string
+	Desc      string
+	Prov      string
+	Tokens    int
+	Ranges    [][2]int64
+	BestRef   string
+	ChunkGIDs []uint32
+}
+
+// OpenEngine loads SQLite, IVF16, vector metadata, and optionally MiniLM INT8 (can be nil for degraded keyword mode).
+func OpenEngine(dataDir string) (*Engine, error) {
+	dbPath := filepath.Join(dataDir, "ti.sqlite")
+	ivfPath := filepath.Join(dataDir, "vectors.ivf16")
+	metaPath := filepath.Join(dataDir, "vectors.meta")
+	modelPath := filepath.Join(dataDir, "models", "minilm_l6_int8.bin")
+
+	db, err := sqlite.Open(dbPath, false)
+	if err != nil {
+		return nil, err
+	}
+	ivf, err := vectors.OpenIVF16(ivfPath, metaPath)
+	if err != nil {
+		db.Close()
+		return nil, err
+	}
+	mlm, err := embed.LoadMiniLM8(modelPath, 0)
+	if err != nil {
+		// Degraded keyword-only mode still allowed if model file missing.
+		mlm = nil
+	}
+	runtime.GC()
+	debug.FreeOSMemory()
+	return &Engine{
+		DB:           db,
+		MLM:          mlm,
+		IVF:          ivf,
+		DataDir:      dataDir,
+		SettingsPath: filepath.Join(dataDir, "settings.json"),
+		WatchlistDir: dataDir,
+		cache:        make(map[string]*manifestCacheItem, 256),
+	}, nil
+}
+
+func (e *Engine) Close() {
+	if e == nil {
+		return
+	}
+	if e.MLM != nil {
+		_ = e.MLM.Close()
+	}
+	if e.IVF != nil {
+		_ = e.IVF.Close()
+	}
+	if e.DB != nil {
+		e.DB.Close()
+	}
+}
+
+// ChunkRow holds hydrated metadata + text for one chunk from SQLite chunk_meta.
+type ChunkRow struct {
+	GID      uint32
+	Source   string
+	Parent   string
+	Box      string
+	Idx      int
+	Kind     string
+	Ref      string
+	AuthorID string
+	Author   string
+	Title    string
+	URL      string
+	DateTS   int64
+	State    string
+	ThreadID string
+	StartMS  int64
+	EndMS    int64
+	AI       bool
+	Usable   bool
+	Text     string
+	Tokens   map[string]bool
+	Vec      []float32
+}
+
+func (e *Engine) fetchChunksByGIDs(gids []uint32, loadVec bool) map[uint32]*ChunkRow {
+	out := make(map[uint32]*ChunkRow, len(gids))
+	if len(gids) == 0 || e.DB == nil {
+		return out
+	}
+	// Deduplicate
+	uniq := make([]uint32, 0, len(gids))
+	seen := make(map[uint32]bool, len(gids))
+	for _, g := range gids {
+		if !seen[g] {
+			seen[g] = true
+			uniq = append(uniq, g)
+		}
+	}
+	for start := 0; start < len(uniq); start += 100 {
+		end := min(start+100, len(uniq))
+		part := uniq[start:end]
+		phs := make([]string, len(part))
+		args := make([]any, len(part))
+		for i, g := range part {
+			phs[i] = "?"
+			args[i] = int64(g)
+		}
+		sqlStr := "SELECT gid, source, COALESCE(parent,''), COALESCE(box,''), idx, kind, ref, " +
+			"COALESCE(author_id,''), COALESCE(author,''), COALESCE(title,''), COALESCE(url,''), " +
+			"COALESCE(date_ts, -4611686018427387904), COALESCE(state,''), COALESCE(thread_id,''), " +
+			"COALESCE(start_ms,-1), COALESCE(end_ms,-1), ai, usable, COALESCE(text,'') " +
+			"FROM chunk_meta WHERE gid IN (" + strings.Join(phs, ",") + ")"
+		_ = e.DB.Query(sqlStr, func(st *sqlite.Stmt) error {
+			gid := uint32(st.ColumnInt64(0))
+			c := &ChunkRow{
+				GID:      gid,
+				Source:   st.ColumnText(1),
+				Parent:   st.ColumnText(2),
+				Box:      st.ColumnText(3),
+				Idx:      int(st.ColumnInt64(4)),
+				Kind:     st.ColumnText(5),
+				Ref:      st.ColumnText(6),
+				AuthorID: st.ColumnText(7),
+				Author:   st.ColumnText(8),
+				Title:    st.ColumnText(9),
+				URL:      st.ColumnText(10),
+				DateTS:   st.ColumnInt64(11),
+				State:    st.ColumnText(12),
+				ThreadID: st.ColumnText(13),
+				StartMS:  st.ColumnInt64(14),
+				EndMS:    st.ColumnInt64(15),
+				AI:       st.ColumnInt64(16) != 0,
+				Usable:   st.ColumnInt64(17) != 0,
+				Text:     st.ColumnText(18),
+			}
+			c.Tokens = TokenSet(c.Text)
+			if loadVec && e.IVF != nil {
+				c.Vec = e.IVF.ReadVector(gid)
+			}
+			out[gid] = c
+			return nil
+		}, args...)
+	}
+	return out
+}
+
+func TokenizeWords(text string) []string {
+	low := strings.ToLower(text)
+	var toks []string
+	var cur []rune
+	flush := func() {
+		if len(cur) >= 2 {
+			toks = append(toks, string(cur))
+		}
+		cur = cur[:0]
+	}
+	for _, r := range low {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_' {
+			cur = append(cur, r)
+		} else {
+			flush()
+		}
+	}
+	flush()
+	return toks
+}
+
+func TokenSet(text string) map[string]bool {
+	words := TokenizeWords(text)
+	set := make(map[string]bool, len(words))
+	for _, w := range words {
+		set[w] = true
+	}
+	return set
+}
+
+// NormalizeKind maps aliases ('x', 'video', 'transcript', 'all') to ('tweet'|'article'|'youtube'|"").
+func NormalizeKind(kind string) (string, error) {
+	k := strings.ToLower(strings.TrimSpace(kind))
+	switch k {
+	case "", "all", "*", "everything":
+		return "", nil
+	case "tweet", "tweets", "thread", "x", "x_post":
+		return "tweet", nil
+	case "article", "articles":
+		return "article", nil
+	case "youtube", "video", "videos", "transcript", "transcripts":
+		return "youtube", nil
+	default:
+		return "", fmt.Errorf("kind must be one of: tweet, article, youtube, all (aliases: x/x_post, video, transcript; 'all'/omit = no filter)")
+	}
+}
+
+// AuthorWeight resolves per-author weight matching Python _search._author_weight semantics, clamped to [0.25, 4.0].
+func AuthorWeight(weights map[string]float64, authorID, author string) float64 {
+	if len(weights) == 0 {
+		return 1.0
+	}
+	var raw *float64
+	if authorID != "" {
+		if v, ok := weights[authorID]; ok {
+			raw = &v
+		}
+	}
+	if raw == nil && author != "" {
+		norm := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(author, "@")))
+		for _, cand := range []string{author, "@" + norm, norm} {
+			if v, ok := weights[cand]; ok {
+				cv := v
+				raw = &cv
+				break
+			}
+		}
+		if raw == nil {
+			for k, v := range weights {
+				if strings.ToLower(strings.TrimSpace(strings.TrimPrefix(k, "@"))) == norm {
+					cv := v
+					raw = &cv
+					break
+				}
+			}
+		}
+	}
+	if raw == nil || math.IsNaN(*raw) || math.IsInf(*raw, 0) || *raw <= 0 {
+		return 1.0
+	}
+	if *raw < 0.25 {
+		return 0.25
+	}
+	if *raw > 4.0 {
+		return 4.0
+	}
+	return *raw
+}
+
+// LoadAuthorWeights reads author_weights from data/settings.json (falling back to SQLite settings table).
+func (e *Engine) LoadAuthorWeights() map[string]float64 {
+	if e.SettingsPath != "" {
+		if b, err := os.ReadFile(e.SettingsPath); err == nil {
+			var doc struct {
+				AuthorWeights map[string]float64 `json:"author_weights"`
+			}
+			if json.Unmarshal(b, &doc) == nil && len(doc.AuthorWeights) > 0 {
+				return doc.AuthorWeights
+			}
+		}
+	}
+	if e.DB != nil {
+		var raw string
+		_ = e.DB.Query("SELECT value_json FROM settings WHERE key='author_weights' LIMIT 1", func(st *sqlite.Stmt) error {
+			raw = st.ColumnText(0)
+			return nil
+		})
+		if raw != "" {
+			var m map[string]float64
+			if json.Unmarshal([]byte(raw), &m) == nil && len(m) > 0 {
+				return m
+			}
+		}
+	}
+	return nil
+}
+
+// AuthorResolution captures resolve_author_filter result including cross-platform disambiguation.
+type AuthorResolution struct {
+	AuthorID        string
+	Ambiguous       bool
+	Candidates      []string
+	AmbiguousDetail string
+}
+
+func (e *Engine) ResolveAuthorFilter(filter string) AuthorResolution {
+	q := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(filter, "@")))
+	if q == "" || e.DB == nil {
+		return AuthorResolution{}
+	}
+	type cand struct {
+		id       string
+		platform string
+		handle   string
+		name     string
+	}
+	var exact, partial []cand
+	_ = e.DB.Query(
+		"SELECT author_id, COALESCE(platform,''), COALESCE(handle,''), COALESCE(name,''), COALESCE(aliases,'[]') FROM authors",
+		func(st *sqlite.Stmt) error {
+			c := cand{
+				id:       st.ColumnText(0),
+				platform: st.ColumnText(1),
+				handle:   st.ColumnText(2),
+				name:     st.ColumnText(3),
+			}
+			var aliases []string
+			_ = json.Unmarshal([]byte(st.ColumnText(4)), &aliases)
+			nh := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(c.handle), "@"))
+			nn := strings.ToLower(strings.TrimSpace(c.name))
+			nid := strings.ToLower(strings.TrimSpace(c.id))
+			if q == nid || q == nh || q == nn {
+				exact = append(exact, c)
+				return nil
+			}
+			for _, al := range aliases {
+				if strings.ToLower(strings.TrimPrefix(strings.TrimSpace(al), "@")) == q {
+					exact = append(exact, c)
+					return nil
+				}
+			}
+			if strings.Contains(nh, q) || strings.Contains(nn, q) {
+				partial = append(partial, c)
+			}
+			return nil
+		},
+	)
+	matches := exact
+	if len(matches) == 0 {
+		matches = partial
+	}
+	if len(matches) == 0 {
+		// Also check youtube_channels or tweets directly if authors table lacked entry
+		return AuthorResolution{}
+	}
+	if len(matches) == 1 {
+		return AuthorResolution{AuthorID: matches[0].id}
+	}
+	cands := make([]string, 0, len(matches))
+	details := make([]string, 0, len(matches))
+	for _, c := range matches {
+		label := c.handle
+		if label == "" {
+			label = c.name
+		}
+		if label == "" {
+			label = c.id
+		}
+		cands = append(cands, label)
+		var cnt int64
+		if c.platform == "youtube" {
+			_ = e.DB.Query("SELECT count(*) FROM videos v JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE y.author_id=?",
+				func(st *sqlite.Stmt) error { cnt = st.ColumnInt64(0); return nil }, c.id)
+		} else {
+			_ = e.DB.Query("SELECT count(*) FROM tweets WHERE author_id=?",
+				func(st *sqlite.Stmt) error { cnt = st.ColumnInt64(0); return nil }, c.id)
+		}
+		details = append(details, fmt.Sprintf("%s (%s, %d items)", label, c.platform, cnt))
+	}
+	return AuthorResolution{
+		Ambiguous:       true,
+		Candidates:      cands,
+		AmbiguousDetail: strings.Join(details, "; "),
+	}
+}
+
+// SearchParams configures hybrid REST / legacy search.
+type SearchParams struct {
+	Query         string
+	Kind          string
+	Author        string
+	Days          int
+	Historical    bool
+	Limit         int
+	Offset        int
+	CaptureStatus string
+	AuthorWeights map[string]float64
+}
+
+// SearchResult matches Python search_content() HTTP payload shape.
+type SearchResult struct {
+	Items      []map[string]any `json:"items"`
+	Total      int              `json:"total"`
+	Limit      int              `json:"limit"`
+	Offset     int              `json:"offset"`
+	Degraded   bool             `json:"degraded"`
+	Query      string           `json:"query"`
+	Ambiguous  bool             `json:"-"`
+	Candidates []string         `json:"-"`
+}
+
+var xIDPattern = regexp.MustCompile(`(\d{10,})$`)
+
+func xCanonicalIdentity(kind, cid, url string) string {
+	if kind != "tweet" && kind != "thread" && kind != "article" {
+		return ""
+	}
+	if m := xIDPattern.FindStringSubmatch(cid); len(m) > 1 {
+		return m[1]
+	}
+	if m := xIDPattern.FindStringSubmatch(url); len(m) > 1 {
+		return m[1]
+	}
+	return ""
+}
+
+// FTS5Query builds safe FTS5 MATCH string ('"tok1" AND "tok2"' or OR fallback).
+func FTS5Query(q string, useOr bool) string {
+	toks := TokenizeWords(q)
+	if len(toks) == 0 {
+		return ""
+	}
+	seen := make(map[string]bool, len(toks))
+	uniq := make([]string, 0, len(toks))
+	for _, t := range toks {
+		if !stopWords[t] && !seen[t] {
+			seen[t] = true
+			uniq = append(uniq, `"`+t+`"`)
+		}
+	}
+	if len(uniq) == 0 {
+		for _, t := range toks {
+			if !seen[t] {
+				seen[t] = true
+				uniq = append(uniq, `"`+t+`"`)
+			}
+		}
+	}
+	sep := " AND "
+	if useOr {
+		sep = " OR "
+	}
+	return strings.Join(uniq, sep)
+}
+
+// SearchContent executes hybrid IVF16 semantic + SQLite FTS5 BM25 search with RRF fusion.
+func (e *Engine) SearchContent(p SearchParams) (*SearchResult, error) {
+	if p.Limit <= 0 {
+		p.Limit = 50
+	}
+	if p.Limit > 200 {
+		p.Limit = 200
+	}
+	if p.Offset < 0 {
+		p.Offset = 0
+	}
+	wantedKind, err := NormalizeKind(p.Kind)
+	if err != nil {
+		return nil, err
+	}
+	var resAuth AuthorResolution
+	if strings.TrimSpace(p.Author) != "" {
+		resAuth = e.ResolveAuthorFilter(p.Author)
+		if resAuth.Ambiguous {
+			return &SearchResult{
+				Items:      []map[string]any{},
+				Ambiguous:  true,
+				Candidates: resAuth.Candidates,
+				Limit:      p.Limit,
+				Offset:     p.Offset,
+				Query:      p.Query,
+			}, nil
+		}
+		if resAuth.AuthorID == "" {
+			return &SearchResult{
+				Items:  []map[string]any{},
+				Total:  0,
+				Limit:  p.Limit,
+				Offset: p.Offset,
+				Query:  p.Query,
+			}, nil
+		}
+	}
+
+	qTrim := strings.TrimSpace(p.Query)
+	if qTrim == "" {
+		return e.emptyQueryBrowse(p, wantedKind, resAuth.AuthorID)
+	}
+
+	// Build vector filter (base non-AI chunks for REST content items, just like search.py)
+	flt := vectors.Filter{
+		RequireAI: 1,
+		MinFloor:  SemanticFloor,
+		NProbe:    24,
+		MinDateTS: vectors.UnknownDate,
+	}
+	switch wantedKind {
+	case "tweet":
+		flt.KindMask = 1 << vectors.KindTweet
+	case "article":
+		flt.KindMask = 1 << vectors.KindArticle
+	case "youtube":
+		flt.KindMask = 1 << vectors.KindYouTube
+	}
+	if resAuth.AuthorID != "" {
+		aidx, ok := e.IVF.Meta.AuthorMap[resAuth.AuthorID]
+		if !ok {
+			return &SearchResult{Items: []map[string]any{}, Total: 0, Limit: p.Limit, Offset: p.Offset, Query: p.Query}, nil
+		}
+		flt.HasAuthor = true
+		flt.AuthorIdx = aidx
+	}
+	if p.Days > 0 {
+		flt.MinDateTS = time.Now().Unix() - int64(p.Days)*86400
+	}
+
+	var qVec []float32
+	degraded := false
+	if e.MLM != nil {
+		qVec, _ = e.MLM.EmbedCached(e.DB, qTrim)
+	}
+	if qVec == nil {
+		degraded = true
+	}
+
+	// 1. Semantic branch (per-source best chunk)
+	type semInfo struct {
+		sim float64
+		gid uint32
+		idx int32
+	}
+	semBySource := make(map[string]semInfo)
+	if qVec != nil && e.IVF != nil {
+		hits, _, _, err := e.IVF.Search(qVec, flt, 350, false)
+		if err != nil {
+			return nil, err
+		}
+		gids := make([]uint32, len(hits))
+		for i, h := range hits {
+			gids[i] = h.GID
+		}
+		metaRows := e.fetchChunksByGIDs(gids, false)
+		for _, h := range hits {
+			c := metaRows[h.GID]
+			if c == nil || c.AI {
+				continue
+			}
+			prev, ok := semBySource[c.Source]
+			if !ok || h.Score > prev.sim {
+				semBySource[c.Source] = semInfo{sim: h.Score, gid: h.GID, idx: int32(c.Idx)}
+			}
+		}
+		// Score any extra_vecs from live sync-cloud additions
+		e.scoreExtraVecs(qVec, flt, func(src string, sim float64) {
+			prev, ok := semBySource[src]
+			if !ok || sim > prev.sim {
+				semBySource[src] = semInfo{sim: sim, gid: 0, idx: 0}
+			}
+		})
+	}
+
+	type rankPair struct {
+		key string
+		val float64
+	}
+	semList := make([]rankPair, 0, len(semBySource))
+	for k, v := range semBySource {
+		semList = append(semList, rankPair{k, v.sim})
+	}
+	sort.Slice(semList, func(i, j int) bool {
+		if semList[i].val != semList[j].val {
+			return semList[i].val > semList[j].val
+		}
+		return semList[i].key < semList[j].key
+	})
+	if len(semList) > 150 {
+		semList = semList[:150]
+	}
+	semRank := make(map[string]int, len(semList))
+	for i, rp := range semList {
+		semRank[rp.key] = i + 1
+	}
+
+	// 2. Keyword branch via FTS5 BM25 (tier1 AND first, then tier2 OR)
+	kwOrder := make([]string, 0, 150)
+	kwSeen := make(map[string]bool)
+	for _, useOr := range []bool{false, true} {
+		matchStr := FTS5Query(qTrim, useOr)
+		if matchStr == "" || (len(strings.Fields(matchStr)) == 1 && useOr) {
+			continue
+		}
+		sqlStr := "SELECT kind, ext_id FROM fts WHERE fts MATCH ?"
+		args := []any{matchStr}
+		if wantedKind != "" {
+			sqlStr += " AND kind = ?"
+			args = append(args, wantedKind)
+		}
+		sqlStr += " ORDER BY rank LIMIT 150"
+		_ = e.DB.Query(sqlStr, func(st *sqlite.Stmt) error {
+			k := st.ColumnText(0)
+			ext := st.ColumnText(1)
+			srcKey := ext
+			if k == "tweet" {
+				srcKey = "tweet:" + ext
+			} else if k == "article" {
+				srcKey = "article:" + ext
+			}
+			if !kwSeen[srcKey] {
+				kwSeen[srcKey] = true
+				kwOrder = append(kwOrder, srcKey)
+			}
+			return nil
+		}, args...)
+		if len(kwOrder) >= 150 {
+			break
+		}
+	}
+	if len(kwOrder) > 150 {
+		kwOrder = kwOrder[:150]
+	}
+	kwRank := make(map[string]int, len(kwOrder))
+	for i, s := range kwOrder {
+		kwRank[s] = i + 1
+	}
+
+	// Collect all union keys
+	unionKeys := make(map[string]bool, len(semRank)+len(kwRank))
+	for k := range semRank {
+		unionKeys[k] = true
+	}
+	for k := range kwRank {
+		unionKeys[k] = true
+	}
+
+	// Hydrate source metadata from SQLite
+	sourcesList := make([]string, 0, len(unionKeys))
+	for k := range unionKeys {
+		sourcesList = append(sourcesList, k)
+	}
+	hydrated := e.hydrateSources(sourcesList, wantedKind, resAuth.AuthorID, p.Days, p.CaptureStatus)
+
+	nowSec := float64(time.Now().Unix())
+	type rankedItem struct {
+		item  map[string]any
+		score float64
+		ts    int64
+		cid   string
+		kind  string
+	}
+	richness := map[string]int{"article": 2, "thread": 1, "tweet": 0, "youtube": 0}
+	byIdent := make(map[string]rankedItem)
+	nonX := make([]rankedItem, 0, len(hydrated))
+
+	for srcKey, item := range hydrated {
+		sr, hasSem := semRank[srcKey]
+		kr, hasKw := kwRank[srcKey]
+		var semTerm, kwTerm float64
+		if hasSem {
+			semTerm = 0.7 / (60.0 + float64(sr))
+		}
+		if hasKw {
+			kwTerm = 0.3 / (60.0 + float64(kr))
+		}
+		fused := semTerm + kwTerm
+		normFusion := fused / (1.0 / 61.0)
+		var recDecay *float64
+		finalScore := normFusion
+		dateTS := item.dateTS
+		if p.Days <= 0 && !p.Historical && dateTS != vectors.UnknownDate && dateTS > 0 {
+			ageDays := math.Max(0.0, (nowSec-float64(dateTS))/86400.0)
+			d := math.Exp(-math.Log(2.0) * ageDays / 90.0)
+			recDecay = &d
+			finalScore = 0.9*normFusion + 0.1*d
+		}
+		aw := 1.0
+		if len(p.AuthorWeights) > 0 {
+			aw = AuthorWeight(p.AuthorWeights, item.authorID, item.author)
+			if aw != 1.0 {
+				finalScore *= aw
+			}
+		}
+		var semSim any
+		if sinfo, ok := semBySource[srcKey]; ok {
+			semSim = math.Round(sinfo.sim*1e6) / 1e6
+			if snippet := e.bestChunkSnippet(srcKey, sinfo.idx); snippet != "" && len(item.matchedSpans) == 0 {
+				item.matchedSpans = []string{clipRunes(snippet, 280)}
+			}
+		}
+		if len(item.matchedSpans) == 0 && item.fallbackText != "" {
+			item.matchedSpans = []string{clipRunes(item.fallbackText, 280)}
+		}
+		cleanText := ""
+		if len(item.matchedSpans) > 0 {
+			cleanText = item.matchedSpans[0]
+		}
+		rc := map[string]any{
+			"semantic_similarity": semSim,
+			"fused_score":         math.Round(fused*1e6) / 1e6,
+			"normalized_fusion":   math.Round(normFusion*1e6) / 1e6,
+			"author_weight":       math.Round(aw*1e4) / 1e4,
+			"final_score":         math.Round(finalScore*1e6) / 1e6,
+		}
+		if hasSem {
+			rc["semantic_rank"] = sr
+		} else {
+			rc["semantic_rank"] = nil
+		}
+		if hasKw {
+			rc["keyword_rank"] = kr
+		} else {
+			rc["keyword_rank"] = nil
+		}
+		if recDecay != nil {
+			rc["recency_decay"] = math.Round(*recDecay*1e6) / 1e6
+		} else {
+			rc["recency_decay"] = nil
+		}
+
+		obj := map[string]any{
+			"id":                item.id,
+			"canonical_id":      item.canonicalID,
+			"author_id":         nullableStr(item.authorID),
+			"kind":              item.kind,
+			"url":               item.url,
+			"date":              item.dateISO,
+			"author":            item.author,
+			"capture_status":    item.captureStatus,
+			"thread_nodes":      nil,
+			"coverage_state":    nil,
+			"clean_text":        cleanText,
+			"ai_summary":        item.aiSummary,
+			"language":          item.language,
+			"is_generated":      item.isGenerated,
+			"title":             item.title,
+			"matched_spans":     item.matchedSpans,
+			"unread_media":      item.unreadMedia,
+			"coverage_warnings": []string{},
+			"rank_components":   rc,
+			"final_score":       finalScore,
+		}
+		if item.aiClass != nil {
+			obj["ai_class"] = *item.aiClass
+		}
+
+		ri := rankedItem{item: obj, score: finalScore, ts: dateTS, cid: item.canonicalID, kind: item.kind}
+		xid := xCanonicalIdentity(item.kind, item.canonicalID, item.url)
+		if xid == "" {
+			nonX = append(nonX, ri)
+			continue
+		}
+		if prev, exists := byIdent[xid]; exists {
+			if ri.score > prev.score || (ri.score == prev.score && richness[ri.kind] > richness[prev.kind]) {
+				byIdent[xid] = ri
+			}
+		} else {
+			byIdent[xid] = ri
+		}
+	}
+
+	combined := make([]rankedItem, 0, len(nonX)+len(byIdent))
+	combined = append(combined, nonX...)
+	for _, ri := range byIdent {
+		combined = append(combined, ri)
+	}
+	sort.Slice(combined, func(i, j int) bool {
+		if combined[i].score != combined[j].score {
+			return combined[i].score > combined[j].score
+		}
+		if combined[i].ts != combined[j].ts {
+			return combined[i].ts > combined[j].ts
+		}
+		if combined[i].cid != combined[j].cid {
+			return combined[i].cid < combined[j].cid
+		}
+		return combined[i].kind < combined[j].kind
+	})
+	total := len(combined)
+	if p.Offset >= total {
+		return &SearchResult{Items: []map[string]any{}, Total: total, Limit: p.Limit, Offset: p.Offset, Degraded: degraded, Query: p.Query}, nil
+	}
+	end := min(p.Offset+p.Limit, total)
+	paged := make([]map[string]any, 0, end-p.Offset)
+	for _, ri := range combined[p.Offset:end] {
+		paged = append(paged, ri.item)
+	}
+	return &SearchResult{
+		Items:    paged,
+		Total:    total,
+		Limit:    p.Limit,
+		Offset:   p.Offset,
+		Degraded: degraded,
+		Query:    p.Query,
+	}, nil
+}
+
+type hydratedSource struct {
+	id            string
+	canonicalID   string
+	authorID      string
+	kind          string
+	url           string
+	dateISO       string
+	dateTS        int64
+	author        string
+	captureStatus string
+	aiSummary     any
+	aiClass       *string
+	language      any
+	isGenerated   any
+	title         string
+	matchedSpans  []string
+	fallbackText  string
+	unreadMedia   int
+}
+
+func (e *Engine) hydrateSources(sources []string, kindFilter, authorIDFilter string, days int, captureStatus string) map[string]*hydratedSource {
+	out := make(map[string]*hydratedSource, len(sources))
+	var tweetIDs, articleIDs, ytSources []string
+	for _, s := range sources {
+		if strings.HasPrefix(s, "tweet:") {
+			tweetIDs = append(tweetIDs, strings.TrimPrefix(s, "tweet:"))
+		} else if strings.HasPrefix(s, "article:") {
+			articleIDs = append(articleIDs, strings.TrimPrefix(s, "article:"))
+		} else if strings.HasPrefix(s, "youtube:") {
+			ytSources = append(ytSources, s)
+		}
+	}
+	minTS := int64(0)
+	if days > 0 {
+		minTS = time.Now().Unix() - int64(days)*86400
+	}
+	if len(tweetIDs) > 0 && (kindFilter == "" || kindFilter == "tweet") {
+		for s := 0; s < len(tweetIDs); s += 80 {
+			part := tweetIDs[s:min(s+80, len(tweetIDs))]
+			phs := make([]string, len(part))
+			args := make([]any, len(part))
+			for i, id := range part {
+				phs[i] = "?"
+				args[i] = id
+			}
+			sqlStr := "SELECT tweet_id, COALESCE(url,''), COALESCE(author_id,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), " +
+				"COALESCE(posted_at,'unknown'), COALESCE(posted_ts,-4611686018427387904), COALESCE(content_state,'complete'), " +
+				"ai_summary, ai_class, COALESCE(NULLIF(clean_text,''), raw_text, ''), COALESCE(unread_media, 0) " +
+				"FROM tweets WHERE tweet_id IN (" + strings.Join(phs, ",") + ")"
+			_ = e.DB.Query(sqlStr, func(st *sqlite.Stmt) error {
+				tid := st.ColumnText(0)
+				aid := st.ColumnText(2)
+				if authorIDFilter != "" && aid != authorIDFilter {
+					return nil
+				}
+				pts := st.ColumnInt64(5)
+				if minTS > 0 && (pts == vectors.UnknownDate || pts < minTS) {
+					return nil
+				}
+				cstate := st.ColumnText(6)
+				if captureStatus != "" && cstate != captureStatus {
+					return nil
+				}
+				var aiSumm any
+				if !st.ColumnIsNull(7) {
+					aiSumm = st.ColumnText(7)
+				}
+				var aiCls *string
+				if !st.ColumnIsNull(8) {
+					v := st.ColumnText(8)
+					aiCls = &v
+				}
+				out["tweet:"+tid] = &hydratedSource{
+					id:            tid,
+					canonicalID:   tid,
+					authorID:      aid,
+					kind:          "tweet",
+					url:           st.ColumnText(1),
+					dateISO:       st.ColumnText(4),
+					dateTS:        pts,
+					author:        st.ColumnText(3),
+					captureStatus: cstate,
+					aiSummary:     aiSumm,
+					aiClass:       aiCls,
+					title:         "",
+					fallbackText:  st.ColumnText(9),
+					unreadMedia:   int(st.ColumnInt64(10)),
+				}
+				return nil
+			}, args...)
+		}
+	}
+	if len(articleIDs) > 0 && (kindFilter == "" || kindFilter == "article") {
+		for s := 0; s < len(articleIDs); s += 80 {
+			part := articleIDs[s:min(s+80, len(articleIDs))]
+			phs := make([]string, len(part))
+			args := make([]any, len(part))
+			for i, id := range part {
+				phs[i] = "?"
+				args[i] = id
+			}
+			sqlStr := "SELECT article_id, COALESCE(url,''), COALESCE(author_id,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), " +
+				"COALESCE(title,''), COALESCE(published_at, collected_at, 'unknown'), COALESCE(published_ts,-4611686018427387904), " +
+				"COALESCE(content_state,'complete'), ai_summary, COALESCE(NULLIF(text,''), raw_text, '') " +
+				"FROM articles WHERE article_id IN (" + strings.Join(phs, ",") + ")"
+			_ = e.DB.Query(sqlStr, func(st *sqlite.Stmt) error {
+				id := st.ColumnText(0)
+				aid := st.ColumnText(2)
+				if authorIDFilter != "" && aid != authorIDFilter {
+					return nil
+				}
+				pts := st.ColumnInt64(6)
+				if minTS > 0 && (pts == vectors.UnknownDate || pts < minTS) {
+					return nil
+				}
+				cstate := st.ColumnText(7)
+				if captureStatus != "" && cstate != captureStatus {
+					return nil
+				}
+				var aiSumm any
+				if !st.ColumnIsNull(8) {
+					aiSumm = st.ColumnText(8)
+				}
+				out["article:"+id] = &hydratedSource{
+					id:            id,
+					canonicalID:   id,
+					authorID:      aid,
+					kind:          "article",
+					url:           st.ColumnText(1),
+					title:         st.ColumnText(4),
+					dateISO:       st.ColumnText(5),
+					dateTS:        pts,
+					author:        st.ColumnText(3),
+					captureStatus: cstate,
+					aiSummary:     aiSumm,
+					fallbackText:  st.ColumnText(9),
+				}
+				return nil
+			}, args...)
+		}
+	}
+	if len(ytSources) > 0 && (kindFilter == "" || kindFilter == "youtube") {
+		for _, ys := range ytSources {
+			parts := strings.Split(ys, ":")
+			if len(parts) < 4 {
+				continue
+			}
+			vid, lang, gen := parts[1], parts[2], 0
+			if parts[3] == "True" || parts[3] == "true" || parts[3] == "1" {
+				gen = 1
+			}
+			sqlStr := "SELECT COALESCE(v.url,''), COALESCE(NULLIF(y.name,''), y.handle, 'YouTube'), COALESCE(y.author_id,''), " +
+				"COALESCE(v.title, t.title, ''), COALESCE(v.published_at, t.fetched_at, 'unknown'), " +
+				"COALESCE(v.published_ts, t.fetched_ts, -4611686018427387904), COALESCE(t.content_state,'complete'), " +
+				"COALESCE(t.text,'') FROM transcripts t LEFT JOIN videos v ON v.video_id=t.video_id " +
+				"LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id " +
+				"WHERE t.video_id=? AND t.language=? AND t.is_generated=? LIMIT 1"
+			_ = e.DB.Query(sqlStr, func(st *sqlite.Stmt) error {
+				aid := st.ColumnText(2)
+				if authorIDFilter != "" && aid != authorIDFilter {
+					return nil
+				}
+				pts := st.ColumnInt64(5)
+				if minTS > 0 && (pts == vectors.UnknownDate || pts < minTS) {
+					return nil
+				}
+				cstate := st.ColumnText(6)
+				if captureStatus != "" && cstate != captureStatus {
+					return nil
+				}
+				out[ys] = &hydratedSource{
+					id:            vid,
+					canonicalID:   vid,
+					authorID:      aid,
+					kind:          "youtube",
+					url:           st.ColumnText(0),
+					author:        st.ColumnText(1),
+					title:         st.ColumnText(3),
+					dateISO:       st.ColumnText(4),
+					dateTS:        pts,
+					captureStatus: cstate,
+					language:      lang,
+					isGenerated:   gen == 1,
+					fallbackText:  st.ColumnText(7),
+				}
+				return nil
+			}, vid, lang, gen)
+		}
+	}
+	return out
+}
+
+func (e *Engine) bestChunkSnippet(source string, idx int32) string {
+	var txt string
+	_ = e.DB.Query("SELECT COALESCE(text,'') FROM chunk_meta WHERE source=? AND idx=? AND ai=0 LIMIT 1", func(st *sqlite.Stmt) error {
+		txt = st.ColumnText(0)
+		return nil
+	}, source, int(idx))
+	return txt
+}
+
+func (e *Engine) emptyQueryBrowse(p SearchParams, wantedKind, authorID string) (*SearchResult, error) {
+	items := make([]map[string]any, 0, p.Limit)
+	if wantedKind == "" || wantedKind == "tweet" {
+		sqlStr := "SELECT tweet_id, COALESCE(url,''), COALESCE(author_id,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), " +
+			"COALESCE(posted_at,'unknown'), COALESCE(posted_ts,0), COALESCE(content_state,'complete'), COALESCE(NULLIF(clean_text,''), raw_text, ''), " +
+			"ai_summary, ai_class, COALESCE(unread_media,0) FROM tweets WHERE 1=1"
+		var args []any
+		if authorID != "" {
+			sqlStr += " AND author_id=?"
+			args = append(args, authorID)
+		}
+		if p.Days > 0 {
+			sqlStr += " AND posted_ts >= ?"
+			args = append(args, time.Now().Unix()-int64(p.Days)*86400)
+		}
+		sqlStr += " ORDER BY posted_ts DESC LIMIT ?"
+		args = append(args, p.Offset+p.Limit)
+		_ = e.DB.Query(sqlStr, func(st *sqlite.Stmt) error {
+			var aiS any
+			if !st.ColumnIsNull(8) {
+				aiS = st.ColumnText(8)
+			}
+			tid := st.ColumnText(0)
+			txt := clipRunes(st.ColumnText(7), 280)
+			obj := map[string]any{
+				"id":                tid,
+				"canonical_id":      tid,
+				"author_id":         nullableStr(st.ColumnText(2)),
+				"kind":              "tweet",
+				"url":               st.ColumnText(1),
+				"date":              st.ColumnText(4),
+				"author":            st.ColumnText(3),
+				"capture_status":    st.ColumnText(6),
+				"clean_text":        txt,
+				"ai_summary":        aiS,
+				"title":             "",
+				"matched_spans":     []string{txt},
+				"unread_media":      st.ColumnInt64(10),
+				"coverage_warnings": []string{},
+			}
+			if !st.ColumnIsNull(9) {
+				obj["ai_class"] = st.ColumnText(9)
+			}
+			items = append(items, obj)
+			return nil
+		}, args...)
+	}
+	total := len(items)
+	if p.Offset >= total {
+		return &SearchResult{Items: []map[string]any{}, Total: total, Limit: p.Limit, Offset: p.Offset, Query: ""}, nil
+	}
+	end := min(p.Offset+p.Limit, total)
+	return &SearchResult{Items: items[p.Offset:end], Total: total, Limit: p.Limit, Offset: p.Offset, Query: ""}, nil
+}
+
+func (e *Engine) scoreExtraVecs(q []float32, flt vectors.Filter, cb func(source string, sim float64)) {
+	if e.DB == nil {
+		return
+	}
+	_ = e.DB.Query(
+		"SELECT source, kind, COALESCE(author_id,''), COALESCE(date_ts, -4611686018427387904), vec FROM extra_vecs",
+		func(st *sqlite.Stmt) error {
+			src := st.ColumnText(0)
+			k := st.ColumnText(1)
+			aid := st.ColumnText(2)
+			dts := st.ColumnInt64(3)
+			if flt.HasAuthor {
+				if e.IVF != nil && flt.AuthorIdx < uint16(len(e.IVF.Meta.Authors)) && e.IVF.Meta.Authors[flt.AuthorIdx] != aid {
+					return nil
+				}
+			}
+			if flt.MinDateTS > vectors.UnknownDate && (dts == vectors.UnknownDate || dts < flt.MinDateTS) {
+				return nil
+			}
+			if flt.KindMask != 0 {
+				var code uint8 = vectors.KindTweet
+				if k == "article" {
+					code = vectors.KindArticle
+				} else if k == "youtube" {
+					code = vectors.KindYouTube
+				}
+				if (flt.KindMask & (1 << code)) == 0 {
+					return nil
+				}
+			}
+			v := embed.DecodeVec(st.ColumnBlobCopy(4))
+			if v == nil {
+				return nil
+			}
+			cos := vectors.Cosine(q, v)
+			if cos >= flt.MinFloor {
+				cb(src, cos)
+			}
+			return nil
+		},
+	)
+}
+
+func clipWords(text string, limit int) string {
+	flat := strings.Join(strings.Fields(text), " ")
+	runes := []rune(flat)
+	if len(runes) <= limit {
+		return flat
+	}
+	head := string(runes[:limit])
+	if idx := strings.LastIndex(head, " "); idx > 0 {
+		head = head[:idx]
+	} else if fields := strings.Fields(flat); len(fields) > 0 {
+		head = fields[0]
+	}
+	return strings.TrimRight(head, " ,;:-") + "..."
+}
+
+func clipRunes(text string, n int) string {
+	r := []rune(text)
+	if len(r) <= n {
+		return text
+	}
+	return string(r[:n])
+}
+
+func nullableStr(s string) any {
+	if s == "" {
+		return nil
+	}
+	return s
+}
+
+func estTokens(s string) int {
+	return int(float64(len(s))/CharsPerToken) + 1
+}
+
+func formatDay(ts int64) string {
+	if ts == vectors.UnknownDate || ts <= 0 {
+		return "unknown date"
+	}
+	return time.Unix(ts, 0).UTC().Format("2006-01-02")
+}
+
+func formatDateStr(iso string) string {
+	if iso == "" {
+		return "unknown date"
+	}
+	if len(iso) >= 10 {
+		return iso[:10]
+	}
+	return iso
+}
+
+func formatMMSS(ms int64) string {
+	s := max(int64(0), ms/1000)
+	if s >= 3600 {
+		return fmt.Sprintf("%d:%02d:%02d", s/3600, (s%3600)/60, s%60)
+	}
+	return fmt.Sprintf("%d:%02d", s/60, s%60)
+}
+
+func formatLink(url string, ms int64) string {
+	if ms < 0 || url == "" {
+		return url
+	}
+	sep := "?"
+	if strings.Contains(url, "?") {
+		sep = "&"
+	}
+	return fmt.Sprintf("%s%st=%ds", url, sep, ms/1000)
+}
+
+func decompressZlib(b []byte) string {
+	if len(b) == 0 {
+		return ""
+	}
+	r, err := zlib.NewReader(strings.NewReader(string(b)))
+	if err != nil {
+		return string(b)
+	}
+	defer r.Close()
+	out, err := io.ReadAll(r)
+	if err != nil {
+		return string(b)
+	}
+	return string(out)
+}
+
+func sha1Hex8(text string) string {
+	return embed.SHA1Hex8([]byte(text))
+}
+
+func parseInt64Default(s string, def int64) int64 {
+	if s == "" {
+		return def
+	}
+	v, err := strconv.ParseInt(s, 10, 64)
+	if err != nil {
+		return def
+	}
+	return v
+}
+
+func ensureBinary(b bool) string {
+	if b {
+		return "True"
+	}
+	return "False"
+}

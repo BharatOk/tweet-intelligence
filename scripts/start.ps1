@@ -10,25 +10,13 @@
 param (
     [switch]$Background,
     [switch]$Managed,
+    [switch]$GoEngine,
+    [switch]$LegacyPython,
     [int]$Port = 3010
 )
 
 $ErrorActionPreference = "Stop"
 
-$VenvDir = Join-Path $PSScriptRoot "..\.venv\Scripts"
-$PythonExePath = Join-Path $VenvDir "python.exe"
-if (-not (Test-Path -LiteralPath $PythonExePath)) {
-    Write-Host "[FAIL] Virtual environment Python not found at: $PythonExePath" -ForegroundColor Red
-    exit 1
-}
-$PythonExe = (Resolve-Path -LiteralPath $PythonExePath).Path
-$BackendDirPath = Join-Path $PSScriptRoot "..\backend"
-if (-not (Test-Path -LiteralPath $BackendDirPath)) {
-    Write-Host "[FAIL] Backend package directory not found at: $BackendDirPath" -ForegroundColor Red
-    exit 1
-}
-$BackendDir = (Resolve-Path -LiteralPath $BackendDirPath).Path
-$env:PYTHONPATH = "$BackendDir;$env:PYTHONPATH"
 . (Join-Path $PSScriptRoot 'install-contract.ps1')
 $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $Contract=Get-TweetIntelligenceInstallContract $ProjectRoot
@@ -60,6 +48,67 @@ function Test-CoreHealth {
         Start-Sleep -Milliseconds 700
     }
 }
+
+if (-not $LegacyPython) {
+    # Native Go core (bin\ti-core.exe serve): < 50 MiB active RAM, auto-exits
+    # on idle so idle RAM/CPU drops to 0.0 MB / 0.0%. Use -LegacyPython to
+    # launch the Python/DuckDB core instead.
+    $GoExe = Join-Path $ProjectRoot 'bin\ti-core.exe'
+    if (-not (Test-Path -LiteralPath $GoExe)) {
+        Write-Host "[FAIL] Go engine not found: $GoExe (build: go build ./cmd/ti-core)" -ForegroundColor Red
+        exit 1
+    }
+    $Existing = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.OwningProcess -gt 0 }
+    if ($Existing) {
+        try {
+            $H = Invoke-RestMethod -Uri "http://127.0.0.1:$Port/health" -TimeoutSec 3
+            if ($H.ok -eq $true -and $H.data.ready -eq $true) {
+                Write-Host "[PASS] Tweet Intelligence core is already healthy on http://127.0.0.1:$Port"
+                exit 0
+            }
+        } catch { }
+        Write-Host "[FAIL] Port $Port is in use by an unverified owner; Go engine not started." -ForegroundColor Red
+        exit 1
+    }
+    $DataDirAbs = $Contract.DataDir
+    if ($Background -or $Managed) {
+        $LogDir = Join-Path $env:LOCALAPPDATA 'TweetIntelligence'
+        New-Item -ItemType Directory -Path $LogDir -Force | Out-Null
+        $GoProc = Start-Process -FilePath $GoExe -ArgumentList ("serve --port $Port --idle-timeout 60s --data-dir `"$DataDirAbs`"") -WorkingDirectory $ProjectRoot -WindowStyle Hidden -RedirectStandardOutput (Join-Path $LogDir 'ti-core.stdout.log') -RedirectStandardError (Join-Path $LogDir 'ti-core.stderr.log') -PassThru
+        Write-Host "[STARTING] Go engine (PID $($GoProc.Id)) on port $Port; readiness via /health."
+    } else {
+        Write-Host "Starting Go engine in foreground on port $Port (Ctrl+C to stop)..."
+        & $GoExe serve --port $Port --idle-timeout 0s --data-dir "$DataDirAbs"
+        exit $LASTEXITCODE
+    }
+    $Deadline = (Get-Date).AddSeconds(30)
+    while ((Get-Date) -lt $Deadline) {
+        try {
+            $H = Invoke-RestMethod -Uri "http://127.0.0.1:$Port/health" -TimeoutSec 3
+            if ($H.ok -eq $true -and $H.data.ready -eq $true) {
+                Write-Host "[PASS] Go engine ready on http://127.0.0.1:$Port"
+                exit 0
+            }
+        } catch { Start-Sleep -Milliseconds 500 }
+    }
+    Write-Host '[FAIL] Go engine did not report ready within 30s.' -ForegroundColor Red
+    exit 1
+}
+
+$VenvDir = Join-Path $PSScriptRoot "..\.venv\Scripts"
+$PythonExePath = Join-Path $VenvDir "python.exe"
+if (-not (Test-Path -LiteralPath $PythonExePath)) {
+    Write-Host "[FAIL] Virtual environment Python not found at: $PythonExePath" -ForegroundColor Red
+    exit 1
+}
+$PythonExe = (Resolve-Path -LiteralPath $PythonExePath).Path
+$BackendDirPath = Join-Path $PSScriptRoot "..\backend"
+if (-not (Test-Path -LiteralPath $BackendDirPath)) {
+    Write-Host "[FAIL] Backend package directory not found at: $BackendDirPath" -ForegroundColor Red
+    exit 1
+}
+$BackendDir = (Resolve-Path -LiteralPath $BackendDirPath).Path
+$env:PYTHONPATH = "$BackendDir;$env:PYTHONPATH"
 
 # Check if port is already listening
 $ExistingConn = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.OwningProcess -gt 0 }
