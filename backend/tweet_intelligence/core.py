@@ -1033,6 +1033,8 @@ def run_youtube_pipeline(
                     message = channel_errors[-1].get('message') if channel_errors else (latest.get('last_error') or ('Transcript work remains pending.' if actionable_pending or cooldown or deferred_live else None))
                 repository._execute(db, "UPDATE youtube_channels SET status=?,last_error=? WHERE channel_id=?", [status,message,cid])
 
+    repository.resolve_completed_youtube_run_errors(db)
+
     return {
         "channels_synced": len(feed_results),
         "gaps_detected": gaps_detected,
@@ -1240,6 +1242,19 @@ def create_app(
             )
             app.state.scheduler = sched
         return sched
+
+    def _wake_background_workers() -> None:
+        sched = getattr(app.state, "scheduler", None)
+        if sched is not None and hasattr(sched, "wake"):
+            sched.wake()
+        try:
+            try:
+                from backend.tweet_intelligence import llm_queue as _llm_queue
+            except ImportError:
+                from tweet_intelligence import llm_queue as _llm_queue
+            _llm_queue.wake_workers()
+        except Exception:
+            pass
 
     def get_ingestion_disk_guard():
         guard = getattr(app.state, "ingestion_disk_guard", None)
@@ -1559,6 +1574,7 @@ def create_app(
         # Manual requests coalesce with an active matching source without consuming scheduled eligibility
         if trigger == "manual":
             res = sched.execute_manual_run(source=scope, db=db)
+            _wake_background_workers()
             if scope == "youtube" and not res["coalesced"]:
                 background_tasks.add_task(
                     app.state.manual_youtube_job,
@@ -1616,6 +1632,7 @@ def create_app(
                 relevant_date=calendar_date,
                 status="running",
             )
+            _wake_background_workers()
             return success_response(run_record)
 
     @app.get("/v1/runs/{run_id}")
@@ -1962,6 +1979,8 @@ def create_app(
             feed_url=body.get("feed_url") or None,
             feed_path=body.get("feed_path") or None,
         )
+        if stats.get("saved"):
+            _wake_background_workers()
         return success_response(stats)
 
     # ------------------------------------------------------------------
@@ -2222,6 +2241,7 @@ def create_app(
                     conn.execute("COMMIT")
                     app.state.x_batch_activity = {**activity, "phase": "committed",
                         "commit_ms": (perf_counter() - committing) * 1000, "total_ms": (perf_counter() - started) * 1000}
+                    _wake_background_workers()
                 except Exception:
                     conn.execute("ROLLBACK")
                     raise
@@ -3212,6 +3232,7 @@ def create_app(
                     _configured_max_videos_per_channel(get_config()), retry_channels,retry_videos,
                     pipeline=app.state.youtube_pipeline, should_stop=app.state.shutdown_event.is_set,
                 )
+            _wake_background_workers()
             return success_response({"retrying": True, **run_request, "item_url": item_url})
 
         return error_response(
@@ -3300,6 +3321,7 @@ def create_app(
                 message=str(exc),
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
+        _wake_background_workers()
         return success_response(_redact_settings_for_response(new_settings))
 
     @app.post("/v1/backups")

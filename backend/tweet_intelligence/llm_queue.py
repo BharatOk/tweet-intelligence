@@ -920,20 +920,50 @@ def reconcile_llm_errors(db: Any, cfg: Dict[str, Any]) -> int:
     return resolved
 
 
+_ACTIVE_WORKERS: "weakref.WeakSet[QueueWorker]" = weakref.WeakSet()
+_ACTIVE_WORKERS_LOCK = threading.Lock()
+
+
+def wake_workers() -> int:
+    """Wake any parked QueueWorker instances immediately (on ingest/requeue/settings change)."""
+    with _ACTIVE_WORKERS_LOCK:
+        workers = list(_ACTIVE_WORKERS)
+    for worker in workers:
+        worker.wake()
+    return len(workers)
+
+
 class QueueWorker(threading.Thread):
     """Single worker: new-content boxes > thread/article summaries > semantic backfill. Never touches ingest."""
+
+    IDLE_WAIT_SECONDS = 900.0
 
     def __init__(self, db: Any, get_config: Callable, data_dir: Any, get_engine: Callable, post: Optional[Callable] = None):
         super().__init__(name="TI-LLMQueue", daemon=True)
         self.db, self.get_config, self.data_dir, self.get_engine, self.post = db, get_config, data_dir, get_engine, post
         self.stop_event = threading.Event()
+        self._wake_event = threading.Event()
         self._skip: set = set()
-        self._last_sweep = 0.0
+        self._last_sweep = time.monotonic()
+        self._reconciled_idle = False
+        with _ACTIVE_WORKERS_LOCK:
+            _ACTIVE_WORKERS.add(self)
+
+    def wake(self) -> None:
+        self._wake_event.set()
 
     def stop(self) -> None:
         self.stop_event.set()
+        self._wake_event.set()
         if self.is_alive() and threading.current_thread() is not self:
             self.join(timeout=2.0)
+
+    def _idle_wait_seconds(self) -> float:
+        gate = provider_gate()
+        if gate.get("paused"):
+            rem = float(gate.get("seconds_remaining") or 0)
+            return min(self.IDLE_WAIT_SECONDS, max(5.0, rem))
+        return self.IDLE_WAIT_SECONDS
 
     def run(self) -> None:
         try:
@@ -944,6 +974,8 @@ class QueueWorker(threading.Thread):
         while not self.stop_event.is_set():
             if self.stop_event.is_set():
                 break
+            # Clear wake BEFORE scanning queues so an ingest mid-step is never lost.
+            self._wake_event.clear()
             try:
                 busy = self.step()
             except Exception:
@@ -951,8 +983,11 @@ class QueueWorker(threading.Thread):
                 busy = False
             if self.stop_event.is_set():
                 break
-            cfg = self.get_config().load_settings().get("llm", {})
-            self.stop_event.wait(float(cfg.get("seconds_between_calls") or 2) if busy else 15)
+            if busy:
+                cfg = self.get_config().load_settings().get("llm", {})
+                self.stop_event.wait(float(cfg.get("seconds_between_calls") or 2))
+            else:
+                self._wake_event.wait(self._idle_wait_seconds())
 
     def step(self) -> bool:
         db = _HeavyDb(self.db)
@@ -967,6 +1002,7 @@ class QueueWorker(threading.Thread):
         if llm.configured(cfg):
             job = next_llm_job(db, cfg)
             if job:
+                self._reconciled_idle = False
                 kind, key = job
                 if kind == "box":
                     process_box(db, cfg, key, self.data_dir, self.post, engine)
@@ -976,15 +1012,19 @@ class QueueWorker(threading.Thread):
                     process_long_batch(db, cfg, key, self.data_dir, engine, self.post)
                 reconcile_llm_errors(db, cfg)
                 return True
-            reconcile_llm_errors(db, cfg)
+            if not self._reconciled_idle:
+                reconcile_llm_errors(db, cfg)
+                self._reconciled_idle = True
         if engine is not None and not getattr(engine, "degraded", False):
             job = next_catchup(db, self._skip)
             if job:
+                self._reconciled_idle = False
                 if not embed_catchup(db, engine, *job):
                     self._skip.add(job)
                 return True
             key = next_backfill(db, self._skip)
             if key:
+                self._reconciled_idle = False
                 if not rechunk_transcript(db, engine, key):
                     self._skip.add(key)  # not possible now (or changed mid-pass); retried after restart
                 return True

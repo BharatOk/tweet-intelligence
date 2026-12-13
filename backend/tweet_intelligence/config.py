@@ -218,6 +218,8 @@ class ConfigManager:
         else:
             self.config_path = Path(config_path)
         self._lock = threading.Lock()
+        self._cache_stat: Optional[tuple[int, int]] = None
+        self._cached_effective: Optional[Dict[str, Any]] = None
 
     def get_settings_path(self) -> Path:
         return self.config_path
@@ -262,24 +264,44 @@ class ConfigManager:
         return merged
 
     def load_settings(self) -> Dict[str, Any]:
-        """Load settings from JSON file.
+        """Load settings from JSON file (cached by mtime_ns + size).
 
         If the file does not exist, writes DEFAULT_SETTINGS atomically and returns a copy.
         Missing default keys are merged into the loaded settings.
         """
         with self._lock:
             try:
+                st = os.stat(self.config_path)
+                sig = (st.st_mtime_ns, st.st_size)
+                if self._cache_stat == sig and self._cached_effective is not None:
+                    return deepcopy(self._cached_effective)
+            except FileNotFoundError:
+                sig = None
+            try:
                 data = self._read_existing()
             except FileNotFoundError:
                 settings = deepcopy(DEFAULT_SETTINGS)
                 self._write_atomic(settings)
+                try:
+                    st = os.stat(self.config_path)
+                    self._cache_stat = (st.st_mtime_ns, st.st_size)
+                except OSError:
+                    self._cache_stat = None
+                self._cached_effective = deepcopy(settings)
                 return settings
             if data is None:
                 data = deepcopy(DEFAULT_SETTINGS)
                 data['schedule']['automatic_enabled'] = False
                 self._write_atomic(data)
 
-            return self._effective(data)
+            eff = self._effective(data)
+            try:
+                st = os.stat(self.config_path)
+                self._cache_stat = (st.st_mtime_ns, st.st_size)
+            except OSError:
+                self._cache_stat = None
+            self._cached_effective = deepcopy(eff)
+            return eff
 
     def save_settings(self, settings: Dict[str, Any]) -> None:
         """Atomically persist settings dictionary to JSON file."""
@@ -364,6 +386,8 @@ class ConfigManager:
 
     def _write_atomic(self, settings: Dict[str, Any]) -> None:
         """Write settings using temporary file + flush + fsync + os.replace."""
+        self._cache_stat = None
+        self._cached_effective = None
         parent_dir = self.config_path.parent
         parent_dir.mkdir(parents=True, exist_ok=True)
 

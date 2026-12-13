@@ -1080,6 +1080,51 @@ export async function runScheduledXCheck(): Promise<void> {
   }
 }
 
+const IDLE_STATUS_POLL_MS = 15 * 60 * 1000;
+
+async function hasOpenExtensionUi(): Promise<boolean> {
+  if (typeof chrome === 'undefined') return false;
+  try {
+    if (typeof (chrome.runtime as any)?.getContexts === 'function') {
+      const contexts = await (chrome.runtime as any).getContexts({ contextTypes: ['TAB', 'POPUP'] });
+      if (Array.isArray(contexts) && contexts.length > 0) return true;
+    }
+  } catch { /* ignore unsupported getContexts */ }
+  try {
+    if (typeof chrome.tabs?.query === 'function' && typeof chrome.runtime?.getURL === 'function') {
+      const tabs = await chrome.tabs.query({ url: `${chrome.runtime.getURL('')}*` });
+      if (Array.isArray(tabs) && tabs.length > 0) return true;
+    }
+  } catch { /* ignore */ }
+  return false;
+}
+
+export async function shouldPollStatusOnAlarm(nowMs: number = Date.now()): Promise<boolean> {
+  if (activeXCollectors.size > 0 || resumingXRuns.size > 0) return true;
+  if ((await defaultOutbox.count()) > 0) return true;
+  if (await hasOpenExtensionUi()) return true;
+  if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+    const stored = await chrome.storage.local.get([
+      X_PENDING_FINAL_RESULTS_KEY,
+      X_PENDING_CAPTURE_ERRORS_KEY,
+      'last_system_status',
+      'last_status_time',
+    ]);
+    const pendingFinal = stored?.[X_PENDING_FINAL_RESULTS_KEY];
+    if (Array.isArray(pendingFinal) && pendingFinal.length > 0) return true;
+    const pendingErrs = stored?.[X_PENDING_CAPTURE_ERRORS_KEY];
+    if (Array.isArray(pendingErrs) && pendingErrs.length > 0) return true;
+    const activeRuns = stored?.last_system_status?.active_runs;
+    if (Array.isArray(activeRuns) && activeRuns.length > 0) return true;
+    const lastTime = Number(stored?.last_status_time || 0);
+    if (!Number.isFinite(lastTime) || lastTime <= 0 || nowMs - lastTime >= IDLE_STATUS_POLL_MS) {
+      return true;
+    }
+    return false;
+  }
+  return true;
+}
+
 // Alarm dispatch
 if (typeof chrome !== 'undefined' && chrome.alarms?.onAlarm) {
   chrome.alarms.onAlarm.addListener(async (alarm: any) => {
@@ -1096,6 +1141,9 @@ if (typeof chrome !== 'undefined' && chrome.alarms?.onAlarm) {
         // Daily schedule check & preflight retry
         await runScheduledXCheck();
       } else if (alarm.name === ALARM_STATUS_POLL) {
+        if (!(await shouldPollStatusOnAlarm())) {
+          return;
+        }
         // Finalize any scrape whose reply died with a worker restart before
         // considering recovery/re-collection of still-running runs.
         await drainPendingXFinalResults();

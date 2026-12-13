@@ -1417,6 +1417,49 @@ def resolve_system_errors(
         return resolved_count
 
 
+def resolve_completed_youtube_run_errors(db: Any) -> int:
+    """Resolve historical YOUTUBE_SYNC_ERRORS run summaries whose item errors have all cleared."""
+    with db.transaction() if hasattr(db, "transaction") else nullcontext(db) as conn:
+        db = conn
+        now_iso = datetime.now(timezone.utc).isoformat()
+        rows = _fetchall(
+            db,
+            "SELECT run_id, errors FROM runs WHERE source = 'youtube' AND errors IS NOT NULL "
+            "AND NOT starts_with(run_id, ?)",
+            [SYSTEM_ERROR_PREFIX],
+        )
+        resolved_count = 0
+        for r_id, raw_errors in rows:
+            if not raw_errors:
+                continue
+            try:
+                err_list = json.loads(raw_errors) if isinstance(raw_errors, str) else list(raw_errors)
+            except Exception:
+                continue
+            non_summary_unresolved = any(
+                isinstance(e, dict)
+                and not e.get("resolved", False)
+                and e.get("code") != "YOUTUBE_SYNC_ERRORS"
+                for e in err_list
+            )
+            if non_summary_unresolved:
+                continue
+            modified = False
+            for err in err_list:
+                if (
+                    isinstance(err, dict)
+                    and not err.get("resolved", False)
+                    and err.get("code") == "YOUTUBE_SYNC_ERRORS"
+                ):
+                    err["resolved"] = True
+                    err["resolved_at"] = now_iso
+                    modified = True
+                    resolved_count += 1
+            if modified:
+                _execute(db, "UPDATE runs SET errors = ? WHERE run_id = ?", [json.dumps(err_list), r_id])
+        return resolved_count
+
+
 def resolve_committed_delivery(db: Any, run_id: str, batch_key: str) -> None:
     """Resolve delivery failures once distinct replay receipts cover the queued records.
 

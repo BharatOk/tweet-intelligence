@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { handleMessage, runScheduledXCheck, sendXCollectionMessageWithRecovery, drainPendingXMisses, drainPendingXCaptureErrors, X_PENDING_CAPTURE_ERRORS_KEY } from './worker';
+import { handleMessage, runScheduledXCheck, sendXCollectionMessageWithRecovery, drainPendingXMisses, drainPendingXCaptureErrors, shouldPollStatusOnAlarm, X_PENDING_CAPTURE_ERRORS_KEY } from './worker';
 import { defaultApiClient } from './api';
 import { defaultOutbox } from './outbox';
 import { X_PENDING_CAPTURE_MISSES_KEY } from './messages';
@@ -1455,4 +1455,30 @@ describe('stranded X capture error drain (A2/D-104)', () => {
   expect(report).not.toHaveBeenCalled();
   expect(storage.set).not.toHaveBeenCalled();
  });
+});
+
+describe('shouldPollStatusOnAlarm', () => {
+  it('skips idle Core polling inside the 15-minute backoff window and resumes when UI open or expired', async () => {
+    const now = 1_700_000_000_000;
+    const stored: any = {
+      last_status_time: now - 2 * 60 * 1000,
+      last_system_status: { active_runs: [] },
+    };
+    const tabsQuery = vi.fn(async (): Promise<any[]> => []);
+    vi.stubGlobal('chrome', {
+      storage: {
+        local: {
+          get: vi.fn(async (keys: any) => Object.fromEntries(keys.map((k: string) => [k, stored[k]]))),
+        },
+      },
+      tabs: { query: tabsQuery },
+      runtime: { getURL: (p: string) => `chrome-extension://ext/${p}` },
+    });
+
+    expect(await shouldPollStatusOnAlarm(now)).toBe(false);
+    expect(await shouldPollStatusOnAlarm(now + 14 * 60 * 1000)).toBe(true);
+
+    tabsQuery.mockResolvedValueOnce([{ id: 1, url: 'chrome-extension://ext/app.html' }]);
+    expect(await shouldPollStatusOnAlarm(now)).toBe(true);
+  });
 });

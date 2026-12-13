@@ -866,10 +866,81 @@ class SchedulerManager:
         self.db_owner = db_owner
         self.config = config or ti_config.get_config_manager()
         self._stop_event = threading.Event()
+        self._wake_event = threading.Event()
+        self._watchdog_wake = threading.Event()
         self._runner_thread: Optional[threading.Thread] = None
         self._watchdog_thread: Optional[threading.Thread] = None
         self._backup_thread: Optional[threading.Thread] = None
         self._lock = threading.Lock()
+
+    def wake(self) -> None:
+        """Wake scheduler/watchdog loops immediately after settings or run changes."""
+        self._wake_event.set()
+        self._watchdog_wake.set()
+
+    def _next_schedule_delay(self, poll_interval_seconds: float) -> float:
+        """Compute event-driven wait until next due YouTube work (capped at 15m safety wake)."""
+        if poll_interval_seconds < 5.0:
+            return poll_interval_seconds
+        max_wait = 900.0
+        try:
+            settings = self.config.load_settings()
+        except Exception:
+            return poll_interval_seconds
+        if not isinstance(settings, dict):
+            return poll_interval_seconds
+        if self.db_owner is not None:
+            try:
+                if repository.get_active_run(self.db_owner, "youtube") is not None:
+                    return poll_interval_seconds
+            except Exception:
+                return poll_interval_seconds
+        now = datetime.now(timezone.utc)
+        candidates: List[float] = []
+        sched = settings.get("schedule") or {}
+        if isinstance(sched, dict) and sched.get("automatic_enabled", True):
+            tz_name = str(sched.get("timezone", "America/New_York"))
+            time_str = str(sched.get("youtube_time", "09:30"))
+            last_date = (settings.get("youtube") or {}).get("last_automatic_date")
+            if is_schedule_due(time_str, tz_name, last_date, now):
+                return poll_interval_seconds
+            nxt = get_next_scheduled_time(time_str, tz_name, last_date, now)
+            candidates.append(max(1.0, (nxt.astimezone(timezone.utc) - now).total_seconds()))
+        if self.db_owner is not None:
+            try:
+                for sql in (
+                    "SELECT min(retry_after) FROM videos WHERE retry_after IS NOT NULL AND transcript_status NOT IN ('complete','fetching')",
+                    "SELECT min(retry_after) FROM youtube_channels WHERE enabled AND retry_after IS NOT NULL",
+                ):
+                    row = self.db_owner.execute(sql).fetchone()
+                    dt = row[0] if row else None
+                    if isinstance(dt, datetime):
+                        if dt.tzinfo is None:
+                            dt = dt.replace(tzinfo=timezone.utc)
+                        candidates.append(max(1.0, (dt.astimezone(timezone.utc) - now).total_seconds()))
+            except Exception:
+                pass
+        return min(max_wait, min(candidates)) if candidates else max_wait
+
+    def _next_watchdog_delay(self, poll_interval_seconds: float, active_x: bool) -> float:
+        """Run watchdog every poll_interval_seconds during active X runs; sleep when idle."""
+        if active_x or poll_interval_seconds < 5.0:
+            return poll_interval_seconds
+        try:
+            settings = self.config.load_settings()
+        except Exception:
+            return poll_interval_seconds
+        if not isinstance(settings, dict):
+            return poll_interval_seconds
+        sched = settings.get("schedule") or {}
+        if isinstance(sched, dict) and sched.get("automatic_enabled", True):
+            tz_name = str(sched.get("timezone", "America/New_York"))
+            time_str = str(sched.get("x_time", "09:00"))
+            last_date = (settings.get("x") or {}).get("last_automatic_date")
+            now = datetime.now(timezone.utc)
+            nxt = get_next_scheduled_time(time_str, tz_name, last_date, now)
+            return min(900.0, max(1.0, (nxt.astimezone(timezone.utc) - now).total_seconds()))
+        return 900.0
 
     def get_db(self) -> Any:
         return self.db_owner
@@ -994,25 +1065,35 @@ class SchedulerManager:
 
             def _watchdog_loop():
                 while not self._stop_event.is_set():
-                    try:
-                        expire_overdue_x_runs(self.db_owner)
-                    except Exception as exc:
-                        logger.exception('X collector deadline check failed')
-                        _record_scheduler_error(self.db_owner, 'X_DEADLINE_CHECK_FAILED',
-                                                'X collector deadline check failed', exc=exc)
-                    try:
-                        detect_stalled_x_runs(self.db_owner)
-                    except Exception as exc:
-                        logger.exception('X progress stall check failed')
-                        _record_scheduler_error(self.db_owner, 'X_STALL_CHECK_FAILED',
-                                                'X progress stall check failed', exc=exc)
+                    self._watchdog_wake.clear()
+                    active_x = False
+                    if self.db_owner is not None:
+                        try:
+                            active_x = repository.get_active_run(self.db_owner, "x") is not None
+                        except Exception:
+                            active_x = False
+                    if active_x:
+                        try:
+                            expire_overdue_x_runs(self.db_owner)
+                        except Exception as exc:
+                            logger.exception('X collector deadline check failed')
+                            _record_scheduler_error(self.db_owner, 'X_DEADLINE_CHECK_FAILED',
+                                                    'X collector deadline check failed', exc=exc)
+                        try:
+                            detect_stalled_x_runs(self.db_owner)
+                        except Exception as exc:
+                            logger.exception('X progress stall check failed')
+                            _record_scheduler_error(self.db_owner, 'X_STALL_CHECK_FAILED',
+                                                    'X progress stall check failed', exc=exc)
                     try:
                         trace_missed_x_runs(self.db_owner, self.config)
                     except Exception as exc:
                         logger.exception('G6 missed-run trace failed')
                         _record_scheduler_error(self.db_owner, 'X_MISSED_RUN_TRACE_FAILED',
                                                 'G6 missed-run trace failed', exc=exc)
-                    self._stop_event.wait(poll_interval_seconds)
+                    if self._stop_event.is_set():
+                        break
+                    self._watchdog_wake.wait(self._next_watchdog_delay(poll_interval_seconds, active_x))
 
             # YouTube work can block the scheduling loop; recovery must remain independent.
             self._watchdog_thread = threading.Thread(target=_watchdog_loop, name='TweetIntelligence-XWatchdog', daemon=True)
@@ -1033,6 +1114,7 @@ class SchedulerManager:
 
             def _loop():
                 while not self._stop_event.is_set():
+                    self._wake_event.clear()
                     try:
                         from .youtube_retries import dispatch_due
                         # Recreate only the lost driver. The durable pause is kept;
@@ -1060,7 +1142,9 @@ class SchedulerManager:
                         self.trigger_scheduled_youtube_if_due(youtube_pipeline_func)
                     except Exception as e:
                         logger.error(f"Scheduler background runner error: {e}")
-                    self._stop_event.wait(poll_interval_seconds)
+                    if self._stop_event.is_set():
+                        break
+                    self._wake_event.wait(self._next_schedule_delay(poll_interval_seconds))
 
             self._runner_thread = threading.Thread(
                 target=_loop, name="TweetIntelligence-Scheduler", daemon=True
@@ -1072,6 +1156,8 @@ class SchedulerManager:
         """Request shutdown; retain every live handle until its producer exits."""
         with self._lock:
             self._stop_event.set()
+            self._wake_event.set()
+            self._watchdog_wake.set()
             deadline = time_module.monotonic() + 5.0
             for attribute in ('_runner_thread', '_watchdog_thread', '_backup_thread'):
                 thread = getattr(self, attribute)

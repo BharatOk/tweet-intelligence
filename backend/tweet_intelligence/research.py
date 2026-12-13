@@ -636,22 +636,29 @@ def whats_new(db: Any, days: int = 7, max_tokens: int = 3000) -> str:
 def archive_status(db: Any) -> str:
     q = lambda sql: db.execute(sql).fetchall()
     lines = ["ARCHIVE STATUS"]
-    for table, col in (("tweets", "content_state"), ("articles", "content_state"), ("transcripts", "content_state")):
+    for table, col, text_expr in (
+        ("tweets", "content_state", "trim(COALESCE(NULLIF(clean_text,''), raw_text, '')) <> ''"),
+        ("articles", "content_state", "trim(COALESCE(NULLIF(text,''), raw_text, '')) <> ''"),
+        ("transcripts", "content_state", "trim(COALESCE(text,'')) <> ''"),
+    ):
         dist = ", ".join(f"{s}={c}" for s, c in q(f"SELECT {col}, count(*) FROM {table} GROUP BY 1 ORDER BY 2 DESC")) or "empty"
         # Reading nested FLOAT[384][] arrays scans hundreds of MB on cold/warm calls;
         # when model_name is present, Core writes and clears it atomically with embeddings.
-        has_model = False
+        cols = set()
         try:
-            has_model = any(
-                r[0] == "model_name"
+            cols = {
+                r[0]
                 for r in q(f"SELECT column_name FROM duckdb_columns() WHERE table_name='{table}'")
-            )
+            }
         except Exception:
-            has_model = False
+            cols = set()
+        has_model = "model_name" in cols
+        has_text = ({"clean_text", "raw_text"} <= cols) if table == "tweets" else (({"text", "raw_text"} <= cols) if table == "articles" else ("text" in cols))
+        non_empty_clause = f" AND {text_expr}" if has_text else ""
         if has_model:
-            miss = q(f"SELECT count(*) FROM {table} WHERE model_name IS NULL")[0][0]
+            miss = q(f"SELECT count(*) FROM {table} WHERE model_name IS NULL{non_empty_clause}")[0][0]
         else:
-            miss = q(f"SELECT count(*) FROM {table} WHERE embeddings IS NULL OR array_length(embeddings)=0")[0][0]
+            miss = q(f"SELECT count(*) FROM {table} WHERE (embeddings IS NULL OR array_length(embeddings)=0){non_empty_clause}")[0][0]
         lines.append(f"{table}: {dist} | without embeddings: {miss}")
     lines.append("video transcript status: " + (", ".join(f"{s}={c}" for s, c in q(
         "SELECT transcript_status, count(*) FROM videos GROUP BY 1 ORDER BY 2 DESC")) or "none"))

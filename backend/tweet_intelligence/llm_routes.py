@@ -90,6 +90,7 @@ def register(app) -> None:
             return _err("LLM_REQUEUE_TABLE_UNKNOWN", "Requeue needs one of: tweets, threads, articles, transcripts.")
         try:
             requeued = Q.requeue_terminal(db(), table, prefix, (payload or {}).get("key"))
+            Q.wake_workers()
             return _ok({"table": table, "requeued": requeued})
         except Exception as exc:
             return _err("LLM_REQUEUE_FAILED", str(exc), 500, True)
@@ -119,6 +120,7 @@ def register(app) -> None:
                                 [now, now]).fetchall()
             counts[table] = len(rows)
         Q.clear_provider_gate()
+        Q.wake_workers()
         return _ok({"unparked": counts, "at": now.isoformat()})
 
     @app.get("/v1/llm/errors")

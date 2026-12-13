@@ -13,6 +13,7 @@ from __future__ import annotations
 import logging
 import json
 import re
+import time
 import urllib.error
 import urllib.request
 import urllib.parse
@@ -40,15 +41,33 @@ NAMESPACES = {
 }
 
 
+_TRANSIENT_BACKOFF_SECONDS = (0.5, 1.5)
+
+
 def fetch_channel_feed(channel: Dict[str, Any]) -> tuple[Optional[bytes], Dict[str, Any], int]:
-    """Fetch the canonical feed with validators and bounded exact-host redirects."""
+    """Fetch the canonical feed with transient DNS/network retry and bounded exact-host redirects."""
     url = 'https://www.youtube.com/feeds/videos.xml?' + urllib.parse.urlencode({'channel_id':channel['channel_id']})
     headers = {'User-Agent':'TweetIntelligenceRSS/1.0'}
     for field, header in [('rss_etag','If-None-Match'),('rss_last_modified','If-Modified-Since')]:
         if channel.get(field) and not channel.get('last_error'):
             headers[header] = channel[field]
     for attempt in range(4):
-        response = requests.get(url, headers=headers, timeout=(5,20), allow_redirects=False)
+        response = None
+        last_exc = None
+        for retry_idx in range(len(_TRANSIENT_BACKOFF_SECONDS) + 1):
+            try:
+                response = requests.get(url, headers=headers, timeout=(5,20), allow_redirects=False)
+                break
+            except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as exc:
+                last_exc = exc
+                if retry_idx < len(_TRANSIENT_BACKOFF_SECONDS):
+                    delay = _TRANSIENT_BACKOFF_SECONDS[retry_idx]
+                    if delay > 0:
+                        time.sleep(delay)
+                    continue
+                raise
+        if response is None:
+            raise last_exc or RuntimeError('RSS feed request failed')
         try:
             if response.status_code in (301,302,303,307,308):
                 target = urllib.parse.urljoin(url,response.headers.get('Location',''))
