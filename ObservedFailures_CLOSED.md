@@ -1,6 +1,6 @@
 ﻿# Observed Failures — CLOSED HISTORY (archive)
 
-Fully-closed failures moved verbatim from `ObservedFailures.md` under D-081 rule 3 (counsel 9.5/10, 2026-11-20). These 121 rows are verified FIXED or Merged with commit/evidence pointers; their full diagnostic detail lives in git history (pre-compression commit `80bf9a5` and earlier) and the linked `docs/*EVIDENCE*` files. Nothing here is an active failure. This archive exists so `ObservedFailures.md` is a truthful active-failure ledger; it is fully discoverable and no record was deleted.
+Fully-closed failures moved verbatim from `ObservedFailures.md` under D-081 rule 3 (counsel 9.5/10, 2026-11-20). These 125 rows are verified FIXED or Merged with commit/evidence pointers; their full diagnostic detail lives in git history (pre-compression commit `80bf9a5` and earlier) and the linked `docs/*EVIDENCE*` files. Nothing here is an active failure. This archive exists so `ObservedFailures.md` is a truthful active-failure ledger; it is fully discoverable and no record was deleted.
 
 | Failure | Status | Next action |
 |---|---|---|
@@ -24,7 +24,7 @@ Fully-closed failures moved verbatim from `ObservedFailures.md` under D-081 rule
 | OF-034 — Capture cap skipped last root — pre-acceptance guard preserves exact configured root limit, last atomic delivery and cleanup; native saved-stop has separate proof. | FIXED | resolved (see git history). |
 | OF-035 — Incorrect status date/counters/busy labels — latest attempt, canonical saved total and neutral storage-busy reporting match installed owner. | FIXED | resolved (see git history). |
 | OF-037 — Legacy thread snapshots falsely labelled complete | FIXED | Structural snapshots stay partial/nonexhausted; installed Library recapture warnings preserved. |
-| OF-038 — Thread semantic noise — model-compatible member scores and measured floor retain paraphrases/reject tested negatives. | FIXED | resolved (see git history). |
+| OF-038 — Thread semantic noise — model-compatible member scores and measured floor retain paraphrases/reject tested negatives. | FIXED | resolved (see git history). Fresh 2026-12-13: 4 offline tests + live MCP search kind=thread (positive 0.60 vs negative 0.31, WEAK COVERAGE warning). |
 | OF-039 — Library remains OFFLINE after Core recovery | FIXED | Installed 2026-11-19: failed Settings mount shows an explicit error plus Retry (no endless loading), Retry recovers the full form, an unsaved draft survives an offline-to-connected transition, and the header reconnects by itself. |
 | OF-041 — Blank/preview article marked complete — canonical full body/blocks/authored end verified for direct and quoted sources. | FIXED | resolved (see git history). |
 | OF-044 — Media spinner mistaken for source loading — source-scoped settlement excludes player buffering; exact post verified. | FIXED | resolved (see git history). |
@@ -66,7 +66,7 @@ Fully-closed failures moved verbatim from `ObservedFailures.md` under D-081 rule
 | OF-096 — Merged → OF-033 | Merged | resolved (see git history). |
 | OF-097 - Missing local HTTP/MCP trust boundary | FIXED | Closed 2026-11-18: six HTTP cases plus /sse reject foreign origins and forged Hosts with FORBIDDEN_ORIGIN; local and extension origins allowed. |
 | OF-098 — Configuration loss on transient read failure | FIXED | Installed 2026-11-19: a live transient failure and a corrupt-config 500 each show the reason plus Retry with zero inputs, so no default is substituted; Retry restores the stored config and Core's settings JSON is unchanged. |
-| OF-100 — Article block style mismatch | FIXED | Installed 2026-11-19 on a real archived article: 39 stored h1/h2 blocks rendered as 39 bold 15px headings, 13 stored blockquotes rendered with the accent left border, body at 13px. |
+| OF-100 — Article block style mismatch | FIXED | Installed 2026-11-19 on a real archived article: 39 stored h1/h2 blocks rendered as 39 bold 15px headings, 13 stored blockquotes rendered with the accent left border, body at 13px. Fresh 2026-12-13: article 2122007143432003761, 263 blocks 1:1 (39 headings h1:14+h2:25, 13 blockquotes, 126 p, 85 li). |
 | OF-102 - MCP blocks async transport - an 8.1 s six-query MCP `search` over SSE kept `/health` at median 3 ms (max 200 ms) and `/v1/status` at median 3 ms with 0 errors. | FIXED | evidence: docs/CLAUDE-RELIABILITY-REVIEW.md. |
 | OF-103 - Working-directory-dependent archive - project root from `__file__`, pointer-selected archive, relative pointer anchored to the installation, no fallback on an invalid/unavailable pointer; changed-cwd launch resolves the real archive and creates no stray one. | FIXED | evidence: docs/CLAUDE-RELIABILITY-REVIEW.md. |
 | OF-107 — Standalone maintenance errors hidden — Diagnostics now renders independent errors.log failures and the recovered verified-backup date. | FIXED | resolved (see git history). |
@@ -98,14 +98,14 @@ Fully-closed failures moved verbatim from `ObservedFailures.md` under D-081 rule
 | OF-152 — Local Diagnostics reads hid independent results — each read owns its status; installed count failure/pending callback, server recheck, error recovery and truthful export verified. | FIXED | resolved (see git history). |
 | OF-153 — Channel manager and onboarding silently stop at the first page | FIXED | Installed 2026-11-19: a synthetic two-page total of 60 renders all 60 with both ends visible; a missing second page is reported as incomplete with Retry and prior rows kept. |
 | OF-154 — Failed status counts masquerade as a healthy empty archive | FIXED | Installed 2026-11-19: 400 rapid samples mid-drain gave 275 storage_busy responses, every one carrying status_observed_at and a non-empty archive, plus 125 healthy reads with real counts. |
-| OF-155 — Offline tests contacted acquisition — mock the actual requests feed transport and provide deterministic feed input for real concurrent channel writes. | FIXED | resolved (see git history). |
-| OF-156 — Disposable gate omitted recorded DOM — include the referenced fixture; unchanged extraction/end assertions pass offline. | FIXED | resolved (see git history). |
+| OF-155 — Offline tests contacted acquisition — mock the actual requests feed transport and provide deterministic feed input for real concurrent channel writes. | FIXED | resolved (see git history). Fresh 2026-12-13: 5 passed, mocked RSS transport, no acquisition contact. |
+| OF-156 — Disposable gate omitted recorded DOM — include the referenced fixture; unchanged extraction/end assertions pass offline. | FIXED | resolved (see git history). Fresh 2026-12-13: 2 backend + 32/32 Vitest recorded DOM fixtures PASS. |
 | OF-158 — Paused YouTube restart lost manual hold — retain same paused row and rebuild its driver; installed restart/native Resume/re-Pause preserve counts and queue. | FIXED | resolved (see git history). |
 | OF-159 — Manual backup false timeout — explicit backup waits for completion; lost replies report an unconfirmed outcome, with native long-wait/success/lost-response proof. | FIXED | resolved (see git history). |
 | OF-160 — Merged → OF-123 | MERGED | resolved (see git history). |
 | OF-161 — Optional checkpoint rejected by concurrent UPDATE — existing finish preserves durable COMMIT/WAL; exact contention, abrupt reopen and installed successful run verified. | FIXED | resolved (see git history). |
 | OF-162 — Malformed/HTTP-rejected success trusted — strict response envelopes preserve retained source; native read/direct/staged rejection and exact IDB/popup recovery verified. | FIXED | resolved (see git history). |
-| OF-163 — Offline harness duplicated repository modules — guard-only PYTHONPATH preserves one namespace; unchanged responsiveness and full backend suite pass. | FIXED | resolved (see git history). |
+| OF-163 — Offline harness duplicated repository modules — guard-only PYTHONPATH preserves one namespace; unchanged responsiveness and full backend suite pass. | FIXED | resolved (see git history). Fresh 2026-12-13: 5 passed, guard-only PYTHONPATH. |
 | OF-164 - Recovered queue hid partial X continuation - explicit X-only collection Retry preserves prefix/counters; native app and popup successors/source readback verified. | FIXED | resolved (see git history). |
 | OF-165 - Library search author filter stays ambiguous for the exact suggested candidate | FIXED | fixed in 211515187516. |
 | OF-166 - X quoted-post detail capture failure terminates the run | FIXED | Tall-article scroll budget now scales to the remaining distance. Live-verified 2026-11-18: the @coldemailchris article that failed four times is stored complete (35,787 chars, 639 blocks, authored closing line) in run_20261118_154114_a219b8. |
@@ -125,3 +125,7 @@ Fully-closed failures moved verbatim from `ObservedFailures.md` under D-081 rule
 | OF-176 — Every memory-answer comes from YouTube; tweets and articles never rank | FIXED | evidence: docs/TRANSFORMATION-MAP.md. |
 | OF-181 — No setting on the Settings page could ever be saved | FIXED | fixed in 6f48a34. |
 | OF-182 — PUT /v1/settings returned a different shape than GET, and the interface crashed rendering it | FIXED | fixed in 6f48a34. |
+| OF-053 - Backup pruning and error reporting | FIXED | Fresh 2026-12-13: byte-exact backup_20261213_050837_079802.duckdb 670,314,496 B == last_verified_backup.json, 3 backups (cap 7). Moved from active ledger Wave 1b. |
+| OF-183 - The Account Mismatch Policy setting changes nothing | FIXED | Fresh 2026-12-13 live: all 3 policies (strict_match, warn_only, visible_on_demand) verified live in OverviewTab banner; config restored to @OverTimeBharat / visible_on_demand; capture block unchanged. Commit ee65330. |
+| OF-184 - A self-paused X run silently blocks every later Run now with no user-visible Resume path | FIXED | Fresh 2026-12-13 live: Pause then RUN_NOW returned coalesced:true, needs_explicit_resume:true; Resume X collection banner shown; Resume cleared alert and continued same run run_20261213_091452_6585ae. Commit ee65330. |
+| OF-198 - No dedicated third LLM layer / opencode-CLI backlog path | FIXED | Fresh 2026-12-13 live: Core restarted via scripts/restart.ps1; TI_LIVE_LLM_TEST=1 10/10 pass; opencode/big-pickle + opencode/iceman-free verified in OpenCode session_v2; per-layer opencode routing landed. Commit ee65330. |

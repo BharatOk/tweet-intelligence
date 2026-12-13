@@ -228,7 +228,7 @@ Reconciliation 2026-11-19 ~22:3xZ (read-only re-audit + two counsel hash-outs). 
 | Row | Evidence on disk | Natural vs forced |
 |---|---|---|
 | OF-086 (`ObservedFailures.md:671-685`) | `LibraryView.tsx` fix; ambiguous-author alert + 4 named controls rendered on live archive | natural |
-| OF-100 (`:795-804`) | canonical-type merge; 39 headings/13 quotes on real article `2122007143433761` match stored mix 1:1 | natural |
+| OF-100 (`:795-804`) | canonical-type merge; 39 headings/13 quotes on real article `2122007143432003761` match stored mix 1:1 | natural |
 | OF-039 (`:427-441`) | reconnect-refresh + Settings retry; 4 branches forced via in-page fetch override | forced |
 | OF-098 (`:767-781`) | no broad overwrite + quarantine; failure injected live at mount | forced |
 | OF-151 (`:1159-1172`) | latest-request ownership + explicit load errors; channel fetch override | forced |
@@ -264,3 +264,41 @@ Three non-overlapping agents re-verified the frozen denominator (OF-001..OF-174)
 **Integrity fixes this session:** OF-201 added (missing status row), OF-195 collision disambiguated to OF-202 (D-104 umbrella), OF-196 collision disambiguated to OF-203 (G-M1 MCP exceptions). Ledger now 77 status rows, 0 blank, no duplicate headers.
 
 **Known non-verification defects surfaced (not relabeled):** OF-183 (Account Mismatch Policy setting has no consumers), OF-184 (`needs_explicit_resume` absent), OF-198 (opencode adapter unwired) — code inspection confirms these are unimplemented work, not verification gaps. OF-196's fallback credential is already documented in D-092; value never reproduced.
+
+
+## Batch 21 - Wave 1b live empirical verification (2026-12-13, installed build)
+
+Installed surface: `dist/` extension `abcckjflghfoiodbijgppbkfbojalidk` + Core `127.0.0.1:3010`. Code commit `ee65330` (25 named files, D-012; untracked build artifacts `extension/assets/`, `extension/content_x.js`, `extension/worker.js` deliberately not staged). Verified totals: **712 backend tests + 736 extension tests PASS**; live X capture **+39 net-new items (2,152 -> 2,191)**, active run `run_20261213_092116_20b253`, `actionable_unresolved=0`.
+
+### Full frozen-denominator rows newly satisfied (counted)
+
+- **OF-053 PASS** - byte-exact `backup_20261213_050837_079802.duckdb` (670,314,496 B == `last_verified_backup.json`), 3 backups kept (cap 7).
+- **OF-100 PASS** - article `2122007143432003761` (corrected full ID), 263 blocks 1:1: 39 headings (h1:14 + h2:25), 13 blockquotes, 126 `p`, 85 `li`. This satisfies the OF-100 leg of the PENDING +5; the other four pending rows (OF-039/086/098/151) remain deferred below the 9.4 bar.
+- **OF-155 PASS** - 5 passed, mocked RSS transport, no acquisition contact.
+- **OF-156 PASS** - 2 backend + 32/32 Vitest recorded DOM fixtures.
+- **OF-163 PASS** - 5 passed, guard-only PYTHONPATH.
+- **OF-038 PASS** - 4 offline tests + live MCP `search kind=thread`: positive 0.60 vs negative 0.31 plus WEAK COVERAGE warning.
+
+### Outside-denominator closures (shrink the ledger, do not move the 157 numerator)
+
+- **OF-183 CLOSED live** - all 3 policies (`strict_match`, `warn_only`, `visible_on_demand`) verified live in `OverviewTab`; config restored to `@OverTimeBharat` / `visible_on_demand`.
+- **OF-184 CLOSED live** - `Pause` -> `RUN_NOW` returns `coalesced:true, needs_explicit_resume:true`; `Run collection` shows the error banner with `Resume X collection`; `Resume` clears the alert and continues the same run `run_20261213_091452_6585ae`.
+- **OF-198 CLOSED live** - Core restarted via `scripts/restart.ps1`; `TI_LIVE_LLM_TEST=1` 10/10 pass; `opencode/big-pickle` + `opencode/iceman-free` verified in OpenCode `session_v2`.
+
+### Partial legs recorded (NOT counted as full rows)
+
+- **OF-035 (HTTP leg) PASS, OF-061 (channels leg) PASS, OF-080 (HTTP leg, 2,337 rows / 451 run_ids) PASS, OF-153 (pagination leg, 19 channels) PASS, OF-154 (healthy leg, 30/30 real counts) PASS.** UI/browser legs of OF-035/061/153/154 remain as previously recorded in their closed stubs; no status moved back.
+- **OF-106 / OF-121 live journal leg PASS** - IndexedDB `tweet_intelligence_journal` + `x_resume_<run_id>` verified across 3 consecutive runs (`090934`, `091214`, `091452`), zero duplicate commits, `x_count` 2,152 -> 2,191. Rows stay PARTIAL: genuine >25-record natural bundle and production descendant interruption (OF-106) / installed partial-source stop exclusion (OF-121) remain open.
+- **OF-089/090/091/106 mechanism tests PASS** (7 passed, 4 subtests, fresh rerun). These are the same four deterministic closures already recorded separately as 45/157 in the 2026-11-23 integration verdict; not double-counted here.
+- **OF-033 PARTIAL** - `/health` pump PASS (1,251/1,251 = 200, p50 4.4 ms, p95 87.9 ms), BUT live `/v1/search` takes 62.4-76.5 s warm (root-caused in `search.py:529`, queued for a Wave 2 surgical D-054 fix). The health-responsiveness leg passes; the search-latency leg does not.
+
+### Product-surface confirmation (behavioural, no frozen row claimed)
+
+- **21/21 MCP tools PASS** over live SSE (`isError=false`, zero `[DEGRADED MODE]`) plus the full GTM loop: `search` -> `narrow` -> `pull` -> `list_boxes` -> `read_source` -> `research` -> `related_content`.
+- 5-issue MCP fixes + X dual-DOM Tailwind/SSR + CDP `Page.enable` anchoring are in commit `ee65330` (712 backend + 736 extension tests PASS).
+- OF-100 article ID corrected to the full 19-digit ID in this file.
+
+### Updated strict count (2026-12-13)
+
+Frozen denominator rows with a fresh installed-build non-repro on record are now **46 distinct rows** (prior distinct 40 + OF-038, OF-053, OF-100, OF-155, OF-156, OF-163). The legacy reported figure, which double-counts OF-167 across Batches 1 and 15, reads **47/157** on the old convention. Bar is ~79; condition 3 remains **NOT MET**. Separately, 50 distinct rows (46 + OF-089/090/091/106 deterministic) have either a fresh installed-build non-repro or a fresh deterministic mechanism test. No ledger status was mutated by this sweep beyond the genuinely closed rows moved to `ObservedFailures_CLOSED.md` (OF-053, OF-183, OF-184, OF-198); partial rows above stay in the active ledger.
+
