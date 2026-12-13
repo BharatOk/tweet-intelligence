@@ -133,6 +133,14 @@ def register(app) -> None:
             return _err("LLM_NOT_CONFIGURED", "Add an API key in Settings first.")
         try:
             text = llm.call_llm(cfg, "test", {}, prompt_override="Reply with the single word OK.")
+            try:
+                from backend.tweet_intelligence import repository as _repository
+            except ImportError:  # pragma: no cover
+                from tweet_intelligence import repository as _repository
+            try:
+                _repository.resolve_system_errors(db(), "llm", codes=["LLM_TEST_FAILED"])
+            except Exception:
+                pass
             return _ok({"success": True, "reply": text[:200]})
         except llm.LLMError as exc:
             Q.log_error(data_dir(), "test", "settings", str(exc), exc.status)

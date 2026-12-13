@@ -82,7 +82,10 @@ export interface ShellController {
   clearActionError: () => void;
   handleRunNow: () => Promise<void>;
   handlePauseRun: () => Promise<void>;
-  handleResumeRun: () => Promise<void>;
+  /** Optional run id: a self-paused X run may be buried behind a newer active run. */
+  handleResumeRun: (runId?: string) => Promise<void>;
+  /** OF-184: Run now coalesced into a paused X run; this is the run Resume must continue. */
+  pausedXRunId: string | null;
   handleRetrySourceError: (source: string, itemUrl?: string, errorCode?: string) => Promise<void>;
   retryingSources: string[];
 }
@@ -104,6 +107,7 @@ export function useShellController(options: ShellOptions = {}): ShellController 
   const [channelLoadError, setChannelLoadError] = useState<string | null>(null);
   const [isStartingRun, setIsStartingRun] = useState(false);
   const [actionError, setActionError] = useState<AppError | null>(null);
+  const [pausedXRunId, setPausedXRunId] = useState<string | null>(null);
   const [retryingSources, setRetryingSources] = useState<string[]>([]);
 
   const statusRequest = useRef(0);
@@ -232,6 +236,21 @@ export function useShellController(options: ShellOptions = {}): ShellController 
       if (!response?.ok) {
         throw response?.error ?? { message: 'The extension worker did not confirm that both source runs started.' };
       }
+      // OF-184: Run now can coalesce into a self-paused X run and capture
+      // nothing. Surface the explicit Resume path instead of leaving a plain
+      // success with no visible way out of the paused state.
+      const xResult = response?.data?.sources?.x;
+      if (xResult?.needs_explicit_resume === true && typeof xResult.run_id === 'string') {
+        setPausedXRunId(xResult.run_id);
+        setActionError({
+          code: 'X_RUN_NEEDS_RESUME',
+          message: 'X collection is paused — Run now did not collect anything. Use Resume to continue it.',
+          retryable: false,
+          action: 'Resume X collection',
+        });
+      } else {
+        setPausedXRunId(null);
+      }
       await fetchStatus();
     } catch (error: unknown) {
       setActionError(toAppError(error, 'RUN_START_FAILED', 'Could not start X and YouTube collection.'));
@@ -240,8 +259,10 @@ export function useShellController(options: ShellOptions = {}): ShellController 
     }
   }, [fetchStatus]);
 
-  const handleRunControl = useCallback(async (type: 'PAUSE_RUN' | 'RESUME_RUN') => {
-    const runId = status?.active_run?.run_id;
+  const handleRunControl = useCallback(async (type: 'PAUSE_RUN' | 'RESUME_RUN', runIdOverride?: string) => {
+    // A paused X run can be buried behind a newer active run, so callers may
+    // pass the exact run id to resume (OF-184).
+    const runId = runIdOverride || status?.active_run?.run_id;
     if (!runId) return;
     deliveryRetryError.current = false;
     setActionError(null);
@@ -258,6 +279,9 @@ export function useShellController(options: ShellOptions = {}): ShellController 
         acknowledgedControl.current = { runId, status: ackStatus };
         setStatus(previous => previous?.active_run?.run_id === runId
           ? { ...previous, active_run: { ...previous.active_run, status: ackStatus } } : previous);
+        // Any acknowledged Resume ends the pause, including the no-live-collector
+        // path whose reply has no `status` field.
+        if (type === 'RESUME_RUN') setPausedXRunId(null);
       }
       await fetchStatus();
     } catch (error: unknown) {
@@ -307,7 +331,8 @@ export function useShellController(options: ShellOptions = {}): ShellController 
     clearActionError,
     handleRunNow,
     handlePauseRun: useCallback(() => handleRunControl('PAUSE_RUN'), [handleRunControl]),
-    handleResumeRun: useCallback(() => handleRunControl('RESUME_RUN'), [handleRunControl]),
+    handleResumeRun: useCallback((runId?: string) => handleRunControl('RESUME_RUN', runId), [handleRunControl]),
+    pausedXRunId,
     handleRetrySourceError,
     retryingSources,
   };

@@ -12,7 +12,7 @@
 
 import { SELECTORS, assertSafeTarget, isProhibitedElement } from './selectors';
 import { bindXNetwork, waitForXNetwork, sleepXOnline, xOnlineNow, setXCollectionPaused, recoverXNetworkOperation, xNetworkStalled, consumeXNetworkStall, X_PAUSE_RECOVERY_TIMEOUT_MS } from './network';
-import { extractTweet, handleShowMore, findShowMoreControl, normalizeHandle, ExtractedTweet } from './extract';
+import { extractTweet, handleShowMore, findShowMoreControl, normalizeHandle, ExtractedTweet, isQuoteContainer } from './extract';
 import { extractArticle, ExtractedArticle } from './articles';
 import { buildObservedThread, mergeObservedOrder } from './threads';
 import { ExtensionResponse, XBatchPayload, XCaptureMissPayload, XChallengePayload, XPendingFinalResult, X_LIVE_ACTIVITY_STORAGE_KEY, X_PENDING_CAPTURE_MISSES_KEY, X_PENDING_FINAL_RESULTS_KEY } from '../messages';
@@ -235,18 +235,19 @@ export function detectChallengeOrRateLimit(root: Document | Element): ChallengeD
 export function verifyPostsHeading(root: Document | Element): boolean {
   const headings = Array.from(root.querySelectorAll(SELECTORS.postsHeading));
   return headings.some((h) => {
+    if (h.classList?.contains('sr-only')) return false;
     const text = h.textContent?.trim().toLowerCase() || '';
     return text === 'posts' || text === 'timeline' || text.includes('posts');
   });
 }
 
 /**
- * Finds the unique new post notification link leading to /i/timeline.
+ * Finds the unique new post notification link leading to /i/timeline or /notifications/device_follow.
  * Matches authentic notification card text: "New post notifications for (name) and X others".
  */
 export function findNewPostNotificationLink(root: Document | Element): HTMLElement | null {
   const notifications = root.querySelectorAll(
-    'article[data-testid="notification"], div[data-testid="cellInnerDiv"]'
+    'article[data-testid="notification"], div[data-testid="cellInnerDiv"], [role="link"]'
   );
   
   // Priority 1: Match notification card specifically for "new post notifications" / "and ... others"
@@ -258,6 +259,10 @@ export function findNewPostNotificationLink(root: Document | Element): HTMLEleme
     ) {
       const timelineAnchor = notif.querySelector('a[href*="/i/timeline"], a[href*="timeline"]') as HTMLAnchorElement | null;
       if (timelineAnchor) return timelineAnchor;
+      if (notif.matches('[role="link"]')) {
+        const textSpan = Array.from(notif.querySelectorAll('span')).find(s => /new post/i.test(s.textContent || ''));
+        if (textSpan) return textSpan as HTMLElement;
+      }
       const article = notif.querySelector('article') || notif;
       return article as HTMLElement;
     }
@@ -627,14 +632,14 @@ function hiddenPageError(doc: Document): string {
  * instead of a guessed coordinate or a stale document reference.
  */
 export function findXReloadRetryControl(doc: Document): HTMLElement | null {
-  const primary = doc.querySelector('[data-testid="primaryColumn"]') || doc.body;
+  const primary = doc.querySelector('[data-testid="primaryColumn"], main') || doc.body;
   return (Array.from(primary.querySelectorAll('button,a,[role="button"]')).find(el =>
     !el.closest(SELECTORS.tweet) && /^(retry|refresh)$/i.test((el.textContent || '').trim()))
   ) as HTMLElement | null ?? null;
 }
 
 export function pageReloadError(doc: Document): string | undefined {
-  const primary = doc.querySelector('[data-testid="primaryColumn"]') || doc.body;
+  const primary = doc.querySelector('[data-testid="primaryColumn"], main') || doc.body;
   const retry = findXReloadRetryControl(doc);
   const error = Array.from(primary.querySelectorAll('span,p,div,h1,h2,[role="heading"]')).some(el =>
     !el.closest(SELECTORS.tweet) && /^(?:something went wrong(?:[.,]\s*.*)?|looks like you lost your connection\.\s*please check it and try again\.)$/i.test((el.textContent || '').replace(/\s+/g, ' ').trim()));
@@ -727,7 +732,7 @@ export async function extractXDetailRecord(
       if (reloadError) return { error: reloadError };
       const guard = detectChallengeOrRateLimit(doc);
       if (guard.detected) return { error: guard.reason };
-      const primary = doc.querySelector('[data-testid="primaryColumn"]') || doc.body;
+      const primary = doc.querySelector('[data-testid="primaryColumn"], main') || doc.body;
       // Recommendations are a separate source, even when their author matches.
       const boundary = Array.from(primary.querySelectorAll('h1,h2,h3,[role="heading"]')).find(el =>
         /^(discover more|sourced from across x)$/i.test((el.textContent || '').replace(/\s+/g, ' ').trim()));
@@ -752,7 +757,7 @@ export async function extractXDetailRecord(
         if (!item || item.tweet_id !== before.tweet_id) { noteUnparsed(article); parsedEveryCard = false; continue; }
         observed.set(item.tweet_id, { ...item, article_preview_detected: Boolean(article.querySelector(SELECTORS.articlePreview)),
           quoted_thread_detected: (item.tweet_id === options.tweetId && options.expectQuotedThread === true) ||
-            Array.from(article.querySelectorAll('[role="link"]')).some(el => el.querySelector(SELECTORS.userName) &&
+            Array.from(article.querySelectorAll('[data-testid="quoteTweet"], [data-slot="embedded-tweet-frame"], [role="link"]')).some(el => isQuoteContainer(el) &&
               (el.querySelector(SELECTORS.tweetText) || el.querySelector(SELECTORS.articlePreview)) && Array.from(el.querySelectorAll('span')).some(span =>
                 /^(show this thread|show thread)$/i.test((span.textContent || '').replace(/\s+/g, ' ').trim()))) });
         snapshot.push(item.tweet_id);
@@ -798,8 +803,8 @@ export async function extractXDetailRecord(
     // A visible thread control can belong to a quote nested inside this single post.
     // Follow that quote chain only after the own authored prefix has a verified end.
     const canonicalRoot = Array.from(doc.querySelectorAll(SELECTORS.tweet)).find(card => articleContainsExactStatusId(card, options.tweetId));
-    const nestedQuote = canonicalRoot && Array.from(canonicalRoot.querySelectorAll('[role="link"]')).some(el =>
-      el.querySelector(SELECTORS.userName) && el.querySelector(SELECTORS.tweetText));
+    const nestedQuote = canonicalRoot && Array.from(canonicalRoot.querySelectorAll('[data-testid="quoteTweet"], [data-slot="embedded-tweet-frame"], [role="link"]')).some(el =>
+      isQuoteContainer(el) && Boolean(el.querySelector(SELECTORS.tweetText)));
     if (sourceEnd && consistentOrder && parsedEveryCard && !unresolved && record.members.length === 1 && nestedQuote) {
       return extractXDetailRecord(doc, {...options, expectThread:false, expectQuotedThread:true});
     }
@@ -922,8 +927,8 @@ export async function extractXDetailRecord(
   const checkedAt = new Date().toISOString();
   // Open the embedded post itself; previews are not the parent's prose.
   // Preserve a thread requirement only when its control/collection intent says so.
-  const quotedControl = Array.from(root.querySelectorAll('[role="link"]')).find(el =>
-    el.querySelector(SELECTORS.userName) && (el.querySelector(SELECTORS.tweetText) || el.querySelector(SELECTORS.articlePreview))) as HTMLElement | undefined;
+  const quotedControl = Array.from(root.querySelectorAll('[data-testid="quoteTweet"], [data-slot="embedded-tweet-frame"], [role="link"]')).find(el =>
+    isQuoteContainer(el) && (el.querySelector(SELECTORS.tweetText) || el.querySelector(SELECTORS.articlePreview))) as HTMLElement | undefined;
   if (options.expectQuotedThread && !quotedControl) return { error: `Quoted thread in ${options.tweetId} has no verified opening control.` };
   if (quotedControl) {
     const expectArticle = Boolean(quotedControl.querySelector(SELECTORS.articlePreview));
@@ -997,7 +1002,7 @@ function hasVisibleProgressbar(doc: Document, requestedPost?: Element, sourceBou
     if (el.closest('[data-testid="videoComponent"], [data-testid="videoPlayer"], [data-testid="tweetPhoto"], [data-testid="sidebarColumn"]')) return false;
     if (requestedPost) {
       // A mounted canonical parent does not depend on other conversation cells loading.
-      const cell = el.closest('[data-testid="cellInnerDiv"]');
+      const cell = el.closest('[data-testid="cellInnerDiv"], main ul > li');
       if ((cell && !cell.contains(requestedPost)) || el.closest('[data-testid="inline_reply_offscreen"]')) return false;
     }
     const style = win?.getComputedStyle(el);
@@ -1770,9 +1775,9 @@ export class XContentCoordinator {
           // verification saves an extra related record and cannot be skipped safely).
           const articlePreview = tweetEl.querySelector(SELECTORS.articlePreview);
           const articleLink = tweetEl.querySelector('a[href*="/article/"], a[href*="/i/article/"]');
-          const quotedControl = Array.from(tweetEl.querySelectorAll('[role="link"]')).find(el =>
-            el.querySelector(SELECTORS.userName) && (el.querySelector(SELECTORS.tweetText) || el.querySelector(SELECTORS.articlePreview)));
-          const isQuotedThread = threadButtons.some(el => /^(show this thread|show thread)$/i.test((el.textContent || '').replace(/\s+/g, ' ').trim()) && Boolean(el.closest('[role="link"]')?.querySelector(SELECTORS.userName)));
+          const quotedControl = Array.from(tweetEl.querySelectorAll('[data-testid="quoteTweet"], [data-slot="embedded-tweet-frame"], [role="link"]')).find(el =>
+            isQuoteContainer(el) && (el.querySelector(SELECTORS.tweetText) || el.querySelector(SELECTORS.articlePreview)));
+          const isQuotedThread = threadButtons.some(el => /^(show this thread|show thread)$/i.test((el.textContent || '').replace(/\s+/g, ' ').trim()) && Boolean(el.closest('[data-testid="quoteTweet"], [data-slot="embedded-tweet-frame"], [role="link"]') && isQuoteContainer(el.closest('[data-testid="quoteTweet"], [data-slot="embedded-tweet-frame"], [role="link"]')!)));
           const isTruncated = extracted.content_state === 'partial' || Boolean(findShowMoreControl(tweetEl)) ||
             /(?:\u2026|\.\.\.)$/.test(extracted.raw_text.trim()) || tweetEl.getAttribute('data-truncated') === 'true';
           const needsDetail = isTruncated || Boolean(showThreadBtn) || Boolean(articlePreview || articleLink) ||

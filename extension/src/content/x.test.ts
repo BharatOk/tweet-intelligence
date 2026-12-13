@@ -1717,3 +1717,103 @@ describe('D-106: bounded reload-error recovery', () => {
     expect(result).toMatchObject({ ok: true, totalSaved: 2, totalTimelineItems: 2 });
   });
 });
+
+describe('X Tailwind/SSR DOM compatibility', () => {
+  const originalUrl = window.location.href;
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); window.history.replaceState({}, '', originalUrl); });
+
+  it('ignores sr-only Timeline heading on /notifications, clicks New post span, and extracts role=article post', async () => {
+    vi.useFakeTimers();
+    window.history.replaceState({}, '', '/notifications');
+    document.body.innerHTML = `
+      <nav><a href="/OverTimeBharat" aria-label="Profile">Profile</a></nav>
+      <main>
+        <h1>Notifications</h1>
+        <h2 class="sr-only">Timeline</h2>
+        <div role="link" tabindex="0">
+          <article>
+            <a href="/cbwritescopy">Avatar</a>
+            <span>New post notifications for Christian and 6 others</span>
+          </article>
+        </div>
+      </main>`;
+    const batches: any[] = [];
+    vi.stubGlobal('chrome', {
+      runtime: {
+        sendMessage: (message: any, cb: any) => {
+          if (message.type === 'X_NETWORK_STATE') return Promise.resolve({ ok: true });
+          if (message.type === 'EXTRACT_X_DETAIL') {
+            return cb({
+              ok: true,
+              data: {
+                record: {
+                  kind: 'tweet',
+                  tweet_id: message.payload.tweet_id,
+                  url: message.payload.url,
+                  author_handle: '@TaylorAHaren',
+                  author_name: 'Taylor Haren',
+                  clean_text: 'Outer post prose only',
+                  content_state: 'complete',
+                },
+              },
+            });
+          }
+          if (message.type === 'X_BATCH') { batches.push(message.payload); return cb({ ok: true, data: { saved: 1 } }); }
+          return cb({ ok: true, data: {} });
+        },
+      },
+    });
+    const span = Array.from(document.querySelectorAll('span')).find(s => s.textContent?.includes('New post notifications'))!;
+    expect(findNewPostNotificationLink(document)).toBe(span);
+    span.addEventListener('click', () => {
+      window.history.replaceState({}, '', '/notifications/device_follow');
+      document.body.innerHTML = `
+        <nav><a href="/OverTimeBharat" aria-label="Profile">Profile</a></nav>
+        <main>
+          <h2>Posts</h2>
+          <ul><li>
+            <div role="article" aria-labelledby="c1-author c1-text" data-href="/TaylorAHaren/status/2131942969251082694">
+              <a aria-hidden="true" href="/TaylorAHaren/status/2131942969251082694"></a>
+              <article role="none">
+                <div id="c1-author"><a href="/TaylorAHaren">Taylor Haren</a><span>@TaylorAHaren</span></div>
+                <a id="c1-time" href="/TaylorAHaren/status/2131942969251082694">5h</a><script>window.__xClientTextFormatters?.run("c1-time","formatRelativePastTimestamp",{"timestamp":1797129788000});</script>
+                <span id="c1-text">Outer post prose only</span>
+                <div id="c1-attachments">
+                  <div data-slot="embedded-tweet-frame" role="link" data-href="/gtm_engineer/status/2131530215335604328">
+                    <a href="/gtm_engineer/status/2131530215335604328"></a>
+                    <article>
+                      <div id="q1-author"><a href="/gtm_engineer">Alex Lindahl</a><span>@gtm_engineer</span></div>
+                      <span id="q1-text">Quoted post prose</span>
+                      <button type="button">Show more</button>
+                    </article>
+                  </div>
+                </div>
+                <div id="c1-counts" role="group">
+                  <button data-engagement-action="like" aria-label="2 Likes. Like" type="button">2</button>
+                </div>
+              </article>
+            </div>
+          </li></ul>
+        </main>`;
+    });
+
+    const pending = new XContentCoordinator().executeTimelineScrape(document, {
+      runId: 'tailwind-dom', maxPostsPerRun: 1,
+    });
+    await vi.advanceTimersByTimeAsync(2000);
+    await expect(pending).resolves.toMatchObject({ ok: true, totalSaved: 1, totalTimelineItems: 1 });
+    expect(window.location.pathname).toBe('/notifications/device_follow');
+    const direct = await collectTimelineTweets(document);
+    expect(direct.records).toHaveLength(1);
+    expect(direct.records[0]).toMatchObject({
+      tweet_id: '2131942969251082694',
+      author_handle: '@TaylorAHaren',
+      clean_text: 'Outer post prose only',
+      quote_id: '2131530215335604328',
+      timestamp: new Date(1797129788000).toISOString(),
+      likes: 2,
+      content_state: 'complete',
+    });
+    expect(batches).toHaveLength(1);
+  });
+});

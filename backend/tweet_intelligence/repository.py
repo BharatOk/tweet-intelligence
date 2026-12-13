@@ -692,7 +692,7 @@ def upsert_video(db: Any, data: Dict[str, Any]) -> Dict[str, Any]:
       duration_ms = COALESCE(EXCLUDED.duration_ms, videos.duration_ms),
       published_at = COALESCE(EXCLUDED.published_at, videos.published_at),
       transcript_status = CASE WHEN videos.transcript_status IN ('complete','no_matching_language') AND EXCLUDED.transcript_status != 'complete' THEN videos.transcript_status ELSE EXCLUDED.transcript_status END,
-      transcript_error = CASE WHEN videos.transcript_status IN ('complete','no_matching_language') AND EXCLUDED.transcript_status != 'complete' THEN videos.transcript_error ELSE EXCLUDED.transcript_error END,
+      transcript_error = CASE WHEN videos.transcript_status IN ('complete','no_matching_language') AND EXCLUDED.transcript_status != 'complete' THEN videos.transcript_error WHEN videos.transcript_status = 'pending' AND EXCLUDED.transcript_status = 'pending' THEN COALESCE(EXCLUDED.transcript_error, videos.transcript_error) ELSE EXCLUDED.transcript_error END,
       last_attempt_at = COALESCE(EXCLUDED.last_attempt_at, videos.last_attempt_at),
       last_complete_at = COALESCE(EXCLUDED.last_complete_at, videos.last_complete_at);
     """
@@ -1371,7 +1371,12 @@ def resolve_matching_errors(
         return resolved_count
 
 
-def resolve_system_errors(db: Any, facet: str, codes: Optional[List[str]] = None) -> int:
+def resolve_system_errors(
+    db: Any,
+    facet: str,
+    codes: Optional[List[str]] = None,
+    item_ids: Optional[List[str]] = None,
+) -> int:
     """Resolve unresolved errors in one system sentinel run (system:<facet>).
 
     Narrow by design: only the named sentinel run is touched, never real run
@@ -1391,6 +1396,7 @@ def resolve_system_errors(db: Any, facet: str, codes: Optional[List[str]] = None
             return 0
         modified = False
         resolved_count = 0
+        wanted_items = {str(x) for x in item_ids} if item_ids is not None else None
         for err in err_list:
             if not isinstance(err, dict):
                 continue
@@ -1399,6 +1405,8 @@ def resolve_system_errors(db: Any, facet: str, codes: Optional[List[str]] = None
             if str(err.get("source", "")).startswith(SYSTEM_ERROR_PREFIX) is False and not err.get("system_error"):
                 continue
             if codes and err.get("code") not in codes:
+                continue
+            if wanted_items is not None and str(err.get("item_id") or "") not in wanted_items:
                 continue
             err["resolved"] = True
             err["resolved_at"] = now_iso

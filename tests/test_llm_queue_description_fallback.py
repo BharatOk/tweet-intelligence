@@ -22,6 +22,14 @@ class _Resp:
 
 
 class DescriptionWriterFallbackTests(unittest.TestCase):
+    def setUp(self):
+        # Wave 1b: FALLBACK_API_KEY is env-sourced (scrubbed from source); inject a fake backup key.
+        self._orig_fallback = llm.FALLBACK_API_KEY
+        llm.FALLBACK_API_KEY = "BACKUP-TEST-KEY"
+
+    def tearDown(self):
+        llm.FALLBACK_API_KEY = self._orig_fallback
+
     def _hydrogen_cfg(self):
         # deepcopy: {**DEFAULT_LLM_SETTINGS} is shallow and would share the layers dict.
         cfg = copy.deepcopy(llm.DEFAULT_LLM_SETTINGS)

@@ -26,6 +26,7 @@ describe('X native background rendering lifecycle', () => {
     const { api, focus, onFailure } = fixture();
     await focus.enable(1); await focus.enable(2); await focus.dispose();
     expect(api.debugger.detach.mock.calls.map(call => call[0].tabId)).toEqual([1, 2]);
+    expect(api.debugger.sendCommand).toHaveBeenCalledWith({ tabId: 1 }, 'Page.enable');
     expect(api.debugger.sendCommand).toHaveBeenCalledWith({ tabId: 1 }, 'Emulation.setDeviceMetricsOverride', { width: 1000, height: 800, deviceScaleFactor: 1, mobile: false });
     expect(api.debugger.sendCommand).toHaveBeenCalledWith({ tabId: 2 }, 'Emulation.clearDeviceMetricsOverride');
     expect(api.debugger.sendCommand.mock.calls.filter(call => call[1] === 'Emulation.setFocusEmulationEnabled').map(call => call[2].enabled)).toEqual([true, true, false, false]);

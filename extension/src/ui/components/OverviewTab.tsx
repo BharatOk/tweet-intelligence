@@ -31,17 +31,60 @@ interface OverviewTabProps {
   runErrorAction?: string | null;
   onRunNow: () => void;
   onPauseRun: () => void;
-  onResumeRun: () => void;
+  onResumeRun: (runId?: string) => void;
+  /** OF-184: a Run now that coalesced into a self-paused X run, if any. */
+  pausedXRunId?: string | null;
   onRetryConnection: () => void;
   onRetrySourceError: (source: string, itemUrl?: string, errorCode?: string) => void;
   retryingSources?: string[];
   onOpenXAccount?: () => void;
   onViewProgress?: () => void;
+  /** Injected for tests; defaults to the shared Core API client. */
+  api?: Pick<typeof defaultApiClient, 'getSettings'>;
 }
 
 export const latestSourceTime = (...values: (string | null | undefined)[]): string | undefined =>
   values.filter((value): value is string => Boolean(value) && Number.isFinite(Date.parse(value!)))
     .sort((a, b) => Date.parse(b) - Date.parse(a))[0];
+
+export type AccountMismatchPolicy = 'strict_match' | 'warn_only' | 'visible_on_demand';
+
+/**
+ * OF-183: `accounts.background_policy` now has a real consumer.
+ *
+ * The block itself is unconditional and stays in the content-script preflight
+ * (content/x.ts) and the Resume guard (worker.ts): a mismatch must never collect
+ * from the wrong account, whatever the setting says. The policy only decides
+ * how the dashboard presents an ALREADY-BLOCKED mismatch:
+ *   strict_match       - prominent error banner (original wording)
+ *   visible_on_demand  - prominent error banner, on-demand wording
+ *   warn_only          - legacy amber warning banner, still blocked
+ * Unknown/missing values fall back to strict_match, so a settings read failure
+ * can never soften the notice.
+ */
+export function accountMismatchNotice(
+  policy: string | null | undefined,
+  detected: string | null | undefined,
+  expected: string | null | undefined
+): { className: string; text: string } {
+  const heading = `Different X account detected (${detected || 'None'}). Expected ${expected || 'not configured'}.`;
+  if (policy === 'warn_only') {
+    return {
+      className: 'dash-alert dash-alert-warn',
+      text: `${heading} Collection is blocked on account mismatch (legacy warn-only policy). Switch accounts in Settings.`,
+    };
+  }
+  if (policy === 'visible_on_demand') {
+    return {
+      className: 'dash-alert dash-alert-error',
+      text: `${heading} Ingestion is blocked on account mismatch. Open X to review the active account, then switch it in Settings.`,
+    };
+  }
+  return {
+    className: 'dash-alert dash-alert-error',
+    text: `${heading} Ingestion is blocked until the account is switched in Settings.`,
+  };
+}
 
 const PINK = '#ec4899';
 const PURPLE = '#8b5cf6';
@@ -84,15 +127,37 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   onRunNow,
   onPauseRun,
   onResumeRun,
+  pausedXRunId = null,
   onRetryConnection,
   onRetrySourceError,
   retryingSources = [],
   onOpenXAccount,
   onViewProgress,
+  api = defaultApiClient,
 }) => {
   const [queuedBatches, setQueuedBatches] = useState<number | null>(null);
   const [diagnostics, setDiagnostics] = useState<DiagnosticsData | null>(null);
   const [llm, setLlm] = useState<LlmStatusData | null>(null);
+  const [backgroundPolicy, setBackgroundPolicy] = useState<string | null>(null);
+
+  // OF-183: read the saved Account Mismatch Policy so it has a real consumer.
+  // It changes only the notice below; the capture block is unconditional.
+  useEffect(() => {
+    let active = true;
+    try {
+      // Some hosts/tests inject a partial API client with no getSettings; the
+      // notice then simply keeps its strict default instead of breaking render.
+      if (typeof api?.getSettings !== 'function') return;
+      void api.getSettings()
+        .then(response => {
+          if (!active || !response.ok || !response.data) return;
+          const doc = response.data as any;
+          setBackgroundPolicy(doc.accounts?.background_policy ?? doc.x?.background_policy ?? null);
+        })
+        .catch(() => { /* keep the strict default when settings are unavailable */ });
+    } catch { /* keep the strict default when settings are unavailable */ }
+    return () => { active = false; };
+  }, [api]);
 
   // Local delivery queue — unchanged behaviour.
   useEffect(() => {
@@ -153,8 +218,19 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   const statusSentence = getStatusSentence(mainState, status, isOffline);
 
   const isAccountMismatch = Boolean(status?.accounts && status.accounts.is_matched === false);
+  const mismatchNotice = accountMismatchNotice(
+    backgroundPolicy,
+    status?.accounts?.detected_x_handle,
+    status?.accounts?.expected_x_handle
+  );
   const isRunning = status?.active_run ? status.active_run.status === 'running' : mainState === 'running';
   const isPaused = status?.active_run ? status.active_run.status === 'paused' : mainState === 'paused';
+  // OF-184: a self-paused X run may be hidden behind a newer active run (e.g.
+  // the YouTube half of a Run now). Prefer the id surfaced by the coalesced Run
+  // now response; otherwise find a still-paused X run in Core's active list.
+  const pausedXResumeId = pausedXRunId
+    || (diagnostics?.active_runs || []).find(run => run?.source === 'x' && run?.status === 'paused')?.run_id
+    || null;
 
   const defaultSourceData = {
     status: 'idle' as const,
@@ -330,11 +406,9 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
         <div role="alert" className="dash-alert dash-alert-warn"><HardDrive size={15} /><span>{status.disk_space.message}</span></div>
       )}
       {isAccountMismatch && (
-        <div role="alert" aria-live="assertive" className="dash-alert dash-alert-error">
+        <div role="alert" aria-live="assertive" className={mismatchNotice.className}>
           <AlertTriangle size={15} />
-          <span>
-            Different X account detected ({status?.accounts?.detected_x_handle || 'None'}). Expected {status?.accounts?.expected_x_handle}. Ingestion is blocked until the account is switched in Settings.
-          </span>
+          <span>{mismatchNotice.text}</span>
           <button type="button" className="alert-link" onClick={handleOpenX}>Open X <ExternalLink size={12} /></button>
         </div>
       )}
@@ -361,11 +435,16 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
               {onViewProgress && <button type="button" className="btn btn-primary" onClick={onViewProgress}>View progress</button>}
             </>
           ) : isPaused ? (
-            <button type="button" className="btn btn-primary" onClick={onResumeRun}><Play size={15} /><span>Resume</span></button>
+            <button type="button" className="btn btn-primary" onClick={() => onResumeRun(pausedXResumeId ?? undefined)}><Play size={15} /><span>Resume</span></button>
           ) : (
             <button type="button" className="btn btn-primary" disabled={isAccountMismatch || isStartingRun} onClick={onRunNow}>
               {isStartingRun ? <RefreshCw size={15} className="spin" /> : <Play size={15} />}
               <span>{isStartingRun ? 'Starting run...' : 'Run now'}</span>
+            </button>
+          )}
+          {pausedXResumeId && !isPaused && !isOffline && (
+            <button type="button" className="btn btn-primary" aria-label="Resume paused X collection" onClick={() => onResumeRun(pausedXResumeId)}>
+              <Play size={15} /><span>Resume X collection</span>
             </button>
           )}
         </div>

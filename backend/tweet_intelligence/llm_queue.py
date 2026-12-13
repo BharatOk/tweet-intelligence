@@ -383,11 +383,16 @@ def _merge_topic_boxes(cfg: Dict[str, Any], boxes: list[dict], chunk_count: int,
                 ch.append(ci)
                 seen.add(ci)
         if ch:
-            norm.append({"id": f"b{i}", "description": str(b.get("description") or "").strip()[:300] or f"Topic {i}", "chunks": sorted(set(ch))})
+            norm.append({
+                "id": f"b{i}",
+                "description": str(b.get("description") or "").strip()[:300] or f"Topic {i}",
+                "chunks": sorted(set(ch)),
+                "unclassified": bool(b.get("unclassified", False) or str(b.get("description") or "").strip().lower().startswith("unclassified")),
+            })
     missing = [i for i in range(chunk_count) if i not in seen]
     if missing:
-        norm.append({"id": f"b{len(norm)+1}", "description": "Uncategorized transcript segments", "chunks": missing})
-    return norm or [{"id": "b1", "description": "Transcript", "chunks": list(range(chunk_count))}]
+        norm.append({"id": f"b{len(norm)+1}", "description": "Uncategorized transcript segments", "chunks": missing, "unclassified": True})
+    return norm or [{"id": "b1", "description": "Transcript", "chunks": list(range(chunk_count)), "unclassified": False}]
 
 
 def process_box(db: Any, cfg: Dict[str, Any], key: Tuple[str, str, bool], data_dir: Any, post: Optional[Callable] = None, engine: Any = None) -> bool:
@@ -403,7 +408,7 @@ def process_box(db: Any, cfg: Dict[str, Any], key: Tuple[str, str, bool], data_d
     ref = f"youtube:{vid}:{lang}:{gen}"
     try:
         max_chars = int(cfg.get("max_input_chars") or 700000)
-        window_size = max(40, int(cfg.get("box_chunk_window") or 120))
+        window_size = max(20, int(cfg.get("box_chunk_window") or 120))
         windows = _topic_box_windows(len(spans), window_size)
         all_boxes: list[dict] = []
         wi = 0
@@ -431,7 +436,12 @@ def process_box(db: Any, cfg: Dict[str, Any], key: Tuple[str, str, bool], data_d
                     if 0 <= gi < len(spans):
                         gchunks.append(gi)
                 if gchunks:
-                    all_boxes.append({"id": b.get("id"), "description": b.get("description"), "chunks": sorted(set(gchunks))})
+                    all_boxes.append({
+                        "id": b.get("id"),
+                        "description": b.get("description"),
+                        "chunks": sorted(set(gchunks)),
+                        "unclassified": bool(b.get("unclassified", False)),
+                    })
             wi += 1
         boxes = _merge_topic_boxes(cfg, all_boxes, len(spans), row[2], row[3], post=post)
         # _merge_topic_boxes already returns normalized boxes with `chunks` (and a
@@ -443,6 +453,7 @@ def process_box(db: Any, cfg: Dict[str, Any], key: Tuple[str, str, bool], data_d
             ch = [int(c) for c in (b.get("chunks") or []) if isinstance(c, int) and 0 <= c < len(spans)]
             b["chunks"] = sorted(set(ch))
             b["id"] = f"b{k}"
+            b.setdefault("unclassified", bool(str(b.get("description") or "").strip().lower().startswith("unclassified")))
             seen_final.update(b["chunks"])
         missing_final = [i for i in range(len(spans)) if i not in seen_final]
         if missing_final:
@@ -458,6 +469,7 @@ def process_box(db: Any, cfg: Dict[str, Any], key: Tuple[str, str, bool], data_d
             [json.dumps(doc), row[1], embs, bspans, _now(), vid, lang, gen, row[1]]).fetchall()
         if done:
             clear_provider_gate()
+            _resolve_llm_system_errors(db, codes=["LLM_TOPIC_BOXES_FAILED"], item_ids=[ref])
         return bool(done)  # empty => chunks changed mid-pass; boxes discarded, will be rebuilt
     except Exception as exc:
         log_error(data_dir, "topic_boxes", ref, str(exc), getattr(exc, "status", None), db=db)
@@ -686,6 +698,21 @@ def rechunk_transcript(db: Any, engine: Any, key: Tuple[str, str, bool]) -> Opti
         except ImportError:  # pragma: no cover - installed layout
             from tweet_intelligence import vector_index
         vector_index.invalidate("transcripts")
+        model = getattr(engine, "model_name", "all-MiniLM-L6-v2")
+        try:
+            from . import repository as _repository
+        except ImportError:  # pragma: no cover
+            from backend.tweet_intelligence import repository as _repository
+        try:
+            pending_tracks = db.execute(
+                "SELECT count(*) FROM transcripts WHERE video_id=? AND trim(COALESCE(text,''))<>'' "
+                "AND (embeddings IS NULL OR array_length(embeddings)=0 OR model_name IS DISTINCT FROM ?)",
+                [vid, model],
+            ).fetchone()[0]
+            if not pending_tracks:
+                _repository.resolve_matching_errors(db, item_id=vid, error_code="EMBEDDING_FAILED", item_kind="video")
+        except Exception:
+            pass
     return bool(done)
 
 
@@ -833,6 +860,60 @@ class _HeavyDb:
         return getattr(self._db, name)
 
 
+def _resolve_llm_system_errors(db: Any, codes: Optional[List[str]] = None, item_ids: Optional[List[str]] = None) -> int:
+    """Resolve drained or completed items in the universal system:llm error ledger."""
+    try:
+        from . import repository as _repository
+    except ImportError:  # pragma: no cover
+        from backend.tweet_intelligence import repository as _repository
+    try:
+        return _repository.resolve_system_errors(db, "llm", codes=codes, item_ids=item_ids)
+    except Exception:
+        return 0
+
+
+def reconcile_llm_errors(db: Any, cfg: Dict[str, Any]) -> int:
+    """Resolve system:llm errors once their layer/item has succeeded or drained."""
+    resolved = 0
+    try:
+        st = queue_status(db, cfg)
+    except Exception:
+        return 0
+    empty = lambda b: (b.get("pending", 0) == 0 and b.get("waiting", 0) == 0 and b.get("needs_attention", 0) == 0)
+    if empty(st.get("short_posts", {})):
+        resolved += _resolve_llm_system_errors(db, codes=["LLM_SHORT_TWEET_FAILED"])
+    if all(empty(st.get(k, {})) for k in ("long_posts", "threads", "articles")):
+        resolved += _resolve_llm_system_errors(db, codes=["LLM_DETAILED_BATCH_FAILED", "LLM_DETAILED_DESCRIPTION_FAILED"])
+    if empty(st.get("boxes", {})):
+        if st.get("transcripts_awaiting_semantic_rechunk", 0) == 0:
+            resolved += _resolve_llm_system_errors(db, codes=["LLM_TOPIC_BOXES_FAILED"])
+        else:
+            try:
+                from . import repository as _repository
+            except ImportError:  # pragma: no cover
+                from backend.tweet_intelligence import repository as _repository
+            try:
+                done_items = []
+                for err in _repository.list_errors(db, run_id="system:llm"):
+                    if not isinstance(err, dict) or err.get("resolved") or err.get("code") != "LLM_TOPIC_BOXES_FAILED":
+                        continue
+                    item = str(err.get("item_id") or "")
+                    if item.startswith("youtube:"):
+                        parts = item.split(":", 3)
+                        if len(parts) == 4:
+                            row = db.execute(
+                                "SELECT box_status FROM transcripts WHERE video_id=? AND language=? AND is_generated=?",
+                                [parts[1], parts[2], parts[3].lower() == "true"],
+                            ).fetchone()
+                            if not row or row[0] == "done":
+                                done_items.append(item)
+                if done_items:
+                    resolved += _resolve_llm_system_errors(db, codes=["LLM_TOPIC_BOXES_FAILED"], item_ids=done_items)
+            except Exception:
+                pass
+    return resolved
+
+
 class QueueWorker(threading.Thread):
     """Single worker: new-content boxes > thread/article summaries > semantic backfill. Never touches ingest."""
 
@@ -845,6 +926,8 @@ class QueueWorker(threading.Thread):
 
     def stop(self) -> None:
         self.stop_event.set()
+        if self.is_alive() and threading.current_thread() is not self:
+            self.join(timeout=2.0)
 
     def run(self) -> None:
         try:
@@ -860,6 +943,8 @@ class QueueWorker(threading.Thread):
             except Exception:
                 logger.exception("LLM queue step failed")
                 busy = False
+            if self.stop_event.is_set():
+                break
             cfg = self.get_config().load_settings().get("llm", {})
             self.stop_event.wait(float(cfg.get("seconds_between_calls") or 2) if busy else 15)
 
@@ -883,7 +968,9 @@ class QueueWorker(threading.Thread):
                     process_short_batch(db, cfg, key, self.data_dir, engine, self.post)
                 else:
                     process_long_batch(db, cfg, key, self.data_dir, engine, self.post)
+                reconcile_llm_errors(db, cfg)
                 return True
+            reconcile_llm_errors(db, cfg)
         if engine is not None and not getattr(engine, "degraded", False):
             job = next_catchup(db, self._skip)
             if job:

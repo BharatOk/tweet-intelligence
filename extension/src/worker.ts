@@ -1134,7 +1134,12 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
 
 async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced: boolean = false): Promise<ExtensionResponse<any>> {
   if (activeXCollectors.has(runId)) {
-    return { ok: true, data: { run_id: runId, status: activeXCollectors.get(runId)?.paused ? 'paused' : 'running', coalesced: true } };
+    const paused = activeXCollectors.get(runId)?.paused === true;
+    // OF-184: a coalesced self-paused run must say so explicitly, otherwise
+    // every later Run now is silently swallowed with zero capture and the user
+    // is never told that only Resume can continue it (never auto-resume: D-101
+    // pause stickiness).
+    return { ok: true, data: { run_id: runId, status: paused ? 'paused' : 'running', coalesced: true, needs_explicit_resume: paused } };
   }
   let browserSessionId: string | undefined;
   let saved = 0;
@@ -1180,12 +1185,12 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
       if (coalesced && !previous) {
         const row=await defaultApiClient.getRun(runId);
         if(!row.ok)return row;
-        return {ok:true,data:{run_id:runId,status:row.data?.status,coalesced:true,collector_local:false}};
+        return {ok:true,data:{run_id:runId,status:row.data?.status,coalesced:true,collector_local:false,needs_explicit_resume:row.data?.status==='paused'}};
       }
       if (validXCheckpoint(previous,runId)) {
         const row=await defaultApiClient.getRun(runId);
         if(!row.ok)throw new Error(row.error?.message||'Could not verify the existing X run.');
-        if(row.data?.status==='paused')return {ok:true,data:{run_id:runId,status:'paused',coalesced:true}};
+        if(row.data?.status==='paused')return {ok:true,data:{run_id:runId,status:'paused',coalesced:true,needs_explicit_resume:true}};
         if(row.data?.status!=='running')throw new Error('A terminal X run cannot be restarted from its beginning.');
         const merged=await loadResumeWithJournal(runId,{...previous,saved_count:Number(row.data.counts?.saved)||0});
         resume=merged.checkpoint!;

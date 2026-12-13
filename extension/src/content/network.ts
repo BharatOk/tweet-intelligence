@@ -1,5 +1,5 @@
 /** Online-time budgets: an outage pauses observation, never establishes source end. */
-import { assertSafeTarget } from './selectors';
+import { assertSafeTarget, SELECTORS } from './selectors';
 
 type NetworkState = { runId?: string; offlineAt?: number; pausedMs: number; recover: boolean; revision: number; paused?: boolean; pausedAt?: number; pauseStalled?: string; holdAt?: number; heldMs?: number };
 
@@ -130,9 +130,9 @@ export async function waitForXNetwork(doc: Document, cancelled: () => boolean = 
   if (state.recover) {
     state.recover = false;
     // Retry X's failed request in place; retain the timeline's cursor and seen IDs.
-    const primary = doc.querySelector('[data-testid="primaryColumn"]') || doc.body;
+    const primary = doc.querySelector('[data-testid="primaryColumn"], main') || doc.body;
     const retry = Array.from(primary.querySelectorAll('button,a,[role="button"]')).find(el =>
-      !el.closest('article[data-testid="tweet"]') && /^(retry|refresh)$/i.test((el.textContent || '').trim()));
+      !el.closest(SELECTORS.tweet) && /^(retry|refresh)$/i.test((el.textContent || '').trim()));
     if (retry) {
       assertSafeTarget(retry);
       (retry as HTMLElement).click();

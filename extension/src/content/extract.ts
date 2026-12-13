@@ -5,6 +5,14 @@
 import { SELECTORS, assertSafeTarget } from './selectors';
 import { waitForXNetwork, sleepXOnline, xOnlineNow } from './network';
 
+/** True when an element is an embedded quote container, legacy or Tailwind DOM. */
+export function isQuoteContainer(el: Element): boolean {
+  return (
+    el.matches('[data-testid="quoteTweet"], [data-slot="embedded-tweet-frame"]') ||
+    (el.matches('[role="link"]') && Boolean(el.querySelector(SELECTORS.userName) || el.querySelector('[data-anchor-to-hovered-child]')))
+  );
+}
+
 /** Match the expansion affordance, scoped to this post rather than its quote. */
 export function findShowMoreControl(tweetEl: Element): Element | null {
   const isUsable = (target: Element): boolean => {
@@ -12,8 +20,8 @@ export function findShowMoreControl(tweetEl: Element): Element | null {
     if (target.closest('[hidden],[aria-hidden="true"]')) return false;
     const style = tweetEl.ownerDocument.defaultView?.getComputedStyle(target);
     if (style?.display === 'none' || style?.visibility === 'hidden') return false;
-    const quote = target.closest('[data-testid="quoteTweet"],[role="link"]');
-    if (quote && quote !== tweetEl && quote.querySelector(SELECTORS.userName)) return false;
+    const quote = target.closest('[data-testid="quoteTweet"],[data-slot="embedded-tweet-frame"],[role="link"]');
+    if (quote && quote !== tweetEl && isQuoteContainer(quote)) return false;
     return true;
   };
 
@@ -38,7 +46,7 @@ export function findShowMoreControl(tweetEl: Element): Element | null {
 /** True only for descendants owned by this post, excluding embedded quotes. */
 function isOwnPostElement(el: Element, post: Element): boolean {
   for (let parent: Element | null = el; parent && parent !== post; parent = parent.parentElement) {
-    if (parent.matches('[data-testid="quoteTweet"]') || (parent.matches('[role="link"]') && parent.querySelector(SELECTORS.userName))) return false;
+    if (isQuoteContainer(parent)) return false;
   }
   return post.contains(el);
 }
@@ -106,7 +114,7 @@ export function normalizeHandle(handle: string): string {
  * Extracts author handle and display name from user container or tweet element.
  */
 export function extractAuthor(el: Element): { handle: string; name: string } {
-  const userNameEl = el.querySelector(SELECTORS.userName) || el;
+  const userNameEl = el.querySelector(SELECTORS.userName) || el.querySelector('[data-anchor-to-hovered-child]') || el;
   const fullText = userNameEl.textContent || '';
 
   const handleMatch = fullText.match(/@([A-Za-z0-9_]+)/);
@@ -135,10 +143,10 @@ export function extractTweet(tweetEl: Element): ExtractedTweet | null {
     const match = a.getAttribute('href')?.match(/\/(\w+)\/status\/(\d+)/);
     return match && `@${match[1]}`.toLowerCase() === author_handle.toLowerCase();
   });
-  const linkEl = ownedLinks.find(a => a.querySelector('time')) ||
+  const linkEl = ownedLinks.find(a => a.matches(SELECTORS.timestamp) || Boolean(a.querySelector(SELECTORS.timestamp))) ||
     ownedLinks.find(a => /\/status\/\d+(?:[?#]|$)/.test(a.getAttribute('href') || '')) ||
     ownedLinks[0] || linksToStatus[0];
-  const href = linkEl?.getAttribute('href') || '';
+  const href = linkEl?.getAttribute('href') || tweetEl.getAttribute('data-href') || '';
   const statusMatch = href.match(/\/status\/(\d+)/);
   if (!statusMatch) {
     return null;
@@ -158,10 +166,18 @@ export function extractTweet(tweetEl: Element): ExtractedTweet | null {
   const raw_text = textCopy?.textContent || '';
   const clean_text = raw_text.replace(/\s+/g, ' ').trim();
 
-  // Timestamp
-  const timeEl = linkEl?.querySelector(SELECTORS.timestamp) ||
-    Array.from(tweetEl.querySelectorAll('time')).find(t => !t.closest('[data-testid="quoteTweet"], [role="link"]'));
-  const timestamp = timeEl?.getAttribute('datetime') || null;
+  // Timestamp: <time datetime> in legacy DOM, or <a id="...-time"> + formatter script in new DOM.
+  const timeEl = (linkEl?.matches(SELECTORS.timestamp) ? linkEl : linkEl?.querySelector(SELECTORS.timestamp)) ||
+    Array.from(tweetEl.querySelectorAll(SELECTORS.timestamp)).find(t => !t.closest('[data-testid="quoteTweet"], [data-slot="embedded-tweet-frame"], [role="link"]'));
+  let timestamp = timeEl?.getAttribute('datetime') || null;
+  if (!timestamp && timeEl) {
+    const scriptText = timeEl.nextElementSibling?.tagName === 'SCRIPT' ? (timeEl.nextElementSibling.textContent || '') : '';
+    const tsMatch = scriptText.match(/"timestamp"\s*:\s*(\d{10,13})/);
+    if (tsMatch) {
+      const ms = Number(tsMatch[1]);
+      if (Number.isFinite(ms)) timestamp = new Date(ms).toISOString();
+    }
+  }
 
   // Metrics: stable testid first, then the accessible name X renders on the
   // same controls ("31 Likes. Like", "5 Replies. Reply", "1 repost. Repost").
@@ -190,7 +206,7 @@ export function extractTweet(tweetEl: Element): ExtractedTweet | null {
 
   // Quote tweet ID
   let quote_id: string | undefined;
-  const quoteEl = Array.from(tweetEl.querySelectorAll('[data-testid="quoteTweet"],[role="link"]')).find(el => el.matches('[data-testid="quoteTweet"]') || el.querySelector(SELECTORS.userName));
+  const quoteEl = Array.from(tweetEl.querySelectorAll('[data-testid="quoteTweet"],[data-slot="embedded-tweet-frame"],[role="link"]')).find(el => isQuoteContainer(el));
   if (quoteEl) {
     const quoteLink = quoteEl.querySelector('a[href*="/status/"]');
     const quoteMatch = quoteLink?.getAttribute('href')?.match(/\/status\/(\d+)/);

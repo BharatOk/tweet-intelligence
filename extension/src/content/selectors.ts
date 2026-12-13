@@ -10,15 +10,15 @@
  */
 
 export const SELECTORS = {
-  tweet: 'article[data-testid="tweet"]',
-  tweetText: '[data-testid="tweetText"]',
+  tweet: 'article[data-testid="tweet"], div[role="article"][aria-labelledby]:not([data-slot="embedded-tweet-frame"] *), main article:not([role="none"]):not([role="link"] article):not([data-slot="embedded-tweet-frame"] article):not([data-testid="quoteTweet"] article):not([role="article"] article)',
+  tweetText: '[data-testid="tweetText"], [id$="-text"]',
   showMore: '[data-testid="tweet-text-show-more-link"]',
   articleCard: '[data-testid="card.wrapper"], [data-testid="card.layoutLarge.detail"], [data-testid="article-card"]',
   articlePreview: '[data-testid="article-cover-image"], a[href*="/article/"]:not([href*="/media/"])',
   articleRoot: '[data-testid="twitterArticleReadView"], article[data-testid="article"], [data-testid="article-container"], .x-article-root',
   articleTitle: '[data-testid="twitter-article-title"], [data-testid="article-title"], .article-title, h1',
   articleBody: '[data-testid="longformRichTextComponent"], [data-testid="article-body"], .article-content',
-  userName: '[data-testid="User-Name"]',
+  userName: '[data-testid="User-Name"], [id$="-author"]',
   // Stable testid first; ARIA label is an independent signal that survives a
   // testid rename (live X switcher exposes aria-label="Account menu").
   accountSwitcher: '[data-testid="SideNav_AccountSwitcher_Button"], button[aria-label="Account menu" i]',
@@ -26,9 +26,9 @@ export const SELECTORS = {
   // link aria-label="Profile" and href="/OverTimeBharat"; keep both paths so a
   // single selector rename cannot make preflight declare NOT_LOGGED_IN.
   profileLink: '[data-testid="AppTabBar_Profile_Link"], a[aria-label="Profile" i][href^="/"], a[aria-label="Profile" i][href^="http"]',
-  postsHeading: '[data-testid="TopNavBar"] h2[role="heading"], h2[role="heading"], div[role="heading"]',
-  timestamp: 'time',
-  media: '[data-testid="tweetPhoto"] img, video',
+  postsHeading: '[data-testid="TopNavBar"] h2[role="heading"], h2[role="heading"], div[role="heading"], main h2:not(.sr-only)',
+  timestamp: 'time, [id$="-time"]',
+  media: '[data-testid="tweetPhoto"] img, [id$="-attachments"] img, video',
   metrics: {
     like: '[data-testid="like"], [data-testid="unlike"]',
     reply: '[data-testid="reply"]',
@@ -77,9 +77,10 @@ export function isProhibitedElement(el: Element | null): boolean {
   if (!el) return false;
 
   const testId = (el.getAttribute('data-testid') || '').toLowerCase();
+  const engagementAction = (el.getAttribute('data-engagement-action') || '').toLowerCase();
   const ariaLabel = (el.getAttribute('aria-label') || '').toLowerCase();
 
-  const isBlocked = (tid: string, aria: string) => {
+  const isBlocked = (tid: string, aria: string, eng: string = '') => {
     return (
       tid === 'like' ||
       tid === 'unlike' ||
@@ -92,6 +93,14 @@ export function isProhibitedElement(el: Element | null): boolean {
       tid === 'senddm' ||
       tid === 'tweetbutton' ||
       tid === 'tweetbuttoninline' ||
+      eng === 'like' ||
+      eng === 'unlike' ||
+      eng === 'retweet' ||
+      eng === 'unretweet' ||
+      eng === 'reply' ||
+      eng === 'bookmark' ||
+      eng === 'removebookmark' ||
+      eng === 'share' ||
       aria.includes('like') ||
       aria.includes('repost') ||
       aria.includes('retweet') ||
@@ -103,7 +112,7 @@ export function isProhibitedElement(el: Element | null): boolean {
     );
   };
 
-  if (isBlocked(testId, ariaLabel)) {
+  if (isBlocked(testId, ariaLabel, engagementAction)) {
     return true;
   }
 
@@ -120,8 +129,9 @@ export function isProhibitedElement(el: Element | null): boolean {
   let curr: Element | null = el.parentElement;
   while (curr) {
     const pTid = (curr.getAttribute('data-testid') || '').toLowerCase();
+    const pEng = (curr.getAttribute('data-engagement-action') || '').toLowerCase();
     const pAria = (curr.getAttribute('aria-label') || '').toLowerCase();
-    if (isBlocked(pTid, pAria)) {
+    if (isBlocked(pTid, pAria, pEng)) {
       return true;
     }
     curr = curr.parentElement;

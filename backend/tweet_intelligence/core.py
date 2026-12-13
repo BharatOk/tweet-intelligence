@@ -607,12 +607,16 @@ def run_youtube_pipeline(
         if not archived_live_allowed(channel, channel_policy):
             excluded.append('archived_live')
         require_known_kind = len(excluded) > 1
+        now_utc = datetime.now(timezone.utc)
+        backoff_sql = "AND NOT (COALESCE(transcript_error, '') LIKE 'LIVE_EVENT_PENDING%' AND retry_after > ?) " if video_ids is None else ""
+        backoff_params = [now_utc] if video_ids is None else []
         unknown_rows = repository._execute(db,
             "SELECT video_id, channel_id, title, url, content_kind FROM videos "
             "WHERE transcript_status='pending' AND channel_id=? AND content_kind IS NULL " +
+            backoff_sql +
             ("AND video_id IN (" + ','.join('?' for _ in video_ids) + ") " if video_ids else ("AND FALSE " if video_ids == [] else "")) +
             "ORDER BY " + priority + "published_at DESC, discovered_at DESC LIMIT ?",
-            [channel_id, *(video_ids or []), *discovered_ids, max_videos_per_channel]).fetchall()
+            [channel_id, *backoff_params, *(video_ids or []), *discovered_ids, max_videos_per_channel]).fetchall()
         classified_unknown = 0
         for row in unknown_rows:
             vid, cid, title, url, _kind = row[0], row[1], row[2], row[3], row[4]
@@ -651,15 +655,16 @@ def run_youtube_pipeline(
             db,
             "SELECT video_id, channel_id, title, url FROM videos "
             "WHERE transcript_status = 'pending' AND channel_id = ? " +
+            backoff_sql +
             ("AND video_id IN (" + ",".join("?" for _ in video_ids) + ") " if video_ids else ("AND FALSE " if video_ids == [] else "")) +
             "AND (content_kind IS NULL OR content_kind NOT IN (" + ','.join('?' for _ in excluded) + ")) "
             + ("AND content_kind IS NOT NULL " if require_known_kind else "") +
             "ORDER BY " + priority + "published_at DESC, discovered_at DESC LIMIT ?",
-            [channel_id, *(video_ids or []), *excluded, *discovered_ids, max_videos_per_channel],
+            [channel_id, *backoff_params, *(video_ids or []), *excluded, *discovered_ids, max_videos_per_channel],
         )
         pending_videos.extend(res.fetchall())
         if classified_unknown:
-            _log(f"[youtube] classified {classified_unknown} previously unknown-kind pending video(s) for channel {channel_id}.")
+            logger.info("[youtube] classified %d previously unknown-kind pending video(s) for channel %s.", classified_unknown, channel_id)
 
     cooldown = _youtube_cooldown(db)
     if pending_videos and cooldown:
@@ -844,6 +849,30 @@ def run_youtube_pipeline(
                 if run_id:
                     repository.append_run_error(db, run_id, error)
             del res_data, t_payload, stored, full_text, cues, embs, spans
+        elif st == "pending" or "this live event will begin in a few moments" in str(res_data.get("error") or "").lower():
+            # Upcoming livestream placeholder: retain pending with a 24h backoff instead of logging an error every sync.
+            now_utc = datetime.now(timezone.utc)
+            backoff_until = now_utc + timedelta(hours=24)
+            live_msg = str(res_data.get("error") or "This live event will begin in a few moments.")
+            repository.upsert_video(
+                db,
+                {
+                    "video_id": vid_id,
+                    "channel_id": c_id,
+                    "url": v_url,
+                    "title": v_title,
+                    "transcript_status": "pending",
+                    "transcript_error": f"LIVE_EVENT_PENDING: {live_msg[:250]}",
+                    "last_attempt_at": now_utc,
+                },
+            )
+            repository._execute(
+                db,
+                "UPDATE videos SET retry_after = ? WHERE video_id = ?",
+                [backoff_until, vid_id],
+            )
+            repository.resolve_matching_errors(db, item_id=vid_id, source="youtube")
+            persist_progress()
         else:
             # Mark video status and record error while preserving authentic RSS title
             repository.upsert_video(

@@ -232,6 +232,7 @@ export const FullApp: React.FC = () => {
             onRunNow={shell.handleRunNow}
             onPauseRun={shell.handlePauseRun}
             onResumeRun={shell.handleResumeRun}
+            pausedXRunId={shell.pausedXRunId}
             onRetryConnection={shell.fetchStatus}
             onRetrySourceError={shell.handleRetrySourceError}
             retryingSources={shell.retryingSources}

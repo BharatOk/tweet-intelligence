@@ -72,6 +72,19 @@ def backfill_embeddings(db, engine=None):
     with db.transaction() as conn:
         for table, _, source_sql, *_ in plans:
             remaining[table] = conn.execute(f"SELECT count(*) FROM {table} WHERE trim({source_sql})<>'' AND {needs_vectors}", [model]).fetchone()[0]
+        plan_by_kind = {error_kind: (table, key_columns[0], source_sql) for table, key_columns, source_sql, _, error_kind, _ in plans}
+        for err in repository.list_errors(conn):
+            if not isinstance(err, dict) or err.get('resolved') or err.get('code') != 'EMBEDDING_FAILED':
+                continue
+            item_id = err.get('item_id')
+            item_kind = err.get('item_kind') or ('video' if err.get('source') == 'youtube' else None)
+            if not item_id or item_kind not in plan_by_kind:
+                continue
+            table, key_col, source_sql = plan_by_kind[item_kind]
+            has_row = conn.execute(f"SELECT count(*) FROM {table} WHERE {key_col}=? AND trim({source_sql})<>''", [item_id]).fetchone()[0]
+            missing = conn.execute(f"SELECT count(*) FROM {table} WHERE {key_col}=? AND trim({source_sql})<>'' AND {needs_vectors}", [item_id, model]).fetchone()[0]
+            if has_row and not missing:
+                repository.resolve_matching_errors(conn, item_id=item_id, error_code='EMBEDDING_FAILED', item_kind=item_kind)
     db.execute('CHECKPOINT')
     result['total_backfilled'] = sum(result[f'{table}_backfilled'] for table, *_ in plans)
     result['remaining'] = remaining

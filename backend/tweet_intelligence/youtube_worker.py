@@ -213,10 +213,28 @@ def run_worker(video_id: str, languages: List[str], out_path: str) -> None:
             "last_cue_end_ms": 0,
         })
     except (VideoUnavailable, VideoUnplayable, AgeRestricted) as e:
+        err_msg = str(e)
+        if "this live event will begin in a few moments" in err_msg.lower():
+            _write_output(out_path, {
+                "video_id": video_id,
+                "status": "pending",
+                "error_code": "LIVE_EVENT_PENDING",
+                "error_type": type(e).__name__,
+                "error": err_msg,
+                "language": languages[0] if languages else "en",
+                "is_generated": False,
+                "text": "",
+                "cues": [],
+                "raw_cues": [],
+                "content_sha256": _compute_sha256(""),
+                "source_cue_count": 0,
+                "last_cue_end_ms": 0,
+            })
+            return
         _write_output(out_path, {
             "video_id": video_id,
             "status": "unavailable",
-            "error": str(e),
+            "error": err_msg,
             "language": languages[0] if languages else "en",
             "is_generated": False,
             "text": "",

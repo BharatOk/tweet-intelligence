@@ -44,6 +44,8 @@ export class XBackgroundFocus {
       if (this.disposed || this.error) throw new Error(this.error || 'X collection stopped during background rendering setup.');
       const current = await this.api.tabs.get(tabId);
       if (!this.isX(current.pendingUrl || current.url || '')) throw new Error('The collection tab left X during background rendering setup.');
+      // Enabling Page domain keeps the CDP session anchored across X SPA/SW reloads.
+      await this.api.debugger.sendCommand({ tabId }, 'Page.enable');
       // New tabs in minimized windows otherwise receive a zero-sized viewport.
       await this.api.debugger.sendCommand({ tabId }, 'Emulation.setDeviceMetricsOverride', {
         width: 1000, height: 800, deviceScaleFactor: 1, mobile: false,

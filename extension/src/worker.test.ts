@@ -411,6 +411,20 @@ describe('X run background focus integration', () => {
     expect(await handleMessage({type:'RESUME_RUN',payload:{run_id:'busy-run'}})).toMatchObject({ok:false,error:{code:'COLLECTOR_UNAVAILABLE'}});
     expect(lookup).toHaveBeenCalledTimes(2);
   });
+  it('OF-184: a Run now coalesced into a self-paused X run reports needs_explicit_resume and captures nothing',async()=>{
+    vi.spyOn(defaultApiClient,'startRun').mockResolvedValue({ok:true,data:{run_id:'focus-run',status:'paused',coalesced:true}} as any);
+    vi.spyOn(defaultApiClient,'getRun').mockResolvedValue({ok:true,data:{source:'x',status:'paused',counts:{saved:2}}} as any);
+    api.storage.local.get.mockResolvedValue({}); // no stored checkpoint: Core's paused row is the authority
+    const first=await handleMessage({type:'RUN_NOW',payload:{source:'x'}});
+    expect(first).toMatchObject({ok:true,data:{run_id:'focus-run',status:'paused',coalesced:true,needs_explicit_resume:true}});
+    expect(api.tabs.sendMessage).not.toHaveBeenCalled(); // no collector was started inside the paused run
+    // A second Run now in the same worker generation still coalesces, but must
+    // not silently pretend a fresh run started (the live-collector branch).
+    const second=await handleMessage({type:'RUN_NOW',payload:{source:'x'}});
+    expect(second).toMatchObject({ok:true,data:{run_id:'focus-run',status:'paused',coalesced:true,needs_explicit_resume:true}});
+    expect(api.tabs.sendMessage).not.toHaveBeenCalled();
+    await handleMessage({type:'CANCEL_RUN',payload:{run_id:'focus-run'}});
+  });
   it('recovers a paused orphan from its committed checkpoint under the same run ID',async()=>{
     vi.spyOn(defaultApiClient,'getRun').mockResolvedValue({ok:true,data:{source:'x',status:'paused',counts:{saved:2}}} as any);
     const resume=vi.spyOn(defaultApiClient,'resumeRun').mockResolvedValue({ok:true,data:{run_id:'resume-run',status:'running'}} as any);

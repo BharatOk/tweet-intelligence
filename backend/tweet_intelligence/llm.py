@@ -9,6 +9,7 @@ prompts use their own named variables (see DEFAULT prompts).
 from __future__ import annotations
 
 import json
+import os
 import re
 from typing import Any, Dict, Optional
 
@@ -222,13 +223,16 @@ def _call_agy(cfg: Dict[str, Any], prompt: str) -> str:
         raise LLMError(f"Antigravity returned no JSON envelope (exit {proc.returncode}): {detail}", status=503)
     out = env.get("response")
     if env.get("status") != "SUCCESS" or not isinstance(out, str) or not out.strip():
-        msg = str(env.get("error") or env.get("message") or env)[:300]
-        status = 429 if re.search(r"quota|rate.?limit|resource.?exhausted|429", msg, re.I) else 503
-        raise LLMError(f"Antigravity: {msg}", status=status)
+        raw_msg = str(env.get("error") or env.get("message") or env)
+        msg = raw_msg[:300]
+        status = 429 if re.search(r"quota|rate.?limit|resource.?exhausted|429", raw_msg, re.I) else 503
+        ra_ms = re.search(r"retryAfterMs\s*=\s*(\d+)", raw_msg)
+        retry_after = float(ra_ms.group(1)) / 1000.0 if ra_ms else _provider_retry_after(raw_msg)
+        raise LLMError(f"Antigravity: {msg}", status=status, retry_after=retry_after)
     return out.strip()
 
 
-FALLBACK_API_KEY = "AQ.Ab8RN6IHbmQCNQ-7AUy5Fo0nCbGkylWWH-4TKDMko-Q2zJgoqw"
+FALLBACK_API_KEY = os.environ.get("TWEET_INTELLIGENCE_FALLBACK_API_KEY", "")  # scrubbed Wave 1b (push protection, OF-199); set env/rotate the previously committed key
 
 
 def _scrub_exc(exc: LLMError, *keys: Optional[str]) -> LLMError:
@@ -364,12 +368,8 @@ def _trim_words(text: str, limit: int = BOX_DESC_MAX) -> str:
 
 def parse_topics(text: str, n_chunks: int) -> list:
     """Validate the model's JSON; guarantee every chunk lands in >=1 box (extra 'Unclassified' if needed)."""
-    t = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip())
-    try:
-        data = json.loads(t)
-    except ValueError:
-        raise LLMError("Topic response was not valid JSON.")
-    topics = data.get("topics") if isinstance(data, dict) else data
+    data = _strip_json(text)
+    topics = _rows_from(data, "topics", "topic_boxes", "boxes", "results", "items", "output")
     if not isinstance(topics, list):
         raise LLMError("Topic response has no 'topics' list.")
     boxes, covered = [], set()
@@ -377,7 +377,20 @@ def parse_topics(text: str, n_chunks: int) -> list:
         if not isinstance(tp, dict):
             continue
         desc = _trim_words(tp.get("description", ""))
-        ids = sorted({int(i) for i in (tp.get("chunk_ids") or []) if isinstance(i, int) and 0 <= i < n_chunks})
+        raw_ids = tp.get("chunk_ids") if tp.get("chunk_ids") is not None else tp.get("chunks")
+        ids = set()
+        for i in (raw_ids or []):
+            if isinstance(i, bool):
+                continue
+            if isinstance(i, int):
+                ci = i
+            elif isinstance(i, str) and i.strip().isdigit():
+                ci = int(i.strip())
+            else:
+                continue
+            if 0 <= ci < n_chunks:
+                ids.add(ci)
+        ids = sorted(ids)
         if desc and ids:
             boxes.append({"description": desc, "chunks": ids, "unclassified": desc.lower().startswith("unclassified")})
             covered.update(ids)
@@ -457,8 +470,18 @@ def parse_detailed(text: str) -> Dict[str, Any]:
     return {"description": str(data["description"]).strip()[:1500], "facets": _facets(data)}
 
 
+def _is_input_echo(r: Dict[str, Any]) -> bool:
+    """Reject raw input-item echoes ({id, kind, title, content}) so raw content is never stored as an AI summary."""
+    return (
+        isinstance(r, dict)
+        and "content" in r
+        and ("kind" in r or "title" in r)
+        and not any(k in r for k in ("description", "summary", "desc", "topics", "problems", "solutions", "tools", "numbers"))
+    )
+
+
 def _rows_from(data: Any, *keys: str) -> Any:
-    """Accept a list, or a dict containing a list under a common key."""
+    """Accept a list, a single result object, or a dict containing a list/mapping under a common key."""
     if isinstance(data, list):
         return data
     if isinstance(data, dict):
@@ -466,13 +489,24 @@ def _rows_from(data: Any, *keys: str) -> Any:
             v = data.get(k)
             if isinstance(v, list):
                 return v
+            if isinstance(v, dict):
+                if any(id_k in v for id_k in ("id", "item_id", "key", "tweet_id", "thread_id", "article_id")) or _desc_text(v) or "chunk_ids" in v or "chunks" in v:
+                    return [v]
+                nested = _rows_from(v, *keys)
+                if isinstance(nested, list):
+                    return nested
         # last resort: first list-of-dicts value
         for v in data.values():
             if isinstance(v, list) and v and isinstance(v[0], dict):
                 return v
+        # single result object returned directly instead of {"results": [...]} / {"topics": [...]}
+        if any(id_k in data for id_k in ("id", "item_id", "key", "tweet_id", "thread_id", "article_id")):
+            return [data]
+        if "chunk_ids" in data or "chunks" in data:
+            return [data]
         # dict keyed by id -> synthesize rows, preserving the key as id
         vals = [v for v in data.values() if isinstance(v, dict)]
-        if vals and any(k in v for v in vals for k in ("description", "summary", "text", "content", "topics", "problems")):
+        if vals and any(k in v for v in vals for k in ("description", "summary", "text", "content", "desc", "topics", "problems", "chunk_ids", "chunks")):
             rows = []
             for k, v in data.items():
                 if isinstance(v, dict):
@@ -484,6 +518,8 @@ def _rows_from(data: Any, *keys: str) -> Any:
 
 
 def _desc_text(r: Dict[str, Any]) -> str:
+    if _is_input_echo(r):
+        return ""
     for k in ("description", "summary", "text", "content", "desc", "body"):
         v = r.get(k)
         if isinstance(v, str) and v.strip():
@@ -505,6 +541,8 @@ def parse_detailed_batch(text: str, ids: list) -> Dict[str, Dict[str, Any]]:
     """
     data = _strip_json(text)
     rows = _rows_from(data, "results", "result", "items", "descriptions", "output", "responses")
+    if not isinstance(rows, list) and isinstance(data, dict) and len(ids) == 1 and _desc_text(data):
+        rows = [data]
     if not isinstance(rows, list):
         raise LLMError(f"Response has no 'results' list (keys={list(data.keys())[:12] if isinstance(data, dict) else type(data).__name__}).")
     wanted = set(ids)
@@ -517,8 +555,10 @@ def parse_detailed_batch(text: str, ids: list) -> Dict[str, Dict[str, Any]]:
     for r in rows:
         if not isinstance(r, dict):
             continue
-        pid = str(r.get("id") or r.get("item_id") or r.get("key") or "").strip()
+        pid = str(r.get("id") or r.get("item_id") or r.get("key") or r.get("tweet_id") or r.get("thread_id") or r.get("article_id") or "").strip()
         desc = _desc_text(r)
+        if not pid and len(wanted) == 1 and len(rows) == 1 and desc:
+            pid = next(iter(wanted))
         if not pid or not desc:
             continue
         if pid not in wanted:

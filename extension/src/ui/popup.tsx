@@ -100,6 +100,7 @@ export const PopupApp: React.FC = () => {
             onRunNow={shell.handleRunNow}
             onPauseRun={shell.handlePauseRun}
             onResumeRun={shell.handleResumeRun}
+            pausedXRunId={shell.pausedXRunId}
             onRetryConnection={fetchStatus}
             onRetrySourceError={shell.handleRetrySourceError}
             retryingSources={shell.retryingSources}

@@ -225,3 +225,34 @@ it.each(['idle','running','paused','needs_user'] as const)('does not offer colle
   expect(retry).not.toHaveBeenCalled();
  }finally{act(()=>root.unmount());}
 });
+
+// OF-184: a Run now that coalesces into a self-paused X run must not be a
+// silent no-op - the user gets a visible Resume path bound to the paused run.
+for(const [name,Component] of [['app',FullApp],['popup',PopupApp]] as const){
+ it(`${name} surfaces a working Resume path when Run now coalesces into a self-paused X run`,async()=>{
+  mocks.outboxCount=0;
+  mocks.status={active_run:null,sources:{x:{status:'idle',items_count:0,errors:[]},youtube:{status:'idle',items_count:0,errors:[]}},counters:{},accounts:{is_matched:true}};
+  const sendMessage=vi.fn((message:any,cb?:any)=>{
+   const result=message.type==='RUN_NOW'
+    ? {ok:true,data:{sources:{youtube:{run_id:'yt-run',status:'running'},x:{run_id:'paused-x-run',status:'paused',coalesced:true,needs_explicit_resume:true}}}}
+    : {ok:true,data:{run_id:'paused-x-run',status:'running',collector_pause_acknowledged:true}};
+   if(typeof cb==='function')cb(result);
+   return Promise.resolve(result);
+  });
+  vi.stubGlobal('chrome',{runtime:{sendMessage}});
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+  const container=document.createElement('div');const root=createRoot(container);
+  try{
+   await act(async()=>root.render(<Component/>));
+   const runNow=[...container.querySelectorAll('button')].find(b=>b.textContent?.trim()==='Run now')!;
+   expect(runNow).toBeDefined();
+   await act(async()=>runNow.dispatchEvent(new MouseEvent('click',{bubbles:true})));
+   expect(sendMessage).toHaveBeenCalledWith({type:'RUN_NOW',payload:{source:'all'}},expect.any(Function));
+   expect(container.textContent).toContain('paused');
+   const resumeX=container.querySelector('button[aria-label="Resume paused X collection"]');
+   expect(resumeX).not.toBeNull();
+   await act(async()=>resumeX!.dispatchEvent(new MouseEvent('click',{bubbles:true})));
+   expect(sendMessage).toHaveBeenCalledWith({type:'RESUME_RUN',payload:{run_id:'paused-x-run'}});
+  }finally{act(()=>root.unmount());vi.unstubAllGlobals();}
+ });
+}
