@@ -22,7 +22,7 @@ export const X_WEB_BEARER =
 
 const DEVICE_FOLLOW_URL = 'https://x.com/i/api/2/notifications/device_follow.json';
 const DEFAULT_PAGE_COUNT = 40;
-const DEFAULT_MAX_PAGES = 15;
+const DEFAULT_MAX_PAGES = 30;
 const MAX_CHUNK_BYTES = 100 * 1024; // safely under Core's 128 KiB body cap
 
 export interface XApiDispatchResult {
@@ -281,7 +281,7 @@ export async function collectXViaDeviceFollow(
 
     const allKnown = timelineIds.every((id) => known.has(id));
     cursor = extractBottomCursor(payload);
-    if (allKnown || !cursor || buffered.length >= opts.maxPostsPerRun) break;
+    if ((allKnown && opts.maxPostsPerRun < 1000) || !cursor || buffered.length >= opts.maxPostsPerRun) break;
     await deps.waitWhilePaused();
   }
 

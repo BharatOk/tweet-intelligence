@@ -146,6 +146,10 @@ class VectorIndex:
             self._checked = 0.0
 
     # ---------------- public ----------------
+    def peek_snapshot(self) -> Optional[Snapshot]:
+        """Return the current cached snapshot without blocking on a cold build or refresh."""
+        return self._snap
+
     def snapshot(self, db: Any, max_age: float = 3.0) -> Snapshot:
         with self._lock:
             try:

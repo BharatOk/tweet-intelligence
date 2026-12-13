@@ -1046,6 +1046,40 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onInstalled) {
   });
 }
 
+export async function runScheduledXCheck(): Promise<void> {
+  const preflight = await runPreflightCheck(
+    defaultApiClient,
+    typeof chrome !== 'undefined' ? chrome.storage?.local : undefined
+  );
+  if (!preflight.allowed) return;
+  const scheduledRun = await defaultApiClient.startRun('x', 'scheduled');
+  if (scheduledRun.ok && scheduledRun.data?.run_id) {
+    const collection = await collectXRun(
+      scheduledRun.data.run_id,
+      undefined,
+      (scheduledRun.data as any).coalesced === true,
+      'scheduled',
+    );
+    if (!collection.ok) {
+      await cacheEmergencyError({
+        message: collection.error?.message || 'The scheduled X run did not finish successfully.',
+        source: 'worker',
+        timestamp: new Date().toISOString(),
+      });
+    }
+  } else if (
+    scheduledRun.error?.code !== 'SCHEDULE_NOT_DUE' &&
+    scheduledRun.error?.code !== 'SCHEDULE_DATE_ALREADY_CONSUMED' &&
+    scheduledRun.error?.code !== 'SCHEDULED_X_ACTIVE_RUN'
+  ) {
+    await cacheEmergencyError({
+      message: scheduledRun.error?.message || 'Could not start the scheduled X run.',
+      source: 'worker',
+      timestamp: new Date().toISOString(),
+    });
+  }
+}
+
 // Alarm dispatch
 if (typeof chrome !== 'undefined' && chrome.alarms?.onAlarm) {
   chrome.alarms.onAlarm.addListener(async (alarm: any) => {
@@ -1060,33 +1094,7 @@ if (typeof chrome !== 'undefined' && chrome.alarms?.onAlarm) {
         }
       } else if (alarm.name === ALARM_SCHEDULE_CHECK || alarm.name === ALARM_PREFLIGHT_RETRY) {
         // Daily schedule check & preflight retry
-        const preflight = await runPreflightCheck(
-          defaultApiClient,
-          chrome.storage?.local
-        );
-        if (preflight.allowed) {
-          const scheduledRun = await defaultApiClient.startRun('x', 'scheduled');
-          if (scheduledRun.ok && scheduledRun.data?.run_id) {
-            const collection = await collectXRun(scheduledRun.data.run_id,undefined,(scheduledRun.data as any).coalesced===true);
-            if (!collection.ok) {
-              await cacheEmergencyError({
-                message: collection.error?.message || 'The scheduled X run did not finish successfully.',
-                source: 'worker',
-                timestamp: new Date().toISOString(),
-              });
-            }
-          } else if (
-            scheduledRun.error?.code !== 'SCHEDULE_NOT_DUE' &&
-            scheduledRun.error?.code !== 'SCHEDULE_DATE_ALREADY_CONSUMED' &&
-            scheduledRun.error?.code !== 'SCHEDULED_X_ACTIVE_RUN'
-          ) {
-            await cacheEmergencyError({
-              message: scheduledRun.error?.message || 'Could not start the scheduled X run.',
-              source: 'worker',
-              timestamp: new Date().toISOString(),
-            });
-          }
-        }
+        await runScheduledXCheck();
       } else if (alarm.name === ALARM_STATUS_POLL) {
         // Finalize any scrape whose reply died with a worker restart before
         // considering recovery/re-collection of still-running runs.
@@ -1133,7 +1141,12 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
   );
 }
 
-async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced: boolean = false): Promise<ExtensionResponse<any>> {
+async function collectXRun(
+  runId: string,
+  resume?: XResumeCheckpoint,
+  coalesced: boolean = false,
+  trigger: 'manual' | 'scheduled' = 'manual',
+): Promise<ExtensionResponse<any>> {
   if (activeXCollectors.has(runId)) {
     const paused = activeXCollectors.get(runId)?.paused === true;
     // OF-184: a coalesced self-paused run must say so explicitly, otherwise
@@ -1176,9 +1189,6 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     if (!collector.paused) persistXNetwork(runId, collector, xNetworkPaused(collector));
   }, 15_000);
   try {
-    if (typeof chrome === 'undefined' || !chrome.tabs) {
-      throw new Error('Browser tab access is unavailable; X collection was not dispatched.');
-    }
     await recordXActivity(runId, resume ? 'Restoring saved checkpoint' : 'Checking account and saved checkpoints');
     if (!resume) {
       const key=`x_resume_${runId}`;
@@ -1199,10 +1209,12 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
         collector.checkpoint=resume;collector.requestedRootIds=new Set(resume.captured_root_ids);
       }
     }
-    await chrome.storage.local.set({[`x_owned_run_${runId}`]:true});
+    if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+      await chrome.storage.local.set({[`x_owned_run_${runId}`]:true});
+    }
     browserSessionId = await xBrowserSessionId();
     if (browserSessionId && resume && resume.browser_session_id !== browserSessionId) {
-      const tab = resume.tab_id != null ? await chrome.tabs.get(resume.tab_id).catch(()=>null) : null;
+      const tab = resume.tab_id != null ? await chrome.tabs?.get?.(resume.tab_id).catch(()=>null) : null;
       const markers = tab?.windowId === resume.window_id && /^https:\/\/(?:x\.com|twitter\.com)\//.test(tab?.url || '') && chrome.scripting?.executeScript
         ? await chrome.scripting.executeScript({target:{tabId:tab.id!},func:()=>document.documentElement.getAttribute('data-ti-x-run-id')}).catch(()=>[]) : [];
       // An extension reload clears storage.session but leaves its owned document alive.
@@ -1212,17 +1224,13 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     }
 
 
-    const rateLimitState = await chrome.storage.local.get(['xRateLimitedUntil']);
+    const rateLimitState = typeof chrome !== 'undefined' && chrome.storage?.local
+      ? await chrome.storage.local.get(['xRateLimitedUntil'])
+      : {};
     if (Number(rateLimitState.xRateLimitedUntil) > Date.now()) {
       throw new Error('X rate-limit cooldown is active until ' +
         new Date(Number(rateLimitState.xRateLimitedUntil)).toLocaleString() + '; no X page was opened.');
     }
-
-    collector.focus = new XBackgroundFocus(chrome, (message) => {
-      if(message.includes('detach_reason=canceled_by_user')) void chrome.storage.local.set({[`x_focus_cancelled_${runId}`]:true});
-      if (collector.tabId != null) void chrome.tabs.sendMessage(collector.tabId, { type: 'STOP_X_COLLECTION', payload: { run_id: runId } }).catch(() => {});
-      if (collector.detailTabId != null) void chrome.tabs.remove(collector.detailTabId).catch(() => {});
-    });
 
     // D-072a: seed the full captured id set so already-captured cards are cheap
     // skips that do not consume the genuinely-new budget. Fall back to the
@@ -1275,7 +1283,9 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
       if (!collector.checkpoint) {
         collector.checkpoint = {...EMPTY_RESUME(runId), browser_session_id: browserSessionId};
       }
-      await chrome.storage.local.set({[`x_resume_${runId}`]: collector.checkpoint});
+      if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+        await chrome.storage.local.set({[`x_resume_${runId}`]: collector.checkpoint});
+      }
       apiResult = await collectXViaDeviceFollow(
         {
           runId,
@@ -1285,7 +1295,7 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
           maxPostsPerRun,
         },
         {
-          chromeApi: chrome,
+          chromeApi: typeof chrome !== 'undefined' ? chrome : undefined,
           dispatchBatch: async (records: any[], rootIds: string[]) => {
             const res = await handleMessage({ type: 'X_BATCH', payload: { run_id: runId, records, root_ids: rootIds } } as any);
             if (res.ok) return { ok: true, saved: Number((res.data as any)?.saved) || records.length };
@@ -1309,6 +1319,14 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     if (apiResult) {
       result = apiResult;
     } else {
+    if (typeof chrome === 'undefined' || !chrome.tabs) {
+      throw new Error('Browser tab access is unavailable; X collection was not dispatched.');
+    }
+    collector.focus = new XBackgroundFocus(chrome, (message) => {
+      if(message.includes('detach_reason=canceled_by_user')) void chrome.storage.local.set({[`x_focus_cancelled_${runId}`]:true});
+      if (collector.tabId != null) void chrome.tabs.sendMessage(collector.tabId, { type: 'STOP_X_COLLECTION', payload: { run_id: runId } }).catch(() => {});
+      if (collector.detailTabId != null) void chrome.tabs.remove(collector.detailTabId).catch(() => {});
+    });
 
     // Keep collection rendering independent of the user's minimized window and working tabs.
     await waitForCollectorResume(collector);
@@ -1336,8 +1354,10 @@ async function collectXRun(runId: string, resume?: XResumeCheckpoint, coalesced:
     }
     if (!collectionWindow) {
       // Scheduled runs open their own window; manual runs keep the loud failure as before.
-      const run = await defaultApiClient.getRun(runId);
-      if (run.ok && run.data?.trigger === 'scheduled') {
+      const isScheduled = trigger === 'scheduled' || await defaultApiClient.getRun(runId)
+        .then((run) => Boolean(run.ok && run.data?.trigger === 'scheduled'))
+        .catch(() => false);
+      if (isScheduled) {
         collectionWindow = await chrome.windows.create({type:'normal', focused:true});
       } else if (lastFocusedError) {
         throw lastFocusedError;

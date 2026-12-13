@@ -485,20 +485,31 @@ def archive_status(db: Any) -> str:
     lines = ["ARCHIVE STATUS"]
     for table, col in (("tweets", "content_state"), ("articles", "content_state"), ("transcripts", "content_state")):
         dist = ", ".join(f"{s}={c}" for s, c in q(f"SELECT {col}, count(*) FROM {table} GROUP BY 1 ORDER BY 2 DESC")) or "empty"
-        miss = q(f"SELECT count(*) FROM {table} WHERE embeddings IS NULL OR array_length(embeddings)=0")[0][0]
+        # Reading nested FLOAT[384][] arrays scans hundreds of MB on cold/warm calls;
+        # when model_name is present, Core writes and clears it atomically with embeddings.
+        has_model = False
+        try:
+            has_model = any(
+                r[0] == "model_name"
+                for r in q(f"SELECT column_name FROM duckdb_columns() WHERE table_name='{table}'")
+            )
+        except Exception:
+            has_model = False
+        if has_model:
+            miss = q(f"SELECT count(*) FROM {table} WHERE model_name IS NULL")[0][0]
+        else:
+            miss = q(f"SELECT count(*) FROM {table} WHERE embeddings IS NULL OR array_length(embeddings)=0")[0][0]
         lines.append(f"{table}: {dist} | without embeddings: {miss}")
     lines.append("video transcript status: " + (", ".join(f"{s}={c}" for s, c in q(
         "SELECT transcript_status, count(*) FROM videos GROUP BY 1 ORDER BY 2 DESC")) or "none"))
     lo, hi = q("SELECT min(posted_at), max(posted_at) FROM tweets")[0]
     lines.append(f"tweet date range: {_dt(lo)} .. {_dt(hi)}")
     idx = get_index(db)
-    try:
-        snap = idx.snapshot(db)
-    except IndexUnavailable as exc:
-        lines.append(f"search index: UNAVAILABLE - {exc}")
-        lines.append("This is not an empty archive. Items without embeddings are keyword-searchable only.")
-        return "\n".join(lines)
-    stale = " - STALE, newest items may be missing" if snap.stale else ""
-    lines.append(f"search index: {len(snap.chunks)} chunks (last refresh {idx.last_refresh_seconds:.2f}s){stale}")
+    snap = idx.peek_snapshot()
+    if snap is None:
+        lines.append("search index: warming in background (not built yet; builds on first search)")
+    else:
+        stale = " - STALE, newest items may be missing" if snap.stale else ""
+        lines.append(f"search index: {len(snap.chunks)} chunks (last refresh {idx.last_refresh_seconds:.2f}s){stale}")
     lines.append("Items without embeddings are keyword-searchable only. Non-complete items are flagged in results.")
     return "\n".join(lines)

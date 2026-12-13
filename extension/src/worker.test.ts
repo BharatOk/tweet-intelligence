@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { handleMessage, sendXCollectionMessageWithRecovery, drainPendingXMisses, drainPendingXCaptureErrors, X_PENDING_CAPTURE_ERRORS_KEY } from './worker';
+import { handleMessage, runScheduledXCheck, sendXCollectionMessageWithRecovery, drainPendingXMisses, drainPendingXCaptureErrors, X_PENDING_CAPTURE_ERRORS_KEY } from './worker';
 import { defaultApiClient } from './api';
 import { defaultOutbox } from './outbox';
 import { X_PENDING_CAPTURE_MISSES_KEY } from './messages';
@@ -488,6 +488,98 @@ describe('X run background focus integration', () => {
     });
     expect((await handleMessage({type:'RESUME_RUN',payload:{run_id:'guard-run'}})).ok).toBe(absent);
     if(!absent){expect(api.debugger.attach).not.toHaveBeenCalled();expect(api.tabs.update).not.toHaveBeenCalled();}
+  });
+  it('completes a scheduled X run via xApiCollector even when getLastFocused rejects and tabs are untouched', async () => {
+    api.windows.getLastFocused.mockRejectedValue(new Error('No last-focused window'));
+    delete api.tabs;
+    api.cookies = {
+      get: vi.fn(async ({ name }: { name: string }) =>
+        name === 'ct0' ? { value: 'csrf' } : name === 'twid' ? { value: 'u=1259132411302088704' } : null,
+      ),
+    };
+    const store: Record<string, any> = { x_preflight_retry_count: 0 };
+    api.storage.local.get.mockImplementation(async (keys: any) => {
+      if (typeof keys === 'string') return { [keys]: store[keys] };
+      if (Array.isArray(keys)) return Object.fromEntries(keys.map((k: string) => [k, store[k]]));
+      return { ...store };
+    });
+    api.storage.local.set.mockImplementation(async (values: any) => {
+      Object.assign(store, values);
+    });
+    vi.spyOn(defaultApiClient, 'getHealth').mockResolvedValue({ ok: true, data: { ready: true } } as any);
+    vi.spyOn(defaultApiClient, 'getStatus').mockResolvedValue({
+      ok: true,
+      data: {
+        core_available: true,
+        storage_state: 'ok',
+        disk_space: { ingestion_paused: false, status: 'ok' },
+        schedule: { next_due_time: new Date(Date.now() - 60_000).toISOString() },
+        accounts: { is_matched: true, expected_x_handle: '@OverTimeBharat' },
+      },
+    } as any);
+    vi.spyOn(defaultApiClient, 'startRun').mockResolvedValue({ ok: true, data: { run_id: 'sched-api-run', status: 'running' } } as any);
+    vi.spyOn(defaultApiClient, 'postXWatchlist').mockResolvedValue({ ok: true, data: { added: 0 } } as any);
+    vi.spyOn(defaultApiClient, 'putSettings').mockResolvedValue({ ok: true, data: {} } as any);
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any) => {
+      const url = typeof input === 'string' ? input : input?.url || '';
+      if (url.includes('device_follow.json')) {
+        return new Response(
+          JSON.stringify({
+            globalObjects: {
+              tweets: {
+                '9991': { id_str: '9991', full_text: 'scheduled api tweet', user_id_str: '9001', created_at: 'Mon Nov 23 19:14:05 +0000 2026' },
+              },
+              users: {
+                '1259132411302088704': { id_str: '1259132411302088704', screen_name: 'OverTimeBharat', name: 'Bharat' },
+                '9001': { id_str: '9001', screen_name: 'alice', name: 'Alice' },
+              },
+            },
+            timeline: { instructions: [{ addEntries: { entries: [{ entryId: 'tweet-9991' }] } }] },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response('{}', { status: 404 });
+    });
+    vi.spyOn(defaultOutbox, 'add').mockResolvedValue('sched-batch-1');
+    vi.spyOn(defaultOutbox, 'remove').mockResolvedValue(undefined);
+    vi.spyOn(defaultApiClient, 'postBatches').mockResolvedValue({
+      ok: true,
+      data: { accepted: 1, saved: 1 },
+    } as any);
+
+    await runScheduledXCheck();
+
+    expect(api.windows.getLastFocused).not.toHaveBeenCalled();
+    expect(api.windows.create).not.toHaveBeenCalled();
+    expect(api.debugger.attach).not.toHaveBeenCalled();
+    expect(finish).toHaveBeenCalledWith(
+      'sched-api-run',
+      expect.objectContaining({ status: 'completed', counts: expect.objectContaining({ saved: 1 }) }),
+    );
+  });
+  it('opens a scheduled fallback window even when getRun is busy after xApiCollector declines', async () => {
+    api.windows.getLastFocused.mockRejectedValue(new Error('No last-focused window'));
+    api.windows.create.mockResolvedValue({ id: 902, type: 'normal', focused: true, tabs: [{ id: 44, windowId: 902, url: 'https://x.com/notifications' }] });
+    api.storage.local.get.mockResolvedValue({});
+    vi.spyOn(defaultApiClient, 'getHealth').mockResolvedValue({ ok: true, data: { ready: true } } as any);
+    vi.spyOn(defaultApiClient, 'getStatus').mockResolvedValue({
+      ok: true,
+      data: {
+        core_available: true,
+        storage_state: 'ok',
+        disk_space: { ingestion_paused: false, status: 'ok' },
+        schedule: { next_due_time: new Date(Date.now() - 60_000).toISOString() },
+        accounts: { is_matched: true, expected_x_handle: '@OverTimeBharat' },
+      },
+    } as any);
+    vi.spyOn(defaultApiClient, 'startRun').mockResolvedValue({ ok: true, data: { run_id: 'sched-fallback-run', status: 'running' } } as any);
+    vi.spyOn(defaultApiClient, 'getRun').mockResolvedValue({ ok: false, error: { code: 'STORAGE_BUSY', message: 'busy' } } as any);
+
+    await runScheduledXCheck();
+
+    expect(api.windows.create).toHaveBeenCalledWith(expect.objectContaining({ type: 'normal', focused: true }));
+    expect(finish).toHaveBeenCalledWith('sched-fallback-run', expect.objectContaining({ status: 'completed' }));
   });
   it('fails explicitly if no existing browser window is available',async()=>{
     api.windows.getLastFocused.mockRejectedValue(new Error('No current browser window'));

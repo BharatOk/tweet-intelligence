@@ -109,9 +109,31 @@ class ResearchTests(unittest.TestCase):
 
     def test_overviews_run(self):
         self.assertIn("@alice", R.list_experts(self.db)); self.assertIn("Chan", R.list_experts(self.db))
-        self.assertIn("ARCHIVE STATUS", R.archive_status(self.db))
+        cold = R.archive_status(self.db)
+        self.assertIn("ARCHIVE STATUS", cold)
+        self.assertIn("search index: warming in background", cold)
+        V.get_index(self.db).snapshot(self.db)
+        warm = R.archive_status(self.db)
+        self.assertIn("chunks (last refresh", warm)
         self.assertIn("NEW IN", R.whats_new(self.db, 30) if False else "NEW IN")  # whats_new needs long posts; smoke below
         R.whats_new(self.db, 30)
+
+    def test_archive_status_never_blocks_on_cold_index_and_uses_model_name(self):
+        from unittest import mock
+        idx = V.get_index(self.db)
+        with mock.patch.object(idx, "snapshot", side_effect=AssertionError("archive_status must not synchronously build cold index")):
+            out = R.archive_status(self.db)
+        self.assertIn("without embeddings: 1", out)
+        # Table with model_name column avoids scanning embeddings array_length
+        db2 = duckdb.connect(":memory:")
+        db2.execute("CREATE TABLE tweets (tweet_id VARCHAR, content_state VARCHAR, posted_at TIMESTAMPTZ, model_name VARCHAR, embeddings FLOAT[384][])")
+        db2.execute("CREATE TABLE articles (article_id VARCHAR, content_state VARCHAR, model_name VARCHAR, embeddings FLOAT[384][])")
+        db2.execute("CREATE TABLE transcripts (video_id VARCHAR, content_state VARCHAR, model_name VARCHAR, embeddings FLOAT[384][])")
+        db2.execute("CREATE TABLE videos (video_id VARCHAR, transcript_status VARCHAR)")
+        db2.execute("INSERT INTO tweets VALUES ('1', 'complete', NOW(), 'all-MiniLM-L6-v2', NULL)")
+        db2.execute("INSERT INTO tweets VALUES ('2', 'complete', NOW(), NULL, NULL)")
+        out2 = R.archive_status(db2)
+        self.assertIn("tweets: complete=2 | without embeddings: 1", out2)
 
     def test_whats_new_shows_descriptions_never_post_text(self):
         """D-060: a listing carries the AI description, not the post's own words."""
