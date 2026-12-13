@@ -1,6 +1,6 @@
 # RAM and CPU Optimization Initial Plan — Tweet Intelligence
 
-> **Status**: Living Architecture Plan (v2.1 ? 2026-12-13, **PROVEN LIVE**: native Go cutover + Wave 11 pipeline restorations, Wave 9A-9C + 11)
+> **Status**: Living Architecture Plan (v2.1 - 2026-12-13, **PROVEN LIVE**: native Go cutover + Wave 11 pipeline restorations, Wave 9A-9C + 11)
 > **Hardware Constraint**: Windows 11 laptop, **8 GB total RAM** (~80% constantly occupied by OS + browser + daily apps).
 > **Hard Non-Negotiable Targets**:
 > 1. **IDLE State** (no active ingestion, embedding, DB query, search, or MCP call): **0.0 MB RAM** and **0.0% CPU**.
