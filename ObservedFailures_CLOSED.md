@@ -1,6 +1,6 @@
 ﻿# Observed Failures — CLOSED HISTORY (archive)
 
-Fully-closed failures moved verbatim from `ObservedFailures.md` under D-081 rule 3 (counsel 9.5/10, 2026-11-20). These 147 rows are verified FIXED or Merged with commit/evidence pointers; their full diagnostic detail lives in git history (pre-compression commit `80bf9a5` and earlier) and the linked `docs/*EVIDENCE*` files. Nothing here is an active failure. This archive exists so `ObservedFailures.md` is a truthful active-failure ledger; it is fully discoverable and no record was deleted.
+Fully-closed failures moved verbatim from `ObservedFailures.md` under D-081 rule 3 (counsel 9.5/10, 2026-11-20). These 148 rows are verified FIXED or Merged with commit/evidence pointers; their full diagnostic detail lives in git history (pre-compression commit `80bf9a5` and earlier) and the linked `docs/*EVIDENCE*` files. Nothing here is an active failure. This archive exists so `ObservedFailures.md` is a truthful active-failure ledger; it is fully discoverable and no record was deleted.
 
 | Failure | Status | Next action |
 |---|---|---|
@@ -167,3 +167,4 @@ Fully-closed failures moved verbatim from `ObservedFailures.md` under D-081 rule
 
 | OF-105 - Dead service worker continuation missing | FIXED | Fresh 2026-12-13 Wave 6: worker.resume-journal.test.ts 6/6 passed + Wave 1b 3-run live journal proof (zero duplicate commits). |
 | OF-084 - Transcript search mixes parent and vector tracks | FIXED | Fresh 2026-12-13 Wave 6: live census all 19 channels - 978 videos, 900 single-track, 78 zero-track, 0 multi-track; branch cannot manifest on this archive. |
+| OF-189 - Box coverage gaps in long high-value interviews (nofbCndcUno) | FIXED | Fresh 2026-12-13 Wave 7 live proof on ww0umCkadco: bounded +/-2min segments for videos with no Topic Boxes + longest-first queue picker (commit 41cde9d). No-topic-box videos now return bounded segments instead of a dead end. |

@@ -410,3 +410,15 @@ Fresh passes on today's code, live Core PID 20388 / Brave `abcckjflghfoiodbijgpp
 - `ObservedFailures.md` = **76758 bytes (75.0 KiB) <= 92,160 B - size prong remains CLEARED** (51 active rows). **BOTH D-081 prongs CLEARED.**
 - Archived this wave: OF-105 (detail+index), OF-084 (index). Stubs updated: OF-048, OF-056, OF-158, OF-118. Closed stubs 145 -> 147. No deferred/excluded row was counted (OF-039/086/098/151 PENDING decision, OF-070/111/172/200 exclusions all untouched).
 
+
+## Batch 26 - Wave 7 intelligence proofs (2026-12-13, live Core PID 25460)
+
+Code commit `41cde9d` (author weighting, topic clustering, stable chunk-ref anchors, REST `ai_summary` parity, OF-189 bounded segments). Backend pytest **718 passed / 229 subtests / 0 failed**. Live: `x=3,147`, `youtube=900`, `actionable_unresolved=0`, warm `archive_status` **0.46s** at 94,349 chunks.
+
+- **REST `ai_summary` parity** - `/v1/search` rows now carry the AI description like the MCP manifest (REST-only agents no longer need N+1 fetches).
+- **Author weighting** - live `author_weights` boost proven, then restored to defaults (reversible settings path verified end-to-end).
+- **Topic clustering** - GTM loop now groups results under deterministic `Topic:` headings; anchored `pull` returns the cited segment under those headings.
+- **Stable chunk-ref anchors** - saved refs survive re-chunking via stable anchors (legacy pre-anchor refs may still drift; recorded honestly).
+- **OF-189 CLOSED** - bounded +/-2min segments on `ww0umCkadco` (a video with no Topic Boxes) proven live, plus longest-first queue picker so unboxed long videos are prioritized. Archived to `ObservedFailures_CLOSED.md` this wave.
+- Ledger after archiving OF-189 (outside the frozen 157, so strict count unchanged): **76316 bytes (74.5 KiB) <= 92,160 B**, strict **81 distinct/157 (82 legacy)** - both D-081 prongs remain cleared.
+

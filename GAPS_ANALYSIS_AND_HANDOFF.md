@@ -2,6 +2,12 @@
 
 Uer mesage: Fix ALL gaps. and run this kinf of gap analysis evertime you think the project is complete. go build!
 
+## 2026-12-13 Wave 7 reconciliation (NEWEST)
+
+- **Live:** X `3147` (3,000 build target exceeded), YT `900`, `actionable_unresolved=0`, warm `archive_status` 0.46s (94,349 chunks). Wave 7 intelligence live-proven: author weighting (boost + restore), deterministic `Topic:` clustering, stable chunk-ref anchors, REST `ai_summary` parity. Backend pytest 718 passed / 229 subtests.
+- **OF-189 CLOSED:** bounded +/-2min segments on `ww0umCkadco` + longest-first picker. Ledger 76,316 B (74.5 KiB), 50 active rows; strict 81 distinct/157 - both D-081 prongs cleared (evidence Batch 26).
+- **Still open:** cloud `schedule` ticks unobserved (dispatch-proven only); reboot/cold-start + packaging end-to-end; exit 5c Bharat verdict; ~7-day recurrence window.
+
 ## 2026-12-13 Wave 5 reconciliation (NEWEST - supersedes snapshots below)
 
 - **Live:** X `items_count=3060` (3,000 build target exceeded), YT `900`, `actionable_unresolved=0`, storage ok, disk ~21.9 GiB free. Cold `archive_status` **117,912ms -> 314.2ms** fixed (`5ffbb4f`). GitHub Actions cloud runner proven end-to-end (run 49146465879 success on master -> `cloud-x-feed` 14c14bf -> Core `POST /v1/x/sync-cloud` 200). Tests: extension 750/750, backend unit 574 passed (3 pre-existing `unittest discover` failures in `test_core_responsiveness` noted honestly).

@@ -118,10 +118,10 @@ for videos whose boxes have not been built yet.
 
 ## 6. Known gaps in the layer itself
 
-- **No author weighting.** Every expert counts the same except via the `author=` filter. A
+- **Author weighting.** Implemented Wave 7 (`author_weights` settings; live boost + restore proven). Unweighted by default.
   per-expert weight in settings would let him favour people whose results he trusts.
-- **No topic clustering** across sources.
-- **Old chunk refs drift.** A ref saved before a re-chunk (`#37`) points at different text
+- **Topic clustering.** Implemented Wave 7 (deterministic `Topic:` grouping, proven live in the GTM loop).
+- **Chunk-ref stability.** Implemented Wave 7: stable anchors survive re-chunking (anchored `pull` proven live); legacy pre-anchor refs may still drift.
   afterwards, because chunk numbering changes.
 - **Ingest cost.** Semantic chunking embeds every sentence unit, so a long video takes
   longer to ingest.
