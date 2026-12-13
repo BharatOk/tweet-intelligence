@@ -14,6 +14,7 @@ from datetime import datetime, timezone, timedelta
 import hashlib
 import json
 import logging
+import math
 import time
 import threading
 import os
@@ -3237,7 +3238,7 @@ def create_app(
         return redacted
 
     def _sanitize_settings_update(updates: Dict[str, Any]) -> Dict[str, Any]:
-        """Drop redacted API key placeholders so PUT does not overwrite the stored secret."""
+        """Drop redacted API key placeholders and sanitize opt-in author_weights."""
         sanitized = deepcopy(updates)
         llm_updates = sanitized.get("llm")
         if isinstance(llm_updates, dict):
@@ -3245,6 +3246,22 @@ def create_app(
                 llm_updates.pop("api_key", None)
             # api_key_set is response-only metadata; never persist it.
             llm_updates.pop("api_key_set", None)
+        if "author_weights" in sanitized:
+            raw_weights = sanitized["author_weights"]
+            if not isinstance(raw_weights, dict):
+                raise ValueError("author_weights must be an object mapping author keys to numeric weights.")
+            cleaned_weights: Dict[str, float] = {}
+            for raw_key, raw_val in raw_weights.items():
+                if not isinstance(raw_key, str) or not raw_key.strip() or isinstance(raw_val, bool):
+                    continue
+                try:
+                    num = float(raw_val)
+                except (TypeError, ValueError):
+                    continue
+                if not math.isfinite(num) or num < 0:
+                    continue
+                cleaned_weights[raw_key.strip()] = round(max(0.25, min(4.0, num)), 4)
+            sanitized["author_weights"] = cleaned_weights
         return sanitized
 
     @app.get("/v1/settings")
@@ -3274,8 +3291,8 @@ def create_app(
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
         cfg = get_config()
-        sanitized = _sanitize_settings_update(updates)
         try:
+            sanitized = _sanitize_settings_update(updates)
             new_settings = cfg.update_settings(sanitized)
         except ValueError as exc:
             return error_response(
@@ -3464,6 +3481,7 @@ def create_app(
             )
 
         engine = getattr(app.state, "embedding_engine", None)
+        author_weights = get_config().load_settings().get("author_weights") or None
 
         try:
             result = await asyncio.to_thread(search.search_content,
@@ -3478,6 +3496,7 @@ def create_app(
                 engine=engine,
                 allow_empty=True,
                 capture_status=body.get('capture_status'),
+                author_weights=author_weights,
             )
         except ValueError as exc:
             return error_response(
@@ -3532,6 +3551,7 @@ def create_app(
             )
 
         engine = getattr(app.state, "embedding_engine", None)
+        author_weights = get_config().load_settings().get("author_weights") or None
         try:
             result = search.search_content(
                 db,
@@ -3545,6 +3565,7 @@ def create_app(
                 engine=engine,
                 allow_empty=True,
                 capture_status=capture_status,
+                author_weights=author_weights,
             )
         except ValueError as exc:
             return error_response(

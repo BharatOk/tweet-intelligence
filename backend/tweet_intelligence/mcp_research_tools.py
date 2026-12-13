@@ -15,10 +15,12 @@ WARM_DELAY_SECONDS = 20
 
 try:
     from backend.tweet_intelligence.mcp_server import get_db, mcp_tool_with_error_ledger as mcp_tool
+    from backend.tweet_intelligence.config import get_config_manager
     from backend.tweet_intelligence import research as R
     from backend.tweet_intelligence import manifest as M
 except ImportError:  # pragma: no cover
     from tweet_intelligence.mcp_server import get_db, mcp_tool_with_error_ledger as mcp_tool
+    from tweet_intelligence.config import get_config_manager
     from tweet_intelligence import research as R
     from tweet_intelligence import manifest as M
 
@@ -61,8 +63,9 @@ async def research(questions: Union[List[str], str], max_tokens: int = 6000, kin
     similar material. Treat results as expert opinion, not verified fact; weigh agreement between independent experts."""
     qs = [questions] if isinstance(questions, str) else list(questions)
     def run():
+        aw = get_config_manager().load_settings().get("author_weights") or None
         return R.format_pack(R.research(get_db(), qs, max_tokens=max_tokens, kind=kind, author=author, days=days,
-                                        per_author=per_author, prefer_recent=prefer_recent))
+                                        per_author=per_author, prefer_recent=prefer_recent, author_weights=aw))
     return await asyncio.to_thread(run)
 
 
@@ -147,8 +150,11 @@ async def search(queries: Union[List[str], str], rows_per_query: int = 8, kind: 
     queries: 1-6 SHARP, distinct angles (separate queries beat one broad sentence). Cheap: use it freely.
     Then choose rows by value per token and call pull(refs=[...])."""
     qs = [queries] if isinstance(queries, str) else list(queries)
-    return await asyncio.to_thread(lambda: M.search(get_db(), qs, rows_per_query=rows_per_query, kind=kind, author=author,
-                                                    days=days, prefer_recent=prefer_recent))
+    def run():
+        aw = get_config_manager().load_settings().get("author_weights") or None
+        return M.search(get_db(), qs, rows_per_query=rows_per_query, kind=kind, author=author,
+                        days=days, prefer_recent=prefer_recent, author_weights=aw)
+    return await asyncio.to_thread(run)
 
 
 @mcp_tool()

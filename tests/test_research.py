@@ -66,7 +66,7 @@ class ResearchTests(unittest.TestCase):
 
     def test_keyword_only_item_is_still_found(self):
         res = R.research(self.db, ["unembedded reply rate benchmarks"], engine=self.eng)
-        self.assertIn("tweet:5#0", [p["ref"] for p in res["passages"]])
+        self.assertTrue(any(p["ref"].startswith("tweet:5#0@") for p in res["passages"]))
 
     def test_filters(self):
         res = R.research(self.db, ["cold email"], engine=self.eng, author="bob")

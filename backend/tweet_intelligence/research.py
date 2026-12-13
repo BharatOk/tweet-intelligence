@@ -8,9 +8,11 @@ Design rules (for autonomous agents such as Claude Code):
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import time
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Sequence
 
@@ -130,12 +132,115 @@ def _top(scores: np.ndarray, k: int) -> np.ndarray:
     return idx[np.argsort(-scores[idx])]
 
 
+# Presentation stop-words for topic cluster headers (suppresses filler/pronouns alongside STOP)
+_CLUSTER_FILLER = STOP | frozenset(
+    "about above across after again against all almost alone already also although always among another any anyone "
+    "anything around away back based because become been before being below between beyond both came cannot come "
+    "could doing done down during each either else enough even ever every everyone everything far few find first "
+    "five four get gets getting give given goes going good got great had has have having hello here hers herself "
+    "high him himself his however into itself just keep keeps kind know knows large last later least less let like "
+    "likely little long look looking looks lots made make makes making many maybe mean means might more most mostly "
+    "much must myself near need needs never next nice none nothing now off often okay once one ones only onto "
+    "other others otherwise ought over own part parts per perhaps please possible put quite rather really right "
+    "said same say saying says see seem seems seen set several she should show showed showing shows side since "
+    "small some someone something sometimes soon sort still such sure take takes taking talk talking tell tells "
+    "ten than thank thanks their theirs them themselves then there these they thing things think thinking third "
+    "this those though thought three through thus till time times today together too took toward towards true try "
+    "trying turn two under unless until upon use used uses using usually various very want wants way ways well "
+    "went were whatever when where whether which while who whoever whom whose why will within without won work "
+    "working works would yeah yes yet zero".split()
+)
+
+
+# ----------------------------------------------------------------------
+# presentation-only semantic topic clustering (zero LLM)
+# ----------------------------------------------------------------------
+def _cluster_topics(idxs: Sequence[int], snap: Any, thresh: float = 0.82,
+                    scores: Optional[Dict[int, float]] = None) -> List[Dict[str, Any]]:
+    """Greedy leader clustering over warm snap.vecs; singletons for vectorless rows."""
+    seen: set = set()
+    unique_idxs: List[int] = []
+    for pos, idx in enumerate(idxs):
+        i = int(idx)
+        if i not in seen and 0 <= i < len(snap.chunks):
+            seen.add(i)
+            unique_idxs.append(i)
+    if not unique_idxs:
+        return []
+    score_of = (lambda i: float(scores.get(i, 0.0))) if scores is not None else (lambda i: float(-unique_idxs.index(i)))
+    ordered = sorted(unique_idxs, key=lambda i: (-score_of(i), snap.chunks[i].ref))
+
+    clusters: List[Dict[str, Any]] = []
+    for i in ordered:
+        has_vec = bool(snap.has_vec[i]) if i < len(snap.has_vec) else False
+        if not has_vec:
+            clusters.append({"leader": i, "has_vec": False, "members": [i]})
+            continue
+        vec = snap.vecs[i]
+        best_cl, best_sim = None, thresh - 1e-12
+        for cl in clusters:
+            if not cl["has_vec"]:
+                continue
+            sim = float(vec @ snap.vecs[cl["leader"]])
+            if sim >= thresh and sim > best_sim:
+                best_sim = sim
+                best_cl = cl
+        if best_cl is not None:
+            best_cl["members"].append(i)
+        else:
+            clusters.append({"leader": i, "has_vec": True, "members": [i]})
+
+    out: List[Dict[str, Any]] = []
+    for cl in clusters:
+        members = sorted(cl["members"], key=lambda m: (-score_of(m), snap.chunks[m].ref))
+        best_m = members[0]
+        df: Counter = Counter()
+        raw_df: Counter = Counter()
+        authors: Counter = Counter()
+        for m in members:
+            c = snap.chunks[m]
+            authors[(c.author or "unknown").strip() or "unknown"] += 1
+            for tok in c.tokens:
+                if tok.isdigit() or len(tok) < 3 or tok in _CLUSTER_FILLER:
+                    continue
+                raw_df[tok] += 1
+                df[tok] += 1
+        token_counts = df or raw_df
+        # Prefer tokens shared across multiple members when cluster has >1 member
+        shared = sorted(
+            token_counts.items(),
+            key=lambda kv: (-(kv[1] if len(members) > 1 and kv[1] >= 2 else 0), -kv[1], kv[0]),
+        )
+        top_tokens = [tok for tok, _ in shared[:2]] or [snap.chunks[best_m].kind]
+        leader_author = (snap.chunks[best_m].author or "unknown").strip() or "unknown"
+        dom_author = sorted(
+            authors.items(),
+            key=lambda kv: (-kv[1], 0 if kv[0] == leader_author else 1, kv[0]),
+        )[0][0]
+        handle = dom_author.lstrip("@") or "unknown"
+        label = f"Topic: {', '.join(top_tokens)} (@{handle} \u00d7{len(members)})"
+        out.append({
+            "label": label,
+            "tokens": top_tokens,
+            "author": dom_author,
+            "members": members,
+            "_best_score": score_of(best_m),
+            "_best_ref": snap.chunks[best_m].ref,
+        })
+    out.sort(key=lambda cl: (-cl["_best_score"], cl["_best_ref"]))
+    for cl in out:
+        cl.pop("_best_score", None)
+        cl.pop("_best_ref", None)
+    return out
+
+
 # ----------------------------------------------------------------------
 # research: the flagship evidence-pack retrieval
 # ----------------------------------------------------------------------
 def research(db: Any, queries: Sequence[str], *, max_tokens: int = 6000, kind: Optional[str] = None,
              author: Optional[str] = None, days: Optional[int] = None, per_source: int = 2, per_author: int = 4,
-             prefer_recent: bool = True, engine: Any = None, seed_source: Optional[str] = None) -> Dict[str, Any]:
+             prefer_recent: bool = True, engine: Any = None, seed_source: Optional[str] = None,
+             author_weights: Optional[Dict[str, float]] = None) -> Dict[str, Any]:
     queries = [q.strip() for q in queries if isinstance(q, str) and q.strip()][:8]
     if not queries and not seed_source:
         raise ValueError("Provide at least one non-empty query.")
@@ -224,6 +329,11 @@ def research(db: Any, queries: Sequence[str], *, max_tokens: int = 6000, kind: O
         d = snap.date[i]
         decay = 0.3 if d != d else math.exp(-math.log(2) * max(0.0, now - d) / 86400 / 180)
         fused[i] *= 1 + (0.35 if prefer_recent else 0.05) * decay
+        if author_weights:
+            ci = snap.chunks[i]
+            w = _search._author_weight(author_weights, ci.author_id, ci.author)
+            if w != 1.0:
+                fused[i] *= w
     order = sorted(fused, key=lambda i: -fused[i])[:400]
     if not order:
         return result
@@ -250,12 +360,18 @@ def research(db: Any, queries: Sequence[str], *, max_tokens: int = 6000, kind: O
         used += cost
         per_src[c.source] = per_src.get(c.source, 0) + 1
         per_auth[c.author_id] = per_auth.get(c.author_id, 0) + 1
-    for i in chosen:
+    clusters = _cluster_topics(chosen, snap, thresh=0.82, scores={i: fused[i] for i in chosen})
+    clustered_chosen = [i for cl in clusters for i in cl["members"]]
+    label_of = {i: cl["label"] for cl in clusters for i in cl["members"]}
+    for i in clustered_chosen or chosen:
         c = snap.chunks[i]
-        result["passages"].append({"ref": c.ref, "source": c.source, "kind": c.kind, "author": c.author,
-                                   "date": _day(c.date), "title": c.title, "url": c.url, "text": c.text,
-                                   "start_ms": c.start_ms, "state": c.state, "thread": c.thread,
-                                   "score": round(fused[i] / top, 3)})
+        p_dict = {"ref": c.ref, "source": c.source, "kind": c.kind, "author": c.author,
+                  "date": _day(c.date), "title": c.title, "url": c.url, "text": c.text,
+                  "start_ms": c.start_ms, "state": c.state, "thread": c.thread,
+                  "score": round(fused[i] / top, 3)}
+        if i in label_of:
+            p_dict["cluster"] = label_of[i]
+        result["passages"].append(p_dict)
     result["tokens"] = used
     result["not_shown"] = max(0, len(order) - len(chosen))
     result["best_sem"] = best_sem
@@ -290,7 +406,12 @@ def format_pack(res: Dict[str, Any]) -> str:
            f"{len(authors)} authors | ~{res['tokens']}/{res['max_tokens']} tokens"]
     if res.get("degraded"):
         out.append("[DEGRADED: semantic model unavailable; keyword retrieval only]")
+    current_cluster = None
     for n, p in enumerate(passages, 1):
+        cl_label = p.get("cluster")
+        if cl_label and cl_label != current_cluster:
+            current_cluster = cl_label
+            out.append(cl_label)
         label = {"tweet": "X", "article": "X Article", "youtube": "YouTube"}[p["kind"]]
         when = f" @ {_mmss(p['start_ms'])}" if p["start_ms"] >= 0 else ""
         warn = f" [{p['state']}]" if p["state"] != "complete" else ""
@@ -310,12 +431,41 @@ def format_pack(res: Dict[str, Any]) -> str:
 # ----------------------------------------------------------------------
 # read_source: windowed reading with a budget and cursor
 # ----------------------------------------------------------------------
-def _parse(ref: str):
-    main, _, chunk = (ref or "").strip().partition("#")
+def _parse_ref(ref: str):
+    main, _, frag = (ref or "").strip().partition("#")
     parts = main.split(":")
     if len(parts) < 2 or parts[0] not in ("tweet", "thread", "article", "youtube") or not parts[1]:
         raise ValueError("ref must look like tweet:ID, thread:ID, article:ID, or youtube:VIDEO_ID[:lang:is_generated][#chunk].")
-    return parts[0], parts[1:], int(chunk) if chunk.isdigit() else None
+    anchor = None
+    chunk_str = frag
+    if "@" in frag:
+        chunk_str, _, anchor = frag.partition("@")
+        anchor = anchor.strip() or None
+    chunk = int(chunk_str) if chunk_str.isdigit() else None
+    return parts[0], parts[1:], chunk, anchor
+
+
+def _parse(ref: str):
+    kind, parts, chunk, _ = _parse_ref(ref)
+    return kind, parts, chunk
+
+
+def _resolve_anchor_idx(spans: List[dict], chunk: Optional[int], anchor: Optional[str], *, kind: str) -> Optional[int]:
+    if anchor:
+        if kind == "youtube" and anchor.isdigit():
+            target_ms = int(anchor)
+            for idx, sp in enumerate(spans):
+                if isinstance(sp, dict) and sp.get("start_ms") == target_ms:
+                    return idx
+        elif kind != "youtube":
+            for idx, sp in enumerate(spans):
+                if isinstance(sp, dict):
+                    digest = hashlib.sha1((sp.get("text") or "").encode("utf-8", errors="replace")).hexdigest()[:8]
+                    if digest == anchor:
+                        return idx
+    if chunk is not None and 0 <= chunk < len(spans):
+        return chunk
+    return None
 
 
 def read_source(db: Any, ref: str, *, max_tokens: int = 3000, cursor: Optional[int] = None) -> str:
@@ -324,7 +474,7 @@ def read_source(db: Any, ref: str, *, max_tokens: int = 3000, cursor: Optional[i
         head, _, tail = ref.partition("@box:")
         box_id, sep, ch = tail.partition("#")
         ref = head + (("#" + ch) if sep else "")
-    kind, parts, chunk = _parse(ref)
+    kind, parts, chunk, anchor = _parse_ref(ref)
     budget = int(max(300, min(max_tokens, 20000)) * CHARS_PER_TOKEN)
     if kind == "tweet":
         row = db.execute("SELECT url, author_handle, author_name, posted_at, content_state, clean_text, raw_text, thread_id, "
@@ -363,7 +513,8 @@ def read_source(db: Any, ref: str, *, max_tokens: int = 3000, cursor: Optional[i
         start = cursor
         if start is None:
             spans = json.loads(spans) if isinstance(spans, str) else (spans or [])
-            start = spans[chunk].get("start_char", 0) if chunk is not None and chunk < len(spans) else 0
+            idx = _resolve_anchor_idx(spans, chunk, anchor, kind="article")
+            start = spans[idx].get("start_char", 0) if idx is not None else 0
         end = min(len(text), start + budget)
         if end < len(text):
             nl = text.find("\n", end, end + 300)
@@ -385,7 +536,7 @@ def read_source(db: Any, ref: str, *, max_tokens: int = 3000, cursor: Optional[i
     t1 = None
     if i is None:
         i = 0
-        if chunk is not None or box_id is not None:
+        if chunk is not None or box_id is not None or anchor is not None:
             spans = json.loads(spans) if isinstance(spans, str) else (spans or [])
         t0 = None
         if box_id:
@@ -398,8 +549,10 @@ def read_source(db: Any, ref: str, *, max_tokens: int = 3000, cursor: Optional[i
                     t0 = spans[pos[0]].get("start_ms")
                     if pos[-1] + 1 < len(spans):
                         t1 = spans[pos[-1] + 1].get("start_ms")
-        if t0 is None and chunk is not None and chunk < len(spans):
-            t0 = spans[chunk].get("start_ms")
+        if t0 is None and (chunk is not None or anchor is not None):
+            idx = _resolve_anchor_idx(spans, chunk, anchor, kind="youtube")
+            if idx is not None:
+                t0 = spans[idx].get("start_ms")
         if t0 is not None:
             i = next((k for k, c in enumerate(cues) if c.get("start_ms", 0) >= t0), 0)
     lines, used = [], 0

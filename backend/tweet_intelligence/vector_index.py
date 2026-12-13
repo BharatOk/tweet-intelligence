@@ -13,6 +13,7 @@ reference — pinned by tests) plus chunk text and interned token sets.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import math
@@ -89,7 +90,12 @@ class Chunk:
 
     @property
     def ref(self) -> str:
-        return self.parent if self.ai else f"{self.source}#{self.idx}"
+        if self.ai:
+            return self.parent
+        if self.kind == "youtube":
+            return f"{self.source}#{self.idx}@{self.start_ms}" if self.start_ms >= 0 else f"{self.source}#{self.idx}"
+        digest = hashlib.sha1((self.text or "").encode("utf-8", errors="replace")).hexdigest()[:8]
+        return f"{self.source}#{self.idx}@{digest}"
 
 
 class IndexUnavailable(RuntimeError):

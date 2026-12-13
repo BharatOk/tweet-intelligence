@@ -759,9 +759,15 @@ def next_llm_job(db: Any, cfg: Dict[str, Any], now: Optional[datetime] = None):
         return "long", picked
     min_ms = int(float(cfg.get("box_min_minutes") or 15) * 60000)
     r = db.execute(
-        "SELECT video_id, language, is_generated FROM transcripts WHERE content_state='complete' AND "
+        "SELECT video_id, language, is_generated FROM transcripts WHERE content_state='complete' AND topic_boxes IS NULL AND "
         "json_exists(chunk_spans,'$[0].method') AND COALESCE(last_cue_end_ms,0) >= ? AND "
-        "(box_status IS NULL OR (box_status='failed' AND box_retry_after <= ?)) ORDER BY fetched_at DESC LIMIT 1", [min_ms, now]).fetchone()
+        "(box_status IS NULL OR (box_status='failed' AND box_retry_after <= ?)) ORDER BY length(COALESCE(text,'')) DESC, fetched_at DESC LIMIT 1",
+        [min_ms, now]).fetchone()
+    if r is None:
+        r = db.execute(
+            "SELECT video_id, language, is_generated FROM transcripts WHERE content_state='complete' AND "
+            "json_exists(chunk_spans,'$[0].method') AND COALESCE(last_cue_end_ms,0) >= ? AND "
+            "(box_status IS NULL OR (box_status='failed' AND box_retry_after <= ?)) ORDER BY fetched_at DESC LIMIT 1", [min_ms, now]).fetchone()
     return ("box", (r[0], r[1], bool(r[2]))) if r else None
 
 

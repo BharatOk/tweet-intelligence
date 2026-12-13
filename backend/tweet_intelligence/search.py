@@ -526,6 +526,41 @@ def _branch_ranks(keys: Any, candidates: Dict[str, Dict[str, Any]]) -> Dict[str,
     return ranks
 
 
+def _table_columns(db: Any, table: str) -> set[str]:
+    """Return column names for a table without raising on minimal mock DBs."""
+    try:
+        return {str(row[0]) for row in db.execute(
+            "SELECT column_name FROM duckdb_columns() WHERE table_name = ?", [table]
+        ).fetchall()}
+    except Exception:
+        return set()
+
+
+def _author_weight(weights: Optional[Dict[str, Any]], author_id: Any = None, author: Any = None) -> float:
+    """Return clamped [0.25, 4.0] opt-in boost multiplier; 1.0 when unset or invalid."""
+    if not weights or not isinstance(weights, dict):
+        return 1.0
+    raw_val = None
+    if author_id is not None and str(author_id) in weights:
+        raw_val = weights[str(author_id)]
+    else:
+        handle = str(author or "").strip().lstrip("@").lower()
+        if handle:
+            for key, val in weights.items():
+                if str(key).strip().lstrip("@").lower() == handle:
+                    raw_val = val
+                    break
+    if raw_val is None or isinstance(raw_val, bool):
+        return 1.0
+    try:
+        val = float(raw_val)
+    except (TypeError, ValueError):
+        return 1.0
+    if not math.isfinite(val) or val < 0:
+        return 1.0
+    return max(0.25, min(4.0, val))
+
+
 def search_content(
     db: Any,
     query: str,
@@ -538,6 +573,7 @@ def search_content(
     engine: Optional[EmbeddingEngine] = None,
     allow_empty: bool = False,
     capture_status: Optional[str] = None,
+    author_weights: Optional[Dict[str, float]] = None,
 ) -> Dict[str, Any]:
     """Execute hybrid semantic + keyword retrieval across DuckDB tables.
 
@@ -723,16 +759,19 @@ def search_content(
 
     # Fetch tweets
     if include_tweets:
+        tw_cols = _table_columns(db, "tweets")
         emb_col = "NULL AS embeddings, NULL AS chunk_spans" if indexed_scores is not None else "embeddings, chunk_spans"
+        ai_sum_col = "ai_summary" if "ai_summary" in tw_cols else "NULL AS ai_summary"
+        ai_cls_col = "ai_class" if "ai_class" in tw_cols else "NULL AS ai_class"
         sql = f"""
         SELECT tweet_id, url, author_id, author_handle, author_name,
                clean_text, raw_text, posted_at, media, content_state,
-               {emb_col}, model_name
+               {emb_col}, model_name, {ai_sum_col}, {ai_cls_col}
         FROM tweets
         """
         rows = iter_rows(sql)
         for r in rows:
-            t_id, url, a_id, handle, name, clean_txt, raw_txt, posted, media_raw, state, embs, spans, model_name = r
+            t_id, url, a_id, handle, name, clean_txt, raw_txt, posted, media_raw, state, embs, spans, model_name, ai_summary, ai_class = r
             if author_ids and a_id not in author_ids:
                 continue
             if cutoff_dt and (posted is None or posted < cutoff_dt):
@@ -777,6 +816,8 @@ def search_content(
                 "embeddings": embs if (indexed_scores is None and model_name == engine.model_name) else None,
                 "chunk_spans": spans_list,
                 "unread_media": has_unread_media,
+                "ai_summary": ai_summary or None,
+                "ai_class": ai_class or None,
                 "warnings": [f"Capture state: {state}"] if state != "complete" else [],
             })
 
@@ -784,23 +825,26 @@ def search_content(
     # authoritative source for thread identity and traversal coverage; tweets
     # are used only for root metadata when that root was also stored.
     if include_threads:
+        th_cols = _table_columns(db, "threads")
+        th_ai_col = "th.ai_summary" if "ai_summary" in th_cols else "NULL AS ai_summary"
         member_vectors = {}
         compatible_tweet_ids = (
             {str(r[0]) for r in db.execute("SELECT tweet_id FROM tweets WHERE model_name = ?", [engine.model_name]).fetchall()}
             if q_emb is not None and indexed_scores is not None else None
         )
         rows = db.execute(
-            """
+            f"""
             SELECT th.thread_id, th.root_tweet_id, th.members, th.coverage_state,
                    th.coverage, th.updated_at, tw.url, tw.author_id,
-                   tw.author_handle, tw.author_name, tw.clean_text, tw.posted_at, tw.media
+                   tw.author_handle, tw.author_name, tw.clean_text, tw.posted_at, tw.media,
+                   {th_ai_col}
             FROM threads th
             LEFT JOIN tweets tw ON tw.tweet_id = th.root_tweet_id
             """
         ).fetchall()
         for row in rows:
             (thread_id, root_tweet_id, members_raw, coverage_state, coverage_raw,
-             updated_at, url, a_id, handle, name, root_text, posted, root_media) = row
+             updated_at, url, a_id, handle, name, root_text, posted, root_media, th_ai_summary) = row
             if author_ids and a_id not in author_ids:
                 continue
             thread_date = posted  # Archive update time is not a source publication date.
@@ -890,21 +934,24 @@ def search_content(
                 "embeddings": thread_embeddings, "chunk_spans": thread_spans, "unread_media": unread_media,
                 "warnings": warnings, "thread_nodes": thread_nodes,
                 "coverage_state": state,
+                "ai_summary": th_ai_summary or None,
             })
         del member_vectors
 
     # Fetch articles
     if include_articles:
+        art_cols = _table_columns(db, "articles")
+        art_ai_col = "ai_summary" if "ai_summary" in art_cols else "NULL AS ai_summary"
         emb_col = "NULL AS embeddings, NULL AS chunk_spans" if indexed_scores is not None else "embeddings, chunk_spans"
         sql = f"""
         SELECT article_id, url, author_id, author_handle, author_name,
                title, text, raw_text, published_at, blocks, content_state,
-               {emb_col}, model_name
+               {emb_col}, model_name, {art_ai_col}
         FROM articles
         """
         rows = iter_rows(sql)
         for r in rows:
-            a_id_val, url, a_id, handle, name, title, txt, raw_txt, pub, blocks_raw, state, embs, spans, model_name = r
+            a_id_val, url, a_id, handle, name, title, txt, raw_txt, pub, blocks_raw, state, embs, spans, model_name, art_ai_summary = r
             if author_ids and a_id not in author_ids:
                 continue
             if cutoff_dt and (pub is None or pub < cutoff_dt):
@@ -950,6 +997,7 @@ def search_content(
                 "embeddings": embs if (indexed_scores is None and model_name == engine.model_name) else None,
                 "chunk_spans": spans_list,
                 "unread_media": has_unread_media,
+                "ai_summary": art_ai_summary or None,
                 "warnings": [f"Capture state: {state}"] if state != "complete" else [],
             })
 
@@ -1063,7 +1111,7 @@ def search_content(
             )
             clean_txt = item.get("clean_text") or item.get("raw_text") or ""
             snippet = clean_txt[:200] if clean_txt else ""
-            empty_results.append({
+            empty_entry = {
                 "id": item["id"],
                 "canonical_id": item["canonical_id"],
                 "author_id": item.get("author_id"),
@@ -1076,6 +1124,7 @@ def search_content(
                 "thread_nodes": item.get("thread_nodes"),
                 "coverage_state": item.get("coverage_state"),
                 "clean_text": snippet,
+                "ai_summary": item.get("ai_summary"),
                 "language": item.get("language"),
                 "is_generated": item.get("is_generated"),
                 "title": item.get("title", ""),
@@ -1088,10 +1137,14 @@ def search_content(
                     "fused_score": 1.0,
                     "normalized_fusion": 1.0,
                     "recency_decay": None,
+                    "author_weight": 1.0,
                     "final_score": 1.0,
                 },
                 "final_score": 1.0,
-            })
+            }
+            if item.get("ai_class") is not None:
+                empty_entry["ai_class"] = item["ai_class"]
+            empty_results.append(empty_entry)
 
         def _empty_q_sort(it):
             dt = it.get("raw_date")
@@ -1173,6 +1226,12 @@ def search_content(
             recency_decay = None
             final_score = normalized_fusion
 
+        aw = 1.0
+        if author_weights:
+            aw = _author_weight(author_weights, item.get("author_id"), item.get("author"))
+            if aw != 1.0:
+                final_score *= aw
+
         # Extract matched spans / snippet
         matched_spans = []
         spans_list = item.get("chunk_spans", [])
@@ -1192,7 +1251,7 @@ def search_content(
             else "unknown"
         )
 
-        fused_results.append({
+        fused_entry = {
             "id": item["id"],
             "canonical_id": item["canonical_id"],
                 "author_id": item.get("author_id"),
@@ -1205,6 +1264,7 @@ def search_content(
             "thread_nodes": item.get("thread_nodes"),
             "coverage_state": item.get("coverage_state"),
             "clean_text": matched_spans[0] if matched_spans else "",
+            "ai_summary": item.get("ai_summary"),
             "language": item.get("language"),
             "is_generated": item.get("is_generated"),
             "title": item.get("title", ""),
@@ -1218,10 +1278,14 @@ def search_content(
                 "fused_score": round(fused_score, 6),
                 "normalized_fusion": round(normalized_fusion, 6),
                 "recency_decay": round(recency_decay, 6) if recency_decay is not None else None,
+                "author_weight": round(aw, 4),
                 "final_score": round(final_score, 6),
             },
             "final_score": final_score,
-        })
+        }
+        if item.get("ai_class") is not None:
+            fused_entry["ai_class"] = item["ai_class"]
+        fused_results.append(fused_entry)
 
     # -----------------------------------------------------------------
     # 8. Deduplication, Sorting, and Pagination

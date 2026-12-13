@@ -62,6 +62,7 @@ DEFAULT_SETTINGS: Dict[str, Any] = {
     },
     "max_posts_per_run": 200,
     "max_videos_per_channel": 50,
+    "author_weights": {},
     "llm": DEFAULT_LLM_SETTINGS,
 }
 
@@ -296,6 +297,8 @@ class ConfigManager:
             _normalize_schedule(current, current.get("schedule", {}), updating=False)
 
             _deep_merge(current, updates)
+            if "author_weights" in updates and isinstance(updates["author_weights"], dict):
+                current["author_weights"] = deepcopy(updates["author_weights"])
             _normalize_schedule(current, updates.get("schedule", {}), updating=True)
             # SettingsView edits the accounts/channels names, while older
             # consumers and stored configurations still use x/youtube names.
