@@ -10,7 +10,7 @@ The invisible local service that owns the archive, applies his settings at start
 
 ## 2. Goals register (area)
 
-**Explicit:** invisible startup; settings applied without him; archive intact; no attention; sole DuckDB owner; never restart a healthy Core (D-028/D-032); RAM last (D-003).
+**Explicit:** invisible startup; settings applied without him; archive intact; no attention; sole store owner (Go/SQLite default); never restart a healthy Core (D-028 superseded Wave 9/D-032); RAM last (D-003).
 **Implicit:** "health" must mean ready to answer, not merely alive; any console window or prompt is a visible defect; heat/CPU on his office laptop is a defect; he will never diagnose a lock or a port.
 
 ## 3. Current state
@@ -31,7 +31,7 @@ The invisible local service that owns the archive, applies his settings at start
 
 **Hard requirements:** one owner; HTTP or a copy for every other reader; settings read-modify-write safe; absolute data paths; local-origin-only API; config applied before serving.
 **All user standards**
-- Sole DuckDB owner; never a second Core; never a direct production DB open (D-028).
+- Sole store owner (Go `ti-core`/SQLite default); never a second core; never a direct production DB open (D-028 as superseded Wave 9).
 - Never restart a healthy Core; verify port 3010 identity before any stop (D-032).
 - A wrapped I/O error is not proof of a lock.
 - Settings survive a transient read failure; never erase preferences to recover.

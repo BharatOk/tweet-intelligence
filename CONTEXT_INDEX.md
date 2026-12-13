@@ -45,7 +45,7 @@ Read this first in any new session. It maps the whole architecture; detail lives
 
 ## Live state & code anchors
 
-- Core: `http://127.0.0.1:3010` (`/health`, `/v1/status`, `/v1/search`, `/v1/errors`, `/v1/llm/status`); MCP SSE `/sse` (21 tools). Core is sole DuckDB owner — never open `data/tweet_intelligence.duckdb` directly while it runs.
+- Core (Wave 9+ default): native Go `bin/ti-core.exe` on `http://127.0.0.1:3010` (peak 37.10 MiB WS, 60s idle auto-exit ? 0.0 MB/0.0%); `bin/ti-mcp.exe` stdio MCP (21 tools); `bin/ti-bridge.exe` on 3011 = wake proxy. Sole store owner is the Go core over `data/ti.sqlite` ? never open the live store directly while it runs; legacy Python/DuckDB only via `-LegacyPython` rollback. Plan: `RAM and CPU optimization initial plan.md`.
 - Cloud Tier 1: `.github/workflows/x-cloud-collector.yml` on **`master`** (schedule `*/15`; dispatch-proven run 49146465879, schedule ticks still unobserved) → `cloud-x-feed` orphan branch `feed.json` → Core `POST /v1/x/sync-cloud`.
 - Cloud/local Tier 2: `scripts/x_cloud_collector.py` (zero-cookie FxEmbed), `extension/src/xApiCollector.ts` (zero-DOM `device_follow`), watchlist `config/x_watchlist.json` (112 handles).
 - Transformation map & rebuild verdicts: `docs/TRANSFORMATION-MAP.md`. Release gates: `docs/RELEASE-GATES.md` + `ACCEPTANCE_REPORT.md` (historical).

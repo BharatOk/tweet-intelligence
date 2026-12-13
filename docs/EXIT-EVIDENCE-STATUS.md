@@ -2,7 +2,7 @@
 
 Purpose: the condition-by-condition assembly that exit condition 8 requires before Littlebird is asked. `docs/TRANSFORMATION-EXIT-PLAN.md` owns the *standard*; this file owns the *current status* and is updated in place (never append history). Littlebird is asked LAST, once all conditions are met. Never fabricate a PASS. Never re-ask Bharat or Littlebird.
 
-- **Wave 9 2026-12-13 (Go cutover live):** native `ti-core.exe` is now the default on 3010 (peak 37.10 MiB WS / 40.39 MiB Private, 60s idle auto-exit -> 0.0 MB/0.0% idle; measured live 15.8 MiB WS at idle-check); `ti-mcp.exe` stdio 21/21, `ti-bridge.exe` 3011 wake proxy. Legacy Python task Disabled (`-LegacyPython` rollback retained). X `3147`, YT `900`, actionable `0`. Ledger **76,316 B**, strict **81 distinct/157** - condition 3 MET, both D-081 prongs cleared. Conditions 4, 5c, 6, 8 remain open/gated; cloud schedule ticks still unobserved.
+- **Wave 11 2026-12-13:** Go pipelines restored (`sync-youtube` videos 1,031/transcripts 921; `drain-llm` unclassified 896->831); ti-core idle-exit proven (62s -> 0 processes/0.0 MB/0.0% CPU); extension auto-wake live (2.3s Brave proof). Ledger **76,316 B (74.5 KiB)**, 50 rows, 148 closed stubs; strict **81 distinct/157** - condition 3 MET, both D-081 prongs cleared. Conditions 4, 5c, 6, 8 remain open/gated; cloud schedule ticks still unobserved (dispatch-proven).
 
 ## Condition status at a glance
 

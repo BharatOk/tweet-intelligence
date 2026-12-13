@@ -5,7 +5,7 @@ Evidence: `docs/CORE-*`, `docs/LIVE-CORE-RESTART-EVIDENCE.md`, `docs/INDEX-OOM-E
 
 ## 1. Standing directives & user standards (area-scoped)
 
-- **D-028 [database] (C).** Core is the sole DuckDB owner. Inspect through HTTP or a temp DB copy. Prove restart identity. Never infer a lock from a wrapped I/O error.
+- **D-028 [database] (C).** Core is the sole DuckDB owner. Inspect through HTTP or a temp DB copy. Prove restart identity. Never infer a lock from a wrapped I/O error. **Superseded Wave 9:** default core is now native Go (`ti-core.exe`, SQLite store, sole-owner rule carried over); DuckDB/Python only via `-LegacyPython` rollback.
 - **D-032 [startup] (C).** Deliver reliable unattended Core/startup/extension Start. No repetitive status reports or attention requests. Never restart a healthy owner.
 - **D-003 [project] (global).** Complete full scope; RAM/aesthetics last.
 - **D-042 [disk] (F, touches C).** Clear only verified reclaimable caches; never delete collected data.

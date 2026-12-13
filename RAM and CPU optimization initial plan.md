@@ -1,6 +1,6 @@
 # RAM and CPU Optimization Initial Plan — Tweet Intelligence
 
-> **Status**: Living Architecture Plan (v2.0 — 2026-12-13, **PROVEN LIVE**: native Go cutover complete, Wave 9A–9C)
+> **Status**: Living Architecture Plan (v2.1 ? 2026-12-13, **PROVEN LIVE**: native Go cutover + Wave 11 pipeline restorations, Wave 9A-9C + 11)
 > **Hardware Constraint**: Windows 11 laptop, **8 GB total RAM** (~80% constantly occupied by OS + browser + daily apps).
 > **Hard Non-Negotiable Targets**:
 > 1. **IDLE State** (no active ingestion, embedding, DB query, search, or MCP call): **0.0 MB RAM** and **0.0% CPU**.
@@ -65,6 +65,21 @@
 | **Phase 2 (Wave 8B/8C — DONE)** | Dead-end elimination + Go prototype (sqlite DLL, INT8 MiniLM, IVF16) | **Peak 35.11 MiB WS / 39.48 MiB Private**, steady 13.2/17.0, cold 31–87 ms | ✅ `Get-Process` proof + cosine benchmarks |
 | **Phase 3 (Wave 9A/B — DONE)** | Production `cmd/ti-core/` + `cmd/ti-mcp/` + `cmd/ti-bridge/` cut over as default; FIPS `.data` fix | **< 50 MB active** (measured 37.10 WS / 40.39 Private peak) | ✅ Live `Get-Process` peaks + 21/21 MCP + 5-route Brave verify + Go tests |
 | **Phase 4 (Wave 9C — DONE)** | Auto-exit on idle + native-messaging wake + Task Scheduler sync/trigger jobs | **0.0 MB / 0.0% idle**, 250.8 ms wake | ✅ Idle = no listener/process; wake E2E via extension, MCP stdio, bridge |
+
+## 5. Wave 11 Restorations ? Measured Live (2026-12-13)
+
+Audit #5 (2026-12-13) found the Go cutover had silently stopped two pipelines. Wave 11 restored both on the native core and closed the remaining idle/wake gaps:
+
+| Item | Measured proof |
+| :--- | :--- |
+| **`sync-youtube`** (Go RSS + InnerTube caption fetch + span embeddings) | Videos **978 -> 1,031** (+53), transcripts **900 -> 921** (+21 in the proving run), peak **39.5 MiB**; task `\TweetIntelYouTubeSync` (2h, Ready) |
+| **`drain-llm`** (Go classifier, Windows TLS-revocation fix in curl helper) | **25 tweets classified in 26s** (9 keep / 16 rejected) + 40 via scheduled run; unclassified **896 -> 831**; peak **19.8 MiB**; task `\TweetIntelLLMDrain` (30m, Ready) |
+| **`ti-core` idle-exit fix** | Status polls no longer reset the idle timer; isolated proof with 15s probes: clean exit at **62s -> 0 processes / 0.0 MB RAM / 0.0% CPU** at idle |
+| **Extension auto-wake** | One-shot `START_BACKEND` on UI mount (`extension/src/ui/shell.ts`, 15s cooldown); Vitest **145/145** (shell 6/6 + worker 139/139); `scripts/package.ps1` clean; isolated Brave proof: UI Connected in **2.3s** with live data, **0 X tabs** |
+| **`ti-mcp` 30s idle trimmer** | Private RAM drops **14.9 MiB** after 40s idle (**34.7 -> 19.8 MiB**); next search lazy-reloads in **0.11s** |
+| **Binary `.data` sections** | **0.68 / 0.67 / 0.36 MiB** across `ti-core` / `ti-mcp` / `ti-bridge` (post FIPS-DRBG fix) |
+
+**Honest leftovers (non-blockers):** 4 failed videos will not auto-retry yet (Go sync fetches `pending` only ? retry ladder mirroring still to do); Topic Boxes (521 videos without valid boxes) build after the classify backlog clears via `drain-llm` + box drain.
 
 ## 6. Open Engineering Questions & Iterations
 - [ ] GitHub Actions `schedule` cron: dispatch-proven (run 49146465879 → `cloud-x-feed` 14c14bf) but **zero `schedule`-event runs observed** through 2026-12-13 evening — external free trigger (`repository_dispatch` via cron service) recommended so Tier 1 is genuinely 24/7.
