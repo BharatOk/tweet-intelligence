@@ -66,7 +66,7 @@ The invisible local service that owns the archive, applies his settings at start
 
 1. **Cold start / post-reboot as him:** still NOTRUN (see §3 bullet + §11 loop 2 with live task/lifecycle evidence); blocked on a real reboot/logon + sanctioned absent-Core START (OF-099), which this subagent cannot do. Owner: main, maintenance window.
 2. **MCP sync path:** confirm no production caller blocks the event loop.
-3. **Ceiling step-down 512 -> 384 -> 256:** clean-cycle precondition now met (11-23 verified backup, zero OOM warnings, 14.37 GB free) but experiment NOTRUN — active run `run_20261123_202318_0c8d57` in progress, pool 484.7-484.8/488.2 MiB, needs `db_owner.py:207` edit + `scripts/restart.ps1`. Measured values and the one-level-at-a-time plan are in §3 / §11 loop 4 (with Areas E/F). Owner: main, after soak terminal.
+3. **Ceiling step-down 512 -> 384 -> 256: RESOLVED Wave 3/5 - keep 512MB** (256MB OOMs YouTube search, 384MB OOMs concurrent commits; float16 cut PrivateMemory 1,749->737 MiB). Smallest stable ceiling kept per Littlebird condition; see ?3/?11.
 
 ## 8. User context & working style (area)
 

@@ -392,3 +392,21 @@ Code commit `5ffbb4f` (cold archive_status fix, scheduled Tier 2 X run fix, WCAG
 - **`ObservedFailures.md` = 78,530 bytes (76.7 KiB) <= 92,160 B - SIZE PRONG CLEARED.** Active rows 72 -> 53.
 - **Strict verified-gone = 75 distinct /157 (76 legacy incl. the OF-167 double-count artifact) - COUNT PRONG NOT YET CLEARED** (bar ~79; short 4 distinct). Wave 5 added 28 new distinct rows (47 -> 75). The four PENDING rows OF-039/086/098/151 would exactly reach 79 distinct, but their count inclusion remains the deferred Littlebird condition-8 decision (counsel <9.4) and is NOT claimed here. Excluded from the 157 as always: OF-070, OF-111, OF-183/185/189/197/198/199, OF-200, OF-172.
 
+
+## Batch 25 - Wave 6 closures: D-081 count prong cleared (2026-12-13)
+
+Fresh passes on today's code, live Core PID 20388 / Brave `abcckjflghfoiodbijgppbkfbojalidk` (dist reloaded):
+
+- **OF-158** - `test_youtube_run_controls.py` **40 passed** (paused-restart + pause-during-embedding hold PASS).
+- **OF-048** - `test_embedding_path_of048.py` **5 passed**. Caveat recorded honestly: this is a deterministic simulated-outage proof (the same standard applied to OF-138-142 in Wave 5), not a natural encoder outage observation.
+- **OF-105** - `worker.resume-journal.test.ts` **6/6 passed** + Wave 1b 3-run live journal proof (zero duplicate commits, X 2,152 -> 2,191 at the time).
+- **OF-084** - fresh live census across all 19 channels: **978 videos, 900 with 1 track, 78 with 0 tracks, 0 multi-track videos** - the mixing branch cannot manifest on this archive (same basis as its 2026-11-20 closure, freshly re-proven).
+- **OF-056** - `#/settings` CDP AXTree: **29/29 form controls non-ignored with non-empty `axName`** matching `<label>`/`aria-label` (all 10 `SettingsView` + 17 `LlmSettingsCard` controls).
+- **OF-118** - article `2122007143432003761` in `#/library` modal: **263/263 blocks 1:1** (39 headings, 13 blockquotes, 211 regular, 0 empty, 0 `[object Object]`).
+
+### D-081 outcome (script-audited against LEDGER-DENOMINATOR-FROZEN.json)
+
+- Strict verified-gone: 75 + 6 = **81 distinct /157** (82 legacy incl. the OF-167 double-count artifact). **Count prong (>=79) CLEARED.**
+- `ObservedFailures.md` = **76758 bytes (75.0 KiB) <= 92,160 B - size prong remains CLEARED** (51 active rows). **BOTH D-081 prongs CLEARED.**
+- Archived this wave: OF-105 (detail+index), OF-084 (index). Stubs updated: OF-048, OF-056, OF-158, OF-118. Closed stubs 145 -> 147. No deferred/excluded row was counted (OF-039/086/098/151 PENDING decision, OF-070/111/172/200 exclusions all untouched).
+

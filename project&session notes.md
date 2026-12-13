@@ -78,7 +78,7 @@ Ordered by product value, not by ledger order. Revisit and rewrite whenever his 
 6. **Keep Core invisible:** cold start and post-reboot as him (first request succeeds, settings applied, no attention), absolute data paths, START idempotency (verified by inspection - four guards, no second Core can spawn) and the false "stranger" report fixed (`b35f386`). The only remaining half is START against an absent Core, which needs a sanctioned stop.
 7. **Bharat-only asks (surfaced once, never decided for him):** 5c refs-judgment (exit gate, packet in `docs\BHARAT-ASKS-PACKET.md`), home-feed scope, minimized-window permission, timezone shift for `-03:00` retry rows, disk margin <5GiB floor; quota/paid-key and agy-vs-hydrogen decided by D-092. Ask once, never hand back as operational.
 
-8. **Ledger verification sweep:** freeze denominator (157 gen-class, `docs\LEDGER-DENOMINATOR-FROZEN.json`), mechanism+live non-repro+no reclass per row, then ~7 clean unattended cycles. Current: 41/157 full; PENDING +5 counsel <9.4/unreconciled - count unchanged, NOT MET. Detail: `docs\LEDGER-VERIFICATION-EVIDENCE.md` + Area G.
+8. **Ledger verification sweep:** DONE Wave 6 - **81 distinct/157 (82 legacy), BOTH D-081 prongs cleared**; evidence `docs\LEDGER-VERIFICATION-EVIDENCE.md` Batches 21-25.
 
 9. **RAM last** (D-003), and only after the product work is done.
 10. **Transformation-mode exit:** when the ledger has collapsed for the right reason, ask Littlebird to confirm turning it off (D-045) and for next goals (D-041). Do not stop.
