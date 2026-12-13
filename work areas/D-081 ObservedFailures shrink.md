@@ -54,7 +54,7 @@ Several PARTIAL rows' "Tried / results" already state fixes installed + tests PA
 
 ## 2026-11-23 verification pass (subagent; read-only Core GETs + MCP; NO browser, NO Core write/restart)
 
-- **Measured state (current, 2026-12-13 Wave 5):** `ObservedFailures.md` = **78,530 bytes (76.7 KiB)**, 53 `| OF-` rows; closed stubs in `ObservedFailures_CLOSED.md` = 145. **Size prong (<=92,160 B) CLEARED.** Strict verified-gone = **75 distinct/157 (76 legacy incl. OF-167 artifact)** - count prong 4 short of ~79 (PENDING OF-039/086/098/151 decision deferred to Littlebird at condition 8). Wave 5 archived 19 verified rows + compressed OF-202.
+- **Measured state (current, 2026-12-13 Wave 7):** `ObservedFailures.md` = **76,316 bytes (74.5 KiB)**, 50 `| OF-` rows; closed stubs in `ObservedFailures_CLOSED.md` = 148. **Size prong (<=92,160 B) CLEARED.** Strict verified-gone = **75 distinct/157 (76 legacy incl. OF-167 artifact)** - count prong 4 short of ~79 (PENDING OF-039/086/098/151 decision deferred to Littlebird at condition 8). Wave 5 archived 19 verified rows + compressed OF-202.
 
 **Live evidence gathered (read-only, reproducible):**
 - `GET /v1/status` @ 2026-11-23T17:19:48Z: `core_available:true`, `storage_state:ok`, X `state=running`, active run `run_20261123_171211_151cf8` with items_total 2 / saved 2 / failed 0, batch phase `committed`, `pending_outbox_count:0`, `accounts.is_matched:true`, `x.items_count:2128`, `error_counts {actionable_unresolved:3, ledger_unresolved:706, ledger_total:2149}`. **Confirms the X source fix saves real records on the installed build.**

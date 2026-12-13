@@ -110,7 +110,7 @@ This is what everything else exists to feed, and he has said what it is twice: "
 - **Quota.** The configured model's free tier is 20 requests/day. Batching cut the backlog to ~326 requests; the 314 un-batchable boxes are the floor. The one-time Antigravity backfill is the chosen path (see notes).
 - **Legacy placeholder vectors** from the old generator still need one production `backfill-embeddings`.
 - **Chunk refs drift after a re-chunk** (`#37` points at different text). Not fixed.
-- **No author weighting** and **no topic clustering**. Both named by Claude; neither built.
+- **Author weighting and topic clustering: BUILT Wave 7** (commit `41cde9d`) - opt-in `author_weights` multiplier `[0.25, 4.0]` + deterministic semantic topic clustering `thresh=0.82`, both empirically verified live (boost/restore + GTM `Topic:` grouping).
 - **No UI for the research layer** - he cannot see what the agent sees without asking an agent.
 - **Chunking is untuned** on real transcripts (shared with Area D).
 - **MCP tools are synchronous** in the original server; async wrappers exist, but the sync path remains a trap for a caller.
