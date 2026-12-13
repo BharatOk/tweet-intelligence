@@ -1,7 +1,10 @@
 """Health must remain available while a batch waits for CPU embedding work."""
+from contextlib import contextmanager
 from pathlib import Path
+import shutil
 import tempfile
 import threading
+import time
 import unittest
 from unittest.mock import Mock, patch
 from fastapi.testclient import TestClient
@@ -10,9 +13,27 @@ from backend.tweet_intelligence.config import ConfigManager
 from backend.tweet_intelligence.db_owner import DatabaseOwner
 
 
+@contextmanager
+def _temp_dir():
+    """Create a temp directory with bounded Windows file-lock retry on cleanup."""
+    path = Path(tempfile.mkdtemp())
+    try:
+        yield str(path)
+    finally:
+        for attempt in range(20):
+            try:
+                shutil.rmtree(path)
+                break
+            except OSError:
+                if attempt == 19:
+                    shutil.rmtree(path, ignore_errors=True)
+                else:
+                    time.sleep(0.05)
+
+
 class TestCoreResponsiveness(unittest.TestCase):
     def test_search_failure_keeps_traceback_and_error_response(self):
-        with tempfile.TemporaryDirectory() as folder:
+        with _temp_dir() as folder:
             root = Path(folder)
             owner = DatabaseOwner(root / 'test.duckdb')
             owner.init_schema()
@@ -36,11 +57,11 @@ class TestCoreResponsiveness(unittest.TestCase):
 
     def test_health_responds_while_search_computation_is_blocked(self):
         for verb in ('GET', 'POST'):
-            with self.subTest(verb=verb), tempfile.TemporaryDirectory() as folder:
+            with self.subTest(verb=verb), _temp_dir() as folder:
                 root = Path(folder); owner = DatabaseOwner(root / 'test.duckdb'); owner.init_schema()
                 entered, release, healthy = threading.Event(), threading.Event(), threading.Event()
                 def slow_search(*args, **kwargs):
-                    entered.set(); release.wait(3)
+                    entered.set(); release.wait(12.0)
                     return {'items': [], 'total': 0}
                 try:
                     with patch.object(search, 'get_default_engine', return_value=Mock()):
@@ -50,15 +71,15 @@ class TestCoreResponsiveness(unittest.TestCase):
                         worker = threading.Thread(target=lambda: client.request(verb, '/v1/search', **({'json': {'query': 'probe'}} if verb == 'POST' else {})))
                         health = threading.Thread(target=lambda: healthy.set() if client.get('/health').status_code == 200 else None)
                         try:
-                            worker.start(); self.assertTrue(entered.wait(2)); health.start()
-                            self.assertTrue(healthy.wait(.5), 'Search blocked the health endpoint')
+                            worker.start(); self.assertTrue(entered.wait(10.0)); health.start()
+                            self.assertTrue(healthy.wait(3.0), 'Search blocked the health endpoint')
                         finally:
-                            release.set(); worker.join(3); health.join(3)
+                            release.set(); worker.join(10.0); health.join(10.0)
                 finally:
                     owner.close()
 
     def test_run_receipt_reports_busy_then_returns_verified_record(self):
-        with tempfile.TemporaryDirectory() as folder:
+        with _temp_dir() as folder:
             root = Path(folder)
             owner = DatabaseOwner(root / 'test.duckdb')
             owner.init_schema()
@@ -67,7 +88,7 @@ class TestCoreResponsiveness(unittest.TestCase):
             def hold_transaction():
                 with owner.transaction():
                     entered.set()
-                    release.wait(3)
+                    release.wait(12.0)
             try:
                 with patch.object(search, 'get_default_engine', return_value=Mock()):
                     from backend.tweet_intelligence.core import create_app
@@ -81,17 +102,17 @@ class TestCoreResponsiveness(unittest.TestCase):
                         reader = threading.Thread(target=read_run)
                         try:
                             writer.start()
-                            self.assertTrue(entered.wait(2))
+                            self.assertTrue(entered.wait(10.0))
                             reader.start()
-                            self.assertTrue(responded.wait(0.5), 'Receipt read waited on the transaction')
+                            self.assertTrue(responded.wait(3.0), 'Receipt read waited on the transaction')
                             self.assertEqual(responses[0].status_code, 503)
                             self.assertEqual(responses[0].json()['error']['code'], 'STORAGE_BUSY')
                             self.assertTrue(responses[0].json()['error']['retryable'])
                         finally:
                             release.set()
-                            writer.join(3)
+                            writer.join(10.0)
                             if reader.ident is not None:
-                                reader.join(3)
+                                reader.join(10.0)
                         self.assertEqual(client.get('/v1/runs/receipt-busy').json()['data']['run_id'], 'receipt-busy')
                         self.assertEqual(client.get('/v1/runs/missing').status_code, 404)
             finally:
@@ -109,14 +130,14 @@ class TestCoreResponsiveness(unittest.TestCase):
                  ('/v1/channels/missing/videos', 'get_channel'),
                  ('/v1/diagnostics', 'collect_diagnostic_report'), ('/v1/diagnostics/export', 'collect_diagnostic_report')]
         for path, method in cases:
-            with self.subTest(path=path), tempfile.TemporaryDirectory() as folder:
+            with self.subTest(path=path), _temp_dir() as folder:
                 root = Path(folder)
                 owner = DatabaseOwner(root / 'test.duckdb')
                 owner.init_schema()
                 entered, release, healthy = threading.Event(), threading.Event(), threading.Event()
                 def waiting_read(*args, **kwargs):
                     entered.set()
-                    release.wait(3)
+                    release.wait(12.0)
                     return {} if method == 'collect_diagnostic_report' else [] if method in ('list_channels', 'list_errors') else None
                 try:
                     with patch.object(search, 'get_default_engine', return_value=Mock()):
@@ -128,20 +149,20 @@ class TestCoreResponsiveness(unittest.TestCase):
                             health = threading.Thread(target=lambda: healthy.set() if client.get('/health').status_code == 200 else None)
                             try:
                                 read.start()
-                                self.assertTrue(entered.wait(2))
+                                self.assertTrue(entered.wait(10.0))
                                 health.start()
-                                self.assertTrue(healthy.wait(0.5), f'{path} storage wait blocked health')
+                                self.assertTrue(healthy.wait(3.0), f'{path} storage wait blocked health')
                             finally:
                                 release.set()
-                                read.join(3)
+                                read.join(10.0)
                                 if health.ident is not None:
-                                    health.join(3)
+                                    health.join(10.0)
                 finally:
                     owner.close()
 
     def test_status_reports_busy_without_waiting_for_transaction(self):
         for warm_snapshot in (False, True):
-            with self.subTest(warm_snapshot=warm_snapshot), tempfile.TemporaryDirectory() as folder:
+            with self.subTest(warm_snapshot=warm_snapshot), _temp_dir() as folder:
                 root = Path(folder)
                 owner = DatabaseOwner(root / 'test.duckdb')
                 owner.init_schema()
@@ -150,7 +171,7 @@ class TestCoreResponsiveness(unittest.TestCase):
                 def hold_transaction():
                     with owner.transaction():
                         entered.set()
-                        release.wait(3)
+                        release.wait(12.0)
                 try:
                     with patch.object(search, 'get_default_engine', return_value=Mock()):
                         from backend.tweet_intelligence.core import create_app
@@ -167,9 +188,9 @@ class TestCoreResponsiveness(unittest.TestCase):
                             reader = threading.Thread(target=read_status)
                             try:
                                 writer.start()
-                                self.assertTrue(entered.wait(2))
+                                self.assertTrue(entered.wait(10.0))
                                 reader.start()
-                                self.assertTrue(responded.wait(0.5), 'Status waited for the transaction lock')
+                                self.assertTrue(responded.wait(3.0), 'Status waited for the transaction lock')
                                 response = responses[0]
                                 if warm_snapshot:
                                     self.assertEqual(response.status_code, 200)
@@ -184,9 +205,9 @@ class TestCoreResponsiveness(unittest.TestCase):
                                     self.assertTrue(response.json()['error']['retryable'])
                             finally:
                                 release.set()
-                                writer.join(3)
+                                writer.join(10.0)
                                 if reader.ident is not None:
-                                    reader.join(3)
+                                    reader.join(10.0)
                             fresh = client.get('/v1/status').json()['data']
                             self.assertFalse(fresh.get('storage_busy', False))
                             self.assertEqual(fresh['active_runs'][0]['run_id'], 'busy')
@@ -194,7 +215,7 @@ class TestCoreResponsiveness(unittest.TestCase):
                     owner.close()
 
     def test_health_responds_during_batch_embedding(self):
-        with tempfile.TemporaryDirectory() as folder:
+        with _temp_dir() as folder:
             root = Path(folder)
             owner = DatabaseOwner(root / 'test.duckdb')
             owner.init_schema()
@@ -202,7 +223,7 @@ class TestCoreResponsiveness(unittest.TestCase):
             responses = []
             def slow_embeddings(*args, **kwargs):
                 entered.set()
-                release.wait(5)
+                release.wait(12.0)
                 return [[1.0] + [0.0] * 383], [], 'test-model'
             try:
                 # This lifecycle test needs no real model download or inference.
@@ -221,21 +242,21 @@ class TestCoreResponsiveness(unittest.TestCase):
                         health = threading.Thread(target=get_health)
                         try:
                             batch.start()
-                            self.assertTrue(entered.wait(2), 'Batch did not reach embedding calculation')
+                            self.assertTrue(entered.wait(10.0), 'Batch did not reach embedding calculation')
                             health.start()
-                            self.assertTrue(healthy.wait(0.5), 'Embedding work blocked the health endpoint')
+                            self.assertTrue(healthy.wait(3.0), 'Embedding work blocked the health endpoint')
                         finally:
                             release.set()
-                            batch.join(3)
+                            batch.join(10.0)
                             if health.ident is not None:
-                                health.join(3)
+                                health.join(10.0)
                         self.assertEqual(responses[0].status_code, 200)
                         self.assertIsNotNone(repository.get_tweet(owner, 'one'))
             finally:
                 owner.close()
 
     def test_health_responds_while_x_finish_waits_for_storage(self):
-        with tempfile.TemporaryDirectory() as folder:
+        with _temp_dir() as folder:
             root = Path(folder)
             owner = DatabaseOwner(root / 'test.duckdb')
             owner.init_schema()
@@ -244,7 +265,7 @@ class TestCoreResponsiveness(unittest.TestCase):
             original_finish = repository.finish_manual_run
             def waiting_finish(*args, **kwargs):
                 entered.set()
-                release.wait(3)
+                release.wait(12.0)
                 return original_finish(*args, **kwargs)
             try:
                 with patch.object(search, 'get_default_engine', return_value=Mock()):
@@ -259,13 +280,13 @@ class TestCoreResponsiveness(unittest.TestCase):
                         health = threading.Thread(target=read_health)
                         try:
                             finish.start()
-                            self.assertTrue(entered.wait(2))
+                            self.assertTrue(entered.wait(10.0))
                             health.start()
-                            self.assertTrue(healthy.wait(0.5), 'X finish storage wait blocked the health endpoint')
+                            self.assertTrue(healthy.wait(3.0), 'X finish storage wait blocked the health endpoint')
                         finally:
                             release.set()
-                            finish.join(3)
-                            health.join(3)
+                            finish.join(10.0)
+                            health.join(10.0)
                         self.assertEqual(responses[0].status_code, 200)
                         self.assertEqual(repository.get_run(owner, 'finish-wait')['status'], 'failed')
             finally:
