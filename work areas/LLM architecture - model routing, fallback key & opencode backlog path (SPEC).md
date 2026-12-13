@@ -82,6 +82,53 @@ There are currently two LLM layers / two prompts; assign models as follows:
 - [x] Spec 4 (staged 2026-11-21, wrapper built + transport probe OK): opencode-CLI wrapper as a NEW UNPROTECTED FILE (translates `_call_agy` CLI contract → `opencode.cmd run --formats...` — needs exact `opencode.cmd run --format json --model <id> <prompt>` contract + stub verifying {"status":"SUCCESS","response":...} envelope per counselors; probe opencode.cmd transport now (viable)), with per-layer model choice INSIDE the wrapper (classifier=opencode/iceman-free, hydrogen=opencode/big-pickle, est. risks: CLI envelope quirks, --model ordering, large-prompt pipe; time-box probe NOW (export BLACKBOX_DOCUMENTATION?). Quota: blockers acknowledge — validate wrapper end-to-end when free usage returns. Surplus carefully - `/v1/llm/status` probe; not yet actionable end-to-end).
 - [ ] Tests + live verification per house rules; verify against the real archive once done (Bharat's "worked first try on my machine" bar).
 
+## §implementation-plan — OF-198 opencode-CLI backlog path / third layer (DESIGN ONLY, 2026-11-23)
+
+**Status at filing: DESIGN, NOT IMPLEMENTED. SUPERSEDED 2026-12-13: implemented and live-verified in Wave 1 (OF-198 closed; `TI_LIVE_LLM_TEST=1` 10/10).** Read-only source inspection + live GET `/v1/settings`; no code, no Core restart, no browser/runs, no commit. Implementation owner = MAIN, after counsel >9.4 + OF-198 row + Core restart when no run is active. Full ledger row = `ObservedFailures.md` OF-198.
+
+### A. Why the ledger says "unwired" — corrected, evidence-backed
+
+The adapter is **not a dead file**: it is invoked LIVE, but only as a config-driven CLI shim that masquerades as the `agy` provider.
+
+- Live `GET /v1/settings` (2026-11-23): `llm.provider=agy`, `llm.model=opencode/iceman-free`, `llm.agy_bin=C:\Users\mohit\OneDrive\Documents\Tweet Intelligence\scripts\agy_adapter.cmd`, `llm.enabled=true`.
+- `scripts/agy_adapter.cmd` launches `backend\tweet_intelligence\opencode_cli_adapter.py`, which translates `_call_agy`'s argv contract into `opencode.cmd run --format json --model <id> <@promptfile>` (`opencode_cli_adapter.py:main`).
+- Live `/v1/llm/test` returned `Antigravity: rc=1: Free usage limit reached ... retryAfterMs≈18,488,000` — that string is the adapter's `{"status":"ERROR",...}` envelope read by `llm._call_agy`, so the shim is demonstrably exercised.
+- Repo-wide grep: `opencode_cli_adapter` appears only in its own docstring (`opencode_cli_adapter.py:9`) and docs — **no Python `import` anywhere**. That is the literal sense in which it is "unwired".
+
+Real gaps (file:line):
+1. **No first-class provider value.** `llm.py:153` `configured()` and `llm.py:274` `_call_llm_once` know only `"agy"` and HTTP (else). No `provider=="opencode"` dispatch.
+2. **Per-layer model routing is INERT under the live provider.** `llm.py:274` returns `_call_agy(cfg, prompt)` *before* the endpoint/model resolution below it; `llm.py:205` uses `cfg.get("model")` (one global model), never `lay.get("model")`. Live layer endpoints from Stage-1 PUTs (`topic_boxes`/`detailed_*` → hydrogen, `short_tweet` → flash-lite) exist but are bypassed. Net: all six layers actually run `opencode/iceman-free`.
+3. **The adapter has no per-layer model mapping.** `opencode_cli_adapter._parse_args` reads a single `--model` from argv; the SPEC-4/counsel "per-layer choice INSIDE the wrapper" was never implemented (it only normalizes topic replies via `_normalize_topics`).
+4. **No gate-aware failover.** `llm_queue._PROVIDER_GATE` is global (`:98/:112/:870`); one 429 pauses every layer, with no per-layer/alternate-provider escape.
+5. **Third topic-box layer is structurally present, not absent.** `DEFAULT_LLM_SETTINGS.layers.topic_boxes` + `TOPIC_BOX_PROMPT`; `llm_queue.process_box:421` sends one transcript window per request; `_merge_topic_boxes:334/:367` is a second LLM pass. Residuals vs SPEC 3: (a) runs on global `opencode/iceman-free` (flash-lite class), not hydrogen-class; (b) segmentation *and* per-box description share the single `TOPIC_BOX_PROMPT` pass (only merging is separate), not SPEC 3's "different passes". The description-writer prompts contain no topic-box text — that cross-check is already satisfied.
+
+### B. Minimal wiring options
+
+**Option A — first-class `provider=opencode` + per-layer `model` (RECOMMENDED; PROTECTED edits in `llm.py`).**
+- `llm.py:153 configured()`: treat `"opencode"` like `"agy"` → `return bool(cfg.get("enabled"))` (the CLI carries its own login; no key).
+- `llm.py:274 _call_llm_once`: change the branch to:
+  `provider = str(cfg.get("provider") or "http"); if provider in ("agy","opencode"): call_model = lay.get("model") or cfg.get("model"); return _call_agy({**cfg, "model": call_model}, prompt)`.
+  No `_call_agy` signature change (it already reads `cfg["model"]`). HTTP path untouched.
+- Optional correctness fix in `llm.py call_llm`: skip the SPEC-1 `FALLBACK_API_KEY` retry when provider is `agy`/`opencode` — the key is irrelevant, so a 429 would otherwise trigger a pointless second CLI call into the same free-limit gate.
+- Config keys (settings PUT, no code): `provider=opencode`, keep `agy_bin=<wrapper path>`, `enabled=true`; add optional `layers.<layer>.model`: `short_tweet→opencode/iceman-free` (classifier), `detailed_description`/`detailed_batch`→`opencode/big-pickle` (hydrogen-class), `topic_boxes→opencode/big-pickle` (SPEC 3). Existing per-layer `endpoint` values remain the post-project HTTP path and are (correctly) ignored on the opencode path.
+- Error handling: unchanged — adapter `{"status":"ERROR","error":...}` → `_call_agy` maps 429/503 by regex → global provider gate + D-104 `facet=llm` ledger row. No new error surface.
+
+**Option B — wrapper-only, ZERO protected edits (fallback if counsel cannot clear in time).** Keep `provider=agy`; add per-layer model selection INSIDE `opencode_cli_adapter.py` (unprotected) via prompt-signature mapping or a sentinel `cfg["model"]="opencode/auto"`. No `llm.py`/`config.py` changes, no counsel. Downside: prompt heuristics are fragile, no first-class provider, the wasted fallback-key retry remains. Counselors previously preferred B-first with A as flakiness fallback; invert only if the protected gate is the binding constraint.
+
+**Protected-file flags (D-054/D-063):** Option A edits `llm.py` (protected `llm*.py` set) → **counsel >9.4 + OF row mandatory before implementation**. If queue failover is added, `llm_queue.py` is also protected. `config.py` only if defaults change. **Unprotected:** `opencode_cli_adapter.py`, `scripts/agy_adapter.cmd`, settings via PUT, all tests. Bharat already gave product endorsement in this SPEC; counsel is on the *method*.
+
+**Backlog-when-gated failover:** keep the global gate — do NOT auto-switch model/account, because the live 429 is account-level (`Free usage limit reached … subscribe to OpenCode Go`). A `llm.backlog_provider` flip in `llm_queue.py` is an additional protected change and is NOT required for the primary path; defer.
+
+### C. Test plan (all before any live run; no forced 429)
+- New `tests/test_llm_opencode_provider.py`: `configured()` accepts `provider=opencode` with no key; `_call_llm_once` passes `lay["model"]` (not global) to `_call_agy`; two layers resolve two different models; `agy`/`opencode` skip the fallback-key retry on 429.
+- Adapter unit tests: `_parse_args` (`--model=`, `--model <id>`, `--input <file>`, stdin); `_extract_text` JSONL; `_clean` first-JSON; `_normalize_topics` int-coerce + global→local remap; mock `subprocess.run` → assert exact argv `opencode.cmd run --format json --model <id> <@promptfile>` and SUCCESS/ERROR envelope.
+- Settings-only reversible integration: PUT provider=opencode + per-layer models, GET back, call `/v1/llm/test` → clean success or clean 429/503 mapping; always revert to original (`agy`/`opencode/iceman-free`).
+- Live verification (needs quota available + post-Core-restart): `/v1/llm/status configured=true`; drive one job per layer and read back that `topic_boxes` doc `model=opencode/big-pickle` and `short_tweet=opencode/iceman-free`; confirm any real 429 trips the gate and writes `facet=llm` in `/v1/errors`. Do not manufacture a 429.
+
+### D. Priority given the live 429 (2026-11-23)
+**Medium — worth doing, but it is NOT the unblock for today's gate.** Live facts: primary `agy`→opencode free-tier 429, ~5h retryAfter, account-level; `http` + 3 alternate models (hydrogen / flash-lite / 3.8-flash) all 503; original settings restored. Both Iceman-free and Big-Pickle are on the same gated account, so first-class routing/model choice does not lift the gate. The gate lifts on retryAfter or a paid provider/account (Bharat's D-059/D-060 decision).
+It IS worth prioritizing *after* the gate / during backlog clearing for two independent reasons: (1) per-layer routing is currently inert, so even when quota returns every layer — including hydrogen-class topic boxes — runs on flash-lite `opencode/iceman-free`, violating SPEC 3 and the 134-box `_1f-o0nqpEI` quality bar; (2) it is the durable SPEC-4 build/backlog path. Because it is design-complete and needs no live quota to prepare, do the design/counsel now and implement at the next Core restart; never present it as the fix for the 429, and never wait on the retryAfter clock during build (D-107).
+
 ## Change log
 
 - 2026-11-20: Specifications saved verbatim-in-substance from Bharat's clarifying prompt. No code changed. Correction to the "quota is a Bharat-only gate" assumption recorded. Status: SPECS SAVED / IMPLEMENTATION PENDING counsel + OF rows.

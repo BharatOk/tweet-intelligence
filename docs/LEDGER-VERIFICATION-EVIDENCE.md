@@ -302,3 +302,34 @@ Installed surface: `dist/` extension `abcckjflghfoiodbijgppbkfbojalidk` + Core `
 
 Frozen denominator rows with a fresh installed-build non-repro on record are now **46 distinct rows** (prior distinct 40 + OF-038, OF-053, OF-100, OF-155, OF-156, OF-163). The legacy reported figure, which double-counts OF-167 across Batches 1 and 15, reads **47/157** on the old convention. Bar is ~79; condition 3 remains **NOT MET**. Separately, 50 distinct rows (46 + OF-089/090/091/106 deterministic) have either a fresh installed-build non-repro or a fresh deterministic mechanism test. No ledger status was mutated by this sweep beyond the genuinely closed rows moved to `ObservedFailures_CLOSED.md` (OF-053, OF-183, OF-184, OF-198); partial rows above stay in the active ledger.
 
+
+## Batch 22 - Wave 2 live empirical verification (2026-12-13, installed build)
+
+Code commit `e861d0b` (perf(search): generalized indexed scoring to tweets/articles/threads; OF-177 fallback-key test pin). No Core/DB/browser touched by this reconciliation.
+
+### D-067 X capture - exit-bar volume leg CROSSED
+
+- `sources.x.items_count = 2,332` - exceeds the 2,323 exit bar by **+9**. Build target **3,000** remains (668 to go). This crosses the volume leg only; exit condition 6 as a whole still requires its resume-integrity, D-069-clean, and evidence-pack legs to be assembled, so condition 6 is **not** claimed MET on volume alone.
+
+### OF-033 CLOSED - /v1/search latency fixed (strict live proof)
+
+- `all` warm median **62.4-76.5s -> 8.327s**; per-kind warm: `tweet=0.373s`, `article=0.232s`, `thread=3.571s`, `youtube=9.297s` (residual, still well under the 30s extension UI timeout).
+- `/health` pump during a 9.47s search: **79/79 HTTP 200 (p50 3.8ms, p95 74.2ms, max 275.8ms)** - Core transport stays responsive during a slow read and the read itself no longer times out in the UI.
+- OF-033 moved to `ObservedFailures_CLOSED.md` with this proof. This is a full frozen-denominator row newly satisfied (+1 distinct).
+
+### Test suite (Wave 2)
+
+- `tests/test_llm_queue_of177.py` fixed for the OF-199 env-var scrub: **8/8 PASS**.
+- `tests/unit/test_search_model_compatibility.py`: **PASS**.
+- Full backend suite: **713 tests** (1 load flake, `test_core_lifespan_executes_startup_recovery`, passed isolated in 0.609s - environmental, not a product failure).
+
+### Wave 3 architecture probes (greenlight only - nothing built)
+
+- **FxEmbed RSS**: `https://fxtwitter.com/<handle>/feed.xml` HTTP 200, 467ms warm, 90 posts, zero cookies.
+- **X Direct REST v2**: `GET https://x.com/i/api/2/notifications/device_follow.json` HTTP 200 - page 1 in 987ms (32 tweets / 17 handles); page 2 in 903ms (25 tweets / 20 new IDs via Bottom cursor).
+- Together these greenlight Wave 3's 3-Tier Cloud-First + Zero-DOM X Capture Architecture + RAM Optimization Wave. Recorded as probe evidence only; no capture path was changed in Wave 2.
+
+### Updated strict count (2026-12-13 Wave 2)
+
+Frozen rows with a fresh installed-build non-repro on record are now **47 distinct** (prior 46 + OF-033). The legacy figure including the OF-167 double-count artifact reads **48/157**. Bar ~79; condition 3 remains **NOT MET**. No UI-batch rows are claimed here: earlier UI verification batches whose artifacts were lost on quota interruption are **not** counted (never over-claim). Active ledger after moving OF-033: **126,070 bytes (123.1 KiB)**, 72 status rows; closed archive 126 rows / 26,362 bytes.
+

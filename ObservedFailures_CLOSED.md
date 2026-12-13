@@ -1,6 +1,6 @@
 ﻿# Observed Failures — CLOSED HISTORY (archive)
 
-Fully-closed failures moved verbatim from `ObservedFailures.md` under D-081 rule 3 (counsel 9.5/10, 2026-11-20). These 125 rows are verified FIXED or Merged with commit/evidence pointers; their full diagnostic detail lives in git history (pre-compression commit `80bf9a5` and earlier) and the linked `docs/*EVIDENCE*` files. Nothing here is an active failure. This archive exists so `ObservedFailures.md` is a truthful active-failure ledger; it is fully discoverable and no record was deleted.
+Fully-closed failures moved verbatim from `ObservedFailures.md` under D-081 rule 3 (counsel 9.5/10, 2026-11-20). These 126 rows are verified FIXED or Merged with commit/evidence pointers; their full diagnostic detail lives in git history (pre-compression commit `80bf9a5` and earlier) and the linked `docs/*EVIDENCE*` files. Nothing here is an active failure. This archive exists so `ObservedFailures.md` is a truthful active-failure ledger; it is fully discoverable and no record was deleted.
 
 | Failure | Status | Next action |
 |---|---|---|
@@ -129,3 +129,4 @@ Fully-closed failures moved verbatim from `ObservedFailures.md` under D-081 rule
 | OF-183 - The Account Mismatch Policy setting changes nothing | FIXED | Fresh 2026-12-13 live: all 3 policies (strict_match, warn_only, visible_on_demand) verified live in OverviewTab banner; config restored to @OverTimeBharat / visible_on_demand; capture block unchanged. Commit ee65330. |
 | OF-184 - A self-paused X run silently blocks every later Run now with no user-visible Resume path | FIXED | Fresh 2026-12-13 live: Pause then RUN_NOW returned coalesced:true, needs_explicit_resume:true; Resume X collection banner shown; Resume cleared alert and continued same run run_20261213_091452_6585ae. Commit ee65330. |
 | OF-198 - No dedicated third LLM layer / opencode-CLI backlog path | FIXED | Fresh 2026-12-13 live: Core restarted via scripts/restart.ps1; TI_LIVE_LLM_TEST=1 10/10 pass; opencode/big-pickle + opencode/iceman-free verified in OpenCode session_v2; per-layer opencode routing landed. Commit ee65330. |
+| OF-033 - Core responsiveness during storage and logging | FIXED | Fresh 2026-12-13 Wave 2: /v1/search all-kind warm median 8.327s (tweet 0.373s, article 0.232s, thread 3.571s, youtube 9.297s residual), well under the 30s UI timeout; /health pump during a 9.47s search 79/79 HTTP 200 (p50 3.8ms, p95 74.2ms, max 275.8ms). Fix commit e861d0b (indexed scoring generalized to tweets/articles/threads). Moved from active ledger Wave 2b. |
