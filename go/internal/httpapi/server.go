@@ -56,10 +56,19 @@ func (s *Server) touch() {
 
 // ServeRequest executes a single buffered HTTP Request cleanly (useful both over TCP and in unit tests).
 func (s *Server) ServeRequest(w *Response, r *Request) {
+	// Ambient probes (extension 60s status poll, bridge health checks) must not
+	// reset the idle timer: with a 60s idle-timeout they otherwise keep the
+	// process awake forever despite zero real activity (Wave 11 P1-1). They
+	// still count as in-flight so the server never exits mid-request.
+	probe := r.Method == httpMethodOptions || r.Path == "/health" || r.Path == "/v1/health" || r.Path == "/v1/status"
 	s.activeReqs.Add(1)
-	s.touch()
-	defer func() {
+	if !probe {
 		s.touch()
+	}
+	defer func() {
+		if !probe {
+			s.touch()
+		}
 		s.activeReqs.Add(-1)
 	}()
 
@@ -101,8 +110,14 @@ func (s *Server) ServeRequest(w *Response, r *Request) {
 		s.handleContentChunks(w, r)
 	case p == "/v1/x/sync-cloud":
 		s.handleSyncCloud(w, r)
+	case p == "/v1/youtube/sync":
+		s.handleYoutubeSync(w, r)
+	case p == "/v1/llm/drain":
+		s.handleLlmDrain(w, r)
 	case p == "/v1/channels":
 		s.handleChannels(w, r)
+	case strings.HasPrefix(p, "/v1/channels/") && strings.HasSuffix(p, "/sync"):
+		s.handleChannelSync(w, r)
 	case strings.HasPrefix(p, "/v1/channels/") && strings.HasSuffix(p, "/videos"):
 		s.handleChannelVideos(w, r)
 	case strings.HasPrefix(p, "/v1/threads/"):
@@ -463,7 +478,7 @@ func (s *Server) handleDiagnostics(w *Response, r *Request) {
 		"uptime_s":     int(time.Since(s.startedAt).Seconds()),
 		"tables":       tables,
 		"index_chunks": chunks,
-		"embed_ready":  s.eng.MLM != nil,
+		"embed_ready":  s.eng.EmbedderReady(),
 		"data_dir":     s.eng.DataDir,
 		"disk_space": map[string]any{
 			"free_bytes": freeB,

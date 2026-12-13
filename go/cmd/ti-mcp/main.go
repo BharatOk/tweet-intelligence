@@ -13,8 +13,10 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"runtime/debug"
 	"syscall"
+	"time"
 
 	"tweet-intelligence/internal/mcp"
 	"tweet-intelligence/internal/search"
@@ -62,6 +64,27 @@ func main() {
 	defer eng.Close()
 
 	srv := mcp.NewServer(eng, nil)
+
+	// Idle trimmer (Wave 11 P1-3): after 30s without a tool call, release the
+	// INT8 embedder weights and return heap pages to the OS. The next
+	// embed/search call lazy-reloads transparently (~tens of ms).
+	go func() {
+		tick := time.NewTicker(5 * time.Second)
+		defer tick.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-tick.C:
+				if srv.IdleFor() > 30*time.Second && eng.EmbedderLoaded() {
+					eng.ReleaseEmbedder()
+					runtime.GC()
+					debug.FreeOSMemory()
+				}
+			}
+		}
+	}()
+
 	if err := srv.ServeStdio(ctx); err != nil {
 		fmt.Fprintf(os.Stderr, "mcp stdio error: %v\n", err)
 		os.Exit(1)

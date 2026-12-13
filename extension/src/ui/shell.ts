@@ -117,6 +117,7 @@ export function useShellController(options: ShellOptions = {}): ShellController 
   const deliveryRetryError = useRef(false);
   const retryingSourcesRef = useRef(new Set<string>());
   const acknowledgedControl = useRef<RunControlAck | null>(null);
+  const lastWakeAttemptMs = useRef(0);
 
   // Any request still in flight when the shell unmounts must not write state.
   useEffect(() => () => { statusRequest.current++; channelRequest.current++; }, []);
@@ -124,11 +125,25 @@ export function useShellController(options: ShellOptions = {}): ShellController 
   const fetchStatus = useCallback(async () => {
     const request = ++statusRequest.current;
     statusReading.current = true;
+    // Wave 11 P1-2: when the Go core is asleep (0.0 MB idle), wake it once via
+    // the native host (START_BACKEND) with a 15s cooldown so a persistently
+    // offline core can never loop, show progress, and re-poll shortly after.
+    const wakeCoreOnce = () => {
+      const now = Date.now();
+      if (now - lastWakeAttemptMs.current < 15000) return;
+      lastWakeAttemptMs.current = now;
+      setActionError({ code: 'WAKING_CORE', message: 'Waking Core...', retryable: true, action: OFFLINE_ACTION });
+      try {
+        void chrome?.runtime?.sendMessage({ type: 'START_BACKEND' }).catch(() => {});
+      } catch { /* extension messaging unavailable (tests/native) */ }
+      setTimeout(() => { void fetchStatus(); }, 600);
+    };
     try {
       const res = await defaultApiClient.getStatus();
       if (request !== statusRequest.current) return;
       if (!res.ok || !res.data) {
         setIsOffline(true);
+        wakeCoreOnce();
         return;
       }
       // A busy snapshot retains older counters; it must not undo a newer control ACK.
@@ -152,8 +167,12 @@ export function useShellController(options: ShellOptions = {}): ShellController 
       }
       setIsOffline(false);
       setLastSnapshotTime(Date.now());
+      setActionError((prev) => (prev?.code === 'WAKING_CORE' ? null : prev));
     } catch {
-      if (request === statusRequest.current) setIsOffline(true);
+      if (request === statusRequest.current) {
+        setIsOffline(true);
+        wakeCoreOnce();
+      }
     } finally {
       if (request === statusRequest.current) statusReading.current = false;
     }

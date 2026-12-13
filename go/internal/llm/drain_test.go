@@ -1,0 +1,92 @@
+package llm
+
+import "testing"
+
+func TestParseShortBatch(t *testing.T) {
+	text := `{"results":[{"id":"1","verdict":"keep","description":"specific tactic desc","topics":["gtm"]},{"id":"2","verdict":"ad","description":"pure promo"},{"id":"999","verdict":"keep","description":"not requested"}]}`
+	got, err := parseShortBatch(text, []string{"1", "2", "3"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got["1"].Verdict != "keep" || got["1"].Description != "specific tactic desc" {
+		t.Fatalf("1=%+v", got["1"])
+	}
+	if got["2"].Verdict != "ad" {
+		t.Fatalf("2=%+v", got["2"])
+	}
+	if _, ok := got["999"]; ok {
+		t.Fatal("unrequested id accepted")
+	}
+	if len(got) != 2 {
+		t.Fatalf("len=%d", len(got))
+	}
+}
+
+func TestParseDetailedBatchRejectsInputEcho(t *testing.T) {
+	echo := `{"results":[{"id":"tweet:1","kind":"X post","title":"","content":"raw echo"}]}`
+	if _, err := parseDetailedBatch(echo, []string{"tweet:1"}); err == nil {
+		t.Fatal("input echo must be rejected")
+	}
+	good := `{"results":[{"id":"tweet:1","description":"a real description","topics":["gtm"]}]}`
+	got, err := parseDetailedBatch(good, []string{"tweet:1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got["tweet:1"] != "a real description" {
+		t.Fatalf("got=%q", got["tweet:1"])
+	}
+}
+
+func TestParseTopicsCoverage(t *testing.T) {
+	text := `{"topics":[{"description":"First topic here.","chunk_ids":[0,1]},{"description":"Second topic here.","chunk_ids":[3]}]}`
+	boxes, err := parseTopics(text, 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	covered := map[int]bool{}
+	for _, b := range boxes {
+		for _, c := range b.Chunks {
+			covered[c] = true
+		}
+	}
+	for i := 0; i < 5; i++ {
+		if !covered[i] {
+			t.Fatalf("chunk %d uncovered in %+v", i, boxes)
+		}
+	}
+	if boxes[0].ID != "b1" {
+		t.Fatalf("ids not renumbered: %+v", boxes[0])
+	}
+}
+
+func TestTopicBoxWindows(t *testing.T) {
+	// Python semantics: a trailing remainder < max(20, window/4) merges into
+	// the previous window, so 250 chunks at window 120 collapse to one window.
+	ws := topicBoxWindows(250, 120)
+	if len(ws) != 1 || ws[0] != [2]int{0, 250} {
+		t.Fatalf("windows=%v", ws)
+	}
+	ws = topicBoxWindows(300, 120)
+	if len(ws) != 3 || ws[0] != [2]int{0, 120} || ws[2] != [2]int{240, 300} {
+		t.Fatalf("windows300=%v", ws)
+	}
+	ws = topicBoxWindows(130, 120)
+	// No previous window exists on the first pass, so no merge: Python parity.
+	if len(ws) != 2 || ws[0] != [2]int{0, 120} || ws[1] != [2]int{120, 130} {
+		t.Fatalf("merge windows=%v", ws)
+	}
+}
+
+func TestStripJSONTruncated(t *testing.T) {
+	v, err := stripJSON("{\"results\":[{\"id\":\"1\",\"verdict\":\"keep\",\"description\":\"ok\"}")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, ok := v.(map[string]any)
+	if !ok {
+		t.Fatalf("type %T", v)
+	}
+	if _, ok := m["results"]; !ok {
+		t.Fatalf("results missing in %v", m)
+	}
+}

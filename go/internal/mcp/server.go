@@ -8,6 +8,8 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
+	"time"
 
 	"tweet-intelligence/internal/search"
 )
@@ -19,6 +21,16 @@ type Server struct {
 	mu         sync.Mutex
 	sessions   map[string]chan []byte
 	onActivity func(delta int)
+	lastCall   atomic.Int64
+}
+
+// IdleFor reports time since the last JSON-RPC call (ti-mcp trimmer hook).
+func (s *Server) IdleFor() time.Duration {
+	last := s.lastCall.Load()
+	if last == 0 {
+		return time.Since(time.Unix(0, 0)) // never called: effectively forever
+	}
+	return time.Since(time.Unix(0, last))
 }
 
 func NewServer(eng *search.Engine, onActivity func(int)) *Server {
@@ -211,6 +223,7 @@ type rpcReq struct {
 }
 
 func (s *Server) HandleJSONRPC(raw []byte) ([]byte, bool) {
+	s.lastCall.Store(time.Now().UnixNano())
 	var req rpcReq
 	if err := json.Unmarshal(raw, &req); err != nil {
 		b, _ := json.Marshal(map[string]any{

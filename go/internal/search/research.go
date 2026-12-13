@@ -500,9 +500,7 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 	var ranked [][]uint32
 	for _, q := range qs {
 		var qVec []float32
-		if e.MLM != nil {
-			qVec, _ = e.MLM.EmbedCached(e.DB, q)
-		}
+		qVec, _ = e.EmbedCached(q)
 		if qVec == nil {
 			res.Degraded = true
 		} else {
@@ -936,9 +934,7 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 		deg := false
 		var bestSim *float64
 		var qVec []float32
-		if e.MLM != nil {
-			qVec, _ = e.MLM.EmbedCached(e.DB, q)
-		}
+		qVec, _ = e.EmbedCached(q)
 		if qVec == nil {
 			deg = true
 		} else {
@@ -1365,10 +1361,10 @@ type articleSide struct {
 	title   string
 }
 type videoSide struct {
-	title   string
-	boxes   []topicBox
-	spans   []transcriptSpan
-	chunks  []uint32 // ordered chunk gids for source
+	title  string
+	boxes  []topicBox
+	spans  []transcriptSpan
+	chunks []uint32 // ordered chunk gids for source
 }
 type transcriptSpan struct {
 	StartMS int64  `json:"start_ms"`
@@ -2318,10 +2314,7 @@ func (e *Engine) Narrow(refs []string, question string) (string, error) {
 	if len(clean) == 0 || qTrim == "" {
 		return "", fmt.Errorf("Provide refs and a new sub-question.")
 	}
-	var qVec []float32
-	if e.MLM != nil {
-		qVec, _ = e.MLM.EmbedCached(e.DB, qTrim)
-	}
+	qVec, _ := e.EmbedCached(qTrim)
 	var terms []string
 	tseen := make(map[string]bool)
 	for _, t := range TokenizeWords(qTrim) {

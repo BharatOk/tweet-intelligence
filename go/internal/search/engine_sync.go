@@ -139,8 +139,7 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 		}
 		if txt != "" {
 			_, _ = e.DB.ExecArgs("INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('tweet', ?, '', ?, ?)", tid, rec.AuthorHandle, txt)
-			if e.MLM != nil {
-				vec := e.MLM.Embed(txt)
+			if vec, ok := e.EmbedText(txt); ok {
 				_, _ = e.DB.ExecArgs(
 					"INSERT OR REPLACE INTO extra_vecs(source, kind, author_id, date_ts, vec) VALUES (?,?,?,?,?)",
 					"tweet:"+tid, "tweet", aid, pts, embed.EncodeVec(vec),

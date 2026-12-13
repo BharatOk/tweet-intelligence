@@ -15,8 +15,10 @@ import (
 	"time"
 
 	"tweet-intelligence/internal/httpapi"
+	llmpkg "tweet-intelligence/internal/llm"
 	"tweet-intelligence/internal/mcp"
 	"tweet-intelligence/internal/search"
+	"tweet-intelligence/internal/youtube"
 )
 
 func resolveDataDir(explicit string) string {
@@ -46,7 +48,9 @@ func usage() {
 Commands:
   mcp         Run stdio MCP JSON-RPC server (on-demand, zero idle)
   serve       Run HTTP API + MCP SSE/HTTP server with idle auto-exit
-  sync-cloud  One-shot cloud X feed sync + local INT8 MiniLM embed`)
+  sync-cloud  One-shot cloud X feed sync + local INT8 MiniLM embed
+  sync-youtube One-shot YouTube RSS discovery + transcript sync (curl.exe)
+  drain-llm   One-shot bounded LLM classify/describe/topic-box drain (curl.exe)`)
 }
 
 func main() {
@@ -121,6 +125,54 @@ func main() {
 		stats, err := eng.SyncCloud(*feedURL, *feedPath)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "sync-cloud error: %v\n", err)
+			os.Exit(1)
+		}
+		b, _ := json.MarshalIndent(stats, "", "  ")
+		fmt.Println(string(b))
+
+	case "sync-youtube":
+		fs := flag.NewFlagSet("sync-youtube", flag.ExitOnError)
+		dataDir := fs.String("data-dir", "", "Path to data directory")
+		limit := fs.Int("limit", 25, "Max transcript fetches this run")
+		_ = fs.Parse(args)
+
+		eng, err := search.OpenEngine(resolveDataDir(*dataDir))
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "open engine failed: %v\n", err)
+			os.Exit(1)
+		}
+		defer eng.Close()
+
+		stats, err := youtube.SyncYouTube(eng, nil, *limit)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "sync-youtube error: %v\n", err)
+			os.Exit(1)
+		}
+		b, _ := json.MarshalIndent(stats, "", "  ")
+		fmt.Println(string(b))
+
+	case "drain-llm":
+		fs := flag.NewFlagSet("drain-llm", flag.ExitOnError)
+		dataDir := fs.String("data-dir", "", "Path to data directory")
+		limit := fs.Int("limit", 40, "Max items to classify/describe this run")
+		_ = fs.Parse(args)
+
+		ddir := resolveDataDir(*dataDir)
+		eng, err := search.OpenEngine(ddir)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "open engine failed: %v\n", err)
+			os.Exit(1)
+		}
+		defer eng.Close()
+
+		cfg, err := llmpkg.LoadConfig(ddir)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "load llm config failed: %v\n", err)
+			os.Exit(1)
+		}
+		stats, err := llmpkg.Drain(eng, cfg, *limit)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "drain-llm error: %v\n", err)
 			os.Exit(1)
 		}
 		b, _ := json.MarshalIndent(stats, "", "  ")

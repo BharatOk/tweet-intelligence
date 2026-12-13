@@ -1,0 +1,628 @@
+// Package youtube implements native Go YouTube RSS discovery + transcript
+// sync into ti.sqlite (Wave 11 P0-1). Outbound HTTPS goes through curl.exe
+// (internal/curlx) so the binary stays free of net/http and crypto/*.
+//
+// Caption semantics mirror backend/tweet_intelligence/youtube_worker.py:
+// preferred-language tracks only (manual preferred over auto-generated within
+// a language), no translation fallback (D-029/D-086): tracks exist but none
+// match -> no_matching_language; no captionTracks at all -> captions_disabled.
+package youtube
+
+import (
+	"bytes"
+	"compress/zlib"
+	"encoding/json"
+	"encoding/xml"
+	"fmt"
+	"html"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+
+	"tweet-intelligence/internal/curlx"
+	"tweet-intelligence/internal/embed"
+	"tweet-intelligence/internal/search"
+	"tweet-intelligence/internal/sqlite"
+)
+
+const (
+	rssURL                      = "https://www.youtube.com/feeds/videos.xml?channel_id=%s"
+	maxTranscriptFetchesDefault = 25
+)
+
+type rssEntry struct {
+	XMLName     xml.Name `xml:"entry"`
+	ID          string   `xml:"id"`
+	Title       string   `xml:"title"`
+	Published   string   `xml:"published"`
+	Description string   `xml:"group>description"`
+}
+
+type rssFeed struct {
+	Entries []rssEntry `xml:"entry"`
+}
+
+type captionTrack struct {
+	BaseURL        string `json:"baseUrl"`
+	Language       string `json:"languageCode"`
+	Kind           string `json:"kind"`
+	IsTranslatable bool   `json:"isTranslatable"`
+}
+
+type cue struct {
+	Text       string `json:"text"`
+	StartMs    int64  `json:"start_ms"`
+	DurationMs int64  `json:"duration_ms"`
+	EndMs      int64  `json:"end_ms"`
+}
+
+type span struct {
+	ChunkIndex int    `json:"chunk_index"`
+	StartToken int    `json:"start_token"`
+	EndToken   int    `json:"end_token"`
+	StartChar  int    `json:"start_char"`
+	EndChar    int    `json:"end_char"`
+	Text       string `json:"text"`
+	StartMs    int64  `json:"start_ms"`
+	EndMs      int64  `json:"end_ms"`
+	Method     string `json:"method"`
+}
+
+func videoIDFromRSS(id string) string {
+	id = strings.TrimSpace(id)
+	if i := strings.LastIndex(id, ":video:"); i >= 0 {
+		return id[i+len(":video:"):]
+	}
+	return id
+}
+
+// ParseRSSEntries parses a YouTube channel RSS feed body.
+func ParseRSSEntries(body []byte) ([]rssEntry, error) {
+	var feed rssFeed
+	if err := xml.Unmarshal(body, &feed); err != nil {
+		return nil, err
+	}
+	return feed.Entries, nil
+}
+
+// ExtractCaptionTracks finds and parses the captionTracks array in watch-page HTML.
+func ExtractCaptionTracks(html string) ([]captionTrack, bool) {
+	key := `"captionTracks":`
+	i := strings.Index(html, key)
+	if i < 0 {
+		return nil, false
+	}
+	start := strings.Index(html[i:], "[")
+	if start < 0 {
+		return nil, true
+	}
+	start += i
+	depth := 0
+	inStr := false
+	esc := false
+	for j := start; j < len(html); j++ {
+		c := html[j]
+		if inStr {
+			if esc {
+				esc = false
+			} else if c == '\\' {
+				esc = true
+			} else if c == '"' {
+				inStr = false
+			}
+			continue
+		}
+		switch c {
+		case '"':
+			inStr = true
+		case '[':
+			depth++
+		case ']':
+			depth--
+			if depth == 0 {
+				var tracks []captionTrack
+				if err := json.Unmarshal([]byte(html[start:j+1]), &tracks); err != nil {
+					return nil, true
+				}
+				return tracks, true
+			}
+		}
+	}
+	return nil, true
+}
+
+// SelectTrack picks the caption track for preferred languages (manual before
+// auto within a language). Returns ("ok"|"no_matching_language"|"captions_disabled").
+func SelectTrack(tracks []captionTrack, present bool, preferred []string) (*captionTrack, string) {
+	if !present {
+		return nil, "captions_disabled"
+	}
+	if len(tracks) == 0 {
+		return nil, "captions_disabled"
+	}
+	for _, lang := range preferred {
+		var auto *captionTrack
+		for i := range tracks {
+			if !strings.EqualFold(tracks[i].Language, lang) {
+				continue
+			}
+			if !strings.EqualFold(tracks[i].Kind, "asr") {
+				return &tracks[i], ""
+			}
+			if auto == nil {
+				auto = &tracks[i]
+			}
+		}
+		if auto != nil {
+			return auto, ""
+		}
+	}
+	return nil, "no_matching_language"
+}
+
+type timedtextEvent struct {
+	TStartMs    int64 `json:"tStartMs"`
+	DDurationMs int64 `json:"dDurationMs"`
+	Segs        []struct {
+		Utf8 string `json:"utf8"`
+	} `json:"segs"`
+}
+
+var wsRun = regexp.MustCompile(`[ \t]+`)
+
+// ParseTimedtextJSON3 converts a json3 timedtext body into normalized cues.
+func ParseTimedtextJSON3(body []byte) []cue {
+	var doc struct {
+		Events []timedtextEvent `json:"events"`
+	}
+	if err := json.Unmarshal(body, &doc); err != nil {
+		return nil
+	}
+	var cues []cue
+	for _, ev := range doc.Events {
+		var parts []string
+		for _, s := range ev.Segs {
+			parts = append(parts, s.Utf8)
+		}
+		text := strings.TrimSpace(strings.ReplaceAll(strings.Join(parts, ""), "\n", " "))
+		if text == "" {
+			continue
+		}
+		cues = append(cues, cue{
+			Text:       text,
+			StartMs:    ev.TStartMs,
+			DurationMs: ev.DDurationMs,
+			EndMs:      ev.TStartMs + ev.DDurationMs,
+		})
+	}
+	return cues
+}
+
+// ReconstructText joins cue texts like Python's reconstruct_text.
+func ReconstructText(cues []cue) string {
+	var texts []string
+	for _, c := range cues {
+		if c.Text != "" {
+			texts = append(texts, c.Text)
+		}
+	}
+	joined := wsRun.ReplaceAllString(strings.Join(texts, " "), " ")
+	return strings.TrimSpace(joined)
+}
+
+// GroupSpans groups cues into semantic-ish spans (~30-45s / ~450 chars),
+// mirroring the exported DuckDB span shape (avg 30.9s / 471 chars measured).
+func GroupSpans(cues []cue) []span {
+	var spans []span
+	var texts []string
+	var startMs, endMs int64
+	startChar := 0
+	charPos := 0
+	tokPos := 0
+	spanStartTok := 0
+	flush := func() {
+		if len(texts) == 0 {
+			return
+		}
+		text := strings.Join(texts, " ")
+		spans = append(spans, span{
+			ChunkIndex: len(spans),
+			StartToken: spanStartTok,
+			EndToken:   tokPos,
+			StartChar:  startChar,
+			EndChar:    charPos,
+			Text:       text,
+			StartMs:    startMs,
+			EndMs:      endMs,
+			Method:     "semantic",
+		})
+		texts = nil
+	}
+	for _, c := range cues {
+		if strings.TrimSpace(c.Text) == "" {
+			continue
+		}
+		if len(texts) == 0 {
+			startMs = c.StartMs
+			startChar = charPos
+			spanStartTok = tokPos
+		}
+		texts = append(texts, c.Text)
+		endMs = c.EndMs
+		charPos += len(c.Text) + 1
+		tokPos += len(strings.Fields(c.Text))
+		chars := charPos - startChar
+		if (endMs-startMs >= 30000 && chars >= 200) || chars >= 600 || endMs-startMs >= 60000 {
+			flush()
+		}
+	}
+	flush()
+	return spans
+}
+
+func zlibJSON(v any) []byte {
+	var buf bytes.Buffer
+	w := zlib.NewWriter(&buf)
+	raw, _ := json.Marshal(v)
+	_, _ = w.Write(raw)
+	_ = w.Close()
+	return buf.Bytes()
+}
+
+func nowISO() string { return time.Now().UTC().Format(time.RFC3339) }
+
+func runID() string {
+	return fmt.Sprintf("run_%s_%06x", time.Now().UTC().Format("20060102_150405"), time.Now().UnixNano()%0xffffff)
+}
+
+func truncate(s string, n int) string {
+	if len(s) > n {
+		return s[:n]
+	}
+	return s
+}
+
+// SyncYouTube discovers new videos via RSS for enabled channels and fetches
+// transcripts for pending videos. channelIDs empty = all enabled channels.
+func SyncYouTube(eng *search.Engine, channelIDs []string, maxTranscripts int) (map[string]any, error) {
+	if maxTranscripts <= 0 {
+		maxTranscripts = maxTranscriptFetchesDefault
+	}
+	started := time.Now()
+	stats := map[string]any{
+		"channels_synced":       0,
+		"new_videos":            0,
+		"transcripts_completed": 0,
+		"transcripts_failed":    0,
+		"errors":                []any{},
+	}
+	var errs []any
+	addErr := func(e map[string]any) { errs = append(errs, e) }
+
+	type channelRow struct {
+		id, handle, name, langs string
+	}
+	var channels []channelRow
+	{
+		var q string
+		var args []any
+		if len(channelIDs) > 0 {
+			ph := make([]string, len(channelIDs))
+			for i := range channelIDs {
+				ph[i] = "?"
+				args = append(args, channelIDs[i])
+			}
+			q = fmt.Sprintf("SELECT channel_id, COALESCE(handle,''), COALESCE(name,''), COALESCE(preferred_languages,'[\"en\"]') FROM youtube_channels WHERE channel_id IN (%s)", strings.Join(ph, ","))
+		} else {
+			q = "SELECT channel_id, COALESCE(handle,''), COALESCE(name,''), COALESCE(preferred_languages,'[\"en\"]') FROM youtube_channels WHERE enabled=1 ORDER BY name"
+		}
+		_ = eng.DB.Query(q, func(st *sqlite.Stmt) error {
+			channels = append(channels, channelRow{st.ColumnText(0), st.ColumnText(1), st.ColumnText(2), st.ColumnText(3)})
+			return nil
+		}, args...)
+	}
+
+	_, _ = eng.DB.ExecArgs(`CREATE TABLE IF NOT EXISTS extra_vecs (source TEXT PRIMARY KEY, kind TEXT NOT NULL, author_id TEXT, date_ts INTEGER, vec BLOB NOT NULL)`)
+
+	rid := runID()
+	pendingFetches := 0
+	for _, ch := range channels {
+		langs := []string{"en"}
+		var parsed []string
+		if json.Unmarshal([]byte(ch.langs), &parsed) == nil && len(parsed) > 0 {
+			langs = parsed
+		}
+		status, body, ferr := curlx.Get(fmt.Sprintf(rssURL, ch.id), 20)
+		if ferr != nil || status >= 400 {
+			// Brief backoff retry for transient DNS/connection failures.
+			time.Sleep(600 * time.Millisecond)
+			status, body, ferr = curlx.Get(fmt.Sprintf(rssURL, ch.id), 20)
+		}
+		now := nowISO()
+		if ferr != nil || status >= 400 {
+			msg := fmt.Sprintf("Channel %s feed sync failed: %v (HTTP %d)", ch.id, ferr, status)
+			_, _ = eng.DB.ExecArgs("UPDATE youtube_channels SET last_checked_at=?, last_error=?, status='partial' WHERE channel_id=?", now, truncate(msg, 500), ch.id)
+			_, _ = eng.DB.ExecArgs("INSERT INTO errors(run_id, source, code, message, item_id, resolved, first_seen_at, last_seen_at, occurrences, stale) VALUES (?,?,?,?,?,0,?,?,1,0)",
+				rid, "youtube", "RSS_SYNC_FAILED", truncate(msg, 1000), ch.id, now, now)
+			addErr(map[string]any{"source": "youtube", "code": "RSS_SYNC_FAILED", "message": truncate(msg, 300), "item_id": ch.id})
+			continue
+		}
+		entries, perr := ParseRSSEntries(body)
+		if perr != nil {
+			_, _ = eng.DB.ExecArgs("UPDATE youtube_channels SET last_checked_at=?, last_error=?, status='partial' WHERE channel_id=?", now, truncate(perr.Error(), 500), ch.id)
+			addErr(map[string]any{"source": "youtube", "code": "RSS_SYNC_FAILED", "message": truncate(perr.Error(), 300), "item_id": ch.id})
+			continue
+		}
+		newVideos := 0
+		for _, e := range entries {
+			vid := videoIDFromRSS(e.ID)
+			if vid == "" {
+				continue
+			}
+			var exists int64
+			_ = eng.DB.Query("SELECT 1 FROM videos WHERE video_id=?", func(st *sqlite.Stmt) error { exists = 1; return nil }, vid)
+			var pts any
+			if e.Published != "" {
+				if tm, terr := time.Parse(time.RFC3339, e.Published); terr == nil {
+					pts = tm.Unix()
+				}
+			}
+			_, _ = eng.DB.ExecArgs(
+				`INSERT INTO videos(video_id,channel_id,url,title,description,published_at,published_ts,discovered_at,transcript_status)
+				 VALUES (?,?,?,?,?,?,?,?, 'pending')
+				 ON CONFLICT(video_id) DO UPDATE SET
+				   channel_id=EXCLUDED.channel_id,
+				   url=EXCLUDED.url,
+				   title=COALESCE(NULLIF(EXCLUDED.title,''), videos.title),
+				   description=COALESCE(NULLIF(EXCLUDED.description,''), videos.description),
+				   published_at=COALESCE(EXCLUDED.published_at, videos.published_at),
+				   published_ts=COALESCE(EXCLUDED.published_ts, videos.published_ts),
+				   transcript_status=CASE WHEN videos.transcript_status IN ('complete','no_matching_language','unavailable','captions_disabled') AND EXCLUDED.transcript_status != 'complete' THEN videos.transcript_status ELSE EXCLUDED.transcript_status END`,
+				vid, ch.id, "https://www.youtube.com/watch?v="+vid, strings.TrimSpace(e.Title), strings.TrimSpace(e.Description), e.Published, pts, now)
+			if exists == 0 {
+				newVideos++
+			}
+		}
+		stats["new_videos"] = stats["new_videos"].(int) + newVideos
+		stats["channels_synced"] = stats["channels_synced"].(int) + 1
+		_, _ = eng.DB.ExecArgs("UPDATE youtube_channels SET last_checked_at=?, last_error='', status='idle' WHERE channel_id=?", now, ch.id)
+		// Subsequent success supersedes prior stale RSS failures for this channel.
+		_, _ = eng.DB.ExecArgs("UPDATE errors SET resolved=1 WHERE code='RSS_SYNC_FAILED' AND item_id=? AND resolved=0", ch.id)
+
+		// Transcripts for this channel's pending videos (bounded per run).
+		var pending []string
+		_ = eng.DB.Query("SELECT video_id FROM videos WHERE channel_id=? AND transcript_status='pending' ORDER BY published_ts DESC LIMIT ?", func(st *sqlite.Stmt) error {
+			pending = append(pending, st.ColumnText(0))
+			return nil
+		}, ch.id, maxTranscripts-pendingFetches)
+		for _, vid := range pending {
+			if pendingFetches >= maxTranscripts {
+				break
+			}
+			pendingFetches++
+			completeOne(eng, ch.id, ch.handle, vid, langs, stats)
+		}
+		if pendingFetches >= maxTranscripts {
+			// Continue RSS for remaining channels is cheap; transcript budget spent.
+		}
+	}
+
+	stats["errors"] = errs
+	status := "success"
+	if len(errs) > 0 {
+		status = "partial"
+	}
+	countsJSON, _ := json.Marshal(map[string]any{
+		"channels_synced":       stats["channels_synced"],
+		"new_videos":            stats["new_videos"],
+		"transcripts_completed": stats["transcripts_completed"],
+		"transcripts_failed":    stats["transcripts_failed"],
+	})
+	errsJSON, _ := json.Marshal(errs)
+	_, _ = eng.DB.ExecArgs(
+		"INSERT INTO runs(run_id, source, trigger, relevant_date, status, started_at, finished_at, counts, errors) VALUES (?,?,?,?,?,?,?,?,?)",
+		rid, "youtube", "manual", started.Format("2006-01-02"), status,
+		started.UTC().Format(time.RFC3339), nowISO(), string(countsJSON), string(errsJSON))
+	stats["run_id"] = rid
+	stats["elapsed_ms"] = float64(time.Since(started).Milliseconds())
+	return stats, nil
+}
+
+var innertubeKeyRe = regexp.MustCompile(`"INNERTUBE_API_KEY":\s*"([A-Za-z0-9_-]+)"`)
+var consentValRe = regexp.MustCompile(`name="v" value="(.*?)"`)
+
+// ExtractInnertubeKey pulls the InnerTube API key from watch-page HTML
+// (mirrors youtube_transcript_api _extract_innertube_api_key).
+func ExtractInnertubeKey(page string) string {
+	m := innertubeKeyRe.FindStringSubmatch(html.UnescapeString(page))
+	if m == nil {
+		return ""
+	}
+	return m[1]
+}
+
+type srvText struct {
+	Start string `xml:"start,attr"`
+	Dur   string `xml:"dur,attr"`
+	Text  string `xml:",chardata"`
+}
+
+type srvDoc struct {
+	Texts []srvText `xml:"text"`
+}
+
+// ParseSrvTranscript parses the default timedtext srv XML
+// (<transcript><text start="sec" dur="sec">..</text></transcript>) into cues.
+func ParseSrvTranscript(body []byte) []cue {
+	var doc srvDoc
+	if err := xml.Unmarshal(body, &doc); err != nil {
+		return nil
+	}
+	var cues []cue
+	for _, t := range doc.Texts {
+		text := strings.TrimSpace(t.Text)
+		if text == "" {
+			continue
+		}
+		sf, _ := strconv.ParseFloat(t.Start, 64)
+		df, _ := strconv.ParseFloat(t.Dur, 64)
+		startMs := int64(sf*1000 + 0.5)
+		durMs := int64(df*1000 + 0.5)
+		cues = append(cues, cue{Text: text, StartMs: startMs, DurationMs: durMs, EndMs: startMs + durMs})
+	}
+	return cues
+}
+
+const browserUA = "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+
+// fetchCaptionTracks mirrors youtube_transcript_api: watch HTML -> InnerTube
+// key -> POST youtubei/v1/player (ANDROID client) -> captionTracks.
+// Returns (tracks, present, terminalStatus, detail). terminalStatus != "" means
+// stop with that video status.
+func fetchCaptionTracks(vid string) ([]captionTrack, bool, string, string) {
+	watchURL := "https://www.youtube.com/watch?v=" + vid
+	_, pageBody, err := curlx.Do("GET", watchURL, []string{browserUA, "Accept-Language: en-US"}, nil, 60)
+	if err != nil {
+		return nil, false, "failed", err.Error()
+	}
+	page := string(pageBody)
+	key := ExtractInnertubeKey(page)
+	if key == "" && strings.Contains(page, "consent.youtube.com") {
+		if m := consentValRe.FindStringSubmatch(page); m != nil {
+			_, b2, e2 := curlx.Do("GET", watchURL, []string{browserUA, "Accept-Language: en-US", "Cookie: CONSENT=YES+" + m[1]}, nil, 60)
+			if e2 == nil {
+				page = string(b2)
+				key = ExtractInnertubeKey(page)
+			}
+		}
+	}
+	if key == "" {
+		return nil, false, "failed", "no INNERTUBE_API_KEY in watch page"
+	}
+	payload, _ := json.Marshal(map[string]any{
+		"context": map[string]any{"client": map[string]any{"clientName": "ANDROID", "clientVersion": "20.10.38"}},
+		"videoId": vid,
+	})
+	code, resp, err := curlx.Do("POST", "https://www.youtube.com/youtubei/v1/player?key="+key,
+		[]string{browserUA, "Content-Type: application/json"}, payload, 60)
+	if err != nil {
+		return nil, false, "failed", err.Error()
+	}
+	if code >= 400 {
+		return nil, false, "failed", fmt.Sprintf("innertube HTTP %d", code)
+	}
+	var data struct {
+		PlayabilityStatus struct {
+			Status string `json:"status"`
+			Reason string `json:"reason"`
+		} `json:"playabilityStatus"`
+		Captions struct {
+			Renderer struct {
+				CaptionTracks []captionTrack `json:"captionTracks"`
+			} `json:"playerCaptionsTracklistRenderer"`
+		} `json:"captions"`
+	}
+	if err := json.Unmarshal(resp, &data); err != nil {
+		return nil, false, "failed", "innertube response not JSON: " + err.Error()
+	}
+	if st := data.PlayabilityStatus.Status; st != "" && st != "OK" {
+		reason := data.PlayabilityStatus.Reason
+		lr := strings.ToLower(reason)
+		switch {
+		case strings.Contains(lr, "bot"):
+			return nil, false, "blocked", "playability " + st + ": " + reason
+		case strings.Contains(lr, "age"):
+			return nil, false, "unavailable", "playability " + st + ": " + reason
+		default:
+			return nil, false, "unavailable", "playability " + st + ": " + reason
+		}
+	}
+	tracks := data.Captions.Renderer.CaptionTracks
+	if tracks == nil {
+		return nil, false, "captions_disabled", "no captionTracks in innertube response"
+	}
+	return tracks, true, "", ""
+}
+
+func completeOne(eng *search.Engine, channelID, handle, vid string, langs []string, stats map[string]any) {
+	now := nowISO()
+	markVideo := func(status, errmsg string) {
+		_, _ = eng.DB.ExecArgs("UPDATE videos SET transcript_status=?, transcript_error=?, last_attempt_at=?, retry_attempts=COALESCE(retry_attempts,0)+1 WHERE video_id=?",
+			status, errmsg, now, vid)
+		stats["transcripts_failed"] = stats["transcripts_failed"].(int) + 1
+	}
+	// InnerTube flow (watch-scraped timedtext URLs carry exp=xpe and return
+	// empty bodies; innertube-issued URLs work and mirror the Python library).
+	tracks, present, termStatus, termDetail := fetchCaptionTracks(vid)
+	if termStatus != "" {
+		markVideo(termStatus, truncate(termDetail, 500))
+		return
+	}
+	track, code := SelectTrack(tracks, present, langs)
+	if code != "" {
+		msg := "no matching caption track for preferred languages " + strings.Join(langs, ",")
+		if code == "captions_disabled" {
+			msg = "captions disabled for this video"
+		}
+		markVideo(code, msg)
+		return
+	}
+	trackURL := strings.ReplaceAll(track.BaseURL, "&fmt=srv3", "")
+	if strings.Contains(trackURL, "exp=xpe") {
+		markVideo("blocked", "caption URL requires PO token (exp=xpe)")
+		return
+	}
+	_, ttBody, err := curlx.Get(trackURL, 60)
+	if err != nil {
+		markVideo("failed", truncate(err.Error(), 500))
+		return
+	}
+	cues := ParseSrvTranscript(ttBody)
+	if len(cues) == 0 {
+		cues = ParseTimedtextJSON3(ttBody)
+	}
+	text := ReconstructText(cues)
+	if len(cues) == 0 || strings.TrimSpace(text) == "" {
+		markVideo("no_captions", "caption track returned no cues")
+		return
+	}
+	isGen := strings.EqualFold(track.Kind, "asr")
+	spans := GroupSpans(cues)
+	spansJSON, _ := json.Marshal(spans)
+	cuesZ := zlibJSON(cues)
+	sha := embed.SHA256Hex([]byte(text))
+	fetchedTs := time.Now().Unix()
+	_, _ = eng.DB.ExecArgs(
+		`INSERT OR REPLACE INTO transcripts(video_id, language, is_generated, content_sha256, title, text, cues_z, chunk_spans, fetched_at, fetched_ts, content_state, model_name)
+		 VALUES (?,?,?,?,?,?,?,?,?,?, 'complete', 'all-MiniLM-L6-v2')`,
+		vid, track.Language, boolInt(isGen), sha, "", text, cuesZ, string(spansJSON), now, fetchedTs)
+	_, _ = eng.DB.ExecArgs("UPDATE videos SET transcript_status='complete', transcript_error='', last_attempt_at=?, last_complete_at=? WHERE video_id=?", now, now, vid)
+	// FTS (one row per transcript, mirroring exporter shape)
+	var ftsExists int64
+	_ = eng.DB.Query("SELECT 1 FROM fts WHERE kind='youtube' AND ext_id=? LIMIT 1", func(st *sqlite.Stmt) error { ftsExists = 1; return nil }, vid)
+	if ftsExists == 0 {
+		var title string
+		_ = eng.DB.Query("SELECT COALESCE(title,'') FROM videos WHERE video_id=?", func(st *sqlite.Stmt) error { title = st.ColumnText(0); return nil }, vid)
+		_, _ = eng.DB.ExecArgs("INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('youtube', ?, ?, ?, ?)", vid, title, handle, text)
+	}
+	// Embed spans into extra_vecs (per-chunk sources; searched brute-force like cloud tweets).
+	if vecsOK(eng) {
+		for _, sp := range spans {
+			if vec, ok := eng.EmbedText(sp.Text); ok {
+				_, _ = eng.DB.ExecArgs("INSERT OR REPLACE INTO extra_vecs(source, kind, author_id, date_ts, vec) VALUES (?,?,?,?,?)",
+					fmt.Sprintf("youtube:%s:%s:%v#%d", vid, track.Language, isGen, sp.ChunkIndex), "youtube", channelID, int64(sp.StartMs/1000), embed.EncodeVec(vec))
+			}
+		}
+	}
+	stats["transcripts_completed"] = stats["transcripts_completed"].(int) + 1
+}
+
+func boolInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+func vecsOK(eng *search.Engine) bool { return eng.EmbedderReady() }

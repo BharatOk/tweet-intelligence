@@ -79,9 +79,12 @@ type Engine struct {
 	SettingsPath string
 	WatchlistDir string
 
-	cacheMu sync.Mutex
-	cache   map[string]*manifestCacheItem
-	order   []string
+	cacheMu        sync.Mutex
+	cache          map[string]*manifestCacheItem
+	order          []string
+	embedMu        sync.Mutex
+	mlmPath        string
+	modelAvailable bool
 }
 
 type manifestCacheItem struct {
@@ -114,31 +117,106 @@ func OpenEngine(dataDir string) (*Engine, error) {
 		db.Close()
 		return nil, err
 	}
-	mlm, err := embed.LoadMiniLM8(modelPath, 0)
-	if err != nil {
-		// Degraded keyword-only mode still allowed if model file missing.
-		mlm = nil
+	// Lazy embedder (Wave 11 P1-3): weights load on first embed/search call
+	// and can be released after idle (ti-mcp trimmer), keeping idle RSS low.
+	modelAvailable := false
+	if _, err := os.Stat(modelPath); err == nil {
+		modelAvailable = true
 	}
 	runtime.GC()
 	debug.FreeOSMemory()
 	return &Engine{
-		DB:           db,
-		MLM:          mlm,
-		IVF:          ivf,
-		DataDir:      dataDir,
-		SettingsPath: filepath.Join(dataDir, "settings.json"),
-		WatchlistDir: dataDir,
-		cache:        make(map[string]*manifestCacheItem, 256),
+		DB:             db,
+		IVF:            ivf,
+		mlmPath:        modelPath,
+		modelAvailable: modelAvailable,
+		DataDir:        dataDir,
+		SettingsPath:   filepath.Join(dataDir, "settings.json"),
+		WatchlistDir:   dataDir,
+		cache:          make(map[string]*manifestCacheItem, 256),
 	}, nil
+}
+
+// Embedder lazy-loads the INT8 MiniLM weights on first use (Wave 11 P1-3).
+// Returns nil when no model file is available (degraded keyword-only mode).
+func (e *Engine) Embedder() *embed.MiniLM8 {
+	e.embedMu.Lock()
+	defer e.embedMu.Unlock()
+	return e.embedderLocked()
+}
+
+func (e *Engine) embedderLocked() *embed.MiniLM8 {
+	if e.MLM != nil {
+		return e.MLM
+	}
+	if !e.modelAvailable {
+		return nil
+	}
+	mlm, err := embed.LoadMiniLM8(e.mlmPath, 0)
+	if err != nil {
+		return nil
+	}
+	e.MLM = mlm
+	return e.MLM
+}
+
+// EmbedderLoaded reports whether weights are currently resident.
+func (e *Engine) EmbedderLoaded() bool {
+	e.embedMu.Lock()
+	defer e.embedMu.Unlock()
+	return e.MLM != nil
+}
+
+// EmbedderReady reports whether a model file is available (loaded or not).
+func (e *Engine) EmbedderReady() bool {
+	return e.modelAvailable
+}
+
+// EmbedText embeds one text, lazy-loading weights on first use.
+func (e *Engine) EmbedText(text string) ([]float32, bool) {
+	e.embedMu.Lock()
+	defer e.embedMu.Unlock()
+	m := e.embedderLocked()
+	if m == nil {
+		return nil, false
+	}
+	return m.Embed(text), true
+}
+
+// EmbedCached is EmbedText with the SQLite query cache (see embed.MiniLM8.EmbedCached).
+func (e *Engine) EmbedCached(text string) ([]float32, bool) {
+	e.embedMu.Lock()
+	defer e.embedMu.Unlock()
+	m := e.embedderLocked()
+	if m == nil {
+		return nil, false
+	}
+	vec, _ := m.EmbedCached(e.DB, text)
+	return vec, vec != nil
+}
+
+// ReleaseEmbedder frees the INT8 weights + vocab and returns heap pages to the OS.
+func (e *Engine) ReleaseEmbedder() {
+	e.embedMu.Lock()
+	if e.MLM != nil {
+		_ = e.MLM.Close()
+		e.MLM = nil
+	}
+	e.embedMu.Unlock()
+	runtime.GC()
+	debug.FreeOSMemory()
 }
 
 func (e *Engine) Close() {
 	if e == nil {
 		return
 	}
+	e.embedMu.Lock()
 	if e.MLM != nil {
 		_ = e.MLM.Close()
+		e.MLM = nil
 	}
+	e.embedMu.Unlock()
 	if e.IVF != nil {
 		_ = e.IVF.Close()
 	}
@@ -582,9 +660,7 @@ func (e *Engine) SearchContent(p SearchParams) (*SearchResult, error) {
 
 	var qVec []float32
 	degraded := false
-	if e.MLM != nil {
-		qVec, _ = e.MLM.EmbedCached(e.DB, qTrim)
-	}
+	qVec, _ = e.EmbedCached(qTrim)
 	if qVec == nil {
 		degraded = true
 	}

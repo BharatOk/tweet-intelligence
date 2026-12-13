@@ -22,9 +22,9 @@ import (
 )
 
 var (
-	kernel32DLL         = syscall.NewLazyDLL("kernel32.dll")
-	procGetDiskFreeExW  = kernel32DLL.NewProc("GetDiskFreeSpaceExW")
-	runSeq              atomic.Uint64
+	kernel32DLL        = syscall.NewLazyDLL("kernel32.dll")
+	procGetDiskFreeExW = kernel32DLL.NewProc("GetDiskFreeSpaceExW")
+	runSeq             atomic.Uint64
 )
 
 func diskFreeBytes(dir string) int64 {
@@ -473,31 +473,31 @@ func (s *Server) handleXCheckpoints(w *Response, r *Request) {
 }
 
 type batchRecord struct {
-	Kind          string           `json:"kind"`
-	TweetID       string           `json:"tweet_id"`
-	ArticleID     string           `json:"article_id"`
-	ThreadID      string           `json:"thread_id"`
-	URL           string           `json:"url"`
-	AuthorID      string           `json:"author_id"`
-	AuthorHandle  string           `json:"author_handle"`
-	AuthorName    string           `json:"author_name"`
-	Title         string           `json:"title"`
-	CleanText     string           `json:"clean_text"`
-	RawText       string           `json:"raw_text"`
-	Text          string           `json:"text"`
-	ContentText   string           `json:"content_text"`
-	PostedAt      string           `json:"posted_at"`
-	PublishedAt   string           `json:"published_at"`
-	Likes         int64            `json:"likes"`
-	Replies       int64            `json:"replies"`
-	Reposts       int64            `json:"reposts"`
-	IsThreadRoot  bool             `json:"is_thread_root"`
-	ReplyTo       string           `json:"reply_to_tweet_id"`
-	QuoteTo       string           `json:"quote_tweet_id"`
-	ContentState  string           `json:"content_state"`
-	CoverageState string           `json:"coverage_state"`
-	Members       json.RawMessage  `json:"members"`
-	TweetIDs      json.RawMessage  `json:"tweet_ids"`
+	Kind          string          `json:"kind"`
+	TweetID       string          `json:"tweet_id"`
+	ArticleID     string          `json:"article_id"`
+	ThreadID      string          `json:"thread_id"`
+	URL           string          `json:"url"`
+	AuthorID      string          `json:"author_id"`
+	AuthorHandle  string          `json:"author_handle"`
+	AuthorName    string          `json:"author_name"`
+	Title         string          `json:"title"`
+	CleanText     string          `json:"clean_text"`
+	RawText       string          `json:"raw_text"`
+	Text          string          `json:"text"`
+	ContentText   string          `json:"content_text"`
+	PostedAt      string          `json:"posted_at"`
+	PublishedAt   string          `json:"published_at"`
+	Likes         int64           `json:"likes"`
+	Replies       int64           `json:"replies"`
+	Reposts       int64           `json:"reposts"`
+	IsThreadRoot  bool            `json:"is_thread_root"`
+	ReplyTo       string          `json:"reply_to_tweet_id"`
+	QuoteTo       string          `json:"quote_tweet_id"`
+	ContentState  string          `json:"content_state"`
+	CoverageState string          `json:"coverage_state"`
+	Members       json.RawMessage `json:"members"`
+	TweetIDs      json.RawMessage `json:"tweet_ids"`
 }
 
 func (s *Server) commitXBatchBytes(raw []byte) (int, map[string]any) {
@@ -596,8 +596,7 @@ func (s *Server) commitXBatchBytes(raw []byte) (int, map[string]any) {
 			}
 			spansJSON, _ := json.Marshal([]map[string]any{{"text": txt}})
 			var modelName any
-			if strings.TrimSpace(txt) != "" && s.eng.MLM != nil {
-				vec := s.eng.MLM.Embed(txt)
+			if vec, ok := s.eng.EmbedText(txt); ok && strings.TrimSpace(txt) != "" {
 				_, _ = s.eng.DB.ExecArgs("INSERT OR REPLACE INTO extra_vecs(source, kind, author_id, date_ts, vec) VALUES (?,?,?,?,?)",
 					"tweet:"+rec.TweetID, "tweet", aid, pts, embed.EncodeVec(vec))
 				modelName = "all-MiniLM-L6-v2"
@@ -631,8 +630,7 @@ func (s *Server) commitXBatchBytes(raw []byte) (int, map[string]any) {
 				pts = tm.Unix()
 			}
 			var modelName any
-			if strings.TrimSpace(body) != "" && s.eng.MLM != nil {
-				vec := s.eng.MLM.Embed(body)
+			if vec, ok := s.eng.EmbedText(body); ok && strings.TrimSpace(body) != "" {
 				_, _ = s.eng.DB.ExecArgs("INSERT OR REPLACE INTO extra_vecs(source, kind, author_id, date_ts, vec) VALUES (?,?,?,?,?)",
 					"article:"+rec.ArticleID, "article", aid, pts, embed.EncodeVec(vec))
 				modelName = "all-MiniLM-L6-v2"
@@ -886,8 +884,8 @@ func (s *Server) handleErrorsRetry(w *Response, r *Request) {
 }
 
 func (s *Server) handleBackfillEmbeddings(w *Response, r *Request) {
-	if s.eng.MLM == nil {
-		writeSuccess(w, map[string]any{"total_backfilled": 0, "errors": []string{"Local MiniLM model not loaded"}})
+	if !s.eng.EmbedderReady() {
+		writeSuccess(w, map[string]any{"total_backfilled": 0, "errors": []string{"Local MiniLM model not available"}})
 		return
 	}
 	_, _ = s.eng.DB.ExecArgs(`CREATE TABLE IF NOT EXISTS extra_vecs (source TEXT PRIMARY KEY, kind TEXT NOT NULL, author_id TEXT, date_ts INTEGER, vec BLOB NOT NULL)`)
@@ -903,7 +901,10 @@ func (s *Server) handleBackfillEmbeddings(w *Response, r *Request) {
 		})
 	filled := 0
 	for _, c := range cands {
-		vec := s.eng.MLM.Embed(c.txt)
+		vec, ok := s.eng.EmbedText(c.txt)
+		if !ok {
+			break
+		}
 		_, _ = s.eng.DB.ExecArgs("INSERT OR REPLACE INTO extra_vecs(source, kind, author_id, date_ts, vec) VALUES (?,?,?,?,?)",
 			"tweet:"+c.id, "tweet", c.aid, c.pts, embed.EncodeVec(vec))
 		_, _ = s.eng.DB.ExecArgs("UPDATE tweets SET model_name='all-MiniLM-L6-v2' WHERE tweet_id=?", c.id)
