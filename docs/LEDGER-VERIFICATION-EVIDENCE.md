@@ -333,3 +333,33 @@ Code commit `e861d0b` (perf(search): generalized indexed scoring to tweets/artic
 
 Frozen rows with a fresh installed-build non-repro on record are now **47 distinct** (prior 46 + OF-033). The legacy figure including the OF-167 double-count artifact reads **48/157**. Bar ~79; condition 3 remains **NOT MET**. No UI-batch rows are claimed here: earlier UI verification batches whose artifacts were lost on quota interruption are **not** counted (never over-claim). Active ledger after moving OF-033: **126,070 bytes (123.1 KiB)**, 72 status rows; closed archive 126 rows / 26,362 bytes.
 
+
+## Batch 23 - Wave 3A+3B empirical verification (2026-12-13, installed build)
+
+Code commit `aea8789` (cloud collector + zero-DOM collector + float16 VectorIndex). Backend tests **727/727 PASS (skipped=3)**; extension **61 files / 748 tests PASS**. Watchlist synced Wave 3c from live `GET /v1/x/watchlist`: **112 handles**, lowercased/deduped/sorted into `config/x_watchlist.json`.
+
+### RAM optimization (measured; no OF row closed)
+
+- Core PrivateMemory **1,749 -> 737 MiB** fresh-restart, **1,347 MiB** under load, via `VectorIndex` float16 storage (cosine drift <=4.5e-05, 25/25 top-5 exact) + interned tokens.
+- DuckDB empirically validated at **512MB**: 256MB OOMs YouTube search, 384MB OOMs concurrent commits. The 512->384->256 step-down experiment is therefore resolved as **keep 512MB** (smallest stable ceiling, reported numbers per Littlebird condition).
+- **OF-070 stays DEFERRED**: whole-family targets (150 MiB idle / 350 MiB active) remain unmet at 737 MiB idle. **OF-142 stays PARTIAL/deferred** (no production compaction run). Measured progress is recorded, not claimed as closure.
+
+### Search speedup (fresh warm medians)
+
+- `all 4.39s` (from 62-76s in Wave 1b; 8.327s in Wave 2), `youtube 3.35s` (from 16.07s; 9.297s in Wave 2), `tweet 0.44s`, `article 0.36s`, `thread 3.17s`. OF-033 was already closed in Wave 2b on the earlier proof; these are improved re-measurements, not a double count.
+
+### Tier 1 cloud collector + Core PULL sync
+
+- Zero-cookie FxEmbed collector: **20 handles polled, 98 discovered, 30 enriched, 0 errors**.
+- `POST /v1/x/sync-cloud`: **20 new tweets saved in 2.07s**; idempotent re-sync **14.4ms**.
+- `.github/workflows/x-cloud-collector.yml`: 15-minute cron on the public repo publishing `feed.json` to the `cloud-x-feed` orphan branch. Wave 3c bootstrap: orphan commit `eaf782a` (feed.json only, via temp worktree, cleaned up) - verified `curl -sI https://raw.githubusercontent.com/BharatOk/tweet-intelligence/cloud-x-feed/feed.json` -> **HTTP 200** (58,419 bytes, matches `scratch/live_cloud_feed.json`).
+
+### Tier 2 local zero-DOM collector (live Brave proof)
+
+- Run `run_20261213_110002_13b31f`: **saved 369, failed 0, 0 tabs created, 0 debugger attaches**; `actionable_unresolved` **1 -> 0**; X count **2,352 -> 2,721** (build target 3,000: 279 to go); watchlist auto-synced to **112 handles**.
+- **OF-005 stays PARTIAL**: one large clean zero-DOM run does not close the remaining exceptional acceptance-matrix cases. Recorded as a fresh leg only.
+
+### Strict count (unchanged by Wave 3)
+
+No new full frozen-denominator row is claimed from Wave 3 evidence: OF-070/142 remain deferred at the measured RAM figures, OF-005 remains PARTIAL on breadth. Strict count stays **47 distinct/157** (48 legacy incl. OF-167 artifact); active ledger **126070 bytes (123.1 KiB)**, 72 rows.
+

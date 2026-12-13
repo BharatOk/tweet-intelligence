@@ -128,6 +128,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 - **Next action:** Observe one real due attempt and verify provenance/coalescing/date consumption.
 
 ## OF-005 — X capture completeness and navigation reliability
+- **2026-12-13 Wave 3 (Tier 2 leg PASS, stays PARTIAL):** zero-DOM `device_follow` collector run `run_20261213_110002_13b31f` saved 369, failed 0, 0 tabs created, 0 debugger attaches; X count 2,352 -> 2,721. Remaining exceptional source/metadata/DOM/end cases in the acceptance matrix are still open; this run does not close the row.
 
 - **Status:** PARTIAL
 - **Classification:** user-reported
@@ -322,6 +323,7 @@ This ledger exists so failure observations survive context compaction. No app-re
 - **Next action:** Test installed indexing shortcut/isolation and unchanged source.
 
 ## OF-070 — Runtime package/RAM targets and missing DuckDB bounds
+- **2026-12-13 Wave 3 (measured progress, stays DEFERRED):** Core PrivateMemory 1,749 -> 737 MiB fresh-restart (1,347 MiB under load) via float16 VectorIndex (cosine drift <=4.5e-05, 25/25 top-5 exact) + interned tokens; DuckDB validated at 512MB (256MB OOMs YouTube search, 384MB OOMs concurrent commits), so the ceiling step-down is resolved as keep-512. Whole-family targets (150 MiB idle / 350 MiB active) remain unmet; RAM stays last.
 
 - **Status:** DEFERRED
 - **Classification:** product failure
