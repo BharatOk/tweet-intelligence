@@ -55,7 +55,11 @@ class GateTests(unittest.TestCase):
             return Resp(429, text='{"error":{"retryDelay":"600s"}}')
 
         worker = Q.QueueWorker(self.db, lambda: self._cfg(), self.dir, lambda: None, post)
-        self.assertTrue(worker.step())
+        # FALLBACK_API_KEY is env-sourced since the Wave 1b scrub (OF-199); pin a dummy
+        # backup key so the SPEC-1 retry path is exercised deterministically in any env.
+        from unittest.mock import patch
+        with patch.object(llm, "FALLBACK_API_KEY", "BACKUP-KEY-FOR-TEST"):
+            self.assertTrue(worker.step())
         self.assertEqual(len(calls), 2, "one provider limit costs the rejected call plus one SPEC-1 retry on the backup key; the gate still trips once, and no row is parked")
 
         gate = Q.provider_gate()

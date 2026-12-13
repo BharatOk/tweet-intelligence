@@ -82,3 +82,27 @@ class TestSearchModelCompatibility(unittest.TestCase):
         self.assertEqual((transcript['language'], transcript['is_generated']), ('en', False))
         for table in ('tweets', 'articles', 'transcripts'):
             self.assertEqual(self.db.execute(f'SELECT model_name FROM {table}').fetchone()[0], 'foreign-model')
+
+    def test_indexed_source_scores_matches_sql_embeddings_and_falls_back_when_unavailable(self):
+        """Tweet/article search matches SQL cosine scoring and falls back cleanly on IndexUnavailable."""
+        from unittest.mock import patch
+        from backend.tweet_intelligence import vector_index
+
+        indexed_result = search.search_content(self.db, 'Independent meaning', engine=self.engine, historical=True)
+        with patch.object(search, '_indexed_source_scores', return_value=None) as fallback_hook:
+            sql_result = search.search_content(self.db, 'Independent meaning', engine=self.engine, historical=True)
+        fallback_hook.assert_called_once()
+        # Fallback scores tweets & articles from SQL embeddings cleanly; transcripts rely on the index.
+        indexed_ta = [(i['kind'], i['id'], i['matched_spans'], i['rank_components']['semantic_similarity'])
+                      for i in indexed_result['items'] if i['kind'] in ('tweet', 'article')]
+        sql_ta = [(i['kind'], i['id'], i['matched_spans'], i['rank_components']['semantic_similarity'])
+                  for i in sql_result['items'] if i['kind'] in ('tweet', 'article')]
+        self.assertEqual(indexed_ta, sql_ta)
+        self.assertEqual(len(indexed_ta), 2)
+
+        broken_index = Mock()
+        broken_index.snapshot.side_effect = vector_index.IndexUnavailable('index unavailable')
+        with patch.object(vector_index, 'get_index', return_value=broken_index):
+            self.assertIsNone(search._indexed_source_scores(self.db, self.engine.embed_query('Independent meaning')))
+            fallback_result = search.search_content(self.db, 'Independent meaning', engine=self.engine, historical=True)
+        self.assertEqual({i['kind'] for i in fallback_result['items']}, {'tweet', 'article'})

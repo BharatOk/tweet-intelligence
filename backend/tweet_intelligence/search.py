@@ -441,14 +441,14 @@ def _deduplicate_sources(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     return list(sources.values())
 
 
-def _indexed_transcript_scores(db: Any, q_emb: Any) -> Dict[str, Tuple[float, int]]:
-    """Best stored-chunk cosine per transcript, taken from the in-memory chunk index.
+def _indexed_source_scores(db: Any, q_emb: Any) -> Optional[Dict[str, Tuple[float, int, str]]]:
+    """Best stored-chunk cosine per source, taken from the in-memory chunk index.
 
-    The index holds the same normalized vectors as the archive, so this returns the
-    same similarity and best chunk as reading the vectors back through SQL, without
-    a second deserialization of the nested column. One matrix-vector product covers
-    every chunk, so no per-source copy of the vectors is made.
-    Returns {source key: (similarity, chunk index)}.
+    Returns ``{chunk.source: (similarity, chunk_idx, chunk_text)}`` across tweets,
+    articles, and youtube transcripts in one matrix-vector product, avoiding DuckDB
+    buffer pool thrash on nested ``FLOAT[384][]`` and ``chunk_spans`` JSON columns.
+    Returns ``None`` when the index is unavailable or empty so callers can fall
+    back to SQL embeddings and spans.
     """
     try:
         from backend.tweet_intelligence.vector_index import get_index
@@ -456,25 +456,25 @@ def _indexed_transcript_scores(db: Any, q_emb: Any) -> Dict[str, Tuple[float, in
         from tweet_intelligence.vector_index import get_index
     try:
         snapshot = get_index(db).snapshot(db)
-    except Exception as exc:  # keyword ranking must still work if the index cannot load
-        logger.warning('Transcript vector index unavailable: %s: %s', type(exc).__name__, exc)
-        return {}
+    except Exception as exc:  # keyword ranking / SQL fallback must still work
+        logger.warning('Archive vector index unavailable: %s: %s', type(exc).__name__, exc)
+        return None
     if not snapshot.chunks:
-        logger.warning('Transcript vector index is empty; semantic transcript ranking is keyword-only.')
-        return {}
+        logger.warning('Archive vector index is empty; falling back from indexed scores.')
+        return None
     scores = snapshot.vecs @ q_emb
-    best: Dict[str, Tuple[float, int]] = {}
+    best: Dict[str, Tuple[float, int, str]] = {}
     for position, chunk in enumerate(snapshot.chunks):
-        if chunk.ai or chunk.kind != 'youtube' or not snapshot.has_vec[position]:
-            continue  # saved-but-not-embedded tracks keep keyword-only ranking
+        if chunk.ai or chunk.kind not in ('tweet', 'article', 'youtube') or not snapshot.has_vec[position]:
+            continue
         score = float(scores[position])
         current = best.get(chunk.source)
         if current is None or score > current[0]:
-            best[chunk.source] = (score, chunk.idx)
+            best[chunk.source] = (score, chunk.idx, chunk.text)
     if not best:
         youtube = int((snapshot.kind == 'youtube').sum())
         embedded = int(snapshot.has_vec[snapshot.kind == 'youtube'].sum())
-        logger.warning('Transcript vector index produced no scores: %d chunks, %d youtube, %d embedded.',
+        logger.warning('Archive vector index produced no scores: %d chunks, %d youtube, %d embedded.',
                        len(snapshot.chunks), youtube, embedded)
     return best
 
@@ -611,6 +611,9 @@ def search_content(
     candidates: Dict[str, Dict[str, Any]] = {}
     semantic_scores: Dict[str, Tuple[float, int]] = {}
     q_emb = engine.embed_query(query) if query and query.strip() else None
+    indexed_scores = _indexed_source_scores(db, q_emb) if (
+        q_emb is not None and (include_tweets or include_articles or include_youtube)
+    ) else None
 
     exact_phrase = (query or "").strip().lower()
     phrase_regex = re.compile(r"(?<!\w)" + re.escape(exact_phrase) + r"(?!\w)", re.IGNORECASE)
@@ -642,10 +645,13 @@ def search_content(
         semantic = item.pop('semantic', None)
         if semantic is not None:
             # Score already computed from the in-memory chunk index (no SQL vectors).
-            max_sim, best_idx = semantic
+            max_sim, best_idx = semantic[0], semantic[1]
             if max_sim >= MIN_SEMANTIC_SIMILARITY:
                 semantic_scores[key] = (max_sim, 0)
-                item['chunk_spans'] = spans[best_idx:best_idx + 1]
+                if len(semantic) >= 3 and semantic[2] and not spans:
+                    item['chunk_spans'] = [{'text': semantic[2]}]
+                else:
+                    item['chunk_spans'] = spans[best_idx:best_idx + 1]
         elif q_emb is not None and embs is not None and len(embs) > 0:
             try:
                 arr = np.array(embs, dtype=np.float32)
@@ -710,10 +716,11 @@ def search_content(
 
     # Fetch tweets
     if include_tweets:
-        sql = """
+        emb_col = "NULL AS embeddings, NULL AS chunk_spans" if indexed_scores is not None else "embeddings, chunk_spans"
+        sql = f"""
         SELECT tweet_id, url, author_id, author_handle, author_name,
                clean_text, raw_text, posted_at, media, content_state,
-               embeddings, chunk_spans, model_name
+               {emb_col}, model_name
         FROM tweets
         """
         rows = iter_rows(sql)
@@ -745,6 +752,7 @@ def search_content(
                     spans_list = spans
 
             has_unread_media = bool(media_list)
+            semantic = indexed_scores.get(f"tweet:{t_id}") if (indexed_scores is not None and model_name == engine.model_name) else None
 
             add_candidate(f"tweet:{t_id}", {
                 "id": t_id,
@@ -758,7 +766,8 @@ def search_content(
                 "search_text": clean_txt or raw_txt or "",
                 "date": posted,
                 "capture_status": state or "complete",
-                "embeddings": embs if model_name == engine.model_name else None,
+                "semantic": semantic,
+                "embeddings": embs if (indexed_scores is None and model_name == engine.model_name) else None,
                 "chunk_spans": spans_list,
                 "unread_media": has_unread_media,
                 "warnings": [f"Capture state: {state}"] if state != "complete" else [],
@@ -769,6 +778,10 @@ def search_content(
     # are used only for root metadata when that root was also stored.
     if include_threads:
         member_vectors = {}
+        compatible_tweet_ids = (
+            {str(r[0]) for r in db.execute("SELECT tweet_id FROM tweets WHERE model_name = ?", [engine.model_name]).fetchall()}
+            if q_emb is not None and indexed_scores is not None else None
+        )
         rows = db.execute(
             """
             SELECT th.thread_id, th.root_tweet_id, th.members, th.coverage_state,
@@ -824,27 +837,37 @@ def search_content(
                     "text": root_text, "url": url or "",
                 })
             thread_text = "\n".join(node["text"] for node in thread_nodes if node.get("text"))
-            member_vectors.clear()
-            if q_emb is not None:
-                member_ids = list(dict.fromkeys(node['id'] for node in thread_nodes))
-                for start in range(0, len(member_ids), 8):
-                    ids = member_ids[start:start + 8]
-                    for tweet_id, vectors, spans in iter_rows(
-                        f"SELECT tweet_id, embeddings, chunk_spans FROM tweets WHERE tweet_id IN ({','.join('?' for _ in ids)}) AND model_name = ?",
-                        [*ids, engine.model_name],
-                    ):
-                        member_vectors[str(tweet_id)] = (vectors, spans)
+            thread_semantic = None
             thread_embeddings, thread_spans = [], []
-            char_offset = 0
-            for node in thread_nodes:
-                vectors, spans_raw = member_vectors.get(node['id'], ([], []))
-                spans = _json_value(spans_raw, [])
-                for index, vector in enumerate(vectors or []):
-                    span = spans[index] if index < len(spans) and isinstance(spans[index], dict) else {'text': node['text'], 'start_char': 0, 'end_char': len(node['text'])}
-                    thread_embeddings.append(vector)
-                    thread_spans.append({**span, 'tweet_id': node['id'], 'start_char': char_offset + span.get('start_char', 0), 'end_char': char_offset + span.get('end_char', len(node['text']))})
-                if node['text']:
-                    char_offset += len(node['text']) + 1
+            if q_emb is not None and indexed_scores is not None:
+                for node in thread_nodes:
+                    nid = node['id']
+                    if compatible_tweet_ids is not None and nid not in compatible_tweet_ids:
+                        continue
+                    entry = indexed_scores.get(f"tweet:{nid}")
+                    if entry is not None and (thread_semantic is None or entry[0] > thread_semantic[0]):
+                        thread_semantic = entry
+            else:
+                member_vectors.clear()
+                if q_emb is not None:
+                    member_ids = list(dict.fromkeys(node['id'] for node in thread_nodes))
+                    for start in range(0, len(member_ids), 8):
+                        ids = member_ids[start:start + 8]
+                        for tweet_id, vectors, spans in iter_rows(
+                            f"SELECT tweet_id, embeddings, chunk_spans FROM tweets WHERE tweet_id IN ({','.join('?' for _ in ids)}) AND model_name = ?",
+                            [*ids, engine.model_name],
+                        ):
+                            member_vectors[str(tweet_id)] = (vectors, spans)
+                char_offset = 0
+                for node in thread_nodes:
+                    vectors, spans_raw = member_vectors.get(node['id'], ([], []))
+                    spans = _json_value(spans_raw, [])
+                    for index, vector in enumerate(vectors or []):
+                        span = spans[index] if index < len(spans) and isinstance(spans[index], dict) else {'text': node['text'], 'start_char': 0, 'end_char': len(node['text'])}
+                        thread_embeddings.append(vector)
+                        thread_spans.append({**span, 'tweet_id': node['id'], 'start_char': char_offset + span.get('start_char', 0), 'end_char': char_offset + span.get('end_char', len(node['text']))})
+                    if node['text']:
+                        char_offset += len(node['text']) + 1
             state = str(coverage_state or "unknown")
             capture_state = "complete" if state == "complete" else "partial"
             warnings = [] if state == "complete" else [f"Thread coverage: {state}"]
@@ -856,6 +879,7 @@ def search_content(
                 "author": handle or name or "unknown", "author_id": a_id,
                 "clean_text": thread_text, "raw_text": thread_text, "search_text": thread_text,
                 "date": thread_date, "capture_status": capture_state,
+                "semantic": thread_semantic,
                 "embeddings": thread_embeddings, "chunk_spans": thread_spans, "unread_media": unread_media,
                 "warnings": warnings, "thread_nodes": thread_nodes,
                 "coverage_state": state,
@@ -864,10 +888,11 @@ def search_content(
 
     # Fetch articles
     if include_articles:
-        sql = """
+        emb_col = "NULL AS embeddings, NULL AS chunk_spans" if indexed_scores is not None else "embeddings, chunk_spans"
+        sql = f"""
         SELECT article_id, url, author_id, author_handle, author_name,
                title, text, raw_text, published_at, blocks, content_state,
-               embeddings, chunk_spans, model_name
+               {emb_col}, model_name
         FROM articles
         """
         rows = iter_rows(sql)
@@ -899,6 +924,7 @@ def search_content(
                     spans_list = spans
 
             has_unread_media = any(isinstance(b, dict) and b.get("type") in ("image", "media", "video") for b in blocks_list)
+            semantic = indexed_scores.get(f"article:{a_id_val}") if (indexed_scores is not None and model_name == engine.model_name) else None
 
             add_candidate(f"article:{a_id_val}", {
                 "id": a_id_val,
@@ -913,7 +939,8 @@ def search_content(
                 "search_text": f"{title or ''} {txt or ''} {raw_txt or ''}",
                 "date": pub,
                 "capture_status": state or "complete",
-                "embeddings": embs if model_name == engine.model_name else None,
+                "semantic": semantic,
+                "embeddings": embs if (indexed_scores is None and model_name == engine.model_name) else None,
                 "chunk_spans": spans_list,
                 "unread_media": has_unread_media,
                 "warnings": [f"Capture state: {state}"] if state != "complete" else [],
@@ -925,15 +952,16 @@ def search_content(
         # vectors through SQL needs the whole nested column inside DuckDB's 256MB
         # budget and fails on a large archive. The semantic score comes from the
         # in-memory chunk index below, which already holds those same vectors.
-        sql = """
+        spans_col = "NULL AS chunk_spans" if indexed_scores is not None else "t.chunk_spans"
+        sql = f"""
         SELECT t.video_id, v.url, y.author_id, y.handle, y.name,
                v.title, t.text, v.published_at, t.content_state,
-               t.chunk_spans, v.transcript_status, t.language, t.is_generated, t.model_name
+               {spans_col}, v.transcript_status, t.language, t.is_generated, t.model_name
         FROM transcripts t
         JOIN videos v ON t.video_id = v.video_id
         JOIN youtube_channels y ON v.channel_id = y.channel_id
         """
-        indexed_scores = _indexed_transcript_scores(db, q_emb) if q_emb is not None else {}
+        yt_scores = indexed_scores or {}
         # Keep normal batched reads fast, but fully collect each bounded batch
         # before yielding: a failed fetch must not be scored twice on recovery.
         keys = db.execute("SELECT video_id, language, is_generated FROM transcripts").fetchall()
@@ -942,10 +970,10 @@ def search_content(
             for start in range(0, len(keys), 8):
                 batch = keys[start:start + 8]
                 if not read_tracks_individually:
-                    placeholders = ','.join('(?,?,?)' for _ in batch)
+                    clauses = ' OR '.join('(t.video_id=? AND t.language=? AND t.is_generated=?)' for _ in batch)
                     try:
                         batch_rows = list(iter_rows(
-                            sql + f" WHERE (t.video_id, t.language, t.is_generated) IN ({placeholders})",
+                            sql + f" WHERE ({clauses})",
                             [value for key in batch for value in key],
                         ))
                     except duckdb.OutOfMemoryException:
@@ -972,7 +1000,7 @@ def search_content(
                 continue
 
             semantic = None
-            entry = indexed_scores.get(f"youtube:{v_id}:{language}:{is_generated}")
+            entry = yt_scores.get(f"youtube:{v_id}:{language}:{is_generated}")
             if entry is not None and model_name == engine.model_name:
                 semantic = entry
 
