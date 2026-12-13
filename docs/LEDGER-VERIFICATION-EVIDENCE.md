@@ -363,3 +363,32 @@ Code commit `aea8789` (cloud collector + zero-DOM collector + float16 VectorInde
 
 No new full frozen-denominator row is claimed from Wave 3 evidence: OF-070/142 remain deferred at the measured RAM figures, OF-005 remains PARTIAL on breadth. Strict count stays **47 distinct/157** (48 legacy incl. OF-167 artifact); active ledger **126070 bytes (123.1 KiB)**, 72 rows.
 
+
+## Batch 24 - Wave 5 empirical verification (2026-12-13, installed build; numbered 24 to follow existing Batches 22-23)
+
+Code commit `5ffbb4f` (cold archive_status fix, scheduled Tier 2 X run fix, WCAG styles). Core PID 20388. No ledger status was mutated by probing; closures below are the rows moved to `ObservedFailures_CLOSED.md` in this reconciliation.
+
+### Wave 5-P1/P3 live proofs
+
+- Cold `archive_status`: **117,912ms -> 314.2ms** (warm 519.8-790.8ms, 93,099 chunks).
+- YouTube DNS recovery: `yt_count=900`, `yt_errs=0`, `actionable_unresolved=0`.
+- Live X capture: Tier 2 `xApiCollector` 2,721 -> 2,929 (`NEW_TABS_SEEN=0`, 0 debugger attaches) + Tier 1 135-handle watchlist sync +131 -> **`x_count = 3,060`** (exceeds the 2,323 exit bar AND the 3,000 build target).
+- **GitHub Actions cloud runner END-TO-END PROVEN**: `x-cloud-collector` run `49146465879` dispatched on `master` (`c3b53c30`), `conclusion=success` on `ubuntu-latest` (~110s), pushed fresh commit `14c14bf` (2026-12-13T18:25:10Z) to `cloud-x-feed`; live Core `POST /v1/x/sync-cloud` returned 200 in 380ms (`fetched=30, skipped_existing=30`). Tier 1 is now genuinely 24/7.
+- Suites: Extension Vitest **750/750 across 61 files** (+ targeted UI 44/44 post-CSS); `scripts/package.ps1` exit 0; Backend `tests/unit` pytest **574 passed, 223 subtests, 0 failed**. Honest note: `unittest discover` had 3 pre-existing failures in `test_core_responsiveness.py` lines 104-131 on mocked `repository.get_run` for `/v1/runs/missing/*` - recorded, not hidden.
+
+### Group 1 closures (live HTTP/MCP/backup + deterministic reruns)
+
+- Live PASS: **OF-101** (`POST /v1/backups` 200 in 424.6s, `backup_20261213_181006_011965.duckdb`, source served throughout), **OF-170** (3,060-item backup, 0 OOM at 512MB), **OF-135** (disk free 23,460,151,296 B, not paused, thresholds live), **OF-106** (30-record idempotent atomic replay 200 `replayed:true` + `test_x_batch_atomic.py`), **OF-080** (stale_total == ledger_stale reconfirmed 828->819). Already-counted reconfirms (not double-counted): OF-074, OF-075, OF-174.
+- Deterministic fresh reruns PASS: **OF-138** (`test_repository_error_concurrency.py`), **OF-139** (`test_youtube_commit_atomicity.py`), **OF-140** (`test_youtube_app_resources.py`), **OF-141** (`test_producer_shutdown.py`), **OF-142** (`test_archive_compaction.py`; production compaction remains the final-RAM-gate decision), **OF-148** (`test_channel_resolution_identity.py`), **OF-149** (`test_discovery_classification_contract.py`), **OF-150** (750/750 Vitest incl. 18 unowned-sender + 5 session/window + 2 ownership tests).
+
+### Group 2 closures (live Brave, dist reloaded, popup_tabs_after=0, x.com/home untouched)
+
+- PARTIAL detail closures: **OF-094** (styles.css; 390x844 settings 47 controls + overview 20 controls, below44Count=0), **OF-064** (focus trap + Escape), **OF-050** (already counted; 9-word search 13.14s <30s), **OF-007** (live RUN_NOW dispatch + popup).
+- FIXED-baseline closures: **OF-092** (styles.css contrast 6.04:1-7.88:1), **OF-095** (styles.css borders 3.98:1/3.50:1), OF-035, OF-067, OF-082, OF-061, OF-063, OF-072, OF-133, OF-107, OF-131, OF-168 newly counted; OF-167/076/077/083/085/137/165/169/173/062/079/087/152 reconfirmed (already in the strict count, not double-counted).
+
+### D-081 halving outcome (exact, script-audited against LEDGER-DENOMINATOR-FROZEN.json)
+
+- Archived to `ObservedFailures_CLOSED.md`: OF-007, 050, 064, 080, 094, 101, 106, 135, 138, 139, 140, 141, 142, 148, 149, 150 (details removed; stubs added) + already-FIXED detail sections OF-194/201/203. OF-202 (outside denominator) compressed to a summary in the active ledger with full detail archived in the closed file. Closed stubs: 126 -> 145.
+- **`ObservedFailures.md` = 78,530 bytes (76.7 KiB) <= 92,160 B - SIZE PRONG CLEARED.** Active rows 72 -> 53.
+- **Strict verified-gone = 75 distinct /157 (76 legacy incl. the OF-167 double-count artifact) - COUNT PRONG NOT YET CLEARED** (bar ~79; short 4 distinct). Wave 5 added 28 new distinct rows (47 -> 75). The four PENDING rows OF-039/086/098/151 would exactly reach 79 distinct, but their count inclusion remains the deferred Littlebird condition-8 decision (counsel <9.4) and is NOT claimed here. Excluded from the 157 as always: OF-070, OF-111, OF-183/185/189/197/198/199, OF-200, OF-172.
+

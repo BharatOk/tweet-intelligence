@@ -3,7 +3,7 @@
 Owning file for Area D's live state and next actions. Definition: `work areas/D - youtube (intelligence).md`.
 Root: `project&session notes.md`. Evidence: `docs/YOUTUBE-*`, `docs/ARCHIVE-PARENT-VECTOR-AUDIT-OCT18.json`.
 Long gate/status evidence and superseded history: `work areas\D - youtube - gate & status detail.md` — every "detail §X" pointer below resolves there.
-- **D-092 (2026-11-20) [STILL OPEN]:** a THIRD LLM layer (hydrogen-class) is required for non-short YouTube topic boxes only — one transcript per request, separate passes, topic boxes are YouTube-only. Remove topic-box logic from the description-writer layer. Full spec: `work areas\LLM architecture - model routing, fallback key & opencode backlog path (SPEC).md`. Pending counsel >9.4 + OF rows.
+- **D-092 (2026-11-20) [CLOSED Wave 1 as OF-198]:** a THIRD LLM layer (hydrogen-class) is required for non-short YouTube topic boxes only — one transcript per request, separate passes, topic boxes are YouTube-only. Remove topic-box logic from the description-writer layer. Full spec: `work areas\LLM architecture - model routing, fallback key & opencode backlog path (SPEC).md`. Pending counsel >9.4 + OF rows.
 
 ## 1. Project identity (area)
 
@@ -75,7 +75,7 @@ The second source: tracked YouTube channels transcribed into the same archive so
 5. **D-085 — CLOSED (detail §B3/D1/D2).** `_1f-o0nqpEI` recovered (`complete`, `content_kind=regular`, 320,843-char en transcript); `8l7ke2AuNls` stays terminal in the disabled channel — do not re-arm. Both class fixes implemented (`core.py:567-582`, `core.py:841-854`); live pending unknown-kind = 0.
 6. **D-086 — CLOSED by direct user decision (2026-11-20): NO fallback of any kind for videos with genuinely no generated captions.** Verbatim: *"for videos that genuinely fail because YouTube had no generated captions for them, for those videos I do not want you to find or implement a fallback method."* Do NOT build or research any fallback (no yt-dlp, no Whisper/ASR, no po-token/innertube/third-party tricks, no proxy). These videos stay honestly uncaptioned — reported unavailable, never fabricated, never retried forever. Littlebird's ASR research retained only as historical record, NOT to be implemented. `no_matching_language` (`blFyqYF1LSI`, Czech) is a correct rejection, no translation. Full decision + IDs in §3 and detail §E1.
 7. **Recurring NO_MATCHING_LANGUAGE terminal-status fix — CLOSED by LIVE PROOF (detail §C).** 2 targeted syncs, NO_MATCHING_LANGUAGE 30/45 unchanged, last_attempt_at 12:07 EST. Remaining optional (main's call): terminal-code surfacing label in `ErrorsView.tsx:171-173` / MCP `mcp_research_tools.py:173-185` (§C3); no UI/MCP code changed.
-8. **D-092 — STILL OPEN:** third LLM layer spec pending counsel >9.4 + OF rows (header; `work areas\LLM architecture - model routing, fallback key & opencode backlog path (SPEC).md`).
+8. **D-092 — CLOSED (OF-198 Wave 1):** third LLM layer spec pending counsel >9.4 + OF rows (header; `work areas\LLM architecture - model routing, fallback key & opencode backlog path (SPEC).md`).
 
 ## 8. User context & working style (area)
 

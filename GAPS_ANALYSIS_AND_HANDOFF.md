@@ -2,6 +2,11 @@
 
 Uer mesage: Fix ALL gaps. and run this kinf of gap analysis evertime you think the project is complete. go build!
 
+## 2026-12-13 Wave 5 reconciliation (NEWEST - supersedes snapshots below)
+
+- **Live:** X `items_count=3060` (3,000 build target exceeded), YT `900`, `actionable_unresolved=0`, storage ok, disk ~21.9 GiB free. Cold `archive_status` **117,912ms -> 314.2ms** fixed (`5ffbb4f`). GitHub Actions cloud runner proven end-to-end (run 49146465879 success on master -> `cloud-x-feed` 14c14bf -> Core `POST /v1/x/sync-cloud` 200). Tests: extension 750/750, backend unit 574 passed (3 pre-existing `unittest discover` failures in `test_core_responsiveness` noted honestly).
+- **Ledger D-081:** `ObservedFailures.md` **78,530 B (76.7 KiB) <= 92,160 B size prong CLEARED**, 53 active rows; strict **75 distinct/157** (76 legacy) - count prong 4 short of ~79. Evidence: `docs/LEDGER-VERIFICATION-EVIDENCE.md` Batch 24.
+
 ## 2026-11-23 live reconciliation (NEWEST - supersedes 2026-11-22/2026-11-21 snapshots below; as-of 2026-11-23 ~06:07Z, read-only E2E)
 
 - **Core health/status:** `/health` 200 ready. `/v1/status`: `core_available=true`, `storage_state=ok`, disk `free_bytes=13,660,000,000` (~12.72 GB), `ingestion_paused=false`, `x_state=paused`, `youtube_state=error`, `active_run=run_20261123_060117_8f57c4` paused `items_saved=0`; `sources.x.items_count=2104`, `sources.youtube.items_count=856`; counters `new_saved=3023`; `error_counts ledger_total=2132 ledger_unresolved=690 actionable_unresolved=2`.
