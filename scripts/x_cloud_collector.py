@@ -57,20 +57,33 @@ def extract_rss_status_ids(xml_text: str) -> list:
     return list(seen.keys())
 
 
-def discover_ids(handle: str, fetch=fetch_text) -> list:
-    """Newest-visible tweet IDs for one handle. Profile page first (proven live)."""
-    ids: list = []
+def discover_ids_with_status(handle: str, fetch=fetch_text):
+    """(ids, error_or_None) for one handle. Profile first, feed.xml fallback.
+
+    The error string is the first fetch failure when no IDs could be
+    discovered at all, so per-handle silent failures stay visible (P1-7).
+    """
+    err = None
     try:
         ids = extract_status_ids(fetch(f"https://fxtwitter.com/{handle}"), handle)
-    except Exception:
-        ids = []
-    if not ids:
-        try:
-            body = fetch(f"https://fxtwitter.com/{handle}/feed.xml")
-            if body.lstrip().startswith("<"):
-                ids = extract_rss_status_ids(body)
-        except Exception:
-            ids = []
+        if ids:
+            return ids, None
+    except Exception as exc:
+        err = str(exc)[:300]
+    try:
+        body = fetch(f"https://fxtwitter.com/{handle}/feed.xml")
+        if body.lstrip().startswith("<"):
+            ids = extract_rss_status_ids(body)
+            if ids:
+                return ids, err
+    except Exception as exc:
+        err = err or str(exc)[:300]
+    return [], err
+
+
+def discover_ids(handle: str, fetch=fetch_text) -> list:
+    """Newest-visible tweet IDs for one handle. Profile page first (proven live)."""
+    ids, _err = discover_ids_with_status(handle, fetch=fetch)
     return ids
 
 
@@ -118,6 +131,14 @@ def map_status(handle: str, payload: dict) -> dict:
         text = tweet["raw_text"].get("text") or ""
     quote = tweet.get("quote") if isinstance(tweet.get("quote"), dict) else {}
     quote_id = quote.get("id") or tweet.get("quoted_status_id_str") or ""
+    replying_to = tweet.get("replying_to") or ""
+    replying_to_status = str(tweet.get("replying_to_status") or "")
+    _author_handle = author.get("screen_name") or handle
+    is_self_reply = bool(
+        replying_to_status
+        and replying_to
+        and str(replying_to).lower().lstrip("@") == str(_author_handle).lower().lstrip("@")
+    )
     media_raw = tweet.get("media") or []
     if isinstance(media_raw, dict):
         media = media_raw.get("all") or media_raw.get("videos") or media_raw.get("photos") or []
@@ -137,9 +158,66 @@ def map_status(handle: str, payload: dict) -> dict:
         "replies": int(tweet.get("replies") or 0),
         "reposts": int(tweet.get("retweets") or 0),
         "quote_tweet_id": str(quote_id) if quote_id else None,
+        "reply_to_tweet_id": replying_to_status if replying_to_status else None,
+        "replying_to_status": replying_to_status if replying_to_status else None,
+        "replying_to": replying_to or None,
+        "thread_id": replying_to_status if is_self_reply else None,
+        "is_thread_root": False,
         "media": media,
+        "media_count": len(media) if isinstance(media, list) else 0,
         "hashtags": _unique(re.findall(r"#(\w+)", text)),
         "links": [u.rstrip(")]}>,.'\"") for u in re.findall(r"https?://[^\s]+", text)],
+        "content_state": "complete",
+    }
+
+
+def _find_cover_url(obj, depth=0):
+    if depth > 6:
+        return ""
+    if isinstance(obj, dict):
+        for k in ("original_img_url", "url", "media_url_https"):
+            v = obj.get(k)
+            if isinstance(v, str) and v.startswith("http"):
+                return v
+        for v in obj.values():
+            r = _find_cover_url(v, depth + 1)
+            if r:
+                return r
+    elif isinstance(obj, list):
+        for v in obj:
+            r = _find_cover_url(v, depth + 1)
+            if r:
+                return r
+    return ""
+
+
+def map_article(handle, payload):
+    """Map an FxEmbed tweet-with-article payload to a kind=article record."""
+    tweet = (payload or {}).get("tweet") or {}
+    art = tweet.get("article") if isinstance(tweet.get("article"), dict) else {}
+    if not art or not art.get("id"):
+        return None
+    author = tweet.get("author") or {}
+    content = art.get("content") if isinstance(art.get("content"), dict) else {}
+    blocks = content.get("blocks") or []
+    text = "\n".join(str(b.get("text") or "") for b in blocks if isinstance(b, dict))
+    tid = str(tweet.get("id") or "")
+    return {
+        "kind": "article",
+        "article_id": str(art.get("id") or ""),
+        "tweet_id": tid,
+        "url": tweet.get("url") or f"https://x.com/{handle}/status/{tid}",
+        "title": art.get("title") or "",
+        "author_id": str(author["id"]) if author.get("id") is not None else None,
+        "author_handle": author.get("screen_name") or handle,
+        "author_name": author.get("name") or "",
+        "raw_text": text,
+        "text": text,
+        "clean_text": text,
+        "blocks": blocks,
+        "cover_url": _find_cover_url(art.get("cover_media") or {}),
+        "published_at": _posted_at_iso(tweet),
+        "posted_at": _posted_at_iso(tweet),
         "content_state": "complete",
     }
 
@@ -162,7 +240,13 @@ def load_existing(output_path) -> dict:
         return {}
     try:
         data = json.loads(p.read_text(encoding="utf-8"))
-        return {str(r["tweet_id"]): r for r in (data.get("records") or []) if r.get("tweet_id")}
+        out = {}
+        for r in data.get("records") or []:
+            if r.get("kind") == "article" and r.get("article_id"):
+                out[f"article:{r['article_id']}"] = r
+            elif r.get("tweet_id"):
+                out[str(r["tweet_id"])] = r
+        return out
     except Exception:
         return {}
 
@@ -174,18 +258,22 @@ def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS
     now = now or datetime.now(timezone.utc)
     errors = []
     discovered: dict = {}  # tweet_id -> handle
+    handle_stats = {h: {"discovered": 0, "enriched": 0, "error": None} for h in handles}
 
     def _discover(handle):
         try:
-            return handle, discover_ids(handle, fetch=fetch), None
-        except Exception as exc:  # discover_ids already guards; belt and braces
-            return handle, [], str(exc)
+            ids, err = discover_ids_with_status(handle, fetch=fetch)
+            return handle, ids, err
+        except Exception as exc:  # belt and braces
+            return handle, [], str(exc)[:300]
 
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         futures = {pool.submit(_discover, h): h for h in handles}
         for fut in as_completed(futures):
             handle, ids, err = fut.result()
+            handle_stats[handle]["discovered"] += len(ids)
             if err:
+                handle_stats[handle]["error"] = err
                 errors.append({"handle": handle, "error": err})
             for tid in ids:
                 discovered.setdefault(str(tid), handle)
@@ -204,6 +292,55 @@ def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS
             if record["tweet_id"]:
                 records[record["tweet_id"]] = record
                 enriched += 1
+                handle_stats.setdefault(handle, {"discovered": 0, "enriched": 0, "error": None})["enriched"] += 1
+                arec = map_article(handle, payload)
+                if arec and arec["article_id"]:
+                    akey = f"article:{arec['article_id']}"
+                    if akey not in records:
+                        records[akey] = arec
+                qtweet = (payload.get("tweet") or {}).get("quote")
+                if isinstance(qtweet, dict) and qtweet.get("id"):
+                    qauthor = qtweet.get("author") if isinstance(qtweet.get("author"), dict) else {}
+                    qhandle = qauthor.get("screen_name") or handle
+                    qrec = map_status(qhandle, {"tweet": qtweet})
+                    if qrec.get("tweet_id") and qrec["tweet_id"] not in records:
+                        records[qrec["tweet_id"]] = qrec
+                        qkey = str(qhandle).lower().lstrip("@")
+                        handle_stats.setdefault(qkey, {"discovered": 0, "enriched": 0, "error": None})["enriched"] += 1
+                chain = [record]
+                cur = record
+                root_id = None
+                for _hop in range(20):
+                    parent_id = cur.get("reply_to_tweet_id")
+                    replying_to = cur.get("replying_to") or ""
+                    cur_handle = str(cur.get("author_handle") or handle).lower().lstrip("@")
+                    if not parent_id or str(replying_to).lower().lstrip("@") != cur_handle:
+                        root_id = cur.get("tweet_id")
+                        break
+                    if parent_id in records:
+                        root_id = records[parent_id].get("thread_id") or parent_id
+                        if records[parent_id].get("thread_id") is None:
+                            records[parent_id]["thread_id"] = root_id
+                        break
+                    try:
+                        ppayload = json.loads(fetch(f"https://api.fxtwitter.com/{cur_handle}/status/{parent_id}"))
+                        prec = map_status(cur_handle, ppayload)
+                    except Exception as exc:
+                        errors.append({"handle": handle, "tweet_id": parent_id, "error": str(exc)[:200]})
+                        root_id = parent_id
+                        break
+                    if not prec.get("tweet_id"):
+                        root_id = parent_id
+                        break
+                    records[prec["tweet_id"]] = prec
+                    chain.append(prec)
+                    handle_stats.setdefault(cur_handle, {"discovered": 0, "enriched": 0, "error": None})["enriched"] += 1
+                    cur = prec
+                if root_id and (len(chain) > 1 or record.get("thread_id")):
+                    for r in chain:
+                        r["thread_id"] = root_id
+                        if r.get("tweet_id") == root_id:
+                            r["is_thread_root"] = True
         except Exception as exc:
             errors.append({"handle": handle, "tweet_id": tid, "error": str(exc)[:200]})
         time.sleep(0.05)
@@ -226,7 +363,8 @@ def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS
 
     out_path = Path(output_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    feed = {"generated_at": now.isoformat(), "handles_polled": len(handles), "records": kept}
+    feed = {"generated_at": now.isoformat(), "handles_polled": len(handles),
+            "handle_stats": handle_stats, "errors": errors, "records": kept}
     tmp = out_path.with_suffix(out_path.suffix + ".tmp")
     tmp.write_text(json.dumps(feed, ensure_ascii=False), encoding="utf-8")
     tmp.replace(out_path)
@@ -238,6 +376,7 @@ def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS
         "skipped_existing": len(candidates) - len(to_enrich),
         "capped": len(candidates) > len(to_enrich),
         "records_total": len(kept),
+        "handle_stats": handle_stats,
         "errors": errors,
         "output": str(out_path),
     }
