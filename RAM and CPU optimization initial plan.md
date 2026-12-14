@@ -1,6 +1,6 @@
 # RAM and CPU Optimization Initial Plan — Tweet Intelligence
 
-> **Status**: Living Architecture Plan (v2.2 - 2026-12-13, **PROVEN LIVE**: native Go cutover + Wave 11 pipeline restorations + Wave 13 fixes, Wave 9A-9C + 11 + 13)
+> **Status**: Living Architecture Plan (v2.3 - 2026-12-14, **PROVEN LIVE**: native Go cutover + Wave 11 pipeline restorations + Wave 13 fixes + Wave 18-19 closeout, Wave 9A-9C + 11 + 13 + 18-19)
 > **Hardware Constraint**: Windows 11 laptop, **8 GB total RAM** (~80% constantly occupied by OS + browser + daily apps).
 > **Hard Non-Negotiable Targets**:
 > 1. **IDLE State** (no active ingestion, embedding, DB query, search, or MCP call): **0.0 MB RAM** and **0.0% CPU**.
@@ -95,8 +95,18 @@ Wave 13 (commit `60d5be7`) closed the P0/P1 items from Audit #6 and the Wave 11 
 
 - **Tests:** new `TestIsProbeRequest`, `TestBoxReserveFor`, `TestParsePublished`, `TestRetryEligible`; `go test -vet=off -count=1` green for `httpapi`, `llm`, `youtube` (verified at commit time).
 
+### Wave 18-19 closeout - Measured Live (2026-12-14)
+
+| Item | Fix / state | Measured proof |
+| :--- | :--- | :--- |
+| **Live pipeline counts** | Backfill-published + continuous scheduled sync/drain (Waves 15-18). | Tweets **3,377**, unclassified **0**; videos **1,031** with **0** NULL `published_at`; transcripts **953**; valid Topic Box transcripts **425** / valid boxes **6,133**. |
+| **Desktop idle (Audit #8)** | `ti-core` 60s idle auto-exit + probe exemptions (Wave 13); unauthenticated bridge requests return 401 before any wake. | **0.0 MiB / 0.0% CPU** idle (controlled retest: unauth `:3011` -> 401, core stayed 0; externally woken core self-exits in ~60s). |
+| **`provider=agy` autonomous drain (Audit #8 P1-2, CLOSED)** | Wave 19 commit `a32dfa5`: removed the `provider=="agy"`/empty early-returns in `Drain()` and `CallLLM`, so any configured provider takes the normal curl.exe HTTP path. `data/settings.json` untouched at `provider=agy` (hash `B2978CCA86C38E95`). | Prod drain `unclassified_tweets=0` with no error field (peak **19.58 WS / 24.20 Priv MiB**); isolated 1-row agy proof `classified=1, kept=1` (peak **15.25 / 19.48 MiB**, 0 key leaks); scheduled `\TweetIntelLLMDrain` `LastTaskResult=0` (peak **19.2 WS / 24.06 Priv MiB**). Rebuilt `ti-core.exe`: 0 `net/http`, 0 `crypto/*`, `.data` raw **0.1392 MiB**. |
+
+- **Tests:** `TestCallLLMProvidersEnterHTTPPath` added; `go test -vet=off -count=1 ./internal/llm/` green (verified at commit time).
+
 ## 7. Open Engineering Questions & Iterations
-- [ ] GitHub Actions `schedule` cron: dispatch-proven (run 49146465879 → `cloud-x-feed` 14c14bf) but **zero `schedule`-event runs observed** through 2026-12-13 evening — external free trigger (`repository_dispatch` via cron service) recommended so Tier 1 is genuinely 24/7.
+- [ ] GitHub Actions `schedule` cron: off-peak `4,19,34,49 * * * *` pushed to `master` (`a11fdc0`) but **still zero `schedule`-event runs** through the 2026-12-14 02:04Z slot (REST Wave 18: 6/6 runs `workflow_dispatch`, latest run 6 at 01:47:02Z via local hourly trigger) - external free trigger (`repository_dispatch` via cron service) recommended so Tier 1 is genuinely 24/7.
 - [ ] Extension popup-open does not auto-wake `ti-core` by design (offline banner until Start/Run intent via native host); decide explicitly whether popup mount should attempt one `START_BACKEND` when offline.
 - [ ] Re-benchmark IVF `nprobe` / centroid counts at production scale inside `ti-core` (prototype numbers predate cutover).
 - [ ] Legacy Python rollback (`-LegacyPython`) retirement date: keep until one full unattended week on the Go core, then archive `backend/` DuckDB path.
