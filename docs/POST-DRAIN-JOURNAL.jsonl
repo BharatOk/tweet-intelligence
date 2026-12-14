@@ -3,3 +3,16 @@
 {"ts": "2026-11-19T17:51:55.206494Z", "event": "backfill_submitted", "driver": "windows-task-scheduler", "result": "{'ok': True, 'data': {'tweets_backfilled': 0, 'articles_backfilled': 0, 'transcripts_backfilled': 0, 'empty_parents_cleared': 0, 'errors': [], 'total_backfilled': 0, 'remaining': {'tweets': 0, 'articles': 0, 'transcripts': 0}}}"}
 {"ts": "2026-11-19T17:51:55.248931Z", "event": "ceiling_pending", "driver": "windows-task-scheduler", "note": "PENDING main-agent measured step-down 512->384->256 (backup+build+restart)"}
 {"ts": "2026-11-23T05:12:30.292111Z", "event": "chain_error", "driver": "windows-task-scheduler", "error": "<urlopen error [WinError 10061] No connection could be made because the target machine actively refused it>"}
+{"ts": "2026-12-13T19:41:55.470849Z", "event": "chain_error", "driver": "windows-task-scheduler", "error": "<urlopen error [WinError 10061] No connection could be made because the target machine actively refused it>"}
+{"ts": "2026-12-13T19:51:50.838765Z", "event": "chain_error", "driver": "windows-task-scheduler", "error": "HTTP Error 500: Internal Server Error"}
+{"ts": "2026-12-13T20:01:50.890501Z", "event": "chain_error", "driver": "windows-task-scheduler", "error": "HTTP Error 500: Internal Server Error"}
+{"ts": "2026-12-13T23:01:52.966933Z", "event": "chain_wait", "driver": "windows-task-scheduler", "reason": "no_box_status", "pending": null, "waiting": null}
+{"ts": "2026-12-13T23:11:50.949576Z", "event": "chain_wait", "driver": "windows-task-scheduler", "reason": "no_box_status", "pending": null, "waiting": null}
+{"ts": "2026-12-13T23:21:53.686128Z", "event": "chain_wait", "driver": "windows-task-scheduler", "reason": "no_box_status", "pending": null, "waiting": null}
+{"ts": "2026-12-13T23:31:51.175547Z", "event": "chain_wait", "driver": "windows-task-scheduler", "reason": "no_box_status", "pending": null, "waiting": null}
+{"ts": "2026-12-13T23:41:50.895329Z", "event": "chain_wait", "driver": "windows-task-scheduler", "reason": "no_box_status", "pending": null, "waiting": null}
+{"ts": "2026-12-13T23:51:51.121931Z", "event": "chain_wait", "driver": "windows-task-scheduler", "reason": "no_box_status", "pending": null, "waiting": null}
+{"ts": "2026-12-14T00:01:52.984079Z", "event": "chain_wait", "driver": "windows-task-scheduler", "reason": "no_box_status", "pending": null, "waiting": null}
+{"ts": "2026-12-14T00:11:52.681394Z", "event": "chain_wait", "driver": "windows-task-scheduler", "reason": "no_box_status", "pending": null, "waiting": null}
+{"ts": "2026-12-14T00:21:52.545305Z", "event": "chain_wait", "driver": "windows-task-scheduler", "reason": "no_box_status", "pending": null, "waiting": null}
+{"ts": "2026-12-14T00:31:52.681540Z", "event": "chain_wait", "driver": "windows-task-scheduler", "reason": "no_box_status", "pending": null, "waiting": null}

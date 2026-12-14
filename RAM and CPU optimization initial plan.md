@@ -1,6 +1,6 @@
 # RAM and CPU Optimization Initial Plan — Tweet Intelligence
 
-> **Status**: Living Architecture Plan (v2.4 - 2026-12-14, **PROVEN LIVE**: native Go cutover + Wave 11 restorations + Wave 13 fixes + Wave 18-20 closeout incl. Wave 20A UI/cloud parity, Wave 9A-9C + 11 + 13 + 18-20)
+> **Status**: Living Architecture Plan (v2.5 - 2026-12-15, **PROVEN LIVE**: native Go cutover + Wave 11 restorations + Wave 13 fixes + Wave 18-20 closeout incl. Wave 20A UI/cloud parity + Wave 22-24 cleanup/backfill proof + Wave 25 stewardship commits `4500524` (soak) / `eeba16b` (master collector), Wave 9A-9C + 11 + 13 + 18-20 + 22-25)
 > **Hardware Constraint**: Windows 11 laptop, **8 GB total RAM** (~80% constantly occupied by OS + browser + daily apps).
 > **Hard Non-Negotiable Targets**:
 > 1. **IDLE State** (no active ingestion, embedding, DB query, search, or MCP call): **0.0 MB RAM** and **0.0% CPU**.
@@ -110,6 +110,18 @@ Wave 13 (commit `60d5be7`) closed the P0/P1 items from Audit #6 and the Wave 11 
 - **UI parity endpoints (Wave 20 Audit P0/P1 closed):** `POST /v1/channels/resolve`, `POST /v1/llm/test`, `POST /v1/topic-boxes/rebuild`, `POST /v1/rejected-posts/{id}/restore` implemented in `go/internal/httpapi/wave20_endpoints.go` (soak commit `b2ecc5e`) - no 404-dead dashboard buttons remain from the Wave 20 audit list.
 - **Cloud fidelity:** upgraded FxEmbed collector (threads via `reply_to_tweet_id`, quoted-parent enrichment, X Articles via `map_article`, media persistence, `handle_stats`) deployed to `master` (`e2a6698`); Go `sync-cloud` upserts (no longer insert-only). Autonomous Tier-1 triggering is carried by Cloudflare Worker `ti-x-cloud-cron` (`4,19,34,49 * * * *`, `infra/cloudflare-cron/`), proven 2026-12-14T03:04:12Z run `49202714638` success; native GitHub `schedule` remains 0 fires.
 - **Peaks honesty footnote:** Wave 20A code ships inside the same thin Go binaries (no new processes; httpapi/search/youtube suites green at commit). Established live envelopes stand: drain peak **19.58 WS / 24.20 Priv MiB**, scheduled LLMDrain **19.2 / 24.06 MiB**, sync-youtube **33.19 MiB** - all < 50 MiB, `.data` raw 0.1392 MiB. The **0.0 MiB idle** figure applies to `ti-core.exe` only: the always-on bridge holds ~13 MiB Private, and each agent session holding an MCP connection adds its own `ti-mcp.exe` instance (~17-36 MiB Private each; 4-8 concurrent instances observed = 69-138 MiB aggregate). Whole-desktop TI resident therefore depends on how many agent sessions are open, not on the core.
+
+### Wave 22-24 closeout + Wave 25 stewardship (2026-12-15)
+
+| Item | Verified fact |
+| :--- | :--- |
+| **Quote backfill** | **142/143** quotes backfilled |
+| **Vector hygiene** | `extra_vecs` **217 -> 0** |
+| **Article integrity** | Article orphans **11 -> 0**; truncated **58 -> 6** |
+| **Tests** | Vitest **653/653**; Go suites **100%**; live HTTP **20/20**; live MCP **3/3** |
+| **Backups (Area F)** | **`VACUUM INTO`** verified backups (`POST /v1/backup` / `ti-core backup`, integrity-checked, keep newest 7) carried by scheduled `\TweetIntelDailyBackup` |
+| **RAM envelope (`ti-core`)** | Peak **38.5 WS / 41.1 Priv MiB** (active, < 50 MiB target met); idle **0.0 MiB / 0.0% CPU** (60 s self-exit) |
+| **Stewardship commits (Wave 25)** | Soak Wave 23+24 code/tests `4500524` (21 named files, D-012); `master` Tier-1 collector deploy `eeba16b` via temp worktree (quoted X Article capture + `t.co` expansion; `config/x_watchlist.json` 112=112 clean vs `origin/master`, `sync_watchlist_cloud.ps1` dry-run PASS — no publish needed) |
 
 ## 7. Open Engineering Questions & Iterations
 - [ ] GitHub Actions `schedule` cron: off-peak `4,19,34,49 * * * *` pushed to `master` (`a11fdc0`) but **still zero `schedule`-event runs** through the 2026-12-14 02:04Z slot (REST Wave 18: 6/6 runs `workflow_dispatch`, latest run 6 at 01:47:02Z via local hourly trigger) - external free trigger (`repository_dispatch` via cron service) recommended so Tier 1 is genuinely 24/7.

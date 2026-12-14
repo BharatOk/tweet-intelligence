@@ -86,6 +86,16 @@ There are currently two LLM layers / two prompts; assign models as follows:
 
 **Status at filing: DESIGN, NOT IMPLEMENTED. SUPERSEDED 2026-12-13: implemented and live-verified in Wave 1 (OF-198 closed; `TI_LIVE_LLM_TEST=1` 10/10).** Read-only source inspection + live GET `/v1/settings`; no code, no Core restart, no browser/runs, no commit. Implementation owner = MAIN, after counsel >9.4 + OF-198 row + Core restart when no run is active. Full ledger row = `ObservedFailures.md` OF-198.
 
+### Option B LANDED — what was actually built (subagent pass; Option A DEFERRED)
+
+- **Method:** counsel (Big Pickle) 9.5/10 explicitly rejected the protected `llm.py` edit (Option A) in favour of this wrapper-only Option B. **No protected file was edited** (`llm.py`, `llm_queue.py`, `core.py`, `repository.py` untouched).
+- **Adapter, `backend/tweet_intelligence/opencode_cli_adapter.py`:** docstring :20-23; `GLOBAL_DEFAULT_MODEL="opencode/big-pickle"` :36; `SPEC_LAYER_MODEL` :37-42 (`short_tweet`→`iceman-free`, `topic_boxes`/`detailed_description`/`detailed_batch`→`big-pickle`); settings reader `_llm_settings_path`/`_load_llm_settings` :45-60 (reads `settings.json → llm`, `TI_SETTINGS_PATH` override, never raises); `detect_layer` :63-82 (six exact live signatures incl. the MERGE pass built at `llm_queue.py:334`); `_route` :85-111 (guardrails: explicit non-default `opencode/*` argv wins; bogus HTTP `gemini-3.8-flash` neutralised to global; unrecognised prompt keeps global; settings layer model then hardcoded map); `_parse_args` :114-160 now returns `(model, prompt, explicit)`; `main` :298-300 resolves before spawning; envelopes :338/:348 emit `model`, `layer`, `route`.
+- **Settings (documented PUT, settings-only, reversible):** `llm.model` inverted `opencode/iceman-free` → `opencode/big-pickle`; `llm.layers.short_tweet.model=opencode/iceman-free`; `topic_boxes`/`detailed_description`/`detailed_batch`→`opencode/big-pickle`. Re-GET confirmed. `process_box` stores `doc["model"]=cfg["model"]`, so with the inversion stored box provenance is now accurate with zero protected edits.
+- **Tests:** NEW `tests/test_llm_opencode_routing.py` mirrors counsel's four groups. Default run `9 passed, 1 skipped, 6 subtests passed`; live run (`TI_LIVE_LLM_TEST=1`) `10 passed, 6 subtests passed in 28.75s`. `npx tsc -p config/tsconfig.json` clean (no TS changes).
+- **Live readback:** two direct adapter calls with the exact Core transport (stdin + `Do not use any tools` fence) returned 429 envelopes with `model=big-pickle` (topic) / `iceman-free` (short); read-only OpenCode `session_v2` showed 3 sessions `{"id":"big-pickle"}` and 3 `{"id":"iceman-free"}` created by those calls.
+- **Remaining gap (owner MAIN):** full Core→adapter→topic-box proof still needs the provider gate lifted (the live 429 is account-level and external). Do NOT call `/v1/llm/unpark`, and do not loop alternate providers (already 503).
+- **Option A remains DEFERRED:** first-class `provider=opencode` + `lay["model"]` inside `llm.py` is not needed for Option B and was not implemented.
+
 ### A. Why the ledger says "unwired" — corrected, evidence-backed
 
 The adapter is **not a dead file**: it is invoked LIVE, but only as a config-driven CLI shim that masquerades as the `agy` provider.
