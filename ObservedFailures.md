@@ -9,24 +9,18 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-001 — Core availability and durable startup | PARTIAL | Verify installed logon/recovery when functional work is complete. |
 | OF-002 — X stalls without terminal failure | PARTIAL | Verify a real held/stalled collector reports its cause and allows acknowledged control. |
 | OF-003 — Run lifecycle, first-failure visibility and Stop | PARTIAL | Finish remaining lifecycle boundaries after the recovery rendering repair. |
-| OF-004 — Unexpected manual runs and scheduled overlap | PARTIAL | Observe one real due attempt and verify provenance/coalescing/date consumption. |
 | OF-005 — X capture completeness and navigation reliability | PARTIAL | Continue exceptional cases only; no repeated200-root traversal for narrow patches. |
 | Closed history (148 verified FIXED / Merged rows) — | CLOSED | Archived verbatim to `ObservedFailures_CLOSED.md`; full diagnostic detail in git history (`80bf9a5` and earlier) + linked `docs/*EVIDENCE*` files. Nothing deleted; this ledger now lists only active/open failures. |
 | OF-008 — YouTube channel, transcript and persistence pipeline | PARTIAL | Resume remaining API-source/recovery gates after X; do not flood blocked sources or invent archive completion. Wave 16 (2026-12-14): NULL published_at backfill 367-to-0 live-proved; archive_status 952 transcripts complete PASS; NOTRUN residuals unchanged (see detail). |
 | OF-009 — Extension Start backend fails | PARTIAL | Verify migrated absent-Core Start when the blocked live action is available. |
 | OF-021 — X content receiver absent after reload | PARTIAL | Verify remaining owned-document receiver boundaries after rendering repair. |
-| OF-036 — Parent identity/date and quoted text ownership | PARTIAL | Verify remaining concrete metadata/quote cases only. |
 | OF-040 — Queued delivery falsely counted saved / replay counter inflation | PARTIAL | Verify mid-write/capacity boundaries; installed app/popup replay passed. |
 | OF-042 — Background/minimized X rendering / debugger cancellation | PARTIAL | Verify minimized recovery transition; retain intermittent scheduled-case evidence. |
 | OF-043 — Show more delayed settlement / stale identity | PARTIAL | Observe a new relevant expansion variant and verify full source/store. |
 | OF-047 — Fresh notifications entry / delayed source mount | PARTIAL | Verify remaining real entry/reload/outage case; no speculative Wi-Fi diagnosis. |
 | OF-052 — Channel actions and retry hide rejected responses | PARTIAL | Verify remaining source Retry branches when eligible without a retry flood. |
-| OF-060 — Runtime model encoding aborts keyword retrieval | PARTIAL | Verify native browser outage/recovery during required model gate. |
 | OF-066 — Successful X receipt hides missing semantic indexing | PARTIAL | Test installed indexing shortcut/isolation and unchanged source. |
 | OF-071 — Installer upgrade violates ownership and configuration preservation | PARTIAL | Verify fresh-install path on disposable state after functional gates. |
-| OF-089 — Stop or disable during YouTube embedding still commits | PARTIAL | Observe real model phase and verify native control fence/retained candidate. |
-| OF-090 — Transcript chunk timing repeatedly rescans every cue | PARTIAL | Measure during required real acquisition/embedding gate, not extra restart. |
-| OF-091 — Complete staged transcripts expire before acknowledgement | PARTIAL | Verify natural aged-source reuse/ACK deletion when available. |
 | OF-093 — Full-app state changes have no polite live region | PARTIAL | Verify assistive-technology output during release accessibility gate. |
 | OF-099 — Automatic preflight cannot start absent Core | PARTIAL | Verify migrated native cold Start then scheduled absent-Core preflight. |
 | OF-104 — Permanent rejected outbox replay | PARTIAL | Full-browser restart remains; installed rejection/worker/alarm/Retry/mixed queue passed. |
@@ -38,7 +32,6 @@ This ledger exists so failure observations survive context compaction. No app-re
 | OF-127 — Induced preflight worker Stop / injection failure | PARTIAL | After rendering repair, finish remaining scoped interruption gates. |
 | OF-129 — Native focus gap during worker recovery | PARTIAL | Verify minimized handoff and remaining interruption boundaries. |
 | OF-136 — Account changes during detail extraction can cross delivery boundary | PARTIAL | Actual session transition remains unverified; post-detail and retained-delivery Resume fences pass installed tests. |
-| OF-147 — Backfill lacks source/model commit fence | PARTIAL | Installed concurrent indexing/source/track recovery after deployment. |
 | OF-157 — Failed scheduled X attempts hide explicit manual Retry | PARTIAL | Verify native popup condition; app Retry/capture pipeline passed. |
 | OF-185 - No unified cross-platform author filter/identity (@ENowoslawski X vs @ericnowoslawski YouTube) | PARTIAL | **STAGE 1 (display-only discoverability) LANDED + LIVE-VERIFIED 2026-11-20 ~23:xxZ against restarted Core PID 14024.** Gate fully met: Littlebird rider-(d) endorsement (`LB_CLIP_p1reply.txt`) + OF row filed + counsel hash-out 9.6/10 (>9.4) on the same thread (riders: curated-8-only, honest "separate rows" wording, strictly display-only). Landed: new `backend\tweet_intelligence\author_display.py` (live platform+count hints, curated alias notes); 5 AMBIGUOUS_AUTHOR messages (research + 4 mcp_server sites) now show `X @ENowoslawski (33 posts), YouTube @ericnowoslawski (45 transcripts). Re-run with a specific handle.`; `list_experts` shows curated "also on X/YouTube" notes. Live proof: all 8 curated aliases appear on BOTH platforms (16 notes), Harsh/Harshbir excluded, two Christians separate (Plascencia vs Bonnier), no false merge. Byte-identical proof: all non-target tool outputs drift only by inherent float/refresh nondeterminism (reproduced back-to-back on same Core); code edits are all inside `if ambiguous:` or display-only list lines. 28 tests pass (tests\test_of185_author_display.py + test_d082_fixes.py); compile clean. **STAGE 3 (canonical-author auto-merge in research(author=...)) STILL GATED** on disk healthy (~2 GiB, backup blocked) + backup restored + soak complete + Bharat ratifies default behavior (counsel 8.8 first verdict). Full detail: `docs\OF-185-CURATED-AUTHOR-MAP-2026-11-20.md`, area E notes. **WAVE 17 UPDATE 2026-12-14 (Stage-1 LIVE-PROVED on Go):** author_display.go curated-8 exact port wired into ResolveAuthorFilter, ManifestSearch, legacy search_tweets, HTTP search hints, list_experts; live ti-mcp.exe (peak 32.89 WS / 35.87 Priv MiB) shows cross-platform X/YouTube display hints for @ENowoslawski/@ericnowoslawski and @coldemailchris with zero false merges. Stage-3 canonical auto-merge remains gated as above. |
 
@@ -77,17 +70,6 @@ This ledger exists so failure observations survive context compaction. No app-re
 - **Dependencies:** preserve ACK/current item and immutable terminal history.
 - **Related:** OF-002, OF-116, OF-129
 - **Next action:** Finish remaining lifecycle boundaries after the recovery rendering repair.
-
-## OF-004 — Unexpected manual runs and scheduled overlap
-
-- **Status:** PARTIAL
-- **Classification:** user-reported
-- **Hypothesis / established cause:** Alarm trigger defaulted to manual; historical unexplained launch origin remains unknown.
-- **Evidence:** run_20260923_171031_bb2854: user denied clicking; original origin was not retained.
-- **Tried / results:** Scheduled dispatch/active-run guard and explicit automatic_retry provenance implemented; source tests/build pass. Installed 2026-11-12: observed the 07:00 America/New_York due window - Core last_attempted_at stayed at 2026-10-29, no new run was created, paused run and outbox (0) untouched, errors.log has no today entries (docs/X-SCHEDULED-DUE-ATTEMPT-NOV12.json). Outcome consistent with scheduler suppression/coalescing because a paused run already exists; provenance and daily-date consumption not verified by this single observation.
-- **Not yet tried:** NOTRUN: installed due alarm/manual race,15-minute/five-check preflight and same-attempt daily-date rules.
-- **Dependencies:** Source scheduler/extension alarms; no duplicate collector.
-- **Next action:** Observe one real due attempt and verify provenance/coalescing/date consumption.
 
 ## OF-005 — X capture completeness and navigation reliability
 - **2026-12-13 Wave 3 (Tier 2 leg PASS, stays PARTIAL):** zero-DOM `device_follow` collector run `run_20261213_110002_13b31f` saved 369, failed 0, 0 tabs created, 0 debugger attaches; X count 2,352 -> 2,721. Remaining exceptional source/metadata/DOM/end cases in the acceptance matrix are still open; this run does not close the row.
@@ -139,19 +121,6 @@ This ledger exists so failure observations survive context compaction. No app-re
 - **Dependencies:** idle reload only.
 - **Related:** OF-113, OF-120, OF-129
 - **Next action:** Verify remaining owned-document receiver boundaries after rendering repair.
-
-## OF-036 — Parent identity/date and quoted text ownership
-
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** Nested quote prose was stored as parent text; quote article controls lacking tweetText were missed. Own/quote identity repairs installed.
-- **Evidence:** docs/X-QUOTE-OWNERSHIP-LIVE-OCT10.json: quote-only own text empty/related members exact. docs/X-QUOTE-ARTICLE-COMMITTED-OCT14.json: quoted article and binding exact.
-- **Tried / results:** Canonical recursive quote verification and semantic article controls preserve separate parents. The distinct article/thread intent exclusion is tracked in OF-132.
-- **Not yet tried:** NOTRUN: remaining metadata/date/author/Unicode/RTL/nested quote corpus in acceptance matrix.
-- **Dependencies:** never substitute quote text as own prose.
-- **Related:** OF-025, OF-005, OF-132
-- **Next action:** Verify remaining concrete metadata/quote cases only.
-
 
 ## OF-040 — Queued delivery falsely counted saved / replay counter inflation
 
@@ -213,18 +182,6 @@ This ledger exists so failure observations survive context compaction. No app-re
 - **Related:** OF-008
 - **Next action:** Verify only remaining fresh source/YouTube Retry/route-return/toolbar branches; preserve queued-Retry proof.
 
-## OF-060 — Runtime model encoding aborts keyword retrieval
-
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** Query encode exception aborted keyword search; degraded engine never retried; empty SSE results hid degradation.
-- **Evidence:** docs/MODEL-OUTAGE-LIVE-OCT11.json: actual HTTP/SSE fallback and SAME model recovery PASS.
-- **Tried / results:** Encode boundary/next-call recovery and labelled degraded results installed.
-- **Not yet tried:** NOTRUN: browser degraded UI and ingestion fault breadth.
-- **Dependencies:** do not mutate model cache/archive.
-- **Related:** OF-065, OF-081
-- **Next action:** Verify native browser outage/recovery during required model gate.
-
 ## OF-066 — Successful X receipt hides missing semantic indexing
 
 - **Status:** PARTIAL
@@ -247,41 +204,6 @@ This ledger exists so failure observations survive context compaction. No app-re
 - **Not yet tried:** Installed fresh/custom install/uninstall/startup/assistant roundtrip NOTRUN. Full production build passes in a disposable copy (docs/RELEASE-OFFLINE-PRESERVATION-OCT18.json). Custom paths pass33 affected Python tests and20 lifecycle fixtures, including copied-app seeded channel/settings readback and atomic pointer failure (docs/INSTALLATION-PATH-CONTRACT-OCT18.json).
 - **Dependencies:** Preserve fixed origin, sole owner, all staged sources, assistant settings and unrelated tasks/registrations. No deployment/live operations during transformation.
 - **Next action:** Finish remaining UI coverage, full offline/build gates, then installed lifecycle acceptance.
-
-## OF-089 — Stop or disable during YouTube embedding still commits
-
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** Cancellation checked before embedding but not again before transcript/video commit.
-- **Evidence:** docs/YOUTUBE-EMBEDDING-COMMIT-FENCE-OCT12.json: threaded temp-source Stop/disable/Pause fences and installed archive preservation PASS.
-- **Tried / results:** Final owner-locked cancellation/disable check serializes writes with controls; never holds owner lock during encode/Resume wait.
-- **Not yet tried:** NOTRUN: actual installed encoding-phase native Stop/disable/Pause/Resume.
-- **Dependencies:** Full staged source retained until ACK; sole owner.
-- **Next action:** Observe real model phase and verify native control fence/retained candidate.
-
-## OF-090 — Transcript chunk timing repeatedly rescans every cue
-
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** Chunk timing rescanned all cues for every chunk.
-- **Evidence:** docs/CUE-INDEX-EQUIVALENCE-OCT12.json:619582char/16668cue/751span copy exactly equivalent in0.7696s.
-- **Tried / results:** Local ordered positions/binary overlap replaces repeated scans; blank/repeated/Unicode/fallback semantics retained; installed source preserved.
-- **Not yet tried:** NOTRUN: actual installed acquisition timing/native encoding controls.
-- **Dependencies:** source/model unchanged.
-- **Related:** OF-089, OF-070
-- **Next action:** Measure during required real acquisition/embedding gate, not extra restart.
-
-## OF-091 — Complete staged transcripts expire before acknowledgement
-
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** Cleanup deleted valid complete unacknowledged candidates older than24h.
-- **Evidence:** docs/STAGING-RETENTION-INSTALL-OCT12.json: three-day reuse regression and installed18-channel/settings/full-parent preservation PASS.
-- **Tried / results:** Retain fully validated complete identity/source candidates until ACK; aged failed/corrupt candidates still pruned.
-- **Not yet tried:** NOTRUN: naturally aged installed coordinator recovery after a long pause.
-- **Dependencies:** no synthetic production parent.
-- **Related:** OF-008
-- **Next action:** Verify natural aged-source reuse/ACK deletion when available.
 
 ## OF-093 — Full-app state changes have no polite live region
 
@@ -413,18 +335,6 @@ This ledger exists so failure observations survive context compaction. No app-re
 - **Dependencies:** Preserve real login/preferences/archive; alter only owned test-page markers.
 - **Related:** OF-058, OF-040
 - **Next action:** Verify actual session-transition behavior without disturbing the user login; do not repeat passed post-detail/retained-delivery mismatch checks.
-
-## OF-147 — Backfill lacks source/model commit fence
-
-- **Status:** PARTIAL
-- **Classification:** product failure
-- **Hypothesis / established cause:** Established regressions: generation followed by unconditional ID update overwrote a changed parent with stale vectors, and incompatible nonempty models were skipped. Shared indexing now generates outside locks, compares exact parent/cues at commit, updates tuple/errors atomically and repairs incompatible provenance.
-- **Evidence:** docs/SHARED-BACKFILL-CONTRACT-OCT16.json.
-- **Tried / results:** Source-change/model-repair regressions FAIL-before/PASS-after;26 preservation tests PASS. Cue changes fence commit; error-update failure rolls back vectors; video errors remain unresolved until all saved nonempty tracks are indexed. Source-aware final counts use one owner lock.
-- **Not yet tried:** Installed concurrent source/indexing/error recovery after transformation deployment.
-- **Dependencies:** Generation outside lock; source-fenced atomic tuple/error update; matching tuples and full tracks preserved.
-- **Related:** OF-065, OF-145
-- **Next action:** Verify installed concurrent indexing, track/error recovery and source fidelity after deployment.
 
 ## OF-157 — Failed scheduled X attempts hide explicit manual Retry
 

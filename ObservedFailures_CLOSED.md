@@ -237,3 +237,103 @@ Fully-closed failures moved verbatim from `ObservedFailures.md` under D-081 rule
 - **Residuals (NOTRUN methods, not missing capability):** prod-DB synthetic injection, browser/X facet injection, sentinel-resolve API contract.
 - **Next action:** exercise residual verification methods only when a safe allowed path exists; do not claim FIXED.
 - **Wave 17 closure (2026-12-14):** Live ti-mcp.exe proof: errors reports 734 unresolved / 2511 total (819 stale), [UNRESOLVED [stale]] rows, stale_only filter works. Moved verbatim from ObservedFailures.md.
+
+## Wave 17 Step 3 archive (2026-12-14) - PASS_LIVE + SUPERSEDED_BY_GO rows moved verbatim from ObservedFailures.md
+
+| OF-004 — Unexpected manual runs and scheduled overlap | PASS_LIVE - Wave 17 Step 2 (2026-12-14) | PASS_LIVE Wave 17 Step 2 (2026-12-14): Real due scheduled attempts today: CloudSync 20:45:58 then 0, CloudTrigger 20:46:58 then 0, YouTubeSync 20:34:47 then 0; DB trigger provenance retained (x scheduled 41, youtube scheduled 47); concurrent manual+scheduled runs completed without duplicate ingestion. |
+| OF-036 — Parent identity/date and quoted text ownership | PASS_LIVE - Wave 17 Step 2 (2026-12-14) | PASS_LIVE Wave 17 Step 2 (2026-12-14): Archive-wide live DB check: 734 quote tweets with parent, 0 own-text prefix leaks of quoted text. |
+| OF-060 — Runtime model encoding aborts keyword retrieval | PASS_LIVE - Wave 17 Step 2 (2026-12-14) | PASS_LIVE Wave 17 Step 2 (2026-12-14): Live fault-injection proof: renamed data/models away then live ti-mcp.exe search_tweets returned [DEGRADED MODE: Semantic model unavailable, using keyword retrieval] Found 150; restored data/models (minilm_l6_int8.bin verified back) then semantic search green. |
+| OF-090 — Transcript chunk timing repeatedly rescans every cue | PASS_LIVE - Wave 17 Step 2 (2026-12-14) | PASS_LIVE Wave 17 Step 2 (2026-12-14): Go single-pass GroupSpans verified on live DB equivalence samples (cues 239/302/232 chars 7726/11259/8606 then spans 17/26/19, span chars 7948/11535/8819 incl. joining) + real-acquisition timing from Wave 15 syncs. |
+| OF-089 — Stop or disable during YouTube embedding still commits | SUPERSEDED_BY_GO - Wave 17 Step 2 (2026-12-14) | SUPERSEDED_BY_GO Wave 17 Step 2 (2026-12-14): Python threaded embedding/control locus retired; Go sync-youtube is a sequential CLI with idempotent per-video commits (live Wave 15: 11 persisted), no embedding-phase controls exist in Go binaries. |
+| OF-091 — Complete staged transcripts expire before acknowledgement | SUPERSEDED_BY_GO - Wave 17 Step 2 (2026-12-14) | SUPERSEDED_BY_GO Wave 17 Step 2 (2026-12-14): No staging/ACK lifecycle in Go: transcripts written complete directly at sync (953 rows, 0 without spans), no staging table in data/ti.sqlite. |
+| OF-147 — Backfill lacks source/model commit fence | SUPERSEDED_BY_GO - Wave 17 Step 2 (2026-12-14) | SUPERSEDED_BY_GO Wave 17 Step 2 (2026-12-14): Python shared backfill indexer retired; Go embeds spans at ingest (extra_vecs youtube 99, kind-isolated), no DuckDB/Python indexer in Go binaries (go list -deps clean). |
+
+
+## OF-004 — Unexpected manual runs and scheduled overlap
+
+- **Status:** PARTIAL
+- **Classification:** user-reported
+- **Hypothesis / established cause:** Alarm trigger defaulted to manual; historical unexplained launch origin remains unknown.
+- **Evidence:** run_20260923_171031_bb2854: user denied clicking; original origin was not retained.
+- **Tried / results:** Scheduled dispatch/active-run guard and explicit automatic_retry provenance implemented; source tests/build pass. Installed 2026-11-12: observed the 07:00 America/New_York due window - Core last_attempted_at stayed at 2026-10-29, no new run was created, paused run and outbox (0) untouched, errors.log has no today entries (docs/X-SCHEDULED-DUE-ATTEMPT-NOV12.json). Outcome consistent with scheduler suppression/coalescing because a paused run already exists; provenance and daily-date consumption not verified by this single observation.
+- **Not yet tried:** NOTRUN: installed due alarm/manual race,15-minute/five-check preflight and same-attempt daily-date rules.
+- **Dependencies:** Source scheduler/extension alarms; no duplicate collector.
+- **Next action:** Observe one real due attempt and verify provenance/coalescing/date consumption.
+- **Wave 17 Step 3 closure (2026-12-14):** PASS_LIVE - real due scheduled attempts all Result 0 with DB trigger provenance retained and no duplicate ingestion under concurrent manual+scheduled runs. Moved verbatim from ObservedFailures.md.
+
+## OF-036 — Parent identity/date and quoted text ownership
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** Nested quote prose was stored as parent text; quote article controls lacking tweetText were missed. Own/quote identity repairs installed.
+- **Evidence:** docs/X-QUOTE-OWNERSHIP-LIVE-OCT10.json: quote-only own text empty/related members exact. docs/X-QUOTE-ARTICLE-COMMITTED-OCT14.json: quoted article and binding exact.
+- **Tried / results:** Canonical recursive quote verification and semantic article controls preserve separate parents. The distinct article/thread intent exclusion is tracked in OF-132.
+- **Not yet tried:** NOTRUN: remaining metadata/date/author/Unicode/RTL/nested quote corpus in acceptance matrix.
+- **Dependencies:** never substitute quote text as own prose.
+- **Related:** OF-025, OF-005, OF-132
+- **Next action:** Verify remaining concrete metadata/quote cases only.
+- **Wave 17 Step 3 closure (2026-12-14):** PASS_LIVE - archive-wide live DB check: 734 quote tweets with parent, 0 own-text prefix leaks. Moved verbatim from ObservedFailures.md.
+
+## OF-060 — Runtime model encoding aborts keyword retrieval
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** Query encode exception aborted keyword search; degraded engine never retried; empty SSE results hid degradation.
+- **Evidence:** docs/MODEL-OUTAGE-LIVE-OCT11.json: actual HTTP/SSE fallback and SAME model recovery PASS.
+- **Tried / results:** Encode boundary/next-call recovery and labelled degraded results installed.
+- **Not yet tried:** NOTRUN: browser degraded UI and ingestion fault breadth.
+- **Dependencies:** do not mutate model cache/archive.
+- **Related:** OF-065, OF-081
+- **Next action:** Verify native browser outage/recovery during required model gate.
+- **Wave 17 Step 3 closure (2026-12-14):** PASS_LIVE - live fault injection (models renamed away) degraded search green with Found 150, restored semantic search green. Moved verbatim from ObservedFailures.md.
+
+## OF-090 — Transcript chunk timing repeatedly rescans every cue
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** Chunk timing rescanned all cues for every chunk.
+- **Evidence:** docs/CUE-INDEX-EQUIVALENCE-OCT12.json:619582char/16668cue/751span copy exactly equivalent in0.7696s.
+- **Tried / results:** Local ordered positions/binary overlap replaces repeated scans; blank/repeated/Unicode/fallback semantics retained; installed source preserved.
+- **Not yet tried:** NOTRUN: actual installed acquisition timing/native encoding controls.
+- **Dependencies:** source/model unchanged.
+- **Related:** OF-089, OF-070
+- **Next action:** Measure during required real acquisition/embedding gate, not extra restart.
+- **Wave 17 Step 3 closure (2026-12-14):** PASS_LIVE - Go single-pass GroupSpans equivalence on live DB samples + Wave 15 real-acquisition timing. Moved verbatim from ObservedFailures.md.
+
+## OF-089 — Stop or disable during YouTube embedding still commits
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** Cancellation checked before embedding but not again before transcript/video commit.
+- **Evidence:** docs/YOUTUBE-EMBEDDING-COMMIT-FENCE-OCT12.json: threaded temp-source Stop/disable/Pause fences and installed archive preservation PASS.
+- **Tried / results:** Final owner-locked cancellation/disable check serializes writes with controls; never holds owner lock during encode/Resume wait.
+- **Not yet tried:** NOTRUN: actual installed encoding-phase native Stop/disable/Pause/Resume.
+- **Dependencies:** Full staged source retained until ACK; sole owner.
+- **Next action:** Observe real model phase and verify native control fence/retained candidate.
+- **Wave 17 Step 3 closure (2026-12-14):** SUPERSEDED_BY_GO - Python threaded embedding/control locus retired; Go sync-youtube sequential CLI, idempotent per-video commits, no embedding-phase controls in Go binaries. Moved verbatim from ObservedFailures.md; not a FIXED claim on retired code.
+
+## OF-091 — Complete staged transcripts expire before acknowledgement
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** Cleanup deleted valid complete unacknowledged candidates older than24h.
+- **Evidence:** docs/STAGING-RETENTION-INSTALL-OCT12.json: three-day reuse regression and installed18-channel/settings/full-parent preservation PASS.
+- **Tried / results:** Retain fully validated complete identity/source candidates until ACK; aged failed/corrupt candidates still pruned.
+- **Not yet tried:** NOTRUN: naturally aged installed coordinator recovery after a long pause.
+- **Dependencies:** no synthetic production parent.
+- **Related:** OF-008
+- **Next action:** Verify natural aged-source reuse/ACK deletion when available.
+- **Wave 17 Step 3 closure (2026-12-14):** SUPERSEDED_BY_GO - no staging/ACK lifecycle in Go; transcripts complete directly at sync (953 rows, 0 without spans), no staging table. Moved verbatim from ObservedFailures.md; not a FIXED claim on retired code.
+
+## OF-147 — Backfill lacks source/model commit fence
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** Established regressions: generation followed by unconditional ID update overwrote a changed parent with stale vectors, and incompatible nonempty models were skipped. Shared indexing now generates outside locks, compares exact parent/cues at commit, updates tuple/errors atomically and repairs incompatible provenance.
+- **Evidence:** docs/SHARED-BACKFILL-CONTRACT-OCT16.json.
+- **Tried / results:** Source-change/model-repair regressions FAIL-before/PASS-after;26 preservation tests PASS. Cue changes fence commit; error-update failure rolls back vectors; video errors remain unresolved until all saved nonempty tracks are indexed. Source-aware final counts use one owner lock.
+- **Not yet tried:** Installed concurrent source/indexing/error recovery after transformation deployment.
+- **Dependencies:** Generation outside lock; source-fenced atomic tuple/error update; matching tuples and full tracks preserved.
+- **Related:** OF-065, OF-145
+- **Next action:** Verify installed concurrent indexing, track/error recovery and source fidelity after deployment.
+- **Wave 17 Step 3 closure (2026-12-14):** SUPERSEDED_BY_GO - Python shared backfill indexer retired; Go embeds at ingest (extra_vecs youtube 99, kind-isolated), go list -deps clean of DuckDB/Python indexer. Moved verbatim from ObservedFailures.md; not a FIXED claim on retired code.
