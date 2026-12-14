@@ -1,6 +1,6 @@
 # RAM and CPU Optimization Initial Plan — Tweet Intelligence
 
-> **Status**: Living Architecture Plan (v2.1 - 2026-12-13, **PROVEN LIVE**: native Go cutover + Wave 11 pipeline restorations, Wave 9A-9C + 11)
+> **Status**: Living Architecture Plan (v2.2 - 2026-12-13, **PROVEN LIVE**: native Go cutover + Wave 11 pipeline restorations + Wave 13 fixes, Wave 9A-9C + 11 + 13)
 > **Hardware Constraint**: Windows 11 laptop, **8 GB total RAM** (~80% constantly occupied by OS + browser + daily apps).
 > **Hard Non-Negotiable Targets**:
 > 1. **IDLE State** (no active ingestion, embedding, DB query, search, or MCP call): **0.0 MB RAM** and **0.0% CPU**.
@@ -79,9 +79,23 @@ Audit #5 (2026-12-13) found the Go cutover had silently stopped two pipelines. W
 | **`ti-mcp` 30s idle trimmer** | Private RAM drops **14.9 MiB** after 40s idle (**34.7 -> 19.8 MiB**); next search lazy-reloads in **0.11s** |
 | **Binary `.data` sections** | **0.68 / 0.67 / 0.36 MiB** across `ti-core` / `ti-mcp` / `ti-bridge` (post FIPS-DRBG fix) |
 
-**Honest leftovers (non-blockers):** 4 failed videos will not auto-retry yet (Go sync fetches `pending` only ? retry ladder mirroring still to do); Topic Boxes (521 videos without valid boxes) build after the classify backlog clears via `drain-llm` + box drain.
+**Honest leftovers (non-blockers) - CLOSED in Wave 13 (see Section 6):** bounded failed-video retry now mirrors the ladder (D-086 terminal statuses never retried); Topic Boxes now interleave with classification via a reserved box slice, so they advance continuously instead of waiting for the classify backlog to clear.
 
-## 6. Open Engineering Questions & Iterations
+## 6. Wave 13 Fixes - Measured Live (2026-12-13)
+
+Wave 13 (commit `60d5be7`) closed the P0/P1 items from Audit #6 and the Wave 11 honest leftovers above. All numbers below are live proofs from the Wave 13 run on this machine.
+
+| Item | Fix | Measured proof |
+| :--- | :--- | :--- |
+| **`sync-youtube` published-date guard (P0-1)** | `parsePublished` normalizes RSS dates (RFC3339 kept verbatim, RFC822-style converted) and backfills legacy NULL `published_at` from the InnerTube microformat `publishDate`/`uploadDate`; upserts use `COALESCE(NULLIF(...,'')...)` so an empty date never overwrites a stored one. The 53 Wave 11 videos were verified to carry valid `published_at` - `2026-12-11T20:57:50+00:00` is genuinely the newest upload across the 17 enabled channels' RSS feeds. | `\TweetIntelYouTubeSync` triggered live: **`LastTaskResult = 0`**, 148.1s, peak RAM **33.19 MiB** (< 50 MiB); transcripts **921 -> 941** (+20, complete 912 -> 932), pending **51 -> 29**, failed 4 -> 6 |
+| **`sync-youtube` bounded failed retry (P1-5)** | After pending videos, transient `failed` videos retry bounded per run (`retryEligible`: status `failed` and attempts < 3). Terminal statuses (`no_captions`, `captions_disabled`, `no_matching_language`, `unavailable`, `blocked`) are never re-fetched (D-086). | Same live run as above |
+| **`ti-core` true desktop idle-exit (P1-2)** | `isProbeRequest` exempts the passive paths that were resetting the idle timer every 60s - the extension worker's `capture-errors` replay, paired `GET /v1/runs` + `GET /v1/runs/{id}` reads, `POST /v1/runs`, and `GET /v1/llm/status` (health/status/OPTIONS were already exempt). Opt-in request logging (`TI_HTTP_LOG=1`) named the exact ambient caller. Active UI/ingestion still touches: any in-flight handler blocks idle exit, and ingestion chunk POSTs are not probes. | Live desktop proof with normal Brave running (21-23 processes): `ti-core.exe` started, hit `/v1/status` once (200), **exited cleanly between 55-60s** (`FIRST_EMPTY_AT_S=60`), stayed at **0 processes (0.0 MB RAM / 0.0% CPU)** through t+95s |
+| **`drain-llm` Topic Box interleaving (P1-4)** | `boxReserveFor` reserves 2 of every run with `limit >= 5` for box building, so boxes advance continuously instead of starving behind the tweet backlog; `parseTopics` failures are now surfaced in run stats (`error`). Local `data/settings.json` `box_min_minutes` lowered 13 -> 12 (all 400 videos >=13min were already boxed; gate 12 unlocked 25 candidates) - `data/` is local config, not committed. | `--limit 25` classified 23 tweets (peak **16.93 MiB**, unclassified 793 -> 770); `--limit 5` classified 3 tweets and built **2 Topic Boxes** (peak **17.82 MiB**, `box_valid=1` transcripts 400 -> 402, individual valid boxes 5,992 -> 6,008 (+16), unclassified 770 -> 767) |
+| **Binary `.data` raw sizes** | Re-measured raw `.data` sections on the Wave 13 binaries. | `ti-core.exe` **0.139 MiB**, `ti-mcp.exe` **0.130 MiB**, `ti-bridge.exe` **0.073 MiB** - all < 1 MiB |
+
+- **Tests:** new `TestIsProbeRequest`, `TestBoxReserveFor`, `TestParsePublished`, `TestRetryEligible`; `go test -vet=off -count=1` green for `httpapi`, `llm`, `youtube` (verified at commit time).
+
+## 7. Open Engineering Questions & Iterations
 - [ ] GitHub Actions `schedule` cron: dispatch-proven (run 49146465879 → `cloud-x-feed` 14c14bf) but **zero `schedule`-event runs observed** through 2026-12-13 evening — external free trigger (`repository_dispatch` via cron service) recommended so Tier 1 is genuinely 24/7.
 - [ ] Extension popup-open does not auto-wake `ti-core` by design (offline banner until Start/Run intent via native host); decide explicitly whether popup mount should attempt one `START_BACKEND` when offline.
 - [ ] Re-benchmark IVF `nprobe` / centroid counts at production scale inside `ti-core` (prototype numbers predate cutover).
