@@ -201,6 +201,10 @@ func TestIsProbeRequest(t *testing.T) {
 		{"POST", "/v1/runs"},
 		{"GET", "/v1/runs/run_20261213_092116_20b253"},
 		{"POST", "/v1/runs/run_20261213_092116_20b253/capture-errors"},
+		{"GET", "/v1/settings"},
+		{"GET", "/v1/diagnostics"},
+		{"GET", "/v1/x/checkpoints"},
+		{"GET", "/v1/x/captured-ids"},
 	}
 	for _, c := range probes {
 		if !isProbeRequest(c[0], c[1]) {
@@ -209,7 +213,7 @@ func TestIsProbeRequest(t *testing.T) {
 	}
 	real := [][2]string{
 		{"GET", "/v1/channels"},
-		{"GET", "/v1/diagnostics"},
+		{"PUT", "/v1/settings"},
 		{"POST", "/v1/search"},
 		{"POST", "/v1/runs/run_abc/other"},
 		{"GET", "/v1/videos/abc"},

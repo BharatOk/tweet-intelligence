@@ -117,8 +117,13 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 		return nil
 	})
 	existingArticles := make(map[string]int)
+	existingByTweet := make(map[string]string)
 	_ = e.DB.Query("SELECT article_id, length(coalesce(text,'')) FROM articles", func(st *sqlite.Stmt) error {
 		existingArticles[st.ColumnText(0)] = int(st.ColumnInt64(1))
+		return nil
+	})
+	_ = e.DB.Query("SELECT article_id, linked_tweet_id FROM articles WHERE linked_tweet_id IS NOT NULL AND linked_tweet_id!=''", func(st *sqlite.Stmt) error {
+		existingByTweet[st.ColumnText(1)] = st.ColumnText(0)
 		return nil
 	})
 	cloudMediaCount := func(raw json.RawMessage, declared int64) int64 {
@@ -197,36 +202,52 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 			if cstate == "" {
 				cstate = "complete"
 			}
-			if exLen, existsArt := existingArticles[artID]; existsArt && len(body) <= exLen {
+			// Dedup by tweet_id: a Tier-2 row may already hold this article
+			// under its tweet_id-keyed article_id; update it in place instead
+			// of inserting a second row under the Fx article id.
+			targetArtID := artID
+			tweetKey := strings.TrimSpace(rec.TweetID)
+			if tweetKey != "" {
+				if byTweetID, ok := existingByTweet[tweetKey]; ok {
+					targetArtID = byTweetID
+				}
+			}
+			if exLen, existsArt := existingArticles[targetArtID]; existsArt && len(body) <= exLen {
 				articlesSkipped++
 				continue
 			}
 			var modelName any
 			if vec, ok := e.EmbedText(body); ok && strings.TrimSpace(body) != "" {
 				_, _ = e.DB.ExecArgs("INSERT OR REPLACE INTO extra_vecs(source, kind, author_id, date_ts, vec) VALUES (?,?,?,?,?)",
-					"article:"+artID, "article", aid, pts, embed.EncodeVec(vec))
+					"article:"+targetArtID, "article", aid, pts, embed.EncodeVec(vec))
 				modelName = "all-MiniLM-L6-v2"
 			}
 			rawArt := rec.RawText
 			if rawArt == "" {
 				rawArt = body
 			}
+			if canonH != "" {
+				aid = e.upsertCloudAuthor(aid, canonH, rec.AuthorName, nowISO)
+			}
 			_, _ = e.DB.ExecArgs(
-				"INSERT OR REPLACE INTO articles(article_id,url,author_id,title,author_handle,author_name,raw_text,text,published_at,published_ts,collected_at,content_state,model_name) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-				artID, rec.URL, aid, rec.Title, canonH, rec.AuthorName, rawArt, body, pub, pts, nowISO, cstate, modelName,
+				"INSERT OR REPLACE INTO articles(article_id,url,linked_tweet_id,author_id,title,author_handle,author_name,raw_text,text,published_at,published_ts,collected_at,content_state,model_name) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+				targetArtID, rec.URL, nullableStr(tweetKey), aid, rec.Title, canonH, rec.AuthorName, rawArt, body, pub, pts, nowISO, cstate, modelName,
 			)
 			if body != "" {
-				if _, existsArt := existingArticles[artID]; existsArt {
-					_, _ = e.DB.ExecArgs("DELETE FROM fts WHERE kind='article' AND ext_id=?", artID)
+				if _, existsArt := existingArticles[targetArtID]; existsArt {
+					_, _ = e.DB.ExecArgs("DELETE FROM fts WHERE kind='article' AND ext_id=?", targetArtID)
 				}
-				_, _ = e.DB.ExecArgs("INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('article', ?, ?, ?, ?)", artID, rec.Title, canonH, rec.Title+"\n"+body)
+				_, _ = e.DB.ExecArgs("INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('article', ?, ?, ?, ?)", targetArtID, rec.Title, canonH, rec.Title+"\n"+body)
 			}
-			if _, existsArt := existingArticles[artID]; existsArt {
+			if _, existsArt := existingArticles[targetArtID]; existsArt {
 				articlesUpdated++
 			} else {
 				articlesSaved++
 			}
-			existingArticles[artID] = len(body)
+			existingArticles[targetArtID] = len(body)
+			if tweetKey != "" {
+				existingByTweet[tweetKey] = targetArtID
+			}
 			continue
 		}
 		tid := strings.TrimSpace(rec.TweetID)
@@ -310,6 +331,9 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 			updated++
 			continue
 		}
+		if authorHandle != "" {
+			aid = e.upsertCloudAuthor(aid, authorHandle, rec.AuthorName, nowISO)
+		}
 		_, err := e.DB.ExecArgs(
 			"INSERT OR IGNORE INTO tweets(tweet_id,url,author_id,author_handle,author_name,raw_text,clean_text,posted_at,posted_ts,collected_at,likes,replies,reposts,thread_id,is_thread_root,reply_to_tweet_id,quote_tweet_id,content_state,chunk_spans,unread_media) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
 			tid, rec.URL, aid, authorHandle, rec.AuthorName, rawTxt, txt, rec.PostedAt, pts, nowISO,
@@ -341,4 +365,38 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 		"elapsed_ms":       float64(time.Since(started).Milliseconds()),
 		"source_url":       srcLabel,
 	}, nil
+}
+
+// upsertCloudAuthor resolves the authors-table row for a cloud-ingested
+// handle (Wave 20E): if a row already exists for the normalized handle, its
+// author_id is reused (and a missing display name filled) instead of
+// inserting a second synthetic cloud row, which previously caused spurious
+// AMBIGUOUS_AUTHOR results (Tier-2 numeric id + cloud x: id for one person).
+// Preference among any pre-existing duplicates: non-cloud-scheme ids first
+// (not "x:"/"cloud_"), then earliest first_seen_at.
+func (e *Engine) upsertCloudAuthor(aid, canonH, authorName, nowISO string) string {
+	norm := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(canonH), "@"))
+	if norm == "" {
+		return aid
+	}
+	var existingID, existingName string
+	_ = e.DB.Query("SELECT author_id, COALESCE(name,'') FROM authors WHERE LOWER(LTRIM(handle,'@'))=? ORDER BY CASE WHEN author_id LIKE 'x:%' OR author_id LIKE 'cloud_%' THEN 1 ELSE 0 END, first_seen_at ASC LIMIT 1",
+		func(st *sqlite.Stmt) error {
+			existingID = st.ColumnText(0)
+			existingName = st.ColumnText(1)
+			return nil
+		}, norm)
+	if existingID != "" {
+		if strings.TrimSpace(existingName) == "" && strings.TrimSpace(authorName) != "" {
+			_, _ = e.DB.ExecArgs("UPDATE authors SET name=? WHERE author_id=?", authorName, existingID)
+		}
+		_, _ = e.DB.ExecArgs("UPDATE authors SET last_seen_at=? WHERE author_id=?", nowISO, existingID)
+		return existingID
+	}
+	if aid == "" {
+		aid = "x:" + norm
+	}
+	_, _ = e.DB.ExecArgs("INSERT OR REPLACE INTO authors(author_id,platform,handle,name,aliases,first_seen_at,last_seen_at) VALUES (?,'x',?,?,'[]',?,?)",
+		aid, canonH, authorName, nowISO, nowISO)
+	return aid
 }
