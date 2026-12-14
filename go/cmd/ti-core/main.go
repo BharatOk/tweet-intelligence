@@ -50,6 +50,7 @@ Commands:
   serve       Run HTTP API + MCP SSE/HTTP server with idle auto-exit
   sync-cloud  One-shot cloud X feed sync + local INT8 MiniLM embed
   sync-youtube One-shot YouTube RSS discovery + transcript sync (curl.exe)
+  backfill-published  Fill NULL published_at from Innertube microformat (curl.exe)
   drain-llm   One-shot bounded LLM classify/describe/topic-box drain (curl.exe)`)
 }
 
@@ -146,6 +147,27 @@ func main() {
 		stats, err := youtube.SyncYouTube(eng, nil, *limit)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "sync-youtube error: %v\n", err)
+			os.Exit(1)
+		}
+		b, _ := json.MarshalIndent(stats, "", "  ")
+		fmt.Println(string(b))
+
+	case "backfill-published":
+		fs := flag.NewFlagSet("backfill-published", flag.ExitOnError)
+		dataDir := fs.String("data-dir", "", "Path to data directory")
+		limit := fs.Int("limit", 0, "Max dateless videos to probe (0 = all)")
+		_ = fs.Parse(args)
+
+		eng, err := search.OpenEngine(resolveDataDir(*dataDir))
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "open engine failed: %v\n", err)
+			os.Exit(1)
+		}
+		defer eng.Close()
+
+		stats, err := youtube.BackfillPublished(eng, *limit)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "backfill-published error: %v\n", err)
 			os.Exit(1)
 		}
 		b, _ := json.MarshalIndent(stats, "", "  ")

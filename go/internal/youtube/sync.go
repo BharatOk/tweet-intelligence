@@ -682,3 +682,129 @@ func boolInt(b bool) int {
 }
 
 func vecsOK(eng *search.Engine) bool { return eng.EmbedderReady() }
+
+// parsePublishDateJSON extracts microformat publishDate/uploadDate from an
+// Innertube player response (WEB client carries microformat; ANDROID does not).
+func parsePublishDateJSON(body []byte) string {
+	var data struct {
+		Microformat struct {
+			Renderer struct {
+				PublishDate string `json:"publishDate"`
+				UploadDate  string `json:"uploadDate"`
+			} `json:"playerMicroformatRenderer"`
+		} `json:"microformat"`
+	}
+	if err := json.Unmarshal(body, &data); err != nil {
+		return ""
+	}
+	if data.Microformat.Renderer.PublishDate != "" {
+		return data.Microformat.Renderer.PublishDate
+	}
+	return data.Microformat.Renderer.UploadDate
+}
+
+// innertubeKeyFor scrapes a fresh Innertube API key from a watch page.
+func innertubeKeyFor(vid string) string {
+	watchURL := "https://www.youtube.com/watch?v=" + vid
+	_, pageBody, err := curlx.Do("GET", watchURL, []string{browserUA, "Accept-Language: en-US"}, nil, 60)
+	if err != nil {
+		return ""
+	}
+	page := string(pageBody)
+	key := ExtractInnertubeKey(page)
+	if key == "" && strings.Contains(page, "consent.youtube.com") {
+		if m := consentValRe.FindStringSubmatch(page); m != nil {
+			_, b2, e2 := curlx.Do("GET", watchURL, []string{browserUA, "Accept-Language: en-US", "Cookie: CONSENT=YES+" + m[1]}, nil, 60)
+			if e2 == nil {
+				key = ExtractInnertubeKey(string(b2))
+			}
+		}
+	}
+	return key
+}
+
+// fetchPublishDateWEB POSTs Innertube player (WEB client) and returns the
+// microformat publish date. WEB returns microformat even when playability is
+// UNPLAYABLE, which is sufficient for date backfill.
+func fetchPublishDateWEB(vid, key string) (string, error) {
+	payload, _ := json.Marshal(map[string]any{
+		"context": map[string]any{"client": map[string]any{"clientName": "WEB", "clientVersion": "2.20250101.00.00", "hl": "en"}},
+		"videoId": vid,
+	})
+	code, resp, err := curlx.Do("POST", "https://www.youtube.com/youtubei/v1/player?key="+key,
+		[]string{browserUA, "Content-Type: application/json"}, payload, 30)
+	if err != nil {
+		return "", err
+	}
+	if code >= 400 {
+		return "", fmt.Errorf("innertube HTTP %d", code)
+	}
+	return parsePublishDateJSON(resp), nil
+}
+
+// BackfillPublished fills NULL published_at/published_ts for legacy videos by
+// probing Innertube (WEB) microformat dates: one small POST per video after a
+// single watch-page key scrape. Only NULL columns are written (COALESCE
+// guard), so re-runs are idempotent. limit <= 0 means all dateless rows.
+func BackfillPublished(eng *search.Engine, limit int) (map[string]any, error) {
+	started := time.Now()
+	stats := map[string]any{
+		"checked": 0, "updated": 0, "no_date": 0, "errors": 0,
+		"error_samples": []any{},
+	}
+	var ids []string
+	q := "SELECT video_id FROM videos WHERE published_at IS NULL ORDER BY discovered_at ASC, video_id ASC"
+	args := []any{}
+	if limit > 0 {
+		q += " LIMIT ?"
+		args = append(args, limit)
+	}
+	_ = eng.DB.Query(q, func(st *sqlite.Stmt) error {
+		ids = append(ids, st.ColumnText(0))
+		return nil
+	}, args...)
+	var errSamples []any
+	key := ""
+	for _, vid := range ids {
+		stats["checked"] = stats["checked"].(int) + 1
+		if key == "" {
+			key = innertubeKeyFor(vid)
+		}
+		if key == "" {
+			stats["errors"] = stats["errors"].(int) + 1
+			if len(errSamples) < 20 {
+				errSamples = append(errSamples, map[string]any{"video_id": vid, "error": "no INNERTUBE_API_KEY in watch page"})
+			}
+			continue
+		}
+		date, err := fetchPublishDateWEB(vid, key)
+		if err != nil {
+			key = innertubeKeyFor(vid)
+			if key != "" {
+				date, err = fetchPublishDateWEB(vid, key)
+			}
+		}
+		if err != nil {
+			stats["errors"] = stats["errors"].(int) + 1
+			if len(errSamples) < 20 {
+				errSamples = append(errSamples, map[string]any{"video_id": vid, "error": truncate(err.Error(), 200)})
+			}
+			continue
+		}
+		if date == "" {
+			stats["no_date"] = stats["no_date"].(int) + 1
+			continue
+		}
+		pubStored, pts := parsePublished(date)
+		ts, ok := pts.(int64)
+		if !ok {
+			stats["no_date"] = stats["no_date"].(int) + 1
+			continue
+		}
+		_, _ = eng.DB.ExecArgs("UPDATE videos SET published_at=COALESCE(published_at, ?), published_ts=COALESCE(published_ts, ?) WHERE video_id=?", pubStored, ts, vid)
+		stats["updated"] = stats["updated"].(int) + 1
+	}
+	stats["error_samples"] = errSamples
+	stats["elapsed_ms"] = float64(time.Since(started).Milliseconds())
+	return stats, nil
+}

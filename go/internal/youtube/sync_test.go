@@ -138,3 +138,20 @@ func TestRetryEligible(t *testing.T) {
 		}
 	}
 }
+
+func TestParsePublishDateJSON(t *testing.T) {
+	web := `{"microformat":{"playerMicroformatRenderer":{"publishDate":"2025-08-09T11:10:34-07:00","uploadDate":"2025-08-09T11:10:34-07:00"}}}`
+	if got := parsePublishDateJSON([]byte(web)); got != "2025-08-09T11:10:34-07:00" {
+		t.Fatalf("publishDate got=%q", got)
+	}
+	uploadOnly := `{"microformat":{"playerMicroformatRenderer":{"uploadDate":"2024-09-24T10:53:30-07:00"}}}`
+	if got := parsePublishDateJSON([]byte(uploadOnly)); got != "2024-09-24T10:53:30-07:00" {
+		t.Fatalf("uploadDate fallback got=%q", got)
+	}
+	if got := parsePublishDateJSON([]byte(`{"microformat":{}}`)); got != "" {
+		t.Fatalf("empty microformat got=%q want empty", got)
+	}
+	if got := parsePublishDateJSON([]byte(`not json`)); got != "" {
+		t.Fatalf("garbage got=%q want empty", got)
+	}
+}
