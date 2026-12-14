@@ -160,3 +160,31 @@ func TestCallLLMPerLayerModelRouting(t *testing.T) {
 		t.Fatalf("paths=%v want [/layer-model-x /top-model]", paths)
 	}
 }
+
+func TestCallLLMProvidersEnterHTTPPath(t *testing.T) {
+	for _, provider := range []string{"agy", "openai", "http", "opencode", ""} {
+		rec := &keyRecorder{}
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			rec.record(r.Header.Get("x-goog-api-key"), r.URL.Path)
+			geminiOK(w)
+		}))
+		cfg := testCfg(srv.URL+"/{model}", "k1", "")
+		cfg.Provider = provider
+		cfg.Model = "provider-model"
+		cfg.Layers = map[string]map[string]string{
+			"short_tweet": {"endpoint": srv.URL + "/{model}"},
+		}
+		out, err := CallLLM(cfg, "short_tweet", map[string]string{}, "p")
+		srv.Close()
+		if err != nil {
+			t.Fatalf("provider %q err=%v (must enter HTTP path)", provider, err)
+		}
+		if out != "OK" {
+			t.Fatalf("provider %q out=%q want OK", provider, out)
+		}
+		_, _, paths := rec.snapshot()
+		if len(paths) != 1 || paths[0] != "/provider-model" {
+			t.Fatalf("provider %q paths=%v want [/provider-model] (HTTP request must be made)", provider, paths)
+		}
+	}
+}

@@ -245,9 +245,9 @@ var ceilingRe = regexp.MustCompile(`(?i)max_?output_?tokens|output token limit`)
 // CallLLM performs one provider call (HTTP/Gemini via curl.exe) with the
 // Python ceiling ladder. promptOverride replaces the layer prompt (merge pass).
 func CallLLM(cfg *Config, layer string, vars map[string]string, promptOverride string) (string, error) {
-	if cfg.Provider == "agy" {
-		return "", fmt.Errorf("provider %q (agy CLI) is not supported by the Go drain; set llm.provider=http with a Gemini model", cfg.Provider)
-	}
+	// Any provider value ("agy", "http", "openai", "opencode", ...) uses the
+	// same configured HTTP endpoint path via curl.exe; the provider string is
+	// only a routing label in settings.
 	lay := cfg.Layers[layer] // may be nil
 	promptTpl := defaultPrompts[layer]
 	if v := lay["prompt"]; v != "" {
@@ -846,11 +846,8 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 	stats := map[string]any{
 		"classified": 0, "kept": 0, "rejected": 0, "boxes_built": 0, "skipped": 0,
 	}
-	if cfg.Provider == "agy" || cfg.Provider == "" {
-		stats["error"] = fmt.Sprintf("provider %q is not supported by the Go drain; set llm.provider=http", cfg.Provider)
-		stats["elapsed_ms"] = float64(time.Since(started).Milliseconds())
-		return stats, nil
-	}
+	// NOTE: provider "agy"/"openai"/"opencode"/"http"/"" all take the normal
+	// HTTP drain path below (configured base_url/endpoints); never early-return.
 	if limit <= 0 {
 		limit = 40
 	}
