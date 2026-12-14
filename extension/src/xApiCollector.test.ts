@@ -6,6 +6,7 @@ import {
   collectXViaDeviceFollow,
   extractBottomCursor,
   extractTimelineTweetIds,
+  mapDeviceFollowRecords,
   parseTwidUserId,
 } from './xApiCollector';
 
@@ -200,6 +201,102 @@ describe('collectXViaDeviceFollow fallbacks (all must return undefined, dispatch
     const d = deps({ fetchFn: fakeFetch(['ERROR']) });
     expect(await collectXViaDeviceFollow(opts, d)).toBeUndefined();
     expect(d.dispatchBatch).not.toHaveBeenCalled();
+  });
+});
+
+// Wave 23: device_follow fidelity — quoted parents, X Articles, note_tweet
+// untruncation, and a STRICT timeline-authors-only watchlist.
+describe('mapDeviceFollowRecords Wave 23 fidelity', () => {
+  const FIDELITY_USERS = {
+    ...USERS,
+    '9003': { id_str: '9003', screen_name: 'quotedauthor', name: 'Quoted' },
+    '9009': { id_str: '9009', screen_name: 'pollutedguest', name: 'Guest' },
+  };
+
+  function fidelityPayload(tweets: Record<string, any>, entries: string[]) {
+    return {
+      globalObjects: { tweets, users: FIDELITY_USERS },
+      timeline: { instructions: [{ addEntries: { entries: entries.map((id) => ({ entryId: `tweet-${id}`, content: {} })) } }] },
+    };
+  }
+
+  it('emits the quoted parent present in the payload exactly once, with its own author', () => {
+    const quoter = tweet('101', '9001');
+    quoter.quoted_status_id_str = '201';
+    const parent = tweet('201', '9003', 'the quoted parent text');
+    parent.quoted_status_id_str = '';
+    const pl = fidelityPayload({ '101': quoter, '201': parent }, ['101']);
+    const records = mapDeviceFollowRecords(pl, ['101']);
+    expect(records.map((r: any) => r.tweet_id)).toEqual(['101', '201']);
+    const parentRec = records.find((r: any) => r.tweet_id === '201');
+    expect(parentRec.author_handle).toBe('quotedauthor');
+    expect(parentRec.clean_text).toBe('the quoted parent text');
+    // Dedup: parent also a timeline entry -> still emitted once.
+    const pl2 = fidelityPayload({ '101': quoter, '201': parent }, ['101', '201']);
+    const records2 = mapDeviceFollowRecords(pl2, ['101', '201']);
+    expect(records2.filter((r: any) => r.tweet_id === '201')).toHaveLength(1);
+    // Missing quote parent in payload -> no phantom record, no crash.
+    const pl3 = fidelityPayload({ '101': quoter }, ['101']);
+    expect(mapDeviceFollowRecords(pl3, ['101']).map((r: any) => r.tweet_id)).toEqual(['101']);
+  });
+
+  it('preserves ext.article as article_links + a kind=article record, and entities article URLs', () => {
+    const withExt = tweet('301', '9001', 'https://x.com/i/article/301');
+    withExt.quoted_status_id_str = '';
+    (withExt as any).ext = {
+      article: {
+        id: '301',
+        title: 'Big Article',
+        content: { blocks: [{ text: 'para one' }, { text: 'para two' }] },
+        cover_media: { original_img_url: 'https://pbs.twimg.com/cover.jpg' },
+      },
+    };
+    const entOnly = tweet('302', '9001', 'read this https://t.co/abc');
+    entOnly.quoted_status_id_str = '';
+    (entOnly.entities as any).urls = [{ url: 'https://t.co/abc', expanded_url: 'https://x.com/i/article/302' }];
+    const pl = fidelityPayload({ '301': withExt, '302': entOnly }, ['301', '302']);
+    const records = mapDeviceFollowRecords(pl, ['301', '302']);
+    const t301 = records.find((r: any) => r.tweet_id === '301' && r.kind === 'tweet');
+    expect(t301.article_links).toEqual(['https://x.com/i/article/301']);
+    const a301 = records.find((r: any) => r.kind === 'article');
+    expect(a301).toMatchObject({
+      article_id: '301', tweet_id: '301', title: 'Big Article',
+      author_handle: 'coldemailchris', cover_url: 'https://pbs.twimg.com/cover.jpg',
+    });
+    expect(a301.text).toBe('para one\npara two');
+    const t302 = records.find((r: any) => r.tweet_id === '302');
+    expect(t302.article_links).toEqual(['https://x.com/i/article/302']);
+    expect(records.filter((r: any) => r.kind === 'article')).toHaveLength(1);
+  });
+
+  it('prefers ext.note_tweet full text over the truncated compat full_text', () => {
+    const long = tweet('401', '9001', 'a very long truncated post… https://t.co/xyz');
+    long.quoted_status_id_str = '';
+    (long as any).ext = { note_tweet: { text: 'the full untruncated long post text' } };
+    const pl = fidelityPayload({ '401': long }, ['401']);
+    const records = mapDeviceFollowRecords(pl, ['401']);
+    expect(records[0].clean_text).toBe('the full untruncated long post text');
+    expect(records[0].raw_text).toBe('the full untruncated long post text');
+  });
+
+  it('watchlist is STRICTLY timeline authors: quoted/mentioned guests never pollute it', async () => {
+    const quoter = tweet('101', '9001', 'quoting someone');
+    quoter.quoted_status_id_str = '201';
+    const parent = tweet('201', '9009', 'guest parent text');
+    parent.quoted_status_id_str = '';
+    const pl = fidelityPayload({ '101': quoter, '201': parent }, ['101']);
+    const d = deps({ fetchFn: fakeFetch([pl]) });
+    const result = await collectXViaDeviceFollow(
+      { runId: 'run-1', expectedAccount: '@overtimebharat', knownCheckpointIds: [], maxPostsPerRun: 200 },
+      d,
+    );
+    expect(result?.ok).toBe(true);
+    const watch = (d.onWatchlistHandles as any).mock.calls[0][0] as string[];
+    expect(watch).toEqual(['@coldemailchris']);
+    expect(watch).not.toContain('@pollutedguest');
+    // The quoted parent IS captured as a record (fidelity), just not watchlisted.
+    const dispatchedIds = d.dispatchBatch.mock.calls.flatMap((c: any[]) => c[0].map((r: any) => r.tweet_id));
+    expect(dispatchedIds).toContain('201');
   });
 });
 

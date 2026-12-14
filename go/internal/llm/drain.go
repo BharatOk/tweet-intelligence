@@ -12,9 +12,12 @@
 package llm
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -90,17 +93,19 @@ ITEMS (one JSON object per line):
 
 // Config is the subset of settings.llm the drain needs.
 type Config struct {
-	Provider         string
-	Model            string
-	APIKey           string
-	FallbackAPIKey   string
-	Endpoint         string
-	HeadersJSON      string
-	ResponseTextPath string
-	Layers           map[string]map[string]string
-	MaxOutputTokens  int
-	BoxMinMinutes    float64
-	TimeoutSeconds   int
+	Provider          string
+	Model             string
+	APIKey            string
+	FallbackAPIKey    string
+	Endpoint          string
+	HeadersJSON       string
+	ResponseTextPath  string
+	Layers            map[string]map[string]string
+	MaxOutputTokens   int
+	BoxMinMinutes     float64
+	TimeoutSeconds    int
+	AgyBin            string
+	AgyTimeoutSeconds int
 }
 
 func LoadConfig(dataDir string) (*Config, error) {
@@ -115,6 +120,12 @@ func LoadConfig(dataDir string) (*Config, error) {
 		TimeoutSeconds:   180,
 	}
 	cfg.FallbackAPIKey = os.Getenv("TWEET_INTELLIGENCE_FALLBACK_API_KEY")
+	// Default agy adapter: the committed scripts/agy_adapter.cmd next to data/
+	if cand := filepath.Join(filepath.Dir(dataDir), "scripts", "agy_adapter.cmd"); dataDir != "" {
+		if _, err := os.Stat(cand); err == nil {
+			cfg.AgyBin = cand
+		}
+	}
 	raw, err := os.ReadFile(filepath.Join(dataDir, "settings.json"))
 	if err != nil {
 		return cfg, nil
@@ -132,6 +143,12 @@ func LoadConfig(dataDir string) (*Config, error) {
 	}
 	if v := getStr("provider"); v != "" {
 		cfg.Provider = v
+	}
+	if v := getStr("agy_bin"); v != "" {
+		cfg.AgyBin = v
+	}
+	if n := 0; json.Unmarshal(doc.LLM["agy_timeout"], &n) == nil && n > 0 {
+		cfg.AgyTimeoutSeconds = n
 	}
 	if v := getStr("model"); v != "" {
 		cfg.Model = v
@@ -242,12 +259,89 @@ func extractPath(payload any, path string) (any, error) {
 
 var ceilingRe = regexp.MustCompile(`(?i)max_?output_?tokens|output token limit`)
 
+var errAgyBinUnavailable = errors.New("agy adapter binary unavailable")
+
+// callAgy mirrors Python llm._call_agy: fence the prompt ("no tools"), run
+// `<agy_bin> --input-format text --output-format json --model <cfg.Model>`
+// with the prompt on stdin, and unwrap the last JSON envelope's "response".
+func callAgy(cfg *Config, prompt string) (string, error) {
+	bin := strings.TrimSpace(cfg.AgyBin)
+	if bin == "" {
+		bin = "agy"
+	}
+	timeout := time.Duration(cfg.AgyTimeoutSeconds) * time.Second
+	if timeout <= 0 {
+		timeout = 1800 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	model := strings.TrimSpace(cfg.Model)
+	if model == "" {
+		model = "opencode/big-pickle"
+	}
+	cmd := exec.CommandContext(ctx, bin, "--input-format", "text", "--output-format", "json", "--model", model)
+	cmd.Stdin = strings.NewReader("Do not use any tools. Answer directly from the prompt.\n\n" + prompt)
+	var stdout, stderr strings.Builder
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		if errors.Is(err, os.ErrNotExist) || errors.Is(err, exec.ErrNotFound) {
+			return "", fmt.Errorf("%w: %s (%v)", errAgyBinUnavailable, bin, err)
+		}
+		if ctx.Err() == context.DeadlineExceeded {
+			return "", fmt.Errorf("agy: call timed out after %s", timeout)
+		}
+		// Non-zero exit may still carry a SUCCESS envelope on stdout (adapter
+		// exits 1 only on ERROR, but parse defensively below).
+		if strings.TrimSpace(stdout.String()) == "" {
+			detail := strings.TrimSpace(stderr.String())
+			if len(detail) > 300 {
+				detail = detail[len(detail)-300:]
+			}
+			return "", fmt.Errorf("agy: adapter failed (%v): %s", err, detail)
+		}
+	}
+	lines := strings.Split(stdout.String(), "\n")
+	for i := len(lines) - 1; i >= 0; i-- {
+		line := strings.TrimSpace(lines[i])
+		if !strings.HasPrefix(line, "{") {
+			continue
+		}
+		var env map[string]any
+		if json.Unmarshal([]byte(line), &env) != nil {
+			continue
+		}
+		if resp, ok := env["response"].(string); ok && env["status"] == "SUCCESS" && strings.TrimSpace(resp) != "" {
+			return strings.TrimSpace(resp), nil
+		}
+		msg := "adapter returned no usable response"
+		for _, k := range []string{"error", "message"} {
+			if v, ok := env[k].(string); ok && v != "" {
+				msg = v
+				break
+			}
+		}
+		if len(msg) > 300 {
+			msg = msg[:300]
+		}
+		return "", fmt.Errorf("agy: %s", msg)
+	}
+	detail := strings.TrimSpace(stderr.String())
+	if detail == "" {
+		detail = strings.TrimSpace(stdout.String())
+	}
+	if len(detail) > 300 {
+		detail = detail[len(detail)-300:]
+	}
+	return "", fmt.Errorf("agy: returned no JSON envelope: %s", detail)
+}
+
 // CallLLM performs one provider call (HTTP/Gemini via curl.exe) with the
 // Python ceiling ladder. promptOverride replaces the layer prompt (merge pass).
 func CallLLM(cfg *Config, layer string, vars map[string]string, promptOverride string) (string, error) {
-	// Any provider value ("agy", "http", "openai", "opencode", ...) uses the
-	// same configured HTTP endpoint path via curl.exe; the provider string is
-	// only a routing label in settings.
+	// Non-agy providers ("http", "openai", "opencode", ...) use the configured
+	// HTTP endpoint path via curl.exe below; "agy" routes to the local
+	// adapter CLI (see callAgy) after the prompt is built.
 	lay := cfg.Layers[layer] // may be nil
 	promptTpl := defaultPrompts[layer]
 	if v := lay["prompt"]; v != "" {
@@ -256,6 +350,18 @@ func CallLLM(cfg *Config, layer string, vars map[string]string, promptOverride s
 	prompt := promptOverride
 	if prompt == "" {
 		prompt = fill(promptTpl, vars)
+	}
+	// Python parity: provider "agy" hands the prompt to the local agy adapter
+	// CLI (settings agy_bin), which carries its own login and per-layer model
+	// routing. Only a missing adapter binary falls back to the HTTP path.
+	if strings.EqualFold(strings.TrimSpace(cfg.Provider), "agy") {
+		out, aerr := callAgy(cfg, prompt)
+		if aerr == nil {
+			return out, nil
+		}
+		if !errors.Is(aerr, errAgyBinUnavailable) {
+			return "", aerr
+		}
 	}
 	bodyTpl := lay["request_json"]
 	if bodyTpl == "" {
@@ -846,8 +952,8 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 	stats := map[string]any{
 		"classified": 0, "kept": 0, "rejected": 0, "boxes_built": 0, "skipped": 0,
 	}
-	// NOTE: provider "agy"/"openai"/"opencode"/"http"/"" all take the normal
-	// HTTP drain path below (configured base_url/endpoints); never early-return.
+	// NOTE: never early-return on provider: "agy" routes each call to the
+	// local adapter inside CallLLM; other providers take the HTTP path.
 	if limit <= 0 {
 		limit = 40
 	}

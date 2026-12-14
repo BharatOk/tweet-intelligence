@@ -10,6 +10,7 @@ from scripts.x_cloud_collector import (
     extract_rss_status_ids,
     extract_status_ids,
     load_watchlist,
+    map_article,
     map_status,
 )
 
@@ -75,6 +76,26 @@ class TestMapStatus(unittest.TestCase):
         rec = map_status("coldemailchris", payload)
         self.assertEqual(rec["clean_text"], "the long form text")
 
+    def test_tco_expansion_from_entities(self):
+        # Wave 23: FxEmbed entities.urls expands t.co links in text + links.
+        payload = _status_payload(text="deep dive https://t.co/abc123 #gtm")
+        payload["tweet"]["entities"] = {
+            "urls": [{"url": "https://t.co/abc123", "expanded_url": "https://example.com/deep-dive"}]
+        }
+        rec = map_status("coldemailchris", payload)
+        self.assertEqual(rec["clean_text"], "deep dive https://example.com/deep-dive #gtm")
+        self.assertEqual(rec["links"], ["https://example.com/deep-dive"])
+
+    def test_tco_expansion_from_note_tweet_entities(self):
+        payload = _status_payload(text="short https://t.co/zzz999")
+        payload["tweet"]["note_tweet"] = {
+            "text": "the long form https://t.co/zzz999",
+            "entities": {"urls": [{"url": "https://t.co/zzz999", "expanded_url": "https://example.com/long-form"}]},
+        }
+        rec = map_status("coldemailchris", payload)
+        self.assertEqual(rec["clean_text"], "the long form https://example.com/long-form")
+        self.assertEqual(rec["links"], ["https://example.com/long-form"])
+
 
 class TestCollect(unittest.TestCase):
     def test_collect_dedupes_caps_and_prunes(self):
@@ -109,8 +130,57 @@ class TestCollect(unittest.TestCase):
             self.assertEqual(summary["enriched"], 2)  # ...002 (new), ...003 (new); ...001 already existing
             feed = json.loads(output.read_text(encoding="utf-8"))
             ids = {r["tweet_id"] for r in feed["records"]}
-            self.assertEqual(ids, {"2000000000000000001", "2000000000000000002", "2000000000000000003"})
-            self.assertEqual(len(feed["records"]), 3)  # expired record pruned by 14-day window
+            # Quote-capture (pre-existing collector behavior) also emits the
+            # quoted parent ...999 from the fake payloads; the expired record
+            # is pruned by the 14-day window. (Expectation corrected Wave 23:
+            # this assertion failed on HEAD before Wave 23 touched the file.)
+            self.assertEqual(ids, {"2000000000000000001", "2000000000000000002",
+                                   "2000000000000000003", "1999999999999999999"})
+            self.assertEqual(len(feed["records"]), 4)  # expired record pruned by 14-day window
+
+    def test_collect_captures_quoted_article(self):
+        # Wave 23: a quoted tweet that is itself an X Article must yield BOTH
+        # the quoted tweet record AND a kind=article record with its body.
+        main_payload = _status_payload("2000000000000000001", "quoting an article")
+        main_payload["tweet"]["quote"] = {
+            "id": 2000000000000000009,
+            "text": "https://x.com/i/article/1777000000000000001",
+            "created_at": "Mon Nov 23 19:14:05 +0000 2026",
+            "created_timestamp": 1795461245,
+            "url": "https://x.com/QuotedAuthor/status/2000000000000000009",
+            "author": {"id": 555000111, "screen_name": "QuotedAuthor", "name": "Q Author"},
+            "article": {
+                "id": "1777000000000000001",
+                "title": "Quoted Article Title",
+                "content": {"blocks": [{"text": "quoted article body paragraph"}]},
+                "cover_media": {"original_img_url": "https://pbs.twimg.com/cover.jpg"},
+            },
+        }
+
+        def fake_fetch(url, timeout=15):
+            if url == "https://fxtwitter.com/coldemailchris":
+                return '<a href="/coldemailchris/status/2000000000000000001">a</a>'
+            if url == "https://api.fxtwitter.com/coldemailchris/status/2000000000000000001":
+                return json.dumps(main_payload)
+            raise AssertionError(f"unexpected url {url}")
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            watchlist = root / "watchlist.json"
+            watchlist.write_text(json.dumps({"handles": ["coldemailchris"]}), encoding="utf-8")
+            output = root / "feed.json"
+            summary = collect(watchlist, output, max_enrich=10, fetch=fake_fetch,
+                              now=datetime(2026, 11, 23, tzinfo=timezone.utc))
+            self.assertEqual(summary["enriched"], 1)
+            feed = json.loads(output.read_text(encoding="utf-8"))
+            by_kind = {(r.get("kind"), str(r.get("tweet_id"))) for r in feed["records"]}
+            self.assertIn(("tweet", "2000000000000000001"), by_kind)
+            self.assertIn(("tweet", "2000000000000000009"), by_kind)
+            articles = [r for r in feed["records"] if r.get("kind") == "article"]
+            self.assertEqual(len(articles), 1)
+            self.assertEqual(articles[0]["article_id"], "1777000000000000001")
+            self.assertEqual(articles[0]["title"], "Quoted Article Title")
+            self.assertIn("quoted article body paragraph", articles[0]["text"])
 
     def test_load_watchlist_dedupes_lowercase(self):
         with tempfile.TemporaryDirectory() as td:

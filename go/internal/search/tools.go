@@ -592,6 +592,109 @@ func (e *Engine) DailyBrief(hours int) string {
 	return strings.TrimSpace(strings.Join(out, "\n"))
 }
 
+// BriefSections returns the structured brief (sections + counts + gaps) for
+// the last hours, mirroring DailyBrief's window/caps so text and structured
+// views describe the same edition.
+func (e *Engine) BriefSections(hours int) (map[string][]map[string]any, []string) {
+	if hours <= 0 {
+		hours = 24
+	}
+	hours = max(1, min(hours, 24*14))
+	cutoff := time.Now().Unix() - int64(hours)*3600
+	sections := map[string][]map[string]any{
+		"articles": {}, "posts": {}, "quick": {}, "threads": {}, "videos": {},
+	}
+	var gaps []string
+
+	_ = e.DB.Query("SELECT article_id, COALESCE(url,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(title,''), COALESCE(published_ts,0), COALESCE(content_state,'complete'), COALESCE(ai_summary,''), COALESCE(NULLIF(text,''), raw_text, '') "+
+		"FROM articles WHERE published_ts >= ? ORDER BY published_ts DESC LIMIT 40",
+		func(st *sqlite.Stmt) error {
+			ts := st.ColumnInt64(4)
+			sections["articles"] = append(sections["articles"], map[string]any{
+				"ref": "article:" + st.ColumnText(0), "url": st.ColumnText(1), "author": st.ColumnText(2),
+				"title": st.ColumnText(3), "date": formatDay(ts), "state": st.ColumnText(5),
+				"summary": clipWords(st.ColumnText(6), 400), "excerpt": clipWords(st.ColumnText(7), 300),
+			})
+			return nil
+		}, cutoff)
+
+	_ = e.DB.Query("SELECT tweet_id, COALESCE(url,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(posted_ts,0), COALESCE(content_state,'complete'), COALESCE(ai_summary,''), COALESCE(NULLIF(clean_text,''), raw_text, ''), COALESCE(ai_class,'keep') "+
+		"FROM tweets WHERE posted_ts >= ? AND COALESCE(thread_id,'')='' ORDER BY posted_ts DESC LIMIT 80",
+		func(st *sqlite.Stmt) error {
+			if st.ColumnText(7) != "keep" {
+				return nil
+			}
+			ts := st.ColumnInt64(3)
+			txt := st.ColumnText(6)
+			summary := st.ColumnText(5)
+			if summary == "" {
+				summary = txt
+			}
+			if st.ColumnText(4) != "complete" && len(gaps) < 20 {
+				gaps = append(gaps, fmt.Sprintf("tweet:%s (%s, %s)", st.ColumnText(0), st.ColumnText(2), st.ColumnText(4)))
+			}
+			bucket := "quick"
+			flat := strings.Join(strings.Fields(txt), " ")
+			if len(flat) >= 240 {
+				bucket = "posts"
+			}
+			sections[bucket] = append(sections[bucket], map[string]any{
+				"ref": "tweet:" + st.ColumnText(0), "url": st.ColumnText(1), "author": st.ColumnText(2),
+				"date": formatDay(ts), "state": st.ColumnText(4),
+				"summary": clipWords(summary, 400), "excerpt": clipWords(txt, 300),
+			})
+			return nil
+		}, cutoff)
+
+	_ = e.DB.Query("SELECT th.thread_id, COALESCE(tw.url,''), COALESCE(NULLIF(tw.author_handle,''), tw.author_name, 'unknown'), COALESCE(tw.posted_ts, th.updated_ts, 0), COALESCE(th.coverage_state,'complete'), COALESCE(th.members,'[]') "+
+		"FROM threads th LEFT JOIN tweets tw ON tw.tweet_id=th.root_tweet_id WHERE COALESCE(tw.posted_ts, th.updated_ts, 0) >= ? ORDER BY 4 DESC LIMIT 40",
+		func(st *sqlite.Stmt) error {
+			var mems []struct {
+				Text string `json:"text"`
+			}
+			_ = json.Unmarshal([]byte(st.ColumnText(5)), &mems)
+			root := st.ColumnText(0)
+			url := st.ColumnText(1)
+			if url == "" {
+				url = "https://x.com/i/status/" + root
+			}
+			sections["threads"] = append(sections["threads"], map[string]any{
+				"ref": "thread:" + root, "url": url, "author": st.ColumnText(2),
+				"date": formatDay(st.ColumnInt64(3)), "state": st.ColumnText(4),
+				"members": len(mems),
+			})
+			return nil
+		}, cutoff)
+
+	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.url,''), COALESCE(y.name, y.handle, 'YouTube'), COALESCE(v.title,''), COALESCE(v.published_ts, t.fetched_ts, 0), COALESCE(v.transcript_status,'pending') "+
+		"FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id "+
+		"LEFT JOIN transcripts t ON t.video_id=v.video_id AND t.rowid=(SELECT MIN(rowid) FROM transcripts WHERE video_id=v.video_id) "+
+		"WHERE COALESCE(v.published_ts, t.fetched_ts, 0) >= ? ORDER BY 5 DESC LIMIT 40",
+		func(st *sqlite.Stmt) error {
+			vid := st.ColumnText(0)
+			url := st.ColumnText(1)
+			if url == "" {
+				url = "https://www.youtube.com/watch?v=" + vid
+			}
+			sections["videos"] = append(sections["videos"], map[string]any{
+				"ref": "youtube:" + vid, "url": url, "channel": st.ColumnText(2),
+				"title": st.ColumnText(3), "date": formatDay(st.ColumnInt64(4)), "state": st.ColumnText(5),
+			})
+			return nil
+		}, cutoff)
+
+	caps := map[string]int{"articles": 6, "posts": 8, "quick": 8, "threads": 6, "videos": 3}
+	for k, capN := range caps {
+		if len(sections[k]) > capN {
+			sections[k] = sections[k][:capN]
+		}
+	}
+	if gaps == nil {
+		gaps = []string{}
+	}
+	return sections, gaps
+}
+
 func minFloat(a, b float64) float64 {
 	if a < b {
 		return a
@@ -1020,6 +1123,98 @@ func (e *Engine) GetVideoHTTP(videoID string) (map[string]any, bool) {
 			return nil
 		}, videoID)
 	return out, out != nil
+}
+
+// GetVideoTopicBoxesHTTP mirrors lab Python video_boxes: per transcript
+// track, boxes are exposed only when box_valid=1, with chunk ranges and
+// token estimates derived from chunk_spans.
+func (e *Engine) GetVideoTopicBoxesHTTP(videoID string) (map[string]any, bool) {
+	type spanRow struct {
+		StartMS *int64 `json:"start_ms"`
+		EndMS   *int64 `json:"end_ms"`
+		Text    string `json:"text"`
+	}
+	runsOf := func(ids []int) [][2]int64 {
+		seen := map[int]bool{}
+		var uniq []int
+		for _, id := range ids {
+			if !seen[id] {
+				seen[id] = true
+				uniq = append(uniq, id)
+			}
+		}
+		sort.Ints(uniq)
+		var out [][2]int64
+		for _, id := range uniq {
+			if len(out) > 0 && int64(id) == out[len(out)-1][1]+1 {
+				out[len(out)-1][1] = int64(id)
+			} else {
+				out = append(out, [2]int64{int64(id), int64(id)})
+			}
+		}
+		return out
+	}
+	tracks := []map[string]any{}
+	_ = e.DB.Query("SELECT language, is_generated, COALESCE(chunk_spans,'[]'), COALESCE(topic_boxes,''), box_valid FROM transcripts WHERE video_id=? ORDER BY is_generated, language",
+		func(st *sqlite.Stmt) error {
+			lang := st.ColumnText(0)
+			gen := st.ColumnInt64(1) != 0
+			valid := st.ColumnInt64(4) != 0
+			var spans []spanRow
+			_ = json.Unmarshal([]byte(st.ColumnText(2)), &spans)
+			boxes := []map[string]any{}
+			if valid {
+				var doc struct {
+					Boxes []topicBox `json:"boxes"`
+				}
+				if json.Unmarshal([]byte(st.ColumnText(3)), &doc) == nil {
+					for _, b := range doc.Boxes {
+						var ids []int
+						estTokens := 0
+						for _, ci := range b.Chunks {
+							if ci >= 0 && ci < len(spans) {
+								ids = append(ids, ci)
+								estTokens += len([]rune(spans[ci].Text)) / 4
+							}
+						}
+						ranges := [][2]any{}
+						for _, r := range runsOf(ids) {
+							var startMs, endMs any
+							if spans[r[0]].StartMS != nil {
+								startMs = *spans[r[0]].StartMS
+							}
+							if spans[r[1]].EndMS != nil {
+								endMs = *spans[r[1]].EndMS
+							}
+							ranges = append(ranges, [2]any{startMs, endMs})
+						}
+						if ranges == nil {
+							ranges = [][2]any{}
+						}
+						if ids == nil {
+							ids = []int{}
+						}
+						boxes = append(boxes, map[string]any{
+							"id": b.ID, "description": b.Description, "unclassified": b.Unclassified,
+							"chunk_ids": ids, "est_tokens": estTokens, "ranges_ms": ranges,
+						})
+					}
+				}
+			}
+			status := "pending"
+			if valid {
+				status = "done"
+			}
+			tracks = append(tracks, map[string]any{
+				"language": lang, "is_generated": gen, "status": status,
+				"chunk_count": len(spans), "boxes": boxes,
+			})
+			return nil
+		}, videoID)
+	if len(tracks) == 0 {
+		return nil, false
+	}
+	return map[string]any{"video_id": videoID, "tracks": tracks}, true
 }
 
 func (e *Engine) GetChannelVideosHTTP(channelID string, limit, offset int) (map[string]any, bool) {

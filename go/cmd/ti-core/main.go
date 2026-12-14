@@ -18,6 +18,7 @@ import (
 	llmpkg "tweet-intelligence/internal/llm"
 	"tweet-intelligence/internal/mcp"
 	"tweet-intelligence/internal/search"
+	"tweet-intelligence/internal/sqlite"
 	"tweet-intelligence/internal/youtube"
 )
 
@@ -49,9 +50,11 @@ Commands:
   mcp         Run stdio MCP JSON-RPC server (on-demand, zero idle)
   serve       Run HTTP API + MCP SSE/HTTP server with idle auto-exit
   sync-cloud  One-shot cloud X feed sync + local INT8 MiniLM embed
+  enrich-incomplete  Bounded FxEmbed enrichment of truncated tweets + dangling quotes (curl.exe, < 25 MiB)
   sync-youtube One-shot YouTube RSS discovery + transcript sync (curl.exe)
   backfill-published  Fill NULL published_at from Innertube microformat (curl.exe)
-  drain-llm   One-shot bounded LLM classify/describe/topic-box drain (curl.exe)`)
+  drain-llm   One-shot bounded LLM classify/describe/topic-box drain (curl.exe)
+  backup      Verified SQLite backup (VACUUM INTO + integrity check, keep newest 7)`)
 }
 
 func main() {
@@ -131,6 +134,21 @@ func main() {
 		b, _ := json.MarshalIndent(stats, "", "  ")
 		fmt.Println(string(b))
 
+	case "enrich-incomplete":
+		fs := flag.NewFlagSet("enrich-incomplete", flag.ExitOnError)
+		dataDir := fs.String("data-dir", "", "Path to data directory")
+		limit := fs.Int("limit", 20, "Max candidates to enrich this run")
+		_ = fs.Parse(args)
+
+		// Direct-SQLite path (no Engine/IVF/embedder load) keeps Peak WS < 25 MiB.
+		stats, err := search.EnrichIncomplete(resolveDataDir(*dataDir), *limit)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "enrich-incomplete error: %v\n", err)
+			os.Exit(1)
+		}
+		b, _ := json.MarshalIndent(stats, "", "  ")
+		fmt.Println(string(b))
+
 	case "sync-youtube":
 		fs := flag.NewFlagSet("sync-youtube", flag.ExitOnError)
 		dataDir := fs.String("data-dir", "", "Path to data directory")
@@ -198,6 +216,33 @@ func main() {
 			os.Exit(1)
 		}
 		b, _ := json.MarshalIndent(stats, "", "  ")
+		fmt.Println(string(b))
+
+	case "backup":
+		fs := flag.NewFlagSet("backup", flag.ExitOnError)
+		dataDir := fs.String("data-dir", "", "Path to data directory")
+		noTask := fs.Bool("no-register-task", false, "Skip daily scheduled-task registration")
+		_ = fs.Parse(args)
+
+		ddir := resolveDataDir(*dataDir)
+		// Direct-SQLite path (no Engine/IVF load) keeps the backup's memory low.
+		db, err := sqlite.Open(filepath.Join(ddir, "ti.sqlite"), false)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "backup open db failed: %v\n", err)
+			os.Exit(1)
+		}
+		res, err := httpapi.RunVerifiedBackup(db, ddir)
+		db.Close()
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "backup failed: %v\n", err)
+			os.Exit(1)
+		}
+		if !*noTask {
+			if terr := httpapi.EnsureDailyBackupTask("", ddir); terr != nil {
+				fmt.Fprintf(os.Stderr, "warning: scheduled task registration failed: %v\n", terr)
+			}
+		}
+		b, _ := json.MarshalIndent(res, "", "  ")
 		fmt.Println(string(b))
 
 	default:

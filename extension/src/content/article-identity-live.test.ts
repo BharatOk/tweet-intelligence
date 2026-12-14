@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 import {it,expect,vi,afterEach} from 'vitest';
-import {readFileSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
+import {dirname,join} from 'node:path';
 import {JSDOM} from 'jsdom';
 import {extractTweet} from './extract';
 import {extractArticle} from './articles';
 import {extractXDetailRecord} from './x';
 afterEach(()=>{vi.useRealTimers();vi.restoreAllMocks();window.history.replaceState(null,'','/');});
 it('binds the live quoted article root to its status identity',()=>{
- const source=JSON.parse(readFileSync('docs/X-QUOTE-ARTICLE-DOM-OCT14.json','utf8'));
+ const repoFile=(p:string)=>{for(let dir=process.cwd();;){const c=join(dir,p);if(existsSync(c))return c;if(dirname(dir)===dir)throw new Error(`fixture not found: ${p}`);dir=dirname(dir);}};
+ const source=JSON.parse(readFileSync(repoFile('docs/X-QUOTE-ARTICLE-DOM-OCT14.json'),'utf8'));
  const doc=new JSDOM(source.cards[0]).window.document;
  expect(extractTweet(doc.querySelector('article[data-testid="tweet"]')!)?.tweet_id).toBe('2101014272021008735');
  expect(extractArticle(doc,'https://x.com/i/article/2101014272021008735')).toMatchObject({content_state:'complete',title:'How To Master GTM Engineering (FULL COURSE)'});

@@ -1,13 +1,21 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { extractArticle, parseArticleBlocks } from './articles';
 import { extractXDetailRecord, XContentCoordinator } from './x';
 import { SELECTORS } from './selectors';
 
-const fixture = readFileSync('tests/fixtures/x-article-canonical.html', 'utf8');
-const quotedPreview = readFileSync('tests/fixtures/x-quoted-article-preview.html', 'utf8');
-const troyArticle = readFileSync('tests/fixtures/x-article-troy-v12.html', 'utf8');
+const repoFile = (p: string) => {
+  for (let dir = process.cwd(); ; dir = dirname(dir)) {
+    const candidate = join(dir, p);
+    if (existsSync(candidate)) return candidate;
+    if (dirname(dir) === dir) throw new Error(`fixture not found walking up from cwd: ${p}`);
+  }
+};
+const fixture = readFileSync(repoFile('tests/fixtures/x-article-canonical.html'), 'utf8');
+const quotedPreview = readFileSync(repoFile('tests/fixtures/x-quoted-article-preview.html'), 'utf8');
+const troyArticle = readFileSync(repoFile('tests/fixtures/x-article-troy-v12.html'), 'utf8');
 // Fully mounted fixtures fit in one viewport; lazy traversal overrides this layout.
 beforeEach(() => {
   vi.spyOn(window, 'scrollY', 'get').mockReturnValue(0);
@@ -23,7 +31,7 @@ beforeEach(() => {
 
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); window.history.replaceState(null, '', '/'); });
 
-const quotedThread = readFileSync('tests/fixtures/x-quoted-thread-preview.html', 'utf8');
+const quotedThread = readFileSync(repoFile('tests/fixtures/x-quoted-thread-preview.html'), 'utf8');
 it('opens the real no-href quoted thread control and preserves the surrounding post', async () => {
   vi.useFakeTimers();
   window.history.replaceState(null, '', '/coldemailchris/status/2107985325238960530');
@@ -285,7 +293,7 @@ it('preserves authored code and image descriptions without widget labels',()=>{
 });
 
 it('retains all five authored GIF descriptions from the live article DOM', () => {
-  const media = JSON.parse(readFileSync('tests/fixtures/x-article-gif-descriptions.json', 'utf8'));
+  const media = JSON.parse(readFileSync(repoFile('tests/fixtures/x-article-gif-descriptions.json'), 'utf8'));
   const body = document.createElement('div');
   body.innerHTML = media.map((item: { html: string }) => item.html).join('');
   expect(parseArticleBlocks(body).map(block => block.content)).toEqual(media.map((item: { description: string }) => item.description));

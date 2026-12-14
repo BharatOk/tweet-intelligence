@@ -132,53 +132,145 @@ function isoFromTwitterDate(value: unknown): string {
   return Number.isFinite(ms) ? new Date(ms).toISOString() : '';
 }
 
-/** Map globalObjects tweets (in timeline order) to DOM-collector-compatible records. */
+function findCoverUrl(obj: any, depth = 0): string {
+  if (depth > 6 || !obj) return '';
+  if (typeof obj === 'object') {
+    for (const k of ['original_img_url', 'url', 'media_url_https']) {
+      const v = obj[k];
+      if (typeof v === 'string' && v.startsWith('http')) return v;
+    }
+    for (const v of Object.values(obj)) {
+      const r = findCoverUrl(v, depth + 1);
+      if (r) return r;
+    }
+  }
+  return '';
+}
+
+/** Article payload attached to a tweet (`ext.article` in device_follow, else `article`). */
+function tweetArticle(t: any): any {
+  const art = t?.ext?.article ?? t?.article;
+  return art && typeof art === 'object' ? art : null;
+}
+
+/** Canonical X Article links for a tweet: ext.article identity + article URLs in entities. */
+function collectArticleLinks(t: any, entities: any): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const push = (u: unknown) => {
+    const s = String(u || '');
+    if (s && !seen.has(s)) { seen.add(s); out.push(s); }
+  };
+  const art = tweetArticle(t);
+  if (art) {
+    if (typeof art.url === 'string' && art.url) push(art.url);
+    else if (art.id) push(`https://x.com/i/article/${String(art.id)}`);
+  }
+  for (const u of Array.isArray(entities?.urls) ? entities.urls : []) {
+    const exp = String(u?.expanded_url || u?.url || '');
+    if (/\/i\/article\/\d+/.test(exp)) push(exp);
+  }
+  return out;
+}
+
+/** Map one globalObjects tweet to a tweet record (+ optional article record). */
+function mapOneDeviceFollowTweet(id: string, t: any, users: any): { record: any; article?: any } | null {
+  // Long note tweets: compat full_text is truncated ("… https://t.co/…"); the
+  // untruncated text rides in ext.note_tweet when the payload carries it.
+  const noteText = String(t?.ext?.note_tweet?.text || t?.note_tweet?.text || '');
+  const text = noteText || String(t.full_text || t.text || '');
+  if (!text) return null;
+  const user = users[String(t.user_id_str || '')] || {};
+  const handle = String(user.screen_name || '');
+  const authorId = t.user_id_str ? String(t.user_id_str) : undefined;
+  const entities = t.entities || {};
+  const media: string[] = (Array.isArray(entities.media) ? entities.media : [])
+    .map((m: any) => m?.media_url_https || m?.url || '')
+    .filter(Boolean);
+  const postedAt = isoFromTwitterDate(t.created_at);
+  const likes = Number(t.favorite_count) || 0;
+  const replies = Number(t.reply_count) || 0;
+  const reposts = Number(t.retweet_count) || 0;
+  const quoteId = t.quoted_status_id_str ? String(t.quoted_status_id_str) : undefined;
+  const record = {
+    kind: 'tweet',
+    tweet_id: String(id),
+    url: `https://x.com/${handle || 'i'}/status/${id}`,
+    author_id: authorId,
+    author_handle: handle,
+    author_name: String(user.name || ''),
+    raw_text: text,
+    clean_text: text,
+    timestamp: postedAt || null,
+    posted_at: postedAt || null,
+    likes,
+    replies,
+    reposts,
+    quote_tweet_id: quoteId,
+    metrics: { likes, replies, reposts },
+    reply_to: t.in_reply_to_status_id_str ? String(t.in_reply_to_status_id_str) : undefined,
+    reply_to_tweet_id: t.in_reply_to_status_id_str ? String(t.in_reply_to_status_id_str) : undefined,
+    quote_id: quoteId,
+    conversation_id: t.conversation_id_str ? String(t.conversation_id_str) : String(id),
+    media,
+    hashtags: (Array.isArray(entities.hashtags) ? entities.hashtags : []).map((h: any) => String(h?.text || '')).filter(Boolean),
+    links: (Array.isArray(entities.urls) ? entities.urls : []).map((u: any) => u?.expanded_url || u?.url || '').filter(Boolean),
+    article_links: collectArticleLinks(t, entities),
+    content_state: 'complete',
+  };
+  const art = tweetArticle(t);
+  if (!art?.id) return { record };
+  const blocks = Array.isArray(art.content?.blocks) ? art.content.blocks : [];
+  const body = blocks.map((b: any) => String(b?.text || '')).filter(Boolean).join('\n')
+    || String(art.text || '');
+  if (!body) return { record };
+  return {
+    record,
+    article: {
+      kind: 'article',
+      article_id: String(art.id),
+      tweet_id: String(id),
+      url: record.url,
+      title: String(art.title || ''),
+      author_id: authorId,
+      author_handle: handle,
+      author_name: String(user.name || ''),
+      raw_text: body,
+      text: body,
+      clean_text: body,
+      blocks,
+      cover_url: findCoverUrl(art.cover_media || {}),
+      published_at: postedAt || null,
+      posted_at: postedAt || null,
+      content_state: 'complete',
+    },
+  };
+}
+
+/**
+ * Map globalObjects tweets (in timeline order) to DOM-collector-compatible records.
+ * Quoted parents present in the same payload are emitted once, in discovery
+ * order after their quoter, instead of leaving a dangling quote_tweet_id.
+ */
 export function mapDeviceFollowRecords(payload: any, orderedIds: string[]): any[] {
   const tweets = payload?.globalObjects?.tweets || {};
   const users = payload?.globalObjects?.users || {};
   const records: any[] = [];
-  for (const id of orderedIds) {
+  const emitted = new Set<string>();
+  const queue: string[] = [...orderedIds];
+  for (let i = 0; i < queue.length; i++) {
+    const id = queue[i];
+    if (emitted.has(id)) continue;
     const t = tweets[id];
     if (!t) continue;
-    const text = String(t.full_text || t.text || '');
-    if (!text) continue;
-    const user = users[String(t.user_id_str || '')] || {};
-    const handle = String(user.screen_name || '');
-    const entities = t.entities || {};
-    const media: string[] = (Array.isArray(entities.media) ? entities.media : [])
-      .map((m: any) => m?.media_url_https || m?.url || '')
-      .filter(Boolean);
-    const postedAt = isoFromTwitterDate(t.created_at);
-    const likes = Number(t.favorite_count) || 0;
-    const replies = Number(t.reply_count) || 0;
-    const reposts = Number(t.retweet_count) || 0;
-    const quoteId = t.quoted_status_id_str ? String(t.quoted_status_id_str) : undefined;
-    records.push({
-      kind: 'tweet',
-      tweet_id: String(id),
-      url: `https://x.com/${handle || 'i'}/status/${id}`,
-      author_id: t.user_id_str ? String(t.user_id_str) : undefined,
-      author_handle: handle,
-      author_name: String(user.name || ''),
-      raw_text: text,
-      clean_text: text,
-      timestamp: postedAt || null,
-      posted_at: postedAt || null,
-      likes,
-      replies,
-      reposts,
-      quote_tweet_id: quoteId,
-      metrics: { likes, replies, reposts },
-      reply_to: t.in_reply_to_status_id_str ? String(t.in_reply_to_status_id_str) : undefined,
-      reply_to_tweet_id: t.in_reply_to_status_id_str ? String(t.in_reply_to_status_id_str) : undefined,
-      quote_id: quoteId,
-      conversation_id: t.conversation_id_str ? String(t.conversation_id_str) : String(id),
-      media,
-      hashtags: (Array.isArray(entities.hashtags) ? entities.hashtags : []).map((h: any) => String(h?.text || '')).filter(Boolean),
-      links: (Array.isArray(entities.urls) ? entities.urls : []).map((u: any) => u?.expanded_url || u?.url || '').filter(Boolean),
-      article_links: [],
-      content_state: 'complete',
-    });
+    emitted.add(id);
+    const mapped = mapOneDeviceFollowTweet(id, t, users);
+    if (mapped) {
+      records.push(mapped.record);
+      if (mapped.article) records.push(mapped.article);
+    }
+    const quoteId = t.quoted_status_id_str ? String(t.quoted_status_id_str) : '';
+    if (quoteId && tweets[quoteId] && !emitted.has(quoteId)) queue.push(quoteId);
   }
   return records;
 }
@@ -231,6 +323,11 @@ export async function collectXViaDeviceFollow(
   const buffered: any[] = [];
   const bufferedIds = new Set<string>();
   const seenUsers: Record<string, any> = {};
+  // Watchlist source of truth: authors of actual timeline entries ONLY
+  // (timelineIds -> tweets[id].user_id_str -> users[uid].screen_name).
+  // seenUsers (every globalObjects user) also contains quoted / mentioned /
+  // retweeted handles and must never pollute the device_follow watchlist.
+  const timelineAuthorHandles = new Set<string>();
   let totalTimelineItems = 0;
   let verified = false;
   let selfScreenName = '';
@@ -273,6 +370,13 @@ export async function collectXViaDeviceFollow(
     totalTimelineItems += timelineIds.length;
     if (!timelineIds.length) break;
 
+    for (const tid of timelineIds) {
+      const tw = payload.globalObjects.tweets?.[tid];
+      const uid = tw?.user_id_str ? String(tw.user_id_str) : '';
+      const hn = normalizeHandle(payload.globalObjects.users?.[uid]?.screen_name);
+      if (hn) timelineAuthorHandles.add(hn);
+    }
+
     for (const record of mapDeviceFollowRecords(payload, timelineIds)) {
       if (known.has(record.tweet_id) || bufferedIds.has(record.tweet_id)) continue;
       bufferedIds.add(record.tweet_id);
@@ -290,12 +394,10 @@ export async function collectXViaDeviceFollow(
   deps.onDetectedAccount?.(selfScreenName);
 
   const selfNorm = normalizeHandle(selfScreenName);
-  const watchlistHandles = [...new Set(
-    buffered
-      .map((r) => normalizeHandle(r.author_handle))
-      .concat(Object.values(seenUsers).map((u: any) => normalizeHandle(u?.screen_name)))
-      .filter((h) => h && h !== selfNorm),
-  )].map((h) => `@${h}`);
+  const watchlistHandles = [...timelineAuthorHandles]
+    .filter((h) => h && h !== selfNorm)
+    .sort()
+    .map((h) => `@${h}`);
   if (watchlistHandles.length) deps.onWatchlistHandles?.(watchlistHandles);
 
   const records = buffered.slice(0, Math.max(0, opts.maxPostsPerRun));

@@ -107,12 +107,13 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 		replies  int64
 		reposts  int64
 		unread   int64
+		authorID string
 	}
 	existing := make(map[string]existingTweet)
-	_ = e.DB.Query("SELECT tweet_id, length(coalesce(clean_text,'')), coalesce(thread_id,''), coalesce(reply_to_tweet_id,''), coalesce(likes,0), coalesce(replies,0), coalesce(reposts,0), coalesce(unread_media,0) FROM tweets", func(st *sqlite.Stmt) error {
+	_ = e.DB.Query("SELECT tweet_id, length(coalesce(clean_text,'')), coalesce(thread_id,''), coalesce(reply_to_tweet_id,''), coalesce(likes,0), coalesce(replies,0), coalesce(reposts,0), coalesce(unread_media,0), coalesce(author_id,'') FROM tweets", func(st *sqlite.Stmt) error {
 		existing[st.ColumnText(0)] = existingTweet{
 			cleanLen: int(st.ColumnInt64(1)), threadID: st.ColumnText(2), replyTo: st.ColumnText(3),
-			likes: st.ColumnInt64(4), replies: st.ColumnInt64(5), reposts: st.ColumnInt64(6), unread: st.ColumnInt64(7),
+			likes: st.ColumnInt64(4), replies: st.ColumnInt64(5), reposts: st.ColumnInt64(6), unread: st.ColumnInt64(7), authorID: st.ColumnText(8),
 		}
 		return nil
 	})
@@ -216,6 +217,13 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 				articlesSkipped++
 				continue
 			}
+			// Resolve the canonical author_id BEFORE writing extra_vecs so the
+			// vector row always carries the same author_id as articles/authors
+			// (Wave 23: previously the vec was written with the unresolved,
+			// possibly synthetic aid and only then re-pointed at the authors row).
+			if canonH != "" {
+				aid = e.upsertCloudAuthor(aid, canonH, rec.AuthorName, nowISO)
+			}
 			var modelName any
 			if vec, ok := e.EmbedText(body); ok && strings.TrimSpace(body) != "" {
 				_, _ = e.DB.ExecArgs("INSERT OR REPLACE INTO extra_vecs(source, kind, author_id, date_ts, vec) VALUES (?,?,?,?,?)",
@@ -225,9 +233,6 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 			rawArt := rec.RawText
 			if rawArt == "" {
 				rawArt = body
-			}
-			if canonH != "" {
-				aid = e.upsertCloudAuthor(aid, canonH, rec.AuthorName, nowISO)
 			}
 			_, _ = e.DB.ExecArgs(
 				"INSERT OR REPLACE INTO articles(article_id,url,linked_tweet_id,author_id,title,author_handle,author_name,raw_text,text,published_at,published_ts,collected_at,content_state,model_name) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -301,10 +306,25 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 				skipped++
 				continue
 			}
+			// Resolve canonical author_id BEFORE any extra_vecs write (Wave 23):
+			// the vec row must carry the same author_id the tweet row ends up
+			// with, i.e. the authors-table id for this normalized handle.
+			if authorHandle != "" {
+				aid = e.upsertCloudAuthor(aid, authorHandle, rec.AuthorName, nowISO)
+			}
+			if aid == "" {
+				aid = ex.authorID
+			}
 			_, _ = e.DB.ExecArgs(
-				"UPDATE tweets SET url=CASE WHEN COALESCE(url,'')='' THEN ? ELSE url END, author_id=CASE WHEN COALESCE(author_id,'')='' THEN ? ELSE author_id END, author_handle=?, raw_text=CASE WHEN length(?)>length(coalesce(clean_text,'')) THEN ? ELSE raw_text END, clean_text=CASE WHEN length(?)>length(coalesce(clean_text,'')) THEN ? ELSE clean_text END, likes=?, replies=?, reposts=?, thread_id=COALESCE(NULLIF(?,'') ,thread_id), reply_to_tweet_id=COALESCE(NULLIF(?,'') ,reply_to_tweet_id), quote_tweet_id=COALESCE(NULLIF(?,'') ,quote_tweet_id), unread_media=? WHERE tweet_id=?",
+				"UPDATE tweets SET url=CASE WHEN COALESCE(url,'')='' THEN ? ELSE url END, author_id=?, author_handle=?, raw_text=CASE WHEN length(?)>length(coalesce(clean_text,'')) THEN ? ELSE raw_text END, clean_text=CASE WHEN length(?)>length(coalesce(clean_text,'')) THEN ? ELSE clean_text END, likes=?, replies=?, reposts=?, thread_id=COALESCE(NULLIF(?,'') ,thread_id), reply_to_tweet_id=COALESCE(NULLIF(?,'') ,reply_to_tweet_id), quote_tweet_id=COALESCE(NULLIF(?,'') ,quote_tweet_id), unread_media=? WHERE tweet_id=?",
 				rec.URL, aid, authorHandle, txt, rawTxt, txt, txt, rec.Likes, rec.Replies, rec.Reposts, rec.ThreadID, replyTo, rec.QuoteTweetID, mediaCount, tid,
 			)
+			// Substantially longer text invalidates the old classification:
+			// drain-llm selects ai_class IS NULL, so reset it (and ai_done_at)
+			// to force reclassification on the full untruncated text.
+			if longer && len(txt) > ex.cleanLen+40 {
+				_, _ = e.DB.ExecArgs("UPDATE tweets SET ai_class=NULL, ai_done_at=NULL WHERE tweet_id=?", tid)
+			}
 			if longer {
 				_, _ = e.DB.ExecArgs("UPDATE tweets SET chunk_spans=? WHERE tweet_id=?", string(spansJSON), tid)
 				_, _ = e.DB.ExecArgs("DELETE FROM fts WHERE kind='tweet' AND ext_id=?", tid)
@@ -317,6 +337,7 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 				}
 			}
 			newEntry := ex
+			newEntry.authorID = aid
 			if longer {
 				newEntry.cleanLen = len(txt)
 			}
@@ -351,7 +372,7 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 				)
 			}
 		}
-		existing[tid] = existingTweet{cleanLen: len(txt), threadID: rec.ThreadID, replyTo: replyTo, likes: rec.Likes, replies: rec.Replies, reposts: rec.Reposts, unread: mediaCount}
+		existing[tid] = existingTweet{cleanLen: len(txt), threadID: rec.ThreadID, replyTo: replyTo, likes: rec.Likes, replies: rec.Replies, reposts: rec.Reposts, unread: mediaCount, authorID: aid}
 		saved++
 	}
 	return map[string]any{

@@ -6,9 +6,9 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -19,6 +19,7 @@ import (
 
 	"tweet-intelligence/internal/embed"
 	"tweet-intelligence/internal/sqlite"
+	"tweet-intelligence/internal/youtube"
 )
 
 var (
@@ -169,9 +170,11 @@ func (s *Server) handleStartRun(w *Response, r *Request) {
 		return
 	}
 
-	// Coalesce or reject active run conflict
-	var activeID string
-	qSQL := "SELECT run_id FROM runs WHERE status IN ('running','paused')"
+	// Coalesce or reject active run conflict. A run with no heartbeat older
+	// than 24h is immortal-stale (e.g. September paused rows): retire it to
+	// cancelled instead of coalescing every new run into it forever.
+	var activeID, activeStarted string
+	qSQL := "SELECT run_id, COALESCE(started_at,'') FROM runs WHERE status IN ('running','paused')"
 	var qArgs []any
 	if scope != "all" {
 		qSQL += " AND source IN (?, 'all')"
@@ -180,8 +183,16 @@ func (s *Server) handleStartRun(w *Response, r *Request) {
 	qSQL += " ORDER BY started_at DESC LIMIT 1"
 	_ = s.eng.DB.Query(qSQL, func(st *sqlite.Stmt) error {
 		activeID = st.ColumnText(0)
+		activeStarted = st.ColumnText(1)
 		return nil
 	}, qArgs...)
+	if activeID != "" && activeStarted != "" {
+		if startedAt, perr := time.Parse(time.RFC3339Nano, activeStarted); perr == nil && time.Since(startedAt) > 24*time.Hour {
+			nowStr := time.Now().UTC().Format(time.RFC3339)
+			_, _ = s.eng.DB.ExecArgs("UPDATE runs SET status='cancelled', finished_at=?, stop_reason='stale_24h_no_heartbeat' WHERE run_id=? AND status IN ('running','paused')", nowStr, activeID)
+			activeID = ""
+		}
+	}
 
 	if activeID != "" {
 		if trigger == "scheduled" && scope == "x" {
@@ -636,8 +647,8 @@ func (s *Server) commitXBatchBytes(raw []byte) (int, map[string]any) {
 				modelName = "all-MiniLM-L6-v2"
 			}
 			_, _ = s.eng.DB.ExecArgs(
-				"INSERT OR REPLACE INTO articles(article_id,url,author_id,title,author_handle,author_name,raw_text,text,published_at,published_ts,collected_at,content_state,model_name) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-				rec.ArticleID, rec.URL, aid, rec.Title, canonicalHandleHTTP(rec.AuthorHandle), rec.AuthorName, firstNonEmpty(rec.RawText, body), body, pub, pts, nowISO, cstate, modelName,
+				"INSERT OR REPLACE INTO articles(article_id,url,linked_tweet_id,author_id,title,author_handle,author_name,raw_text,text,published_at,published_ts,collected_at,content_state,model_name) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+				rec.ArticleID, rec.URL, nullableStrHTTP(rec.TweetID), aid, rec.Title, canonicalHandleHTTP(rec.AuthorHandle), rec.AuthorName, firstNonEmpty(rec.RawText, body), body, pub, pts, nowISO, cstate, modelName,
 			)
 			if body != "" && exists == 0 {
 				_, _ = s.eng.DB.ExecArgs("INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('article', ?, ?, ?, ?)", rec.ArticleID, rec.Title, canonicalHandleHTTP(rec.AuthorHandle), rec.Title+"\n"+body)
@@ -779,76 +790,171 @@ func (s *Server) handleContentChunks(w *Response, r *Request) {
 	writeSuccess(w, map[string]any{"staged": true, "final": true, "bytes": len(assembled)})
 }
 
-func (s *Server) handleLlmStatus(w *Response, r *Request) {
-	var twPend, thPend, arPend, trPend int64
-	_ = s.eng.DB.Query("SELECT SUM(CASE WHEN ai_summary IS NULL AND length(COALESCE(clean_text,''))>=40 THEN 1 ELSE 0 END) FROM tweets", func(st *sqlite.Stmt) error { twPend = st.ColumnInt64(0); return nil })
-	_ = s.eng.DB.Query("SELECT SUM(CASE WHEN ai_summary IS NULL THEN 1 ELSE 0 END) FROM threads", func(st *sqlite.Stmt) error { thPend = st.ColumnInt64(0); return nil })
-	_ = s.eng.DB.Query("SELECT SUM(CASE WHEN ai_summary IS NULL THEN 1 ELSE 0 END) FROM articles", func(st *sqlite.Stmt) error { arPend = st.ColumnInt64(0); return nil })
-	_ = s.eng.DB.Query("SELECT SUM(CASE WHEN box_valid=0 THEN 1 ELSE 0 END) FROM transcripts", func(st *sqlite.Stmt) error { trPend = st.ColumnInt64(0); return nil })
+// llmQueueCounts derives per-bucket pending/done/needs_attention from the Go
+// schema (ai_class/ai_summary/ai_done_at/box_valid — there are no ai_status
+// columns). Keys match the Python queue_status buckets the UI reads
+// (boxes/short_posts/long_posts/threads/articles) plus the legacy
+// tweets/transcripts keys earlier Go clients used. needs_attention counts
+// partial rows (a result marker without the classification marker) — the
+// rows handleLlmRequeue resets.
+func (s *Server) llmQueueCounts() map[string]any {
+	count := func(sql string) int64 {
+		var c int64
+		_ = s.eng.DB.Query(sql, func(st *sqlite.Stmt) error { c = st.ColumnInt64(0); return nil })
+		return c
+	}
+	bucket := func(pending, done, needs int64) map[string]any {
+		return map[string]any{"pending": pending, "waiting": int64(0), "needs_attention": needs, "done": done}
+	}
+	standalone := "(thread_id IS NULL OR thread_id='' OR thread_id NOT IN (SELECT thread_id FROM threads WHERE coverage_state='complete' AND json_array_length(members)>=2))"
+	short := "length(COALESCE(clean_text,'')) BETWEEN 1 AND 380 AND " + standalone
+	long := "length(COALESCE(clean_text,'')) > 380 AND " + standalone
+	boxes := bucket(
+		count("SELECT COUNT(*) FROM transcripts WHERE box_valid=0"),
+		count("SELECT COUNT(*) FROM transcripts WHERE box_valid=1"),
+		count("SELECT COUNT(*) FROM transcripts WHERE box_valid=0 AND topic_boxes IS NOT NULL AND length(topic_boxes)>2"),
+	)
+	threads := bucket(
+		count("SELECT COUNT(*) FROM threads WHERE ai_summary IS NULL AND coverage_state='complete'"),
+		count("SELECT COUNT(*) FROM threads WHERE ai_done_at IS NOT NULL"),
+		count("SELECT COUNT(*) FROM threads WHERE ai_done_at IS NOT NULL AND ai_summary IS NULL"),
+	)
+	articles := bucket(
+		count("SELECT COUNT(*) FROM articles WHERE ai_summary IS NULL AND length(COALESCE(NULLIF(text,''), raw_text, '')) >= 200"),
+		count("SELECT COUNT(*) FROM articles WHERE ai_done_at IS NOT NULL"),
+		count("SELECT COUNT(*) FROM articles WHERE ai_done_at IS NOT NULL AND ai_summary IS NULL"),
+	)
+	return map[string]any{
+		"boxes":       boxes,
+		"transcripts": boxes,
+		"short_posts": bucket(
+			count("SELECT COUNT(*) FROM tweets WHERE ai_class IS NULL AND "+short),
+			count("SELECT COUNT(*) FROM tweets WHERE ai_done_at IS NOT NULL AND "+short),
+			count("SELECT COUNT(*) FROM tweets WHERE ai_class IS NULL AND ai_summary IS NOT NULL AND "+short),
+		),
+		"long_posts": bucket(
+			count("SELECT COUNT(*) FROM tweets WHERE ai_class IS NULL AND "+long),
+			count("SELECT COUNT(*) FROM tweets WHERE ai_done_at IS NOT NULL AND "+long),
+			count("SELECT COUNT(*) FROM tweets WHERE ai_class IS NULL AND ai_summary IS NOT NULL AND "+long),
+		),
+		"tweets": bucket(
+			count("SELECT COUNT(*) FROM tweets WHERE ai_summary IS NULL AND length(COALESCE(clean_text,''))>=40"),
+			count("SELECT COUNT(*) FROM tweets WHERE ai_done_at IS NOT NULL"),
+			count("SELECT COUNT(*) FROM tweets WHERE ai_class IS NULL AND ai_summary IS NOT NULL"),
+		),
+		"threads":  threads,
+		"articles": articles,
+	}
+}
 
+func (s *Server) handleLlmStatus(w *Response, r *Request) {
 	var enabled, apiSet bool
+	provider := ""
 	if b, err := os.ReadFile(s.eng.SettingsPath); err == nil {
 		var doc struct {
 			LLM struct {
-				Enabled bool   `json:"enabled"`
-				APIKey  string `json:"api_key"`
+				Enabled  bool   `json:"enabled"`
+				APIKey   string `json:"api_key"`
+				Provider string `json:"provider"`
 			} `json:"llm"`
 		}
 		if json.Unmarshal(b, &doc) == nil {
 			enabled = doc.LLM.Enabled
 			apiSet = strings.TrimSpace(doc.LLM.APIKey) != ""
+			provider = strings.ToLower(strings.TrimSpace(doc.LLM.Provider))
 		}
 	}
+	// Python configured(): the agy local CLI carries its own login (no key).
+	configured := enabled && (provider == "agy" || apiSet)
+
+	var lastError any
+	_ = s.eng.DB.Query("SELECT COALESCE(message,''), COALESCE(first_seen_at,'') FROM errors WHERE source='system:llm' AND resolved=0 ORDER BY id DESC LIMIT 1",
+		func(st *sqlite.Stmt) error {
+			lastError = map[string]any{"message": st.ColumnText(0), "at": nullableStrHTTP(st.ColumnText(1))}
+			return nil
+		})
 	writeSuccess(w, map[string]any{
 		"enabled":      enabled,
 		"api_key_set":  apiSet,
-		"configured":   enabled && apiSet,
+		"provider":     provider,
+		"configured":   configured,
 		"worker_alive": false,
-		"queue": map[string]any{
-			"tweets":      map[string]any{"pending": twPend},
-			"threads":     map[string]any{"pending": thPend},
-			"articles":    map[string]any{"pending": arPend},
-			"transcripts": map[string]any{"pending": trPend},
-		},
-		"last_error": nil,
+		"queue":        s.llmQueueCounts(),
+		"last_error":   lastError,
 	})
 }
 
+// handleLlmRequeue resets failed/partial rows for one table back to pending
+// so the drain retries them, and returns the real number of rows changed.
+// Go schema has no ai_status/ai_error columns, so the resettable states are:
+// tweets partial (ai_class NULL but ai_summary set) or a key-scoped rejected
+// verdict (ad/story); threads/articles partial (ai_done_at set, no summary)
+// or a key-scoped row; transcripts invalid boxes (box_valid=0 with stored
+// boxes) or a key-scoped video's boxes.
 func (s *Server) handleLlmRequeue(w *Response, r *Request) {
 	var body struct {
 		Table string `json:"table"`
+		Key   string `json:"key"`
 	}
 	_ = json.Unmarshal(r.Body, &body)
-	writeSuccess(w, map[string]any{"table": body.Table, "requeued": 0})
+	table := strings.TrimSpace(body.Table)
+	key := strings.TrimSpace(body.Key)
+	var n int64
+	var err error
+	switch table {
+	case "tweets":
+		if key != "" {
+			n, err = s.eng.DB.ExecArgs("UPDATE tweets SET ai_class=NULL, ai_summary=NULL, ai_done_at=NULL WHERE tweet_id=? AND ai_class IN ('ad','story')", key)
+		} else {
+			n, err = s.eng.DB.ExecArgs("UPDATE tweets SET ai_summary=NULL, ai_done_at=NULL WHERE ai_class IS NULL AND ai_summary IS NOT NULL")
+		}
+	case "threads":
+		if key != "" {
+			n, err = s.eng.DB.ExecArgs("UPDATE threads SET ai_summary=NULL, ai_done_at=NULL WHERE thread_id=?", key)
+		} else {
+			n, err = s.eng.DB.ExecArgs("UPDATE threads SET ai_done_at=NULL WHERE ai_done_at IS NOT NULL AND ai_summary IS NULL")
+		}
+	case "articles":
+		if key != "" {
+			n, err = s.eng.DB.ExecArgs("UPDATE articles SET ai_summary=NULL, ai_done_at=NULL WHERE article_id=?", key)
+		} else {
+			n, err = s.eng.DB.ExecArgs("UPDATE articles SET ai_done_at=NULL WHERE ai_done_at IS NOT NULL AND ai_summary IS NULL")
+		}
+	case "transcripts":
+		if key != "" {
+			n, err = s.eng.DB.ExecArgs("UPDATE transcripts SET topic_boxes=NULL, box_sig=NULL, box_valid=0, ai_done_at=NULL WHERE video_id=? AND (topic_boxes IS NOT NULL OR box_valid=1)", key)
+		} else {
+			n, err = s.eng.DB.ExecArgs("UPDATE transcripts SET topic_boxes=NULL, box_sig=NULL, ai_done_at=NULL WHERE box_valid=0 AND topic_boxes IS NOT NULL AND length(topic_boxes)>2")
+		}
+	default:
+		writeError(w, 400, "LLM_REQUEUE_TABLE_UNKNOWN", "Requeue needs one of: tweets, threads, articles, transcripts.", nil)
+		return
+	}
+	if err != nil {
+		writeError(w, 500, "LLM_REQUEUE_FAILED", err.Error(), nil)
+		return
+	}
+	if key != "" {
+		_, _ = s.eng.DB.ExecArgs("UPDATE errors SET resolved=1 WHERE source='system:llm' AND resolved=0 AND item_id LIKE ?", "%"+key+"%")
+	}
+	writeSuccess(w, map[string]any{"table": table, "requeued": n})
 }
 
 func (s *Server) handleBackups(w *Response, r *Request) {
 	backupDir := filepath.Join(s.eng.DataDir, "backups")
 	if r.Method == httpMethodPost {
-		_ = os.MkdirAll(backupDir, 0o755)
-		stamp := time.Now().UTC().Format("20060102_150405")
-		dst := filepath.Join(backupDir, fmt.Sprintf("ti_backup_%s.sqlite", stamp))
-		srcFile, err := os.Open(filepath.Join(s.eng.DataDir, "ti.sqlite"))
-		if err != nil {
-			writeError(w, 500, "BACKUP_FAILED", err.Error(), nil)
+		res, berr := RunVerifiedBackup(s.eng.DB, s.eng.DataDir)
+		if berr != nil {
+			code := 500
+			codeStr := "BACKUP_FAILED"
+			if strings.Contains(berr.Error(), ErrInsufficientDiskSpace.Error()) {
+				code = 507
+				codeStr = "INSUFFICIENT_DISK_SPACE"
+			}
+			writeError(w, code, codeStr, berr.Error(), nil)
 			return
 		}
-		defer srcFile.Close()
-		dstFile, err := os.Create(dst)
-		if err != nil {
-			writeError(w, 500, "BACKUP_FAILED", err.Error(), nil)
-			return
-		}
-		_, cerr := io.Copy(dstFile, srcFile)
-		_ = dstFile.Close()
-		if cerr != nil {
-			writeError(w, 500, "BACKUP_FAILED", cerr.Error(), nil)
-			return
-		}
-		writeSuccess(w, map[string]any{
-			"backup_file": dst,
-			"created_at":  time.Now().UTC().Format(time.RFC3339),
-		})
+		writeSuccess(w, res)
 		return
 	}
 	entries, _ := os.ReadDir(backupDir)
@@ -874,13 +980,57 @@ func (s *Server) handleBackups(w *Response, r *Request) {
 
 func (s *Server) handleErrorsRetry(w *Response, r *Request) {
 	var body struct {
-		Source string `json:"source"`
+		Source  string `json:"source"`
+		ItemURL string `json:"item_url"`
+		Limit   *int   `json:"limit"`
 	}
 	_ = json.Unmarshal(r.Body, &body)
-	if body.Source == "x" {
-		_, _ = s.eng.SyncCloud("", "")
+	source := strings.ToLower(strings.TrimSpace(body.Source))
+	limit := 10
+	if body.Limit != nil && *body.Limit > 0 && *body.Limit <= 100 {
+		limit = *body.Limit
 	}
-	writeSuccess(w, map[string]any{"retrying": true, "source": body.Source})
+	out := map[string]any{"retrying": true, "source": source}
+	runYouTube := source == "youtube" || source == "" || source == "all"
+	runX := source == "x" || source == "" || source == "all"
+	if runYouTube {
+		var channelIDs []string
+		if itemURL := strings.TrimSpace(body.ItemURL); itemURL != "" {
+			if vid := youtubeVideoIDFromURL(itemURL); vid != "" {
+				_ = s.eng.DB.Query("SELECT channel_id FROM videos WHERE video_id=? LIMIT 1", func(st *sqlite.Stmt) error {
+					channelIDs = append(channelIDs, st.ColumnText(0))
+					return nil
+				}, vid)
+			}
+		}
+		stats, err := youtube.SyncYouTube(s.eng, channelIDs, limit)
+		if err != nil {
+			out["youtube_error"] = err.Error()
+		} else {
+			out["youtube"] = stats
+		}
+		// A completed retry supersedes the unresolved youtube errors it addressed.
+		_, _ = s.eng.DB.ExecArgs("UPDATE errors SET resolved=1 WHERE source='youtube' AND resolved=0 AND stale=0 AND code IN ('TRANSCRIPT_FETCH_FAILED','RSS_SYNC_FAILED')")
+	}
+	if runX {
+		stats, err := s.eng.SyncCloud("", "")
+		if err != nil {
+			out["x_error"] = err.Error()
+		} else {
+			out["x"] = stats
+		}
+	}
+	writeSuccess(w, out)
+}
+
+var ytWatchIDRe = regexp.MustCompile(`(?:watch\?v=|youtu\.be/|shorts/|live/)([A-Za-z0-9_-]{6,})`)
+
+func youtubeVideoIDFromURL(u string) string {
+	m := ytWatchIDRe.FindStringSubmatch(u)
+	if m == nil {
+		return ""
+	}
+	return m[1]
 }
 
 func (s *Server) handleBackfillEmbeddings(w *Response, r *Request) {
@@ -888,19 +1038,41 @@ func (s *Server) handleBackfillEmbeddings(w *Response, r *Request) {
 		writeSuccess(w, map[string]any{"total_backfilled": 0, "errors": []string{"Local MiniLM model not available"}})
 		return
 	}
+	// Bounded batch: at most 100 rows per call and a 10s wall-clock budget so
+	// the endpoint always returns promptly (the UI re-calls to drain more).
+	limit := 100
+	if v := r.Query.Get("limit"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 && n < limit {
+			limit = n
+		}
+	}
+	if len(r.Body) > 0 {
+		var body struct {
+			Limit *int `json:"limit"`
+		}
+		if json.Unmarshal(r.Body, &body) == nil && body.Limit != nil && *body.Limit > 0 && *body.Limit < limit {
+			limit = *body.Limit
+		}
+	}
 	_, _ = s.eng.DB.ExecArgs(`CREATE TABLE IF NOT EXISTS extra_vecs (source TEXT PRIMARY KEY, kind TEXT NOT NULL, author_id TEXT, date_ts INTEGER, vec BLOB NOT NULL)`)
 	type cand struct {
 		id, aid, txt string
 		pts          int64
 	}
 	var cands []cand
-	_ = s.eng.DB.Query("SELECT tweet_id, COALESCE(author_id,''), COALESCE(NULLIF(clean_text,''), raw_text, ''), COALESCE(posted_ts, 0) FROM tweets WHERE model_name IS NULL AND length(trim(COALESCE(NULLIF(clean_text,''), raw_text, ''))) > 0 LIMIT 200",
+	_ = s.eng.DB.Query("SELECT tweet_id, COALESCE(author_id,''), COALESCE(NULLIF(clean_text,''), raw_text, ''), COALESCE(posted_ts, 0) FROM tweets WHERE model_name IS NULL AND length(trim(COALESCE(NULLIF(clean_text,''), raw_text, ''))) > 0 LIMIT ?",
 		func(st *sqlite.Stmt) error {
 			cands = append(cands, cand{id: st.ColumnText(0), aid: st.ColumnText(1), txt: st.ColumnText(2), pts: st.ColumnInt64(3)})
 			return nil
-		})
+		}, limit)
 	filled := 0
+	deadline := time.Now().Add(10 * time.Second)
+	timedOut := false
 	for _, c := range cands {
+		if time.Now().After(deadline) {
+			timedOut = true
+			break
+		}
 		vec, ok := s.eng.EmbedText(c.txt)
 		if !ok {
 			break
@@ -910,7 +1082,16 @@ func (s *Server) handleBackfillEmbeddings(w *Response, r *Request) {
 		_, _ = s.eng.DB.ExecArgs("UPDATE tweets SET model_name='all-MiniLM-L6-v2' WHERE tweet_id=?", c.id)
 		filled++
 	}
-	writeSuccess(w, map[string]any{"total_backfilled": filled, "errors": []string{}})
+	errs := []string{}
+	if timedOut {
+		errs = append(errs, "batch budget reached; call again to continue")
+	}
+	writeSuccess(w, map[string]any{
+		"total_backfilled": filled,
+		"attempted":        len(cands),
+		"limit":            limit,
+		"errors":           errs,
+	})
 }
 
 func (s *Server) handleBrief(w *Response, r *Request) {
@@ -921,6 +1102,11 @@ func (s *Server) handleBrief(w *Response, r *Request) {
 		}
 	}
 	txt := s.eng.DailyBrief(hours)
+	sections, gaps := s.eng.BriefSections(hours)
+	counts := map[string]int{}
+	for k, v := range sections {
+		counts[k] = len(v)
+	}
 	now := time.Now().UTC()
 	writeSuccess(w, map[string]any{
 		"generated_at": now.Format(time.RFC3339),
@@ -928,9 +1114,9 @@ func (s *Server) handleBrief(w *Response, r *Request) {
 		"cutoff":       now.Add(-time.Duration(hours) * time.Hour).Format(time.RFC3339),
 		"mode":         "plain",
 		"text":         txt,
-		"gaps":         []string{},
-		"counts":       map[string]int{"articles": 0, "posts": 0, "quick": 0, "threads": 0, "videos": 0},
-		"sections":     map[string]any{"articles": []any{}, "posts": []any{}, "quick": []any{}, "threads": []any{}, "videos": []any{}},
+		"gaps":         gaps,
+		"counts":       counts,
+		"sections":     sections,
 	})
 }
 
@@ -1000,8 +1186,13 @@ func (s *Server) handleArticleByID(w *Response, r *Request) {
 func (s *Server) handleVideoByID(w *Response, r *Request) {
 	rest := strings.Trim(strings.TrimPrefix(r.Path, "/v1/videos/"), "/")
 	if strings.HasSuffix(rest, "/topic-boxes") {
-		vid := strings.TrimSuffix(rest, "/topic-boxes")
-		writeSuccess(w, map[string]any{"video_id": vid, "tracks": []any{}})
+		vid := strings.TrimSpace(strings.TrimSuffix(rest, "/topic-boxes"))
+		doc, ok := s.eng.GetVideoTopicBoxesHTTP(vid)
+		if !ok {
+			writeError(w, 404, "TRANSCRIPT_NOT_FOUND", fmt.Sprintf("No transcript for '%s'.", vid), nil)
+			return
+		}
+		writeSuccess(w, doc)
 		return
 	}
 	if rest == "" {

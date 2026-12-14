@@ -116,6 +116,51 @@ def _unique(seq):
     return out
 
 
+def _expansion_map(tweet):
+    """t.co short URL -> expanded URL from FxEmbed entities/facets (defensive).
+
+    FxEmbed payloads may carry urls under tweet.entities.urls,
+    note_tweet.entities.urls, raw_text.entities.urls, or raw_text.facets.
+    Every shape is probed; missing shapes simply yield no expansion.
+    """
+    out = {}
+
+    def absorb(entities):
+        if isinstance(entities, dict):
+            for u in entities.get("urls") or []:
+                if isinstance(u, dict) and u.get("url") and u.get("expanded_url"):
+                    out.setdefault(str(u["url"]), str(u["expanded_url"]))
+
+    absorb(tweet.get("entities") if isinstance(tweet, dict) else None)
+    note = tweet.get("note_tweet") if isinstance(tweet, dict) else None
+    if isinstance(note, dict):
+        absorb(note.get("entities"))
+    raw = tweet.get("raw_text") if isinstance(tweet, dict) else None
+    if isinstance(raw, dict):
+        absorb(raw.get("entities"))
+        for f in raw.get("facets") or []:
+            if isinstance(f, dict) and f.get("url") and f.get("expanded_url"):
+                out.setdefault(str(f["url"]), str(f["expanded_url"]))
+    return out
+
+
+def _expand_links(text, tweet):
+    """Replace t.co URLs in text with their expanded targets.
+
+    Returns (expanded_text, links). When no expansion data exists the
+    original text is returned with links regex-extracted as before.
+    """
+    mapping = _expansion_map(tweet)
+    if not mapping:
+        links = [u.rstrip(")]}>,.'\"") for u in re.findall(r"https?://[^\s]+", text or "")]
+        return text, links
+    expanded = text or ""
+    for short in sorted(mapping, key=len, reverse=True):
+        expanded = expanded.replace(short, mapping[short])
+    links = _unique(u.rstrip(")]}>,.'\"") for u in re.findall(r"https?://[^\s]+", expanded))
+    return expanded, links
+
+
 def map_status(handle: str, payload: dict) -> dict:
     """Map one FxEmbed status payload to an upsert_tweet-compatible record."""
     tweet = (payload or {}).get("tweet") or {}
@@ -129,6 +174,7 @@ def map_status(handle: str, payload: dict) -> dict:
         text = tweet.get("text") or ""
     if not text and isinstance(tweet.get("raw_text"), dict):
         text = tweet["raw_text"].get("text") or ""
+    text, expanded_links = _expand_links(text, tweet)
     quote = tweet.get("quote") if isinstance(tweet.get("quote"), dict) else {}
     quote_id = quote.get("id") or tweet.get("quoted_status_id_str") or ""
     replying_to = tweet.get("replying_to") or ""
@@ -166,7 +212,7 @@ def map_status(handle: str, payload: dict) -> dict:
         "media": media,
         "media_count": len(media) if isinstance(media, list) else 0,
         "hashtags": _unique(re.findall(r"#(\w+)", text)),
-        "links": [u.rstrip(")]}>,.'\"") for u in re.findall(r"https?://[^\s]+", text)],
+        "links": expanded_links,
         "content_state": "complete",
     }
 
@@ -307,6 +353,13 @@ def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS
                         records[qrec["tweet_id"]] = qrec
                         qkey = str(qhandle).lower().lstrip("@")
                         handle_stats.setdefault(qkey, {"discovered": 0, "enriched": 0, "error": None})["enriched"] += 1
+                    # Quoted X Articles: capture the article record too, not
+                    # just the quoted tweet (whose text is only the article URL).
+                    qarec = map_article(qhandle, {"tweet": qtweet})
+                    if qarec and qarec["article_id"]:
+                        qakey = f"article:{qarec['article_id']}"
+                        if qakey not in records:
+                            records[qakey] = qarec
                 chain = [record]
                 cur = record
                 root_id = None

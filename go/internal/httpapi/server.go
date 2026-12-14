@@ -10,6 +10,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -186,6 +187,8 @@ func (s *Server) ServeRequest(w *Response, r *Request) {
 		s.handleChannelSync(w, r)
 	case strings.HasPrefix(p, "/v1/channels/") && strings.HasSuffix(p, "/videos"):
 		s.handleChannelVideos(w, r)
+	case strings.HasPrefix(p, "/v1/channels/"):
+		s.handleChannelByID(w, r)
 	case strings.HasPrefix(p, "/v1/threads/"):
 		s.handleThreadByID(w, r)
 	case p == "/v1/articles/by-url":
@@ -350,7 +353,7 @@ func (s *Server) handleHealth(w *Response, r *Request) {
 }
 
 func (s *Server) handleStatus(w *Response, r *Request) {
-	var twCount, ytCount, errTotal, errUnres, errStale int64
+	var twCount, ytCount, errTotal, errUnres, errStale, actionable int64
 	_ = s.eng.DB.Query("SELECT COUNT(*) FROM tweets", func(st *sqlite.Stmt) error {
 		twCount = st.ColumnInt64(0)
 		return nil
@@ -359,15 +362,13 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 		ytCount = st.ColumnInt64(0)
 		return nil
 	})
-	_ = s.eng.DB.Query("SELECT COUNT(*), SUM(CASE WHEN resolved=0 THEN 1 ELSE 0 END), SUM(CASE WHEN stale=1 THEN 1 ELSE 0 END) FROM errors",
+	// Actionable = unresolved AND not stale. (The old unresolved-minus-stale
+	// subtraction also subtracted resolved stale rows, pinning this at 0.)
+	_ = s.eng.DB.Query("SELECT COUNT(*), SUM(CASE WHEN resolved=0 THEN 1 ELSE 0 END), SUM(CASE WHEN resolved=0 AND stale=1 THEN 1 ELSE 0 END), SUM(CASE WHEN resolved=0 AND stale=0 THEN 1 ELSE 0 END) FROM errors",
 		func(st *sqlite.Stmt) error {
-			errTotal, errUnres, errStale = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2)
+			errTotal, errUnres, errStale, actionable = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2), st.ColumnInt64(3)
 			return nil
 		})
-	actionable := errUnres - errStale
-	if actionable < 0 {
-		actionable = 0
-	}
 
 	var activeRun any
 	var activeRuns []any
@@ -457,11 +458,20 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 			"detected_x_handle": expectedHandle,
 			"is_matched":        true,
 		},
-		"counters": map[string]any{
-			"new_saved":      twCount + ytCount,
-			"need_attention": actionable,
-			"pending":        0,
-		},
+		"counters": func() map[string]any {
+			q := s.llmQueueCounts()
+			var pend int64
+			for _, k := range []string{"boxes", "short_posts", "long_posts", "threads", "articles"} {
+				if bm, ok := q[k].(map[string]any); ok {
+					pend += toInt64(bm["pending"])
+				}
+			}
+			return map[string]any{
+				"new_saved":      twCount + ytCount,
+				"need_attention": actionable,
+				"pending":        pend,
+			}
+		}(),
 		"error_counts": map[string]any{
 			"actionable_unresolved": actionable,
 			"ledger_unresolved":     errUnres,
@@ -541,6 +551,13 @@ func (s *Server) handleDiagnostics(w *Response, r *Request) {
 			return nil
 		})
 
+	var errTotal, errUnres, errStale, actionable int64
+	_ = s.eng.DB.Query("SELECT COUNT(*), SUM(CASE WHEN resolved=0 THEN 1 ELSE 0 END), SUM(CASE WHEN resolved=0 AND stale=1 THEN 1 ELSE 0 END), SUM(CASE WHEN resolved=0 AND stale=0 THEN 1 ELSE 0 END) FROM errors",
+		func(st *sqlite.Stmt) error {
+			errTotal, errUnres, errStale, actionable = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2), st.ColumnInt64(3)
+			return nil
+		})
+
 	writeSuccess(w, map[string]any{
 		"engine":       "native-go",
 		"uptime_s":     int(time.Since(s.startedAt).Seconds()),
@@ -548,6 +565,18 @@ func (s *Server) handleDiagnostics(w *Response, r *Request) {
 		"index_chunks": chunks,
 		"embed_ready":  s.eng.EmbedderReady(),
 		"data_dir":     s.eng.DataDir,
+		"error_counts": map[string]any{
+			"actionable_unresolved": actionable,
+			"ledger_unresolved":     errUnres,
+			"ledger_stale":          errStale,
+			"ledger_total":          errTotal,
+		},
+		"counters": map[string]any{
+			"need_attention": actionable,
+		},
+		"llm": map[string]any{
+			"queue": s.llmQueueCounts(),
+		},
 		"disk_space": map[string]any{
 			"free_bytes": freeB,
 			"target_dir": s.eng.DataDir,
@@ -802,6 +831,32 @@ func (s *Server) handleTweetByID(w *Response, r *Request) {
 	writeSuccess(w, tw)
 }
 
+// ensureWatchlistSchema upgrades the legacy single-column watchlist table
+// (handle TEXT PRIMARY KEY) with a last_seen_at column for authoritative sync.
+func ensureWatchlistSchema(db *sqlite.DB) {
+	if db == nil {
+		return
+	}
+	_, _ = db.ExecArgs(`CREATE TABLE IF NOT EXISTS watchlist (handle TEXT PRIMARY KEY, last_seen_at TEXT)`)
+	hasLastSeen := false
+	_ = db.Query("PRAGMA table_info(watchlist)", func(st *sqlite.Stmt) error {
+		if st.ColumnText(1) == "last_seen_at" {
+			hasLastSeen = true
+		}
+		return nil
+	})
+	if !hasLastSeen {
+		_, _ = db.ExecArgs(`ALTER TABLE watchlist ADD COLUMN last_seen_at TEXT`)
+	}
+}
+
+// handleWatchlist: GET returns the tracked set; POST is an AUTHORITATIVE sync
+// of the current device_follow timeline-author set. Handles absent from a
+// non-empty payload are dropped (notifications turned OFF), each present
+// handle gets last_seen_at=now. An empty payload is rejected outright so a
+// failed/partial capture can never wipe the watchlist. The clean sorted set
+// is persisted to data/x_watchlist.json and, when resolvable, the repo's
+// config/x_watchlist.json (the file Tier-1 cloud polling reads).
 func (s *Server) handleWatchlist(w *Response, r *Request) {
 	wlPath := filepath.Join(s.eng.DataDir, "x_watchlist.json")
 	loadList := func() []string {
@@ -810,6 +865,9 @@ func (s *Server) handleWatchlist(w *Response, r *Request) {
 			out = append(out, st.ColumnText(0))
 			return nil
 		})
+		if out == nil {
+			out = []string{}
+		}
 		return out
 	}
 	if r.Method == httpMethodPost {
@@ -827,12 +885,53 @@ func (s *Server) handleWatchlist(w *Response, r *Request) {
 			if nh != "" && !seen[nh] {
 				seen[nh] = true
 				clean = append(clean, nh)
-				_, _ = s.eng.DB.ExecArgs("INSERT OR IGNORE INTO watchlist VALUES (?)", nh)
 			}
+		}
+		if len(clean) == 0 {
+			writeError(w, 400, "EMPTY_WATCHLIST", "empty watchlist payload rejected: an authoritative sync must carry at least one handle", nil)
+			return
+		}
+		sort.Strings(clean)
+		ensureWatchlistSchema(s.eng.DB)
+		nowISO := time.Now().UTC().Format(time.RFC3339)
+		before := len(loadList())
+		for _, h := range clean {
+			_, _ = s.eng.DB.ExecArgs("INSERT OR REPLACE INTO watchlist(handle,last_seen_at) VALUES (?,?)", h, nowISO)
+		}
+		// Authoritative drop: anything not in this payload was turned OFF (or
+		// never a timeline author) and leaves the tracked set.
+		ph := make([]string, len(clean))
+		args := make([]any, len(clean))
+		for i, h := range clean {
+			ph[i] = "?"
+			args[i] = h
+		}
+		_, _ = s.eng.DB.ExecArgs("DELETE FROM watchlist WHERE handle NOT IN ("+strings.Join(ph, ",")+")", args...)
+		handles := loadList()
+		dropped := before - len(handles)
+		if dropped < 0 {
+			dropped = 0
 		}
 		if b, err := json.MarshalIndent(map[string]any{"handles": clean}, "", "  "); err == nil {
 			_ = os.WriteFile(wlPath, b, 0o644)
 		}
+		// Repo config (Tier-1 reads config/x_watchlist.json): DataDir is
+		// <repo>/data, so the candidate is <repo>/config. Written only when
+		// that directory actually exists (never creates stray trees).
+		if absDir, err := filepath.Abs(s.eng.DataDir); err == nil {
+			cfgDir := filepath.Join(filepath.Dir(absDir), "config")
+			if st, serr := os.Stat(cfgDir); serr == nil && st.IsDir() {
+				doc := map[string]any{
+					"generated_from": "ti-core handleWatchlist authoritative sync " + nowISO + " (device_follow timeline authors only)",
+					"handles":        clean,
+				}
+				if b, err := json.MarshalIndent(doc, "", "  "); err == nil {
+					_ = os.WriteFile(filepath.Join(cfgDir, "x_watchlist.json"), b, 0o644)
+				}
+			}
+		}
+		writeSuccess(w, map[string]any{"handles": handles, "total": len(handles), "dropped": dropped, "synced_at": nowISO})
+		return
 	}
 	handles := loadList()
 	writeSuccess(w, map[string]any{"handles": handles, "total": len(handles)})
@@ -878,46 +977,246 @@ func (s *Server) handleSyncCloud(w *Response, r *Request) {
 	writeSuccess(w, stats)
 }
 
+const channelColsHTTP = "SELECT channel_id, COALESCE(author_id,''), COALESCE(handle,''), COALESCE(name,''), COALESCE(rss_url,''), " +
+	"enabled, COALESCE(preferred_languages,'[\"en\"]'), include_shorts, include_live, include_archived_live, " +
+	"COALESCE(status,'idle'), COALESCE(last_attempt_at,''), COALESCE(last_full_success_at,''), COALESCE(last_checked_at,''), " +
+	"COALESCE(last_error,''), COALESCE(retry_attempts,0), COALESCE(retry_after,'') FROM youtube_channels"
+
+func channelObjectFromStmt(st *sqlite.Stmt) map[string]any {
+	var langs []string
+	_ = json.Unmarshal([]byte(st.ColumnText(6)), &langs)
+	if langs == nil {
+		langs = []string{"en"}
+	}
+	cid := st.ColumnText(0)
+	name := st.ColumnText(3)
+	return map[string]any{
+		"channel_id":            cid,
+		"channel_url":           "https://www.youtube.com/channel/" + cid,
+		"author_id":             nullableStrHTTP(st.ColumnText(1)),
+		"handle":                nullableStrHTTP(st.ColumnText(2)),
+		"name":                  name,
+		"title":                 name,
+		"rss_url":               st.ColumnText(4),
+		"enabled":               st.ColumnInt64(5) != 0,
+		"preferred_languages":   langs,
+		"include_shorts":        st.ColumnInt64(7) != 0,
+		"include_live":          st.ColumnInt64(8) != 0,
+		"include_archived_live": st.ColumnInt64(9) != 0,
+		"status":                st.ColumnText(10),
+		"last_attempt_at":       nullableStrHTTP(st.ColumnText(11)),
+		"last_full_success_at":  nullableStrHTTP(st.ColumnText(12)),
+		"last_sync_at":          nullableStrHTTP(st.ColumnText(12)),
+		"last_checked_at":       nullableStrHTTP(st.ColumnText(13)),
+		"last_error":            nullableStrHTTP(st.ColumnText(14)),
+		"retry_attempts":        st.ColumnInt64(15),
+		"retry_after":           nullableStrHTTP(st.ColumnText(16)),
+	}
+}
+
+func (s *Server) fetchChannelByID(cid string) (map[string]any, bool) {
+	var out map[string]any
+	_ = s.eng.DB.Query(channelColsHTTP+" WHERE channel_id=? LIMIT 1", func(st *sqlite.Stmt) error {
+		out = channelObjectFromStmt(st)
+		return nil
+	}, cid)
+	return out, out != nil
+}
+
 func (s *Server) handleChannels(w *Response, r *Request) {
+	if r.Method == httpMethodPost {
+		s.handleChannelCreate(w, r)
+		return
+	}
 	list := make([]map[string]any, 0)
-	_ = s.eng.DB.Query(
-		"SELECT channel_id, COALESCE(author_id,''), COALESCE(handle,''), COALESCE(name,''), COALESCE(rss_url,''), "+
-			"enabled, COALESCE(preferred_languages,'[\"en\"]'), include_shorts, include_live, include_archived_live, "+
-			"COALESCE(status,'idle'), COALESCE(last_attempt_at,''), COALESCE(last_full_success_at,''), COALESCE(last_checked_at,''), "+
-			"COALESCE(last_error,''), COALESCE(retry_attempts,0), COALESCE(retry_after,'') FROM youtube_channels ORDER BY name",
-		func(st *sqlite.Stmt) error {
-			var langs []string
-			_ = json.Unmarshal([]byte(st.ColumnText(6)), &langs)
-			if langs == nil {
-				langs = []string{"en"}
-			}
-			cid := st.ColumnText(0)
-			name := st.ColumnText(3)
-			list = append(list, map[string]any{
-				"channel_id":            cid,
-				"channel_url":           "https://www.youtube.com/channel/" + cid,
-				"author_id":             nullableStrHTTP(st.ColumnText(1)),
-				"handle":                nullableStrHTTP(st.ColumnText(2)),
-				"name":                  name,
-				"title":                 name,
-				"rss_url":               st.ColumnText(4),
-				"enabled":               st.ColumnInt64(5) != 0,
-				"preferred_languages":   langs,
-				"include_shorts":        st.ColumnInt64(7) != 0,
-				"include_live":          st.ColumnInt64(8) != 0,
-				"include_archived_live": st.ColumnInt64(9) != 0,
-				"status":                st.ColumnText(10),
-				"last_attempt_at":       nullableStrHTTP(st.ColumnText(11)),
-				"last_full_success_at":  nullableStrHTTP(st.ColumnText(12)),
-				"last_sync_at":          nullableStrHTTP(st.ColumnText(12)),
-				"last_checked_at":       nullableStrHTTP(st.ColumnText(13)),
-				"last_error":            nullableStrHTTP(st.ColumnText(14)),
-				"retry_attempts":        st.ColumnInt64(15),
-				"retry_after":           nullableStrHTTP(st.ColumnText(16)),
-			})
-			return nil
-		})
+	_ = s.eng.DB.Query(channelColsHTTP+" ORDER BY name", func(st *sqlite.Stmt) error {
+		list = append(list, channelObjectFromStmt(st))
+		return nil
+	})
 	writeSuccess(w, list)
+}
+
+// handleChannelCreate implements POST /v1/channels: upsert by channel_id from
+// the request body (extension addChannel shape), 201 on create / 200 on update.
+func (s *Server) handleChannelCreate(w *Response, r *Request) {
+	var body struct {
+		ChannelID          string   `json:"channel_id"`
+		ID                 string   `json:"id"`
+		Name               string   `json:"name"`
+		Title              string   `json:"title"`
+		Handle             string   `json:"handle"`
+		RSSURL             string   `json:"rss_url"`
+		PreferredLanguages []string `json:"preferred_languages"`
+		Enabled            *bool    `json:"enabled"`
+	}
+	if err := json.Unmarshal(r.Body, &body); err != nil {
+		writeError(w, 400, "INVALID_JSON", "Malformed JSON body: "+err.Error(), nil)
+		return
+	}
+	cid := strings.TrimSpace(firstNonEmpty(body.ChannelID, body.ID))
+	if cid == "" {
+		writeError(w, 400, "INVALID_CHANNEL_ID", "channel_id is required.", nil)
+		return
+	}
+	_, existed := s.fetchChannelByID(cid)
+	name := strings.TrimSpace(firstNonEmpty(body.Name, body.Title))
+	handle := strings.TrimSpace(body.Handle)
+	rssURL := strings.TrimSpace(body.RSSURL)
+	if rssURL == "" {
+		rssURL = "https://www.youtube.com/feeds/videos.xml?channel_id=" + cid
+	}
+	langs := body.PreferredLanguages
+	if len(langs) == 0 {
+		langs = []string{"en"}
+	}
+	langsJSON, _ := json.Marshal(langs)
+	enabled := int64(1)
+	if body.Enabled != nil && !*body.Enabled {
+		enabled = 0
+	}
+	var handleArg, nameArg any
+	if handle != "" {
+		handleArg = handle
+	}
+	if name != "" {
+		nameArg = name
+	}
+	_, err := s.eng.DB.ExecArgs(
+		`INSERT INTO youtube_channels(channel_id,author_id,handle,name,rss_url,enabled,preferred_languages,include_shorts,include_live,include_archived_live,status)
+		 VALUES (?,?,?,?,?,?,?,1,1,1,'idle')
+		 ON CONFLICT(channel_id) DO UPDATE SET
+		   handle=COALESCE(NULLIF(EXCLUDED.handle,''), youtube_channels.handle),
+		   name=COALESCE(NULLIF(EXCLUDED.name,''), youtube_channels.name),
+		   rss_url=EXCLUDED.rss_url,
+		   enabled=EXCLUDED.enabled,
+		   preferred_languages=EXCLUDED.preferred_languages`,
+		cid, nil, handleArg, nameArg, rssURL, enabled, string(langsJSON))
+	if err != nil {
+		writeError(w, 500, "CHANNEL_CREATE_FAILED", err.Error(), nil)
+		return
+	}
+	obj, ok := s.fetchChannelByID(cid)
+	if !ok {
+		writeError(w, 500, "CHANNEL_CREATE_FAILED", "Channel written but could not be read back.", nil)
+		return
+	}
+	status := 200
+	if !existed {
+		status = 201
+	}
+	writeJSON(w, status, map[string]any{"ok": true, "data": obj})
+}
+
+// handleChannelByID implements GET/PATCH/DELETE /v1/channels/{id}.
+func (s *Server) handleChannelByID(w *Response, r *Request) {
+	cid := strings.TrimSpace(strings.TrimPrefix(r.Path, "/v1/channels/"))
+	cid = strings.TrimSuffix(cid, "/")
+	if cid == "" || strings.Contains(cid, "/") {
+		writeError(w, 404, "CHANNEL_NOT_FOUND", "Channel not found.", nil)
+		return
+	}
+	switch r.Method {
+	case httpMethodGet:
+		obj, ok := s.fetchChannelByID(cid)
+		if !ok {
+			writeError(w, 404, "CHANNEL_NOT_FOUND", fmt.Sprintf("Channel '%s' not found.", cid), nil)
+			return
+		}
+		writeSuccess(w, obj)
+	case "PATCH":
+		s.handleChannelPatch(w, r, cid)
+	case "DELETE":
+		n, err := s.eng.DB.ExecArgs("DELETE FROM youtube_channels WHERE channel_id=?", cid)
+		if err != nil {
+			writeError(w, 500, "CHANNEL_DELETE_FAILED", err.Error(), nil)
+			return
+		}
+		if n == 0 {
+			writeError(w, 404, "CHANNEL_NOT_FOUND", fmt.Sprintf("Channel '%s' not found.", cid), nil)
+			return
+		}
+		writeSuccess(w, map[string]any{"success": true, "channel_id": cid})
+	default:
+		writeError(w, 405, "METHOD_NOT_ALLOWED", "Use GET, PATCH, or DELETE.", nil)
+	}
+}
+
+func (s *Server) handleChannelPatch(w *Response, r *Request, cid string) {
+	if _, ok := s.fetchChannelByID(cid); !ok {
+		writeError(w, 404, "CHANNEL_NOT_FOUND", fmt.Sprintf("Channel '%s' not found.", cid), nil)
+		return
+	}
+	var body struct {
+		Enabled             *bool    `json:"enabled"`
+		Name                *string  `json:"name"`
+		Title               *string  `json:"title"`
+		Handle              *string  `json:"handle"`
+		RSSURL              *string  `json:"rss_url"`
+		PreferredLanguages  []string `json:"preferred_languages"`
+		IncludeShorts       *bool    `json:"include_shorts"`
+		IncludeLive         *bool    `json:"include_live"`
+		IncludeArchivedLive *bool    `json:"include_archived_live"`
+	}
+	if len(r.Body) > 0 {
+		if err := json.Unmarshal(r.Body, &body); err != nil {
+			writeError(w, 400, "INVALID_JSON", "Malformed JSON body: "+err.Error(), nil)
+			return
+		}
+	}
+	var sets []string
+	var args []any
+	boolInt := func(b *bool) int64 {
+		if b != nil && *b {
+			return 1
+		}
+		return 0
+	}
+	if body.Enabled != nil {
+		sets = append(sets, "enabled=?")
+		args = append(args, boolInt(body.Enabled))
+	}
+	name := body.Name
+	if name == nil {
+		name = body.Title
+	}
+	if name != nil {
+		sets = append(sets, "name=?")
+		args = append(args, strings.TrimSpace(*name))
+	}
+	if body.Handle != nil {
+		sets = append(sets, "handle=?")
+		args = append(args, nullableStrHTTP(strings.TrimSpace(*body.Handle)))
+	}
+	if body.RSSURL != nil {
+		sets = append(sets, "rss_url=?")
+		args = append(args, strings.TrimSpace(*body.RSSURL))
+	}
+	if body.PreferredLanguages != nil {
+		enc, _ := json.Marshal(body.PreferredLanguages)
+		sets = append(sets, "preferred_languages=?")
+		args = append(args, string(enc))
+	}
+	if body.IncludeShorts != nil {
+		sets = append(sets, "include_shorts=?")
+		args = append(args, boolInt(body.IncludeShorts))
+	}
+	if body.IncludeLive != nil {
+		sets = append(sets, "include_live=?")
+		args = append(args, boolInt(body.IncludeLive))
+	}
+	if body.IncludeArchivedLive != nil {
+		sets = append(sets, "include_archived_live=?")
+		args = append(args, boolInt(body.IncludeArchivedLive))
+	}
+	if len(sets) > 0 {
+		args = append(args, cid)
+		if _, err := s.eng.DB.ExecArgs("UPDATE youtube_channels SET "+strings.Join(sets, ", ")+" WHERE channel_id=?", args...); err != nil {
+			writeError(w, 500, "CHANNEL_UPDATE_FAILED", err.Error(), nil)
+			return
+		}
+	}
+	obj, _ := s.fetchChannelByID(cid)
+	writeSuccess(w, obj)
 }
 
 func (s *Server) handleErrors(w *Response, r *Request) {

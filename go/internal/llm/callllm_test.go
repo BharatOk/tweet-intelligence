@@ -4,6 +4,9 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -162,7 +165,7 @@ func TestCallLLMPerLayerModelRouting(t *testing.T) {
 }
 
 func TestCallLLMProvidersEnterHTTPPath(t *testing.T) {
-	for _, provider := range []string{"agy", "openai", "http", "opencode", ""} {
+	for _, provider := range []string{"openai", "http", "opencode", ""} {
 		rec := &keyRecorder{}
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			rec.record(r.Header.Get("x-goog-api-key"), r.URL.Path)
@@ -186,5 +189,32 @@ func TestCallLLMProvidersEnterHTTPPath(t *testing.T) {
 		if len(paths) != 1 || paths[0] != "/provider-model" {
 			t.Fatalf("provider %q paths=%v want [/provider-model] (HTTP request must be made)", provider, paths)
 		}
+	}
+}
+
+// provider "agy" must route to the local adapter binary (Python _call_agy
+// parity), NOT the HTTP endpoint — the live settings' model ids
+// (opencode/*) are invalid as Google model names and produced the 404s.
+func TestCallLLMAgyUsesAdapterBin(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("adapter .cmd fixture is Windows-only")
+	}
+	dir := t.TempDir()
+	script := filepath.Join(dir, "fakeagy.cmd")
+	body := "@echo off\r\necho {\"status\":\"SUCCESS\",\"response\":\"OK\"}\r\n"
+	if err := os.WriteFile(script, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg := testCfg("http://127.0.0.1:1/{model}", "", "")
+	cfg.Provider = "agy"
+	cfg.AgyBin = script
+	cfg.AgyTimeoutSeconds = 30
+	cfg.Model = "opencode/big-pickle"
+	out, err := CallLLM(cfg, "test", map[string]string{}, "Reply with the single word OK.")
+	if err != nil {
+		t.Fatalf("agy CallLLM err=%v", err)
+	}
+	if out != "OK" {
+		t.Fatalf("out=%q want OK", out)
 	}
 }

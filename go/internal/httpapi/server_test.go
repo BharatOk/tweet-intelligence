@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"net/url"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -222,5 +223,328 @@ func TestIsProbeRequest(t *testing.T) {
 		if isProbeRequest(c[0], c[1]) {
 			t.Fatalf("expected non-probe %s %s", c[0], c[1])
 		}
+	}
+}
+
+// Wave 23: POST /v1/x/watchlist is an authoritative sync - present handles
+// are tracked with last_seen_at, absent handles are dropped, and an empty
+// payload is rejected instead of wiping the watchlist.
+func TestWatchlistAuthoritativeSync(t *testing.T) {
+	db, dir := newTestDB(t)
+	dataDir := filepath.Join(dir, "data")
+	if err := os.MkdirAll(dataDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	srv := New(&search.Engine{DB: db, DataDir: dataDir}, 30*time.Second)
+
+	code, doc := doReq(t, srv, "POST", "/v1/x/watchlist", `{"handles":["@Bob","alice","ALICE"]}`)
+	if code != 200 {
+		t.Fatalf("post watchlist = %d doc=%v", code, doc)
+	}
+	data := doc["data"].(map[string]any)
+	if data["total"] != float64(2) {
+		t.Fatalf("expected total 2 after dedupe+lowercase, got %v doc=%v", data["total"], doc)
+	}
+
+	// Authoritative drop: bob turned notifications OFF -> disappears.
+	code, doc = doReq(t, srv, "POST", "/v1/x/watchlist", `{"handles":["alice"]}`)
+	if code != 200 {
+		t.Fatalf("second post = %d doc=%v", code, doc)
+	}
+	data = doc["data"].(map[string]any)
+	if data["total"] != float64(1) || data["dropped"] != float64(1) {
+		t.Fatalf("expected total 1 dropped 1, got data=%v doc=%v", data, doc)
+	}
+
+	// Empty payload must never wipe.
+	code, _ = doReq(t, srv, "POST", "/v1/x/watchlist", `{"handles":[]}`)
+	if code != 400 {
+		t.Fatalf("empty payload post = %d, want 400", code)
+	}
+	code, doc = doReq(t, srv, "GET", "/v1/x/watchlist", "")
+	if code != 200 {
+		t.Fatalf("get watchlist = %d doc=%v", code, doc)
+	}
+	data = doc["data"].(map[string]any)
+	handles, _ := data["handles"].([]any)
+	if len(handles) != 1 || handles[0] != "alice" {
+		t.Fatalf("watchlist after empty-post guard = %v, want [alice]", handles)
+	}
+	// last_seen_at column was migrated onto the legacy single-column table.
+	var seen string
+	_ = db.Query("SELECT coalesce(last_seen_at,'') FROM watchlist WHERE handle='alice'", func(st *sqlite.Stmt) error {
+		seen = st.ColumnText(0)
+		return nil
+	})
+	if seen == "" {
+		t.Fatalf("last_seen_at not tracked for alice")
+	}
+}
+
+func newTestServer(t *testing.T) (*Server, *sqlite.DB, string) {
+	t.Helper()
+	db, dir := newTestDB(t)
+	srv := New(&search.Engine{DB: db, DataDir: dir, SettingsPath: filepath.Join(dir, "settings.json")}, 30*time.Second)
+	return srv, db, dir
+}
+
+// Wave 24: POST /v1/channels creates (201) / upserts (200); PATCH updates
+// enabled/title/handle (200, real object); unknown PATCH is 404.
+func TestChannelsCreatePatch(t *testing.T) {
+	srv, _, _ := newTestServer(t)
+
+	code, doc := doReq(t, srv, "POST", "/v1/channels", `{"channel_id":"UCtest123","name":"Test Chan","handle":"@testchan"}`)
+	if code != 201 || doc["ok"] != true {
+		t.Fatalf("create channel = %d doc=%v, want 201", code, doc)
+	}
+	created := doc["data"].(map[string]any)
+	if created["channel_id"] != "UCtest123" || created["title"] != "Test Chan" || created["enabled"] != true {
+		t.Fatalf("created = %v", created)
+	}
+	if rss, _ := created["rss_url"].(string); rss == "" {
+		t.Fatalf("created rss_url empty: %v", created)
+	}
+
+	// Upsert same id -> 200, fields updated, no duplicate row.
+	code, doc = doReq(t, srv, "POST", "/v1/channels", `{"channel_id":"UCtest123","name":"Renamed Chan"}`)
+	if code != 200 {
+		t.Fatalf("upsert channel = %d doc=%v, want 200", code, doc)
+	}
+	if got := doc["data"].(map[string]any)["title"]; got != "Renamed Chan" {
+		t.Fatalf("upserted title = %v, want Renamed Chan", got)
+	}
+
+	// PATCH enabled/title/handle.
+	code, doc = doReq(t, srv, "PATCH", "/v1/channels/UCtest123", `{"enabled":false,"title":"Patched Chan","handle":"@patched"}`)
+	if code != 200 || doc["ok"] != true {
+		t.Fatalf("patch channel = %d doc=%v, want 200", code, doc)
+	}
+	patched := doc["data"].(map[string]any)
+	if patched["enabled"] != false || patched["title"] != "Patched Chan" || patched["handle"] != "@patched" {
+		t.Fatalf("patched = %v", patched)
+	}
+
+	code, doc = doReq(t, srv, "PATCH", "/v1/channels/UCmissing", `{"enabled":true}`)
+	if code != 404 {
+		t.Fatalf("patch missing = %d doc=%v, want 404", code, doc)
+	}
+
+	code, doc = doReq(t, srv, "POST", "/v1/channels", `{"name":"no id"}`)
+	if code != 400 {
+		t.Fatalf("create without channel_id = %d doc=%v, want 400", code, doc)
+	}
+
+	// DELETE removes it.
+	code, _ = doReq(t, srv, "DELETE", "/v1/channels/UCtest123", "")
+	if code != 200 {
+		t.Fatalf("delete channel = %d, want 200", code)
+	}
+	code, _ = doReq(t, srv, "GET", "/v1/channels/UCtest123", "")
+	if code != 404 {
+		t.Fatalf("get deleted channel = %d, want 404", code)
+	}
+}
+
+// Wave 24: GET /v1/videos/{id}/topic-boxes returns real tracks+boxes for
+// box_valid=1 transcripts (mirrors MCP list_boxes), empty boxes otherwise.
+func TestVideoTopicBoxesEndpoint(t *testing.T) {
+	srv, db, _ := newTestServer(t)
+	_ = db.Exec(`INSERT INTO youtube_channels(channel_id,name,enabled,status) VALUES ('ch_1','Chan',1,'idle')`)
+	_ = db.Exec(`INSERT INTO videos(video_id,channel_id,url,title,transcript_status) VALUES ('vid_1','ch_1','https://youtu.be/vid_1','Vid','complete')`)
+	spans := `[{"start_ms":0,"end_ms":60000,"text":"hello world cold email"},{"start_ms":60000,"end_ms":120000,"text":"deliverability warmup inbox"},{"start_ms":120000,"end_ms":180000,"text":"pricing offer"}]`
+	boxes := `{"boxes":[{"id":"b1","description":"Cold email basics","chunks":[0,1],"unclassified":false},{"id":"b2","description":"Pricing","chunks":[2],"unclassified":true}],"chunk_count":3}`
+	if _, err := db.ExecArgs("INSERT INTO transcripts(video_id,language,is_generated,title,text,chunk_spans,content_state,topic_boxes,box_valid) VALUES ('vid_1','en',0,'Vid','full text',?,'complete',?,1)", spans, boxes); err != nil {
+		t.Fatal(err)
+	}
+
+	code, doc := doReq(t, srv, "GET", "/v1/videos/vid_1/topic-boxes", "")
+	if code != 200 || doc["ok"] != true {
+		t.Fatalf("topic-boxes = %d doc=%v", code, doc)
+	}
+	data := doc["data"].(map[string]any)
+	tracks, _ := data["tracks"].([]any)
+	if len(tracks) != 1 {
+		t.Fatalf("tracks = %v, want 1 track", tracks)
+	}
+	track := tracks[0].(map[string]any)
+	if track["status"] != "done" || track["chunk_count"] != float64(3) {
+		t.Fatalf("track = %v", track)
+	}
+	tb, _ := track["boxes"].([]any)
+	if len(tb) != 2 {
+		t.Fatalf("boxes = %v, want 2", tb)
+	}
+	b1 := tb[0].(map[string]any)
+	if b1["description"] != "Cold email basics" {
+		t.Fatalf("b1 = %v", b1)
+	}
+	ranges, _ := b1["ranges_ms"].([]any)
+	if len(ranges) != 1 {
+		t.Fatalf("b1 ranges = %v, want one merged [0,120000]", ranges)
+	}
+	r0 := ranges[0].([]any)
+	if r0[0] != float64(0) || r0[1] != float64(120000) {
+		t.Fatalf("b1 range = %v, want [0 120000]", r0)
+	}
+
+	code, _ = doReq(t, srv, "GET", "/v1/videos/nope/topic-boxes", "")
+	if code != 404 {
+		t.Fatalf("missing video topic-boxes = %d, want 404", code)
+	}
+}
+
+// Wave 24: empty-query Library browse returns article/video kinds with TRUE
+// totals (pagination), not len(page).
+func TestEmptyBrowseKindsAndTotals(t *testing.T) {
+	srv, db, _ := newTestServer(t)
+	now := time.Now().Unix()
+	for _, id := range []string{"a1", "a2", "a3"} {
+		_, _ = db.ExecArgs("INSERT INTO articles(article_id,url,title,text,published_at,published_ts,content_state) VALUES (?,?,'T','body text here','2026-12-10T00:00:00Z',?,'complete')", id, "https://x.com/i/article/"+id, now)
+	}
+	_ = db.Exec(`INSERT INTO youtube_channels(channel_id,name,enabled,status) VALUES ('ch_1','Chan',1,'idle')`)
+	_, _ = db.ExecArgs("INSERT INTO videos(video_id,channel_id,url,title,published_at,published_ts,transcript_status) VALUES ('v1','ch_1','https://youtu.be/v1','Video One','2026-12-10T00:00:00Z',?,'complete')", now)
+	_, _ = db.ExecArgs("INSERT INTO transcripts(video_id,language,is_generated,title,text,content_state) VALUES ('v1','en',0,'Video One','transcript body','complete')")
+	for _, id := range []string{"t1", "t2"} {
+		_, _ = db.ExecArgs("INSERT INTO tweets(tweet_id,url,author_handle,clean_text,posted_at,posted_ts,content_state) VALUES (?,'','@alice','hello cold email world','2026-12-10T00:00:00Z',?,'complete')", id, now)
+	}
+
+	// Article chip, page 1 of 2 (limit=2): total must be 3, not 2.
+	code, doc := doReq(t, srv, "POST", "/v1/search", `{"query":"","kind":"article","limit":2,"offset":0}`)
+	if code != 200 {
+		t.Fatalf("article browse = %d doc=%v", code, doc)
+	}
+	data := doc["data"].(map[string]any)
+	if data["total"] != float64(3) {
+		t.Fatalf("article total = %v, want 3 (true total)", data["total"])
+	}
+	items, _ := data["items"].([]any)
+	if len(items) != 2 || items[0].(map[string]any)["kind"] != "article" {
+		t.Fatalf("article items = %v", items)
+	}
+	code, doc = doReq(t, srv, "POST", "/v1/search", `{"query":"","kind":"article","limit":2,"offset":2}`)
+	data = doc["data"].(map[string]any)
+	if items, _ := data["items"].([]any); len(items) != 1 {
+		t.Fatalf("article page2 items = %v, want 1", items)
+	}
+
+	// Video chip (UI sends kind=video).
+	code, doc = doReq(t, srv, "POST", "/v1/search", `{"query":"","kind":"video","limit":50,"offset":0}`)
+	data = doc["data"].(map[string]any)
+	if code != 200 || data["total"] != float64(1) {
+		t.Fatalf("video browse = %d total=%v doc=%v, want total 1", code, data["total"], doc)
+	}
+	items, _ = data["items"].([]any)
+	if len(items) != 1 || items[0].(map[string]any)["kind"] != "youtube" || items[0].(map[string]any)["title"] != "Video One" {
+		t.Fatalf("video items = %v", items)
+	}
+
+	// All kinds: true combined total.
+	code, doc = doReq(t, srv, "GET", "/v1/search?query=&kind=all&limit=2&offset=0", "")
+	data = doc["data"].(map[string]any)
+	if code != 200 || data["total"] != float64(6) {
+		t.Fatalf("all browse = %d total=%v, want 6", code, data["total"])
+	}
+}
+
+// Wave 24: a >24h paused run is retired (cancelled) instead of coalescing
+// every new run into it.
+func TestStaleRunGuard(t *testing.T) {
+	srv, db, _ := newTestServer(t)
+	_, _ = db.ExecArgs("INSERT INTO runs(run_id,source,trigger,relevant_date,status,started_at,counts,errors) VALUES ('run_old','x','manual','2026-09-21','paused','2026-09-21T00:28:54.982447-04:00','{}','[]')")
+	code, doc := doReq(t, srv, "POST", "/v1/runs", `{"scope":"x","trigger":"manual"}`)
+	if code != 200 {
+		t.Fatalf("start run with stale predecessor = %d doc=%v", code, doc)
+	}
+	newID := doc["data"].(map[string]any)["run_id"].(string)
+	if newID == "run_old" {
+		t.Fatalf("new run coalesced into stale run_old")
+	}
+	var status string
+	_ = db.Query("SELECT status FROM runs WHERE run_id='run_old'", func(st *sqlite.Stmt) error { status = st.ColumnText(0); return nil })
+	if status != "cancelled" {
+		t.Fatalf("stale run status = %q, want cancelled", status)
+	}
+}
+
+// Wave 24: /v1/llm/status reports real done counts; /v1/llm/requeue resets
+// partial/rejected rows with a real count; /v1/status need_attention is the
+// true actionable (unresolved, non-stale) count; /v1/brief counts+sections
+// are populated.
+func TestLlmStatusRequeueStatusBrief(t *testing.T) {
+	srv, db, _ := newTestServer(t)
+	now := time.Now().Unix()
+	nowISO := time.Unix(now, 0).UTC().Format(time.RFC3339)
+	long := strings.Repeat("cold email deliverability tactic ", 12)
+	// keep+done long tweet (brief posts), partial tweet (class null, summary set), rejected tweet, done short tweet.
+	_, _ = db.ExecArgs("INSERT INTO tweets(tweet_id,author_handle,clean_text,posted_at,posted_ts,content_state,ai_class,ai_summary,ai_done_at) VALUES ('tw_keep','@a',?,'',?,'complete','keep','summary',?)", long, now, nowISO)
+	_, _ = db.ExecArgs("INSERT INTO tweets(tweet_id,author_handle,clean_text,posted_at,posted_ts,content_state,ai_summary,ai_done_at) VALUES ('tw_partial','@a','short body',?,?,'complete','partial summary',?)", nowISO, now, nowISO)
+	_, _ = db.ExecArgs("INSERT INTO tweets(tweet_id,author_handle,clean_text,posted_at,posted_ts,content_state,ai_class,ai_summary,ai_done_at) VALUES ('tw_rej','@a','buy my course now',?,?,'complete','ad','why rejected',?)", nowISO, now, nowISO)
+	// errors: 1 actionable (unresolved, not stale), 1 resolved stale (must not subtract).
+	_, _ = db.ExecArgs("INSERT INTO errors(run_id,source,code,message,resolved,first_seen_at,last_seen_at,occurrences,stale) VALUES ('r1','youtube','X','boom',0,?,?,1,0)", nowISO, nowISO)
+	_, _ = db.ExecArgs("INSERT INTO errors(run_id,source,code,message,resolved,first_seen_at,last_seen_at,occurrences,stale) VALUES ('r2','youtube','Y','old',1,?,?,1,1)", nowISO, nowISO)
+
+	code, doc := doReq(t, srv, "GET", "/v1/llm/status", "")
+	if code != 200 {
+		t.Fatalf("llm status = %d doc=%v", code, doc)
+	}
+	queue := doc["data"].(map[string]any)["queue"].(map[string]any)
+	longPosts := queue["long_posts"].(map[string]any)
+	if longPosts["done"] != float64(1) {
+		t.Fatalf("long_posts done = %v, want 1 (queue=%v)", longPosts["done"], queue)
+	}
+	shortPosts := queue["short_posts"].(map[string]any)
+	// done=2: the rejected tweet (ai_done_at set) and the partial tweet
+	// (ai_done_at set but ai_class NULL -> also needs_attention).
+	if shortPosts["done"] != float64(2) || shortPosts["needs_attention"] != float64(1) {
+		t.Fatalf("short_posts = %v, want done=2 needs_attention=1 (partial)", shortPosts)
+	}
+
+	// Requeue no-key tweets: clears the one partial row.
+	code, doc = doReq(t, srv, "POST", "/v1/llm/requeue", `{"table":"tweets"}`)
+	if code != 200 || doc["data"].(map[string]any)["requeued"] != float64(1) {
+		t.Fatalf("requeue tweets = %d doc=%v, want requeued=1", code, doc)
+	}
+	// Requeue by key: rejected verdict reset to pending.
+	code, doc = doReq(t, srv, "POST", "/v1/llm/requeue", `{"table":"tweets","key":"tw_rej"}`)
+	if code != 200 || doc["data"].(map[string]any)["requeued"] != float64(1) {
+		t.Fatalf("requeue key = %d doc=%v, want requeued=1", code, doc)
+	}
+	// Bad table -> 400.
+	code, _ = doReq(t, srv, "POST", "/v1/llm/requeue", `{"table":"nope"}`)
+	if code != 400 {
+		t.Fatalf("requeue bad table = %d, want 400", code)
+	}
+
+	// /v1/status need_attention = 1 (not 0, not negative-clamped).
+	code, doc = doReq(t, srv, "GET", "/v1/status", "")
+	counters := doc["data"].(map[string]any)["counters"].(map[string]any)
+	if counters["need_attention"] != float64(1) {
+		t.Fatalf("status need_attention = %v, want 1 (doc=%v)", counters["need_attention"], doc)
+	}
+
+	// Diagnostics carries the same real counts.
+	code, doc = doReq(t, srv, "GET", "/v1/diagnostics", "")
+	ec := doc["data"].(map[string]any)["error_counts"].(map[string]any)
+	if ec["actionable_unresolved"] != float64(1) {
+		t.Fatalf("diagnostics actionable = %v, want 1", ec)
+	}
+	if _, ok := doc["data"].(map[string]any)["llm"]; !ok {
+		t.Fatalf("diagnostics missing llm queue: %v", doc)
+	}
+
+	// Brief: counts + sections populated from the window.
+	code, doc = doReq(t, srv, "GET", "/v1/brief?hours=24", "")
+	if code != 200 {
+		t.Fatalf("brief = %d doc=%v", code, doc)
+	}
+	bdata := doc["data"].(map[string]any)
+	counts := bdata["counts"].(map[string]any)
+	if counts["posts"] != float64(1) {
+		t.Fatalf("brief counts = %v, want posts=1", counts)
+	}
+	sections := bdata["sections"].(map[string]any)
+	posts, _ := sections["posts"].([]any)
+	if len(posts) != 1 {
+		t.Fatalf("brief sections.posts = %v, want 1 item", posts)
 	}
 }

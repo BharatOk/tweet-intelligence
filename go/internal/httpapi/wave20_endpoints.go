@@ -303,10 +303,18 @@ func (s *Server) handleLlmTest(w *Response, r *Request) {
 		})
 		return
 	}
-	if strings.TrimSpace(cfg.APIKey) == "" {
+	isAgy := strings.EqualFold(strings.TrimSpace(cfg.Provider), "agy")
+	if !isAgy && strings.TrimSpace(cfg.APIKey) == "" {
 		writeError(w, 400, "LLM_NOT_CONFIGURED", "Add an API key in Settings first.", nil)
 		return
 	}
+	// Bound the agy adapter wait for a test call (settings agy_timeout targets
+	// long drains). Clone so CallLLM's fallback-key swap stays local.
+	testCfg := *cfg
+	if testCfg.AgyTimeoutSeconds <= 0 || testCfg.AgyTimeoutSeconds > 300 {
+		testCfg.AgyTimeoutSeconds = 300
+	}
+	cfg = &testCfg
 	start := time.Now()
 	text, callErr := llmpkg.CallLLM(cfg, "test", map[string]string{}, "Reply with the single word OK.")
 	latency := time.Since(start).Milliseconds()

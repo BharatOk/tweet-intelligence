@@ -646,13 +646,15 @@ func (e *Engine) SearchContent(p SearchParams) (*SearchResult, error) {
 	case "youtube":
 		flt.KindMask = 1 << vectors.KindYouTube
 	}
-	if resAuth.AuthorID != "" {
-		aidx, ok := e.IVF.Meta.AuthorMap[resAuth.AuthorID]
-		if !ok {
-			return &SearchResult{Items: []map[string]any{}, Total: 0, Limit: p.Limit, Offset: p.Offset, Query: p.Query}, nil
+	if resAuth.AuthorID != "" && e.IVF != nil {
+		if aidx, ok := e.IVF.Meta.AuthorMap[resAuth.AuthorID]; ok {
+			flt.HasAuthor = true
+			flt.AuthorIdx = aidx
 		}
-		flt.HasAuthor = true
-		flt.AuthorIdx = aidx
+		// An author with no IVF chunks (FTS/extra_vecs-only, e.g. never embedded
+		// into chunk_meta) must not zero the search: the keyword and
+		// extra_vecs branches still run, and hydrateSources enforces the
+		// author filter on every hit.
 	}
 	if p.Days > 0 {
 		flt.MinDateTS = time.Now().Unix() - int64(p.Days)*86400
@@ -830,6 +832,14 @@ func (e *Engine) SearchContent(p SearchParams) (*SearchResult, error) {
 		}
 		if len(item.matchedSpans) == 0 && item.fallbackText != "" {
 			item.matchedSpans = []string{clipRunes(item.fallbackText, 280)}
+		}
+		// Relevance floor for non-empty queries: a semantic-only hit below
+		// 0.35 is embedding noise. Without this, gibberish queries return
+		// ~150 unrelated items that merely clear the 0.20 IVF floor.
+		if !hasKw {
+			if sinfo, ok := semBySource[srcKey]; !ok || sinfo.sim < 0.35 {
+				continue
+			}
 		}
 		cleanText := ""
 		if len(item.matchedSpans) > 0 {
@@ -1137,22 +1147,50 @@ func (e *Engine) bestChunkSnippet(source string, idx int32) string {
 }
 
 func (e *Engine) emptyQueryBrowse(p SearchParams, wantedKind, authorID string) (*SearchResult, error) {
-	items := make([]map[string]any, 0, p.Limit)
+	// Empty-query browse (Library chips with no text): one newest-first page
+	// per kind with TRUE totals (COUNT(*), not len(page)). The mixed-kind
+	// browse fetches offset+limit newest per kind and merges by date; a
+	// single-kind browse pages directly in SQL.
+	type datedItem struct {
+		obj map[string]any
+		ts  int64
+	}
+	mixed := wantedKind == ""
+	fetchLimit := p.Limit
+	if mixed {
+		fetchLimit = p.Offset + p.Limit
+	}
+	cutoff := int64(0)
+	if p.Days > 0 {
+		cutoff = time.Now().Unix() - int64(p.Days)*86400
+	}
+	var total int64
+	var merged []datedItem
+
 	if wantedKind == "" || wantedKind == "tweet" {
-		sqlStr := "SELECT tweet_id, COALESCE(url,''), COALESCE(author_id,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), " +
-			"COALESCE(posted_at,'unknown'), COALESCE(posted_ts,0), COALESCE(content_state,'complete'), COALESCE(NULLIF(clean_text,''), raw_text, ''), " +
-			"ai_summary, ai_class, COALESCE(unread_media,0) FROM tweets WHERE 1=1"
-		var args []any
+		where := "FROM tweets WHERE 1=1"
+		var wargs []any
 		if authorID != "" {
-			sqlStr += " AND author_id=?"
-			args = append(args, authorID)
+			where += " AND author_id=?"
+			wargs = append(wargs, authorID)
 		}
 		if p.Days > 0 {
-			sqlStr += " AND posted_ts >= ?"
-			args = append(args, time.Now().Unix()-int64(p.Days)*86400)
+			where += " AND posted_ts >= ?"
+			wargs = append(wargs, cutoff)
 		}
-		sqlStr += " ORDER BY posted_ts DESC LIMIT ?"
-		args = append(args, p.Offset+p.Limit)
+		if p.CaptureStatus != "" {
+			where += " AND COALESCE(content_state,'complete')=?"
+			wargs = append(wargs, p.CaptureStatus)
+		}
+		_ = e.DB.Query("SELECT COUNT(*) "+where, func(st *sqlite.Stmt) error { total += st.ColumnInt64(0); return nil }, wargs...)
+		sqlStr := "SELECT tweet_id, COALESCE(url,''), COALESCE(author_id,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), " +
+			"COALESCE(posted_at,'unknown'), COALESCE(posted_ts,0), COALESCE(content_state,'complete'), COALESCE(NULLIF(clean_text,''), raw_text, ''), " +
+			"ai_summary, ai_class, COALESCE(unread_media,0) " + where + " ORDER BY posted_ts DESC, tweet_id DESC LIMIT ?"
+		args := append(append([]any{}, wargs...), fetchLimit)
+		if !mixed {
+			sqlStr += " OFFSET ?"
+			args = append(args, p.Offset)
+		}
 		_ = e.DB.Query(sqlStr, func(st *sqlite.Stmt) error {
 			var aiS any
 			if !st.ColumnIsNull(8) {
@@ -1179,16 +1217,173 @@ func (e *Engine) emptyQueryBrowse(p SearchParams, wantedKind, authorID string) (
 			if !st.ColumnIsNull(9) {
 				obj["ai_class"] = st.ColumnText(9)
 			}
-			items = append(items, obj)
+			merged = append(merged, datedItem{obj: obj, ts: st.ColumnInt64(5)})
 			return nil
 		}, args...)
 	}
-	total := len(items)
-	if p.Offset >= total {
-		return &SearchResult{Items: []map[string]any{}, Total: total, Limit: p.Limit, Offset: p.Offset, Query: ""}, nil
+
+	if wantedKind == "" || wantedKind == "article" {
+		where := "FROM articles WHERE 1=1"
+		var wargs []any
+		if authorID != "" {
+			where += " AND author_id=?"
+			wargs = append(wargs, authorID)
+		}
+		if p.Days > 0 {
+			where += " AND COALESCE(published_ts,0) >= ?"
+			wargs = append(wargs, cutoff)
+		}
+		if p.CaptureStatus != "" {
+			where += " AND COALESCE(content_state,'complete')=?"
+			wargs = append(wargs, p.CaptureStatus)
+		}
+		_ = e.DB.Query("SELECT COUNT(*) "+where, func(st *sqlite.Stmt) error { total += st.ColumnInt64(0); return nil }, wargs...)
+		sqlStr := "SELECT article_id, COALESCE(url,''), COALESCE(author_id,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), " +
+			"COALESCE(title,''), COALESCE(NULLIF(published_at,''), collected_at, 'unknown'), COALESCE(published_ts,0), COALESCE(content_state,'complete'), " +
+			"ai_summary, COALESCE(NULLIF(text,''), raw_text, ''), COALESCE(unread_media,0) " + where +
+			" ORDER BY COALESCE(published_ts,0) DESC, article_id DESC LIMIT ?"
+		args := append(append([]any{}, wargs...), fetchLimit)
+		if !mixed {
+			sqlStr += " OFFSET ?"
+			args = append(args, p.Offset)
+		}
+		_ = e.DB.Query(sqlStr, func(st *sqlite.Stmt) error {
+			var aiS any
+			if !st.ColumnIsNull(8) {
+				aiS = st.ColumnText(8)
+			}
+			aid := st.ColumnText(0)
+			txt := clipRunes(st.ColumnText(9), 280)
+			obj := map[string]any{
+				"id":                aid,
+				"canonical_id":      aid,
+				"author_id":         nullableStr(st.ColumnText(2)),
+				"kind":              "article",
+				"url":               st.ColumnText(1),
+				"date":              st.ColumnText(5),
+				"author":            st.ColumnText(3),
+				"capture_status":    st.ColumnText(7),
+				"clean_text":        txt,
+				"ai_summary":        aiS,
+				"title":             st.ColumnText(4),
+				"matched_spans":     []string{txt},
+				"unread_media":      st.ColumnInt64(10),
+				"coverage_warnings": []string{},
+			}
+			merged = append(merged, datedItem{obj: obj, ts: st.ColumnInt64(6)})
+			return nil
+		}, args...)
 	}
-	end := min(p.Offset+p.Limit, total)
-	return &SearchResult{Items: items[p.Offset:end], Total: total, Limit: p.Limit, Offset: p.Offset, Query: ""}, nil
+
+	if wantedKind == "" || wantedKind == "youtube" {
+		where := "FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE 1=1"
+		var wargs []any
+		if authorID != "" {
+			where += " AND y.author_id=?"
+			wargs = append(wargs, authorID)
+		}
+		if p.Days > 0 {
+			where += " AND COALESCE(v.published_ts,0) >= ?"
+			wargs = append(wargs, cutoff)
+		}
+		if p.CaptureStatus != "" {
+			where += " AND EXISTS (SELECT 1 FROM transcripts t WHERE t.video_id=v.video_id AND COALESCE(t.content_state,'complete')=?)"
+			wargs = append(wargs, p.CaptureStatus)
+		}
+		_ = e.DB.Query("SELECT COUNT(*) "+where, func(st *sqlite.Stmt) error { total += st.ColumnInt64(0); return nil }, wargs...)
+		sqlStr := "SELECT v.video_id, COALESCE(v.url,''), COALESCE(y.author_id,''), " +
+			"COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), 'YouTube'), COALESCE(v.title,''), " +
+			"COALESCE(NULLIF(v.published_at,''), v.discovered_at, 'unknown'), COALESCE(v.published_ts,0) " + where +
+			" ORDER BY COALESCE(v.published_ts,0) DESC, v.video_id DESC LIMIT ?"
+		args := append(append([]any{}, wargs...), fetchLimit)
+		if !mixed {
+			sqlStr += " OFFSET ?"
+			args = append(args, p.Offset)
+		}
+		// Collect rows first; per-video track lookups run AFTER this query
+		// completes (DB.Query holds a non-reentrant mutex — nesting deadlocks).
+		type vidRow struct {
+			vid, url, authorID, author, title, date string
+			ts                                      int64
+		}
+		var vidRows []vidRow
+		_ = e.DB.Query(sqlStr, func(st *sqlite.Stmt) error {
+			vidRows = append(vidRows, vidRow{
+				vid: st.ColumnText(0), url: st.ColumnText(1), authorID: st.ColumnText(2),
+				author: st.ColumnText(3), title: st.ColumnText(4), date: st.ColumnText(5), ts: st.ColumnInt64(6),
+			})
+			return nil
+		}, args...)
+		for _, vr := range vidRows {
+			url := vr.url
+			if url == "" {
+				url = "https://www.youtube.com/watch?v=" + vr.vid
+			}
+			// First transcript track (en/manual preferred) for excerpt + state.
+			var lang any
+			var gen any
+			var trackText, trackState string
+			_ = e.DB.Query("SELECT language, is_generated, COALESCE(content_state,'complete'), COALESCE(text,'') FROM transcripts "+
+				"WHERE video_id=? ORDER BY language='en' DESC, is_generated ASC LIMIT 1",
+				func(ts *sqlite.Stmt) error {
+					lang = ts.ColumnText(0)
+					gen = ts.ColumnInt64(1) != 0
+					trackState = ts.ColumnText(2)
+					trackText = ts.ColumnText(3)
+					return nil
+				}, vr.vid)
+			state := trackState
+			if state == "" {
+				state = "complete"
+			}
+			excerpt := clipRunes(trackText, 280)
+			if excerpt == "" {
+				excerpt = clipRunes(vr.title, 280)
+			}
+			obj := map[string]any{
+				"id":                vr.vid,
+				"canonical_id":      vr.vid,
+				"author_id":         nullableStr(vr.authorID),
+				"kind":              "youtube",
+				"url":               url,
+				"date":              vr.date,
+				"author":            vr.author,
+				"capture_status":    state,
+				"clean_text":        excerpt,
+				"ai_summary":        nil,
+				"language":          lang,
+				"is_generated":      gen,
+				"title":             vr.title,
+				"matched_spans":     []string{excerpt},
+				"unread_media":      0,
+				"coverage_warnings": []string{},
+			}
+			merged = append(merged, datedItem{obj: obj, ts: vr.ts})
+		}
+	}
+
+	if mixed {
+		sort.SliceStable(merged, func(i, j int) bool {
+			if merged[i].ts != merged[j].ts {
+				return merged[i].ts > merged[j].ts
+			}
+			return fmt.Sprint(merged[i].obj["id"]) > fmt.Sprint(merged[j].obj["id"])
+		})
+	}
+	items := make([]map[string]any, 0, p.Limit)
+	if mixed {
+		if p.Offset < len(merged) {
+			end := min(p.Offset+p.Limit, len(merged))
+			for _, di := range merged[p.Offset:end] {
+				items = append(items, di.obj)
+			}
+		}
+	} else {
+		for _, di := range merged {
+			items = append(items, di.obj)
+		}
+	}
+	return &SearchResult{Items: items, Total: int(total), Limit: p.Limit, Offset: p.Offset, Query: ""}, nil
 }
 
 func (e *Engine) scoreExtraVecs(q []float32, flt vectors.Filter, cb func(source string, sim float64)) {
