@@ -860,6 +860,27 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 	nowISO := time.Now().UTC().Format(time.RFC3339)
 	classified := 0
 
+	// --- Empty-text tweets (media-only captures, no clean/raw text) ---
+	// Deterministically classified without an LLM call: there is no content
+	// to describe, and the short/long queries below exclude them by design.
+	{
+		var emptyIDs []string
+		_ = eng.DB.Query("SELECT tweet_id FROM tweets WHERE ai_class IS NULL AND length(trim(coalesce(clean_text,''))) = 0 AND length(trim(coalesce(raw_text,''))) = 0 ORDER BY posted_at DESC LIMIT ?",
+			func(st *sqlite.Stmt) error {
+				emptyIDs = append(emptyIDs, st.ColumnText(0))
+				return nil
+			}, classifyLimit)
+		for _, id := range emptyIDs {
+			_, _ = eng.DB.ExecArgs("UPDATE tweets SET ai_class='ad', ai_summary=?, ai_done_at=? WHERE tweet_id=? AND ai_class IS NULL",
+				"No text content (media-only/empty capture); nothing to classify.", nowISO, id)
+			classified++
+			stats["rejected"] = stats["rejected"].(int) + 1
+		}
+		if len(emptyIDs) > 0 {
+			stats["classified"] = classified
+		}
+	}
+
 	// --- Short tweets (<=380 chars) in one batch call ---
 	type idText struct{ id, text string }
 	var shorts []idText
@@ -867,7 +888,7 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 		func(st *sqlite.Stmt) error {
 			shorts = append(shorts, idText{st.ColumnText(0), st.ColumnText(1)})
 			return nil
-		}, classifyLimit)
+		}, classifyLimit-classified)
 	if len(shorts) > 0 {
 		var lines []string
 		var ids []string
