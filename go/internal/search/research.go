@@ -904,7 +904,7 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 	if strings.TrimSpace(p.Author) != "" {
 		ar := e.ResolveAuthorFilter(p.Author)
 		if ar.Ambiguous {
-			return fmt.Sprintf("AMBIGUOUS_AUTHOR: candidates %s.", strings.Join(ar.Candidates, ", ")), nil
+			return fmt.Sprintf("AMBIGUOUS_AUTHOR: candidates %s. Re-run with a specific handle.", e.DescribeAuthorCandidates(ar.Candidates)), nil
 		}
 		if ar.AuthorID == "" {
 			return fmt.Sprintf("Author '%s' is not in the archive. Call list_experts.", p.Author), nil
@@ -2297,6 +2297,48 @@ func (e *Engine) ListBoxes(videoID string) string {
 	return strings.Join(out, "\n")
 }
 
+// resolveBoxRef resolves a youtube:VID:lang:gen@box:bN ref to its saved
+// Topic Box description, constituent chunk indices, and transcript spans.
+func (e *Engine) resolveBoxRef(ref string) (string, []int, []transcriptSpan, bool) {
+	main := strings.SplitN(ref, "#", 2)[0]
+	parts := strings.Split(main, ":")
+	if len(parts) < 4 || parts[0] != "youtube" {
+		return "", nil, nil, false
+	}
+	gen := int64(0)
+	if strings.Contains(strings.ToLower(parts[3]), "true") {
+		gen = 1
+	}
+	bid := strings.SplitN(main, "@box:", 2)[1]
+	bid = strings.SplitN(bid, "#", 2)[0]
+	var boxesRaw, spansRaw string
+	found := false
+	_ = e.DB.Query("SELECT COALESCE(topic_boxes,''), COALESCE(chunk_spans,'[]') FROM transcripts WHERE video_id=? AND language=? AND is_generated=? LIMIT 1",
+		func(st *sqlite.Stmt) error {
+			found = true
+			boxesRaw = st.ColumnText(0)
+			spansRaw = st.ColumnText(1)
+			return nil
+		}, parts[1], parts[2], gen)
+	if !found || boxesRaw == "" {
+		return "", nil, nil, false
+	}
+	var doc struct {
+		Boxes []topicBox `json:"boxes"`
+	}
+	if json.Unmarshal([]byte(boxesRaw), &doc) != nil {
+		return "", nil, nil, false
+	}
+	var spans []transcriptSpan
+	_ = json.Unmarshal([]byte(spansRaw), &spans)
+	for _, b := range doc.Boxes {
+		if strings.EqualFold(b.ID, bid) {
+			return b.Description, b.Chunks, spans, true
+		}
+	}
+	return "", nil, nil, false
+}
+
 func (e *Engine) Narrow(refs []string, question string) (string, error) {
 	var clean []string
 	seen := make(map[string]bool)
@@ -2342,6 +2384,21 @@ func (e *Engine) Narrow(refs []string, question string) (string, error) {
 		e.cacheMu.Lock()
 		cached := e.cache[r]
 		e.cacheMu.Unlock()
+		isBox := strings.Contains(r, "@box:")
+		var boxDesc string
+		var boxChunks []int
+		var boxSpans []transcriptSpan
+		boxFound := false
+		var boxSet map[int]bool
+		if isBox && cached == nil {
+			boxDesc, boxChunks, boxSpans, boxFound = e.resolveBoxRef(r)
+			if boxFound {
+				boxSet = make(map[int]bool, len(boxChunks))
+				for _, ci := range boxChunks {
+					boxSet[ci] = true
+				}
+			}
+		}
 		var gids []uint32
 		if cached != nil {
 			gids = cached.ChunkGIDs
@@ -2361,7 +2418,10 @@ func (e *Engine) Narrow(refs []string, question string) (string, error) {
 		bestRef := r
 		maxKW := 0.0
 		firstChunk := cmap[gids[0]]
-		for _, g := range gids {
+		for gi, g := range gids {
+			if boxSet != nil && !boxSet[gi] {
+				continue
+			}
 			c := cmap[g]
 			if c == nil {
 				continue
@@ -2371,7 +2431,9 @@ func (e *Engine) Narrow(refs []string, question string) (string, error) {
 				if bestSem == nil || cos > *bestSem {
 					cv := cos
 					bestSem = &cv
-					bestRef = c.Ref
+					if !isBox {
+						bestRef = c.Ref
+					}
 				}
 			}
 			if len(terms) > 0 {
@@ -2403,6 +2465,40 @@ func (e *Engine) Narrow(refs []string, question string) (string, error) {
 				ref: r, desc: cached.Desc, tokens: cached.Tokens, kind: cached.Kind,
 				author: cached.Author, date: cached.Date, sem: bestSem,
 				kw: math.Round(maxKW*100) / 100, best: bestRef, prov: cached.Prov, at: at,
+			})
+		} else if isBox && boxFound {
+			tokSum := 20
+			var validIdx []int
+			for _, ci := range boxChunks {
+				if ci >= 0 && ci < len(boxSpans) {
+					validIdx = append(validIdx, ci)
+					tl := boxSpans[ci].TextLen
+					if tl == 0 {
+						tl = len(boxSpans[ci].Text)
+					}
+					tokSum += int(float64(tl)/CharsPerToken) + 1
+				}
+			}
+			at := ""
+			if len(validIdx) > 0 {
+				var ranges [][2]int64
+				for _, run := range chunkRuns(validIdx) {
+					ranges = append(ranges, [2]int64{boxSpans[run[0]].StartMS, spanEndMS(boxSpans, run[1])})
+				}
+				if len(ranges) > 8 {
+					ranges = ranges[:8]
+				}
+				at = rangeLabel(ranges)
+			}
+			author, date := "", ""
+			if firstChunk != nil {
+				author = firstChunk.Author
+				date = formatDay(firstChunk.DateTS)
+			}
+			rows = append(rows, nrow{
+				ref: r, desc: boxDesc, tokens: tokSum, kind: "box",
+				author: author, date: date, sem: bestSem,
+				kw: math.Round(maxKW*100) / 100, best: r, prov: "AI-summary", at: at,
 			})
 		} else if firstChunk != nil {
 			rows = append(rows, nrow{

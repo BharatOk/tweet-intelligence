@@ -293,8 +293,8 @@ func (e *Engine) ListExperts(limit int) string {
 	_ = e.DB.Query("SELECT author_handle, COALESCE(MAX(author_name),''), COUNT(*), COALESCE(MAX(posted_at),'') FROM tweets WHERE author_handle IS NOT NULL AND author_handle != '' GROUP BY author_handle ORDER BY COUNT(*) DESC LIMIT ?",
 		func(st *sqlite.Stmt) error {
 			xCnt++
-			out = append(out, fmt.Sprintf("  %s | %s | %d | %s",
-				st.ColumnText(0), st.ColumnText(1), st.ColumnInt64(2), formatDateStr(st.ColumnText(3))))
+			out = append(out, fmt.Sprintf("  %s | %s | %d | %s%s",
+				st.ColumnText(0), st.ColumnText(1), st.ColumnInt64(2), formatDateStr(st.ColumnText(3)), CrossPlatformNote(st.ColumnText(0), false)))
 			return nil
 		}, limit)
 	if xCnt == 0 {
@@ -310,8 +310,8 @@ func (e *Engine) ListExperts(limit int) string {
 			if st.ColumnInt64(5) != 0 {
 				trk = "on"
 			}
-			out = append(out, fmt.Sprintf("  %s | %s | %d/%d | %s | %s",
-				st.ColumnText(0), st.ColumnText(1), st.ColumnInt64(2), st.ColumnInt64(3), formatDateStr(st.ColumnText(4)), trk))
+			out = append(out, fmt.Sprintf("  %s | %s | %d/%d | %s | %s%s",
+				st.ColumnText(0), st.ColumnText(1), st.ColumnInt64(2), st.ColumnInt64(3), formatDateStr(st.ColumnText(4)), trk, CrossPlatformNote(st.ColumnText(1), true)))
 			return nil
 		}, limit)
 	if ytCnt == 0 {
@@ -816,7 +816,7 @@ func (e *Engine) GetTweetHTTP(tweetID string) (map[string]any, bool) {
 				"posted_at": st.ColumnText(7), "content_state": st.ColumnText(8),
 				"thread_id": nullableStr(st.ColumnText(9)), "quote_tweet_id": nullableStr(st.ColumnText(10)),
 				"reply_to_tweet_id": nullableStr(st.ColumnText(11)),
-				"ai_summary": aiS, "ai_class": aiC,
+				"ai_summary":        aiS, "ai_class": aiC,
 				"likes": st.ColumnInt64(14), "replies": st.ColumnInt64(15), "reposts": st.ColumnInt64(16),
 			}
 			return nil

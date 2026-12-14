@@ -54,6 +54,15 @@ func isProbeRequest(method, path string) bool {
 	case "/health", "/v1/health", "/v1/status", "/v1/llm/status":
 		return true
 	}
+	// Passive read-only polls from the worker/UI cycles (live-logged): these
+	// GETs recur without any user action or ingestion progress. Writes
+	// (PUT /v1/settings, POST batches/search/...) still count as activity.
+	if method == httpMethodGet {
+		switch path {
+		case "/v1/settings", "/v1/diagnostics", "/v1/x/checkpoints", "/v1/x/captured-ids":
+			return true
+		}
+	}
 	if path == "/v1/runs" {
 		// GET list = passive read; POST = worker run-state sync in the alarm
 		// cycle (real ingestion activity arrives via chunk POSTs).
@@ -619,12 +628,66 @@ func (s *Server) handleSearch(w *Response, r *Request) {
 		return
 	}
 	if res.Ambiguous {
+		hints := s.eng.DescribeAuthorCandidates(res.Candidates)
 		writeError(w, 400, "AMBIGUOUS_AUTHOR",
-			fmt.Sprintf("Multiple authors matched filter '%s'.", params.Author),
-			map[string]any{"candidates": res.Candidates})
+			fmt.Sprintf("Multiple authors matched filter '%s': %s. Re-run with a specific handle.", params.Author, hints),
+			map[string]any{"candidates": res.Candidates, "hints": hints})
 		return
 	}
 	writeSuccess(w, res)
+}
+
+// sanitizeSettingsForResponse returns a deep copy of settings safe to return
+// over HTTP (OF-199): API-key material is never included — llm.api_key is
+// blanked with an api_key_set boolean, llm.fallback_api_key is removed with
+// a fallback_api_key_set boolean (env TWEET_INTELLIGENCE_FALLBACK_API_KEY or
+// a non-empty settings value), and secret-shaped keys inside llm/layers are
+// scrubbed. Per-layer routing (endpoint/model/prompt/request_json) is kept.
+func sanitizeSettingsForResponse(settings map[string]any) map[string]any {
+	raw, err := json.Marshal(settings)
+	if err != nil {
+		return map[string]any{}
+	}
+	var out map[string]any
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return map[string]any{}
+	}
+	llmRaw, ok := out["llm"].(map[string]any)
+	if !ok {
+		return out
+	}
+	apiSet := false
+	if v, ok := llmRaw["api_key"].(string); ok && strings.TrimSpace(v) != "" && v != "***" {
+		apiSet = true
+	}
+	fbSet := strings.TrimSpace(os.Getenv("TWEET_INTELLIGENCE_FALLBACK_API_KEY")) != ""
+	if v, ok := llmRaw["fallback_api_key"].(string); ok && strings.TrimSpace(v) != "" && v != "***" {
+		fbSet = true
+	}
+	scrubSecretKeys := func(m map[string]any) {
+		for k, v := range m {
+			switch strings.ToLower(k) {
+			case "api_key", "fallback_api_key", "password", "secret", "token", "access_token":
+				if s, ok := v.(string); ok && strings.TrimSpace(s) != "" && s != "***" {
+					m[k] = ""
+				}
+			}
+		}
+	}
+	scrubSecretKeys(llmRaw)
+	if layers, ok := llmRaw["layers"].(map[string]any); ok {
+		for _, lv := range layers {
+			if lm, ok := lv.(map[string]any); ok {
+				scrubSecretKeys(lm)
+			}
+		}
+	}
+	llmRaw["api_key"] = ""
+	llmRaw["api_key_set"] = apiSet
+	delete(llmRaw, "fallback_api_key")
+	llmRaw["fallback_api_key_set"] = fbSet
+	out["llm"] = llmRaw
+	return out
 }
 
 func (s *Server) handleSettings(w *Response, r *Request) {
@@ -633,7 +696,7 @@ func (s *Server) handleSettings(w *Response, r *Request) {
 		_ = json.Unmarshal(b, &settings)
 	}
 	if r.Method == httpMethodGet {
-		writeSuccess(w, settings)
+		writeSuccess(w, sanitizeSettingsForResponse(settings))
 		return
 	}
 	if r.Method != httpMethodPut {
@@ -644,6 +707,38 @@ func (s *Server) handleSettings(w *Response, r *Request) {
 	if err := json.Unmarshal(r.Body, &upd); err != nil {
 		writeError(w, 400, "INVALID_JSON", err.Error(), nil)
 		return
+	}
+	// Preserve stored credentials when the client sends the redacted form
+	// returned by GET ("" or "***") or omits them (OF-199 round-trip safety).
+	if existingLLM, ok := settings["llm"].(map[string]any); ok {
+		if updLLM, ok := upd["llm"].(map[string]any); ok {
+			for _, k := range []string{"api_key", "fallback_api_key"} {
+				cur, _ := updLLM[k].(string)
+				if strings.TrimSpace(cur) == "" || cur == "***" {
+					if stored, ok := existingLLM[k].(string); ok && stored != "" {
+						updLLM[k] = stored
+					} else {
+						delete(updLLM, k)
+					}
+				}
+			}
+		}
+	}
+	// Preserve stored credentials when the client sends the redacted form
+	// returned by GET ("" or "***") or omits the key (OF-199 round-trip).
+	if existingLLM, ok := settings["llm"].(map[string]any); ok {
+		if updLLM, ok := upd["llm"].(map[string]any); ok {
+			for _, k := range []string{"api_key", "fallback_api_key"} {
+				cur, _ := updLLM[k].(string)
+				if strings.TrimSpace(cur) == "" || cur == "***" {
+					if stored, ok := existingLLM[k].(string); ok && stored != "" {
+						updLLM[k] = stored
+					} else {
+						delete(updLLM, k)
+					}
+				}
+			}
+		}
 	}
 	if awRaw, ok := upd["author_weights"]; ok {
 		cleaned := map[string]float64{}
@@ -682,7 +777,7 @@ func (s *Server) handleSettings(w *Response, r *Request) {
 			_ = os.Rename(tmp, s.eng.SettingsPath)
 		}
 	}
-	writeSuccess(w, settings)
+	writeSuccess(w, sanitizeSettingsForResponse(settings))
 }
 
 func (s *Server) handleTweetByID(w *Response, r *Request) {

@@ -509,7 +509,7 @@ func (e *Engine) ResolveAuthorFilter(filter string) AuthorResolution {
 			_ = e.DB.Query("SELECT count(*) FROM tweets WHERE author_id=?",
 				func(st *sqlite.Stmt) error { cnt = st.ColumnInt64(0); return nil }, c.id)
 		}
-		details = append(details, fmt.Sprintf("%s (%s, %d items)", label, c.platform, cnt))
+		details = append(details, fmt.Sprintf("%s (%s, %d items)%s", label, c.platform, cnt, CrossPlatformNote(c.handle, c.platform == "youtube")))
 	}
 	return AuthorResolution{
 		Ambiguous:       true,

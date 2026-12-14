@@ -450,7 +450,7 @@ func (s *Server) legacySearch(query, kind, author string, days int, hist bool, l
 	}
 	if res.Ambiguous {
 		return fmt.Sprintf("AMBIGUOUS_AUTHOR: Multiple authors matched '%s'. Candidates: %s. Please refine your search.",
-			author, strings.Join(res.Candidates, ", ")), false
+			author, s.eng.DescribeAuthorCandidates(res.Candidates)), false
 	}
 	if len(res.Items) == 0 {
 		return fmt.Sprintf("No results found for '%s' (total: %d).", query, res.Total), false

@@ -1,6 +1,31 @@
 package llm
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestLoadConfigLayersTolerateNumericFields(t *testing.T) {
+	doc := `{"llm":{"provider":"http","model":"m1","box_min_minutes":12,"layers":{"short_tweet":{"endpoint":"https://example.com/short","prompt":"p"},"topic_boxes":{"endpoint":"https://example.com/boxes","timeout":600,"box_chunk_window":30}}}}`
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(doc), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := LoadConfig(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := cfg.Layers["short_tweet"]["endpoint"]; got != "https://example.com/short" {
+		t.Fatalf("short_tweet endpoint=%q", got)
+	}
+	if got := cfg.Layers["topic_boxes"]["endpoint"]; got != "https://example.com/boxes" {
+		t.Fatalf("topic_boxes endpoint=%q", got)
+	}
+	if cfg.BoxMinMinutes != 12 {
+		t.Fatalf("box_min_minutes=%v want 12", cfg.BoxMinMinutes)
+	}
+}
 
 func TestParseShortBatch(t *testing.T) {
 	text := `{"results":[{"id":"1","verdict":"keep","description":"specific tactic desc","topics":["gtm"]},{"id":"2","verdict":"ad","description":"pure promo"},{"id":"999","verdict":"keep","description":"not requested"}]}`

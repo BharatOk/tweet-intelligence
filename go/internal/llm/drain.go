@@ -93,6 +93,7 @@ type Config struct {
 	Provider         string
 	Model            string
 	APIKey           string
+	FallbackAPIKey   string
 	Endpoint         string
 	HeadersJSON      string
 	ResponseTextPath string
@@ -113,6 +114,7 @@ func LoadConfig(dataDir string) (*Config, error) {
 		BoxMinMinutes:    15,
 		TimeoutSeconds:   180,
 	}
+	cfg.FallbackAPIKey = os.Getenv("TWEET_INTELLIGENCE_FALLBACK_API_KEY")
 	raw, err := os.ReadFile(filepath.Join(dataDir, "settings.json"))
 	if err != nil {
 		return cfg, nil
@@ -137,6 +139,16 @@ func LoadConfig(dataDir string) (*Config, error) {
 	if v := getStr("api_key"); v != "" {
 		cfg.APIKey = v
 	}
+	if cfg.FallbackAPIKey == "" {
+		if v := getStr("fallback_api_key"); v != "" {
+			cfg.FallbackAPIKey = v
+		}
+	}
+	if cfg.FallbackAPIKey == "" {
+		if v := getStr("fallback_api_key"); v != "" {
+			cfg.FallbackAPIKey = v
+		}
+	}
 	if v := getStr("endpoint"); v != "" {
 		cfg.Endpoint = v
 	}
@@ -154,8 +166,23 @@ func LoadConfig(dataDir string) (*Config, error) {
 	if json.Unmarshal(doc.LLM["box_min_minutes"], &f) == nil && f > 0 {
 		cfg.BoxMinMinutes = f
 	}
-	var layers map[string]map[string]string
-	if json.Unmarshal(doc.LLM["layers"], &layers) == nil {
+	// Tolerate non-string layer fields (e.g. topic_boxes timeout /
+	// box_chunk_window numbers): a string-only unmarshal fails on the whole
+	// layers object and would silently discard every layer override,
+	// including per-layer endpoints.
+	var rawLayers map[string]map[string]json.RawMessage
+	if json.Unmarshal(doc.LLM["layers"], &rawLayers) == nil {
+		layers := make(map[string]map[string]string, len(rawLayers))
+		for name, fields := range rawLayers {
+			lay := make(map[string]string, len(fields))
+			for k, v := range fields {
+				var s string
+				if json.Unmarshal(v, &s) == nil {
+					lay[k] = s
+				}
+			}
+			layers[name] = lay
+		}
 		cfg.Layers = layers
 	}
 	return cfg, nil
@@ -246,56 +273,82 @@ func CallLLM(cfg *Config, layer string, vars map[string]string, promptOverride s
 	if hdrSrc != "" {
 		_ = json.Unmarshal([]byte(hdrSrc), &headersMap)
 	}
-	common := map[string]string{"api_key": cfg.APIKey, "model": cfg.Model}
-	endpoint := fill(cfg.Endpoint, common)
-	if v := lay["endpoint"]; v != "" {
-		endpoint = fill(v, common)
+	layerModel := cfg.Model
+	if v := lay["model"]; v != "" {
+		layerModel = v
 	}
-	var headers []string
-	for k, v := range headersMap {
-		headers = append(headers, fmt.Sprintf("%s: %s", k, fill(v, common)))
-	}
-	if len(headers) == 0 {
-		headers = append(headers, "Content-Type: application/json")
-	}
-
-	wanted := cfg.MaxOutputTokens
-	ladder := []int{wanted}
-	for _, rung := range []int{32768, 16384, 8192} {
-		if rung < wanted {
-			ladder = append(ladder, rung)
-		}
-	}
-	var lastBody []byte
-	var lastCode int
-	for i, ceiling := range ladder {
-		body := substPrompt(cloneAny(bodyT), prompt)
-		if bm, ok := body.(map[string]any); ok {
-			gen, _ := bm["generationConfig"].(map[string]any)
-			if gen == nil {
-				gen = map[string]any{}
-				bm["generationConfig"] = gen
+	scrubKeys := []string{cfg.APIKey, cfg.FallbackAPIKey}
+	scrub := func(s string) string {
+		for _, k := range scrubKeys {
+			if k != "" {
+				s = strings.ReplaceAll(s, k, "***")
 			}
-			gen["maxOutputTokens"] = ceiling
 		}
-		raw, _ := json.Marshal(body)
-		code, respBody, err := curlx.Do("POST", endpoint, headers, raw, cfg.TimeoutSeconds)
-		if err != nil {
-			return "", err
-		}
-		lastBody, lastCode = respBody, code
-		if code >= 400 && i+1 < len(ladder) && ceilingRe.Match(respBody) {
-			continue
-		}
-		break
+		return s
 	}
-	if lastCode >= 400 {
-		snippet := strings.ReplaceAll(string(lastBody), cfg.APIKey, "***")
-		if len(snippet) > 300 {
-			snippet = snippet[:300]
+	attempt := func(apiKey string) (string, int, error) {
+		common := map[string]string{"api_key": apiKey, "model": layerModel}
+		endpoint := fill(cfg.Endpoint, common)
+		if v := lay["endpoint"]; v != "" {
+			endpoint = fill(v, common)
 		}
-		return "", fmt.Errorf("HTTP %d: %s", lastCode, strings.ReplaceAll(snippet, "\n", " "))
+		var headers []string
+		for k, v := range headersMap {
+			headers = append(headers, fmt.Sprintf("%s: %s", k, fill(v, common)))
+		}
+		if len(headers) == 0 {
+			headers = append(headers, "Content-Type: application/json")
+		}
+		wanted := cfg.MaxOutputTokens
+		ladder := []int{wanted}
+		for _, rung := range []int{32768, 16384, 8192} {
+			if rung < wanted {
+				ladder = append(ladder, rung)
+			}
+		}
+		var lastBody []byte
+		var lastCode int
+		for i, ceiling := range ladder {
+			body := substPrompt(cloneAny(bodyT), prompt)
+			if bm, ok := body.(map[string]any); ok {
+				gen, _ := bm["generationConfig"].(map[string]any)
+				if gen == nil {
+					gen = map[string]any{}
+					bm["generationConfig"] = gen
+				}
+				gen["maxOutputTokens"] = ceiling
+			}
+			raw, _ := json.Marshal(body)
+			code, respBody, err := curlx.Do("POST", endpoint, headers, raw, cfg.TimeoutSeconds)
+			if err != nil {
+				return "", 0, fmt.Errorf("%s", scrub(err.Error()))
+			}
+			lastBody, lastCode = respBody, code
+			if code >= 400 && i+1 < len(ladder) && ceilingRe.Match(respBody) {
+				continue
+			}
+			break
+		}
+		if lastCode >= 400 {
+			snippet := scrub(string(lastBody))
+			if len(snippet) > 300 {
+				snippet = snippet[:300]
+			}
+			return "", lastCode, fmt.Errorf("HTTP %d: %s", lastCode, strings.ReplaceAll(snippet, "\n", " "))
+		}
+		return string(lastBody), lastCode, nil
 	}
+	primaryKey := cfg.APIKey
+	bodyStr, code, err := attempt(primaryKey)
+	if err != nil && code == 429 && cfg.FallbackAPIKey != "" && cfg.FallbackAPIKey != primaryKey {
+		cfg.APIKey = cfg.FallbackAPIKey
+		time.Sleep(1200 * time.Millisecond)
+		bodyStr, _, err = attempt(cfg.FallbackAPIKey)
+	}
+	if err != nil {
+		return "", err
+	}
+	lastBody := []byte(bodyStr)
 	var data any
 	if err := json.Unmarshal(lastBody, &data); err != nil {
 		return "", fmt.Errorf("LLM response was not JSON")
@@ -1000,7 +1053,7 @@ func buildBoxes(eng *search.Engine, cfg *Config, budget int, nowISO string, stat
 		spansRaw  string
 	}
 	var cands []cand
-	_ = eng.DB.Query("SELECT video_id, language, is_generated, COALESCE(chunk_spans,'') FROM transcripts WHERE (topic_boxes IS NULL OR topic_boxes='') AND content_state='complete' ORDER BY length(text) DESC LIMIT 50",
+	_ = eng.DB.Query("SELECT video_id, language, is_generated, COALESCE(chunk_spans,'') FROM transcripts WHERE (topic_boxes IS NULL OR topic_boxes='') AND content_state='complete' ORDER BY length(text) DESC LIMIT 500",
 		func(st *sqlite.Stmt) error {
 			cands = append(cands, cand{st.ColumnText(0), st.ColumnText(1), st.ColumnInt64(2) != 0, st.ColumnText(3)})
 			return nil
