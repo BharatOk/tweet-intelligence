@@ -1,0 +1,495 @@
+package search
+
+import (
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"tweet-intelligence/internal/sqlite"
+)
+
+// TweetMedia represents one image/media attachment linked to a tweet in SQLite.
+type TweetMedia struct {
+	TweetID       string `json:"tweet_id"`
+	MediaIndex    int    `json:"media_index"`
+	MediaType     string `json:"media_type"`
+	RemoteURL     string `json:"remote_url"`
+	LocalPath     string `json:"local_path,omitempty"`
+	ServeURL      string `json:"serve_url,omitempty"`
+	MimeType      string `json:"mime_type,omitempty"`
+	Bytes         int64  `json:"bytes,omitempty"`
+	Width         int64  `json:"width,omitempty"`
+	Height        int64  `json:"height,omitempty"`
+	AltText       string `json:"alt_text,omitempty"`
+	OCRText       string `json:"ocr_text,omitempty"`
+	VisionSummary string `json:"vision_summary,omitempty"`
+	DownloadedAt  string `json:"downloaded_at,omitempty"`
+	ProcessedAt   string `json:"processed_at,omitempty"`
+	Error         string `json:"error,omitempty"`
+}
+
+// MCPImageBlock is a native MCP image content block ready for JSON-RPC serialization.
+type MCPImageBlock struct {
+	TweetID    string
+	MediaIndex int
+	LocalPath  string
+	MimeType   string
+	Base64Data string
+}
+
+// EnsureMediaSchema creates the tweet_media table and lookup indexes idempotently.
+func EnsureMediaSchema(db *sqlite.DB) {
+	if db == nil {
+		return
+	}
+	_, _ = db.ExecArgs(`CREATE TABLE IF NOT EXISTS tweet_media (
+		tweet_id TEXT NOT NULL,
+		media_index INTEGER NOT NULL,
+		media_type TEXT NOT NULL DEFAULT 'photo',
+		remote_url TEXT NOT NULL,
+		local_path TEXT,
+		mime_type TEXT,
+		bytes INTEGER DEFAULT 0,
+		width INTEGER DEFAULT 0,
+		height INTEGER DEFAULT 0,
+		alt_text TEXT,
+		ocr_text TEXT,
+		vision_summary TEXT,
+		downloaded_at TEXT,
+		processed_at TEXT,
+		error TEXT,
+		PRIMARY KEY (tweet_id, media_index)
+	)`)
+	_, _ = db.ExecArgs(`CREATE INDEX IF NOT EXISTS idx_tweet_media_dl ON tweet_media(downloaded_at, error)`)
+	_, _ = db.ExecArgs(`CREATE INDEX IF NOT EXISTS idx_tweet_media_proc ON tweet_media(processed_at, downloaded_at)`)
+}
+
+// ExtractMediaFromJSON parses FxEmbed or X GraphQL media JSON payloads into normalized TweetMedia items.
+// It extracts photos and video poster thumbnails (skipping raw .mp4 video streams).
+func ExtractMediaFromJSON(raw json.RawMessage) []TweetMedia {
+	if len(raw) == 0 {
+		return nil
+	}
+	trimmed := strings.TrimSpace(string(raw))
+	if trimmed == "" || trimmed == "null" || trimmed == "[]" || trimmed == "{}" {
+		return nil
+	}
+	var entries []map[string]any
+	if strings.HasPrefix(trimmed, "[") {
+		_ = json.Unmarshal(raw, &entries)
+	} else if strings.HasPrefix(trimmed, "{") {
+		var obj map[string]any
+		if json.Unmarshal(raw, &obj) == nil {
+			for _, key := range []string{"all", "photos", "videos"} {
+				if arr, ok := obj[key].([]any); ok && len(arr) > 0 {
+					for _, el := range arr {
+						if m, ok := el.(map[string]any); ok {
+							entries = append(entries, m)
+						}
+					}
+					if key == "all" {
+						break
+					}
+				}
+			}
+		}
+	}
+	if len(entries) == 0 {
+		return nil
+	}
+	seen := make(map[string]bool)
+	var out []TweetMedia
+	for _, m := range entries {
+		mType := strings.ToLower(strings.TrimSpace(strVal(m["type"])))
+		if mType == "" {
+			mType = "photo"
+		}
+		var urlStr string
+		if mType == "video" || mType == "gif" || mType == "animated_gif" {
+			// For videos/GIFs, capture the still poster thumbnail image (never .mp4 streams).
+			urlStr = firstMediaURL(m, "thumbnail_url", "poster_url", "preview_image_url", "media_url_https")
+			if urlStr == "" {
+				continue
+			}
+			mType = "video_thumb"
+		} else {
+			urlStr = firstMediaURL(m, "url", "original_img_url", "media_url_https", "media_url", "src", "thumbnail_url")
+			if urlStr == "" {
+				continue
+			}
+			// Skip direct video streams accidentally tagged without type
+			low := strings.ToLower(urlStr)
+			if strings.Contains(low, ".mp4") || strings.Contains(low, ".m3u8") || strings.Contains(low, "video.twimg.com") {
+				continue
+			}
+			mType = "photo"
+		}
+		if seen[urlStr] {
+			continue
+		}
+		seen[urlStr] = true
+		alt := strings.TrimSpace(firstNonEmptyStr(strVal(m["altText"]), strVal(m["alt_text"]), strVal(m["ext_alt_text"]), strVal(m["alt"])))
+		out = append(out, TweetMedia{
+			MediaIndex: len(out),
+			MediaType:  mType,
+			RemoteURL:  urlStr,
+			Width:      int64Val(m["width"]),
+			Height:     int64Val(m["height"]),
+			AltText:    alt,
+		})
+	}
+	return out
+}
+
+func firstMediaURL(m map[string]any, keys ...string) string {
+	for _, k := range keys {
+		if s := strings.TrimSpace(strVal(m[k])); strings.HasPrefix(s, "http://") || strings.HasPrefix(s, "https://") {
+			return s
+		}
+	}
+	return ""
+}
+
+func strVal(v any) string {
+	if s, ok := v.(string); ok {
+		return s
+	}
+	return ""
+}
+
+func int64Val(v any) int64 {
+	switch n := v.(type) {
+	case float64:
+		return int64(n)
+	case int64:
+		return n
+	case int:
+		return int64(n)
+	}
+	return 0
+}
+
+func firstNonEmptyStr(vals ...string) string {
+	for _, v := range vals {
+		if strings.TrimSpace(v) != "" {
+			return v
+		}
+	}
+	return ""
+}
+
+// UpsertTweetMedia inserts or updates media metadata for a tweet without clobbering
+// already-downloaded local_path, ocr_text, or vision_summary values.
+func UpsertTweetMedia(db *sqlite.DB, tweetID string, items []TweetMedia) int {
+	if db == nil || strings.TrimSpace(tweetID) == "" || len(items) == 0 {
+		return 0
+	}
+	n := 0
+	for i, it := range items {
+		if strings.TrimSpace(it.RemoteURL) == "" {
+			continue
+		}
+		idx := it.MediaIndex
+		if idx < 0 {
+			idx = i
+		}
+		mType := it.MediaType
+		if mType == "" {
+			mType = "photo"
+		}
+		_, err := db.ExecArgs(`INSERT INTO tweet_media(tweet_id, media_index, media_type, remote_url, width, height, alt_text)
+			VALUES (?,?,?,?,?,?,?)
+			ON CONFLICT(tweet_id, media_index) DO UPDATE SET
+				media_type=CASE WHEN excluded.media_type!='' THEN excluded.media_type ELSE tweet_media.media_type END,
+				remote_url=CASE WHEN excluded.remote_url!='' THEN excluded.remote_url ELSE tweet_media.remote_url END,
+				width=CASE WHEN excluded.width>0 THEN excluded.width ELSE tweet_media.width END,
+				height=CASE WHEN excluded.height>0 THEN excluded.height ELSE tweet_media.height END,
+				alt_text=CASE WHEN COALESCE(tweet_media.alt_text,'')='' AND COALESCE(excluded.alt_text,'')!='' THEN excluded.alt_text ELSE tweet_media.alt_text END`,
+			tweetID, idx, mType, it.RemoteURL, it.Width, it.Height, nullableStr(it.AltText))
+		if err == nil {
+			n++
+		}
+	}
+	return n
+}
+
+// GetTweetMedia returns all saved media attachments for a tweet_id.
+func (e *Engine) GetTweetMedia(tweetID string) []TweetMedia {
+	if e == nil || e.DB == nil || strings.TrimSpace(tweetID) == "" {
+		return nil
+	}
+	var out []TweetMedia
+	_ = e.DB.Query(`SELECT tweet_id, media_index, COALESCE(media_type,'photo'), COALESCE(remote_url,''),
+		COALESCE(local_path,''), COALESCE(mime_type,''), COALESCE(bytes,0), COALESCE(width,0), COALESCE(height,0),
+		COALESCE(alt_text,''), COALESCE(ocr_text,''), COALESCE(vision_summary,''), COALESCE(downloaded_at,''), COALESCE(processed_at,''), COALESCE(error,'')
+		FROM tweet_media WHERE tweet_id=? ORDER BY media_index ASC`,
+		func(st *sqlite.Stmt) error {
+			lp := st.ColumnText(4)
+			serveURL := ""
+			if lp != "" {
+				serveURL = "/v1/media/x/" + filepath.Base(lp)
+			}
+			out = append(out, TweetMedia{
+				TweetID:       st.ColumnText(0),
+				MediaIndex:    int(st.ColumnInt64(1)),
+				MediaType:     st.ColumnText(2),
+				RemoteURL:     st.ColumnText(3),
+				LocalPath:     lp,
+				ServeURL:      serveURL,
+				MimeType:      st.ColumnText(5),
+				Bytes:         st.ColumnInt64(6),
+				Width:         st.ColumnInt64(7),
+				Height:        st.ColumnInt64(8),
+				AltText:       st.ColumnText(9),
+				OCRText:       st.ColumnText(10),
+				VisionSummary: st.ColumnText(11),
+				DownloadedAt:  st.ColumnText(12),
+				ProcessedAt:   st.ColumnText(13),
+				Error:         st.ColumnText(14),
+			})
+			return nil
+		}, tweetID)
+	return out
+}
+
+// FormatTweetMediaSection formats attached image details (local path, alt text, vision summary, OCR)
+// for inclusion in ReadSource / Pull / GetTweet outputs.
+func (e *Engine) FormatTweetMediaSection(tweetID string) string {
+	items := e.GetTweetMedia(tweetID)
+	if len(items) == 0 {
+		return ""
+	}
+	var sb strings.Builder
+	sb.WriteString(fmt.Sprintf("\n\n### Attached Images (%d)", len(items)))
+	for _, it := range items {
+		sb.WriteString(fmt.Sprintf("\n- Image %d (%s):", it.MediaIndex+1, it.MediaType))
+		if it.LocalPath != "" {
+			sb.WriteString(" local=" + it.LocalPath)
+		} else if it.RemoteURL != "" {
+			sb.WriteString(" url=" + it.RemoteURL)
+		}
+		if it.AltText != "" {
+			sb.WriteString("\n  alt: " + it.AltText)
+		}
+		if it.VisionSummary != "" {
+			sb.WriteString("\n  vision: " + it.VisionSummary)
+		}
+		if it.OCRText != "" {
+			sb.WriteString("\n  ocr: " + it.OCRText)
+		}
+	}
+	return sb.String()
+}
+
+// resolveTweetIDsFromRefs expands tweet:, thread:, and article: refs into candidate tweet IDs.
+func (e *Engine) resolveTweetIDsFromRefs(refs []string) []string {
+	seen := make(map[string]bool)
+	var tids []string
+	add := func(id string) {
+		id = strings.TrimSpace(id)
+		if id != "" && !seen[id] {
+			seen[id] = true
+			tids = append(tids, id)
+		}
+	}
+	for _, ref := range refs {
+		r := strings.TrimSpace(ref)
+		if r == "" {
+			continue
+		}
+		r = strings.SplitN(strings.SplitN(r, "#", 2)[0], "@", 2)[0]
+		switch {
+		case strings.HasPrefix(r, "tweet:"):
+			add(strings.TrimPrefix(r, "tweet:"))
+		case strings.HasPrefix(r, "thread:"):
+			thID := strings.TrimPrefix(r, "thread:")
+			add(thID)
+			_ = e.DB.Query("SELECT tweet_id FROM tweets WHERE thread_id=? ORDER BY posted_ts ASC LIMIT 12", func(st *sqlite.Stmt) error {
+				add(st.ColumnText(0))
+				return nil
+			}, thID)
+		case strings.HasPrefix(r, "article:"):
+			artID := strings.TrimPrefix(r, "article:")
+			_ = e.DB.Query("SELECT COALESCE(linked_tweet_id,'') FROM articles WHERE article_id=? LIMIT 1", func(st *sqlite.Stmt) error {
+				add(st.ColumnText(0))
+				return nil
+			}, artID)
+		default:
+			// Bare numeric tweet_id
+			allDigits := len(r) >= 10
+			for _, c := range r {
+				if c < '0' || c > '9' {
+					allDigits = false
+					break
+				}
+			}
+			if allDigits {
+				add(r)
+			}
+		}
+	}
+	return tids
+}
+
+// CollectMediaBlocks loads up to maxImages downloaded local images (capped at maxTotalBytes)
+// for the given MCP refs and returns base64-encoded MCP image blocks.
+func (e *Engine) CollectMediaBlocks(refs []string, maxImages int, maxTotalBytes int) []MCPImageBlock {
+	if e == nil || e.DB == nil || len(refs) == 0 {
+		return nil
+	}
+	if maxImages <= 0 {
+		maxImages = 4
+	}
+	if maxTotalBytes <= 0 {
+		maxTotalBytes = 3500000
+	}
+	tids := e.resolveTweetIDsFromRefs(refs)
+	if len(tids) == 0 {
+		return nil
+	}
+	var blocks []MCPImageBlock
+	usedBytes := 0
+	for _, tid := range tids {
+		if len(blocks) >= maxImages {
+			break
+		}
+		for _, m := range e.GetTweetMedia(tid) {
+			if len(blocks) >= maxImages {
+				break
+			}
+			if m.LocalPath == "" {
+				continue
+			}
+			fullPath := m.LocalPath
+			if !filepath.IsAbs(fullPath) {
+				fullPath = filepath.Join(e.DataDir, fullPath)
+			}
+			info, err := os.Stat(fullPath)
+			if err != nil || info.IsDir() || info.Size() == 0 || info.Size() > int64(maxTotalBytes) {
+				continue
+			}
+			if usedBytes+int(info.Size()) > maxTotalBytes && len(blocks) > 0 {
+				continue
+			}
+			raw, err := os.ReadFile(fullPath)
+			if err != nil || len(raw) == 0 {
+				continue
+			}
+			mime := m.MimeType
+			if mime == "" {
+				mime = detectImageMime(fullPath, raw)
+			}
+			blocks = append(blocks, MCPImageBlock{
+				TweetID:    m.TweetID,
+				MediaIndex: m.MediaIndex,
+				LocalPath:  m.LocalPath,
+				MimeType:   mime,
+				Base64Data: base64.StdEncoding.EncodeToString(raw),
+			})
+			usedBytes += len(raw)
+		}
+	}
+	return blocks
+}
+
+// ReadMedia returns formatted media metadata + OCR/vision text AND native MCP image blocks for a ref.
+func (e *Engine) ReadMedia(ref string, includeImages bool) (string, []MCPImageBlock, error) {
+	tids := e.resolveTweetIDsFromRefs([]string{ref})
+	if len(tids) == 0 {
+		return fmt.Sprintf("No tweet media reference resolved from '%s'. Pass tweet:<id>, thread:<id>, or article:<id>.", ref), nil, nil
+	}
+	var sb strings.Builder
+	total := 0
+	for _, tid := range tids {
+		items := e.GetTweetMedia(tid)
+		if len(items) == 0 {
+			continue
+		}
+		sb.WriteString(fmt.Sprintf("[Media for tweet:%s] (%d item(s))", tid, len(items)))
+		for _, it := range items {
+			total++
+			sb.WriteString(fmt.Sprintf("\n- #%d [%s] %dx%d", it.MediaIndex+1, it.MediaType, it.Width, it.Height))
+			if it.LocalPath != "" {
+				sb.WriteString(fmt.Sprintf(" | local: %s (%d bytes, %s)", it.LocalPath, it.Bytes, it.MimeType))
+			} else {
+				sb.WriteString(" | local: (not yet downloaded) | remote: " + it.RemoteURL)
+			}
+			if it.AltText != "" {
+				sb.WriteString("\n  alt_text: " + it.AltText)
+			}
+			if it.VisionSummary != "" {
+				sb.WriteString("\n  vision_summary: " + it.VisionSummary)
+			}
+			if it.OCRText != "" {
+				sb.WriteString("\n  ocr_text: " + it.OCRText)
+			}
+			if it.Error != "" {
+				sb.WriteString("\n  error: " + it.Error)
+			}
+		}
+		sb.WriteString("\n")
+	}
+	if total == 0 {
+		return fmt.Sprintf("No media attachments recorded for '%s'.", ref), nil, nil
+	}
+	var blocks []MCPImageBlock
+	if includeImages {
+		blocks = e.CollectMediaBlocks([]string{ref}, 6, 4500000)
+	}
+	return strings.TrimSpace(sb.String()), blocks, nil
+}
+
+// MediaStats returns aggregate counts for tweet_media (used by /v1/status).
+func (e *Engine) MediaStats() map[string]any {
+	var total, downloaded, processed, pendingDL, pendingVis, failed int64
+	_ = e.DB.Query(`SELECT
+		COUNT(*),
+		SUM(CASE WHEN COALESCE(local_path,'')!='' THEN 1 ELSE 0 END),
+		SUM(CASE WHEN COALESCE(processed_at,'')!='' THEN 1 ELSE 0 END),
+		SUM(CASE WHEN COALESCE(local_path,'')='' AND COALESCE(error,'')='' THEN 1 ELSE 0 END),
+		SUM(CASE WHEN COALESCE(local_path,'')!='' AND COALESCE(processed_at,'')='' THEN 1 ELSE 0 END),
+		SUM(CASE WHEN COALESCE(error,'')!='' THEN 1 ELSE 0 END)
+		FROM tweet_media`, func(st *sqlite.Stmt) error {
+		total, downloaded, processed = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2)
+		pendingDL, pendingVis, failed = st.ColumnInt64(3), st.ColumnInt64(4), st.ColumnInt64(5)
+		return nil
+	})
+	return map[string]any{
+		"total":            total,
+		"downloaded":       downloaded,
+		"processed":        processed,
+		"pending_download": pendingDL,
+		"pending_vision":   pendingVis,
+		"failed":           failed,
+	}
+}
+
+func detectImageMime(path string, data []byte) string {
+	if len(data) >= 12 {
+		if data[0] == 0xFF && data[1] == 0xD8 && data[2] == 0xFF {
+			return "image/jpeg"
+		}
+		if data[0] == 0x89 && data[1] == 'P' && data[2] == 'N' && data[3] == 'G' {
+			return "image/png"
+		}
+		if string(data[0:4]) == "GIF8" {
+			return "image/gif"
+		}
+		if string(data[0:4]) == "RIFF" && string(data[8:12]) == "WEBP" {
+			return "image/webp"
+		}
+	}
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".png":
+		return "image/png"
+	case ".webp":
+		return "image/webp"
+	case ".gif":
+		return "image/gif"
+	default:
+		return "image/jpeg"
+	}
+}
