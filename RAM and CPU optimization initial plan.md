@@ -1,6 +1,6 @@
 # RAM and CPU Optimization Initial Plan — Tweet Intelligence
 
-> **Status**: Living Architecture Plan (v2.3 - 2026-12-14, **PROVEN LIVE**: native Go cutover + Wave 11 pipeline restorations + Wave 13 fixes + Wave 18-19 closeout, Wave 9A-9C + 11 + 13 + 18-19)
+> **Status**: Living Architecture Plan (v2.4 - 2026-12-14, **PROVEN LIVE**: native Go cutover + Wave 11 restorations + Wave 13 fixes + Wave 18-20 closeout incl. Wave 20A UI/cloud parity, Wave 9A-9C + 11 + 13 + 18-20)
 > **Hardware Constraint**: Windows 11 laptop, **8 GB total RAM** (~80% constantly occupied by OS + browser + daily apps).
 > **Hard Non-Negotiable Targets**:
 > 1. **IDLE State** (no active ingestion, embedding, DB query, search, or MCP call): **0.0 MB RAM** and **0.0% CPU**.
@@ -104,6 +104,12 @@ Wave 13 (commit `60d5be7`) closed the P0/P1 items from Audit #6 and the Wave 11 
 | **`provider=agy` autonomous drain (Audit #8 P1-2, CLOSED)** | Wave 19 commit `a32dfa5`: removed the `provider=="agy"`/empty early-returns in `Drain()` and `CallLLM`, so any configured provider takes the normal curl.exe HTTP path. `data/settings.json` untouched at `provider=agy` (hash `B2978CCA86C38E95`). | Prod drain `unclassified_tweets=0` with no error field (peak **19.58 WS / 24.20 Priv MiB**); isolated 1-row agy proof `classified=1, kept=1` (peak **15.25 / 19.48 MiB**, 0 key leaks); scheduled `\TweetIntelLLMDrain` `LastTaskResult=0` (peak **19.2 WS / 24.06 Priv MiB**). Rebuilt `ti-core.exe`: 0 `net/http`, 0 `crypto/*`, `.data` raw **0.1392 MiB**. |
 
 - **Tests:** `TestCallLLMProvidersEnterHTTPPath` added; `go test -vet=off -count=1 ./internal/llm/` green (verified at commit time).
+
+### Wave 20A parity + cloud fidelity (2026-12-14)
+
+- **UI parity endpoints (Wave 20 Audit P0/P1 closed):** `POST /v1/channels/resolve`, `POST /v1/llm/test`, `POST /v1/topic-boxes/rebuild`, `POST /v1/rejected-posts/{id}/restore` implemented in `go/internal/httpapi/wave20_endpoints.go` (soak commit `b2ecc5e`) - no 404-dead dashboard buttons remain from the Wave 20 audit list.
+- **Cloud fidelity:** upgraded FxEmbed collector (threads via `reply_to_tweet_id`, quoted-parent enrichment, X Articles via `map_article`, media persistence, `handle_stats`) deployed to `master` (`e2a6698`); Go `sync-cloud` upserts (no longer insert-only). Autonomous Tier-1 triggering is carried by Cloudflare Worker `ti-x-cloud-cron` (`4,19,34,49 * * * *`, `infra/cloudflare-cron/`), proven 2026-12-14T03:04:12Z run `49202714638` success; native GitHub `schedule` remains 0 fires.
+- **Peaks honesty footnote:** Wave 20A code ships inside the same thin Go binaries (no new processes; httpapi/search/youtube suites green at commit). Established live envelopes stand: drain peak **19.58 WS / 24.20 Priv MiB**, scheduled LLMDrain **19.2 / 24.06 MiB**, sync-youtube **33.19 MiB** - all < 50 MiB, `.data` raw 0.1392 MiB. The **0.0 MiB idle** figure applies to `ti-core.exe` only: the always-on bridge holds ~13 MiB Private, and each agent session holding an MCP connection adds its own `ti-mcp.exe` instance (~17-36 MiB Private each; 4-8 concurrent instances observed = 69-138 MiB aggregate). Whole-desktop TI resident therefore depends on how many agent sessions are open, not on the core.
 
 ## 7. Open Engineering Questions & Iterations
 - [ ] GitHub Actions `schedule` cron: off-peak `4,19,34,49 * * * *` pushed to `master` (`a11fdc0`) but **still zero `schedule`-event runs** through the 2026-12-14 02:04Z slot (REST Wave 18: 6/6 runs `workflow_dispatch`, latest run 6 at 01:47:02Z via local hourly trigger) - external free trigger (`repository_dispatch` via cron service) recommended so Tier 1 is genuinely 24/7.
