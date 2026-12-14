@@ -168,3 +168,51 @@ Fully-closed failures moved verbatim from `ObservedFailures.md` under D-081 rule
 | OF-105 - Dead service worker continuation missing | FIXED | Fresh 2026-12-13 Wave 6: worker.resume-journal.test.ts 6/6 passed + Wave 1b 3-run live journal proof (zero duplicate commits). |
 | OF-084 - Transcript search mixes parent and vector tracks | FIXED | Fresh 2026-12-13 Wave 6: live census all 19 channels - 978 videos, 900 single-track, 78 zero-track, 0 multi-track; branch cannot manifest on this archive. |
 | OF-189 - Box coverage gaps in long high-value interviews (nofbCndcUno) | FIXED | Fresh 2026-12-13 Wave 7 live proof on ww0umCkadco: bounded +/-2min segments for videos with no Topic Boxes + longest-first queue picker (commit 41cde9d). No-topic-box videos now return bounded segments instead of a dead end. |
+
+## Wave 16 archive (2026-12-13) - Group C obsolete/superseded rows moved verbatim from ObservedFailures.md
+
+| OF-032 — Stop guard rejects Windows venv redirector owner | OBSOLETE - Go cutover (was PARTIAL) | Archived Wave 16 2026-12-13; Python venv-redirector owner shape cannot occur on the default Go ti-core.exe path and the legacy Python Core task is Disabled; full detail moved below and preserved in git history; not a FIXED claim. |
+| OF-070 — Runtime package/RAM targets and missing DuckDB bounds | OBSOLETE - Go cutover (was DEFERRED) | Archived Wave 16 2026-12-13; DuckDB bounds and Python-era RAM targets superseded by the SQLite Go core, whose family RAM was measured live in Waves 9-14 (ti-core idle 0.0 MiB, peaks under 50 MiB); DuckDB is rollback-only; not a FIXED claim. |
+| OF-111 — Allocation failures during installed collection | OBSOLETE - sandbox-only (was DEFERRED) | Archived Wave 16 2026-12-13; historical allocation failures explicitly cannot be reconstructed and installed response-contract handling was verified; no surviving product defect on the Go engine; not a FIXED claim. |
+| OF-188 - Phantom/whole-video refs rank high with no citable content (MuLVnMXLAEo) | INVALID - NOT REPRODUCIBLE (false alarm, counsel 9.6/10, 2026-11-20) | Row preserved, NOT deleted/hidden and NOT marked FIXED (nothing was fixed). Decisive: the product's own research() output carried the CORRECT id `youtube:MuLVnMXLaEo:en:True#0` (index-8 char `a`=97, citable); the reporting model retyped it as `MuLVnMXLAEo` (`A`=65) in prose, then "proved" the gap by calling read_source/get_video_transcript on ITS OWN TYPO. Live: `get_video_transcript("MuLVnMXLAEo")` -> "not found" (CORRECT - that id does not exist); `get_video_transcript("MuLVnMXLaEo")` -> Status [complete], full transcript; `read_source("youtube:MuLVnMXLaEo:en:True#0")` -> citable [0:00] text. No phantom, no missing content, no uncitable ranking. Real adjacent issues preserved under OF-187 (whole-video abstractive ranking) / OF-189 (box coverage) / near-duplicate-id data-quality note. Detail: D-082 directive gap 4. |
+| OF-200 - Core responsiveness during storage and logging — G8 environmental flake (PermissionError WinError 32 on settings.json cleanup) | SURFACED, NOT FIXED | **A/B (2026-11-21, main, Tweet Intelligence `.venv`):** `tests/unit/test_core_responsiveness.py` + `tests/unit/test_x_retry_dispatch.py::test_core_rejects_driverless_retry_without_run_or_error_mutation` → 1 failed / 1 passed / 5 skipped; failure: `PermissionError [WinError 32]` deleting `settings.json` at tempdir cleanup (file "used by another process"); flaky — failing subtests vary per run; also fails in isolation. Pre-fix `llm.py` gives identical A/B results (independent of any diff). Standalone runs PASS; only full-suite load reproduces → environmental (AV/file-lock race). Pre-existing/unmodified test files. Later full suite: 650 passed / 2 skipped. |
+
+
+## OF-032 — Stop guard rejects Windows venv redirector owner
+
+- **Status:** PARTIAL
+- **Classification:** product failure
+- **Hypothesis / established cause:** Windows venv redirector used base interpreter image; task Stop could leave child alive.
+- **Evidence:** docs/CORE-RELIABILITY-CHECKS-OCT09.md: guarded real stop/restart PASS.
+- **Tried / results:** Exact command/port/task plus venv/base identity accepted; no broad process kill.
+- **Not yet tried:** NOTRUN: remaining pythonw/managed wrapper stop and reboot durability scopes.
+- **Dependencies:** No active collector.
+- **Related:** OF-001
+- **Next action:** Exercise remaining stop shape only during required maintenance.
+- **Wave 16 closure (2026-12-13):** OBSOLETE on Go cutover - Windows venv redirector shape is Python-venv-only; default engine is native ti-core.exe and legacy Python Core is Disabled. Moved verbatim from ObservedFailures.md; not a FIXED claim.
+
+## OF-070 — Runtime package/RAM targets and missing DuckDB bounds
+- **2026-12-13 Wave 3 (measured progress, stays DEFERRED):** Core PrivateMemory 1,749 -> 737 MiB fresh-restart (1,347 MiB under load) via float16 VectorIndex (cosine drift <=4.5e-05, 25/25 top-5 exact) + interned tokens; DuckDB validated at 512MB (256MB OOMs YouTube search, 384MB OOMs concurrent commits), so the ceiling step-down is resolved as keep-512. Whole-family targets (150 MiB idle / 350 MiB active) remain unmet; RAM stays last.
+
+- **Status:** DEFERRED
+- **Classification:** product failure
+- **Hypothesis / established cause:** Whole-service RAM limits remain unmet despite equivalent ONNX, bounded projections/BLAS and retention repairs; DuckDB cache is not total process memory.
+- **Evidence:** docs/BLAS-RESOURCE-LIVE-OCT12.json: installed equivalent queries, whole resident503439360bytes exceeds targets. docs/ISOLATED-INFERENCE-WORKLOADS-OCT12.json: full751-span workload partial boundary357347328bytes excludes wrappers/storage/concurrency, not PASS.
+- **Tried / results:** Package<500MiB PASS; same-model fp32/vector/span equivalence retained. Installed DuckDB256MB/2threads/256MBtemp, BLAS2,8-row scoring, selective transcript/list/detail reads, source-local release, verified compaction and pinned-cache fast path. No production inference proxy adopted.
+- **Not yet tried:** NOTRUN: whole-family150MiB idle/350MiB active including launchers/storage/concurrency/fault behavior; natural acquisition retention. User requires RAM LAST.
+- **Dependencies:** Functional/integration completion first. docs/CORE-MEMORY-ATTRIBUTION-OCT12.json separates cache/model contributions. Rejected paths: disable_prepacking no benefit;128MB DB real OOM; checkpoint/cache shrink insufficient; model unload residual exceeds idle; chunk-first/full-source isolation and concurrent two-worker bounds exceed active. Detail/equivalence proofs remain in topic JSON, not retested from scratch.
+- **Next action:** After integration, measure complete process family using retained workloads; choose further change only from that evidence without altering fidelity.
+- **Wave 16 closure (2026-12-13):** OBSOLETE on Go cutover - DuckDB ceiling/Python RAM targets superseded by SQLite Go core with live-measured family RAM (Waves 9-14). Moved verbatim from ObservedFailures.md; not a FIXED claim.
+
+## OF-111 — Allocation failures during installed collection
+
+- **Status:** DEFERRED
+- **Classification:** tool/sandbox-only verification blocker
+- **Hypothesis / established cause:** OS/Node/PowerShell allocation failures overlapped the historical blank response/observation loss; its exact cause cannot be reconstructed. Current response handling is verified independently.
+- **Evidence:** docs/X-DETAIL-RESPONSE-CONTRACT-LIVE-OCT15.json: installed missing, invalid-shape and wrong-identity replies each yield source-specific validation errors, zero writes/ACK, visible Diagnostics and owned cleanup. Shape case was deliberately stopped before final aggregate; source-specific durable error is verified.
+- **Tried / results:** Six response-contract tests PASS; all three installed corruption cases PASS in stated scope. Checker repaired without replaying passed cases; settings/user tabs/window state/focus preserved. Historical allocation evidence remains in docs/X-WORKER-RECOVERY-LIVE-OCT14.jsonl.
+- **Not yet tried:** NOTRUN: resource boundary/whole-service RAM gate; original unobserved reply cannot be reconstructed.
+- **Dependencies:** RAM LAST; one browser stream; use Windows PowerShell for existing verified tooling path.
+- **Related:** OF-070, OF-123
+- **Next action:** Resume resource work only at the final RAM gate; do not repeat response-contract checks or historical diagnosis.
+- **Wave 16 closure (2026-12-13):** OBSOLETE sandbox-only - original allocation cause cannot be reconstructed, response contract verified, no product defect on Go engine. Moved verbatim from ObservedFailures.md; not a FIXED claim.
