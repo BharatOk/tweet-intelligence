@@ -555,7 +555,7 @@ func (s *Server) commitXBatchBytes(raw []byte) (int, map[string]any) {
 		if aid != "" && (rec.AuthorHandle != "" || rec.AuthorName != "") {
 			_, _ = s.eng.DB.ExecArgs(
 				"INSERT OR REPLACE INTO authors(author_id,platform,handle,name,aliases,first_seen_at,last_seen_at) VALUES (?,'x',?,?,'[]', COALESCE((SELECT first_seen_at FROM authors WHERE author_id=?), ?), ?)",
-				aid, rec.AuthorHandle, rec.AuthorName, aid, nowISO, nowISO,
+				aid, canonicalHandleHTTP(rec.AuthorHandle), rec.AuthorName, aid, nowISO, nowISO,
 			)
 		}
 
@@ -603,12 +603,12 @@ func (s *Server) commitXBatchBytes(raw []byte) (int, map[string]any) {
 			}
 			_, _ = s.eng.DB.ExecArgs(
 				"INSERT OR REPLACE INTO tweets(tweet_id,url,author_id,author_handle,author_name,raw_text,clean_text,posted_at,posted_ts,collected_at,likes,replies,reposts,thread_id,is_thread_root,reply_to_tweet_id,quote_tweet_id,content_state,chunk_spans,model_name) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-				rec.TweetID, rec.URL, aid, rec.AuthorHandle, rec.AuthorName, rawTxt, txt, rec.PostedAt, pts, nowISO,
+				rec.TweetID, rec.URL, aid, canonicalHandleHTTP(rec.AuthorHandle), rec.AuthorName, rawTxt, txt, rec.PostedAt, pts, nowISO,
 				rec.Likes, rec.Replies, rec.Reposts, nullableStrHTTP(rec.ThreadID), rec.IsThreadRoot, nullableStrHTTP(rec.ReplyTo), nullableStrHTTP(rec.QuoteTo),
 				cstate, string(spansJSON), modelName,
 			)
 			if txt != "" && exists == 0 {
-				_, _ = s.eng.DB.ExecArgs("INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('tweet', ?, '', ?, ?)", rec.TweetID, rec.AuthorHandle, txt)
+				_, _ = s.eng.DB.ExecArgs("INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('tweet', ?, '', ?, ?)", rec.TweetID, canonicalHandleHTTP(rec.AuthorHandle), txt)
 			}
 
 		case "article":
@@ -637,10 +637,10 @@ func (s *Server) commitXBatchBytes(raw []byte) (int, map[string]any) {
 			}
 			_, _ = s.eng.DB.ExecArgs(
 				"INSERT OR REPLACE INTO articles(article_id,url,author_id,title,author_handle,author_name,raw_text,text,published_at,published_ts,collected_at,content_state,model_name) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-				rec.ArticleID, rec.URL, aid, rec.Title, rec.AuthorHandle, rec.AuthorName, firstNonEmpty(rec.RawText, body), body, pub, pts, nowISO, cstate, modelName,
+				rec.ArticleID, rec.URL, aid, rec.Title, canonicalHandleHTTP(rec.AuthorHandle), rec.AuthorName, firstNonEmpty(rec.RawText, body), body, pub, pts, nowISO, cstate, modelName,
 			)
 			if body != "" && exists == 0 {
-				_, _ = s.eng.DB.ExecArgs("INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('article', ?, ?, ?, ?)", rec.ArticleID, rec.Title, rec.AuthorHandle, rec.Title+"\n"+body)
+				_, _ = s.eng.DB.ExecArgs("INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('article', ?, ?, ?, ?)", rec.ArticleID, rec.Title, canonicalHandleHTTP(rec.AuthorHandle), rec.Title+"\n"+body)
 			}
 
 		case "thread":

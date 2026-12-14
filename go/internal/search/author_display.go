@@ -98,3 +98,15 @@ func (e *Engine) DescribeAuthorCandidates(candidates []string) string {
 	}
 	return strings.Join(parts, ", ")
 }
+
+// CanonicalHandle normalizes an author handle to its canonical "@name" form
+// (single leading @, surrounding whitespace trimmed, case preserved). Cloud
+// and local ingest both store this form so the same author does not split
+// into "@Handle" and "Handle" row groups.
+func CanonicalHandle(s string) string {
+	t := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(s), "@"))
+	if t == "" {
+		return ""
+	}
+	return "@" + t
+}

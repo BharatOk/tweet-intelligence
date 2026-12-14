@@ -653,7 +653,13 @@ func completeOne(eng *search.Engine, channelID, handle, vid string, langs []stri
 		`INSERT OR REPLACE INTO transcripts(video_id, language, is_generated, content_sha256, title, text, cues_z, chunk_spans, fetched_at, fetched_ts, content_state, model_name)
 		 VALUES (?,?,?,?,?,?,?,?,?,?, 'complete', 'all-MiniLM-L6-v2')`,
 		vid, track.Language, boolInt(isGen), sha, "", text, cuesZ, string(spansJSON), now, fetchedTs)
-	_, _ = eng.DB.ExecArgs("UPDATE videos SET transcript_status='complete', transcript_error='', last_attempt_at=?, last_complete_at=? WHERE video_id=?", now, now, vid)
+	maxEndMs := int64(0)
+	for _, sp := range spans {
+		if sp.EndMs > maxEndMs {
+			maxEndMs = sp.EndMs
+		}
+	}
+	_, _ = eng.DB.ExecArgs("UPDATE videos SET transcript_status='complete', duration_ms=?, transcript_error='', last_attempt_at=?, last_complete_at=? WHERE video_id=?", maxEndMs, now, now, vid)
 	// FTS (one row per transcript, mirroring exporter shape)
 	var ftsExists int64
 	_ = eng.DB.Query("SELECT 1 FROM fts WHERE kind='youtube' AND ext_id=? LIMIT 1", func(st *sqlite.Stmt) error { ftsExists = 1; return nil }, vid)

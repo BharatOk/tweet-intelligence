@@ -174,6 +174,12 @@ func (s *Server) ServeRequest(w *Response, r *Request) {
 		s.handleYoutubeSync(w, r)
 	case p == "/v1/llm/drain":
 		s.handleLlmDrain(w, r)
+	case p == "/v1/llm/test":
+		s.handleLlmTest(w, r)
+	case p == "/v1/topic-boxes/rebuild":
+		s.handleTopicBoxesRebuild(w, r)
+	case p == "/v1/channels/resolve":
+		s.handleChannelResolve(w, r)
 	case p == "/v1/channels":
 		s.handleChannels(w, r)
 	case strings.HasPrefix(p, "/v1/channels/") && strings.HasSuffix(p, "/sync"):
@@ -210,6 +216,8 @@ func (s *Server) ServeRequest(w *Response, r *Request) {
 		s.handleLlmRequeue(w, r)
 	case p == "/v1/rejected-posts":
 		s.handleRejectedPosts(w, r)
+	case strings.HasPrefix(p, "/v1/rejected-posts/") && strings.HasSuffix(p, "/restore"):
+		s.handleRejectedRestore(w, r)
 	case p == "/v1/backups":
 		s.handleBackups(w, r)
 	case p == "/v1/maintenance/backfill-embeddings":

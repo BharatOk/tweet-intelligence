@@ -1,0 +1,7 @@
+name = "ti-x-cloud-cron"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+account_id = "78c04c047db487e4120f6759bff0fd24"
+
+[triggers]
+crons = ["4,19,34,49 * * * *"]
