@@ -1,0 +1,777 @@
+diff --git a/backend/tweet_intelligence/opencode_cli_adapter.py b/backend/tweet_intelligence/opencode_cli_adapter.py
+index 1ddd04b..0c5bc43 100644
+--- a/backend/tweet_intelligence/opencode_cli_adapter.py
++++ b/backend/tweet_intelligence/opencode_cli_adapter.py
+@@ -39,6 +39,7 @@ SPEC_LAYER_MODEL = {
+     "topic_boxes": "opencode/big-pickle",
+     "detailed_description": "opencode/big-pickle",
+     "detailed_batch": "opencode/big-pickle",
++    "media_vision": "opencode/muse-ember-1.1-free",
+ }
+ 
+ 
+@@ -74,6 +75,7 @@ def detect_layer(prompt):
+         ("short_tweet", ("You index X posts for a sales/GTM research archive", "POSTS (one JSON object per line):")),
+         ("detailed_batch", ("Describe EACH item below for a sales/GTM research archive", "ITEMS (one JSON object per line):")),
+         ("detailed_description", ("for a sales/GTM research archive so a researcher can decide whether to read it", "TITLE:", "CONTENT:")),
++        ("media_vision", ("vision_summary", "ocr_text")),
+         ("test", ("Reply with the single word OK.",)),
+     )
+     for layer, markers in signatures:
+@@ -115,6 +117,7 @@ def _parse_args(argv):
+     model = GLOBAL_DEFAULT_MODEL
+     explicit = False
+     prompt = None
++    image_path = None
+     i = 0
+     while i < len(argv):
+         a = argv[i]
+@@ -126,6 +129,9 @@ def _parse_args(argv):
+             model = a.split("=", 1)[1]
+             explicit = True
+             i += 1
++        elif a == "--image" and i + 1 < len(argv):
++            image_path = argv[i + 1]
++            i += 2
+         elif a in ("--input-format", "--output-format", "--input"):
+             if a == "--input-format" and i + 1 < len(argv):
+                 i += 2
+@@ -150,7 +156,7 @@ def _parse_args(argv):
+             prompt = ""
+     if not prompt or not prompt.strip():
+         prompt = "Say ok."
+-    return model, prompt, explicit
++    return model, prompt, explicit, image_path
+ 
+ 
+ def _extract_text(stdout):
+@@ -295,7 +301,7 @@ def main():
+             stream.reconfigure(encoding="utf-8", errors="replace")
+         except Exception:
+             pass
+-    argv_model, prompt, explicit = _parse_args(sys.argv[1:])
++    argv_model, prompt, explicit, image_path = _parse_args(sys.argv[1:])
+     # OF-198: resolve the per-layer model before spawning the CLI.
+     route = _route(prompt, argv_model, explicit, _load_llm_settings())
+     model = route["model"]
+@@ -324,8 +330,12 @@ def main():
+     # Never retry 429/FreeUsageLimitError/quota exhaustion.
+     for attempt in range(2):
+         try:
++            cmd = [opencode, "run", "--format", "json", "--model", model]
++            if image_path and os.path.isfile(image_path):
++                cmd.extend(["--file", image_path])
++            cmd.append(f"@{pf}")
+             r = subprocess.run(
+-                [opencode, "run", "--format", "json", "--model", model, f"@{pf}"],
++                cmd,
+                 cwd=workdir, capture_output=True, text=True,
+                 encoding="utf-8", errors="replace", timeout=450,
+             )
+diff --git a/go/cmd/ti-core/main.go b/go/cmd/ti-core/main.go
+index 1d87977..d7992a1 100644
+--- a/go/cmd/ti-core/main.go
++++ b/go/cmd/ti-core/main.go
+@@ -54,6 +54,8 @@ Commands:
+   sync-youtube One-shot YouTube RSS discovery + transcript sync (curl.exe)
+   backfill-published  Fill NULL published_at from Innertube microformat (curl.exe)
+   drain-llm   One-shot bounded LLM classify/describe/topic-box drain (curl.exe)
++  sync-media  Download attached X images locally to data/media/x/ (curl.exe, < 20 MiB)
++  drain-media Extract OCR + Vision summaries from downloaded X images into SQLite + FTS5
+   backup      Verified SQLite backup (VACUUM INTO + integrity check, keep newest 7)`)
+ }
+ 
+@@ -194,7 +196,7 @@ func main() {
+ 	case "drain-llm":
+ 		fs := flag.NewFlagSet("drain-llm", flag.ExitOnError)
+ 		dataDir := fs.String("data-dir", "", "Path to data directory")
+-		limit := fs.Int("limit", 40, "Max items to classify/describe this run")
++		limit := fs.Int("limit", 120, "Max items to classify/describe this run")
+ 		_ = fs.Parse(args)
+ 
+ 		ddir := resolveDataDir(*dataDir)
+@@ -218,6 +220,47 @@ func main() {
+ 		b, _ := json.MarshalIndent(stats, "", "  ")
+ 		fmt.Println(string(b))
+ 
++	case "sync-media":
++		fs := flag.NewFlagSet("sync-media", flag.ExitOnError)
++		dataDir := fs.String("data-dir", "", "Path to data directory")
++		limit := fs.Int("limit", 40, "Max images to download this run")
++		_ = fs.Parse(args)
++
++		stats, err := search.SyncMedia(resolveDataDir(*dataDir), *limit)
++		if err != nil {
++			fmt.Fprintf(os.Stderr, "sync-media error: %v\n", err)
++			os.Exit(1)
++		}
++		b, _ := json.MarshalIndent(stats, "", "  ")
++		fmt.Println(string(b))
++
++	case "drain-media":
++		fs := flag.NewFlagSet("drain-media", flag.ExitOnError)
++		dataDir := fs.String("data-dir", "", "Path to data directory")
++		limit := fs.Int("limit", 20, "Max images to process with Vision/OCR this run")
++		_ = fs.Parse(args)
++
++		ddir := resolveDataDir(*dataDir)
++		eng, err := search.OpenEngine(ddir)
++		if err != nil {
++			fmt.Fprintf(os.Stderr, "open engine failed: %v\n", err)
++			os.Exit(1)
++		}
++		defer eng.Close()
++
++		cfg, err := llmpkg.LoadConfig(ddir)
++		if err != nil {
++			fmt.Fprintf(os.Stderr, "load llm config failed: %v\n", err)
++			os.Exit(1)
++		}
++		stats, err := llmpkg.DrainMedia(eng, cfg, *limit)
++		if err != nil {
++			fmt.Fprintf(os.Stderr, "drain-media error: %v\n", err)
++			os.Exit(1)
++		}
++		b, _ := json.MarshalIndent(stats, "", "  ")
++		fmt.Println(string(b))
++
+ 	case "backup":
+ 		fs := flag.NewFlagSet("backup", flag.ExitOnError)
+ 		dataDir := fs.String("data-dir", "", "Path to data directory")
+diff --git a/go/internal/httpapi/runs.go b/go/internal/httpapi/runs.go
+index b32e5a0..6402a9d 100644
+--- a/go/internal/httpapi/runs.go
++++ b/go/internal/httpapi/runs.go
+@@ -509,6 +509,7 @@ type batchRecord struct {
+ 	CoverageState string          `json:"coverage_state"`
+ 	Members       json.RawMessage `json:"members"`
+ 	TweetIDs      json.RawMessage `json:"tweet_ids"`
++	Media         json.RawMessage `json:"media"`
+ }
+ 
+ func (s *Server) commitXBatchBytes(raw []byte) (int, map[string]any) {
+@@ -554,6 +555,7 @@ func (s *Server) commitXBatchBytes(raw []byte) (int, map[string]any) {
+ 	}
+ 
+ 	_, _ = s.eng.DB.ExecArgs(`CREATE TABLE IF NOT EXISTS extra_vecs (source TEXT PRIMARY KEY, kind TEXT NOT NULL, author_id TEXT, date_ts INTEGER, vec BLOB NOT NULL)`)
++	search.EnsureMediaSchema(s.eng.DB)
+ 	nowISO := time.Now().UTC().Format(time.RFC3339)
+ 	saved, updated := 0, 0
+ 
+@@ -618,6 +620,9 @@ func (s *Server) commitXBatchBytes(raw []byte) (int, map[string]any) {
+ 				rec.Likes, rec.Replies, rec.Reposts, nullableStrHTTP(rec.ThreadID), rec.IsThreadRoot, nullableStrHTTP(rec.ReplyTo), nullableStrHTTP(rec.QuoteTo),
+ 				cstate, string(spansJSON), modelName,
+ 			)
++			if mediaItems := search.ExtractMediaFromJSON(rec.Media); len(mediaItems) > 0 {
++				search.UpsertTweetMedia(s.eng.DB, rec.TweetID, mediaItems)
++			}
+ 			if txt != "" && exists == 0 {
+ 				_, _ = s.eng.DB.ExecArgs("INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('tweet', ?, '', ?, ?)", rec.TweetID, canonicalHandleHTTP(rec.AuthorHandle), txt)
+ 			}
+diff --git a/go/internal/httpapi/server.go b/go/internal/httpapi/server.go
+index e3ab7f9..09cd2c3 100644
+--- a/go/internal/httpapi/server.go
++++ b/go/internal/httpapi/server.go
+@@ -225,6 +225,8 @@ func (s *Server) ServeRequest(w *Response, r *Request) {
+ 		s.handleBackups(w, r)
+ 	case p == "/v1/maintenance/backfill-embeddings":
+ 		s.handleBackfillEmbeddings(w, r)
++	case strings.HasPrefix(p, "/v1/media/x/"):
++		s.handleMediaX(w, r)
+ 	case p == "/sse":
+ 		if err := w.StartStream(200, "text/event-stream"); err != nil {
+ 			return
+@@ -449,10 +451,25 @@ func (s *Server) handleStatus(w *Response, r *Request) {
+ 			"status": "connected",
+ 			"path":   filepath.Join(s.eng.DataDir, "ti.sqlite"),
+ 		},
+-		"sources": map[string]any{
+-			"x":       map[string]any{"status": "idle", "items_count": twCount, "errors": []any{}},
+-			"youtube": map[string]any{"status": "idle", "items_count": ytCount, "errors": []any{}},
+-		},
++		"sources": func() map[string]any {
++			var xLast, ytLast string
++			_ = s.eng.DB.Query("SELECT COALESCE(MAX(collected_at),'') FROM tweets", func(st *sqlite.Stmt) error { xLast = st.ColumnText(0); return nil })
++			_ = s.eng.DB.Query("SELECT COALESCE(MAX(collected_at),'') FROM transcripts", func(st *sqlite.Stmt) error { ytLast = st.ColumnText(0); return nil })
++			var xAttempt, ytAttempt string
++			_ = s.eng.DB.Query("SELECT COALESCE(MAX(started_at),'') FROM runs WHERE source='x'", func(st *sqlite.Stmt) error { xAttempt = st.ColumnText(0); return nil })
++			_ = s.eng.DB.Query("SELECT COALESCE(MAX(started_at),'') FROM runs WHERE source='youtube'", func(st *sqlite.Stmt) error { ytAttempt = st.ColumnText(0); return nil })
++			if xAttempt == "" || xLast > xAttempt {
++				xAttempt = xLast
++			}
++			if ytAttempt == "" || ytLast > ytAttempt {
++				ytAttempt = ytLast
++			}
++			return map[string]any{
++				"x":       map[string]any{"status": "idle", "items_count": twCount, "last_complete_at": nullableStrHTTP(xLast), "last_attempt_at": nullableStrHTTP(xAttempt), "errors": []any{}},
++				"youtube": map[string]any{"status": "idle", "items_count": ytCount, "last_complete_at": nullableStrHTTP(ytLast), "last_attempt_at": nullableStrHTTP(ytAttempt), "errors": []any{}},
++			}
++		}(),
++		"media": s.eng.MediaStats(),
+ 		"accounts": map[string]any{
+ 			"expected_x_handle": expectedHandle,
+ 			"detected_x_handle": expectedHandle,
+@@ -479,8 +496,8 @@ func (s *Server) handleStatus(w *Response, r *Request) {
+ 			"ledger_total":          errTotal,
+ 		},
+ 		"schedule": map[string]any{
+-			"next_due_time": nil,
+-			"time_zone":     "America/New_York",
++			"next_due_time": time.Now().UTC().Truncate(30 * time.Minute).Add(30 * time.Minute).Format(time.RFC3339),
++			"time_zone":     "Asia/Kolkata",
+ 		},
+ 		"index_chunks": chunks,
+ 	})
+@@ -912,24 +929,14 @@ func (s *Server) handleWatchlist(w *Response, r *Request) {
+ 		if dropped < 0 {
+ 			dropped = 0
+ 		}
+-		if b, err := json.MarshalIndent(map[string]any{"handles": clean}, "", "  "); err == nil {
++		if b, err := json.MarshalIndent(map[string]any{
++			"generated_from": "ti-core handleWatchlist authoritative sync " + nowISO + " (device_follow timeline authors only)",
++			"handles":        clean,
++		}, "", "  "); err == nil {
+ 			_ = os.WriteFile(wlPath, b, 0o644)
+ 		}
+-		// Repo config (Tier-1 reads config/x_watchlist.json): DataDir is
+-		// <repo>/data, so the candidate is <repo>/config. Written only when
+-		// that directory actually exists (never creates stray trees).
+-		if absDir, err := filepath.Abs(s.eng.DataDir); err == nil {
+-			cfgDir := filepath.Join(filepath.Dir(absDir), "config")
+-			if st, serr := os.Stat(cfgDir); serr == nil && st.IsDir() {
+-				doc := map[string]any{
+-					"generated_from": "ti-core handleWatchlist authoritative sync " + nowISO + " (device_follow timeline authors only)",
+-					"handles":        clean,
+-				}
+-				if b, err := json.MarshalIndent(doc, "", "  "); err == nil {
+-					_ = os.WriteFile(filepath.Join(cfgDir, "x_watchlist.json"), b, 0o644)
+-				}
+-			}
+-		}
++		// Wave 27 P1-2: Do NOT mutate tracked config/x_watchlist.json at runtime;
++		// scripts/sync_watchlist_cloud.ps1 promotes data/x_watchlist.json to master cleanly.
+ 		writeSuccess(w, map[string]any{"handles": handles, "total": len(handles), "dropped": dropped, "synced_at": nowISO})
+ 		return
+ 	}
+@@ -1238,7 +1245,7 @@ func (s *Server) handleErrors(w *Response, r *Request) {
+ 		return nil
+ 	})
+ 	var items []map[string]any
+-	_ = s.eng.DB.Query("SELECT run_id, COALESCE(source,''), COALESCE(facet,''), code, COALESCE(message,''), COALESCE(item_id,''), COALESCE(item_url,''), resolved, COALESCE(action,''), retryable, COALESCE(first_seen_at,''), COALESCE(last_seen_at,''), occurrences, stale FROM errors ORDER BY resolved ASC, id ASC LIMIT ? OFFSET ?",
++	_ = s.eng.DB.Query("SELECT run_id, COALESCE(source,''), COALESCE(facet,''), code, COALESCE(message,''), COALESCE(item_id,''), COALESCE(item_url,''), resolved, COALESCE(action,''), retryable, COALESCE(first_seen_at,''), COALESCE(last_seen_at,''), occurrences, stale FROM errors ORDER BY resolved ASC, stale ASC, last_seen_at DESC, id DESC LIMIT ? OFFSET ?",
+ 		func(st *sqlite.Stmt) error {
+ 			items = append(items, map[string]any{
+ 				"run_id":        st.ColumnText(0),
+@@ -1271,6 +1278,33 @@ func (s *Server) handleErrors(w *Response, r *Request) {
+ 	})
+ }
+ 
++func (s *Server) handleMediaX(w *Response, r *Request) {
++	name := filepath.Base(strings.TrimPrefix(r.Path, "/v1/media/x/"))
++	if name == "" || name == "." || name == "/" || strings.Contains(name, "..") {
++		writeError(w, 400, "INVALID_MEDIA", "Invalid media filename", nil)
++		return
++	}
++	fullPath := filepath.Join(s.eng.DataDir, "media", "x", name)
++	raw, err := os.ReadFile(fullPath)
++	if err != nil {
++		writeError(w, 404, "NOT_FOUND", "Media file not found", nil)
++		return
++	}
++	ct := "image/jpeg"
++	switch strings.ToLower(filepath.Ext(name)) {
++	case ".png":
++		ct = "image/png"
++	case ".webp":
++		ct = "image/webp"
++	case ".gif":
++		ct = "image/gif"
++	}
++	w.SetHeader("Content-Type", ct)
++	w.SetHeader("Cache-Control", "public, max-age=86400")
++	w.WriteStatus(200)
++	_, _ = w.Write(raw)
++}
++
+ func nullableStrHTTP(s string) any {
+ 	if s == "" {
+ 		return nil
+diff --git a/go/internal/llm/drain.go b/go/internal/llm/drain.go
+index b39c8c8..ba42549 100644
+--- a/go/internal/llm/drain.go
++++ b/go/internal/llm/drain.go
+@@ -955,7 +955,7 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
+ 	// NOTE: never early-return on provider: "agy" routes each call to the
+ 	// local adapter inside CallLLM; other providers take the HTTP path.
+ 	if limit <= 0 {
+-		limit = 40
++		limit = 120
+ 	}
+ 	reserve := boxReserveFor(limit)
+ 	classifyLimit := limit - reserve
+@@ -984,15 +984,19 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
+ 		}
+ 	}
+ 
+-	// --- Short tweets (<=380 chars) in one batch call ---
++	// --- Short tweets (<=380 chars) in bounded 40-item rounds (Wave 27 P1-3) ---
+ 	type idText struct{ id, text string }
+-	var shorts []idText
+-	_ = eng.DB.Query("SELECT tweet_id, COALESCE(clean_text,'') FROM tweets WHERE ai_class IS NULL AND length(clean_text) <= 380 AND length(trim(clean_text)) > 0 ORDER BY posted_at DESC LIMIT ?",
+-		func(st *sqlite.Stmt) error {
+-			shorts = append(shorts, idText{st.ColumnText(0), st.ColumnText(1)})
+-			return nil
+-		}, classifyLimit-classified)
+-	if len(shorts) > 0 {
++	for round := 0; round < 3 && classified < classifyLimit; round++ {
++		batchCap := min(40, classifyLimit-classified)
++		var shorts []idText
++		_ = eng.DB.Query("SELECT tweet_id, COALESCE(clean_text,'') FROM tweets WHERE ai_class IS NULL AND length(clean_text) <= 380 AND length(trim(clean_text)) > 0 ORDER BY posted_at DESC LIMIT ?",
++			func(st *sqlite.Stmt) error {
++				shorts = append(shorts, idText{st.ColumnText(0), st.ColumnText(1)})
++				return nil
++			}, batchCap)
++		if len(shorts) == 0 {
++			break
++		}
+ 		var lines []string
+ 		var ids []string
+ 		for _, r := range shorts {
+@@ -1003,24 +1007,32 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
+ 		out, err := CallLLM(cfg, "short_tweet", map[string]string{"posts": strings.Join(lines, "\n")}, "")
+ 		if err != nil {
+ 			stats["error"] = truncate(err.Error(), 300)
+-		} else if got, perr := parseShortBatch(out, ids); perr != nil {
++			break
++		}
++		got, perr := parseShortBatch(out, ids)
++		if perr != nil {
+ 			stats["error"] = truncate(perr.Error(), 300)
+-		} else {
+-			for _, r := range shorts {
+-				res, ok := got[r.id]
+-				if !ok {
+-					stats["skipped"] = stats["skipped"].(int) + 1
+-					continue
+-				}
+-				_, _ = eng.DB.ExecArgs("UPDATE tweets SET ai_class=?, ai_summary=?, ai_done_at=? WHERE tweet_id=? AND ai_class IS NULL",
+-					res.Verdict, res.Description, nowISO, r.id)
+-				classified++
+-				if res.Verdict == "keep" {
+-					stats["kept"] = stats["kept"].(int) + 1
+-				} else {
+-					stats["rejected"] = stats["rejected"].(int) + 1
+-				}
++			break
++		}
++		roundDone := 0
++		for _, r := range shorts {
++			res, ok := got[r.id]
++			if !ok {
++				stats["skipped"] = stats["skipped"].(int) + 1
++				continue
+ 			}
++			_, _ = eng.DB.ExecArgs("UPDATE tweets SET ai_class=?, ai_summary=?, ai_done_at=? WHERE tweet_id=? AND ai_class IS NULL",
++				res.Verdict, res.Description, nowISO, r.id)
++			classified++
++			roundDone++
++			if res.Verdict == "keep" {
++				stats["kept"] = stats["kept"].(int) + 1
++			} else {
++				stats["rejected"] = stats["rejected"].(int) + 1
++			}
++		}
++		if roundDone == 0 {
++			break
+ 		}
+ 	}
+ 	stats["classified"] = classified
+diff --git a/go/internal/mcp/server.go b/go/internal/mcp/server.go
+index 40b4866..7d83949 100644
+--- a/go/internal/mcp/server.go
++++ b/go/internal/mcp/server.go
+@@ -63,12 +63,21 @@ func (s *Server) ToolDefs() []ToolDef {
+ 		},
+ 		{
+ 			Name:        "pull",
+-			Description: "Fetch verbatim content for selected refs within one total token budget.",
++			Description: "Fetch verbatim content (plus attached X image OCR/vision data and native image blocks) for selected refs within one total token budget.",
+ 			InputSchema: objSchema(map[string]any{
+-				"refs":   strArrSchema(),
+-				"budget": intSchema(8000),
++				"refs":           strArrSchema(),
++				"budget":         intSchema(8000),
++				"include_images": boolSchema(true),
+ 			}, "refs"),
+ 		},
++		{
++			Name:        "read_media",
++			Description: "Read attached X images (local paths, OCR text, vision summaries, and native MCP image blocks) for a tweet, thread, or article ref.",
++			InputSchema: objSchema(map[string]any{
++				"ref":            strSchema(),
++				"include_images": boolSchema(true),
++			}, "ref"),
++		},
+ 		{
+ 			Name:        "narrow",
+ 			Description: "Re-rank refs already in hand against a new sub-question locally.",
+@@ -97,11 +106,12 @@ func (s *Server) ToolDefs() []ToolDef {
+ 		},
+ 		{
+ 			Name:        "read_source",
+-			Description: "Read full or windowed text around a ref with optional cursor pagination.",
++			Description: "Read full or windowed text (plus attached X images when present) around a ref with optional cursor pagination.",
+ 			InputSchema: objSchema(map[string]any{
+-				"ref":        strSchema(),
+-				"max_tokens": intSchema(3000),
+-				"cursor":     intSchema(0),
++				"ref":            strSchema(),
++				"max_tokens":     intSchema(3000),
++				"cursor":         intSchema(0),
++				"include_images": boolSchema(true),
+ 			}, "ref"),
+ 		},
+ 		{
+@@ -267,9 +277,9 @@ func (s *Server) HandleJSONRPC(raw []byte) ([]byte, bool) {
+ 		if err := json.Unmarshal(req.Params, &call); err != nil {
+ 			return replyErr(-32602, "Invalid params: "+err.Error())
+ 		}
+-		txt, isErr := s.callTool(call.Name, call.Arguments)
++		content, isErr := s.callToolContent(call.Name, call.Arguments)
+ 		return reply(map[string]any{
+-			"content": []map[string]any{{"type": "text", "text": txt}},
++			"content": content,
+ 			"isError": isErr,
+ 		})
+ 	default:
+@@ -277,6 +287,54 @@ func (s *Server) HandleJSONRPC(raw []byte) ([]byte, bool) {
+ 	}
+ }
+ 
++func (s *Server) callToolContent(name string, args map[string]any) ([]map[string]any, bool) {
++	if args == nil {
++		args = map[string]any{}
++	}
++	if name == "read_media" {
++		txt, blocks, err := s.eng.ReadMedia(asString(args["ref"]), asBool(args["include_images"], true))
++		if err != nil {
++			return []map[string]any{{"type": "text", "text": err.Error()}}, true
++		}
++		content := []map[string]any{{"type": "text", "text": txt}}
++		for _, blk := range blocks {
++			content = append(content, map[string]any{
++				"type":     "image",
++				"data":     blk.Base64Data,
++				"mimeType": blk.MimeType,
++			})
++		}
++		return content, false
++	}
++	txt, isErr := s.callTool(name, args)
++	content := []map[string]any{{"type": "text", "text": txt}}
++	if !isErr && asBool(args["include_images"], true) {
++		var refs []string
++		switch name {
++		case "pull":
++			refs = asStringSlice(args["refs"])
++		case "read_source":
++			if r := asString(args["ref"]); r != "" {
++				refs = []string{r}
++			}
++		case "get_tweet":
++			if tid := asString(args["tweet_id"]); tid != "" {
++				refs = []string{"tweet:" + tid}
++			}
++		}
++		if len(refs) > 0 {
++			for _, blk := range s.eng.CollectMediaBlocks(refs, 4, 3500000) {
++				content = append(content, map[string]any{
++					"type":     "image",
++					"data":     blk.Base64Data,
++					"mimeType": blk.MimeType,
++				})
++			}
++		}
++	}
++	return content, isErr
++}
++
+ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
+ 	if args == nil {
+ 		args = map[string]any{}
+diff --git a/go/internal/search/engine.go b/go/internal/search/engine.go
+index 5ab7aa1..93b3640 100644
+--- a/go/internal/search/engine.go
++++ b/go/internal/search/engine.go
+@@ -173,6 +173,8 @@ func (e *Engine) EmbedderReady() bool {
+ }
+ 
+ // EmbedText embeds one text, lazy-loading weights on first use.
++// Input is capped at 2048 runes because MiniLM truncates at 256 WordPiece tokens
++// (~1200-1800 chars); capping prevents burning CPU tokenizing 20k-char article tails.
+ func (e *Engine) EmbedText(text string) ([]float32, bool) {
+ 	e.embedMu.Lock()
+ 	defer e.embedMu.Unlock()
+@@ -180,6 +182,9 @@ func (e *Engine) EmbedText(text string) ([]float32, bool) {
+ 	if m == nil {
+ 		return nil, false
+ 	}
++	if len(text) > 2048 {
++		text = clipRunes(text, 2048)
++	}
+ 	return m.Embed(text), true
+ }
+ 
+diff --git a/go/internal/search/engine_sync.go b/go/internal/search/engine_sync.go
+index 43a0498..4dc43c7 100644
+--- a/go/internal/search/engine_sync.go
++++ b/go/internal/search/engine_sync.go
+@@ -98,6 +98,7 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
+ 		date_ts INTEGER,
+ 		vec BLOB NOT NULL
+ 	)`)
++	EnsureMediaSchema(e.DB)
+ 
+ 	type existingTweet struct {
+ 		cleanLen int
+@@ -152,9 +153,60 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
+ 		return 0
+ 	}
+ 
++	// Preload canonical author map once in memory (Wave 27 P1-1: eliminates
++	// hundreds of per-row SELECT/UPDATE authors autocommits during sync-cloud).
++	type cachedAuthor struct {
++		id   string
++		name string
++	}
++	authorCache := make(map[string]cachedAuthor, 1024)
++	_ = e.DB.Query("SELECT author_id, COALESCE(handle,''), COALESCE(name,'') FROM authors ORDER BY CASE WHEN author_id LIKE 'x:%' OR author_id LIKE 'cloud_%' THEN 1 ELSE 0 END, first_seen_at ASC",
++		func(st *sqlite.Stmt) error {
++			norm := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(st.ColumnText(1)), "@"))
++			if norm != "" {
++				if _, exists := authorCache[norm]; !exists {
++					authorCache[norm] = cachedAuthor{id: st.ColumnText(0), name: st.ColumnText(2)}
++				}
++			}
++			return nil
++		})
++	touchedAuthors := make(map[string]bool)
++	resolveAuthor := func(aid, canonH, authorName, ts string) string {
++		norm := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(canonH), "@"))
++		if norm == "" {
++			return aid
++		}
++		if ca, ok := authorCache[norm]; ok {
++			if strings.TrimSpace(ca.name) == "" && strings.TrimSpace(authorName) != "" {
++				_, _ = e.DB.ExecArgs("UPDATE authors SET name=? WHERE author_id=?", authorName, ca.id)
++				ca.name = authorName
++				authorCache[norm] = ca
++			}
++			touchedAuthors[ca.id] = true
++			return ca.id
++		}
++		if aid == "" {
++			aid = "x:" + norm
++		}
++		_, _ = e.DB.ExecArgs("INSERT OR REPLACE INTO authors(author_id,platform,handle,name,aliases,first_seen_at,last_seen_at) VALUES (?,'x',?,?,'[]',?,?)",
++			aid, canonH, authorName, ts, ts)
++		authorCache[norm] = cachedAuthor{id: aid, name: authorName}
++		return aid
++	}
++
+ 	saved, skipped, updated := 0, 0, 0
+ 	articlesSaved, articlesUpdated, articlesSkipped := 0, 0, 0
++	mediaUpserted := 0
+ 	nowISO := time.Now().UTC().Format(time.RFC3339)
++
++	// Single write transaction cuts sync-cloud from ~12.5 min (autocommit fsyncs) to < 5s.
++	_, _ = e.DB.ExecArgs("BEGIN IMMEDIATE")
++	committed := false
++	defer func() {
++		if !committed {
++			_, _ = e.DB.ExecArgs("ROLLBACK")
++		}
++	}()
+ 	for _, rec := range doc.Records {
+ 		if rec.Kind == "article" {
+ 			artID := strings.TrimSpace(rec.ArticleID)
+@@ -222,7 +274,7 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
+ 			// (Wave 23: previously the vec was written with the unresolved,
+ 			// possibly synthetic aid and only then re-pointed at the authors row).
+ 			if canonH != "" {
+-				aid = e.upsertCloudAuthor(aid, canonH, rec.AuthorName, nowISO)
++				aid = resolveAuthor(aid, canonH, rec.AuthorName, nowISO)
+ 			}
+ 			var modelName any
+ 			if vec, ok := e.EmbedText(body); ok && strings.TrimSpace(body) != "" {
+@@ -252,6 +304,9 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
+ 			existingArticles[targetArtID] = len(body)
+ 			if tweetKey != "" {
+ 				existingByTweet[tweetKey] = targetArtID
++				if strings.HasPrefix(strings.TrimSpace(rec.CoverURL), "http") {
++					mediaUpserted += UpsertTweetMedia(e.DB, tweetKey, []TweetMedia{{MediaIndex: 0, MediaType: "photo", RemoteURL: strings.TrimSpace(rec.CoverURL)}})
++				}
+ 			}
+ 			continue
+ 		}
+@@ -297,6 +352,9 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
+ 			replyTo = rec.ReplyingToStatus
+ 		}
+ 		mediaCount := cloudMediaCount(rec.Media, rec.MediaCount)
++		if mediaItems := ExtractMediaFromJSON(rec.Media); len(mediaItems) > 0 {
++			mediaUpserted += UpsertTweetMedia(e.DB, tid, mediaItems)
++		}
+ 		spansJSON, _ := json.Marshal([]map[string]any{{"text": txt}})
+ 		if ex, exists := existing[tid]; exists {
+ 			longer := len(txt) > ex.cleanLen
+@@ -310,7 +368,7 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
+ 			// the vec row must carry the same author_id the tweet row ends up
+ 			// with, i.e. the authors-table id for this normalized handle.
+ 			if authorHandle != "" {
+-				aid = e.upsertCloudAuthor(aid, authorHandle, rec.AuthorName, nowISO)
++				aid = resolveAuthor(aid, authorHandle, rec.AuthorName, nowISO)
+ 			}
+ 			if aid == "" {
+ 				aid = ex.authorID
+@@ -353,7 +411,7 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
+ 			continue
+ 		}
+ 		if authorHandle != "" {
+-			aid = e.upsertCloudAuthor(aid, authorHandle, rec.AuthorName, nowISO)
++			aid = resolveAuthor(aid, authorHandle, rec.AuthorName, nowISO)
+ 		}
+ 		_, err := e.DB.ExecArgs(
+ 			"INSERT OR IGNORE INTO tweets(tweet_id,url,author_id,author_handle,author_name,raw_text,clean_text,posted_at,posted_ts,collected_at,likes,replies,reposts,thread_id,is_thread_root,reply_to_tweet_id,quote_tweet_id,content_state,chunk_spans,unread_media) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+@@ -375,6 +433,11 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
+ 		existing[tid] = existingTweet{cleanLen: len(txt), threadID: rec.ThreadID, replyTo: replyTo, likes: rec.Likes, replies: rec.Replies, reposts: rec.Reposts, unread: mediaCount, authorID: aid}
+ 		saved++
+ 	}
++	for aid := range touchedAuthors {
++		_, _ = e.DB.ExecArgs("UPDATE authors SET last_seen_at=? WHERE author_id=?", nowISO, aid)
++	}
++	_, _ = e.DB.ExecArgs("COMMIT")
++	committed = true
+ 	return map[string]any{
+ 		"fetched":          len(doc.Records),
+ 		"skipped_existing": skipped,
+@@ -383,6 +446,7 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
+ 		"articles_saved":   articlesSaved,
+ 		"articles_updated": articlesUpdated,
+ 		"articles_skipped": articlesSkipped,
++		"media_upserted":   mediaUpserted,
+ 		"elapsed_ms":       float64(time.Since(started).Milliseconds()),
+ 		"source_url":       srcLabel,
+ 	}, nil
+diff --git a/go/internal/search/tools.go b/go/internal/search/tools.go
+index b8b27af..3309b86 100644
+--- a/go/internal/search/tools.go
++++ b/go/internal/search/tools.go
+@@ -67,8 +67,9 @@ func (e *Engine) ReadSource(ref string, maxTokens int, cursor *int) (string, err
+ 		if body == "" {
+ 			body = raw
+ 		}
+-		txt := fmt.Sprintf("[Tweet] %s | %s | %s\n%s%s\n\n%s", who, formatDateStr(posted), state, url, extra.String(), body)
+-		return clipRunes(txt, budgetChars+400), nil
++		mediaSec := e.FormatTweetMediaSection(pr.parts[0])
++		txt := fmt.Sprintf("[Tweet] %s | %s | %s\n%s%s\n\n%s%s", who, formatDateStr(posted), state, url, extra.String(), body, mediaSec)
++		return clipRunes(txt, budgetChars+600), nil
+ 
+ 	case "thread":
+ 		var tid, memRaw, cov string
+@@ -924,6 +925,13 @@ func (e *Engine) GetTweetHTTP(tweetID string) (map[string]any, bool) {
+ 			}
+ 			return nil
+ 		}, tweetID)
++	if out != nil {
++		media := e.GetTweetMedia(tweetID)
++		if media == nil {
++			media = []TweetMedia{}
++		}
++		out["media"] = media
++	}
+ 	return out, out != nil
+ }
+ 
+@@ -1337,25 +1345,54 @@ func (e *Engine) GetTranscriptsHTTP(videoID, language string, hasGen bool, isGen
+ 	return tracks, false, true
+ }
+ 
+-func (e *Engine) GetAuthorHTTP(authorID string) (map[string]any, bool) {
+-	var out map[string]any
+-	_ = e.DB.Query(
+-		"SELECT author_id, COALESCE(platform,'x'), COALESCE(handle,''), COALESCE(name,''), COALESCE(aliases,'[]') FROM authors WHERE author_id=? LIMIT 1",
++func (e *Engine) ensureChannelAuthorRow(authorID string) bool {
++	cid := strings.TrimPrefix(strings.TrimSpace(authorID), "youtube:")
++	if cid == "" {
++		return false
++	}
++	var chID, chName, chHandle string
++	found := false
++	_ = e.DB.Query("SELECT channel_id, COALESCE(name,''), COALESCE(handle,'') FROM channels WHERE channel_id=? OR 'youtube:'||channel_id=? LIMIT 1",
+ 		func(st *sqlite.Stmt) error {
+-			var aliases []string
+-			_ = json.Unmarshal([]byte(st.ColumnText(4)), &aliases)
+-			if aliases == nil {
+-				aliases = []string{}
+-			}
+-			out = map[string]any{
+-				"author_id": st.ColumnText(0),
+-				"platform":  st.ColumnText(1),
+-				"handle":    nullableAny(st.ColumnText(2)),
+-				"name":      nullableAny(st.ColumnText(3)),
+-				"aliases":   aliases,
+-			}
++			found = true
++			chID, chName, chHandle = st.ColumnText(0), st.ColumnText(1), st.ColumnText(2)
+ 			return nil
+-		}, authorID)
++		}, cid, authorID)
++	if !found {
++		return false
++	}
++	nowISO := time.Now().UTC().Format(time.RFC3339)
++	_, err := e.DB.ExecArgs("INSERT OR IGNORE INTO authors(author_id,platform,handle,name,aliases,first_seen_at,last_seen_at) VALUES (?,'youtube',?,?,'[]',?,?)",
++		authorID, chHandle, chName, nowISO, nowISO)
++	_ = chID
++	return err == nil
++}
++
++func (e *Engine) GetAuthorHTTP(authorID string) (map[string]any, bool) {
++	var out map[string]any
++	load := func() {
++		_ = e.DB.Query(
++			"SELECT author_id, COALESCE(platform,'x'), COALESCE(handle,''), COALESCE(name,''), COALESCE(aliases,'[]') FROM authors WHERE author_id=? LIMIT 1",
++			func(st *sqlite.Stmt) error {
++				var aliases []string
++				_ = json.Unmarshal([]byte(st.ColumnText(4)), &aliases)
++				if aliases == nil {
++					aliases = []string{}
++				}
++				out = map[string]any{
++					"author_id": st.ColumnText(0),
++					"platform":  st.ColumnText(1),
++					"handle":    nullableAny(st.ColumnText(2)),
++					"name":      nullableAny(st.ColumnText(3)),
++					"aliases":   aliases,
++				}
++				return nil
++			}, authorID)
++	}
++	load()
++	if out == nil && e.ensureChannelAuthorRow(authorID) {
++		load()
++	}
+ 	return out, out != nil
+ }
+ 
+@@ -1366,7 +1403,9 @@ func (e *Engine) UpdateAuthorAliasesHTTP(authorID string, aliases []string) ([]s
+ 		return nil
+ 	}, authorID)
+ 	if !exists {
+-		return nil, false
++		if !e.ensureChannelAuthorRow(authorID) {
++			return nil, false
++		}
+ 	}
+ 	if aliases == nil {
+ 		aliases = []string{}
