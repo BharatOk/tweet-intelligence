@@ -27,6 +27,49 @@ const (
 	httpMethodOptions = "OPTIONS"
 )
 
+// httpLogEnabled gates opt-in request logging (TI_HTTP_LOG=1) used to name
+// ambient pollers that reset the idle timer. Off by default; zero cost when off.
+var httpLogEnabled = os.Getenv("TI_HTTP_LOG") == "1"
+
+func httpLogf(format string, args ...any) {
+	if httpLogEnabled {
+		fmt.Fprintf(os.Stderr, format+"\n", args...)
+	}
+}
+
+// isProbeRequest reports whether a request is an ambient probe that must not
+// reset the idle timer (it still counts as in-flight while running).
+//
+// Beyond health/status, this covers the extension worker's 60s alarm cycle
+// (live-logged 2026-12-13: capture-errors outbox replay + run-state sync +
+// run-detail reads, plus passive /v1/llm/status monitors). Exempting them
+// lets the core truly sleep when nothing is happening, while real work still
+// holds it awake: ingestion chunk POSTs touch, and any in-flight handler
+// (activeReqs > 0) blocks idle exit regardless.
+func isProbeRequest(method, path string) bool {
+	if method == httpMethodOptions {
+		return true
+	}
+	switch path {
+	case "/health", "/v1/health", "/v1/status", "/v1/llm/status":
+		return true
+	}
+	if path == "/v1/runs" {
+		// GET list = passive read; POST = worker run-state sync in the alarm
+		// cycle (real ingestion activity arrives via chunk POSTs).
+		return true
+	}
+	if strings.HasPrefix(path, "/v1/runs/") {
+		if method == httpMethodGet {
+			return true
+		}
+		if method == httpMethodPost && strings.HasSuffix(path, "/capture-errors") {
+			return true
+		}
+	}
+	return false
+}
+
 type Server struct {
 	eng         *search.Engine
 	mcpSrv      *mcp.Server
@@ -46,6 +89,7 @@ func New(eng *search.Engine, idleTimeout time.Duration) *Server {
 	s.mcpSrv = mcp.NewServer(eng, func(delta int) {
 		s.activeReqs.Add(int64(delta))
 		s.touch()
+		httpLogf("%s MCP_ACTIVITY delta=%d active=%d", time.Now().UTC().Format(time.RFC3339Nano), delta, s.activeReqs.Load())
 	})
 	return s
 }
@@ -60,7 +104,14 @@ func (s *Server) ServeRequest(w *Response, r *Request) {
 	// reset the idle timer: with a 60s idle-timeout they otherwise keep the
 	// process awake forever despite zero real activity (Wave 11 P1-1). They
 	// still count as in-flight so the server never exits mid-request.
-	probe := r.Method == httpMethodOptions || r.Path == "/health" || r.Path == "/v1/health" || r.Path == "/v1/status"
+	probe := isProbeRequest(r.Method, r.Path)
+	if httpLogEnabled {
+		ua := r.Header["user-agent"]
+		if len(ua) > 70 {
+			ua = ua[:70]
+		}
+		httpLogf("%s REQ %s %s probe=%v remote=%s ua=%q", time.Now().UTC().Format(time.RFC3339Nano), r.Method, r.Path, probe, r.RemoteAddr, ua)
+	}
 	s.activeReqs.Add(1)
 	if !probe {
 		s.touch()

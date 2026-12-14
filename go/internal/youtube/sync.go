@@ -77,6 +77,35 @@ func videoIDFromRSS(id string) string {
 	return id
 }
 
+// parsePublished normalizes an RSS <published> value for storage.
+// Returns (stored string, unix ts or nil). RFC3339 (YouTube's format) is kept
+// verbatim; RFC822-style dates are converted to RFC3339.
+func parsePublished(s string) (string, any) {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return "", nil
+	}
+	if tm, err := time.Parse(time.RFC3339, s); err == nil {
+		return s, tm.Unix()
+	}
+	for _, layout := range []string{time.RFC1123Z, time.RFC822Z, "2006-01-02T15:04:05Z07:00"} {
+		if tm, err := time.Parse(layout, s); err == nil {
+			return tm.Format(time.RFC3339), tm.Unix()
+		}
+	}
+	return s, nil
+}
+
+// maxFailedAttempts bounds transcript retries for transient failures.
+// Terminal honest statuses (no_captions, captions_disabled,
+// no_matching_language, unavailable, blocked) are never retried (D-086).
+const maxFailedAttempts = 3
+
+// retryEligible reports whether a failed video may be retried this run.
+func retryEligible(status string, attempts int64) bool {
+	return status == "failed" && attempts < maxFailedAttempts
+}
+
 // ParseRSSEntries parses a YouTube channel RSS feed body.
 func ParseRSSEntries(body []byte) ([]rssEntry, error) {
 	var feed rssFeed
@@ -362,12 +391,7 @@ func SyncYouTube(eng *search.Engine, channelIDs []string, maxTranscripts int) (m
 			}
 			var exists int64
 			_ = eng.DB.Query("SELECT 1 FROM videos WHERE video_id=?", func(st *sqlite.Stmt) error { exists = 1; return nil }, vid)
-			var pts any
-			if e.Published != "" {
-				if tm, terr := time.Parse(time.RFC3339, e.Published); terr == nil {
-					pts = tm.Unix()
-				}
-			}
+			pubStored, pts := parsePublished(e.Published)
 			_, _ = eng.DB.ExecArgs(
 				`INSERT INTO videos(video_id,channel_id,url,title,description,published_at,published_ts,discovered_at,transcript_status)
 				 VALUES (?,?,?,?,?,?,?,?, 'pending')
@@ -376,10 +400,10 @@ func SyncYouTube(eng *search.Engine, channelIDs []string, maxTranscripts int) (m
 				   url=EXCLUDED.url,
 				   title=COALESCE(NULLIF(EXCLUDED.title,''), videos.title),
 				   description=COALESCE(NULLIF(EXCLUDED.description,''), videos.description),
-				   published_at=COALESCE(EXCLUDED.published_at, videos.published_at),
+				   published_at=COALESCE(NULLIF(EXCLUDED.published_at,''), videos.published_at),
 				   published_ts=COALESCE(EXCLUDED.published_ts, videos.published_ts),
 				   transcript_status=CASE WHEN videos.transcript_status IN ('complete','no_matching_language','unavailable','captions_disabled') AND EXCLUDED.transcript_status != 'complete' THEN videos.transcript_status ELSE EXCLUDED.transcript_status END`,
-				vid, ch.id, "https://www.youtube.com/watch?v="+vid, strings.TrimSpace(e.Title), strings.TrimSpace(e.Description), e.Published, pts, now)
+				vid, ch.id, "https://www.youtube.com/watch?v="+vid, strings.TrimSpace(e.Title), strings.TrimSpace(e.Description), pubStored, pts, now)
 			if exists == 0 {
 				newVideos++
 			}
@@ -390,12 +414,27 @@ func SyncYouTube(eng *search.Engine, channelIDs []string, maxTranscripts int) (m
 		// Subsequent success supersedes prior stale RSS failures for this channel.
 		_, _ = eng.DB.ExecArgs("UPDATE errors SET resolved=1 WHERE code='RSS_SYNC_FAILED' AND item_id=? AND resolved=0", ch.id)
 
-		// Transcripts for this channel's pending videos (bounded per run).
+		// Transcripts for this channel's pending videos first (bounded per
+		// run), then bounded retries of transient 'failed' videos. Terminal
+		// statuses (no_captions etc.) are never re-fetched (D-086).
 		var pending []string
 		_ = eng.DB.Query("SELECT video_id FROM videos WHERE channel_id=? AND transcript_status='pending' ORDER BY published_ts DESC LIMIT ?", func(st *sqlite.Stmt) error {
 			pending = append(pending, st.ColumnText(0))
 			return nil
 		}, ch.id, maxTranscripts-pendingFetches)
+		if len(pending) < maxTranscripts-pendingFetches {
+			seen := map[string]bool{}
+			for _, v := range pending {
+				seen[v] = true
+			}
+			_ = eng.DB.Query("SELECT video_id, COALESCE(retry_attempts,0) FROM videos WHERE channel_id=? AND transcript_status='failed' ORDER BY last_attempt_at ASC LIMIT ?", func(st *sqlite.Stmt) error {
+				if vid2, att := st.ColumnText(0), st.ColumnInt64(1); !seen[vid2] && retryEligible("failed", att) {
+					pending = append(pending, vid2)
+					seen[vid2] = true
+				}
+				return nil
+			}, ch.id, maxTranscripts-pendingFetches)
+		}
 		for _, vid := range pending {
 			if pendingFetches >= maxTranscripts {
 				break
@@ -478,13 +517,13 @@ const browserUA = "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWe
 
 // fetchCaptionTracks mirrors youtube_transcript_api: watch HTML -> InnerTube
 // key -> POST youtubei/v1/player (ANDROID client) -> captionTracks.
-// Returns (tracks, present, terminalStatus, detail). terminalStatus != "" means
-// stop with that video status.
-func fetchCaptionTracks(vid string) ([]captionTrack, bool, string, string) {
+// Returns (tracks, present, terminalStatus, detail, publishDate).
+// terminalStatus != "" means stop with that video status.
+func fetchCaptionTracks(vid string) ([]captionTrack, bool, string, string, string) {
 	watchURL := "https://www.youtube.com/watch?v=" + vid
 	_, pageBody, err := curlx.Do("GET", watchURL, []string{browserUA, "Accept-Language: en-US"}, nil, 60)
 	if err != nil {
-		return nil, false, "failed", err.Error()
+		return nil, false, "failed", err.Error(), ""
 	}
 	page := string(pageBody)
 	key := ExtractInnertubeKey(page)
@@ -498,7 +537,7 @@ func fetchCaptionTracks(vid string) ([]captionTrack, bool, string, string) {
 		}
 	}
 	if key == "" {
-		return nil, false, "failed", "no INNERTUBE_API_KEY in watch page"
+		return nil, false, "failed", "no INNERTUBE_API_KEY in watch page", ""
 	}
 	payload, _ := json.Marshal(map[string]any{
 		"context": map[string]any{"client": map[string]any{"clientName": "ANDROID", "clientVersion": "20.10.38"}},
@@ -507,10 +546,10 @@ func fetchCaptionTracks(vid string) ([]captionTrack, bool, string, string) {
 	code, resp, err := curlx.Do("POST", "https://www.youtube.com/youtubei/v1/player?key="+key,
 		[]string{browserUA, "Content-Type: application/json"}, payload, 60)
 	if err != nil {
-		return nil, false, "failed", err.Error()
+		return nil, false, "failed", err.Error(), ""
 	}
 	if code >= 400 {
-		return nil, false, "failed", fmt.Sprintf("innertube HTTP %d", code)
+		return nil, false, "failed", fmt.Sprintf("innertube HTTP %d", code), ""
 	}
 	var data struct {
 		PlayabilityStatus struct {
@@ -522,27 +561,37 @@ func fetchCaptionTracks(vid string) ([]captionTrack, bool, string, string) {
 				CaptionTracks []captionTrack `json:"captionTracks"`
 			} `json:"playerCaptionsTracklistRenderer"`
 		} `json:"captions"`
+		Microformat struct {
+			Renderer struct {
+				PublishDate string `json:"publishDate"`
+				UploadDate  string `json:"uploadDate"`
+			} `json:"playerMicroformatRenderer"`
+		} `json:"microformat"`
 	}
 	if err := json.Unmarshal(resp, &data); err != nil {
-		return nil, false, "failed", "innertube response not JSON: " + err.Error()
+		return nil, false, "failed", "innertube response not JSON: " + err.Error(), ""
 	}
 	if st := data.PlayabilityStatus.Status; st != "" && st != "OK" {
 		reason := data.PlayabilityStatus.Reason
 		lr := strings.ToLower(reason)
 		switch {
 		case strings.Contains(lr, "bot"):
-			return nil, false, "blocked", "playability " + st + ": " + reason
+			return nil, false, "blocked", "playability " + st + ": " + reason, ""
 		case strings.Contains(lr, "age"):
-			return nil, false, "unavailable", "playability " + st + ": " + reason
+			return nil, false, "unavailable", "playability " + st + ": " + reason, ""
 		default:
-			return nil, false, "unavailable", "playability " + st + ": " + reason
+			return nil, false, "unavailable", "playability " + st + ": " + reason, ""
 		}
 	}
 	tracks := data.Captions.Renderer.CaptionTracks
 	if tracks == nil {
-		return nil, false, "captions_disabled", "no captionTracks in innertube response"
+		return nil, false, "captions_disabled", "no captionTracks in innertube response", ""
 	}
-	return tracks, true, "", ""
+	pub := data.Microformat.Renderer.PublishDate
+	if pub == "" {
+		pub = data.Microformat.Renderer.UploadDate
+	}
+	return tracks, true, "", "", pub
 }
 
 func completeOne(eng *search.Engine, channelID, handle, vid string, langs []string, stats map[string]any) {
@@ -554,10 +603,17 @@ func completeOne(eng *search.Engine, channelID, handle, vid string, langs []stri
 	}
 	// InnerTube flow (watch-scraped timedtext URLs carry exp=xpe and return
 	// empty bodies; innertube-issued URLs work and mirror the Python library).
-	tracks, present, termStatus, termDetail := fetchCaptionTracks(vid)
+	tracks, present, termStatus, termDetail, publishDate := fetchCaptionTracks(vid)
 	if termStatus != "" {
 		markVideo(termStatus, truncate(termDetail, 500))
 		return
+	}
+	// Backfill legacy NULL published_at from the innertube microformat date.
+	if publishDate != "" {
+		pubStored, pts := parsePublished(publishDate)
+		if ts, ok := pts.(int64); ok {
+			_, _ = eng.DB.ExecArgs("UPDATE videos SET published_at=COALESCE(published_at, ?), published_ts=COALESCE(published_ts, ?) WHERE video_id=?", pubStored, ts, vid)
+		}
 	}
 	track, code := SelectTrack(tracks, present, langs)
 	if code != "" {

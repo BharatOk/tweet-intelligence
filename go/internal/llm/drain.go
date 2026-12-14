@@ -776,8 +776,18 @@ type spanRef struct {
 	EndMs   int64  `json:"end_ms"`
 }
 
-// Drain classifies up to limit pending items (shorts first, then long-form),
-// then builds topic boxes with any remaining budget. Returns stats.
+// boxReserveFor guarantees a small topic-box slice in every drain run so
+// boxes advance continuously instead of starving behind the tweet backlog.
+func boxReserveFor(limit int) int {
+	if limit >= 5 {
+		return 2
+	}
+	return 0
+}
+
+// Drain classifies up to limit pending items (shorts first, then long-form,
+// capped at limit-boxReserve), then builds topic boxes with the reserved
+// slice plus any unspent classification budget. Returns stats.
 func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 	started := time.Now()
 	stats := map[string]any{
@@ -791,6 +801,9 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 	if limit <= 0 {
 		limit = 40
 	}
+	reserve := boxReserveFor(limit)
+	classifyLimit := limit - reserve
+	stats["box_reserve"] = reserve
 	nowISO := time.Now().UTC().Format(time.RFC3339)
 	classified := 0
 
@@ -801,7 +814,7 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 		func(st *sqlite.Stmt) error {
 			shorts = append(shorts, idText{st.ColumnText(0), st.ColumnText(1)})
 			return nil
-		}, limit)
+		}, classifyLimit)
 	if len(shorts) > 0 {
 		var lines []string
 		var ids []string
@@ -836,7 +849,7 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 	stats["classified"] = classified
 
 	// --- Long-form (tweets >380, threads, articles) in one detailed_batch call ---
-	remaining := limit - classified
+	remaining := classifyLimit - classified
 	if remaining > 0 {
 		type longItem struct{ ref, kind, key, title, content string }
 		var items []longItem
@@ -1045,6 +1058,9 @@ func buildBoxes(eng *search.Engine, cfg *Config, budget int, nowISO string, stat
 			}
 			localBoxes, err := parseTopics(out, len(local))
 			if err != nil {
+				if _, has := stats["error"]; !has {
+					stats["error"] = truncate(err.Error(), 300)
+				}
 				failed = true
 				break
 			}

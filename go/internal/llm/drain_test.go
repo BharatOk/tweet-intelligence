@@ -90,3 +90,24 @@ func TestStripJSONTruncated(t *testing.T) {
 		t.Fatalf("results missing in %v", m)
 	}
 }
+
+func TestBoxReserveFor(t *testing.T) {
+	if got := boxReserveFor(25); got != 2 {
+		t.Fatalf("reserve(25)=%d want 2", got)
+	}
+	if got := boxReserveFor(40); got != 2 {
+		t.Fatalf("reserve(40)=%d want 2", got)
+	}
+	if got := boxReserveFor(9); got != 2 {
+		t.Fatalf("reserve(9)=%d want 2", got)
+	}
+	if got := boxReserveFor(5); got != 2 {
+		t.Fatalf("reserve(5)=%d want 2", got)
+	}
+	if got := boxReserveFor(4); got != 0 {
+		t.Fatalf("reserve(4)=%d want 0", got)
+	}
+	if got := boxReserveFor(0); got != 0 {
+		t.Fatalf("reserve(0)=%d want 0", got)
+	}
+}

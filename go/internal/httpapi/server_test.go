@@ -189,3 +189,34 @@ func TestSetupCheckAndRunLifecycle(t *testing.T) {
 		}
 	}
 }
+
+func TestIsProbeRequest(t *testing.T) {
+	probes := [][2]string{
+		{"GET", "/v1/status"},
+		{"GET", "/health"},
+		{"GET", "/v1/health"},
+		{"GET", "/v1/llm/status"},
+		{"OPTIONS", "/v1/search"},
+		{"GET", "/v1/runs"},
+		{"POST", "/v1/runs"},
+		{"GET", "/v1/runs/run_20261213_092116_20b253"},
+		{"POST", "/v1/runs/run_20261213_092116_20b253/capture-errors"},
+	}
+	for _, c := range probes {
+		if !isProbeRequest(c[0], c[1]) {
+			t.Fatalf("expected probe %s %s", c[0], c[1])
+		}
+	}
+	real := [][2]string{
+		{"GET", "/v1/channels"},
+		{"GET", "/v1/diagnostics"},
+		{"POST", "/v1/search"},
+		{"POST", "/v1/runs/run_abc/other"},
+		{"GET", "/v1/videos/abc"},
+	}
+	for _, c := range real {
+		if isProbeRequest(c[0], c[1]) {
+			t.Fatalf("expected non-probe %s %s", c[0], c[1])
+		}
+	}
+}

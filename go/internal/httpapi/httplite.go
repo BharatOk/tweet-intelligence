@@ -20,23 +20,24 @@ import (
 )
 
 type Request struct {
-	Method   string
-	Path     string
-	RawQuery string
-	Query    url.Values
-	Header   map[string]string
-	Body     []byte
-	Ctx      context.Context
+	Method     string
+	Path       string
+	RawQuery   string
+	Query      url.Values
+	Header     map[string]string
+	Body       []byte
+	Ctx        context.Context
+	RemoteAddr string
 }
 
 type Response struct {
-	mu      sync.Mutex
-	conn    net.Conn
-	Status  int
-	Header  map[string]string
-	Body    bytes.Buffer
-	stream  bool
-	wroteH  bool
+	mu     sync.Mutex
+	conn   net.Conn
+	Status int
+	Header map[string]string
+	Body   bytes.Buffer
+	stream bool
+	wroteH bool
 }
 
 func newBufferedResponse(conn net.Conn) *Response {
@@ -236,13 +237,18 @@ func readHTTPRequest(ctx context.Context, conn net.Conn) (*Request, error) {
 		}
 	}
 
+	remote := ""
+	if conn.RemoteAddr() != nil {
+		remote = conn.RemoteAddr().String()
+	}
 	return &Request{
-		Method:   method,
-		Path:     pathPart,
-		RawQuery: rawQ,
-		Query:    qvals,
-		Header:   hdrs,
-		Body:     body,
-		Ctx:      ctx,
+		Method:     method,
+		Path:       pathPart,
+		RawQuery:   rawQ,
+		Query:      qvals,
+		Header:     hdrs,
+		Body:       body,
+		Ctx:        ctx,
+		RemoteAddr: remote,
 	}, nil
 }

@@ -99,3 +99,42 @@ func TestParseSrvTranscript(t *testing.T) {
 		t.Fatal("reconstructed text empty")
 	}
 }
+
+func TestParsePublished(t *testing.T) {
+	stored, ts := parsePublished("2026-12-11T15:57:50-05:00")
+	if stored != "2026-12-11T15:57:50-05:00" {
+		t.Fatalf("rfc3339 stored=%q", stored)
+	}
+	if v, ok := ts.(int64); !ok || v != 1797022670 {
+		t.Fatalf("rfc3339 ts=%v ok=%v", ts, ok)
+	}
+	stored, ts = parsePublished("Fri, 11 Dec 2026 20:57:50 +0000")
+	if stored != "2026-12-11T20:57:50Z" {
+		t.Fatalf("rfc1123z stored=%q", stored)
+	}
+	if _, ok := ts.(int64); !ok {
+		t.Fatalf("rfc1123z ts=%v", ts)
+	}
+	stored, ts = parsePublished("  ")
+	if stored != "" || ts != nil {
+		t.Fatalf("empty stored=%q ts=%v", stored, ts)
+	}
+	stored, ts = parsePublished("not-a-date")
+	if stored != "not-a-date" || ts != nil {
+		t.Fatalf("garbage stored=%q ts=%v", stored, ts)
+	}
+}
+
+func TestRetryEligible(t *testing.T) {
+	if !retryEligible("failed", 0) || !retryEligible("failed", 2) {
+		t.Fatal("failed under cap must be eligible")
+	}
+	if retryEligible("failed", 3) {
+		t.Fatal("failed at cap must not retry")
+	}
+	for _, s := range []string{"pending", "complete", "no_captions", "captions_disabled", "no_matching_language", "unavailable", "blocked"} {
+		if retryEligible(s, 0) {
+			t.Fatalf("%s must never retry via failed path", s)
+		}
+	}
+}
