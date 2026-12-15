@@ -1364,10 +1364,25 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 				}
 				keptVecs = append(keptVecs, v)
 			}
-			it.Rel = math.Round((ce.raw/topRaw)*100) / 100
-			it.Raw = ce.raw
+			boostedRaw := ce.raw * recencyBoostForDate(it.Date)
+			it.Raw = boostedRaw
 			it.BestGID = ce.best
 			items = append(items, it)
+		}
+		if len(items) > 0 {
+			sort.SliceStable(items, func(i, j int) bool {
+				if items[i].Raw != items[j].Raw {
+					return items[i].Raw > items[j].Raw
+				}
+				return items[i].Ref < items[j].Ref
+			})
+			maxBoosted := items[0].Raw
+			if maxBoosted <= 0 {
+				maxBoosted = topRaw
+			}
+			for _, it := range items {
+				it.Rel = math.Min(1.0, math.Round((it.Raw/maxBoosted)*100)/100)
+			}
 		}
 
 		if wantedKind == "" || wantedKind == "tweet" {
@@ -2442,12 +2457,12 @@ func (e *Engine) renderPullRef(ref string, emitted map[string]bool) (string, str
 	}
 	switch pr.kind {
 	case "tweet":
-		var url, handle, posted, state, body, quoteID string
+		var url, handle, posted, state, body, quoteID, threadID string
 		found := false
-		_ = e.DB.Query("SELECT COALESCE(url,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(posted_at,''), COALESCE(content_state,'complete'), COALESCE(NULLIF(clean_text,''), raw_text, ''), COALESCE(quote_tweet_id,'') FROM tweets WHERE tweet_id=? LIMIT 1",
+		_ = e.DB.Query("SELECT COALESCE(url,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(posted_at,''), COALESCE(content_state,'complete'), COALESCE(NULLIF(clean_text,''), raw_text, ''), COALESCE(quote_tweet_id,''), COALESCE(thread_id,'') FROM tweets WHERE tweet_id=? LIMIT 1",
 			func(st *sqlite.Stmt) error {
 				found = true
-				url, handle, posted, state, body, quoteID = st.ColumnText(0), st.ColumnText(1), st.ColumnText(2), st.ColumnText(3), st.ColumnText(4), st.ColumnText(5)
+				url, handle, posted, state, body, quoteID, threadID = st.ColumnText(0), st.ColumnText(1), st.ColumnText(2), st.ColumnText(3), st.ColumnText(4), st.ColumnText(5), st.ColumnText(6)
 				return nil
 			}, pr.parts[0])
 		if !found {
@@ -2458,7 +2473,11 @@ func (e *Engine) renderPullRef(ref string, emitted map[string]bool) (string, str
 		}
 		// Attached X image Vision LLM section (mirrors ReadSource's tweet case).
 		body += e.FormatTweetMediaSection(pr.parts[0])
-		return fmt.Sprintf("[%s] X post | %s | %s | %s | %s", ref, handle, formatDateStr(posted), state, url), body, false, estTokens(body), nil
+		threadNote := ""
+		if threadID != "" {
+			threadNote = " | thread:" + threadID
+		}
+		return fmt.Sprintf("[%s] X post | %s | %s | %s%s | %s", ref, handle, formatDateStr(posted), state, threadNote, url), body, false, estTokens(body), nil
 
 	case "thread":
 		var memRaw, cov string
@@ -3039,26 +3058,84 @@ func (e *Engine) Narrow(refs []string, question string) (string, error) {
 	return strings.Join(out, "\n"), nil
 }
 
+// recencyBoostForDate applies a gentle recency multiplier so fresh GTM playbooks
+// break close semantic/lexical ties ahead of older posts without overriding dominant matches.
+func recencyBoostForDate(dateStr string) float64 {
+	d := strings.TrimSpace(dateStr)
+	if len(d) < 10 {
+		return 1.0
+	}
+	t, err := time.Parse("2006-01-02", d[:10])
+	if err != nil {
+		return 1.0
+	}
+	ageDays := time.Since(t).Hours() / 24.0
+	switch {
+	case ageDays <= 14:
+		return 1.12
+	case ageDays <= 45:
+		return 1.06
+	case ageDays <= 120:
+		return 1.02
+	default:
+		return 1.0
+	}
+}
+
 // expandGTMSynonyms expands high-signal B2B/GTM query terms for fallback lexical recall.
 func expandGTMSynonyms(q string) string {
 	low := strings.ToLower(q)
 	synMap := map[string]string{
 		"deliverability":  "inbox placement spf dkim dmarc warmup",
+		"dkim":            "spf dmarc authentication dns setup",
 		"enrichment":      "waterfall clay apollo data",
 		"cold email":      "outbound sequence copywriting deliverability",
 		"reply rate":      "positive reply conversion response",
 		"waterfall":       "clay enrichment provider cascade",
 		"personalization": "first line icebreaker research signal",
 		"scraping":        "apollo clay apify lead list",
+		"icp":             "target audience buyer persona firmographics",
+		"linkedin":        "heyreach social selling dm outreach",
+		"instantly":       "smartlead bison sequencer sending inbox",
+		"smartlead":       "instantly sequencer deliverability inbox",
+		"heyreach":        "linkedin automation dm outreach sequence",
+		"clay":            "waterfall enrichment claygent table signal",
+		"apollo":          "lead list prospecting scraping database",
+		"ai sdr":          "autonomous outbound agent claude workflow",
+		"agent":           "automation workflow claude mcp pipeline",
+		"claude":          "anthropic mcp agent prompt coding",
+		"intent":          "buying signal trigger hiring funding",
+		"signal":          "intent trigger job change funding news",
+		"follow up":       "sequence cadence bump reply thread",
+		"subject line":    "open rate hook preview copywriting",
+		"cta":             "call to action soft offer interest",
+		"offer":           "value proposition guarantee risk reversal positioning",
+		"case study":      "social proof testimonial roi result",
+		"agency":          "retainer client acquisition fulfillment outbound",
+		"pricing":         "retainer pay per meeting performance offer",
+		"bounce":          "verification zero bounce mx deliverability",
+		"spam":            "deliverability placement blacklist warmup dmarc",
+		"domain":          "secondary mailbox google workspace outlook dns",
+		"warmup":          "inbox placement sending ramp deliverability",
+		"copywriting":     "hook angle script messaging sequence",
+		"hook":            "opening line angle headline attention",
+		"outbound":        "cold email linkedin prospecting pipeline gtm",
+		"gtm":             "outbound pipeline growth revenue sales",
+		"meeting":         "booked call calendar conversion pipeline",
 	}
-	var added []string
-	for k, v := range synMap {
+	var keys []string
+	for k := range synMap {
 		if strings.Contains(low, k) {
-			added = append(added, v)
+			keys = append(keys, k)
 		}
 	}
-	if len(added) == 0 {
+	if len(keys) == 0 {
 		return ""
+	}
+	sort.Strings(keys)
+	var added []string
+	for _, k := range keys {
+		added = append(added, synMap[k])
 	}
 	return strings.Join(added, " ")
 }

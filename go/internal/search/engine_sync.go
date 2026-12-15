@@ -5,6 +5,7 @@ package search
 import (
 	"encoding/json"
 	"fmt"
+	"html"
 	"os"
 	"os/exec"
 	"strings"
@@ -427,20 +428,25 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 		if tid == "" {
 			continue
 		}
-		txt := rec.CleanText
+		txt := html.UnescapeString(rec.CleanText)
 		if txt == "" {
-			txt = rec.Text
+			txt = html.UnescapeString(rec.Text)
 		}
 		if txt == "" {
-			txt = rec.RawText
+			txt = html.UnescapeString(rec.RawText)
 		}
-		rawTxt := rec.RawText
+		rawTxt := html.UnescapeString(rec.RawText)
 		if rawTxt == "" {
 			rawTxt = txt
 		}
 		cstate := rec.ContentState
 		if cstate == "" {
 			cstate = "complete"
+		}
+		// Area A P0: never mark truncated 140-char RT stubs or cut-off NoteTweets
+		// ending in ellipsis as 'complete'.
+		if cstate == "complete" && isTruncatedTweetStub(txt) {
+			cstate = "partial"
 		}
 		var pts any
 		postedAt := rec.PostedAt
@@ -504,7 +510,8 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 				_, _ = e.DB.ExecArgs("UPDATE tweets SET chunk_spans=? WHERE tweet_id=?", string(spansJSON), tid)
 				deleteFTS("tweet", tid)
 				if txt != "" {
-					_, _ = e.DB.ExecArgs("INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('tweet', ?, '', ?, ?)", tid, authorHandle, txt)
+					ftsBody := txt + TweetMediaFTSText(e.DB, tid)
+					_, _ = e.DB.ExecArgs("INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('tweet', ?, '', ?, ?)", tid, authorHandle, ftsBody)
 					if vec, ok := embedTimed(txt); ok {
 						_, _ = e.DB.ExecArgs("INSERT OR REPLACE INTO extra_vecs(source, kind, author_id, date_ts, vec) VALUES (?,?,?,?,?)",
 							"tweet:"+tid, "tweet", aid, pts, embed.EncodeVec(vec))
@@ -619,4 +626,26 @@ func (e *Engine) upsertCloudAuthor(aid, canonH, authorName, nowISO string) strin
 	_, _ = e.DB.ExecArgs("INSERT OR REPLACE INTO authors(author_id,platform,handle,name,aliases,first_seen_at,last_seen_at) VALUES (?,'x',?,?,'[]',?,?)",
 		aid, canonH, authorName, nowISO, nowISO)
 	return aid
+}
+
+// isTruncatedTweetStub detects X/Twitter 140-char RT truncation stubs and
+// cut-off NoteTweet previews ending in ellipsis so they are recorded as
+// content_state='partial' rather than falsely 'complete'.
+func isTruncatedTweetStub(txt string) bool {
+	s := strings.TrimSpace(txt)
+	if s == "" {
+		return false
+	}
+	endsEllipsis := strings.HasSuffix(s, "…") || strings.HasSuffix(s, "...")
+	if !endsEllipsis {
+		return false
+	}
+	if strings.HasPrefix(s, "RT @") && len(s) <= 150 {
+		return true
+	}
+	// Classic 280-char NoteTweet cut-off (typically 255-290 chars ending in …)
+	if len([]rune(s)) >= 255 && len([]rune(s)) <= 295 {
+		return true
+	}
+	return false
 }

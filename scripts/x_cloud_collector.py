@@ -15,6 +15,7 @@ Output records are schema-compatible with repository.upsert_tweet.
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import os
 import random
@@ -258,6 +259,12 @@ def map_status(handle: str, payload: dict) -> dict:
         media = media_raw.get("all") or media_raw.get("videos") or media_raw.get("photos") or []
     else:
         media = media_raw
+    text = html.unescape(text)
+    stripped = text.strip()
+    is_trunc_stub = (stripped.endswith("…") or stripped.endswith("...")) and (
+        (stripped.startswith("RT @") and len(stripped) <= 150)
+        or (255 <= len(stripped) <= 295)
+    )
     return {
         "kind": "tweet",
         "tweet_id": tid,
@@ -281,7 +288,7 @@ def map_status(handle: str, payload: dict) -> dict:
         "media_count": len(media) if isinstance(media, list) else 0,
         "hashtags": _unique(re.findall(r"#(\w+)", text)),
         "links": expanded_links,
-        "content_state": "complete",
+        "content_state": "partial" if is_trunc_stub else "complete",
     }
 
 

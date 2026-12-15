@@ -274,6 +274,10 @@ func (s *Server) handleRunByID(w *Response, r *Request) {
 		writeSuccess(w, updated)
 
 	case "cancel":
+		if isTerminalRunStatus(curStatus) {
+			writeError(w, 409, "RUN_ALREADY_TERMINAL", "Run is already in terminal status "+curStatus, nil)
+			return
+		}
 		nowStr := time.Now().UTC().Format(time.RFC3339)
 		_, _ = s.eng.DB.ExecArgs("UPDATE runs SET status='cancelled', finished_at=?, stop_reason='user_cancelled' WHERE run_id=?", nowStr, runID)
 		updated, _ := s.fetchRunByID(runID)
@@ -352,6 +356,14 @@ func (s *Server) handleRunByID(w *Response, r *Request) {
 				}
 			}
 		}
+		if dup {
+			_, _ = s.eng.DB.ExecArgs(
+				"UPDATE errors SET occurrences=COALESCE(occurrences,1)+1, last_seen_at=? WHERE run_id=? AND code=? AND message=? AND COALESCE(item_id,'')=?",
+				nowStr, runID, body.Code, body.Message, itemID,
+			)
+			writeSuccess(w, map[string]any{"run_id": runID, "recorded": false, "duplicate": true})
+			return
+		}
 		errs = append(errs, errEntry)
 		eb, _ := json.Marshal(errs)
 		_, _ = s.eng.DB.ExecArgs("UPDATE runs SET errors=? WHERE run_id=?", string(eb), runID)
@@ -360,7 +372,7 @@ func (s *Server) handleRunByID(w *Response, r *Request) {
 			runID, "x", body.Code, body.Message, nullableStrHTTP(itemID), nullableStrHTTP(body.URL),
 			"Review this capture failure and retry the X run.", nowStr, nowStr,
 		)
-		writeSuccess(w, map[string]any{"run_id": runID, "recorded": true, "duplicate": dup})
+		writeSuccess(w, map[string]any{"run_id": runID, "recorded": true, "duplicate": false})
 
 	case "finish":
 		s.handleFinishRun(w, r, runID, runObj)
@@ -370,7 +382,19 @@ func (s *Server) handleRunByID(w *Response, r *Request) {
 	}
 }
 
+func isTerminalRunStatus(st string) bool {
+	switch strings.ToLower(strings.TrimSpace(st)) {
+	case "success", "completed", "partial", "failed", "cancelled", "interrupted":
+		return true
+	}
+	return false
+}
+
 func (s *Server) handleFinishRun(w *Response, r *Request, runID string, runObj map[string]any) {
+	if curSt, _ := runObj["status"].(string); isTerminalRunStatus(curSt) {
+		writeError(w, 409, "RUN_ALREADY_TERMINAL", "Run is already in terminal status "+curSt, nil)
+		return
+	}
 	var body struct {
 		Status     string         `json:"status"`
 		Counts     map[string]any `json:"counts"`

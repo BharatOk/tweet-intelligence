@@ -258,8 +258,13 @@ func (e *Engine) FormatPinnedPlaybooks(tag string, limit int) string {
 
 func truncateOneLine(s string, maxLen int) string {
 	one := strings.Join(strings.Fields(strings.TrimSpace(s)), " ")
-	if len(one) <= maxLen {
+	runes := []rune(one)
+	if maxLen <= 1 || len(runes) <= maxLen {
 		return one
 	}
-	return strings.TrimSpace(one[:maxLen-1]) + "…"
+	cut := string(runes[:maxLen-1])
+	if sp := strings.LastIndex(cut, " "); sp >= (maxLen-1)/2 {
+		cut = cut[:sp]
+	}
+	return strings.TrimSpace(cut) + "…"
 }

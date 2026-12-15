@@ -460,13 +460,20 @@ func SyncYouTube(eng *search.Engine, channelIDs []string, maxTranscripts int) (m
 				return nil
 			}, ch.id, rem)
 			if len(pending) < rem {
-				_ = eng.DB.Query("SELECT video_id, COALESCE(retry_attempts,0) FROM videos WHERE channel_id=? AND transcript_status='failed' ORDER BY last_attempt_at ASC LIMIT ?", func(st *sqlite.Stmt) error {
-					if vid2, att := st.ColumnText(0), st.ColumnInt64(1); !queuedVideos[vid2] && retryEligible("failed", att) && len(pending) < rem {
+				recentPremiereCutoff := time.Now().Unix() - 14*86400
+				_ = eng.DB.Query(`SELECT video_id, transcript_status, COALESCE(retry_attempts,0) FROM videos
+					WHERE channel_id=?
+					  AND (transcript_status='failed'
+					       OR (transcript_status='unavailable' AND COALESCE(published_ts,0) >= ? AND COALESCE(retry_attempts,0) < 5))
+					ORDER BY last_attempt_at ASC LIMIT ?`, func(st *sqlite.Stmt) error {
+					vid2, stName, att := st.ColumnText(0), st.ColumnText(1), st.ColumnInt64(2)
+					eligible := (stName == "unavailable" && att < 5) || retryEligible(stName, att)
+					if !queuedVideos[vid2] && eligible && len(pending) < rem {
 						pending = append(pending, vid2)
 						queuedVideos[vid2] = true
 					}
 					return nil
-				}, ch.id, rem)
+				}, ch.id, recentPremiereCutoff, rem)
 			}
 			langsCopy := append([]string(nil), langs...)
 			for _, vid := range pending {
@@ -779,8 +786,11 @@ func commitOneTranscript(eng *search.Engine, res transcriptFetchResult, stats ma
 			}
 		}
 	}
+	// Area D P0: only stamp model_name when ALL spans were embedded; if a long
+	// podcast hit the inline 40-span / 8s cap, leave model_name=NULL so
+	// backfill-embeddings finishes indexing the remaining spans.
 	var modelName any
-	if len(embeddedSpans) > 0 {
+	if len(res.spans) > 0 && len(embeddedSpans) >= len(res.spans) {
 		modelName = "all-MiniLM-L6-v2"
 	}
 	inTx := false

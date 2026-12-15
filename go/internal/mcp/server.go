@@ -57,7 +57,7 @@ func (s *Server) ToolDefs() []ToolDef {
 	return []ToolDef{
 		{
 			Name:        "search",
-			Description: "Manifest-first search returning labeled manifests (no passage text). Pass 1-6 queries for hybrid search, or queries=[] / [\"\"] to browse newest items (respecting kind, author, days, limit, enabled=1, and watchlist purity). Follow with pull(refs=[...]).",
+			Description: "[START HERE] Manifest-first hybrid search returning compact labeled manifests (no passage text). Pass 1-6 queries for hybrid search, or queries=[] / [\"\"] to browse newest items (respecting kind, author, days, limit, enabled=1, and watchlist purity). Follow with pull(refs=[...]).",
 			InputSchema: objSchema(map[string]any{
 				"queries":        map[string]any{"anyOf": []any{strSchema(), strArrSchema()}},
 				"rows_per_query": intSchema(8),
@@ -70,7 +70,7 @@ func (s *Server) ToolDefs() []ToolDef {
 		},
 		{
 			Name:        "pull",
-			Description: "Fetch verbatim content (plus attached X image vision analysis and native image blocks) for selected refs within one total token budget.",
+			Description: "[PREFERRED] Fetch verbatim content (plus attached X image vision analysis and native image blocks) for selected refs within one total token budget.",
 			InputSchema: objSchema(map[string]any{
 				"refs":           strArrSchema(),
 				"budget":         intSchema(8000),
@@ -246,7 +246,7 @@ func (s *Server) ToolDefs() []ToolDef {
 		},
 		{
 			Name:        "search_tweets",
-			Description: "Legacy hybrid search over X tweets.",
+			Description: "[LEGACY — prefer search + pull] Hybrid search over X tweets.",
 			InputSchema: objSchema(map[string]any{
 				"query": strSchema(), "author": strSchema(), "days": intSchema(0),
 				"historical": boolSchema(false), "limit": intSchema(50), "offset": intSchema(0),
@@ -254,27 +254,27 @@ func (s *Server) ToolDefs() []ToolDef {
 		},
 		{
 			Name:        "get_thread",
-			Description: "Retrieve full X thread by thread_id or root tweet_id.",
+			Description: "[LEGACY — prefer pull] Retrieve full X thread by thread_id or root tweet_id.",
 			InputSchema: objSchema(map[string]any{"thread_id": strSchema()}, "thread_id"),
 		},
 		{
 			Name:        "get_article",
-			Description: "Retrieve stored X article by article_id or url.",
+			Description: "[LEGACY — prefer pull] Retrieve stored X article by article_id or url.",
 			InputSchema: objSchema(map[string]any{"article_id": strSchema()}, "article_id"),
 		},
 		{
 			Name:        "get_recent_tweets",
-			Description: "List most recent stored tweets.",
+			Description: "[LEGACY — prefer whats_new or search(queries=[''])] List most recent stored tweets.",
 			InputSchema: objSchema(map[string]any{"limit": intSchema(20), "hours": intSchema(0)}),
 		},
 		{
 			Name:        "get_tweets_by_author",
-			Description: "List tweets saved for a specific X author handle or author_id.",
+			Description: "[LEGACY — prefer expert_dossier] List tweets saved for a specific X author handle or author_id.",
 			InputSchema: objSchema(map[string]any{"author": strSchema(), "limit": intSchema(25)}, "author"),
 		},
 		{
 			Name:        "search_youtube_transcripts",
-			Description: "Hybrid search over YouTube transcripts.",
+			Description: "[LEGACY — prefer search(kind='youtube')] Hybrid search over YouTube transcripts.",
 			InputSchema: objSchema(map[string]any{
 				"query": strSchema(), "author": strSchema(), "days": intSchema(0),
 				"limit": intSchema(20), "offset": intSchema(0),
@@ -282,17 +282,17 @@ func (s *Server) ToolDefs() []ToolDef {
 		},
 		{
 			Name:        "get_video_transcript",
-			Description: "Retrieve transcript for a YouTube video_id.",
+			Description: "[LEGACY — prefer list_boxes + pull] Retrieve windowed transcript for a YouTube video_id.",
 			InputSchema: objSchema(map[string]any{"video_id": strSchema(), "max_tokens": intSchema(3000)}, "video_id"),
 		},
 		{
 			Name:        "get_channel_videos",
-			Description: "List videos discovered for a YouTube channel_id.",
+			Description: "[LEGACY — prefer list_experts or expert_dossier] List videos discovered for a YouTube channel_id.",
 			InputSchema: objSchema(map[string]any{"channel_id": strSchema(), "limit": intSchema(20)}, "channel_id"),
 		},
 		{
 			Name:        "search_all",
-			Description: "Unified hybrid search across tweets, articles, and YouTube transcripts (kind: tweet, article, youtube; empty query browses newest).",
+			Description: "[LEGACY — prefer search] Unified hybrid search across tweets, articles, and YouTube transcripts.",
 			InputSchema: objSchema(map[string]any{
 				"query": strSchema(), "kind": strSchema(), "author": strSchema(),
 				"days": intSchema(0), "limit": intSchema(30), "offset": intSchema(0),
@@ -301,8 +301,57 @@ func (s *Server) ToolDefs() []ToolDef {
 	}
 }
 
+var mcpParamDescriptions = map[string]string{
+	"queries":        "1-6 search queries for hybrid FTS+vector search, or [] / [\"\"] to browse newest items.",
+	"query":          "Search query string or topic phrase.",
+	"questions":      "1-6 research questions to pack evidence for within max_tokens.",
+	"question":       "Focused sub-question to re-rank refs against.",
+	"refs":           "List of archive refs (tweet:<id>, thread:<id>, article:<id>, youtube:<id>).",
+	"ref":            "Single archive ref (tweet:<id>, thread:<id>, article:<id>, or youtube:<id>).",
+	"budget":         "Total output token budget across all pulled refs (500-30000, default 8000).",
+	"max_tokens":     "Maximum output tokens for this response.",
+	"include_images": "When true, attaches native MCP image content blocks for X photos alongside text.",
+	"kind":           "Optional filter: tweet, thread, article, or youtube.",
+	"author":         "Optional X handle (with or without @) or YouTube channel name/handle filter.",
+	"handle":         "X handle (e.g. @alexberman) or YouTube channel name/handle.",
+	"experts":        "2-5 X handles or YouTube channel names to compare side-by-side.",
+	"days":           "Lookback window in days (0 = all time).",
+	"hours":          "Lookback window in hours (default 24, max 336).",
+	"limit":          "Maximum number of items to return.",
+	"rows_per_query": "Maximum manifest rows returned per query (default 8).",
+	"per_author":     "Maximum passages per author to keep results diverse.",
+	"prefer_recent":  "When true, applies a gentle recency boost to recent archive items.",
+	"cursor":         "Character/chunk offset for paginating long sources.",
+	"video_id":       "11-character YouTube video ID.",
+	"topic":          "GTM topic, tactic, or framework to synthesize or analyze.",
+	"problem":        "Campaign symptom or GTM bottleneck to diagnose (e.g. low reply rate, spam placement).",
+	"note":           "Short note explaining why this item was pinned to Bharat's playbook library.",
+	"tag":            "Category tag for the pin (e.g. deliverability, hooks, clay, pricing).",
+	"action":         "Action to perform (list, add, remove, update).",
+	"weight":         "Author ranking multiplier (0.25-4.0; default 1.0).",
+	"since":          "Optional ISO date (YYYY-MM-DD) lower bound.",
+	"until":          "Optional ISO date (YYYY-MM-DD) upper bound.",
+}
+
 func objSchema(props map[string]any, req ...string) map[string]any {
-	m := map[string]any{"type": "object", "properties": props}
+	annotated := make(map[string]any, len(props))
+	for k, v := range props {
+		if pm, ok := v.(map[string]any); ok {
+			cp := make(map[string]any, len(pm)+1)
+			for pk, pv := range pm {
+				cp[pk] = pv
+			}
+			if _, has := cp["description"]; !has {
+				if d, ok := mcpParamDescriptions[k]; ok {
+					cp["description"] = d
+				}
+			}
+			annotated[k] = cp
+		} else {
+			annotated[k] = v
+		}
+	}
+	m := map[string]any{"type": "object", "properties": annotated}
 	if len(req) > 0 {
 		m["required"] = req
 	}

@@ -75,7 +75,7 @@ func TestWeeklyPulseSectionsAndClamps(t *testing.T) {
 		"Cold Email Masterclass",
 		"1:01:01",
 		"2 topic boxes",
-		"video:v1",
+		"youtube:v1",
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("WeeklyPulse missing %q\n---\n%s", want, out)

@@ -134,7 +134,37 @@ func (s *Server) ServeRequest(w *Response, r *Request) {
 		s.activeReqs.Add(-1)
 	}()
 
-	w.SetHeader("Access-Control-Allow-Origin", "*")
+	// Wave 55 (Area C P0): strict loopback Host + Origin/CORS guard (blocks
+	// cross-site browser access & DNS rebinding while allowing Chrome extensions
+	// and local loopback clients).
+	if host := strings.ToLower(strings.TrimSpace(r.Header["host"])); host != "" {
+		h := host
+		if strings.HasPrefix(h, "[") {
+			if idx := strings.Index(h, "]"); idx > 0 {
+				h = h[1:idx]
+			}
+		} else if idx := strings.LastIndex(h, ":"); idx > 0 {
+			h = h[:idx]
+		}
+		if h != "127.0.0.1" && h != "localhost" && h != "::1" {
+			writeError(w, 403, "FORBIDDEN_HOST", "Only loopback Host headers are allowed.", nil)
+			return
+		}
+	}
+	origin := strings.TrimSpace(r.Header["origin"])
+	if origin != "" {
+		ol := strings.ToLower(origin)
+		allowedOrigin := strings.HasPrefix(ol, "chrome-extension://") ||
+			strings.HasPrefix(ol, "http://127.0.0.1") ||
+			strings.HasPrefix(ol, "http://localhost") ||
+			strings.HasPrefix(ol, "http://[::1]")
+		if !allowedOrigin {
+			writeError(w, 403, "FORBIDDEN_ORIGIN", "Origin not allowed on loopback API.", nil)
+			return
+		}
+		w.SetHeader("Access-Control-Allow-Origin", origin)
+		w.SetHeader("Vary", "Origin")
+	}
 	w.SetHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 	w.SetHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With")
 	if r.Method == httpMethodOptions {
@@ -847,7 +877,17 @@ func sanitizeSettingsForResponse(settings map[string]any) map[string]any {
 func (s *Server) handleSettings(w *Response, r *Request) {
 	settings := map[string]any{}
 	if b, err := os.ReadFile(s.eng.SettingsPath); err == nil {
-		_ = json.Unmarshal(b, &settings)
+		if len(strings.TrimSpace(string(b))) > 0 {
+			if uerr := json.Unmarshal(b, &settings); uerr != nil {
+				writeError(w, 500, "SETTINGS_CORRUPT", "Could not parse settings.json: "+uerr.Error(), nil)
+				return
+			}
+		}
+	} else if !os.IsNotExist(err) {
+		// Fail closed on OneDrive/OS lock so PUT can never silently overwrite
+		// existing credentials with an empty map.
+		writeError(w, 503, "SETTINGS_UNREADABLE", "Could not read settings.json: "+err.Error(), nil)
+		return
 	}
 	if r.Method == httpMethodGet {
 		writeSuccess(w, sanitizeSettingsForResponse(settings))
@@ -909,11 +949,20 @@ func (s *Server) handleSettings(w *Response, r *Request) {
 			}
 		}
 	}
-	if b, err := json.MarshalIndent(settings, "", "  "); err == nil {
-		tmp := s.eng.SettingsPath + ".tmp"
-		if os.WriteFile(tmp, b, 0o644) == nil {
-			_ = os.Rename(tmp, s.eng.SettingsPath)
-		}
+	b, merr := json.MarshalIndent(settings, "", "  ")
+	if merr != nil {
+		writeError(w, 500, "SETTINGS_ENCODE_FAILED", merr.Error(), nil)
+		return
+	}
+	tmp := s.eng.SettingsPath + ".tmp"
+	if werr := os.WriteFile(tmp, b, 0o644); werr != nil {
+		writeError(w, 500, "SETTINGS_WRITE_FAILED", "Could not write settings.json.tmp: "+werr.Error(), nil)
+		return
+	}
+	if rerr := os.Rename(tmp, s.eng.SettingsPath); rerr != nil {
+		_ = os.Remove(tmp)
+		writeError(w, 500, "SETTINGS_WRITE_FAILED", "Could not atomically replace settings.json: "+rerr.Error(), nil)
+		return
 	}
 	writeSuccess(w, sanitizeSettingsForResponse(settings))
 }

@@ -81,6 +81,64 @@ func SyncTweetMediaFTS(db *sqlite.DB, tweetID string, mediaIndex int, vis, text,
 		tweetID, mediaIndex, vis, text, alt)
 }
 
+// ReconcileMediaFTS backfills any tweet_media rows with Vision LLM summaries or
+// extracted text that are missing from tweet_media_fts (healing FTS drift).
+func ReconcileMediaFTS(db *sqlite.DB) int {
+	if db == nil {
+		return 0
+	}
+	EnsureMediaSchema(db)
+	type missingRow struct {
+		tweetID    string
+		mediaIndex int
+		vis        string
+		text       string
+		alt        string
+	}
+	var missing []missingRow
+	_ = db.Query(`SELECT m.tweet_id, m.media_index, COALESCE(m.vision_summary,''), COALESCE(m.ocr_text,''), COALESCE(m.alt_text,'')
+		FROM tweet_media m
+		WHERE (COALESCE(m.vision_summary,'')!='' OR COALESCE(m.ocr_text,'')!='' OR COALESCE(m.alt_text,'')!='')
+		  AND NOT EXISTS (
+		    SELECT 1 FROM tweet_media_fts f WHERE f.tweet_id = m.tweet_id AND CAST(f.media_index AS INTEGER) = m.media_index
+		  )`, func(st *sqlite.Stmt) error {
+		missing = append(missing, missingRow{
+			tweetID:    st.ColumnText(0),
+			mediaIndex: int(st.ColumnInt64(1)),
+			vis:        st.ColumnText(2),
+			text:       st.ColumnText(3),
+			alt:        st.ColumnText(4),
+		})
+		return nil
+	})
+	for _, r := range missing {
+		SyncTweetMediaFTS(db, r.tweetID, r.mediaIndex, r.vis, r.text, r.alt)
+	}
+	return len(missing)
+}
+
+// TweetMediaFTSText returns the combined "[Image Content]" appendix for a tweet
+// from its Vision-analyzed tweet_media rows so SyncCloud never wipes visual FTS text.
+func TweetMediaFTSText(db *sqlite.DB, tweetID string) string {
+	if db == nil || strings.TrimSpace(tweetID) == "" {
+		return ""
+	}
+	var parts []string
+	_ = db.Query(`SELECT COALESCE(vision_summary,''), COALESCE(ocr_text,''), COALESCE(alt_text,'')
+		FROM tweet_media WHERE tweet_id=? ORDER BY media_index ASC`, func(st *sqlite.Stmt) error {
+		for i := 0; i < 3; i++ {
+			if s := strings.TrimSpace(st.ColumnText(i)); s != "" {
+				parts = append(parts, s)
+			}
+		}
+		return nil
+	}, tweetID)
+	if len(parts) == 0 {
+		return ""
+	}
+	return "\n[Image Content] " + strings.Join(parts, " | ")
+}
+
 // ExtractMediaFromJSON parses FxEmbed or X GraphQL media JSON payloads into normalized TweetMedia items.
 // It extracts photos and video poster thumbnails (skipping raw .mp4 video streams).
 func ExtractMediaFromJSON(raw json.RawMessage) []TweetMedia {
@@ -93,7 +151,18 @@ func ExtractMediaFromJSON(raw json.RawMessage) []TweetMedia {
 	}
 	var entries []map[string]any
 	if strings.HasPrefix(trimmed, "[") {
-		_ = json.Unmarshal(raw, &entries)
+		if err := json.Unmarshal(raw, &entries); err != nil || len(entries) == 0 {
+			// Support Tier-2 xApiCollector string[] URL lists.
+			var urls []string
+			if json.Unmarshal(raw, &urls) == nil && len(urls) > 0 {
+				for _, u := range urls {
+					u = strings.TrimSpace(u)
+					if strings.HasPrefix(u, "http://") || strings.HasPrefix(u, "https://") {
+						entries = append(entries, map[string]any{"type": "photo", "url": u})
+					}
+				}
+			}
+		}
 	} else if strings.HasPrefix(trimmed, "{") {
 		var obj map[string]any
 		if json.Unmarshal(raw, &obj) == nil {
@@ -269,15 +338,25 @@ func (e *Engine) GetTweetMedia(tweetID string) []TweetMedia {
 	return out
 }
 
-// FormatTweetMediaSection formats attached image details (local path, alt text, vision summary, OCR)
+// FormatTweetMediaSection formats attached image details (local path, alt text, vision summary, extracted text)
 // for inclusion in ReadSource / Pull / GetTweet outputs.
 func (e *Engine) FormatTweetMediaSection(tweetID string) string {
+	return e.formatTweetMediaSectionLabeled(tweetID, "### Attached Images")
+}
+
+// FormatQuotedMediaSection uses a distinct sub-heading so quote-tweets with
+// images never emit duplicate "### Attached Images" headers.
+func (e *Engine) FormatQuotedMediaSection(tweetID string) string {
+	return e.formatTweetMediaSectionLabeled(tweetID, "#### Quoted Tweet Images")
+}
+
+func (e *Engine) formatTweetMediaSectionLabeled(tweetID, heading string) string {
 	items := e.GetTweetMedia(tweetID)
 	if len(items) == 0 {
 		return ""
 	}
 	var sb strings.Builder
-	sb.WriteString(fmt.Sprintf("\n\n### Attached Images (%d)", len(items)))
+	sb.WriteString(fmt.Sprintf("\n\n%s (%d)", heading, len(items)))
 	for _, it := range items {
 		sb.WriteString(fmt.Sprintf("\n- Image %d (%s):", it.MediaIndex+1, it.MediaType))
 		if it.LocalPath != "" {
@@ -438,7 +517,7 @@ func (e *Engine) ReadMedia(ref string, includeImages bool) (string, []MCPImageBl
 				sb.WriteString("\n  vision_summary: " + it.VisionSummary)
 			}
 			if it.OCRText != "" {
-				sb.WriteString("\n  ocr_text: " + it.OCRText)
+				sb.WriteString("\n  extracted_text: " + it.OCRText)
 			}
 			if it.Error != "" {
 				sb.WriteString("\n  error: " + it.Error)

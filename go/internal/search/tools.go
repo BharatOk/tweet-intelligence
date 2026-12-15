@@ -696,7 +696,7 @@ func (e *Engine) WeeklyPulse(days, limit int) string {
 				topicSuffix = " — [Topic: " + clipWords(strings.Join(strings.Fields(topDesc), " "), 120) + "]"
 			}
 			xNote := CrossPlatformNote(st.ColumnText(5), true)
-			vidLines = append(vidLines, fmt.Sprintf("- %s%s — %q (%s, %d topic boxes)%s video:%s", st.ColumnText(2), xNote, st.ColumnText(1), formatMMSS(st.ColumnInt64(3)), boxCnt, topicSuffix, st.ColumnText(0)))
+			vidLines = append(vidLines, fmt.Sprintf("- %s%s — %q (%s, %d topic boxes)%s youtube:%s", st.ColumnText(2), xNote, st.ColumnText(1), formatMMSS(st.ColumnInt64(3)), boxCnt, topicSuffix, st.ColumnText(0)))
 			vidCount++
 			return nil
 		}, cutoff, limit)
@@ -837,7 +837,7 @@ func (e *Engine) PulseData(days, limit int) PulseResult {
 			if topDesc != "" {
 				topDesc = clipWords(strings.Join(strings.Fields(topDesc), " "), 120)
 			}
-			out.Videos = append(out.Videos, PulseVideo{ID: st.ColumnText(0), Title: st.ColumnText(1), Channel: st.ColumnText(2), DurationMS: dms, Duration: formatMMSS(dms), Boxes: boxCnt, TopTopic: topDesc, Ref: "video:" + st.ColumnText(0)})
+			out.Videos = append(out.Videos, PulseVideo{ID: st.ColumnText(0), Title: st.ColumnText(1), Channel: st.ColumnText(2), DurationMS: dms, Duration: formatMMSS(dms), Boxes: boxCnt, TopTopic: topDesc, Ref: "youtube:" + st.ColumnText(0)})
 			return nil
 		}, cutoff, limit)
 	return out
@@ -1145,6 +1145,9 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 		}
 		return list
 	}
+	totalArticles, totalPosts, totalQuick, totalThreads, totalVideos, totalVisuals := len(articles), len(posts), len(quick), len(threads), len(videos), len(visuals)
+	var totalTweetsInWindow int64
+	_ = e.DB.Query("SELECT COUNT(*) FROM tweets WHERE posted_ts >= ? AND COALESCE(thread_id,'')='' AND COALESCE(ai_class,'keep')='keep'"+wlFilter, func(st *sqlite.Stmt) error { totalTweetsInWindow = st.ColumnInt64(0); return nil }, cutoff)
 	articles = rankCap(articles, 6)
 	posts = rankCap(posts, 8)
 	quick = rankCap(quick, 8)
@@ -1363,8 +1366,18 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 		}
 		out = append(out, "")
 	}
-	out = append(out, fmt.Sprintf("-- %d articles, %d long posts, %d in brief, %d threads, %d videos, %d visuals, %d convergence.",
-		len(articles), len(posts), len(quick), len(threads), len(videos), len(visuals), len(convergence)))
+	shownTweets := len(posts) + len(quick)
+	totalTw := int(totalTweetsInWindow)
+	if totalTw < totalPosts+totalQuick {
+		totalTw = totalPosts + totalQuick
+	}
+	overflowNote := ""
+	if totalTw > shownTweets || totalArticles > len(articles) || totalThreads > len(threads) || totalVideos > len(videos) || totalVisuals > len(visuals) {
+		overflowNote = fmt.Sprintf(" (showing top %d/%d X posts, %d/%d articles, %d/%d threads, %d/%d videos, %d/%d visuals in window — use search(queries=[\"\"]) to browse all)",
+			shownTweets, totalTw, len(articles), totalArticles, len(threads), totalThreads, len(videos), totalVideos, len(visuals), totalVisuals)
+	}
+	out = append(out, fmt.Sprintf("-- %d articles, %d long posts, %d in brief, %d threads, %d videos, %d visuals, %d convergence.%s",
+		len(articles), len(posts), len(quick), len(threads), len(videos), len(visuals), len(convergence), overflowNote))
 	return strings.TrimSpace(strings.Join(out, "\n")), sections, gaps
 }
 
@@ -2173,6 +2186,6 @@ func (e *Engine) formatQuotedTweetSection(quoteID string) string {
 	if who == "" {
 		who = "unknown"
 	}
-	qMedia := e.FormatTweetMediaSection(quoteID)
+	qMedia := e.FormatQuotedMediaSection(quoteID)
 	return fmt.Sprintf("\n\n[Quoted @%s | %s | tweet:%s]\n%s%s", who, formatDateStr(qPosted), quoteID, strings.TrimSpace(qText), qMedia)
 }

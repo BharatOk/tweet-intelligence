@@ -40,6 +40,7 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 		limit = 20
 	}
 	search.EnsureMediaSchema(eng.DB)
+	reconciledFTS := search.ReconcileMediaFTS(eng.DB)
 
 	type mediaJob struct {
 		tweetID    string
@@ -55,11 +56,13 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 		wlCond = " AND lower(ltrim(COALESCE(t.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
 	}
 	var jobs []mediaJob
+	// Area I P0/P1: prioritize fresh (error='') rows over previously-failed rows
+	// (eliminating head-of-line poison-pill blocking) and 'photo' over 'video_thumb'.
 	_ = eng.DB.Query(`SELECT m.tweet_id, m.media_index, m.local_path, COALESCE(m.mime_type,'image/jpeg'), COALESCE(m.alt_text,'')
 		FROM tweet_media m
 		JOIN tweets t ON t.tweet_id = m.tweet_id
 		WHERE COALESCE(m.local_path,'')!='' AND COALESCE(m.processed_at,'')='' AND COALESCE(m.error,'')!='missing local file' AND COALESCE(t.ai_class,'keep') != 'ad'`+wlCond+`
-		ORDER BY m.tweet_id DESC, m.media_index ASC LIMIT ?`, func(st *sqlite.Stmt) error {
+		ORDER BY CASE WHEN COALESCE(m.error,'')='' THEN 0 ELSE 1 END ASC, CASE WHEN COALESCE(m.media_type,'photo')='photo' THEN 0 ELSE 1 END ASC, m.tweet_id DESC, m.media_index ASC LIMIT ?`, func(st *sqlite.Stmt) error {
 		jobs = append(jobs, mediaJob{
 			tweetID:    st.ColumnText(0),
 			mediaIndex: int(st.ColumnInt64(1)),
@@ -216,6 +219,7 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 	out := map[string]any{
 		"attempted":         len(jobs),
 		"processed":         processed,
+		"reconciled_fts":    reconciledFTS,
 		"vision_llm":        visionOK,
 		"failed":            failed,
 		"skipped_rate_limit": skippedRateLimit,

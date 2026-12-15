@@ -55,7 +55,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
   const [outboxCount, setOutboxCount] = useState<number | null>(null);
   const [outboxReadError, setOutboxReadError] = useState<string | null>(null);
   const [errorReadError, setErrorReadError] = useState<string | null>(null);
-  const [errorSource, setErrorSource] = useState<'all' | 'x' | 'youtube'>('all');
+  const [errorSource, setErrorSource] = useState<'all' | 'x' | 'youtube' | 'llm' | 'media' | 'core'>('all');
   const [errorTotal, setErrorTotal] = useState(0);
   const [errorHasMore, setErrorHasMore] = useState(false);
   const checkRequest = useRef(0);
@@ -115,7 +115,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
   const terminalRunCacheRef = useRef<Record<string, any>>({});
 
   useEffect(() => {
-    const TERMINAL_STATUSES = new Set(['success', 'completed', 'partial', 'failed', 'interrupted']);
+    const TERMINAL_STATUSES = new Set(['success', 'completed', 'partial', 'failed', 'cancelled', 'interrupted']);
     let active = true;
     let refreshing = false;
     let timer: number | undefined;
@@ -202,7 +202,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
   useEffect(() => {
     if (!pendingCancelRunId) return;
     const receipt = runDetails[pendingCancelRunId];
-    if (receipt?.status === 'interrupted' && receipt.stop_reason === 'user_cancelled') {
+    if ((receipt?.status === 'interrupted' || receipt?.status === 'cancelled') && receipt.stop_reason === 'user_cancelled') {
       setRunMessage(`Run ${pendingCancelRunId} interrupted. Recorded Stop was reconciled.`);
       setPendingCancelRunId(null);
     }
@@ -424,7 +424,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
               <div>Counts: {statusValue === 'unavailable' ? 'Unavailable' : Object.keys(counts).length > 0 ? Object.entries(counts).map(([key, value]) => `${key}: ${value}`).join(' · ') : 'No item counts recorded yet.'}</div>
               {run.retry_after && <div>Retry available after {formatFriendlyDate(run.retry_after)}</div>}
               {errors.map((error: any, index: number) => <div key={index} style={{ color: error?.resolved ? 'var(--text-secondary)' : 'var(--status-error)' }}>{error?.resolved && 'Resolved: '}{typeof error === 'string' ? error : error.message || JSON.stringify(error)}</div>)}
-              {tracked.active && !['success','completed','partial','failed','interrupted'].includes(statusValue) && <button type="button" className="btn btn-secondary" style={{ marginTop: '6px' }} onClick={() => void cancelTrackedRun(tracked.run_id)}>Stop this run</button>}
+              {tracked.active && !['success','completed','partial','failed','cancelled','interrupted'].includes(statusValue) && <button type="button" className="btn btn-secondary" style={{ marginTop: '6px' }} onClick={() => void cancelTrackedRun(tracked.run_id)}>Stop this run</button>}
             </div>;
           })}
         </section>
@@ -523,7 +523,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
       <div className="ti-card" style={{ gap: '10px' }}>
         <h3 style={{ fontSize: '14px', fontWeight: 600 }}>Recent Error Logs</h3>
         <div role="group" aria-label="Filter error logs by source" style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
-          {(['all', 'x', 'youtube'] as const).map(option => (
+          {(['all', 'x', 'youtube', 'llm', 'media', 'core'] as const).map(option => (
             <button
               key={option}
               type="button"
@@ -532,7 +532,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
               disabled={isChecking}
               onClick={() => setErrorSource(option)}
             >
-              {option === 'all' ? 'All' : option === 'x' ? 'X' : 'YouTube'}
+              {option === 'all' ? 'All' : option === 'x' ? 'X' : option === 'youtube' ? 'YouTube' : option === 'llm' ? 'LLM' : option === 'media' ? 'Media' : 'Core'}
             </button>
           ))}
           <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>

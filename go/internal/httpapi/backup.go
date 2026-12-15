@@ -69,15 +69,31 @@ func RunVerifiedBackup(db *sqlite.DB, dataDir string) (map[string]any, error) {
 		}
 		dst = filepath.Join(backupDir, fmt.Sprintf("ti_backup_%s_%d.sqlite", stamp, i))
 	}
+	// Capture live row-count floor before VACUUM INTO so a truncated backup
+	// can never pass verification silently.
+	liveCounts := map[string]int64{}
+	for _, t := range []string{"tweets", "articles", "videos", "transcripts", "tweet_media"} {
+		var c int64
+		if qerr := db.Query("SELECT COUNT(*) FROM "+t, func(st *sqlite.Stmt) error { c = st.ColumnInt64(0); return nil }); qerr == nil {
+			liveCounts[t] = c
+		}
+	}
+	cleanupDst := func() {
+		_ = os.Remove(dst)
+		_ = os.Remove(dst + "-journal")
+		_ = os.Remove(dst + "-wal")
+		_ = os.Remove(dst + "-shm")
+	}
 	sqlDst := strings.ReplaceAll(dst, "'", "''")
 	if err := db.Exec("VACUUM INTO '" + sqlDst + "'"); err != nil {
+		cleanupDst()
 		return nil, fmt.Errorf("VACUUM INTO failed: %w", err)
 	}
 
 	// Verify the copy on its own connection (read-only).
 	vdb, err := sqlite.Open(dst, true)
 	if err != nil {
-		_ = os.Remove(dst)
+		cleanupDst()
 		return nil, fmt.Errorf("verify open failed: %w", err)
 	}
 	integrity := ""
@@ -94,8 +110,14 @@ func RunVerifiedBackup(db *sqlite.DB, dataDir string) (map[string]any, error) {
 	}
 	vdb.Close()
 	if !strings.EqualFold(integrity, "ok") {
-		_ = os.Remove(dst)
+		cleanupDst()
 		return nil, fmt.Errorf("backup integrity_check = %q, want ok", integrity)
+	}
+	for t, want := range liveCounts {
+		if got := counts[t]; got < want {
+			cleanupDst()
+			return nil, fmt.Errorf("backup table %s row count %d < live %d", t, got, want)
+		}
 	}
 
 	var sizeBytes int64
@@ -148,7 +170,8 @@ func EnsureDailyBackupTask(exePath, dataDir string) error {
 		exePath = exe
 	}
 	script := `$exe=$env:TI_BACKUP_EXE; $dd=$env:TI_BACKUP_DATADIR; ` +
-		`$action=New-ScheduledTaskAction -Execute $exe -Argument ('backup -data-dir "{0}"' -f $dd); ` +
+		`$psArg = '-NoProfile -NonInteractive -WindowStyle Hidden -Command "& ''' + $exe.Replace('''','''''') + ''' backup -data-dir ''' + $dd.Replace('''','''''') + '''"'; ` +
+		`$action=New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $psArg; ` +
 		`$trigger=New-ScheduledTaskTrigger -Daily -At 3:30AM; ` +
 		`$settings=New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 15); ` +
 		`$principal=New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive; ` +
@@ -206,7 +229,7 @@ func pruneBackups(backupDir string, keep int) []string {
 			continue
 		}
 		name := e.Name()
-		for _, suf := range []string{"-wal", "-shm"} {
+		for _, suf := range []string{"-wal", "-shm", "-journal"} {
 			if strings.HasPrefix(name, "ti_backup_") && strings.HasSuffix(name, suf) {
 				main := strings.TrimSuffix(name, suf)
 				if !present[main] {

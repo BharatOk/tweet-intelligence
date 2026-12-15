@@ -368,12 +368,16 @@ func CallLLM(cfg *Config, layer string, vars map[string]string, promptOverride s
 	// Python parity: provider "agy" hands the prompt to the local agy adapter
 	// CLI (settings agy_bin), which carries its own login and per-layer model
 	// routing. Only a missing adapter binary falls back to the HTTP path.
+	agyFailover := false
 	if strings.EqualFold(strings.TrimSpace(cfg.Provider), "agy") {
 		out, aerr := callAgy(cfg, prompt)
 		if aerr == nil {
 			return out, nil
 		}
-		if !errors.Is(aerr, errAgyBinUnavailable) {
+		hasHTTPKey := strings.TrimSpace(cfg.APIKey) != "" || strings.TrimSpace(cfg.FallbackAPIKey) != ""
+		if errors.Is(aerr, errAgyBinUnavailable) || (hasHTTPKey && isRateLimitErr(aerr.Error())) {
+			agyFailover = true
+		} else {
 			return "", aerr
 		}
 	}
@@ -396,6 +400,9 @@ func CallLLM(cfg *Config, layer string, vars map[string]string, promptOverride s
 	layerModel := cfg.Model
 	if v := lay["model"]; v != "" {
 		layerModel = v
+	}
+	if agyFailover && (strings.TrimSpace(layerModel) == "" || strings.Contains(layerModel, "/")) {
+		layerModel = "gemini-2.5-flash"
 	}
 	scrubKeys := []string{cfg.APIKey, cfg.FallbackAPIKey}
 	scrub := func(s string) string {
@@ -459,8 +466,12 @@ func CallLLM(cfg *Config, layer string, vars map[string]string, promptOverride s
 		return string(lastBody), lastCode, nil
 	}
 	cfgKeyMu.Lock()
-	primaryKey := cfg.APIKey
-	fbKey := cfg.FallbackAPIKey
+	primaryKey := strings.TrimSpace(cfg.APIKey)
+	fbKey := strings.TrimSpace(cfg.FallbackAPIKey)
+	if primaryKey == "" && fbKey != "" {
+		primaryKey = fbKey
+		fbKey = ""
+	}
 	cfgKeyMu.Unlock()
 	bodyStr, code, err := attempt(primaryKey)
 	if err != nil && code == 429 && fbKey != "" && fbKey != primaryKey {
