@@ -1,23 +1,35 @@
 import React, { useState } from 'react';
 import { formatFriendlyDate } from '../state';
 
-/** Exact MCP pull handle for an item: tweet:<id> / article:<id> / video:<id> / thread:<id>. */
-export function refHandleForItem(item: { kind: string; id: string }): string {
-  const prefix = item.kind === 'video' ? 'video' : item.kind === 'article' ? 'article' : item.kind === 'thread' ? 'thread' : 'tweet';
-  return `${prefix}:${item.id}`;
+/** Exact MCP pull handle for an item: tweet:<id> / article:<id> / youtube:<id> / thread:<id>. */
+export function refHandleForItem(item: { kind?: string; id?: string; ref?: string }): string {
+  if (item.ref && item.ref.includes(':')) return item.ref;
+  const prefix =
+    item.kind === 'video' || item.kind === 'youtube'
+      ? 'youtube'
+      : item.kind === 'article'
+        ? 'article'
+        : item.kind === 'thread'
+          ? 'thread'
+          : 'tweet';
+  return `${prefix}:${item.id || ''}`;
 }
 
 /** Clipboard payload: MCP ref + author + date metadata (Wave 33). */
 export function copyRefText(item: any): string {
   const ref = refHandleForItem(item);
-  const author = item.author_handle
-    ? (String(item.author_handle).startsWith('@') ? String(item.author_handle) : `@${item.author_handle}`)
-    : (item.author_name || item.author || 'unknown');
-  const date = formatFriendlyDate(item.published_at || item.collected_at);
-  return `${ref} · ${author} · ${date}`;
+  const rawHandle = item.author_handle || item.handle;
+  const author = rawHandle
+    ? (String(rawHandle).startsWith('@') ? String(rawHandle) : `@${rawHandle}`)
+    : (item.author_name || item.channel || item.author || 'unknown');
+  const dateRaw = item.published_at || item.collected_at;
+  if (dateRaw) {
+    return `${ref} · ${author} · ${formatFriendlyDate(dateRaw)}`;
+  }
+  return `${ref} · ${author}`;
 }
 
-async function clipboardWrite(text: string): Promise<boolean> {
+export async function clipboardWrite(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(text);

@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -74,12 +75,17 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 	results := make([]mediaResult, len(jobs))
 	sem := make(chan struct{}, 3)
 	var wg sync.WaitGroup
+	var rateLimited atomic.Bool
+	var rateLimitReason atomic.Value
 	for idx, job := range jobs {
 		wg.Add(1)
 		go func(i int, j mediaJob) {
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
+			if rateLimited.Load() {
+				return
+			}
 
 			absPath := j.localPath
 			if !filepath.IsAbs(absPath) {
@@ -107,6 +113,10 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 				if verr != nil {
 					errMsg = verr.Error()
 				}
+				if isRateLimitErr(errMsg) {
+					rateLimited.Store(true)
+					rateLimitReason.Store(errMsg)
+				}
 				if len(errMsg) > 240 {
 					errMsg = errMsg[:240]
 				}
@@ -119,7 +129,12 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 	wg.Wait()
 
 	// Commit results sequentially on the main goroutine to keep SQLite WAL contention at zero.
+	skippedRateLimit := 0
 	for _, r := range results {
+		if r.job.tweetID == "" {
+			skippedRateLimit++
+			continue
+		}
 		if r.errMsg != "" {
 			_, _ = eng.DB.ExecArgs("UPDATE tweet_media SET error=? WHERE tweet_id=? AND media_index=?",
 				r.errMsg, r.job.tweetID, r.job.mediaIndex)
@@ -129,6 +144,7 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 		visionOK++
 		_, _ = eng.DB.ExecArgs("UPDATE tweet_media SET vision_summary=?, ocr_text=?, processed_at=?, error=NULL WHERE tweet_id=? AND media_index=?",
 			r.visSummary, r.ocrText, nowISO, r.job.tweetID, r.job.mediaIndex)
+		search.SyncTweetMediaFTS(eng.DB, r.job.tweetID, r.job.mediaIndex, r.visSummary, r.ocrText, r.job.altText)
 		processed++
 		touchedTweets[r.job.tweetID] = true
 	}
@@ -146,15 +162,23 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 		remaining = st.ColumnInt64(0)
 		return nil
 	})
-	return map[string]any{
+	out := map[string]any{
 		"attempted":         len(jobs),
 		"processed":         processed,
 		"vision_llm":        visionOK,
 		"failed":            failed,
+		"skipped_rate_limit": skippedRateLimit,
 		"tweets_reindexed":  reindexed,
 		"remaining_pending": remaining,
 		"elapsed_ms":        float64(time.Since(started).Milliseconds()),
-	}, nil
+	}
+	if rateLimited.Load() {
+		out["rate_limited"] = true
+		if rs, ok := rateLimitReason.Load().(string); ok && rs != "" {
+			out["rate_limit_reason"] = rs
+		}
+	}
+	return out, nil
 }
 
 func callGeminiVision(cfg *Config, imgBytes []byte, mimeType string) (string, string, error) {
@@ -241,6 +265,7 @@ func callAgyVision(cfg *Config, absImagePath string) (string, string, error) {
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 	_ = cmd.Run()
+	var upstreamErr string
 	for _, line := range strings.Split(stdout.String(), "\n") {
 		line = strings.TrimSpace(line)
 		if !strings.HasPrefix(line, "{") {
@@ -253,12 +278,41 @@ func callAgyVision(cfg *Config, absImagePath string) (string, string, error) {
 		if resp, ok := env["response"].(string); ok && env["status"] == "SUCCESS" && strings.TrimSpace(resp) != "" {
 			return parseVisionJSON(resp)
 		}
+		if env["status"] == "ERROR" || env["error"] != nil {
+			for _, k := range []string{"error", "message", "detail", "reason"} {
+				if s, ok := env[k].(string); ok && strings.TrimSpace(s) != "" {
+					upstreamErr = strings.TrimSpace(s)
+					break
+				}
+			}
+			if upstreamErr == "" {
+				upstreamErr = line
+			}
+		}
+	}
+	if upstreamErr != "" {
+		if len(upstreamErr) > 220 {
+			upstreamErr = upstreamErr[:220]
+		}
+		return "", "", fmt.Errorf("agy vision error: %s", upstreamErr)
 	}
 	errDetail := strings.TrimSpace(stderr.String())
+	if errDetail == "" {
+		errDetail = strings.TrimSpace(stdout.String())
+	}
 	if len(errDetail) > 200 {
 		errDetail = errDetail[len(errDetail)-200:]
 	}
-	return "", "", fmt.Errorf("agy vision returned no usable JSON (stderr: %s)", errDetail)
+	return "", "", fmt.Errorf("agy vision returned no usable JSON (detail: %s)", errDetail)
+}
+
+func isRateLimitErr(msg string) bool {
+	low := strings.ToLower(msg)
+	return strings.Contains(low, "429") ||
+		strings.Contains(low, "freeusagelimit") ||
+		strings.Contains(low, "rate limit") ||
+		strings.Contains(low, "retryafterms") ||
+		strings.Contains(low, "quota exceeded")
 }
 
 func parseVisionJSON(txt string) (string, string, error) {

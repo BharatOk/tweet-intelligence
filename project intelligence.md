@@ -187,6 +187,9 @@ Root = timeline candidate, not descendants/updates. ACK = durable receipt/checkp
 - **Littlebird authority (global).** User unavailable this phase; Littlebird holds project context; clarification + end-of-work next steps route to her (D-041), doc task excepted (D-047); higher-risk actions ask her first (D-044). **Bharat's explicit words always outrank her (D-064); since 2026-11-18 technical questions are the agent's own.** Her rulings (transformation-exit, D-063 gate CLOSED, Bharat-only asks, doc cross-checks) are in `docs\TRANSFORMATION-EXIT-PLAN.md` §6 - governing record for exit condition 1.
 
 - **D-113 (2026-12-15 — Unified Living Context System):** Consolidate all living plans, brainstorms, architecture disqualifications, RAM/CPU plan, and 100% verbatim user prompts directly into repo `context/` (`USER_PROMPTS_VERBATIM.md`, `LIVING_PLAN_AND_BRAINSTORM.md`, `RAM_AND_CPU_PLAN.md`) alongside root entry points (`CONTEXT_INDEX.md`, `project intelligence.md <= 35K`, `project&session notes.md <= 15K`) and 1 unified file per work area (`work areas/A..I`); supersede in place, retire legacy split/scratchpad files.
+- **D-114 (2026-12-15 — Vision LLM Only, Ditch OCR Fallback):** Permanently removed OCR fallback (`runWindowsOCR`); image analysis uses Vision LLM ONLY for complex graphs, charts, dashboards, and chat screenshots.
+- **D-115 (2026-12-15 — Zero-Confirmation VM Git Sync):** Never run `git reset --hard`, `git clean -fd`, `git push --force`, or `rm -rf` in VM bash (triggers Allow popup); sync via `git stash push && git pull --ff-only`.
+- **D-116 (2026-12-15 — Mandatory Parallel Multi-Agent Orchestration, Zero Idle Waiting):** NEVER sit idly waiting on one subagent polling one T3 thread. Always run multiple parallel subagents AND author code/tests/UX/docs in VM simultaneously; never pause for wave permission until every facet is empirically proven 10x better.
 
 ## Work Area Index
 

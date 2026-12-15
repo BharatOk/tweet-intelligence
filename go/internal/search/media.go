@@ -65,6 +65,20 @@ func EnsureMediaSchema(db *sqlite.DB) {
 	)`)
 	_, _ = db.ExecArgs(`CREATE INDEX IF NOT EXISTS idx_tweet_media_dl ON tweet_media(downloaded_at, error)`)
 	_, _ = db.ExecArgs(`CREATE INDEX IF NOT EXISTS idx_tweet_media_proc ON tweet_media(processed_at, downloaded_at)`)
+	_, _ = db.ExecArgs(`CREATE VIRTUAL TABLE IF NOT EXISTS tweet_media_fts USING fts5(tweet_id UNINDEXED, media_index UNINDEXED, vision_summary, ocr_text, alt_text)`)
+}
+
+// SyncTweetMediaFTS upserts one tweet_media row's Vision LLM text into tweet_media_fts.
+func SyncTweetMediaFTS(db *sqlite.DB, tweetID string, mediaIndex int, vis, text, alt string) {
+	if db == nil || strings.TrimSpace(tweetID) == "" {
+		return
+	}
+	_, _ = db.ExecArgs("DELETE FROM tweet_media_fts WHERE tweet_id=? AND media_index=?", tweetID, mediaIndex)
+	if strings.TrimSpace(vis) == "" && strings.TrimSpace(text) == "" && strings.TrimSpace(alt) == "" {
+		return
+	}
+	_, _ = db.ExecArgs("INSERT INTO tweet_media_fts(tweet_id, media_index, vision_summary, ocr_text, alt_text) VALUES (?,?,?,?,?)",
+		tweetID, mediaIndex, vis, text, alt)
 }
 
 // ExtractMediaFromJSON parses FxEmbed or X GraphQL media JSON payloads into normalized TweetMedia items.
@@ -267,7 +281,7 @@ func (e *Engine) FormatTweetMediaSection(tweetID string) string {
 	for _, it := range items {
 		sb.WriteString(fmt.Sprintf("\n- Image %d (%s):", it.MediaIndex+1, it.MediaType))
 		if it.LocalPath != "" {
-			sb.WriteString(" local=" + it.LocalPath)
+			sb.WriteString(" downloaded=true")
 		} else if it.RemoteURL != "" {
 			sb.WriteString(" url=" + it.RemoteURL)
 		}
@@ -278,7 +292,7 @@ func (e *Engine) FormatTweetMediaSection(tweetID string) string {
 			sb.WriteString("\n  vision: " + it.VisionSummary)
 		}
 		if it.OCRText != "" {
-			sb.WriteString("\n  ocr: " + it.OCRText)
+			sb.WriteString("\n  text: " + it.OCRText)
 		}
 	}
 	return sb.String()

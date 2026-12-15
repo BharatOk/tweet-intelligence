@@ -29,7 +29,7 @@ describe('SettingsView background policy', () => {
     await act(async () => button.click());
     expect(container.textContent).toContain('Copied MCP entry');
     expect(JSON.parse(writeText.mock.calls[1][0])).toEqual({ mcpServers: { 'tweet-intelligence': {
-      command: 'npx', args: ['-y', 'mcp-remote', 'http://127.0.0.1:3010/sse'],
+      command: 'ti-mcp.exe', args: [],
     } } });
   });
 

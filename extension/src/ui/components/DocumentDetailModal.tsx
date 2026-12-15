@@ -9,9 +9,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import { X, ExternalLink, AlertCircle, FileText, Video, MessageSquare, Boxes } from 'lucide-react';
 import { StoredItem, ApiClient, VideoTopicBoxesData } from '../../api';
 import { AuthorAliasesEditor } from './AuthorAliasesEditor';
-import { CopyRefButton } from './CopyRefButton';
+import { CopyRefButton, clipboardWrite, refHandleForItem } from './CopyRefButton';
 import {
   buildTranscriptTimestampUrl,
+  decodeHtmlEntities,
   formatFriendlyDate,
   formatSeconds,
 } from '../state';
@@ -20,12 +21,16 @@ interface DocumentDetailModalProps {
   item: StoredItem;
   onClose: () => void;
   api?: ApiClient;
+  isPinned?: boolean;
+  onTogglePin?: (e: React.MouseEvent, item: StoredItem) => void | Promise<void>;
 }
 
 export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
   item,
   onClose,
   api,
+  isPinned,
+  onTogglePin,
 }) => {
   const dialogRef = useRef<HTMLDivElement>(null);
   const cueListRef = useRef<HTMLDivElement>(null);
@@ -34,6 +39,70 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
   // Topic Boxes viewer (AI layer): fetched for videos when the api client is available.
   const [boxes, setBoxes] = useState<VideoTopicBoxesData | null>(null);
   const [boxesState, setBoxesState] = useState<'idle' | 'loading' | 'ready'>('idle');
+  const [copiedText, setCopiedText] = useState(false);
+  const [localPinned, setLocalPinned] = useState(false);
+  const [pinBusy, setPinBusy] = useState(false);
+  const [pinError, setPinError] = useState<string | null>(null);
+  const itemRef = refHandleForItem(item);
+  const effectivePinned = isPinned !== undefined ? isPinned : localPinned;
+
+  useEffect(() => {
+    if (isPinned !== undefined || !api || typeof api.getPins !== 'function') return;
+    let active = true;
+    api.getPins(undefined, 200).then((res) => {
+      if (!active || !res.ok || !res.data?.pins) return;
+      setLocalPinned(res.data.pins.some((p) => p.ref === itemRef));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [api, isPinned, itemRef]);
+
+  const handlePinClick = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setPinError(null);
+    if (onTogglePin) {
+      await onTogglePin(e, item);
+      return;
+    }
+    if (!api || pinBusy) return;
+    const wasPinned = localPinned;
+    setPinBusy(true);
+    setLocalPinned(!wasPinned);
+    try {
+      const res = wasPinned
+        ? (typeof api.unpinItem === 'function' ? await api.unpinItem(itemRef) : null)
+        : (typeof api.pinItem === 'function' ? await api.pinItem(itemRef, '', 'playbook') : null);
+      if (res && !res.ok) {
+        setLocalPinned(wasPinned);
+        setPinError(res.error?.message || 'Could not update pin.');
+      }
+    } catch {
+      setLocalPinned(wasPinned);
+      setPinError('Could not update pin.');
+    } finally {
+      setPinBusy(false);
+    }
+  };
+
+  const handleCopyText = async () => {
+    let fullText = '';
+    if (item.kind === 'thread' && item.thread_nodes && item.thread_nodes.length > 0) {
+      fullText = [...item.thread_nodes]
+        .sort((a, b) => a.ordinal - b.ordinal)
+        .map((n) => decodeHtmlEntities(n.text))
+        .join('\n\n');
+    } else if (item.kind === 'article' && item.article_blocks && item.article_blocks.length > 0) {
+      fullText = item.article_blocks.map((b) => decodeHtmlEntities(b.content)).join('\n\n');
+    } else if (item.kind === 'video' && item.cues && item.cues.length > 0) {
+      fullText = item.cues.map((c) => decodeHtmlEntities(c.text)).join(' ');
+    } else {
+      fullText = decodeHtmlEntities(item.content_text || '');
+    }
+    const ok = await clipboardWrite(fullText);
+    if (ok) {
+      setCopiedText(true);
+      setTimeout(() => setCopiedText(false), 1500);
+    }
+  };
   useEffect(() => {
     if (!api || item.kind !== 'video' || typeof api.getVideoTopicBoxes !== 'function') { setBoxesState('idle'); setBoxes(null); return; }
     let mounted = true;
@@ -108,8 +177,9 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="doc-modal-title"
+      onClick={onClose}
     >
-      <div className="modal-content" style={{ maxWidth: '720px', maxHeight: '90vh' }}>
+      <div className="modal-content" style={{ maxWidth: '720px', maxHeight: '90vh' }} onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -117,7 +187,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
               {getKindIcon(item.kind)}
             </span>
             <h2 id="doc-modal-title" style={{ fontSize: '15px', fontWeight: 600 }}>
-              {item.title || `${item.kind.toUpperCase()} - ${item.author_name || item.author_handle || item.id}`}
+              {item.title ? decodeHtmlEntities(item.title) : `${item.kind.toUpperCase()} - ${item.author_name || item.author_handle || item.id}`}
             </h2>
           </div>
 
@@ -176,8 +246,8 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
             </div>
           )}
 
-          {/* Unread Media Warning — suppressed once any attached image carries vision/OCR text (gallery below covers it) */}
-          {item.has_unread_media && !(item.media || []).some((m) => m.vision_summary || m.ocr_text) && (
+          {/* Unread Media Warning — suppressed once any attached image carries Vision LLM analysis (gallery below covers it) */}
+          {item.has_unread_media && !(item.media || []).some((m) => m.vision_summary) && (
             <div
               style={{
                 display: 'flex',
@@ -240,7 +310,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                         <span style={{ fontFamily: 'var(--font-mono)' }}>@{node.author_handle}</span>
                       </div>
                       <p style={{ fontSize: '13px', color: 'var(--text-primary)', whiteSpace: 'pre-wrap' }}>
-                        {node.text}
+                        {decodeHtmlEntities(node.text)}
                       </p>
                     </div>
                   ))}
@@ -268,7 +338,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                       paddingLeft: isQuote ? '10px' : '0',
                     }}
                   >
-                    {block.content}
+                    {decodeHtmlEntities(block.content)}
                   </div>
                   );
                 })}
@@ -322,7 +392,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                       >
                         {formatSeconds(cue.start_seconds)}
                       </a>
-                      <span style={{ color: 'var(--text-primary)' }}>{cue.text}</span>
+                      <span style={{ color: 'var(--text-primary)' }}>{decodeHtmlEntities(cue.text)}</span>
                     </div>
                   );
                 })}
@@ -352,11 +422,11 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                 overflowY: 'auto',
               }}
             >
-              {item.content_text}
+              {decodeHtmlEntities(item.content_text)}
             </div>
           )}
 
-          {/* Attached Images & Vision/OCR Gallery */}
+          {/* Attached Images & Vision LLM Gallery */}
           {item.media && item.media.length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '12px' }}>
               <h3 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', margin: 0 }}>
@@ -389,12 +459,6 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                     {m.vision_summary && (
                       <div style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
                         <strong>Vision:</strong> {m.vision_summary}
-                      </div>
-                    )}
-                    {m.ocr_text && (
-                      <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                        <strong>Extracted text:</strong>{' '}
-                        <span style={{ whiteSpace: 'pre-wrap' }}>{m.ocr_text}</span>
                       </div>
                     )}
                   </div>
@@ -435,11 +499,24 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                         }}
                       >
                         <div style={{ fontSize: '13px', color: 'var(--text-primary)' }}>{box.description}</div>
-                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-                          {box.ranges_ms.map(([start, end]) =>
-                            `[${formatSeconds(Math.floor((start || 0) / 1000))}–${formatSeconds(Math.floor((end || 0) / 1000))}]`
-                          ).join(' ')}
-                          {' · '}~{box.est_tokens} tokens{box.unclassified ? ' · unclassified' : ''}
+                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', display: 'flex', flexWrap: 'wrap', gap: '4px', alignItems: 'center' }}>
+                          {box.ranges_ms.map(([start, end], rangeIdx) => {
+                            const startSec = Math.floor((start || 0) / 1000);
+                            const endSec = Math.floor((end || 0) / 1000);
+                            return (
+                              <a
+                                key={rangeIdx}
+                                href={buildTranscriptTimestampUrl(item.id, startSec)}
+                                target="_blank"
+                                rel="noreferrer"
+                                style={{ color: 'var(--accent-light)', textDecoration: 'none' }}
+                                title={`Open YouTube at ${formatSeconds(startSec)}`}
+                              >
+                                [{formatSeconds(startSec)}–{formatSeconds(endSec)}]
+                              </a>
+                            );
+                          })}
+                          <span>· ~{box.est_tokens} tokens{box.unclassified ? ' · unclassified' : ''}</span>
                         </div>
                       </div>
                     ))}
@@ -451,7 +528,31 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="modal-footer">
+        <div className="modal-footer" style={{ flexWrap: 'wrap', gap: '8px' }}>
+          {pinError && (
+            <span role="alert" style={{ fontSize: '11px', color: '#FCA5A5', marginRight: 'auto' }}>
+              {pinError}
+            </span>
+          )}
+          {(onTogglePin || (api && typeof api.pinItem === 'function')) && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              aria-label={effectivePinned ? 'Unpin playbook' : 'Pin playbook'}
+              aria-pressed={effectivePinned}
+              disabled={pinBusy}
+              onClick={(e) => { void handlePinClick(e); }}
+            >
+              {effectivePinned ? '★ Pinned' : '☆ Pin'}
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => { void handleCopyText(); }}
+          >
+            {copiedText ? 'Copied!' : 'Copy text'}
+          </button>
           <CopyRefButton item={item} />
           <button
             type="button"

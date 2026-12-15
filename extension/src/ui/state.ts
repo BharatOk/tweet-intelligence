@@ -318,3 +318,22 @@ export function formatSeconds(totalSeconds: number): string {
   }
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
+
+const HTML_ENTITIES: Record<string, string> = {
+  '&amp;': '&',
+  '&lt;': '<',
+  '&gt;': '>',
+  '&quot;': '"',
+  '&#39;': "'",
+  '&apos;': "'",
+  '&#x27;': "'",
+  '&#x2F;': '/',
+};
+
+/**
+ * Decode common HTML entities in a single pass (no double-decoding).
+ */
+export function decodeHtmlEntities(text: string): string {
+  if (!text) return '';
+  return text.replace(/&(?:amp|lt|gt|quot|#39|apos|#x27|#x2F);/g, (m) => HTML_ENTITIES[m] ?? m);
+}

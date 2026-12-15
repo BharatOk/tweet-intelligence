@@ -90,6 +90,7 @@ export interface SystemStatusData {
     pending_download: number;
     pending_vision: number;
     failed: number;
+    unregistered_media_tweets?: number;
   };
 }
 
@@ -267,7 +268,6 @@ export interface StoredItem {
     local_path?: string;
     serve_url?: string;
     vision_summary?: string;
-    ocr_text?: string;
     status?: string;
   }>;
 }
@@ -372,46 +372,6 @@ export interface VideoTopicBoxesData {
     chunk_count: number;
     boxes: TopicBoxSummary[];
   }>;
-}
-
-export interface BriefItem {
-  ref: string;
-  url?: string;
-  author?: string | null;
-  channel?: string | null;
-  title?: string;
-  date: string;
-  state?: string | null;
-  summary?: string;
-  excerpt?: string;
-  members?: number | null;
-  payoff?: string;
-}
-
-export interface BriefSections {
-  articles: BriefItem[];
-  posts: BriefItem[];
-  quick: BriefItem[];
-  threads: BriefItem[];
-  videos: BriefItem[];
-}
-
-export interface BriefEdition {
-  headline: string;
-  sections: Array<{ title: string; items: Array<{ text: string; refs: string[] }> }>;
-}
-
-export interface BriefData {
-  generated_at: string;
-  hours: number;
-  cutoff: string;
-  mode: 'plain' | 'llm';
-  text: string;
-  gaps: string[];
-  counts: Record<string, number>;
-  sections: BriefSections;
-  edition?: BriefEdition;
-  llm_error?: string;
 }
 
 export interface SettingsDoc {
@@ -805,10 +765,6 @@ export class ApiClient {
     return this.request<StoredItem>(`/v1/articles/${articleId}`);
   }
 
-  async getVideo(videoId: string): Promise<ApiResponse<StoredItem>> {
-    return this.request<StoredItem>(`/v1/videos/${videoId}`);
-  }
-
   async getTranscript(
     videoId: string,
     language?: string,
@@ -824,10 +780,6 @@ export class ApiClient {
     return this.request<any>(`/v1/transcripts/${videoId}${q}`);
   }
 
-  async getErrors(limit: number = 20, offset: number = 0): Promise<ApiResponse<{ items: ErrorLog[]; total: number; has_more?: boolean }>> {
-    return this.request<{ items: ErrorLog[]; total: number; has_more?: boolean }>(`/v1/errors?limit=${limit}&offset=${offset}`);
-  }
-
   /**
    * Bounded, source-filtered read of the error ledger. /v1/errors has no source
    * filter and its envelope `total` is all-sources, so this pages forward until
@@ -836,6 +788,10 @@ export class ApiClient {
    * One shared mechanism for every recorded error - past or future, any source -
    * so no UI surface needs per-error-code special cases.
    */
+  async getErrors(limit: number = 20, offset: number = 0): Promise<ApiResponse<{ items: ErrorLog[]; total: number; has_more?: boolean; total_stale?: number; total_historical?: number }>> {
+    return this.request<{ items: ErrorLog[]; total: number; has_more?: boolean; total_stale?: number; total_historical?: number }>(`/v1/errors?limit=${limit}&offset=${offset}`);
+  }
+
   async getErrorLog(
     source?: string,
     cap: number = 100,
@@ -950,16 +906,6 @@ export class ApiClient {
 
   async restoreRejectedPost(tweetId: string): Promise<ApiResponse<{ restored: boolean }>> {
     return this.request(`/v1/rejected-posts/${encodeURIComponent(tweetId)}/restore`, { method: 'POST' });
-  }
-
-  /**
-   * The morning pass. `write=false` returns only the deterministic edition, which
-   * always succeeds; `write=true` adds the citation-checked written edition and
-   * downgrades to the plain one if the model does not answer. The written edition
-   * waits on a provider call, so this request gets a longer deadline than the rest.
-   */
-  async getBrief(hours: number = 24, write: boolean = true): Promise<ApiResponse<BriefData>> {
-    return this.request<BriefData>(`/v1/brief?hours=${hours}&write=${write}`, {}, 120000);
   }
 
   async getVideoTopicBoxes(videoId: string): Promise<ApiResponse<VideoTopicBoxesData>> {

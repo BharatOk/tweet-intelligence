@@ -52,6 +52,11 @@ func normalizePinRef(ref string) (normRef, kind, extID string) {
 			k = "youtube"
 			r = "youtube:" + id
 		}
+		if k == "youtube" {
+			if colon := strings.IndexByte(id, ':'); colon > 0 {
+				id = id[:colon]
+			}
+		}
 		return r, k, id
 	}
 	// Bare numeric ID -> assume tweet

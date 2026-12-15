@@ -32,7 +32,8 @@ it('shows the latest completed Add-channel attempt instead of stale tracked succ
     expect(container.textContent).toContain('Status: failed');
     expect(container.textContent).not.toContain('old_success');
     await act(async()=>{await new Promise(resolve=>setTimeout(resolve,2100));});
-    expect(getDiagnostics.mock.calls.length).toBeGreaterThan(1);
+    // Wave 38: idle diagnostics (no active runs) backs off to 15s instead of hammering every 2s.
+    expect(getDiagnostics.mock.calls.length).toBe(1);
   }finally{act(()=>root.unmount());}
 });
 
@@ -66,28 +67,26 @@ it('keeps Stop available for an active paused run', () => {
   expect(mergeDiagnosticRunRows([],{x:{run_id:'old',status:'interrupted'}})[0].active).toBe(false);
 });
 
-it('serializes tracked receipt reads against the single storage owner', async () => {
-  let pending = 0;
-  let maximum = 0;
+it('wave38: fetches tracked receipts concurrently with Promise.all and caches terminal runs', async () => {
+  const getRun = vi.fn(async (run_id: string) => ({ ok: true, data: { run_id, status: 'interrupted', counts: {} } }));
   const api = {
     getStatus: async () => ({ ok: true, data: {} }),
     getErrorLog: async () => ({ ok: true, data: { items: [], total: 0, has_more: false, source: 'all' } }),
     getDiagnostics: async () => ({ ok: true, data: { active_runs: [] } }),
-    getRun: async (run_id: string) => {
-      maximum = Math.max(maximum, ++pending);
-      await new Promise(resolve => setTimeout(resolve, 0));
-      pending--;
-      return { ok: true, data: { run_id, status: 'interrupted', counts: {} } };
-    },
+    getRun,
   } as any;
-  const root = createRoot(document.createElement('div'));
+  const container = document.createElement('div');
+  const root = createRoot(container);
   (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
   try {
     await act(async () => {
       root.render(<DiagnosticsView api={api} runs={{ x: { run_id: 'x' }, youtube: { run_id: 'youtube' } }} />);
     });
-    await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
-    expect(maximum).toBe(1);
+    expect(getRun).toHaveBeenCalledTimes(2);
+    const checkBtn = [...container.querySelectorAll('button')].find(b => b.textContent?.includes('Check Status'))!;
+    await act(async () => checkBtn.click());
+    // Terminal runs are cached and not re-fetched on subsequent refreshes.
+    expect(getRun).toHaveBeenCalledTimes(2);
   } finally { act(() => root.unmount()); }
 });
 
@@ -324,7 +323,7 @@ it('does not restore a superseded cached run when the verified owner later becom
  try{
   await act(async()=>root.render(<DiagnosticsView api={api} runs={{youtube:{run_id:'superseded',status:'running'}}}/>));
   expect(container.textContent).not.toContain('superseded');
-  unreachable=true;await act(async()=>{await new Promise(resolve=>setTimeout(resolve,2150));});
+  unreachable=true;await act(async()=>{[...container.querySelectorAll('button')].find(b=>b.textContent?.includes('Check Status'))!.click();});
   expect(container.textContent).toContain('connection lost');expect(container.textContent).toContain('latest');
   expect(container.textContent).not.toContain('superseded');expect(container.textContent).not.toContain('Stop this run');
  }finally{act(()=>root.unmount());}

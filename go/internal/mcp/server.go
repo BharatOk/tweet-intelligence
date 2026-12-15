@@ -67,7 +67,7 @@ func (s *Server) ToolDefs() []ToolDef {
 			InputSchema: objSchema(map[string]any{
 				"refs":           strArrSchema(),
 				"budget":         intSchema(8000),
-				"include_images": boolSchema(true),
+				"include_images": boolSchema(false),
 			}, "refs"),
 		},
 		{
@@ -111,7 +111,7 @@ func (s *Server) ToolDefs() []ToolDef {
 				"ref":            strSchema(),
 				"max_tokens":     intSchema(3000),
 				"cursor":         intSchema(0),
-				"include_images": boolSchema(true),
+				"include_images": boolSchema(false),
 			}, "ref"),
 		},
 		{
@@ -201,6 +201,24 @@ func (s *Server) ToolDefs() []ToolDef {
 			InputSchema: objSchema(map[string]any{
 				"days":  intSchema(7),
 				"limit": intSchema(8),
+			}),
+		},
+		{
+			Name:        "campaign_diagnose",
+			Description: "Decompose a GTM campaign symptom (e.g. '0.6% cold email reply rate') into Deliverability, Targeting/Enrichment, Copy/Offer, and Visual Benchmarks from watched experts.",
+			InputSchema: objSchema(map[string]any{
+				"symptom": strSchema(),
+				"niche":   strSchema(),
+				"days":    intSchema(0),
+			}, "symptom"),
+		},
+		{
+			Name:        "hook_bank",
+			Description: "Extract top-performing opening hooks and headline angles from watched experts for any GTM topic, ranked by engagement and relevance.",
+			InputSchema: objSchema(map[string]any{
+				"topic": strSchema(),
+				"days":  intSchema(0),
+				"limit": intSchema(10),
 			}),
 		},
 		{
@@ -373,12 +391,14 @@ func (s *Server) callToolContent(name string, args map[string]any) ([]map[string
 	}
 	txt, isErr := s.callTool(name, args)
 	content := []map[string]any{{"type": "text", "text": txt}}
-	// Wave 32: a Bad-ref pull error must return immediately — never append
-	// native image blocks to an error response.
+	// Wave 32/38: a Bad-ref pull error must return immediately with isError=true
+	// and never append native image blocks to an error response.
 	if name == "pull" && strings.Contains(txt, "ERROR: Bad ref") {
-		return content, false
+		return content, true
 	}
-	if !isErr && asBool(args["include_images"], true) {
+	// Default include_images=false on pull/read_source/get_tweet to save agent vision tokens
+	// (text already carries Vision LLM summaries; use read_media or include_images=true for raw PNGs).
+	if !isErr && asBool(args["include_images"], false) {
 		var refs []string
 		switch name {
 		case "pull":
@@ -483,9 +503,10 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 		ref := asString(args["ref"])
 		src := strings.SplitN(strings.SplitN(ref, "#", 2)[0], "@", 2)[0]
 		res, err := s.eng.Research(search.ResearchParams{
-			MaxTokens:  asInt(args["max_tokens"], 4000),
-			PerAuthor:  asInt(args["per_author"], 3),
-			SeedSource: src,
+			MaxTokens:     asInt(args["max_tokens"], 4000),
+			PerAuthor:     asInt(args["per_author"], 3),
+			SeedSource:    src,
+			AuthorWeights: s.eng.LoadAuthorWeights(),
 		})
 		if err != nil {
 			return err.Error(), true
@@ -538,6 +559,12 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 
 	case "trending_topics":
 		return s.eng.TrendingTopics(asInt(args["days"], 7), asInt(args["limit"], 8)), false
+
+	case "campaign_diagnose":
+		return s.eng.CampaignDiagnose(asString(args["symptom"]), asString(args["niche"]), asInt(args["days"], 0)), false
+
+	case "hook_bank":
+		return s.eng.HookBank(asString(args["topic"]), asInt(args["days"], 0), asInt(args["limit"], 10)), false
 
 	case "archive_status", "get_status":
 		return s.eng.ArchiveStatus(), false

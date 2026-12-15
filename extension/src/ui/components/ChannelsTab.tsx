@@ -396,6 +396,11 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
                   const stale = (info?.items || []).filter(v => v.transcript_status === 'pending' && v.transcript_error);
                   return (
                     <>
+                      {!info && (
+                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
+                          Loading video counts…
+                        </div>
+                      )}
                       {summary && (
                         <div style={{ display: 'flex', gap: '10px', fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px', flexWrap: 'wrap' }}>
                           <span>Stored: {summary.stored} of {summary.total}</span>
@@ -460,10 +465,10 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
                   );
                 })()}
                 {onUpdateLanguages && <div style={{display:'flex',gap:'6px',flexWrap:'wrap',marginTop:'6px'}}>
-                  <input aria-label={`Preferred languages for ${c.title || c.name}`} className="form-input" style={{maxWidth:'180px'}}
+                  <input aria-label={`Preferred languages for ${c.title || c.name || c.channel_id}`} className="form-input" style={{maxWidth:'180px'}}
                     value={languageDrafts[c.channel_id] ?? c.preferred_languages.join(', ')}
                     onChange={event=>setLanguageDrafts(previous=>({...previous,[c.channel_id]:event.target.value}))}/>
-                  <button type="button" className="btn btn-secondary" aria-label={`Save languages for ${c.title || c.name}`} disabled={savingLanguage!==null} onClick={()=>saveLanguages(c)}>
+                  <button type="button" className="btn btn-secondary" aria-label={`Save languages for ${c.title || c.name || c.channel_id}`} disabled={savingLanguage!==null} onClick={()=>saveLanguages(c)}>
                     {savingLanguage===c.channel_id?'Saving...':'Save languages'}
                   </button>
                   {languageMessages[c.channel_id] && <span role="status" style={{width:'100%',fontSize:'11px'}}>{languageMessages[c.channel_id]}</span>}
@@ -490,7 +495,7 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
                     disabled={togglingChannel !== null || isRemoving}
                     onChange={() => { void handleToggle(c); }}
                     style={{ width: '16px', height: '16px', cursor: 'pointer', accentColor: 'var(--accent)' }}
-                    aria-label={`Toggle tracking for ${c.title}`}
+                    aria-label={`Toggle tracking for ${c.title || c.name || c.channel_id}`}
                   />
                 </label>
 
@@ -500,7 +505,7 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
                   className="icon-btn"
                   style={{ color: '#9CA3AF' }}
                   onClick={() => { setActionError(null); setChannelToRemove(c); }}
-                  aria-label={`Remove ${c.title}`}
+                  aria-label={`Remove ${c.title || c.name || c.channel_id}`}
                   title="Stop tracking channel"
                 >
                   <Trash2 size={15} />

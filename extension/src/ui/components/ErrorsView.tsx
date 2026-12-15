@@ -32,6 +32,8 @@ export const ErrorsView: React.FC<ErrorsViewProps> = ({ api }) => {
   // Wave 32: default to Actionable only (!resolved && !stale, matching
   // Overview's actionable_unresolved); historical/resolved rows are one click away.
   const [showHistorical, setShowHistorical] = useState(false);
+  const [retryingKey, setRetryingKey] = useState<string | null>(null);
+  const [retryFeedback, setRetryFeedback] = useState<Record<string, { ok: boolean; message: string }>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -58,6 +60,35 @@ export const ErrorsView: React.FC<ErrorsViewProps> = ({ api }) => {
   }, [api, showHistorical]);
 
   useEffect(() => { void load(); }, [load]);
+
+  const handleRetryRow = async (rowKey: string, err: ErrorLog) => {
+    if (!err.source || retryingKey) return;
+    setRetryingKey(rowKey);
+    setRetryFeedback((prev) => {
+      const next = { ...prev };
+      delete next[rowKey];
+      return next;
+    });
+    try {
+      const res = await api.retryError(String(err.source), err.item_url);
+      if (res.ok) {
+        setRetryFeedback((prev) => ({ ...prev, [rowKey]: { ok: true, message: 'Retry queued.' } }));
+        await load();
+      } else {
+        setRetryFeedback((prev) => ({
+          ...prev,
+          [rowKey]: { ok: false, message: res.error?.message || 'Retry failed.' },
+        }));
+      }
+    } catch (e: any) {
+      setRetryFeedback((prev) => ({
+        ...prev,
+        [rowKey]: { ok: false, message: e?.message || 'Could not reach Core.' },
+      }));
+    } finally {
+      setRetryingKey(null);
+    }
+  };
 
   const facets = useMemo(() => {
     const set = new Set<string>();
@@ -97,9 +128,6 @@ export const ErrorsView: React.FC<ErrorsViewProps> = ({ api }) => {
     return facetSourceFiltered.filter((err) => !err.resolved && !err.stale);
   }, [facetSourceFiltered, showHistorical]);
 
-  const total = allErrors.length;
-  void total; // retained for future breakdowns; header now uses actionable/historical counts
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
@@ -115,24 +143,26 @@ export const ErrorsView: React.FC<ErrorsViewProps> = ({ api }) => {
 
       <div className="ti-card" style={{ gap: '10px' }}>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-          <label style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+          <label style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
             Facet
             <select
+              className="form-input"
               aria-label="Filter errors by facet"
               value={facet}
               onChange={(e) => setFacet(e.target.value)}
-              style={{ marginLeft: '6px' }}
+              style={{ width: 'auto', minHeight: '30px', padding: '4px 8px' }}
             >
               {facets.map(f => <option key={f} value={f}>{f === 'all' ? 'All facets' : f}</option>)}
             </select>
           </label>
-          <label style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+          <label style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
             Source
             <select
+              className="form-input"
               aria-label="Filter errors by source"
               value={sourceFilter}
               onChange={(e) => setSourceFilter(e.target.value)}
-              style={{ marginLeft: '6px' }}
+              style={{ width: 'auto', minHeight: '30px', padding: '4px 8px' }}
             >
               {sources.map(s => <option key={s} value={s}>{s === 'all' ? 'All sources' : s}</option>)}
             </select>
@@ -170,9 +200,12 @@ export const ErrorsView: React.FC<ErrorsViewProps> = ({ api }) => {
               const occurrences = Math.max(1, Number(err.occurrences || 1));
               const first = err.first_seen_at || err.timestamp;
               const last = errorTimestamp(err);
+              const rowKey = `${err.run_id || 'run'}-${err.code || 'err'}-${err.item_id || err.item_url || idx}-${idx}`;
+              const canRetry = Boolean(!err.resolved && !err.stale && err.retryable && err.source && typeof api.retryError === 'function');
+              const feedback = retryFeedback[rowKey];
               return (
                 <div
-                  key={`${err.run_id || 'run'}-${err.code || 'err'}-${err.item_id || err.item_url || idx}-${idx}`}
+                  key={rowKey}
                   style={{
                     backgroundColor: 'var(--bg-surface-elevated)',
                     border: '1px solid var(--border-subtle)',
@@ -184,7 +217,7 @@ export const ErrorsView: React.FC<ErrorsViewProps> = ({ api }) => {
                     fontSize: '12px',
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
                     <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
                       {err.resolved ? (
                         <span style={{ fontWeight: 700, color: 'var(--text-muted)' }}>Resolved</span>
@@ -203,18 +236,49 @@ export const ErrorsView: React.FC<ErrorsViewProps> = ({ api }) => {
                       {err.source && <span style={{ color: 'var(--text-muted)' }}>source: {String(err.source)}</span>}
                       <span style={{ color: 'var(--text-muted)' }}>occurrences: {occurrences}</span>
                     </div>
-                    <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>
-                      last: {last ? formatFriendlyDate(last) : 'unknown'}
-                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>
+                        last: {last ? formatFriendlyDate(last) : 'unknown'}
+                      </span>
+                      {canRetry && (
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          style={{ minHeight: '24px', padding: '2px 8px', fontSize: '11px' }}
+                          disabled={retryingKey !== null}
+                          onClick={() => { void handleRetryRow(rowKey, err); }}
+                        >
+                          {retryingKey === rowKey ? 'Retrying…' : 'Retry'}
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <div style={{ color: 'var(--text-primary)' }}>{err.message || 'Unknown error'}</div>
                   <div style={{ color: 'var(--text-secondary)', fontSize: '11px', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
                     <span>first: {first ? formatFriendlyDate(first) : 'unknown'}</span>
-                    <span>last: {last ? formatFriendlyDate(last) : 'unknown'}</span>
                     {err.run_id && <span>run: {String(err.run_id)}</span>}
-                    {(err.item_id || err.item_url) && <span>item: {String(err.item_id || err.item_url)}</span>}
+                    {err.item_url ? (
+                      <span>
+                        item:{' '}
+                        <a
+                          href={err.item_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{ color: 'var(--accent-light)', textDecoration: 'none' }}
+                        >
+                          {err.item_id || err.item_url}
+                        </a>
+                      </span>
+                    ) : err.item_id ? (
+                      <span>item: {String(err.item_id)}</span>
+                    ) : null}
                   </div>
                   {err.action && <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Action: {String(err.action)}</div>}
+                  {feedback && (
+                    <div role="status" style={{ fontSize: '11px', color: feedback.ok ? '#6EE7B7' : '#FCA5A5' }}>
+                      {feedback.message}
+                    </div>
+                  )}
                 </div>
               );
             })}

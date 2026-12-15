@@ -291,3 +291,8 @@ Okay. I don't understand why Ember is doing the code implementation and code edi
 > @mandatory-agents-protocol
 >
 > You need to remember that you need to stop pausing to ask me permissions for waves. And as I told you, remember, you cannot stop until you can honestly prove empirically that every single facet of the product is at least 10 times better than it was when I gave you that 10 times better every single facet direction. Understand my goals and do not stop. Go ahead.
+
+### Prompt 22 (2026-12-15, Mandatory Parallel Multi-Agent Orchestration — Zero Idle Waiting On One T3 Thread)
+> @mandatory-agents-protocol
+>
+> All right, I've told you this before and I should need to tell you it again. Please add into your context documents that you're just waiting on one agent and waiting idly by. I'm pretty sure there's lots and lots of fucking stuff to do, like 10s and 20, 50 different fucking stuff, 50 different fucking stuff to do on this project. If you're not doing it correctly, orchestrate multiple agents and do work yourself. If one agent just keeps waiting on and polling a T3 thread at a time, this is going to take forever. You need to understand my intentions. Log this into context documents so you don't forget this again and also put into this project's gemini native memory.

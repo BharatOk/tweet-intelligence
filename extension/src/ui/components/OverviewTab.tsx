@@ -22,6 +22,7 @@ import {
 } from '../state';
 import { SourceCard } from './SourceCard';
 import { AreaChart, BarChart, DonutChart, Sparkline } from './Charts';
+import { CopyRefButton } from './CopyRefButton';
 
 interface OverviewTabProps {
   status: SystemStatusData | null;
@@ -432,8 +433,8 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           <p>Overview of ingestions and LLM processing</p>
         </div>
         <div className="dash-legend" aria-label="Chart legend">
-          <span><i style={{ background: PINK }} /> X (Twitter)</span>
-          <span><i style={{ background: PURPLE }} /> YouTube</span>
+          <span><i style={{ background: PURPLE }} /> X (Twitter)</span>
+          <span><i style={{ background: PINK }} /> YouTube</span>
           <span><i style={{ background: BLUE }} /> LLM layer</span>
         </div>
         <div className="dash-actions">
@@ -514,8 +515,8 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             <AreaChart
               labels={ingestion.labels}
               series={[
-                { name: 'X (Twitter)', color: PINK, values: ingestion.x },
-                { name: 'YouTube', color: PURPLE, values: ingestion.y },
+                { name: 'X (Twitter)', color: PURPLE, values: ingestion.x },
+                { name: 'YouTube', color: PINK, values: ingestion.y },
               ]}
               dualAxis
               ariaLabel={`Ingestion by source, ${period.toLowerCase()} buckets — ${ingestion.labels[0] || ''} to ${ingestion.labels[ingestion.labels.length - 1] || ''}`}
@@ -563,6 +564,63 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             <span className="counter-label">LLM processed</span>
           </div>
         </div>
+
+        {/* Elevated above the fold: X Media & Vision LLM Progress bar */}
+        {status?.media && (() => {
+          const totalMedia = (status.media.total || 0) + (status.media.unregistered_media_tweets || 0);
+          const processedMedia = status.media.processed || 0;
+          const downloadedMedia = status.media.downloaded || 0;
+          const pct = totalMedia > 0 ? Math.min(100, Math.round((processedMedia / totalMedia) * 100)) : 0;
+          return (
+            <div
+              aria-label="X Media and Vision LLM progress"
+              style={{
+                marginTop: '12px',
+                padding: '10px 12px',
+                borderRadius: '8px',
+                background: 'var(--bg-surface-elevated)',
+                border: '1px solid var(--border-subtle)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '6px',
+                fontSize: '12px',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                  <ImageIcon size={14} style={{ color: PURPLE }} />
+                  <span>X Media &amp; Vision LLM Progress</span>
+                </span>
+                <span style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', fontSize: '11px' }}>
+                  {processedMedia.toLocaleString()} / {totalMedia.toLocaleString()} vision indexed ({pct}%) · {downloadedMedia.toLocaleString()} downloaded
+                </span>
+              </div>
+              <div
+                role="progressbar"
+                aria-valuenow={pct}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Vision LLM indexing progress"
+                style={{
+                  height: '6px',
+                  borderRadius: '999px',
+                  background: 'var(--border-subtle)',
+                  overflow: 'hidden',
+                }}
+              >
+                <div
+                  style={{
+                    width: `${pct}%`,
+                    height: '100%',
+                    borderRadius: '999px',
+                    background: `linear-gradient(90deg, ${PURPLE}, ${PINK})`,
+                    transition: 'width 200ms ease',
+                  }}
+                />
+              </div>
+            </div>
+          );
+        })()}
       </section>
 
       {/* Gradient KPI cards */}
@@ -575,12 +633,12 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
         <div className="gradient-card grad-purple">
           <div className="gradient-top"><span>Saved items</span><strong>{savedTotal.toLocaleString()}</strong></div>
           <small>{monthRange}</small>
-          <Sparkline />
+          <Sparkline points={ingestion.x.length >= 2 ? ingestion.x : [0, 0]} />
         </div>
         <div className="gradient-card grad-blue">
           <div className="gradient-top"><span>LLM processed</span><strong>{llm ? llmDoneTotal.toLocaleString() : '—'}</strong></div>
           <small>{monthRange}</small>
-          <Sparkline points={[5, 9, 7, 13, 10, 17, 14, 20]} />
+          <Sparkline points={ingestion.y.length >= 2 ? ingestion.y : [0, 0]} />
         </div>
         <div className="gradient-card grad-orange">
           <div className="gradient-top"><span>Need attention</span><strong>{attention}</strong></div>
@@ -639,28 +697,52 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
               <div>
                 <div style={{ fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>Top Active Watched Experts</div>
                 {pulse.experts.length === 0 ? <div style={{ color: 'var(--text-muted)' }}>No expert activity in window.</div>
-                  : pulse.experts.slice(0, 5).map((ex) => (
-                    <div key={ex.handle} style={{ color: 'var(--text-primary)' }}>{ex.handle} — {ex.posts} posts</div>
-                  ))}
+                  : pulse.experts.slice(0, 5).map((ex) => {
+                    const cleanHandle = String(ex.handle || '').replace(/^@/, '');
+                    return (
+                      <div key={ex.handle} style={{ marginBottom: '3px' }}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            try { sessionStorage.setItem('ti_library_author', cleanHandle); } catch { /* ignore */ }
+                            window.location.hash = '#/library';
+                            window.dispatchEvent(new CustomEvent('ti:library-author', { detail: cleanHandle }));
+                          }}
+                          style={{
+                            background: 'none', border: 'none', padding: 0, cursor: 'pointer',
+                            color: 'var(--accent-light)', fontSize: '12px', textAlign: 'left',
+                          }}
+                          title={`Filter Library by @${cleanHandle}`}
+                        >
+                          <strong>{ex.handle}</strong>
+                        </button>
+                        <span style={{ color: 'var(--text-primary)' }}> — {ex.posts} posts</span>
+                      </div>
+                    );
+                  })}
               </div>
               <div>
                 <div style={{ fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>Latest X Articles</div>
                 {pulse.articles.length === 0 ? <div style={{ color: 'var(--text-muted)' }}>No new articles.</div>
                   : pulse.articles.slice(0, 5).map((a) => (
-                    <div key={a.id} style={{ color: 'var(--text-primary)' }}>{a.title} <span style={{ color: 'var(--text-muted)' }}>{a.handle} · {a.ref}</span></div>
+                    <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', color: 'var(--text-primary)', marginBottom: '4px' }}>
+                      <span>{a.title} <span style={{ color: 'var(--text-muted)' }}>{a.handle} · {a.ref}</span></span>
+                      <CopyRefButton item={{ ref: a.ref, kind: 'article', id: a.id, author_handle: a.handle }} />
+                    </div>
                   ))}
               </div>
               <div>
                 <div style={{ fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>Latest Visual / Image Highlights</div>
                 {pulse.visuals.length === 0 ? <div style={{ color: 'var(--text-muted)' }}>No indexed visuals yet.</div>
                   : pulse.visuals.slice(0, 5).map((v) => (
-                    <div key={`${v.tweet_id}-${v.ref}`} style={{ display: 'flex', gap: '8px', alignItems: 'center', color: 'var(--text-primary)' }}>
+                    <div key={`${v.tweet_id}-${v.ref}`} style={{ display: 'flex', gap: '8px', alignItems: 'center', color: 'var(--text-primary)', marginBottom: '4px' }}>
                       {v.serve_url && (
                         <a href={`${defaultApiClient.baseUrl}${v.serve_url}`} target="_blank" rel="noreferrer">
                           <img src={`${defaultApiClient.baseUrl}${v.serve_url}`} alt="" loading="lazy" style={{ height: '40px', maxWidth: '64px', objectFit: 'cover', borderRadius: '4px', border: '1px solid var(--border-subtle)' }} />
                         </a>
                       )}
-                      <span>{v.handle} {v.ref} — {v.summary}</span>
+                      <span style={{ flex: 1 }}>{v.handle} {v.ref} — {v.summary}</span>
+                      <CopyRefButton item={{ ref: v.ref, kind: 'tweet', id: v.tweet_id, author_handle: v.handle }} />
                     </div>
                   ))}
               </div>
@@ -668,7 +750,10 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                 <div style={{ fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>New YouTube Videos / Topic Boxes</div>
                 {pulse.videos.length === 0 ? <div style={{ color: 'var(--text-muted)' }}>No new videos.</div>
                   : pulse.videos.slice(0, 5).map((v) => (
-                    <div key={v.id} style={{ color: 'var(--text-primary)' }}>{v.channel} — {v.title} <span style={{ color: 'var(--text-muted)' }}>({v.duration}, {v.boxes} topic boxes) · {v.ref}</span></div>
+                    <div key={v.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', color: 'var(--text-primary)', marginBottom: '4px' }}>
+                      <span>{v.channel} — {v.title} <span style={{ color: 'var(--text-muted)' }}>({v.duration}, {v.boxes} topic boxes) · {v.ref}</span></span>
+                      <CopyRefButton item={{ ref: v.ref, kind: 'video', id: v.id, author_name: v.channel }} />
+                    </div>
                   ))}
               </div>
             </div>
@@ -773,8 +858,8 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           <small>
             {status?.media
               ? `${status.media.processed.toLocaleString()} vision indexed · ${((status.media.pending_download ?? 0) + (status.media.pending_vision ?? 0)).toLocaleString()} pending${
-                  (status.media as any).unregistered_media_tweets
-                    ? ` · ${Number((status.media as any).unregistered_media_tweets).toLocaleString()} historical queued`
+                  status.media.unregistered_media_tweets
+                    ? ` · ${Number(status.media.unregistered_media_tweets).toLocaleString()} historical queued`
                     : ''
                 }`
               : 'No media data'}

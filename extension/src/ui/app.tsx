@@ -133,7 +133,7 @@ export const FullApp: React.FC = () => {
 
   return (
     <div className={`app-container ${sidebarOpen ? '' : 'sidebar-collapsed'}`}>
-      <CommandPalette onNavigate={(route) => navigateTo(route as AppRoute)} />
+      <CommandPalette onNavigate={(route) => navigateTo(route as AppRoute)} onRunCollection={() => void shell.handleRunNow()} />
       <aside className="app-sidebar" role="navigation" aria-label="Main Navigation">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">TI</span>
@@ -189,16 +189,16 @@ export const FullApp: React.FC = () => {
           >
             {item.icon}
             <span>{item.label}</span>
+            {item.route === 'errors' && (shell.status?.counters?.need_attention || 0) > 0 && (
+              <span
+                className="status-badge error"
+                style={{ marginLeft: 'auto', fontSize: '10px', padding: '1px 6px', minWidth: '18px', textAlign: 'center' }}
+              >
+                {shell.status!.counters.need_attention}
+              </span>
+            )}
           </button>
         ))}
-
-        <div className="sidebar-foot">
-          <div className="connection-pill" role="status" aria-live="polite" aria-atomic="true" style={{ width: '100%', justifyContent: 'center' }}>
-            <span className={`connection-dot ${shell.connectionState}`} />
-            <span>{shell.connectionState === 'connected' ? 'Core Connected' : shell.connectionState === 'stale' ? 'Core Stale' : 'Core Offline'}</span>
-          </div>
-          <ThemeToggle />
-        </div>
       </aside>
 
       <main className="app-main" role="main">
@@ -215,6 +215,16 @@ export const FullApp: React.FC = () => {
             <div className="topbar-crumb">Pages / <strong>{navItems.find(item => item.route === currentRoute)?.label}</strong></div>
           </div>
           <div className="topbar-right">
+            <button
+              type="button"
+              className="btn btn-secondary"
+              aria-label="Open command palette"
+              title="Open command palette (Ctrl+K)"
+              style={{ minHeight: '28px', padding: '2px 8px', fontSize: '11px', fontFamily: 'var(--font-mono)' }}
+              onClick={() => window.dispatchEvent(new Event('ti:open-command-palette'))}
+            >
+              Ctrl+K
+            </button>
             <ThemeToggle />
             <div className="connection-pill" role="status" aria-live="polite">
               <span className={`connection-dot ${shell.connectionState}`} />

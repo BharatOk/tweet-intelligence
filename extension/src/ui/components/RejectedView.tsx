@@ -9,6 +9,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { EyeOff, ExternalLink, Undo2, Check, AlertCircle } from 'lucide-react';
 import { ApiClient, RejectedPostItem } from '../../api';
+import { formatFriendlyDate } from '../state';
 
 interface RejectedViewProps {
   api: ApiClient;
@@ -76,8 +77,8 @@ export const RejectedView: React.FC<RejectedViewProps> = ({ api, coreConnected =
       const res = await api.restoreRejectedPost(tweetId);
       if (res.ok && res.data?.restored) {
         setStatusMessage({ type: 'success', message: 'Post is visible to agents again.' });
-        // The restored post leaves this tab; the remaining items shift by one page slot.
-        const nextOffset = Math.max(0, offset - 1);
+        // Stay on the current page unless the last remaining item on a later page was restored.
+        const nextOffset = items.length === 1 && offset > 0 ? Math.max(0, offset - PAGE_SIZE) : offset;
         await load(verdict, nextOffset);
       } else {
         setStatusMessage({ type: 'error', message: res.error?.message || 'Could not restore this post.' });
@@ -151,7 +152,7 @@ export const RejectedView: React.FC<RejectedViewProps> = ({ api, coreConnected =
         <div className="ti-card" role="alert">
           <p>{loadError}</p>
           {coreConnected && (
-            <button type="button" onClick={() => void load(verdict, offset)}>Retry</button>
+            <button type="button" className="btn btn-secondary" onClick={() => void load(verdict, offset)}>Retry</button>
           )}
         </div>
       )}
@@ -187,7 +188,7 @@ export const RejectedView: React.FC<RejectedViewProps> = ({ api, coreConnected =
                   </span>
                 )}
                 {post.posted_at && (
-                  <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{post.posted_at}</span>
+                  <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{formatFriendlyDate(post.posted_at)}</span>
                 )}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

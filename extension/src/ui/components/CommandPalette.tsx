@@ -1,9 +1,8 @@
 /**
- * CommandPalette (Wave 33): keyboard-first jump/search palette.
- * Opens with Ctrl/Cmd+K, or '/' when not typing in an input. Actions:
- * navigate routes, filter Library by any watched expert, Has Media library,
- * and quick-open Settings/Errors. Mounted once at the app root; it owns its
- * own global keydown listener and renders nothing while closed.
+ * CommandPalette (Wave 33/38): keyboard-first jump/search palette.
+ * Opens with Ctrl/Cmd+K, '/' when not typing in an input, or the topbar trigger.
+ * Actions: navigate routes, filter Library by kind/expert/Has Media/Pinned,
+ * run collection, create backup, and copy MCP prompts.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { defaultApiClient } from '../../api';
@@ -31,12 +30,18 @@ function isTypingTarget(t: EventTarget | null): boolean {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t.isContentEditable;
 }
 
-export const CommandPalette: React.FC<{ onNavigate?: (route: string) => void }> = ({ onNavigate }) => {
+export const CommandPalette: React.FC<{
+  onNavigate?: (route: string) => void;
+  onRunCollection?: () => void;
+}> = ({ onNavigate, onRunCollection }) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIdx, setActiveIdx] = useState(0);
   const [experts, setExperts] = useState<string[]>([]);
+  const expertsLoadedRef = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const navViaKeyboardRef = useRef(false);
 
   const navigate = useCallback((route: string) => {
     if (onNavigate) onNavigate(route);
@@ -50,13 +55,23 @@ export const CommandPalette: React.FC<{ onNavigate?: (route: string) => void }> 
         setOpen((v) => !v);
         return;
       }
+      if (e.key === 'Escape' && open) {
+        e.preventDefault();
+        setOpen(false);
+        return;
+      }
       if (e.key === '/' && !open && !isTypingTarget(e.target)) {
         e.preventDefault();
         setOpen(true);
       }
     };
+    const onTriggerOpen = () => setOpen(true);
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('ti:open-command-palette', onTriggerOpen);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('ti:open-command-palette', onTriggerOpen);
+    };
   }, [open]);
 
   useEffect(() => {
@@ -64,12 +79,24 @@ export const CommandPalette: React.FC<{ onNavigate?: (route: string) => void }> 
     setQuery('');
     setActiveIdx(0);
     const t = setTimeout(() => inputRef.current?.focus(), 0);
+    if (expertsLoadedRef.current) {
+      return () => { clearTimeout(t); };
+    }
     let cancelled = false;
     defaultApiClient.getWatchlist().then((res) => {
-      if (!cancelled && res.ok && res.data) setExperts(res.data.handles || []);
+      if (!cancelled && res.ok && res.data) {
+        expertsLoadedRef.current = true;
+        setExperts(res.data.handles || []);
+      }
     }).catch(() => {});
     return () => { cancelled = true; clearTimeout(t); };
   }, [open]);
+
+  useEffect(() => {
+    if (!open || !navViaKeyboardRef.current) return;
+    navViaKeyboardRef.current = false;
+    optionRefs.current[activeIdx]?.scrollIntoView?.({ block: 'nearest' });
+  }, [activeIdx, open]);
 
   const actions = useMemo<PaletteAction[]>(() => {
     const list: PaletteAction[] = ROUTES.map((r) => ({
@@ -79,6 +106,54 @@ export const CommandPalette: React.FC<{ onNavigate?: (route: string) => void }> 
       run: () => navigate(r.route),
     }));
     list.push({
+      id: 'action:run-collection',
+      label: 'Run collection',
+      hint: 'start X + YouTube sync',
+      run: () => {
+        if (onRunCollection) onRunCollection();
+        else void defaultApiClient.startRun('all', 'manual').catch(() => {});
+      },
+    });
+    list.push({
+      id: 'action:create-backup',
+      label: 'Create Backup',
+      hint: 'verified database snapshot',
+      run: () => {
+        void defaultApiClient.createBackup().catch(() => {});
+        navigate('settings');
+      },
+    });
+    list.push({
+      id: 'library:articles',
+      label: 'Library: Articles',
+      hint: 'long-form X articles',
+      run: () => {
+        try { sessionStorage.setItem('ti_library_kind', 'article'); } catch { /* ignore */ }
+        navigate('library');
+        window.dispatchEvent(new CustomEvent('ti:library-kind', { detail: 'article' }));
+      },
+    });
+    list.push({
+      id: 'library:threads',
+      label: 'Library: Threads',
+      hint: 'multi-tweet threads',
+      run: () => {
+        try { sessionStorage.setItem('ti_library_kind', 'thread'); } catch { /* ignore */ }
+        navigate('library');
+        window.dispatchEvent(new CustomEvent('ti:library-kind', { detail: 'thread' }));
+      },
+    });
+    list.push({
+      id: 'library:videos',
+      label: 'Library: Videos',
+      hint: 'YouTube transcripts',
+      run: () => {
+        try { sessionStorage.setItem('ti_library_kind', 'video'); } catch { /* ignore */ }
+        navigate('library');
+        window.dispatchEvent(new CustomEvent('ti:library-kind', { detail: 'video' }));
+      },
+    });
+    list.push({
       id: 'library:has-media',
       label: 'Library: Has Media only',
       hint: 'visuals & screenshots',
@@ -86,6 +161,40 @@ export const CommandPalette: React.FC<{ onNavigate?: (route: string) => void }> 
         try { sessionStorage.setItem('ti_library_has_media', '1'); } catch { /* ignore */ }
         navigate('library');
         window.dispatchEvent(new Event('ti:library-has-media'));
+      },
+    });
+    list.push({
+      id: 'library:pinned',
+      label: 'Library: ★ Pinned Playbooks',
+      hint: 'saved GTM playbooks',
+      run: () => {
+        try { sessionStorage.setItem('ti_library_pinned', '1'); } catch { /* ignore */ }
+        navigate('library');
+        window.dispatchEvent(new Event('ti:library-pinned'));
+      },
+    });
+    list.push({
+      id: 'mcp:diagnose',
+      label: 'Copy MCP Prompt: Diagnose Campaign',
+      hint: 'campaign_diagnose()',
+      run: () => {
+        navigator.clipboard?.writeText('Use Tweet Intelligence MCP campaign_diagnose(symptom="0.6% cold email reply rate") and pull the top 5 refs with Vision LLM charts.').catch(() => {});
+      },
+    });
+    list.push({
+      id: 'mcp:compare',
+      label: 'Copy MCP Prompt: Compare Experts',
+      hint: 'compare_experts()',
+      run: () => {
+        navigator.clipboard?.writeText('Use Tweet Intelligence MCP compare_experts(topic="Clay waterfall enrichment") and synthesize agreements vs contradictions.').catch(() => {});
+      },
+    });
+    list.push({
+      id: 'mcp:radar',
+      label: 'Copy MCP Prompt: Weekly GTM Radar',
+      hint: 'trending_topics()',
+      run: () => {
+        navigator.clipboard?.writeText('Use Tweet Intelligence MCP trending_topics(days=7) and highlight the top 3 actionable visual frameworks.').catch(() => {});
       },
     });
     for (const h of experts) {
@@ -104,7 +213,7 @@ export const CommandPalette: React.FC<{ onNavigate?: (route: string) => void }> 
     const q = query.trim().toLowerCase().replace(/^@/, '');
     if (!q) return list;
     return list.filter((a) => `${a.label} ${a.hint}`.toLowerCase().includes(q));
-  }, [experts, query, navigate]);
+  }, [experts, query, navigate, onRunCollection]);
 
   useEffect(() => { setActiveIdx(0); }, [query]);
 
@@ -119,9 +228,11 @@ export const CommandPalette: React.FC<{ onNavigate?: (route: string) => void }> 
     if (e.key === 'Escape') { setOpen(false); return; }
     if (e.key === 'ArrowDown') {
       e.preventDefault();
+      navViaKeyboardRef.current = true;
       setActiveIdx((i) => Math.min(i + 1, Math.max(0, actions.length - 1)));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
+      navViaKeyboardRef.current = true;
       setActiveIdx((i) => Math.max(i - 1, 0));
     } else if (e.key === 'Enter') {
       e.preventDefault();
@@ -146,7 +257,7 @@ export const CommandPalette: React.FC<{ onNavigate?: (route: string) => void }> 
         <input
           ref={inputRef}
           aria-label="Command search"
-          placeholder="Jump to a view, filter by expert, Has Media…  (Ctrl+K)"
+          placeholder="Jump to a view, filter by expert, Articles/Threads/Videos…  (Ctrl+K)"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onInputKey}
@@ -159,6 +270,7 @@ export const CommandPalette: React.FC<{ onNavigate?: (route: string) => void }> 
           {actions.map((a, i) => (
             <button
               key={a.id}
+              ref={(el) => { optionRefs.current[i] = el; }}
               type="button"
               role="option"
               aria-selected={i === activeIdx}

@@ -131,8 +131,9 @@ it('does not restart a successful Library search solely because a status snapsho
  vi.spyOn(defaultApiClient,'getXCheckpoints').mockResolvedValue({ok:true,data:{checkpoints:[],total:0}} as any);
  await mount(FullApp);const initial=search.mock.calls.length;
  await act(async()=>vi.advanceTimersByTimeAsync(20000));
- expect(container.textContent).toContain('Core Stale');
+ // Wave 37-38: sidebar 'Core Stale' pill removed; topbar pill reads 'Stale'.
+ expect(container.textContent).toContain('Stale');
  expect(search).toHaveBeenCalledTimes(initial);
  await act(async()=>waiting.resolve(snapshot() as any));
- expect(container.textContent).toContain('Core Connected');expect(search).toHaveBeenCalledTimes(initial);
+ expect(container.textContent).toContain('Connected');expect(search).toHaveBeenCalledTimes(initial);
 });

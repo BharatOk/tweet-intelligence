@@ -68,6 +68,9 @@ func (e *Engine) ReadSource(ref string, maxTokens int, cursor *int) (string, err
 		if body == "" {
 			body = raw
 		}
+		if quoteID != "" {
+			body += e.formatQuotedTweetSection(quoteID)
+		}
 		mediaSec := e.FormatTweetMediaSection(pr.parts[0])
 		txt := fmt.Sprintf("[Tweet] %s | %s | %s\n%s%s\n\n%s%s", who, formatDateStr(posted), state, url, extra.String(), body, mediaSec)
 		return clipRunes(txt, budgetChars+600), nil
@@ -85,6 +88,8 @@ func (e *Engine) ReadSource(ref string, maxTokens int, cursor *int) (string, err
 			return fmt.Sprintf("Thread %s not found.", pr.parts[0]), nil
 		}
 		var mems []struct {
+			TweetID      string `json:"tweet_id"`
+			ID           string `json:"id"`
 			AuthorHandle string `json:"author_handle"`
 			Text         string `json:"text"`
 			CleanText    string `json:"clean_text"`
@@ -103,6 +108,13 @@ func (e *Engine) ReadSource(ref string, maxTokens int, cursor *int) (string, err
 				txt = mems[i].CleanText
 			}
 			line := fmt.Sprintf("(%d/%d) @%s: %s", i+1, len(mems), strings.TrimPrefix(mems[i].AuthorHandle, "@"), txt)
+			mtid := mems[i].TweetID
+			if mtid == "" {
+				mtid = mems[i].ID
+			}
+			if mtid != "" {
+				line += e.FormatTweetMediaSection(mtid)
+			}
 			if len(lines) > 0 && used+len(line) > budgetChars {
 				break
 			}
@@ -354,8 +366,10 @@ func (e *Engine) WhatsNew(days, maxTokens int) string {
 		return "(partial capture - no description until the post is captured whole)"
 	}
 
+	wlTweets := e.watchlistSQL("")
+	wlT := e.watchlistSQL("t")
 	_ = e.DB.Query("SELECT COALESCE(author_handle,''), COALESCE(posted_ts,0), COALESCE(ai_summary,''), tweet_id, COALESCE(content_state,'complete') "+
-		"FROM tweets WHERE posted_ts >= ? AND length(COALESCE(clean_text,'')) >= 140 AND COALESCE(ai_class,'keep')='keep' AND COALESCE(thread_id,'')='' ORDER BY posted_ts DESC LIMIT 200",
+		"FROM tweets WHERE posted_ts >= ? AND length(COALESCE(clean_text,'')) >= 140 AND COALESCE(ai_class,'keep')='keep' AND COALESCE(thread_id,'')=''"+wlTweets+" ORDER BY posted_ts DESC LIMIT 200",
 		func(st *sqlite.Stmt) error {
 			pts := st.ColumnInt64(1)
 			items = append(items, entry{pts, fmt.Sprintf("X %s %s tweet:%s: %s",
@@ -364,7 +378,7 @@ func (e *Engine) WhatsNew(days, maxTokens int) string {
 		}, cutoff)
 
 	_ = e.DB.Query("SELECT th.thread_id, COALESCE(t.author_handle,''), COALESCE(t.posted_ts, th.updated_ts, 0), COALESCE(th.ai_summary,''), th.members "+
-		"FROM threads th LEFT JOIN tweets t ON t.tweet_id=th.root_tweet_id WHERE th.coverage_state='complete' AND COALESCE(t.posted_ts, th.updated_ts, 0) >= ? ORDER BY 3 DESC LIMIT 200",
+		"FROM threads th LEFT JOIN tweets t ON t.tweet_id=th.root_tweet_id WHERE th.coverage_state='complete' AND COALESCE(t.posted_ts, th.updated_ts, 0) >= ?"+wlT+" ORDER BY 3 DESC LIMIT 200",
 		func(st *sqlite.Stmt) error {
 			var mems []any
 			_ = json.Unmarshal([]byte(st.ColumnText(4)), &mems)
@@ -378,7 +392,7 @@ func (e *Engine) WhatsNew(days, maxTokens int) string {
 		}, cutoff)
 
 	_ = e.DB.Query("SELECT COALESCE(title,''), COALESCE(author_handle,''), COALESCE(published_ts,0), COALESCE(ai_summary,''), article_id, COALESCE(content_state,'complete') "+
-		"FROM articles WHERE published_ts >= ? ORDER BY published_ts DESC",
+		"FROM articles WHERE published_ts >= ?"+wlTweets+" ORDER BY published_ts DESC",
 		func(st *sqlite.Stmt) error {
 			pts := st.ColumnInt64(2)
 			items = append(items, entry{pts, fmt.Sprintf("Article %s %s article:%s: %s",
@@ -853,7 +867,7 @@ func (e *Engine) DailyBrief(hours int) string {
 	// Wave 33: visual highlights + watchlist health.
 	{
 		var visLines []string
-		_ = e.DB.Query("SELECT tm.tweet_id, COALESCE(t.author_handle,''), COALESCE(tm.vision_summary,''), COALESCE(tm.ocr_text,'') FROM tweet_media tm JOIN tweets t ON t.tweet_id = tm.tweet_id WHERE t.posted_ts >= ? AND (COALESCE(tm.vision_summary,'')!='' OR COALESCE(tm.ocr_text,'')!='') ORDER BY t.posted_ts DESC LIMIT 5",
+		_ = e.DB.Query("SELECT tm.tweet_id, COALESCE(t.author_handle,''), COALESCE(tm.vision_summary,''), COALESCE(tm.ocr_text,'') FROM tweet_media tm JOIN tweets t ON t.tweet_id = tm.tweet_id WHERE t.posted_ts >= ? AND (COALESCE(tm.vision_summary,'')!='' OR COALESCE(tm.ocr_text,'')!='')"+e.watchlistSQL("t")+" ORDER BY t.posted_ts DESC LIMIT 5",
 			func(st *sqlite.Stmt) error {
 				summary := strings.TrimSpace(st.ColumnText(2))
 				if summary == "" {
@@ -905,8 +919,10 @@ func (e *Engine) BriefSections(hours int) (map[string][]map[string]any, []string
 	}
 	var gaps []string
 
+	wlPlain := e.watchlistSQL("")
+	wlTW := e.watchlistSQL("tw")
 	_ = e.DB.Query("SELECT article_id, COALESCE(url,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(title,''), COALESCE(published_ts,0), COALESCE(content_state,'complete'), COALESCE(ai_summary,''), COALESCE(NULLIF(text,''), raw_text, '') "+
-		"FROM articles WHERE published_ts >= ? ORDER BY published_ts DESC LIMIT 40",
+		"FROM articles WHERE published_ts >= ?"+wlPlain+" ORDER BY published_ts DESC LIMIT 40",
 		func(st *sqlite.Stmt) error {
 			ts := st.ColumnInt64(4)
 			sections["articles"] = append(sections["articles"], map[string]any{
@@ -918,7 +934,7 @@ func (e *Engine) BriefSections(hours int) (map[string][]map[string]any, []string
 		}, cutoff)
 
 	_ = e.DB.Query("SELECT tweet_id, COALESCE(url,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(posted_ts,0), COALESCE(content_state,'complete'), COALESCE(ai_summary,''), COALESCE(NULLIF(clean_text,''), raw_text, ''), COALESCE(ai_class,'keep') "+
-		"FROM tweets WHERE posted_ts >= ? AND COALESCE(thread_id,'')='' ORDER BY posted_ts DESC LIMIT 80",
+		"FROM tweets WHERE posted_ts >= ? AND COALESCE(thread_id,'')=''"+wlPlain+" ORDER BY posted_ts DESC LIMIT 80",
 		func(st *sqlite.Stmt) error {
 			if st.ColumnText(7) != "keep" {
 				return nil
@@ -946,7 +962,7 @@ func (e *Engine) BriefSections(hours int) (map[string][]map[string]any, []string
 		}, cutoff)
 
 	_ = e.DB.Query("SELECT th.thread_id, COALESCE(tw.url,''), COALESCE(NULLIF(tw.author_handle,''), tw.author_name, 'unknown'), COALESCE(tw.posted_ts, th.updated_ts, 0), COALESCE(th.coverage_state,'complete'), COALESCE(th.members,'[]') "+
-		"FROM threads th LEFT JOIN tweets tw ON tw.tweet_id=th.root_tweet_id WHERE COALESCE(tw.posted_ts, th.updated_ts, 0) >= ? ORDER BY 4 DESC LIMIT 40",
+		"FROM threads th LEFT JOIN tweets tw ON tw.tweet_id=th.root_tweet_id WHERE COALESCE(tw.posted_ts, th.updated_ts, 0) >= ?"+wlTW+" ORDER BY 4 DESC LIMIT 40",
 		func(st *sqlite.Stmt) error {
 			var mems []struct {
 				Text string `json:"text"`
@@ -1289,10 +1305,10 @@ func (e *Engine) GetRecentTweetsText(limit int, hours int) string {
 		limit = 20
 	}
 	limit = max(1, min(limit, 100))
-	sqlStr := "SELECT tweet_id, COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(posted_at,''), COALESCE(content_state,'complete'), COALESCE(url,''), COALESCE(NULLIF(clean_text,''), raw_text, '') FROM tweets"
+	sqlStr := "SELECT tweet_id, COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(posted_at,''), COALESCE(content_state,'complete'), COALESCE(url,''), COALESCE(NULLIF(clean_text,''), raw_text, '') FROM tweets WHERE COALESCE(ai_class,'keep') NOT IN ('ad','story')" + e.watchlistSQL("")
 	var args []any
 	if hours > 0 {
-		sqlStr += " WHERE posted_ts >= ?"
+		sqlStr += " AND posted_ts >= ?"
 		args = append(args, time.Now().Unix()-int64(hours)*3600)
 	}
 	sqlStr += " ORDER BY posted_ts DESC LIMIT ?"
@@ -1756,4 +1772,49 @@ func (e *Engine) GetRejectedPostsHTTP(verdict string, limit, offset int) map[str
 			return nil
 		}, qArgs...)
 	return map[string]any{"total": total, "items": items}
+}
+
+// watchlistSQL returns an AND-clause restricting author_handle to the configured X watchlist
+// when the watchlist table is non-empty. Pass "" for unqualified author_handle or a table alias like "t".
+func (e *Engine) watchlistSQL(alias string) string {
+	if e == nil || e.DB == nil {
+		return ""
+	}
+	var wlCount int64
+	_ = e.DB.Query("SELECT COUNT(*) FROM watchlist", func(st *sqlite.Stmt) error { wlCount = st.ColumnInt64(0); return nil })
+	if wlCount == 0 {
+		return ""
+	}
+	col := "author_handle"
+	if alias != "" {
+		col = alias + ".author_handle"
+	}
+	return " AND lower(ltrim(COALESCE(" + col + ",''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
+}
+
+// formatQuotedTweetSection fetches and formats a quoted tweet's text and Vision LLM media analysis.
+func (e *Engine) formatQuotedTweetSection(quoteID string) string {
+	if e == nil || e.DB == nil || strings.TrimSpace(quoteID) == "" {
+		return ""
+	}
+	var qHandle, qName, qPosted, qText string
+	found := false
+	_ = e.DB.Query("SELECT COALESCE(author_handle,''), COALESCE(author_name,''), COALESCE(posted_at,''), COALESCE(NULLIF(clean_text,''), raw_text, '') FROM tweets WHERE tweet_id=? LIMIT 1",
+		func(st *sqlite.Stmt) error {
+			found = true
+			qHandle, qName, qPosted, qText = st.ColumnText(0), st.ColumnText(1), st.ColumnText(2), st.ColumnText(3)
+			return nil
+		}, quoteID)
+	if !found {
+		return ""
+	}
+	who := strings.TrimPrefix(strings.TrimSpace(qHandle), "@")
+	if who == "" {
+		who = strings.TrimSpace(qName)
+	}
+	if who == "" {
+		who = "unknown"
+	}
+	qMedia := e.FormatTweetMediaSection(quoteID)
+	return fmt.Sprintf("\n\n[Quoted @%s | %s | tweet:%s]\n%s%s", who, formatDateStr(qPosted), quoteID, strings.TrimSpace(qText), qMedia)
 }

@@ -91,18 +91,17 @@ it('pages beyond the first50 documents and labels degraded keyword retrieval', a
   expect(search.mock.calls.at(-1)![0].offset).toBe(0);
 });
 
-it('wave33: renders inline media thumbnails with Vision/OCR badges and Has Media filter', async () => {
+it('wave33/38: renders inline media thumbnails with Vision badge (no OCR Text badge), suppresses Unread media, and Has Media filter', async () => {
   const search = vi.fn(async (_params: any) => ({ok:true,data:{total:1,items:[{
-    id:'t9', kind:'tweet', clean_text:'chart &amp; numbers &#39;growth&#39;', author_handle:'@alice',
-    media:[{media_index:0, media_url:'https://pbs.twimg.com/x.jpg', serve_url:'/v1/media/x/t9_0.jpg', vision_summary:'Growth chart', ocr_text:'Revenue'}],
+    id:'t9', kind:'tweet', clean_text:'chart &amp; numbers &#39;growth&#39;', author_handle:'@alice', has_unread_media:true,
+    media:[{media_index:0, media_url:'https://pbs.twimg.com/x.jpg', serve_url:'/v1/media/x/t9_0.jpg', vision_summary:'Growth chart'}],
   }]}}));
   await render({search, baseUrl:'http://127.0.0.1:3010'} as any);
   const img = container.querySelector('img');
   expect(img?.getAttribute('src')).toBe('http://127.0.0.1:3010/v1/media/x/t9_0.jpg');
   expect(img?.getAttribute('loading')).toBe('lazy');
   expect(container.textContent).toContain('Vision');
-  // Wave 34 (Gemini): OCR badge renamed to 'Text' as media is vision-LLM-only.
-  expect(container.textContent).toContain('Text');
+  expect(container.textContent).not.toContain('Unread media');
   // HTML entities decoded on cards (Wave 32 P2-9)
   expect(container.textContent).toContain("chart & numbers 'growth'");
   expect(container.textContent).not.toContain('&amp;');

@@ -59,17 +59,16 @@ it('keeps short and empty transcripts usable without unnecessary paging controls
   expect(button('Next transcript page')).toBeNull();
 });
 
-it('wave31: renders attached-images gallery with vision/OCR and suppresses the unread-media banner', async () => {
+it('wave31/38: renders attached-images gallery with Vision LLM only (no OCR fallback) and suppresses the unread-media banner', async () => {
   await render({
     id:'t1', kind:'tweet', content_state:'complete', source_url:'https://x.com/a/status/1', content_text:'post with chart',
     has_unread_media:true,
-    media:[{media_index:0, media_url:'https://pbs.twimg.com/media/x.jpg', serve_url:'/v1/media/x/1_0.jpg', vision_summary:'Revenue chart growing 40% QoQ', ocr_text:'Revenue $10M'}],
+    media:[{media_index:0, media_url:'https://pbs.twimg.com/media/x.jpg', serve_url:'/v1/media/x/1_0.jpg', vision_summary:'Revenue chart growing 40% QoQ'}],
   } as any);
   expect(container.textContent).toContain('ATTACHED IMAGES & VISION ANALYSIS');
   expect(container.textContent).toContain('Vision:');
   expect(container.textContent).toContain('Revenue chart growing 40% QoQ');
-  expect(container.textContent).toContain('Extracted text:');
-  expect(container.textContent).toContain('Revenue $10M');
+  expect(container.textContent).not.toContain('Extracted text:');
   expect(container.textContent).not.toContain('Unread media notice');
   const img = container.querySelector('img');
   expect(img?.getAttribute('src')).toBe('http://127.0.0.1:3010/v1/media/x/1_0.jpg');

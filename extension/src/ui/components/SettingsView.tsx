@@ -30,7 +30,7 @@ function normalizeSettings(raw: any): SettingsDoc {
       enabled: raw?.schedule?.automatic_enabled ?? raw?.schedule?.enabled ?? true,
       x_time: raw?.schedule?.x_time ?? legacyXTime,
       youtube_time: raw?.schedule?.youtube_time ?? '09:30',
-      time_zone: raw?.schedule?.time_zone ?? raw?.schedule?.timezone ?? 'America/New_York',
+      time_zone: raw?.schedule?.time_zone ?? raw?.schedule?.timezone ?? (Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata'),
     },
     accounts: {
       expected_x_handle: raw?.accounts?.expected_x_handle ?? raw?.x?.expected_account ?? '@OverTimeBharat',
@@ -62,6 +62,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
   const [copyStatus, setCopyStatus] = useState('');
   const [settings, setSettings] = useState<SettingsDoc | null>(null);
   const [originalSettings, setOriginalSettings] = useState<SettingsDoc | null>(null);
+  const [languagesDraft, setLanguagesDraft] = useState<string>('');
+  const parseLanguages = (raw: string) => raw.split(',').map((s) => s.trim()).filter(Boolean);
   // Raw `llm` subtree straight from GET /v1/settings (not normalized), passed to LlmSettingsCard.
   const [rawLlm, setRawLlm] = useState<LlmSettings | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -91,6 +93,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
         const norm = normalizeSettings(res.data);
         setSettings(norm);
         setOriginalSettings(JSON.parse(JSON.stringify(norm)));
+        setLanguagesDraft(norm.channels.preferred_languages.join(', '));
         setRawLlm((res.data as any).llm || null);
       } else {
         setLoadError(res.error?.message || 'Could not load settings. Retry when Core is available.');
@@ -124,9 +127,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
     setSaveStatus(null);
 
     try {
-      const payload = {
+      const parsedLangs = parseLanguages(languagesDraft);
+      const effectiveSettings: SettingsDoc = {
         ...settings,
-        max_posts_per_run: settings.max_posts_per_run ?? settings.accounts?.max_posts_per_run ?? 200,
+        channels: {
+          ...settings.channels,
+          preferred_languages: parsedLangs.length > 0 ? parsedLangs : settings.channels.preferred_languages,
+        },
+      };
+      const payload = {
+        ...effectiveSettings,
+        max_posts_per_run: effectiveSettings.max_posts_per_run ?? effectiveSettings.accounts?.max_posts_per_run ?? 200,
         max_videos_per_channel: settings.max_videos_per_channel ?? settings.channels?.max_videos_per_channel ?? 50,
         x: {
           max_posts_per_run: settings.max_posts_per_run ?? settings.accounts?.max_posts_per_run ?? 200,
@@ -140,6 +151,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
         const norm = normalizeSettings(res.data);
         setSettings(norm);
         setOriginalSettings(JSON.parse(JSON.stringify(norm)));
+        setLanguagesDraft(norm.channels.preferred_languages.join(', '));
         setRawLlm((res.data as any)?.llm ?? rawLlm);
         setSaveStatus({ type: 'success', message: 'Settings saved successfully.' });
         await onSaved?.();
@@ -147,6 +159,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
         // Rollback on failure
         if (originalSettings) {
           setSettings(JSON.parse(JSON.stringify(originalSettings)));
+          setLanguagesDraft(originalSettings.channels.preferred_languages.join(', '));
         }
         setSaveStatus({
           type: 'error',
@@ -156,6 +169,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
     } catch (err: any) {
       if (originalSettings) {
         setSettings(JSON.parse(JSON.stringify(originalSettings)));
+        setLanguagesDraft(originalSettings.channels.preferred_languages.join(', '));
       }
       setSaveStatus({
         type: 'error',
@@ -193,34 +207,38 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
 
   if (isLoading) {
     return (
-      <div className="ti-card" style={{ textAlign: 'center', padding: '32px 16px', color: 'var(--text-muted)' }}>
-        Loading configuration...
-        <button type="button" onClick={() => setShowSetup(true)}>Run setup</button>
+      <div className="ti-card" style={{ textAlign: 'center', padding: '32px 16px', color: 'var(--text-muted)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px' }}>
+        <span>Loading configuration...</span>
+        <button type="button" className="btn btn-secondary" onClick={() => setShowSetup(true)}>Run setup</button>
       </div>
     );
   }
 
   if (!settings) {
-    return <div className="ti-card" role="alert">
+    return <div className="ti-card" role="alert" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
       <p>{loadError || 'Could not load settings.'}</p>
-      <button type="button" onClick={() => setLoadRetry((count) => count + 1)}>Retry settings</button>
-      <button type="button" onClick={() => setShowSetup(true)}>Run setup</button>
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        <button type="button" className="btn btn-secondary" onClick={() => setLoadRetry((count) => count + 1)}>Retry settings</button>
+        <button type="button" className="btn btn-secondary" onClick={() => setShowSetup(true)}>Run setup</button>
+      </div>
     </div>;
   }
 
   return (
     <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
         <h2 style={{ fontSize: '18px', fontWeight: 600 }}>Settings & Configuration</h2>
-        <button type="button" onClick={() => setShowSetup(true)}>Run setup</button>
-        <button
-          type="submit"
-          className="btn btn-primary"
-          disabled={isSaving || !scheduleTimesValid}
-        >
-          <Save size={14} />
-          <span>{isSaving ? 'Saving...' : 'Save Settings'}</span>
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <button type="button" className="btn btn-secondary" onClick={() => setShowSetup(true)}>Run setup</button>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={isSaving || !scheduleTimesValid}
+          >
+            <Save size={14} />
+            <span>{isSaving ? 'Saving...' : 'Save Settings'}</span>
+          </button>
+        </div>
       </div>
 
       {saveStatus && (
@@ -431,16 +449,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
               id="ti-setting-7"
               type="text"
               className="form-input"
-              value={settings.channels.preferred_languages.join(', ')}
-              onChange={(e) =>
+              value={languagesDraft}
+              onChange={(e) => setLanguagesDraft(e.target.value)}
+              onBlur={() => {
+                const parsed = parseLanguages(languagesDraft);
                 setSettings({
                   ...settings,
                   channels: {
                     ...settings.channels,
-                    preferred_languages: e.target.value.split(',').map((s) => s.trim()).filter(Boolean),
+                    preferred_languages: parsed,
                   },
-                })
-              }
+                });
+                setLanguagesDraft(parsed.join(', '));
+              }}
             />
           </div>
 
@@ -517,15 +538,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
 
       <div className="ti-card">
         <h3>Assistant connection</h3>
-        <p>Merge this MCP entry into your assistant configuration. Preserve existing entries, including YourMemory. Core must be running. A cloud assistant may send selected archive results outside this computer.</p>
-        <button type="button" onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(JSON.stringify({ mcpServers: { 'tweet-intelligence': {
-              command: 'npx', args: ['-y', 'mcp-remote', 'http://127.0.0.1:3010/sse'],
-            } } }, null, 2));
-            setCopyStatus('Copied MCP entry. Merge it into your existing configuration; do not replace other entries.');
-          } catch { setCopyStatus('Could not copy. Allow clipboard access and retry.'); }
-        }}>Copy MCP configuration</button>
+        <p>Merge this native stdio MCP entry into your assistant configuration. Preserve existing entries, including YourMemory. Uses the local <code>ti-mcp.exe</code> stdio server. A cloud assistant may send selected archive results outside this computer.</p>
+        <div>
+          <button type="button" className="btn btn-secondary" onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(JSON.stringify({ mcpServers: { 'tweet-intelligence': {
+                command: 'ti-mcp.exe', args: [],
+              } } }, null, 2));
+              setCopyStatus('Copied MCP entry. Merge it into your existing configuration; do not replace other entries.');
+            } catch { setCopyStatus('Could not copy. Allow clipboard access and retry.'); }
+          }}>Copy MCP configuration</button>
+        </div>
         {copyStatus && <p role="status">{copyStatus}</p>}
       </div>
 

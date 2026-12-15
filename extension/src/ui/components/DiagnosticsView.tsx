@@ -112,13 +112,28 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
     }
   };
 
+  const terminalRunCacheRef = useRef<Record<string, any>>({});
+
   useEffect(() => {
+    const TERMINAL_STATUSES = new Set(['success', 'completed', 'partial', 'failed', 'interrupted']);
     let active = true;
     let refreshing = false;
     let timer: number | undefined;
-    const refreshRuns = async () => {
+
+    const scheduleNext = (hasActiveRuns: boolean) => {
+      if (!active) return;
+      if (timer !== undefined) window.clearTimeout(timer);
+      timer = window.setTimeout(() => { void refreshRuns(true); }, hasActiveRuns ? 2000 : 15000);
+    };
+
+    const refreshRuns = async (isPoll: boolean) => {
       if (!active || refreshing) return;
+      if (isPoll && typeof document !== 'undefined' && document.hidden) {
+        scheduleNext(false);
+        return;
+      }
       refreshing = true;
+      let hasActive = false;
       try {
         const diagnostics = await api.getDiagnostics();
         if (!active) return;
@@ -128,28 +143,60 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
         const currentLatestRuns = diagnostics.ok && diagnostics.data?.latest_runs || [];
         if (diagnostics.ok && diagnostics.data) setLatestRuns(currentLatestRuns);
         setRunRefreshError(diagnostics.ok && diagnostics.data ? null : diagnostics.error?.message || 'Run list unavailable; showing last known runs.');
+        hasActive = currentActiveRuns.length > 0;
+
         const rows = mergeDiagnosticRunRows(currentActiveRuns, runs, currentLatestRuns);
-        const results: Array<readonly [string, Awaited<ReturnType<ApiClient['getRun']>>]> = [];
-        for (const run of rows) {
-          results.push([run.run_id, await api.getRun(run.run_id)] as const);
-          if (!active) return;
-        }
+        const rowsToFetch = rows.filter((run) => run.active || !terminalRunCacheRef.current[run.run_id]);
+        const results = await Promise.all(
+          rowsToFetch.map(async (run) => [run.run_id, await api.getRun(run.run_id), run.active] as const)
+        );
         if (!active) return;
         setRunDetails((previous) => {
           const next = { ...previous };
-          for (const [runId, result] of results) {
-            if (result.ok && result.data) next[runId] = result.data;
-            else next[runId] = { run_id: runId, status: 'unavailable', last_verified_status: previous[runId]?.status === 'unavailable' ? previous[runId]?.last_verified_status : previous[runId]?.status, errors: [result.error?.message || 'Could not read this run.'] };
+          for (const run of rows) {
+            if (!run.active && terminalRunCacheRef.current[run.run_id] && !next[run.run_id]) {
+              next[run.run_id] = terminalRunCacheRef.current[run.run_id];
+            }
+          }
+          for (const [runId, result, isActiveRow] of results) {
+            if (result.ok && result.data) {
+              next[runId] = result.data;
+              if (!isActiveRow && TERMINAL_STATUSES.has(String(result.data.status || ''))) {
+                terminalRunCacheRef.current[runId] = result.data;
+              }
+            } else {
+              next[runId] = {
+                run_id: runId,
+                status: 'unavailable',
+                last_verified_status: previous[runId]?.status === 'unavailable' ? previous[runId]?.last_verified_status : previous[runId]?.status,
+                errors: [result.error?.message || 'Could not read this run.'],
+              };
+            }
           }
           return next;
         });
       } finally {
         refreshing = false;
+        scheduleNext(hasActive);
       }
     };
-    timer = window.setInterval(() => void refreshRuns(), 2000);
-    void refreshRuns();
-    return () => { active = false; if (timer !== undefined) window.clearInterval(timer); };
+
+    const onVisibility = () => {
+      if (typeof document !== 'undefined' && !document.hidden) {
+        void refreshRuns(false);
+      }
+    };
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisibility);
+    }
+    void refreshRuns(false);
+    return () => {
+      active = false;
+      if (timer !== undefined) window.clearTimeout(timer);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVisibility);
+      }
+    };
   }, [api, runs, refreshEpoch]);
 
   useEffect(() => {

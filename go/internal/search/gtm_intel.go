@@ -161,7 +161,7 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 		aConds = append(aConds, "(LOWER(COALESCE(title,'')) LIKE ? OR LOWER(COALESCE(ai_summary,'')) LIKE ? OR LOWER(COALESCE(text,'')) LIKE ?)")
 		aArgs = append(aArgs, pat, pat, pat)
 	}
-	aWhere := "WHERE (" + strings.Join(aConds, " OR ") + ")"
+	aWhere := "WHERE (" + strings.Join(aConds, " OR ") + ")" + e.watchlistSQL("")
 	if cutoff > 0 {
 		aWhere += " AND COALESCE(published_ts,0) >= ?"
 		aArgs = append(aArgs, cutoff)
@@ -220,8 +220,19 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 			if ch == "" {
 				return nil
 			}
+			// Unify YouTube creator with matching X watched expert when handle/name overlaps.
+			normCh := compactAlphaNum(ch)
 			key := "yt:" + strings.ToLower(ch)
-			if authorFilter != nil && !authorFilter[strings.ToLower(ch)] {
+			for xk, xLbl := range displayName {
+				if strings.HasPrefix(xk, "yt:") {
+					continue
+				}
+				if normCh != "" && (compactAlphaNum(xk) == normCh || strings.Contains(compactAlphaNum(xLbl), normCh) || strings.Contains(normCh, compactAlphaNum(xk))) {
+					key = xk
+					break
+				}
+			}
+			if authorFilter != nil && !authorFilter[strings.ToLower(ch)] && !authorFilter[key] {
 				return nil
 			}
 			title := strings.TrimSpace(st.ColumnText(3))
@@ -231,6 +242,8 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 			}
 			if displayName[key] == "" {
 				displayName[key] = ch + " (YouTube)"
+			} else if !strings.HasPrefix(key, "yt:") && !strings.Contains(displayName[key], "+ YouTube") {
+				displayName[key] = displayName[key] + " + YouTube"
 			}
 			byExpert[key] = append(byExpert[key], expertHit{
 				ref: "youtube:" + st.ColumnText(0), kind: "YouTube", date: formatDay(st.ColumnInt64(2)),
@@ -437,7 +450,7 @@ func (e *Engine) PlaybookSynthesis(topic string, days int, maxTokens int) string
 		aConds = append(aConds, "(LOWER(COALESCE(title,'')) LIKE ? OR LOWER(COALESCE(ai_summary,'')) LIKE ? OR LOWER(COALESCE(text,'')) LIKE ?)")
 		aArgs = append(aArgs, pat, pat, pat)
 	}
-	aWhere := "WHERE (" + strings.Join(aConds, " OR ") + ")"
+	aWhere := "WHERE (" + strings.Join(aConds, " OR ") + ")" + e.watchlistSQL("")
 	if cutoff > 0 {
 		aWhere += " AND COALESCE(published_ts,0) >= ?"
 		aArgs = append(aArgs, cutoff)
@@ -554,12 +567,24 @@ func (e *Engine) TrendingTopics(days int, limit int) string {
 			authorCounts[author]++
 			txt := st.ColumnText(4)
 			seen := make(map[string]bool)
-			for _, tok := range extractQueryTokens(txt, 25) {
-				if len(tok) < 4 || clusterFiller[tok] || isAllDigits(tok) || seen[tok] {
+			toks := extractQueryTokens(txt, 25)
+			var cleanToks []string
+			for _, tok := range toks {
+				if len(tok) < 4 || clusterFiller[tok] || isAllDigits(tok) {
 					continue
 				}
-				seen[tok] = true
-				freq[tok]++
+				cleanToks = append(cleanToks, tok)
+				if !seen[tok] {
+					seen[tok] = true
+					freq[tok]++
+				}
+			}
+			for i := 0; i+1 < len(cleanToks); i++ {
+				bg := cleanToks[i] + " " + cleanToks[i+1]
+				if !seen[bg] {
+					seen[bg] = true
+					freq[bg]++
+				}
 			}
 			if len(posts) < limit {
 				posts = append(posts, topPost{
@@ -601,10 +626,45 @@ func (e *Engine) TrendingTopics(days int, limit int) string {
 	var b strings.Builder
 	b.WriteString(fmt.Sprintf("GTM TRENDING RADAR (last %d days) | %d keep posts from %d watched experts\n", days, totalRecent, len(activeExperts)))
 
+	// Compute prior-30d baseline to flag genuine surge lift (↑Nx)
+	baseFreq := make(map[string]int)
+	baseStart := cutoff - 30*86400
+	_ = e.DB.Query(`SELECT COALESCE(NULLIF(ai_summary,''), NULLIF(clean_text,''), raw_text, '')
+	                FROM tweets
+	                WHERE COALESCE(posted_ts,0) >= ? AND COALESCE(posted_ts,0) < ? AND COALESCE(ai_class,'keep') NOT IN ('ad','story')`+wlSQL+`
+	                LIMIT 400`,
+		func(st *sqlite.Stmt) error {
+			seen := make(map[string]bool)
+			var ct []string
+			for _, tok := range extractQueryTokens(st.ColumnText(0), 25) {
+				if len(tok) < 4 || clusterFiller[tok] || isAllDigits(tok) {
+					continue
+				}
+				ct = append(ct, tok)
+				if !seen[tok] {
+					seen[tok] = true
+					baseFreq[tok]++
+				}
+			}
+			for i := 0; i+1 < len(ct); i++ {
+				bg := ct[i] + " " + ct[i+1]
+				if !seen[bg] {
+					seen[bg] = true
+					baseFreq[bg]++
+				}
+			}
+			return nil
+		}, baseStart, cutoff)
 	if len(themes) > 0 {
 		var tParts []string
 		for i := 0; i < len(themes) && i < 12; i++ {
-			tParts = append(tParts, fmt.Sprintf("%s (%d)", themes[i].k, themes[i].v))
+			curRate := float64(themes[i].v) / float64(days)
+			baseRate := float64(baseFreq[themes[i].k]) / 30.0
+			if baseRate > 0 && curRate/baseRate >= 1.5 {
+				tParts = append(tParts, fmt.Sprintf("%s (%d, ↑%.1fx)", themes[i].k, themes[i].v, curRate/baseRate))
+			} else {
+				tParts = append(tParts, fmt.Sprintf("%s (%d)", themes[i].k, themes[i].v))
+			}
 		}
 		b.WriteString("\n== Hottest Themes ==\n- " + strings.Join(tParts, " · ") + "\n")
 	}
@@ -674,4 +734,239 @@ func countTokenHits(lowerBlob string, tokens []string) int {
 		}
 	}
 	return n
+}
+
+
+// CampaignDiagnose decomposes a GTM campaign symptom (e.g. "0.6% cold email reply rate")
+// into 4 diagnostic dimensions (Deliverability & Infra, Targeting & List Enrichment,
+// Copy/Offer/CTA, and Visual Benchmarks) from watched experts.
+func (e *Engine) CampaignDiagnose(symptom string, niche string, days int) string {
+	sym := strings.TrimSpace(symptom)
+	if sym == "" {
+		return "Describe the campaign symptom to diagnose (e.g. '0.6% cold email reply rate', 'high bounce rate', 'low LinkedIn accept rate')."
+	}
+	var cutoff int64
+	if days > 0 {
+		cutoff = time.Now().Unix() - int64(days)*86400
+	}
+	var wlCount int64
+	_ = e.DB.Query("SELECT COUNT(*) FROM watchlist", func(st *sqlite.Stmt) error { wlCount = st.ColumnInt64(0); return nil })
+	wlSQL := ""
+	if wlCount > 0 {
+		wlSQL = " AND lower(ltrim(COALESCE(t.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
+	}
+
+	type dimSpec struct {
+		title  string
+		probes []string
+	}
+	dims := []dimSpec{
+		{"1. Deliverability & Infra", []string{"deliverability", "warmup", "spf", "dkim", "dmarc", "inbox", "domain", "bounce", "spam"}},
+		{"2. Targeting & List Enrichment", []string{"targeting", "icp", "enrichment", "clay", "waterfall", "list", "intent", "signal", "lead"}},
+		{"3. Copy, Offer & CTA", []string{"copy", "offer", "cta", "subject", "hook", "reply", "personalization", "script", "sequence"}},
+	}
+
+	symTokens := extractQueryTokens(sym+" "+niche, 6)
+	var b strings.Builder
+	win := "all time"
+	if days > 0 {
+		win = fmt.Sprintf("last %d days", days)
+	}
+	hdr := fmt.Sprintf("CAMPAIGN DIAGNOSTIC PACK: %q", sym)
+	if strings.TrimSpace(niche) != "" {
+		hdr += fmt.Sprintf(" | niche: %s", strings.TrimSpace(niche))
+	}
+	b.WriteString(fmt.Sprintf("%s | window: %s\n", hdr, win))
+
+	usedRefs := make(map[string]bool)
+	totalHits := 0
+	for _, dim := range dims {
+		var conds []string
+		var args []any
+		for _, kw := range dim.probes {
+			pat := "%" + kw + "%"
+			conds = append(conds, "(LOWER(COALESCE(t.ai_summary,'')) LIKE ? OR LOWER(COALESCE(t.clean_text,'')) LIKE ?)")
+			args = append(args, pat, pat)
+		}
+		where := "WHERE (" + strings.Join(conds, " OR ") + ") AND COALESCE(t.ai_class,'keep') NOT IN ('ad','story')" + wlSQL
+		if cutoff > 0 {
+			where += " AND COALESCE(t.posted_ts,0) >= ?"
+			args = append(args, cutoff)
+		}
+		args = append(args, 120)
+		type cand struct {
+			ref, author, date, text string
+			likes                   int64
+			score                   int
+		}
+		var cands []cand
+		_ = e.DB.Query(`SELECT t.tweet_id, LTRIM(COALESCE(NULLIF(t.author_handle,''), t.author_name, 'unknown'), '@'),
+		                       COALESCE(t.posted_ts,0), COALESCE(t.likes,0),
+		                       COALESCE(NULLIF(t.ai_summary,''), NULLIF(t.clean_text,''), t.raw_text, '')
+		                FROM tweets t `+where+` ORDER BY COALESCE(t.likes,0) DESC, COALESCE(t.posted_ts,0) DESC LIMIT ?`,
+			func(st *sqlite.Stmt) error {
+				ref := "tweet:" + st.ColumnText(0)
+				if usedRefs[ref] {
+					return nil
+				}
+				txt := strings.TrimSpace(st.ColumnText(4))
+				low := strings.ToLower(txt)
+				sc := countTokenHits(low, dim.probes)*2 + countTokenHits(low, symTokens)*3
+				if strings.Contains(txt, "%") || strings.Contains(txt, "$") {
+					sc += 2 // boost concrete empirical benchmarks
+				}
+				if sc == 0 {
+					return nil
+				}
+				cands = append(cands, cand{
+					ref: ref, author: "@" + st.ColumnText(1), date: formatDay(st.ColumnInt64(2)),
+					likes: st.ColumnInt64(3), text: truncateOneLine(txt, 220), score: sc,
+				})
+				return nil
+			}, args...)
+		sort.Slice(cands, func(i, j int) bool {
+			if cands[i].score != cands[j].score {
+				return cands[i].score > cands[j].score
+			}
+			return cands[i].likes > cands[j].likes
+		})
+		b.WriteString(fmt.Sprintf("\n== %s ==\n", dim.title))
+		if len(cands) == 0 {
+			b.WriteString("- (no watched-expert matches in window)\n")
+			continue
+		}
+		for i := 0; i < len(cands) && i < 4; i++ {
+			c := cands[i]
+			usedRefs[c.ref] = true
+			totalHits++
+			b.WriteString(fmt.Sprintf("- [%s | %s | %d likes] %s | ref: %s\n", c.author, c.date, c.likes, c.text, c.ref))
+		}
+	}
+
+	// 4. Visual Benchmarks (Vision LLM)
+	visHits := e.mediaManifestHits(sym+" "+niche, "", days, 4)
+	if len(visHits) > 0 {
+		b.WriteString("\n== 4. Visual Benchmarks & Dashboards (Vision LLM) ==\n")
+		for _, vh := range visHits {
+			totalHits++
+			b.WriteString(fmt.Sprintf("- [%s | %s] %s | ref: %s\n", vh.Author, vh.Date, vh.Desc, vh.Ref))
+		}
+	}
+
+	if totalHits == 0 {
+		return fmt.Sprintf("No diagnostic evidence matched %q. Try broader GTM terms or remove the day window.", sym)
+	}
+	b.WriteString("\nNext: pull(refs=[...]) on the top diagnostic items above to inspect full scripts, threads, and Vision LLM chart numbers.")
+	return b.String()
+}
+
+// HookBank extracts high-engagement opening hooks and headline angles from watched
+// experts for any GTM topic, ranked by likes and topic relevance.
+func (e *Engine) HookBank(topic string, days int, limit int) string {
+	q := strings.TrimSpace(topic)
+	if limit <= 0 {
+		limit = 10
+	}
+	if limit > 25 {
+		limit = 25
+	}
+	var cutoff int64
+	if days > 0 {
+		cutoff = time.Now().Unix() - int64(days)*86400
+	}
+	var wlCount int64
+	_ = e.DB.Query("SELECT COUNT(*) FROM watchlist", func(st *sqlite.Stmt) error { wlCount = st.ColumnInt64(0); return nil })
+	wlSQL := ""
+	if wlCount > 0 {
+		wlSQL = " AND lower(ltrim(COALESCE(author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
+	}
+
+	tokens := extractQueryTokens(q, 6)
+	var whereParts []string
+	var args []any
+	whereParts = append(whereParts, "COALESCE(ai_class,'keep') NOT IN ('ad','story')")
+	if len(tokens) > 0 {
+		var orConds []string
+		for _, tok := range tokens {
+			pat := "%" + tok + "%"
+			orConds = append(orConds, "(LOWER(COALESCE(clean_text,'')) LIKE ? OR LOWER(COALESCE(ai_summary,'')) LIKE ?)")
+			args = append(args, pat, pat)
+		}
+		whereParts = append(whereParts, "("+strings.Join(orConds, " OR ")+")")
+	}
+	if cutoff > 0 {
+		whereParts = append(whereParts, "COALESCE(posted_ts,0) >= ?")
+		args = append(args, cutoff)
+	}
+	whereSQL := "WHERE " + strings.Join(whereParts, " AND ") + wlSQL
+	args = append(args, limit*6)
+
+	type hookRow struct {
+		ref, author, date, hook string
+		likes                   int64
+		matches                 int
+	}
+	var rows []hookRow
+	_ = e.DB.Query(`SELECT tweet_id, LTRIM(COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), '@'),
+	                       COALESCE(posted_ts,0), COALESCE(likes,0), COALESCE(NULLIF(clean_text,''), raw_text, '')
+	                FROM tweets `+whereSQL+` ORDER BY COALESCE(likes,0) DESC, COALESCE(posted_ts,0) DESC LIMIT ?`,
+		func(st *sqlite.Stmt) error {
+			txt := strings.TrimSpace(st.ColumnText(4))
+			if txt == "" {
+				return nil
+			}
+			mc := 1
+			if len(tokens) > 0 {
+				mc = countTokenHits(strings.ToLower(txt), tokens)
+				if mc == 0 {
+					return nil
+				}
+			}
+			// Extract first line or first sentence as the opening hook.
+			hook := txt
+			if nl := strings.IndexByte(hook, '\n'); nl > 15 {
+				hook = hook[:nl]
+			}
+			hook = truncateOneLine(hook, 180)
+			rows = append(rows, hookRow{
+				ref: "tweet:" + st.ColumnText(0), author: "@" + st.ColumnText(1),
+				date: formatDay(st.ColumnInt64(2)), likes: st.ColumnInt64(3), hook: hook, matches: mc,
+			})
+			return nil
+		}, args...)
+
+	if len(rows) == 0 {
+		return fmt.Sprintf("No watched-expert hooks found for %q.", q)
+	}
+	sort.Slice(rows, func(i, j int) bool {
+		if rows[i].matches != rows[j].matches {
+			return rows[i].matches > rows[j].matches
+		}
+		return rows[i].likes > rows[j].likes
+	})
+	if len(rows) > limit {
+		rows = rows[:limit]
+	}
+
+	var b strings.Builder
+	label := q
+	if label == "" {
+		label = "all GTM topics"
+	}
+	b.WriteString(fmt.Sprintf("GTM HOOK BANK: %q | %d high-engagement hooks\n\n", label, len(rows)))
+	for i, r := range rows {
+		b.WriteString(fmt.Sprintf("%d. [%s | %s | %d likes] %q | ref: %s\n", i+1, r.author, r.date, r.likes, r.hook, r.ref))
+	}
+	b.WriteString("\nNext: call pull(refs=[...]) on any hook above to read the full post/thread, or pin_item(ref=..., tag='hooks') to save it.")
+	return b.String()
+}
+
+func compactAlphaNum(s string) string {
+	var b strings.Builder
+	for _, r := range strings.ToLower(s) {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
 }

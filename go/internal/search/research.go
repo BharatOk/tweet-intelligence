@@ -321,6 +321,33 @@ func (e *Engine) chunkLexicalHits(q string, kind, authorID string, days int, exc
 			break
 		}
 	}
+	if len(srcs) < 10 {
+		if expQ := expandGTMSynonyms(q); expQ != "" {
+			if m := FTS5Query(expQ, true); m != "" {
+				sqlStr := "SELECT kind, ext_id FROM fts WHERE fts MATCH ?"
+				args := []any{m}
+				if kind != "" {
+					sqlStr += " AND kind = ?"
+					args = append(args, kind)
+				}
+				sqlStr += " ORDER BY rank LIMIT 25"
+				_ = e.DB.Query(sqlStr, func(st *sqlite.Stmt) error {
+					k, ext := st.ColumnText(0), st.ColumnText(1)
+					s := ext
+					if k == "tweet" {
+						s = "tweet:" + ext
+					} else if k == "article" {
+						s = "article:" + ext
+					}
+					if s != excludeSrc && !srcSeen[s] {
+						srcSeen[s] = true
+						srcs = append(srcs, s)
+					}
+					return nil
+				}, args...)
+			}
+		}
+	}
 	if len(srcs) == 0 {
 		return nil
 	}
@@ -527,12 +554,12 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 	var seedGIDs []uint32
 	seedExcluded := make(map[uint32]bool)
 	if p.SeedSource != "" {
-		_ = e.DB.Query("SELECT gid FROM chunk_meta WHERE source=? ORDER BY idx LIMIT 12", func(st *sqlite.Stmt) error {
+		_ = e.DB.Query("SELECT gid FROM chunk_meta WHERE source=? OR source LIKE ? ORDER BY idx LIMIT 12", func(st *sqlite.Stmt) error {
 			g := uint32(st.ColumnInt64(0))
 			seedGIDs = append(seedGIDs, g)
 			seedExcluded[g] = true
 			return nil
-		}, p.SeedSource)
+		}, p.SeedSource, p.SeedSource+":%")
 		for i := 0; i < len(seedGIDs) && i < 6; i++ {
 			sv := e.IVF.ReadVector(seedGIDs[i])
 			if sv == nil {
@@ -611,20 +638,52 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 
 	// Hydrate metadata + unit vectors for ordered pool (at most 400 chunks -> ~600 KB)
 	rows := e.fetchChunksByGIDs(order, true)
+	if len(p.AuthorWeights) > 0 {
+		resorted := false
+		for _, g := range order {
+			if c := rows[g]; c != nil && c.Author != "" {
+				wByID := AuthorWeight(p.AuthorWeights, c.AuthorID, "")
+				wFull := AuthorWeight(p.AuthorWeights, c.AuthorID, c.Author)
+				if wByID == 1.0 && wFull != 1.0 {
+					fused[g] *= wFull
+					resorted = true
+				}
+			}
+		}
+		if resorted {
+			sort.Slice(order, func(i, j int) bool {
+				if fused[order[i]] != fused[order[j]] {
+					return fused[order[i]] > fused[order[j]]
+				}
+				return order[i] < order[j]
+			})
+			topScore = fused[order[0]]
+		}
+	}
+	hasX := false
+	for _, g := range order {
+		if c := rows[g]; c != nil && c.Kind != "youtube" {
+			hasX = true
+			break
+		}
+	}
 	perSrcCnt := make(map[string]int)
 	perAuthCnt := make(map[string]int)
 	var chosen []uint32
 	usedTok := 0
+	ytTok := 0
 	for _, g := range order {
 		c := rows[g]
 		if c == nil || c.Text == "" {
 			continue
 		}
-		if p.SeedSource != "" && c.Source == p.SeedSource {
+		if p.SeedSource != "" && (c.Source == p.SeedSource || strings.HasPrefix(c.Source, p.SeedSource+":")) {
 			continue
 		}
-		// Apply author weight by handle as well when author_id didn't match handle key
 		cost := estTokens(c.Text) + 45
+		if wantedKind == "" && hasX && c.Kind == "youtube" && ytTok+cost > maxTok/2 {
+			continue
+		}
 		authKey := c.AuthorID
 		if authKey == "" {
 			authKey = c.Author
@@ -649,6 +708,9 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 		}
 		chosen = append(chosen, g)
 		usedTok += cost
+		if c.Kind == "youtube" {
+			ytTok += cost
+		}
 		perSrcCnt[c.Source]++
 		perAuthCnt[authKey]++
 	}
@@ -1566,7 +1628,7 @@ func (e *Engine) mediaManifestHits(q string, authorID string, days int, limit in
 		orConds = append(orConds, "(LOWER(COALESCE(m.vision_summary,'')) LIKE ? OR LOWER(COALESCE(m.ocr_text,'')) LIKE ? OR LOWER(COALESCE(m.alt_text,'')) LIKE ?)")
 		args = append(args, pat, pat, pat)
 	}
-	where := "WHERE (" + strings.Join(orConds, " OR ") + ") AND COALESCE(t.ai_class,'keep') NOT IN ('ad','story')" + wlSQL
+	where := "WHERE (" + strings.Join(orConds, " OR ") + ") AND COALESCE(t.ai_class,'keep') != 'ad'" + wlSQL
 	if authorID != "" {
 		where += " AND (LOWER(COALESCE(t.author_id,''))=LOWER(?) OR LOWER(ltrim(COALESCE(t.author_handle,''),'@'))=LOWER(ltrim(?,'@')))"
 		args = append(args, authorID, strings.TrimPrefix(authorID, "x:"))
@@ -2344,19 +2406,21 @@ func (e *Engine) renderPullRef(ref string, emitted map[string]bool) (string, str
 	}
 	switch pr.kind {
 	case "tweet":
-		var url, handle, posted, state, body string
+		var url, handle, posted, state, body, quoteID string
 		found := false
-		_ = e.DB.Query("SELECT COALESCE(url,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(posted_at,''), COALESCE(content_state,'complete'), COALESCE(NULLIF(clean_text,''), raw_text, '') FROM tweets WHERE tweet_id=? LIMIT 1",
+		_ = e.DB.Query("SELECT COALESCE(url,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(posted_at,''), COALESCE(content_state,'complete'), COALESCE(NULLIF(clean_text,''), raw_text, ''), COALESCE(quote_tweet_id,'') FROM tweets WHERE tweet_id=? LIMIT 1",
 			func(st *sqlite.Stmt) error {
 				found = true
-				url, handle, posted, state, body = st.ColumnText(0), st.ColumnText(1), st.ColumnText(2), st.ColumnText(3), st.ColumnText(4)
+				url, handle, posted, state, body, quoteID = st.ColumnText(0), st.ColumnText(1), st.ColumnText(2), st.ColumnText(3), st.ColumnText(4), st.ColumnText(5)
 				return nil
 			}, pr.parts[0])
 		if !found {
 			return ref, "(not found)", false, 5, nil
 		}
-		// Attached X image OCR/vision section (mirrors ReadSource's tweet case;
-		// without it Pull text never carries the media evidence).
+		if quoteID != "" {
+			body += e.formatQuotedTweetSection(quoteID)
+		}
+		// Attached X image Vision LLM section (mirrors ReadSource's tweet case).
 		body += e.FormatTweetMediaSection(pr.parts[0])
 		return fmt.Sprintf("[%s] X post | %s | %s | %s | %s", ref, handle, formatDateStr(posted), state, url), body, false, estTokens(body), nil
 
@@ -2373,6 +2437,8 @@ func (e *Engine) renderPullRef(ref string, emitted map[string]bool) (string, str
 			return ref, "(not found)", false, 5, nil
 		}
 		var mems []struct {
+			TweetID   string `json:"tweet_id"`
+			ID        string `json:"id"`
 			Text      string `json:"text"`
 			CleanText string `json:"clean_text"`
 		}
@@ -2383,7 +2449,15 @@ func (e *Engine) renderPullRef(ref string, emitted map[string]bool) (string, str
 			if t == "" {
 				t = m.CleanText
 			}
-			lines = append(lines, fmt.Sprintf("(%d/%d) %s", i+1, len(mems), t))
+			mtid := m.TweetID
+			if mtid == "" {
+				mtid = m.ID
+			}
+			line := fmt.Sprintf("(%d/%d) %s", i+1, len(mems), t)
+			if mtid != "" {
+				line += e.FormatTweetMediaSection(mtid)
+			}
+			lines = append(lines, line)
 		}
 		body := strings.Join(lines, "\n\n")
 		return fmt.Sprintf("[%s] X thread | %d posts | coverage %s", ref, len(mems), cov), body, false, estTokens(body), nil
@@ -2430,7 +2504,7 @@ func (e *Engine) renderPullRef(ref string, emitted map[string]bool) (string, str
 			args = append(args, pr.parts[1], gen)
 		}
 		sqlStr += " ORDER BY t.is_generated, t.fetched_at DESC LIMIT 1"
-		var lang, spansRaw, boxesRaw, title, chName, pub string
+		var lang, spansRaw, boxesRaw, title, vidURL, chName, pub string
 		var gen, valid, txtLen int64
 		found := false
 		_ = e.DB.Query(sqlStr, func(st *sqlite.Stmt) error {
@@ -2441,6 +2515,7 @@ func (e *Engine) renderPullRef(ref string, emitted map[string]bool) (string, str
 			boxesRaw = st.ColumnText(3)
 			valid = st.ColumnInt64(4)
 			title = st.ColumnText(5)
+			vidURL = st.ColumnText(6)
 			chName = st.ColumnText(7)
 			pub = st.ColumnText(8)
 			txtLen = st.ColumnInt64(9)
@@ -2464,7 +2539,21 @@ func (e *Engine) renderPullRef(ref string, emitted map[string]bool) (string, str
 		if gen != 0 {
 			autoLbl = " (auto)"
 		}
-		head := fmt.Sprintf("[%s] YouTube | %s | %s | %s | transcript %s%s", ref, title, chName, formatDateStr(pub), lang, autoLbl)
+		var startMS int64 = -1
+		if pr.tsMS != nil {
+			startMS = *pr.tsMS
+		} else if pr.box != "" {
+			for _, b := range boxes {
+				if b.ID == pr.box && len(b.Chunks) > 0 && b.Chunks[0] < len(spans) {
+					startMS = spans[b.Chunks[0]].StartMS
+					break
+				}
+			}
+		}
+		if vidURL == "" && vid != "" {
+			vidURL = "https://www.youtube.com/watch?v=" + vid
+		}
+		head := fmt.Sprintf("[%s] YouTube | %s | %s | %s | transcript %s%s | %s", ref, title, chName, formatDateStr(pub), lang, autoLbl, formatLink(vidURL, startMS))
 		if pr.tsMS != nil {
 			idx := 0
 			bestIdx := -1
@@ -2904,4 +2993,28 @@ func (e *Engine) Narrow(refs []string, question string) (string, error) {
 		out = append(out, fmt.Sprintf("      desc [%s]: %s", r.prov, clipWords(r.desc, 240)))
 	}
 	return strings.Join(out, "\n"), nil
+}
+
+// expandGTMSynonyms expands high-signal B2B/GTM query terms for fallback lexical recall.
+func expandGTMSynonyms(q string) string {
+	low := strings.ToLower(q)
+	synMap := map[string]string{
+		"deliverability":  "inbox placement spf dkim dmarc warmup",
+		"enrichment":      "waterfall clay apollo data",
+		"cold email":      "outbound sequence copywriting deliverability",
+		"reply rate":      "positive reply conversion response",
+		"waterfall":       "clay enrichment provider cascade",
+		"personalization": "first line icebreaker research signal",
+		"scraping":        "apollo clay apify lead list",
+	}
+	var added []string
+	for k, v := range synMap {
+		if strings.Contains(low, k) {
+			added = append(added, v)
+		}
+	}
+	if len(added) == 0 {
+		return ""
+	}
+	return strings.Join(added, " ")
 }
